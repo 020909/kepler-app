@@ -4,6 +4,7 @@ import type { PairingReport } from '../../../../shared/pairing';
 import { stationById } from '@renderer/design/shell';
 import { findPrefixPair, intervalOf, seedRange } from '@renderer/stations/brief/brief';
 import { useKeplerStore } from '@renderer/state/store';
+import { useBeatReady } from '@renderer/state/beats';
 import {
   axisFor,
   barFor,
@@ -136,6 +137,8 @@ export function CompareStation(): JSX.Element {
         }),
       };
     }, [pair, refusal]);
+
+  useBeatReady('compare', bars.candidate !== null && bars.baseline !== null);
 
   return (
     <section

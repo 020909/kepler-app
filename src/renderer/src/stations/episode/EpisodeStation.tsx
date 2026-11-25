@@ -6,7 +6,10 @@ import { useKeplerStore } from '@renderer/state/store';
 import { EpisodeTable } from './EpisodeTable';
 import { capturedDataset } from './capture';
 import { listKeyOf } from './keyboard';
+import { AuditStrip } from '@renderer/stations/audit/AuditStrip';
+import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
+import type { AuditReport } from '../../../../shared/audit';
 import { capturedStreams, streamsForEpisode } from '@renderer/stations/cameras/streams';
 import { formatCount, formatDuration, shortDigest } from './source';
 import type { Viewport } from './virtual';
@@ -145,6 +148,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   const select = useKeplerStore((state) => state.select);
   const step = useKeplerStore((state) => state.step);
   const clearSelection = useKeplerStore((state) => state.clearSelection);
+  const openDataset = useKeplerStore((state) => state.openDataset);
 
   useEffect(() => {
     void capturedDataset().then((captured) => {
@@ -174,6 +178,49 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   }, [dataset, selection]);
 
   const [budget, setBudget] = useState<BudgetReport | null>(null);
+
+  /**
+   * The audit, and where a reader arrived from it. The report comes over the
+   * bridge when the main process exposes one; the capture harness feeds the same
+   * component a recorded report so the surface being demoed is the one tested.
+   */
+  const audit = useKeplerStore((state) => state.audit);
+  const setAudit = useKeplerStore((state) => state.setAudit);
+  const [arrival, setArrival] = useState<{ episode: number; frame: number | null } | null>(null);
+
+  useEffect(() => {
+    // The capture harness names a folder on the command line, the same way the
+    // wall and the brief are named: nothing in the application reads this.
+    const params = new URLSearchParams(
+      (typeof window === 'undefined' ? '' : window.location.hash).replace(/^#/, ''),
+    );
+    const folder = params.get('dataset');
+    if (folder !== null && folder.length > 0 && dataset.status === 'idle') {
+      void openDataset(folder);
+    }
+    const requested = params.get('audit');
+    if (requested === 'demo') {
+      setAudit(DEMO_AUDIT);
+      return;
+    }
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    const auditDataset = (bridge as unknown as {
+      auditDataset?: (root: string) => Promise<AuditReport>;
+    } | undefined)?.auditDataset;
+    if (typeof auditDataset !== 'function' || dataset.status !== 'ready') {
+      return;
+    }
+    let cancelled = false;
+    void auditDataset(dataset.index.root)
+      .then((report) => {
+        if (!cancelled) setAudit(report);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [dataset, openDataset, setAudit]);
+
 
   /**
    * The camera the reader opened at full size. Opening one is a request the
@@ -246,6 +293,22 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   const row = selectedRow(dataset, selection);
   const fps = dataset.status === 'ready' ? dataset.index.info.fps : 0;
 
+  const arrive = useCallback(
+    (episode: number, frame: number | null) => {
+      const position = rows.findIndex((row) => row.index === episode);
+      if (position >= 0) {
+        select(position);
+      }
+      setArrival({ episode, frame });
+    },
+    [rows, select],
+  );
+
+  const arrivalOffset =
+    arrival !== null && selection !== null && arrival.episode === selection.episodeIndex && fps > 0
+      ? (arrival.frame ?? 0) / fps
+      : 0;
+
   return (
     <section
       className="station episode-station"
@@ -282,6 +345,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
       ) : (
         <>
           <DatasetFacts dataset={dataset} order={order} />
+          <AuditStrip report={audit} onArrive={arrive} />
           {streams.length > 0 ? (
             <div className="station-split">
               <div className="station-pane is-list">
@@ -301,6 +365,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
                   budget={budget}
                   opened={opened}
                   onOpen={openTile}
+                  startOffsetSeconds={arrivalOffset}
                 />
               </div>
             </div>

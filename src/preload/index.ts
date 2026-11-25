@@ -20,6 +20,32 @@ const bridge: KeplerBridge = {
   composeConfig(request: ComposeRequest): Promise<ComposedConfig> {
     return ipcRenderer.invoke('kepler:config:compose', request) as Promise<ComposedConfig>;
   },
+  /**
+   * The demo channel (E1). It exists because a timed run cannot hunt for DOM
+   * nodes: the call asks the main process to put the application into the state
+   * where one beat is on screen, and the renderer applies it to the same
+   * components a person sees. Readiness is announced by the surface itself with
+   * `data-beat-ready` on the root, never by a container on mount.
+   */
+  demoBeat(name: string): Promise<{ ok: boolean }> {
+    return ipcRenderer.invoke('kepler:demo:beat', name) as Promise<{ ok: boolean }>;
+  },
 };
+
+/**
+ * The main process hands the beat back through the page rather than through the
+ * bridge, because a renderer callback cannot cross context isolation. A DOM
+ * event reaches the application; the surfaces there own the state change.
+ */
+ipcRenderer.on('kepler:demo:apply', (_event, name: unknown) => {
+  // A preload's global object is the page's window; this target's tsconfig has no
+  // DOM lib types, so the shape it needs is named here rather than imported.
+  (globalThis as unknown as {
+    dispatchEvent(event: { type: string; detail: string }): void;
+    CustomEvent: new (type: string, init: { detail: string }) => { type: string; detail: string };
+  }).dispatchEvent(new (globalThis as unknown as {
+    CustomEvent: new (type: string, init: { detail: string }) => { type: string; detail: string };
+  }).CustomEvent('kepler:demo-beat', { detail: String(name) }));
+});
 
 contextBridge.exposeInMainWorld('kepler', bridge);

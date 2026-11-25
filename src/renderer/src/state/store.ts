@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware';
 import { isStationId, isTempo, type StationId, type Tempo } from '@renderer/design/shell';
 import { createEpisodeSlice, type EpisodeSlice } from '@renderer/state/episodes';
 import { createFossilSlice, type FossilSlice } from '@renderer/state/fossils';
+import type { AuditReport } from '../../../shared/audit';
+import type { Disposition, RepairOutcome } from '@renderer/stations/code/proposal';
 
 /**
  * One store, one selection, one playhead (spec 4.1). The episode slice lives in
@@ -11,8 +13,16 @@ import { createFossilSlice, type FossilSlice } from '@renderer/state/fossils';
 export interface KeplerState extends EpisodeSlice, FossilSlice {
   station: StationId;
   tempo: Tempo;
+  /** The audit a station renders, held here so the demo channel sets state rather than props. */
+  audit: AuditReport | null;
+  /** The proposal the Code station shows, and what a person did about it. */
+  proposal: RepairOutcome | null;
+  proposalDisposition: Disposition | null;
   setStation(station: StationId): void;
   setTempo(tempo: Tempo): void;
+  setAudit(report: AuditReport | null): void;
+  setProposal(outcome: RepairOutcome | null): void;
+  setProposalDisposition(disposition: Disposition | null): void;
 }
 
 export const STORAGE_KEY = 'kepler.shell';
@@ -24,8 +34,14 @@ export const useKeplerStore = create<KeplerState>()(
       ...createFossilSlice(set as (partial: Partial<FossilSlice>) => void),
       station: 'code',
       tempo: 'take',
+      audit: null,
+      proposal: null,
+      proposalDisposition: null,
       setStation: (station) => set({ station }),
       setTempo: (tempo) => set({ tempo }),
+      setAudit: (audit) => set({ audit }),
+      setProposal: (proposal) => set({ proposal, proposalDisposition: null }),
+      setProposalDisposition: (proposalDisposition) => set({ proposalDisposition }),
     }),
     {
       name: STORAGE_KEY,

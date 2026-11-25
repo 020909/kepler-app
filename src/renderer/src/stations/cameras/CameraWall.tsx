@@ -77,6 +77,8 @@ interface TileProps {
   readonly onReady: () => void;
   /** True when this tile is the one the reader opened at full size. */
   readonly opened: boolean;
+  /** Where inside the recording this wall started, in seconds. */
+  readonly startOffset: number;
   /** Absent when the wall is a plain capture with nothing to open. */
   readonly onOpen?: (() => void) | undefined;
 }
@@ -96,6 +98,7 @@ function WallTile({
   onReady,
   opened,
   onOpen,
+  startOffset,
 }: TileProps): JSX.Element {
   const video = useRef<HTMLVideoElement>(null);
   const [offsetMs, setOffsetMs] = useState<number | null>(null);
@@ -106,9 +109,9 @@ function WallTile({
     if (!element || !released) {
       return;
     }
-    element.currentTime = stream.fromSeconds;
+    element.currentTime = stream.fromSeconds + startOffset;
     void element.play().catch(() => undefined);
-  }, [released, stream.fromSeconds]);
+  }, [released, startOffset, stream.fromSeconds]);
 
   useEffect(() => {
     const element = video.current;
@@ -148,7 +151,7 @@ function WallTile({
         today - lastCorrection > CORRECT_QUIET_MS
       ) {
         lastCorrection = today;
-        element.currentTime = stream.fromSeconds + Math.max(0, expected);
+        element.currentTime = stream.fromSeconds + startOffset + Math.max(0, expected);
         setCorrections((count) => count + 1);
       }
       handle = element.requestVideoFrameCallback(onFrame);
@@ -161,7 +164,7 @@ function WallTile({
         element.cancelVideoFrameCallback(handle);
       }
     };
-  }, [onFirstFrame, playhead, stream.fps, stream.fromSeconds]);
+  }, [onFirstFrame, playhead, startOffset, stream.fps, stream.fromSeconds]);
 
   const classified = offsetMs === null ? null : classifyOffset(offsetMs, stream.fps);
 
@@ -186,7 +189,7 @@ function WallTile({
           // Held at the wall's start position until every tile is ready, so the
           // cameras begin on one frame instead of on whichever element finished
           // loading first.
-          event.currentTarget.currentTime = stream.fromSeconds;
+          event.currentTarget.currentTime = stream.fromSeconds + startOffset;
           onReady();
         }}
       />
@@ -222,6 +225,8 @@ export interface CameraWallProps {
   readonly opened?: string | null;
   /** Absent when the wall is a plain capture with nothing to open. */
   readonly onOpen?: (id: string) => void;
+  /** Where inside the recording to start, which is how an audit arrives at a frame. */
+  readonly startOffsetSeconds?: number;
 }
 
 /**
@@ -229,7 +234,13 @@ export interface CameraWallProps {
  * one itself: a demoted tile is demoted because `allocateBudget` said so, and the
  * sentence printed under the grid is that answer's own words.
  */
-export function CameraWall({ streams, budget, opened = null, onOpen }: CameraWallProps): JSX.Element {
+export function CameraWall({
+  streams,
+  budget,
+  opened = null,
+  onOpen,
+  startOffsetSeconds = 0,
+}: CameraWallProps): JSX.Element {
   const playhead = usePlayhead({ playing: true });
   const [ready, setReady] = useState(0);
   const released = ready >= streams.length && streams.length > 0;
@@ -264,6 +275,7 @@ export function CameraWall({ streams, budget, opened = null, onOpen }: CameraWal
             released={released}
             onReady={() => setReady((count) => count + 1)}
             opened={opened === stream.id}
+            startOffset={startOffsetSeconds}
             onOpen={onOpen === undefined ? undefined : () => onOpen(stream.id)}
           />
         ))}

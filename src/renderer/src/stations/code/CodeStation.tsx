@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, cannedFor } from './canned';
-import type { Disposition, RepairOutcome } from './proposal';
 
 const STATION = stationById('code');
 
@@ -22,14 +22,22 @@ function proposalFromHash(hash: string): string | null {
  */
 export function CodeStation(): JSX.Element {
   const [name, setName] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<RepairOutcome | null>(null);
-  const [disposition, setDisposition] = useState<Disposition | null>(null);
+  const outcome = useKeplerStore((state) => state.proposal);
+  const setProposalStore = useKeplerStore((state) => state.setProposal);
+  const disposition = useKeplerStore((state) => state.proposalDisposition);
+  const setDispositionStore = useKeplerStore((state) => state.setProposalDisposition);
   const [anchored, setAnchored] = useState(false);
+  const setOutcome = setProposalStore;
+  const setDisposition = setDispositionStore;
 
   useEffect(() => {
     const requested = proposalFromHash(typeof window === 'undefined' ? '' : window.location.hash);
     setName(requested);
-    setOutcome(requested === null ? null : cannedFor(requested));
+    if (requested === null) {
+      // Nothing named on the command line: leave whatever the demo channel set.
+      return;
+    }
+    setOutcome(cannedFor(requested));
     setDisposition(requested === 'accepted' ? 'accepted' : null);
   }, []);
 
