@@ -2,6 +2,7 @@
  * The renderer's only door out of itself. One method per fact or action the
  * interface needs from the main process, and nothing else.
  */
+import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { DatasetIndex } from './lerobot.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
@@ -13,4 +14,6 @@ export interface KeplerBridge {
   readonly platform: Platform;
   /** Opens a dataset folder and returns the index computed from it. */
   openDataset(root: string): Promise<DatasetIndex>;
+  /** Asks the machine what it can decode at, for a set of camera tiles. */
+  allocateBudget(request: AllocateRequest): Promise<BudgetReport>;
 }
