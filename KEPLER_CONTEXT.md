@@ -109,6 +109,14 @@ A directory's root is a BLAKE3 Merkle root over its files: relative path, byte l
 - No Rust sidecar. Nothing in the build hashes or demuxes yet.
 - Station content is a slot: the six stations render their empty state, not a surface.
 
+### Step 7, the statistics
+
+`sidecar/` is a Rust binary, about three hundred lines, one JSON request in and one out: Wilson's score interval, McNemar's exact test on the discordant pairs, Newcombe's hybrid score for a difference of two proportions, Fisher's exact for the unpaired case, and a sample size solver that refuses an effect no plausible sample resolves. No scipy and no Python anywhere in the shipping path.
+
+Every function returns the interval with the method name beside it, and the formatter refuses to print one without the other.
+
+Measured, not eyeballed: `wilson(9,10)` 0.5958 to 0.9821, `fisher(9,10,5,10)` 0.1409, the published fixture 65.4 [61.1, 69.4] over 500 and 74.0 [60.4, 84.1] over its first fifty, and all four of Newcombe's Table II rows to 1e-4. Five points costs 1,377 rollouts an arm unpaired, 324 paired at a fifteen percent discordant share.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
