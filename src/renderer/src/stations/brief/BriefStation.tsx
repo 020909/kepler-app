@@ -3,6 +3,7 @@ import { stationById } from '@renderer/design/shell';
 import { fossilRootFromHash } from '@renderer/state/fossils';
 import { useKeplerStore } from '@renderer/state/store';
 import { ExpectationRow } from '@renderer/stations/train/ExpectationRow';
+import { useInvalidation } from '@renderer/state/invalidation';
 import { expectationFromHash } from '@renderer/stations/train/expectation-fixtures';
 import { useBeatReady, useBeatStore } from '@renderer/state/beats';
 import { HandoffCard } from '@renderer/stations/handoff/HandoffCard';
@@ -37,9 +38,20 @@ const SECTIONS: readonly BriefRow['kind'][] = ['finished', 'changed', 'verdict']
  */
 export function BriefStation(): JSX.Element {
   const fossils = useKeplerStore((state) => state.fossils);
+  const invalidation = useInvalidation((state) => state.seq);
   const beat = useBeatStore((state) => state.beat);
   const openFossils = useKeplerStore((state) => state.openFossils);
   const dataset = useKeplerStore((state) => state.dataset);
+
+  // A write elsewhere in the product changed what this brief is a brief about: the
+  // reference set, and with it every rate computed over it. Re-reading is the only
+  // honest response, and it is the same read a folder open does.
+  useEffect(() => {
+    if (invalidation === 0) return;
+    const openRootPath = fossils.status === 'ready' ? fossils.root : null;
+    if (openRootPath === null) return;
+    void openFossils(openRootPath);
+  }, [invalidation]);
 
   useEffect(() => {
     if (fossils.status !== 'idle') {

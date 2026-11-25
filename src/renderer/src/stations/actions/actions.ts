@@ -29,6 +29,7 @@ import type {
   ActionReceipt,
   ActionRegistryEntry,
 } from '../../../../shared/actions';
+import type { FactId } from '../../../../shared/loop';
 
 export interface ActionEntry {
   readonly id: string;
@@ -40,6 +41,8 @@ export interface ActionEntry {
   readonly refusal: ActionRefusal | null;
   /** True when the action changes data, which is what makes the second act matter. */
   readonly writes: boolean;
+  /** The facts this action changes, from the registry's own entry. */
+  readonly invalidates?: readonly FactId[];
 }
 
 /** The list: entries with a preview, and nothing else. */
@@ -47,7 +50,7 @@ export function listed(entries: readonly ActionEntry[]): ActionEntry[] {
   return entries.filter((entry) => entry.preview !== null);
 }
 
-export type ActionPhase = 'closed' | 'list' | 'confirm';
+export type ActionPhase = 'closed' | 'list' | 'confirm' | 'done';
 
 export interface ActionState {
   readonly phase: ActionPhase;
@@ -76,9 +79,12 @@ export function step(state: ActionState, key: ActionKey, entries: readonly Actio
     return { phase: 'list', cursor: 0, chosen: null };
   }
   if (key === 'close') {
-    // Backing out of confirm returns to the list rather than closing the surface: the
-    // cursor is still where the person left it.
-    return state.phase === 'confirm' ? { ...state, phase: 'list', chosen: null } : CLOSED;
+    // A finished action closes the surface; backing out of confirm returns to the list,
+    // where the cursor is still where the person left it.
+    if (state.phase === 'confirm') {
+      return { ...state, phase: 'list', chosen: null };
+    }
+    return CLOSED;
   }
   if (state.phase === 'closed') {
     return state;
@@ -101,7 +107,9 @@ export function step(state: ActionState, key: ActionKey, entries: readonly Actio
     if (row === undefined || row.refusal !== null) {
       return state;
     }
-    return { ...state, phase: 'closed', chosen: null };
+    // The surface stays on screen with what the action did, because a person who has
+    // just changed data needs to see the receipt and the numbers that moved under it.
+    return { ...state, phase: 'done' };
   }
   return state;
 }
@@ -115,7 +123,7 @@ export function entryInFocus(
   if (state.phase === 'list') {
     return rows[state.cursor] ?? null;
   }
-  if (state.phase === 'confirm') {
+  if (state.phase === 'confirm' || state.phase === 'done') {
     return rows.find((candidate) => candidate.id === state.chosen) ?? null;
   }
   return null;
@@ -132,21 +140,6 @@ export function confirmLine(entry: ActionEntry | null): string {
 }
 
 /**
- * The verbs whose confirmation changes data.
- *
- * The registry's preview suppresses writes, so `wrote` is empty by design and cannot
- * answer this before a person commits. Until the registry states it — a flag on the
- * entry is all it would take — the surface owns the claim, and it is wrong in the safe
- * direction: an action it does not recognise is announced as writing, because a
- * confirm that turns out to be read-only is a smaller surprise than the other one.
- */
-const READS_ONLY: ReadonlySet<string> = new Set(['rescan-audit']);
-
-export function writesFor(id: string): boolean {
-  return !READS_ONLY.has(id);
-}
-
-/**
  * One registry answer as the list shows it.
  *
  * The preview text is the action's own output — `result.summary` and the value it
@@ -154,7 +147,15 @@ export function writesFor(id: string): boolean {
  * result and a refusal keeps its refusal, because that sentence is the reason to read
  * before choosing rather than after.
  */
-export function entryFromPreview(preview: RegistryPreview): ActionEntry {
+export function entryFromPreview(
+  preview: RegistryPreview,
+  /**
+   * The registry's own declaration for this id. The preview suppresses writes, so this
+   * is the only thing that can say before anybody commits whether a confirm changes
+   * data — and it is a field the registry keeps honest with a test against `perform`.
+   */
+  declared: ActionRegistryEntry | null = null,
+): ActionEntry {
   const unmet = preview.preconditions.filter((precondition) => !precondition.met);
   const refusal =
     preview.refusal ??
@@ -162,22 +163,62 @@ export function entryFromPreview(preview: RegistryPreview): ActionEntry {
       ? null
       : { code: unmet[0]?.code ?? 'precondition', sentence: unmet[0]?.sentence ?? 'a precondition is unmet' });
 
+  const valueLines = preview.result === null ? [] : renderValue(preview.result.value);
   const text =
     preview.result === null
       ? null
-      : [preview.result.summary, ...renderValue(preview.result.value)].filter((line) => line.length > 0).join('\n');
+      : [preview.result.summary, ...valueLines].filter((line) => line.length > 0).join('\n');
 
   return {
     id: preview.id,
     label: preview.title,
     preview: refusal !== null && text === null ? { text: 'no preview: the registry refused this action before running it' } : text === null ? null : { text },
     refusal,
-    writes: writesFor(preview.id),
+    writes: declared?.writes ?? true,
+    invalidates: declared?.invalidates ?? [],
   };
+}
+
+/**
+ * An exclusion's preview, as the sentence a person reads before confirming.
+ *
+ * The two numbers come from the view rather than from the list of exclusions, because an
+ * episode excluded twice has two rows and one effect: `49 of 50` is `entries.length` of
+ * `pinnedCount`, and counting rows would say 48.
+ */
+export interface ReferenceViewLike {
+  readonly pinnedCount: number;
+  readonly entries: readonly unknown[];
+  readonly excluded: readonly { readonly episode: number; readonly reason: string }[];
+}
+
+export function isReferenceView(value: unknown): value is ReferenceViewLike {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as ReferenceViewLike).pinnedCount === 'number' &&
+    Array.isArray((value as ReferenceViewLike).entries) &&
+    Array.isArray((value as ReferenceViewLike).excluded)
+  );
+}
+
+export function referenceSentence(view: ReferenceViewLike): string {
+  const out = view.excluded.length;
+  return `${view.entries.length} of ${view.pinnedCount} episodes still in the reference set, ${out} ${
+    out === 1 ? 'episode' : 'episodes'
+  } out`;
 }
 
 /** A preview's value as the lines a person reads, never re-flowed into prose. */
 function renderValue(value: unknown): string[] {
+  if (isReferenceView(value)) {
+    // The counts first, then the rows that took each episode out, so a person sees what
+    // the claim becomes rather than that something changed.
+    return [
+      referenceSentence(value),
+      ...value.excluded.map((row) => `out: episode ${row.episode} · ${row.reason}`),
+    ];
+  }
   if (typeof value === 'string') {
     return value.split('\n');
   }

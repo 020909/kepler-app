@@ -51,7 +51,8 @@ describe('choosing and confirming are two acts', () => {
   it('confirms only inside the confirm step, and only for an action that would run', () => {
     const open = step(CLOSED, 'open', entries);
     const chosen = step(open, 'choose', entries);
-    expect(step(chosen, 'confirm', entries)).toEqual({ phase: 'closed', cursor: 0, chosen: null });
+    expect(step(chosen, 'confirm', entries)).toEqual({ phase: 'done', cursor: 0, chosen: 'scan-the-folder' });
+    expect(step(step(chosen, 'confirm', entries), 'close', entries)).toEqual(CLOSED);
 
     // The refused entry is choosable so its sentence can be read, and confirm is inert.
     const onRefused = step(step(step(CLOSED, 'open', entries), 'down', entries), 'choose', entries);
@@ -124,6 +125,16 @@ describe('the surface on screen', () => {
     });
     expect(onRun).toHaveBeenCalledTimes(1);
     expect(onRun.mock.calls[0]?.[0]).toMatchObject({ id: 'scan-the-folder' });
+    // The surface stays with what happened, so a person sees the receipt, and only
+    // Escape closes it.
+    expect(container.querySelector('.actions')?.getAttribute('data-actions-phase')).toBe('done');
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(onRun).toHaveBeenCalledTimes(1);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
     expect(container.querySelector('.actions')).toBeNull();
   });
 
@@ -146,6 +157,8 @@ describe('the registry reaches the list as its own preview', () => {
     const entry = entryFromPreview({
       id: 'rescan-audit',
       title: 'rescan this folder',
+      writes: true,
+      confirms: true,
       preconditions: [{ code: 'dataset-open', sentence: 'a dataset is open', met: true }],
       runnable: true,
       result: { summary: 'audit: 22 episodes read, 6 flags', value: 'episode 88 · stall\nepisode 74 · drift', wrote: [] },
@@ -156,14 +169,16 @@ describe('the registry reaches the list as its own preview', () => {
     // The value is printed, not described.
     expect(entry.preview?.text).toContain('episode 88 · stall');
     expect(entry.refusal).toBeNull();
-    // A read-only verb is announced as one.
-    expect(entry.writes).toBe(false);
+    // The registry's declaration decides, not a list of ids in the surface.
+    expect(entry.writes).toBe(true);
   });
 
   it('uses the unmet precondition\'s own sentence as the refusal', () => {
     const entry = entryFromPreview({
       id: 'repin-reference',
       title: 'repin the reference set',
+      writes: true,
+      confirms: true,
       preconditions: [
         { code: 'dataset-open', sentence: 'a dataset is open', met: true },
         { code: 'revision-known', sentence: 'the dataset revision is known', met: false },
@@ -187,5 +202,56 @@ describe('the registry reaches the list as its own preview', () => {
     expect(
       receiptLine({ id: 'exclude-episode', ok: false, wrote: [], summary: 'nothing ran', refusal: { code: 'x', sentence: 'nothing ran' } }),
     ).toBe('nothing ran');
+  });
+});
+
+describe('the fifth action previews what the claim becomes', () => {
+  it('prints the counts from the view rather than counting excluded rows', () => {
+    // Episode 9 is out twice, so rows would say 47 and the set says 48.
+    const entry = entryFromPreview(
+      {
+        id: 'exclude-episode',
+        title: 'exclude an episode from the reference set',
+        preconditions: [{ code: 'set-pinned', sentence: 'a reference set is pinned', met: true }],
+        runnable: true,
+        result: {
+          summary: 'exclude episode 7',
+          value: {
+            setRoot: '/tmp/lab/reference/pusht',
+            datasetRepo: 'lerobot/pusht',
+            datasetRevision: 'abc',
+            pinnedCount: 50,
+            entries: Array.from({ length: 48 }, () => ({})),
+            excluded: [
+              { episode: 7, reason: 'camera-stall', row: 'r1', actor: 'operator', at: 't' },
+              { episode: 9, reason: 'cut-short', row: 'r2', actor: 'operator', at: 't' },
+              { episode: 9, reason: 'cut-short', row: 'r3', actor: 'operator', at: 't' },
+            ],
+          },
+          wrote: [],
+        },
+        refusal: null,
+      },
+      { id: 'exclude-episode', title: 'exclude an episode from the reference set', writes: true, confirms: true },
+    );
+
+    expect(entry.preview?.text).toContain('48 of 50 episodes still in the reference set, 3 episodes out');
+    expect(entry.preview?.text).toContain('out: episode 7 · camera-stall');
+    expect(entry.writes).toBe(true);
+  });
+
+  it("prints the registry's requirement sentence when the exclusion refuses", () => {
+    const entry = entryFromPreview(
+      {
+        id: 'exclude-episode',
+        title: 'exclude an episode from the reference set',
+        preconditions: [{ code: 'set-pinned', sentence: 'a reference set is pinned', met: false }],
+        runnable: false,
+        result: null,
+        refusal: { code: 'set-pinned', sentence: 'a reference set is pinned before an episode can leave it' },
+      },
+      { id: 'exclude-episode', title: 'exclude an episode from the reference set', writes: true, confirms: true },
+    );
+    expect(entry.refusal?.sentence).toBe('a reference set is pinned before an episode can leave it');
   });
 });

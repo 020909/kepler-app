@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import type { ActionReceipt } from '../../../../shared/actions';
+import type { FactId, LoopResult } from '../../../../shared/loop';
 import { refusalSentence } from '../../../../shared/refusal';
+import { useInvalidation } from '@renderer/state/invalidation';
 import {
   CLOSED,
   confirmLine,
@@ -19,6 +21,12 @@ export interface ActionSurfaceProps {
   readonly onRun?: (entry: ActionEntry) => Promise<ActionReceipt | undefined> | void;
   /** Reads the registry and its previews when the surface opens. */
   readonly loadEntries?: () => Promise<ActionEntry[]>;
+  /**
+   * Refreshes everything a fact made stale, in dependency order. The surface prints the
+   * sentences it gets back rather than deriving any of them: the loop is the product's
+   * answer to "what changed", and a surface with its own opinion would be a second one.
+   */
+  readonly recompute?: (facts: readonly FactId[]) => Promise<readonly LoopResult[]>;
   /** Starts open, for a capture that renders the surface rather than opening it. */
   readonly startOpen?: boolean;
 }
@@ -46,6 +54,7 @@ export function ActionSurface({
   entries,
   onRun,
   loadEntries,
+  recompute,
   startOpen = false,
 }: ActionSurfaceProps): JSX.Element | null {
   const [state, setState] = useState<ActionState>(startOpen ? { phase: 'list', cursor: 0, chosen: null } : CLOSED);
@@ -53,6 +62,9 @@ export function ActionSurface({
   // The receipt is read back from the record rather than assumed: an action that
   // reports its intention is the same class of lie as a staged report.
   const [receipt, setReceipt] = useState<ActionReceipt | null>(null);
+  // What the loop recomputed after the write, in its own words, and how long it took.
+  const [loop, setLoop] = useState<readonly LoopResult[] | null>(null);
+  const markInvalidated = useInvalidation((state) => state.mark);
   const rows = live ?? entries;
 
   const apply = useCallback(
@@ -63,9 +75,23 @@ export function ActionSurface({
           const row = entryInFocus(was, rows);
           if (row !== null && row.refusal === null) {
             setReceipt(null);
+            setLoop(null);
             void Promise.resolve(onRun?.(row))
               .then((answer) => {
-                if (answer !== undefined) setReceipt(answer);
+                if (answer === undefined) return;
+                setReceipt(answer);
+                // A write changed what other surfaces were showing, so they are told
+                // to read again rather than left showing the number from before it.
+                if (answer.ok && answer.wrote.length > 0) {
+                  markInvalidated(`${row.label} wrote ${answer.wrote.length === 1 ? 'a file' : `${answer.wrote.length} files`}`);
+                  // The facts come from the registry's own entry, not from a list here.
+                  const facts = row.invalidates ?? [];
+                  if (recompute !== undefined && facts.length > 0) {
+                    void recompute(facts)
+                      .then((results) => setLoop(results))
+                      .catch(() => undefined);
+                  }
+                }
               })
               .catch((error: unknown) => {
                 setReceipt({ id: row.id, ok: false, wrote: [], summary: refusalSentence(error), refusal: { code: 'runtime', sentence: refusalSentence(error) } } as ActionReceipt);
@@ -75,7 +101,7 @@ export function ActionSurface({
         return next;
       });
     },
-    [rows, onRun],
+    [markInvalidated, recompute, rows, onRun],
   );
 
   // Opening the surface asks the registry, so the list is what the product has
@@ -104,6 +130,11 @@ export function ActionSurface({
       }
       const key = keyFor(event);
       if (key === null || state.phase === 'closed') {
+        return;
+      }
+      // Once the action has run, the surface only listens for Escape: a further Enter
+      // must never run it again.
+      if (state.phase === 'done' && key !== 'close') {
         return;
       }
       event.preventDefault();
@@ -173,7 +204,23 @@ export function ActionSurface({
             {receiptLine(receipt)}
           </p>
         )}
-        {state.phase === 'confirm' ? (
+        {loop === null ? null : (
+          <ul className="actions-recomputed" data-recomputed={loop.length}>
+            {loop.flatMap((result) =>
+              result.recomputed.map((entry) => (
+                <li className="actions-recomputed-line mono" key={`${result.changed}-${entry.id}`} data-derived={entry.id}>
+                  {entry.sentence}
+                </li>
+              )),
+            )}
+            <li className="actions-recomputed-timing mono" data-total-ms={loop.reduce((sum, result) => Math.max(sum, result.totalMs), 0)}>
+              {`refreshed in ${loop.reduce((sum, result) => Math.max(sum, result.totalMs), 0).toFixed(1)} ms`}
+            </li>
+          </ul>
+        )}
+        {state.phase === 'done' ? (
+          <p className="actions-hint mono">Escape closes</p>
+        ) : state.phase === 'confirm' ? (
           <>
             <p className="actions-confirm" data-confirm={focus?.refusal === null ? 'ready' : 'refused'}>
               {focus?.refusal === null ? confirmLine(focus) : 'this action refuses, so there is nothing to confirm'}
