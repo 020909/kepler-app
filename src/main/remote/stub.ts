@@ -47,7 +47,8 @@ export class StubDriver implements RemoteDriver {
       return { state: 'lost', note: 'the service stopped answering about this job' };
     }
     if (seen <= (this.options.runsFor ?? 1)) {
-      return { state: 'running', note: `poll ${seen}: still running`, lines: seen };
+      /** The same words every time, like a real service: a stall is identical answers. */
+      return { state: 'running', note: 'still running', lines: seen };
     }
     const files = this.options.files ?? [];
     return { state: 'complete', note: `finished after ${seen} polls`, lines: seen + files.length, files };

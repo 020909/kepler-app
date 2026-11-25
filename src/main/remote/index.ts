@@ -12,7 +12,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AttemptRecord } from '../../shared/attempt.ts';
-import { redact, type RemoteDriver, type RemoteJob, type RemoteReport, type RemoteState, type RemoteView } from '../../shared/remote.ts';
+import { STALL_POLLS, redact, type RemoteDriver, type RemoteJob, type RemoteReport, type RemoteState, type RemoteView } from '../../shared/remote.ts';
 import type { AttemptBook } from '../attempts/index.ts';
 
 export interface RemoteLauncherOptions {
@@ -127,23 +127,36 @@ export class RemoteLauncher {
     }
 
     const previous = this.views.get(attemptId);
+    const same = previous !== undefined && previous.state === report.state && previous.note === (report.note ?? null);
+    const unchanged = same ? previous.unchanged + 1 : 0;
+    /**
+     * Twenty identical answers is a finding, not a reason to keep asking. A one episode job that
+     * has said nothing new for three minutes is not slow, it is stuck, and the record says so
+     * rather than leaving a person watching a spinner that is billing somebody's quota.
+     */
+    const stalled = unchanged >= STALL_POLLS && (report.state === 'queued' || report.state === 'running');
     const view: RemoteView = {
       attemptId,
       service: this.driver.name,
       foreignId,
-      state: report.state,
+      state: stalled ? 'lost' : report.state,
       lastSeenAt: new Date().toISOString(),
       polls: (previous?.polls ?? 0) + 1,
-      note: report.note === undefined ? null : this.cleaned(report.note),
+      unchanged,
+      note: stalled
+        ? `the service said the same thing ${unchanged + 1} times: ${report.note ?? 'no reason given'}, which this build treats as a stall rather than progress`
+        : report.note === undefined
+          ? null
+          : this.cleaned(report.note),
     };
     this.views.set(attemptId, view);
 
-    const state = BOOK_STATE[report.state];
+    const state = BOOK_STATE[view.state];
     const updated = this.book.observed(attemptId, state, view.note);
     if (report.lines !== undefined) this.book.seen(attemptId, report.lines);
     /** A finished job's last take goes in the record, the same way a child's did. */
-    if (report.state === 'complete' || report.state === 'failed') {
-      const exitCode = report.state === 'complete' ? 0 : 1;
+    if (view.state === 'complete' || view.state === 'failed') {
+      const exitCode = view.state === 'complete' ? 0 : 1;
       return this.book.exited(attemptId, exitCode, updated.take);
     }
     return updated;

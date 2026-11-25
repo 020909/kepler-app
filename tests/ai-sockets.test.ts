@@ -14,7 +14,15 @@ import { describe, expect, it } from 'vitest';
  * harness: it runs with the application closed, is never packaged, and the test below
  * asserts that its only host is the loopback one.
  */
-const ALLOWED = new Set(['src/main/ai/egress.ts', 'src/main/ai/model-pass.ts']);
+/**
+ * Files allowed to open a socket.
+ *
+ * `remote/kaggle.ts` is on this list because a remote job is egress by definition — the whole point
+ * of the launcher is to ask another machine to do the work. The exception is bounded rather than
+ * trusted: `tests/remote.test.ts` asserts the only hosts that driver talks to are Kaggle's API and
+ * its output bucket, so a second destination cannot appear without that test failing.
+ */
+const ALLOWED = new Set(['src/main/ai/egress.ts', 'src/main/ai/model-pass.ts', 'src/main/remote/kaggle.ts']);
 const ROOTS = ['src/main', 'src/preload', 'src/renderer/src', 'src/shared'];
 
 const SOCKET = /\b(?:fetch\(|https?\.request|https?\.get|net\.connect|new WebSocket|createConnection|ipcRenderer\.sendTo)\b/;

@@ -1,7 +1,7 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 19:32 UTC
-**On `main` at:** `9527fdca`
+**Last updated:** 25 November 2026, 19:36 UTC
+**On `main` at:** `ef0584fa`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
 **Spec of record:** `handoffs/kepler-build-spec-v3.md`
@@ -62,7 +62,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | 26 | The launch surface, the attempt object, the launcher | done |
 | 27 | The simulation runner, the first real target | done; a launch produces takes, mean coverage is the outcome |
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
-| 29 | The remote launcher and the queue | the stub is admitted; a real submission is unverified |
+| 29 | The remote launcher and the queue | a real one episode submission collected and parsed; GPU and training unverified |
 | 30 | The simulation environment a packaged app builds | done; built from nothing and used by a real run |
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |

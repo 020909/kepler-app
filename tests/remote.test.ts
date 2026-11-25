@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { RemoteLauncher, remoteFolder } from '../src/main/remote/index.ts';
 import { StubDriver } from '../src/main/remote/stub.ts';
-import { takeFiles, kernelSource } from '../src/main/remote/kaggle.ts';
+import { KaggleDriver, takeFiles, kernelSource } from '../src/main/remote/kaggle.ts';
 import { redact, type RemoteJob } from '../src/shared/remote.ts';
 import { readTakes } from '../src/main/rollout/index.ts';
 
@@ -87,6 +87,19 @@ describe('a job that is not a process', () => {
     expect(launcher.view('job-b').polls).toBe(3);
   });
 
+  it('calls twenty identical answers a stall rather than progress', async () => {
+    const launcher = launcherFor(new StubDriver({ runsFor: 40 }));
+    const out = remoteFolder(workspace, 'job-stall');
+    await launcher.submit('job-stall', job, out, path.join(workspace, 'job.json'));
+    let record = await launcher.poll('job-stall');
+    for (let poll = 0; poll < 25 && record.state !== 'unknown'; poll += 1) {
+      record = await launcher.poll('job-stall');
+    }
+    expect(record.state).toBe('unknown');
+    expect(record.note).toContain('treats as a stall');
+    expect(launcher.view('job-stall').unchanged).toBeGreaterThanOrEqual(20);
+  });
+
   it('turns a job nobody can see any more into unknown, not into progress', async () => {
     const launcher = launcherFor(new StubDriver({ lose: true, runsFor: 5 }));
     const out = remoteFolder(workspace, 'job-c');
@@ -157,16 +170,72 @@ describe('the credential', () => {
     expect(source).not.toContain('kaggle');
   });
 
-  it('keeps only take names out of whatever the service answered', () => {
-    const files = takeFiles(
-      [
-        { name: 'episode-0000.json', content: `{"episode":0,"key":"${SECRET}"}` },
-        { name: 'notes.txt', content: 'ignored' },
-        { name: '../episode-0001.json', content: '{"episode":1}' },
-      ],
+  it('keeps only take names, and downloads each one by its url', async () => {
+    const asked: string[] = [];
+    const files = await takeFiles(
+      {
+        files: [
+          { url: 'https://example.test/takes/episode-0000.json' },
+          { url: 'https://example.test/takes/notes.txt' },
+          { url: 'https://example.test/takes/episode-0001.json' },
+        ],
+      },
       SECRET,
+      async (url) => {
+        asked.push(url);
+        return `{"episode":0,"key":"${SECRET}"}`;
+      },
     );
-    expect(files.map((file) => file.name)).toEqual(['episode-0000.json']);
+    expect(files.map((file) => file.name)).toEqual(['episode-0000.json', 'episode-0001.json']);
+    expect(asked).toHaveLength(2);
     expect(files[0]?.text).not.toContain(SECRET);
+  });
+
+  it('takes a file whose body names it, when the url carries no name', async () => {
+    const files = await takeFiles(
+      { files: [{ name: 'episode-0003.json', content: '{"episode":3}' }, { name: '../../escape.json', content: '{}' }] },
+      SECRET,
+      async () => null,
+    );
+    expect(files.map((file) => file.name)).toEqual(['episode-0003.json']);
+  });
+});
+
+describe('the hosts a remote job talks to', () => {
+  it('is Kaggle and its output bucket, and nothing else', async () => {
+    const seen: string[] = [];
+    const answer = (body: unknown) =>
+      new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+    const driver = new KaggleDriver({
+      slug: 'somebody/kepler-test',
+      runner: 'print(1)',
+      credential: async () => ({ username: 'somebody', key: SECRET }),
+      fetch: (async (url: string | URL | Request) => {
+        const target = String(url);
+        seen.push(target);
+        if (target.includes('/kernels/push')) return answer({ hasError: false, ref: 'somebody/kepler-test' });
+        if (target.includes('/kernels/status')) return answer({ status: 'complete' });
+        if (target.includes('/kernels/output')) return answer({ files: [{ url: 'https://www.kaggleusercontent.com/x/episode-0000.json' }] });
+        return answer({});
+      }) as unknown as typeof fetch,
+    });
+    await driver.submit(job, '/tmp/out');
+    await driver.poll('somebody/kepler-test');
+    const hosts = [...new Set(seen.map((one) => new URL(one).host))].sort();
+    expect(hosts).toEqual(['www.kaggle.com', 'www.kaggleusercontent.com']);
+  });
+
+  it('treats a 200 with hasError as a refusal, because that is what the wire does', async () => {
+    const driver = new KaggleDriver({
+      slug: 'somebody/kepler-test',
+      runner: 'print(1)',
+      credential: async () => ({ username: 'somebody', key: SECRET }),
+      fetch: (async () =>
+        new Response(JSON.stringify({ hasError: true, error: 'New kernels must have a title specified' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })) as unknown as typeof fetch,
+    });
+    await expect(driver.submit(job, '/tmp/out')).rejects.toThrow('Kaggle refused the push');
   });
 });

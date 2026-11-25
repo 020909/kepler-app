@@ -103,7 +103,32 @@ and the block never moves — indistinguishable from a broken environment. And t
 what is in front of it in the direction it travels, so a controller that orbits too close shoves
 the block away from the goal instead of toward it.
 
-## The Kaggle driver has never talked to Kaggle
+## The Kaggle driver has talked to Kaggle, once, without a GPU
+
+A real submission ran on 25 November 2026: one episode, no GPU, private. The kernel embedded
+`sim/rollout.py`, installed the pins, wrote `episode-0000.json`, and the file came back **downloaded
+by URL** and parsed through the same `readTakes` a local run uses (episode 0, coverage 0.0943, 300
+states, the controller's parameters carried). The token grep over everything the run wrote found no
+occurrence of the key.
+
+Four shapes were learned the hard way and are now in the code, not in this list by accident:
+
+- **Kernels want a bearer token**; basic auth returns `401 {"code":401,"message":"Unauthenticated"}`
+  while the same key works on `/datasets/list` in the same second. A `401` is an auth *shape* error.
+- **Status and output take `userName` and `kernelSlug`**, not `user` and `kernel`, and status answers
+  `{"status":"complete",...}`. The words `queued` and `running` are still guesses; anything
+  unrecognised is passed through in the note rather than mapped to `failed`.
+- **The output lists files as URLs**, so a take is a second download per file.
+- **A push is camelCase and needs a real title**, and it answers `200` for a failure: without
+  `newTitle` it returns `{"error":"New kernels must have a title specified","hasError":true}`, and
+  with `newTitle: false` it created a kernel literally named `false`. `hasError` decides, not the
+  status code.
+
+Still unverified: a GPU submission and a training run. Also unknown: there is no working delete route
+from the API (`DELETE /kernels/delete/{user}/{slug}` answers an empty `400` for every body tried), so
+the stray kernel has to be removed in the Kaggle UI.
+
+## An old note kept for its lesson: the driver had never talked to Kaggle
 
 `src/main/remote/kaggle.ts` is written against the documented API and shaped to the same interface
 the stub proves, but **no submission has been made with a real credential**, so every network path

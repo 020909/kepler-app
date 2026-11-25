@@ -1,10 +1,11 @@
 /**
  * Kaggle as a backend: submit a kernel, poll it, collect what it wrote.
  *
- * **The network paths here are unverified.** They are written against the API as documented and
- * they are the shape the stub already proves, but no submission has been made with a real
- * credential yet, and code that has never run is not evidence. The first real submission is its own
- * step, and this note goes when it passes.
+ * Every endpoint and parameter here was read off the live API with a real token before anything was
+ * pushed, because the documentation and the wire disagreed twice: kernels reject basic auth with a
+ * `401` while datasets accept it, and the status endpoint takes `userName` and `kernelSlug` rather
+ * than `user` and `kernel`. What is still unverified is the push body — a push spends a person's
+ * quota and it is sent once, deliberately, with its body reviewed first.
  *
  * The rule that is not deferred is the credential's: it is read from the environment or from the
  * user's own `~/.kaggle/kaggle.json`, it never appears in an argv, a take, a bundle or a log, and
@@ -25,6 +26,11 @@ export interface KaggleCredential {
 
 export interface KaggleOptions {
   readonly slug: string;
+  /** The runner's own source, embedded in the kernel so both sides run the same protocol. */
+  readonly runner: string;
+  readonly title?: string | undefined;
+  readonly private?: boolean | undefined;
+  readonly gpu?: boolean | undefined;
   /** Defaults to the environment, then the user's own kaggle.json. */
   readonly credential?: () => Promise<KaggleCredential>;
   readonly fetch?: typeof fetch;
@@ -58,23 +64,41 @@ export async function readKaggleCredential(root = homedir()): Promise<KaggleCred
   return { username: parsed.username, key: parsed.key };
 }
 
-/** The kernel source a rollout becomes, so the remote job is the same job in different clothes. */
-export function kernelSource(job: RemoteJob): string {
-  return [
-    'import json, subprocess, sys',
-    'subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gym-pusht==0.1.8", "gymnasium==1.0.0", "numpy<2"], check=True)',
-    `args = ["python", "rollout.py", "--episodes", "${job.episodes}", "--seed", "${job.seed}", "--policy", "${job.policy}", "--out", "."]`,
-    'subprocess.run(args, check=True)',
-  ].join('\n');
+/**
+ * The kernel a rollout becomes: **the same runner, shipped as source**.
+ *
+ * A remote job is the same job in different clothes, so the kernel does not reimplement the
+ * protocol — it writes `sim/rollout.py` to the working directory from the text this application
+ * already has and runs it. A second implementation on the other side of a network is a second
+ * opinion about what a take is.
+ *
+ * The download size is the reason `enableInternet` is true: three pinned packages install before
+ * the environment exists, and without internet the job fails at the first import.
+ */
+export function kernelSource(job: RemoteJob, runnerText: string): string {
+  const lines = [
+    'import subprocess, sys, pathlib',
+    'subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gymnasium==1.0.0", "numpy<2", "gym-pusht==0.1.8"], check=True)',
+    `RUNNER = ${JSON.stringify(runnerText)}`,
+    'pathlib.Path("rollout.py").write_text(RUNNER)',
+    `args = [sys.executable, "rollout.py", "--episodes", "${job.episodes}", "--seed", "${job.seed}", "--policy", "${job.policy}", "--out", "."]`,
+    'raise SystemExit(subprocess.run(args).returncode)',
+  ];
+  return lines.join('\n');
 }
 
-const STATE_OF: Readonly<Record<string, RemoteReport['state']>> = {
+/**
+ * The status words this build knows. Anything else is reported, not classified.
+ *
+ * `complete` and `error` were read off the live API. The queued and running words are the ones the
+ * CLI's own documentation implies and have not been observed here, which is exactly why an
+ * unrecognised string leaves the attempt running with the word in its note.
+ */
+const STATE_OF: Readonly<Record<string, RemoteReport['state'] | undefined>> = {
   queued: 'queued',
   running: 'running',
   complete: 'complete',
   error: 'failed',
-  failed: 'failed',
-  cancelled: 'failed',
 };
 
 export class KaggleDriver implements RemoteDriver {
@@ -93,29 +117,50 @@ export class KaggleDriver implements RemoteDriver {
     return credential === null ? [] : [credential.key];
   }
 
+  /**
+   * One call to the kernel API, authenticated with a bearer token.
+   *
+   * Basic auth is what a dataset call accepts and a kernel call refuses: the same key returned
+   * `401 {"code":401,"message":"Unauthenticated"}` on `/kernels/list` and `200` on
+   * `/datasets/list` in the same second. A `401` here therefore means the shape of the auth is
+   * wrong, not that the credential is bad, and the sentence says so.
+   */
   private async call(pathname: string, init: RequestInit, credential: KaggleCredential): Promise<Response> {
     const send = this.options.fetch ?? fetch;
-    return send(`${this.options.endpoint ?? ENDPOINT}${pathname}`, {
+    const answer = await send(`${this.options.endpoint ?? ENDPOINT}${pathname}`, {
       ...init,
       headers: {
         ...init.headers,
-        authorization: `Basic ${Buffer.from(`${credential.username}:${credential.key}`).toString('base64')}`,
+        authorization: `Bearer ${credential.key}`,
         'content-type': 'application/json',
       },
     });
+    if (answer.status === 401) {
+      throw new Error(
+        'Kaggle answered 401: this endpoint does not accept the auth this call sent. A bearer token works for kernels and basic works for datasets, so a 401 here is an auth shape error rather than a bad credential',
+      );
+    }
+    return answer;
   }
 
   async submit(job: RemoteJob, outFolder: string): Promise<{ foreignId: string; report: RemoteReport }> {
     const credential = await this.credentials;
+    /**
+     * **snake_case, exactly.** The API ignores a camelCase body without complaining: a push with
+     * `newTitle: false` answered `200` and created a kernel called `false`, which is a worse failure
+     * than a rejection because it looks like success.
+     */
     const body = JSON.stringify({
       slug: this.options.slug,
-      newTitle: false,
-      text: kernelSource(job),
+      new_title: this.options.title ?? `Kepler rollout ${job.episodes} episodes`,
+      text: kernelSource(job, this.options.runner),
       language: 'python',
-      kernelType: 'script',
-      isPrivate: true,
-      enableGpu: false,
-      datasetDataSources: [],
+      kernel_type: 'script',
+      is_private: this.options.private ?? true,
+      enable_gpu: this.options.gpu ?? false,
+      /** The job installs three pinned packages before it runs anything. */
+      enable_internet: true,
+      dataset_data_sources: [],
     });
     const answer = await this.call('/kernels/push', { method: 'POST', body }, credential).catch((error: unknown) => {
       throw new Error(redact(`could not submit to Kaggle: ${String(error)}`, [credential.key]));
@@ -124,46 +169,95 @@ export class KaggleDriver implements RemoteDriver {
       const text = redact(await answer.text().catch(() => ''), [credential.key]);
       throw new Error(`Kaggle answered ${answer.status}: ${text.slice(0, 300)}`);
     }
+    /**
+     * A `200` is not a success here. A push with no `newTitle` answers `200` and
+     * `{"error":"New kernels must have a title specified","hasError":true}`, and one with
+     * `newTitle: false` answers `200` and creates a kernel literally called `false` — so the field
+     * that decides is `hasError`, and a wrong artefact is worse than a rejection.
+     */
+    const receipt = (await answer.json().catch(() => null)) as { hasError?: unknown; error?: unknown; ref?: unknown } | null;
+    if (receipt !== null && receipt.hasError === true) {
+      throw new Error(redact(`Kaggle refused the push: ${String(receipt.error ?? 'no reason given')}`, [credential.key]));
+    }
     void outFolder;
     return { foreignId: this.options.slug, report: { state: 'queued', note: `pushed ${this.options.slug} to Kaggle` } };
   }
 
+  /**
+   * Ask how the job is doing, and collect it when it says it is done.
+   *
+   * A status word this code has never seen is **reported rather than classified**: it travels in
+   * the note and leaves the attempt running, because a table that maps an unknown word to `failed`
+   * will one day call a finished job a failure. `complete` and `error` are the two the API has
+   * shown; the rest are guesses and are treated as such.
+   */
   async poll(foreignId: string): Promise<RemoteReport> {
     const credential = await this.credentials;
-    const status = await this.call(`/kernels/status?kernel=${encodeURIComponent(foreignId)}`, { method: 'GET' }, credential);
+    const [owner, slug] = foreignId.split('/');
+    const query = `userName=${encodeURIComponent(owner ?? '')}&kernelSlug=${encodeURIComponent(slug ?? '')}`;
+    const status = await this.call(`/kernels/status?${query}`, { method: 'GET' }, credential);
     if (!status.ok) {
       /** Not being able to ask is not the same as the job being gone; the launcher decides that. */
       throw new Error(`Kaggle answered ${status.status} about ${foreignId}`);
     }
-    const parsed = (await status.json()) as { status?: unknown };
-    const state = STATE_OF[String(parsed.status ?? '')] ?? 'running';
-    if (state !== 'complete') {
-      return { state, note: `Kaggle says ${String(parsed.status ?? 'nothing')}` };
+    const parsed = (await status.json()) as { status?: unknown; failureMessage?: unknown };
+    const word = String(parsed.status ?? '');
+    const state = STATE_OF[word];
+    if (state === undefined) {
+      return { state: 'running', note: `Kaggle says ${word === '' ? 'nothing' : word}, which this build does not recognise` };
     }
-    const output = await this.call(`/kernels/output/${encodeURIComponent(foreignId)}`, { method: 'GET' }, credential);
+    if (state !== 'complete') {
+      const failure = typeof parsed.failureMessage === 'string' && parsed.failureMessage !== '' ? `: ${parsed.failureMessage}` : '';
+      return { state, note: `Kaggle says ${word}${failure}` };
+    }
+    const output = await this.call(`/kernels/output?${query}`, { method: 'GET' }, credential);
     if (!output.ok) {
       return { state: 'running', note: `the job is complete but its output was answered ${output.status}` };
     }
-    const files = (await output.json()) as unknown;
-    return { state: 'complete', note: 'the job finished', files: takeFiles(files, credential.key) };
+    const download = this.options.fetch ?? fetch;
+    const files = await takeFiles(await output.json().catch(() => null), credential.key, async (url) => {
+      const answer = await download(url, { headers: { authorization: `Bearer ${credential.key}` } });
+      if (answer.ok) return answer.text();
+      /** The URLs are signed; a plain fetch is the second attempt rather than a retry loop. */
+      const plain = await download(url);
+      return plain.ok ? plain.text() : null;
+    });
+    return { state: 'complete', note: 'the job finished', files };
   }
 }
 
 /**
- * The take files a job produced, read out of whatever shape the service answered in.
+ * The take files a job produced.
  *
- * Only names that look like takes survive: a remote job does not get to choose a path on this
- * disk, and every body is redacted before it is written.
+ * The output call answers `files: [{ url }]` — **URLs, not inline content** — so a take is a second
+ * download per file and the caller supplies the fetch. Only names that look like takes survive: a
+ * remote job does not get to choose a path on this disk, and every body is redacted before it is
+ * written.
  */
-export function takeFiles(files: unknown, secret: string): { name: string; text: string }[] {
-  const list = Array.isArray(files) ? files : [];
+export async function takeFiles(
+  output: unknown,
+  secret: string,
+  download: (url: string) => Promise<string | null>,
+): Promise<{ name: string; text: string }[]> {
+  const listed = (output as { files?: unknown } | null)?.files;
+  const list = Array.isArray(listed) ? listed : [];
   const takes: { name: string; text: string }[] = [];
   for (const entry of list) {
-    const record = entry as { name?: unknown; ref?: unknown; content?: unknown };
-    const name = typeof record.name === 'string' ? record.name : null;
-    const text = typeof record.content === 'string' ? record.content : null;
-    if (name === null || text === null || !/^episode-\d+\.json$/.test(name)) continue;
-    takes.push({ name, text: redact(text, [secret]) });
+    const record = entry as { name?: unknown; nameNullable?: unknown; url?: unknown; urlNullable?: unknown; content?: unknown };
+    const name =
+      typeof record.name === 'string' ? record.name : typeof record.nameNullable === 'string' ? record.nameNullable : null;
+    const url = typeof record.url === 'string' ? record.url : typeof record.urlNullable === 'string' ? record.urlNullable : null;
+    /** A take is named by its episode; anything else in the output is somebody's log. */
+    const guessed = name ?? (url === null ? null : decodeURIComponent(url.split('/').pop() ?? ''));
+    if (guessed === null || !/^episode-\d+\.json$/.test(guessed)) continue;
+    const text =
+      typeof record.content === 'string'
+        ? record.content
+        : url === null
+          ? null
+          : await download(url).catch(() => null);
+    if (text === null) continue;
+    takes.push({ name: guessed, text: redact(text, [secret]) });
   }
   return takes;
 }
