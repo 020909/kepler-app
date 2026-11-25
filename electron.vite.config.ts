@@ -9,6 +9,14 @@ const { version } = JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/main/index.ts'),
+          'hash-worker': resolve('src/main/hashing/hash-worker.ts'),
+        },
+      },
+    },
   },
   preload: {
     plugins: [externalizeDepsPlugin()],
