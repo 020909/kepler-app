@@ -16,7 +16,14 @@ import os from 'node:os';
 import path from 'node:path';
 
 const USER_DATA = path.join(os.tmpdir(), `kepler-change-render-${process.pid}`);
+// The directory has to exist before the main process opens its ledger in it, or
+// the ledger throws and every channel registered after it is missing.
+mkdirSync(USER_DATA, { recursive: true });
 app.setPath('userData', USER_DATA);
+// The main process points the profile at its own throwaway directory, so it has to
+// be told where that is: left to itself it names a path nobody created, the ledger
+// throws, and every channel registered after it is missing.
+process.env['KEPLER_PROFILE'] = USER_DATA;
 app.disableHardwareAcceleration();
 
 const SIZES = [

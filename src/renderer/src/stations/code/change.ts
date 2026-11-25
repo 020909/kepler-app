@@ -1,120 +1,72 @@
-import type { ConfigEntry } from '../../../../shared/config';
+import type { ComposedChange, TextChange } from '../../../../shared/change';
 
 /**
- * The composed change: one unit of four parts, and none may be missing before it
- * lands (spec 1.22).
+ * The composed change, as the panel reads it.
  *
- * A change is a unit, not a patch. The text a person or a model wrote is band one;
- * what the launcher would actually compose after defaults and interpolation is band
- * two, which is the band that matters, because it says where a value came from
- * rather than what a file says; band three is the vocabulary consequences in the
- * sentences a person reads, since a squiggle does not tell anyone that `action dim`
- * went from six to seven while the dataset still declares six; band four is the
- * verdict.
+ * The four bands are computed by the main process and arrive over one call
+ * (`window.kepler.change`), so nothing here derives a band: band two prints the
+ * sentence the resolver produced and band four prints the words of its verdict,
+ * because a panel that recomputed a consequence would be a second opinion about
+ * the thing this product exists to state once.
  *
- * Human and model edits produce the same unit. A model's edit carries the reference
- * that justifies it, or it is refused before anybody can accept it: the model
- * proposes, Kepler computes, and a consequence nobody can check is not a change.
+ * What lives here is presentation: the diff a person reads from `TextChange[]`, the
+ * four bands in reading order, and the two sentences a disposition prints.
  */
-
-export type ChangeVerdict = 'would-run' | 'would-run-unchanged' | 'would-fail';
-
-export const CHANGE_VERDICTS: readonly ChangeVerdict[] = ['would-run', 'would-run-unchanged', 'would-fail'];
-
-/** Band four's words. Three words plus a reason, never a colour on its own. */
-export const VERDICT_WORDS: Readonly<Record<ChangeVerdict, string>> = {
-  'would-run': 'would run',
-  'would-run-unchanged': 'would run and change nothing',
-  'would-fail': 'would fail at load',
-};
-
-export type ChangeAuthor =
-  | { readonly kind: 'person' }
-  | {
-      readonly kind: 'model';
-      /** The file and line, a log line or a spec section that justifies the edit. */
-      readonly reference: string | null;
-    };
 
 export interface DiffLine {
   readonly kind: 'context' | 'add' | 'remove';
-  /** One-based line in the file the diff is against. */
+  /** One-based line in the file the change is against. */
   readonly line: number;
   readonly text: string;
 }
 
-export interface ChangeUnit {
-  /** The file the change is to, as a path a person recognises. */
-  readonly file: string;
-  /** Band one: what an editor shows. */
-  readonly diff: readonly DiffLine[];
-  /** Band two: what the launcher would compose, with every value's provenance. */
-  readonly composition: readonly ConfigEntry[];
-  /** Band three: the vocabulary consequences, as sentences. */
-  readonly consequences: readonly string[];
-  /** Band four: the verdict, and the reason a person reads to know why. */
-  readonly verdict: ChangeVerdict;
-  readonly reason: string;
-  readonly author: ChangeAuthor;
-}
-
-/** The reference sentence, which is the only prose a change carries. */
-export function referenceLine(unit: ChangeUnit): string {
-  if (unit.author.kind === 'person') {
-    return 'a person wrote this change';
-  }
-  const reference = unit.author.reference?.trim();
-  return reference === undefined || reference.length === 0
-    ? 'a model proposed this change and cited nothing'
-    : `a model proposed this change, from ${reference}`;
-}
-
 /**
- * Why this unit cannot be accepted, or null when it can.
+ * A line that moved, as the lines an editor shows.
  *
- * Two refusals, and both are about the unit rather than about what it says: a
- * model's edit with no reference has nothing to be checked against, and a unit
- * missing a band is not a unit. A change that would fail at load is not refused
- * here — a person is allowed to read the failure and refuse it themselves, which
- * is the whole point of showing band four.
+ * `before` and `after` are whole lines rather than a character range, so a moved
+ * line reads as one removal and one addition, and a line that came out identical
+ * on both sides is context rather than a change nobody made.
  */
-export function unitRefusal(unit: ChangeUnit): string | null {
-  if (unit.author.kind === 'model' && (unit.author.reference?.trim() ?? '') === '') {
-    return 'a model proposed this change and cited no reference, so there is nothing to check it against';
+export function diffLines(text: readonly TextChange[]): DiffLine[] {
+  const lines: DiffLine[] = [];
+  for (const change of text) {
+    if (change.before === change.after) {
+      if (change.after !== null) {
+        lines.push({ kind: 'context', line: change.line, text: change.after });
+      }
+      continue;
+    }
+    if (change.before !== null) {
+      lines.push({ kind: 'remove', line: change.line, text: change.before });
+    }
+    if (change.after !== null) {
+      lines.push({ kind: 'add', line: change.line, text: change.after });
+    }
   }
-  if (unit.diff.length === 0) {
-    return 'a change with no diff is not a change';
-  }
-  if (unit.composition.length === 0 && unit.verdict !== 'would-run-unchanged') {
-    return 'the composition is missing, so what the run would use is unknown';
-  }
-  if (unit.consequences.length === 0) {
-    return 'the vocabulary consequences are missing, so an action or a schema mismatch could land unseen';
-  }
-  return null;
+  return lines;
 }
 
 /** The four bands, in the order a person reads them, with the composed one emphasised. */
 export const BANDS = [
   {
     index: 1,
-    id: 'diff',
+    id: 'text',
     label: 'the text',
-    role: 'What an editor shows: the change as lines, against the file it is for.',
+    role: 'What an editor shows: the lines that moved, and their numbers.',
     emphasis: 'supporting',
   },
   {
     index: 2,
     id: 'composition',
     label: 'the composition',
-    role: 'What the launcher would use, and where each value came from.',
+    role: 'What the launcher would use, and which flag or interpolation decided it.',
     emphasis: 'composed',
   },
   {
     index: 3,
-    id: 'consequences',
+    id: 'vocabulary',
     label: 'the consequences',
-    role: 'What this change does to joint names, state indices and the dataset schema.',
+    role: 'What this does to joint names, state indices and the dataset schema.',
     emphasis: 'supporting',
   },
   {
@@ -126,15 +78,48 @@ export const BANDS = [
   },
 ] as const;
 
+/** A model's edit that cited nothing, refused by name before any band is computed. */
+export const UNREFERENCED = 'unreferenced-model-edit';
+
+/**
+ * Whether a person can accept this change here.
+ *
+ * Only one refusal belongs to the surface: a model's edit with no reference, which
+ * the resolver rejects before it computes anything, so the panel prints the
+ * resolver's own sentence and disables the button rather than inventing a wording.
+ * A change that would fail at load is not refused here — reading it and refusing it
+ * yourself is the whole point of band four.
+ */
+export function panelRefusal(change: ComposedChange | null, refusal: string | null): string | null {
+  if (change === null) {
+    return refusal;
+  }
+  return refusal;
+}
+
+/**
+ * The resolver's own sentence, out of what a rejected IPC call actually arrives in.
+ *
+ * A refusal crosses the bridge as `Error invoking remote method '<channel>':
+ * ChangeRefusal: <sentence>`, and printing that verbatim puts the transport in front
+ * of the judgement. The sentence is the part a person reads, so it is unwrapped
+ * here rather than reworded anywhere else.
+ */
+export function refusalSentence(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const withoutCall = message.replace(/^Error invoking remote method '[^']*':\s*/, '');
+  return withoutCall.replace(/^[A-Za-z]*Refusal:\s*/, '');
+}
+
 /** Where a change stands once a person has read it. */
 export type ChangeDisposition = 'accepted' | 'refused';
 
 /**
  * What happened, in the words the panel prints under it.
  *
- * An accepted change that was not written says so. The product's accept applies the
- * text, so a build with no apply path is a preview, and a preview that reads like an
- * applied change is the one lie this panel must not tell.
+ * An accepted change that was not written says so: the product's accept applies the
+ * text, so a build without an apply path is a preview, and a preview that reads like
+ * an applied change is the one lie this panel must not tell.
  */
 export function dispositionLine(disposition: ChangeDisposition, applied: boolean): string {
   if (disposition === 'refused') {

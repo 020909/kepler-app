@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import type { ComposedChange } from '../../../../shared/change';
 import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
 import { ChangePanel } from './ChangePanel';
-import { changeFromHash } from './change-fixtures';
-import type { ChangeUnit } from './change';
+import { requestFromHash } from './change-fixtures';
+import { refusalSentence } from './change';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 
 const STATION = stationById('code');
@@ -29,10 +30,10 @@ export function CodeStation(): JSX.Element {
   const disposition = useKeplerStore((state) => state.proposalDisposition);
   const setDispositionStore = useKeplerStore((state) => state.setProposalDisposition);
   const [anchored, setAnchored] = useState(false);
-  // The composed change this station is showing, when a run named one. Until the
-  // resolver's call is on the bridge, a named change comes from the fixture the
-  // same way a proposal does.
-  const [change, setChange] = useState<ChangeUnit | null>(null);
+  // The composed change this station is showing, as the resolver computed it, and
+  // the resolver's refusal when it refused to compose one at all.
+  const [change, setChange] = useState<ComposedChange | null>(null);
+  const [changeRefusal, setChangeRefusal] = useState<string | null>(null);
   const [demoted, setDemoted] = useState(false);
   const setOutcome = setProposalStore;
   const setDisposition = setDispositionStore;
@@ -43,7 +44,6 @@ export function CodeStation(): JSX.Element {
     );
     const requested = params.get('proposal');
     setName(requested);
-    setChange(changeFromHash(window.location.hash));
     // A retired action shows its acceptance line and no card, whatever was asked for.
     if (params.get('action') === 'demoted') {
       setDemoted(true);
@@ -54,6 +54,32 @@ export function CodeStation(): JSX.Element {
     }
     setOutcome(cannedFor(requested));
     setDisposition(requested === 'accepted' ? 'accepted' : null);
+  }, []);
+
+  // A change comes from the resolver, never from the renderer: a fixture names the
+  // file and the text the change would leave, and the four bands are computed from
+  // them. A refused edit is a rejected promise rather than a band with a verdict,
+  // so its sentence is the refusal and no band renders beside it.
+  useEffect(() => {
+    const request = requestFromHash(window.location.hash);
+    const resolver = window.kepler?.change;
+    if (request === null || typeof resolver !== 'function') {
+      return;
+    }
+    let cancelled = false;
+    void resolver(request)
+      .then((composed) => {
+        if (!cancelled) setChange(composed);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setChange(null);
+          setChangeRefusal(refusalSentence(error));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const onAnchor = useCallback(() => {
@@ -90,12 +116,10 @@ export function CodeStation(): JSX.Element {
         <p className="station-statement">{STATION.statement}</p>
       </div>
 
-      {change === null ? null : (
-        // No apply path yet: the resolver's write is the next half, so an
-        // acceptance here is a preview and the panel says so rather than
-        // reporting a file it did not touch.
-        <ChangePanel unit={change} />
-      )}
+      {/* No apply path yet: the resolver's write is the next half, so an
+          acceptance here is a preview and the panel says so rather than reporting
+          a file it did not touch. */}
+      <ChangePanel change={change} refusal={changeRefusal} />
 
       {outcome === null && change === null ? (
         <div className="standing">
