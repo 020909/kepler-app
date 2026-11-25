@@ -12,10 +12,14 @@ import path from 'node:path';
 import { access, mkdtemp, rm } from 'node:fs/promises';
 import { Launcher } from '../launch/index.ts';
 import { AttemptBook } from '../attempts/index.ts';
+import { writeFile } from 'node:fs/promises';
 import { readTakes, type Take } from '../rollout/index.ts';
+import { compareRuns, summarise, type RunComparison } from '../rollout/compare.ts';
 import { rolloutArgv, type RolloutRequest } from '../../shared/rollout.ts';
 
 export interface RolloutRun {
+  /** Two runs of the same environment that differ by one parameter, and what can be said. */
+  readonly comparison: RunComparison;
   readonly attempts: number;
   readonly takes: readonly Take[];
   readonly exitCode: number | null;
@@ -70,9 +74,31 @@ export async function runRolloutLab(options: {
     }
 
     const takes = await readTakes(request.out);
+
+    /**
+     * The loop's other half: the same run again with one parameter moved, compared with the
+     * arithmetic that already exists rather than with an opinion about two numbers.
+     */
+    const moved = path.join(workspace, 'expert-moved.json');
+    await writeFile(moved, JSON.stringify({ torque_gain: 20 }));
+    const secondPlan = {
+      ...plan,
+      attemptId: 'rollout-lab-moved',
+      argv: rolloutArgv({ ...request, out: path.join(workspace, 'takes-moved'), config: moved }),
+    };
+    launcher.submit(secondPlan);
+    let second = launcher.read(secondPlan.attemptId);
+    while (second.state === 'starting' || second.state === 'running') {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      second = launcher.read(secondPlan.attemptId);
+    }
+    const moved_ = await readTakes(path.join(workspace, 'takes-moved'));
+    const comparison = compareRuns(summarise(plan.attemptId, takes), summarise(secondPlan.attemptId, moved_));
+
     const coverage = takes.map((take) => take.coverage);
     return {
-      attempts: 1,
+      comparison,
+      attempts: 2,
       takes,
       exitCode: record.exitCode,
       state: record.state,

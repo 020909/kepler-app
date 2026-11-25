@@ -56,6 +56,7 @@ try {
   console.log(
     `demo-rollout: mean coverage ${result.meanCoverage} · best ${result.bestCoverage} · ${result.successes} crossed the success threshold · load ${result.load.join(' ')} on ${os.cpus().length} cores`,
   );
+  console.log(`demo-rollout: comparison ${result.comparison.sentence}`);
   const ok = result.state === 'exited' && result.exitCode === 0 && result.takes === episodes && result.lines >= episodes;
   console.log(`demo-rollout: verdict  ${ok ? 'ok' : 'not ok'}`);
   process.exitCode = ok ? 0 : 1;

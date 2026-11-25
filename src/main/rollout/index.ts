@@ -16,6 +16,10 @@ export interface Take {
   readonly success: boolean;
   /** The share of the goal region the episode ended covering. The loop's own number. */
   readonly coverage: number;
+  /** The most of the goal it covered at any step, which the finish is read against. */
+  readonly bestCoverage: number;
+  /** The controller parameters the run actually used. */
+  readonly params: Readonly<Record<string, number>>;
   readonly steps: number;
   readonly reward: number;
   readonly states: readonly (readonly number[])[];
@@ -56,6 +60,17 @@ export function parseTake(text: string, at: string): Take {
     policy: typeof fields['policy'] === 'string' ? fields['policy'] : '',
     success: fields['success'] === true,
     coverage: typeof fields['coverage'] === 'number' ? fields['coverage'] : 0,
+    bestCoverage:
+      typeof fields['bestCoverage'] === 'number'
+        ? fields['bestCoverage']
+        : typeof fields['coverage'] === 'number'
+          ? fields['coverage']
+          : 0,
+    params: Object.fromEntries(
+      Object.entries((fields['params'] ?? {}) as Record<string, unknown>).filter(
+        (entry): entry is [string, number] => typeof entry[1] === 'number',
+      ),
+    ),
     steps: typeof fields['steps'] === 'number' ? fields['steps'] : states.length,
     reward: typeof fields['reward'] === 'number' ? fields['reward'] : 0,
     states,
