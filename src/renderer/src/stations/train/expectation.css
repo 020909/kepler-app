@@ -1,0 +1,145 @@
+/* The expectation: two typed lines at launch, one computed row on return. */
+
+.expectation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-md);
+}
+
+.expectation-line {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-12);
+}
+
+.expectation-label {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  text-transform: lowercase;
+}
+
+.expectation-input,
+.expectation-episodes,
+.expectation-number {
+  padding: var(--space-4) var(--space-8);
+  font-family: var(--font-mono);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  background: var(--elevated);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.expectation-input:focus-visible,
+.expectation-episodes:focus-visible,
+.expectation-number:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+
+.expectation-input::placeholder,
+.expectation-episodes::placeholder {
+  color: var(--stone);
+}
+
+.expectation-fields {
+  display: grid;
+  grid-template-columns: 64px auto 64px auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-4);
+}
+
+.expectation-number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.expectation-unit {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.expectation-preview {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+/* An episode the reference set does not hold: refused at entry, not blamed on the run. */
+.expectation-refusal {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--fail);
+}
+
+/* The returned row: the expectation beside the number that answered it. */
+.expectation-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-12);
+  row-gap: var(--space-4);
+  padding: var(--space-8) var(--space-12);
+  background: var(--elevated);
+  border-left: 1px solid var(--hairline-strong);
+}
+
+/* A confident miss is amber, and the words say why as well as the colour. */
+.expectation-row[data-amber='yes'] {
+  border-left: 1px solid var(--warn);
+}
+
+.expectation-row[data-amber='yes'] .expectation-row-sentence {
+  color: var(--warn);
+}
+
+.expectation-row-sentence {
+  margin: 0;
+  grid-column: 1;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.expectation-row-ask {
+  margin: 0;
+  grid-column: 1;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+.expectation-row-confirm {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.expectation-row-confirm:disabled {
+  color: var(--ash);
+  border-color: var(--hairline);
+  cursor: default;
+}
+
+.expectation-row-confirm:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}

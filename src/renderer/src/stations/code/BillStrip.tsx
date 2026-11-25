@@ -24,6 +24,12 @@ export interface BillStripProps {
  * dataset's vocabulary forces a rerecord, and the cheapest way to make the question
  * answerable is to pair the rollouts rather than buy two separate sets, so that cell
  * offers the smaller number and the click that takes it.
+ *
+ * Five cells rather than the four the example strip draws, and the reason is
+ * arithmetic: `gpu` is `wall × devices`, so a gpu cell without the wall clock behind it
+ * can be misread by exactly the factor that makes it expensive — four GPU hours across
+ * eight devices is twenty-five minutes of waiting. The spec asks for GPU hours and wall
+ * clock as one item, and showing both is the only way to honour that sentence.
  */
 export const BILL_CELLS = [
   { id: 'wall', label: 'the fit', unit: 'wall h' },

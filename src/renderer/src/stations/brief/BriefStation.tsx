@@ -2,6 +2,8 @@ import { useEffect, useMemo, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { fossilRootFromHash } from '@renderer/state/fossils';
 import { useKeplerStore } from '@renderer/state/store';
+import { ExpectationRow } from '@renderer/stations/train/ExpectationRow';
+import { expectationFromHash } from '@renderer/stations/train/expectation-fixtures';
 import { useBeatReady, useBeatStore } from '@renderer/state/beats';
 import { HandoffCard } from '@renderer/stations/handoff/HandoffCard';
 import { DEMO_HANDOFF } from '@renderer/stations/handoff/canned';
@@ -119,6 +121,11 @@ export function BriefStation(): JSX.Element {
         </div>
       ) : brief === null ? null : (
         <>
+          {/* The expectation a person wrote before the number existed, beside the
+              number that answered it. It leads, because it is the only row on this
+              screen that says whether they were right. */}
+          <ExpectationRow answer={expectationFromHash(window.location.hash)} />
+
           <p className="brief-counts mono">{counterLine(brief.counters, episodes)}</p>
 
           {brief.counters.claims === 0 && brief.counters.evaluations === 0 ? (
