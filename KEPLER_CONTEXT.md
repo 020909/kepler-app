@@ -1,0 +1,196 @@
+# Kepler — Project Context
+
+**Last updated:** 24 November 2026  
+**Founder:** Aly Maknojiya, 19, Boston MA  
+**Company:** Kyros Labs  
+**GitHub:** github.com/020909/kepler-app  
+
+---
+
+## What Kepler Is
+
+**Kepler is Cursor for physical AI.**
+
+One desktop app where a robot learning engineer does their entire job without switching tools: write policy code, record demonstrations, train, visualize trajectories, replay episodes, debug failures, run evaluations — all in one place.
+
+The analogy: a film editor doesn't go to one building for picture, another for sound, another for color. It's all one desk. Kepler is that desk for robot engineers.
+
+Today a robot engineer uses 5+ disconnected tools: VS Code, LeRobot CLI, Rerun, Weights & Biases, a spreadsheet. They spend a third of their day walking between them. Kepler closes that loop.
+
+**What it is NOT:**
+- Not a "system of record" (that's one feature inside it)
+- Not a compliance tool
+- Not a data platform
+- Not a verifier
+- Not niche tooling for one part of the workflow
+- No chat panel
+- No code editor that happens to have robot features bolted on
+
+---
+
+## The Seven Surfaces
+
+Six stations on a permanent left rail + one layer:
+
+1. **Code** — policy source, config, and the join between them (Monaco editor)
+2. **Record** — capture takes, task card, rig, judgement at moment of release
+3. **Train** — fit as a process Kepler owns, not just a curve a library reports
+4. **Visualise** — camera wall, joint plots, signal lanes
+5. **Replay** — same episode at fast (75s) or slow (3hr) tempo; watch mode + debug mode
+6. **Evaluate** — the number and its design, with honest statistics
+7. **The Record** (layer, not station) — runs through all six; every artefact can be pinned, judged, carried out
+
+**The key insight:** there are two loops, not one:
+- Fast loop (75 seconds): Code → Record → Visualise → Replay
+- Slow loop (3 hours): Code → Train → Evaluate → Replay
+
+Every competitor built for one tempo. Kepler reads both. Same playhead, same transport, two time scales. That's the thing nobody has.
+
+---
+
+## Architecture (Locked)
+
+- **Electron** desktop app (for Web Serial, browser compositor, one language/build — NOT for AV1 hardware decode, which doesn't exist on Intel/M1/M2 Macs)
+- **React 19** + TypeScript + Tailwind 4 + dockview (panel composition) + Zustand (state)
+- **Rust sidecar** in main process for hashing, demuxing, kinematics
+- **Linux agent** — small static Rust binary on the robot's computer (read-only, never in control path)
+- **Monaco** for the code editor panel
+
+---
+
+## The Five Objects
+
+Everything in the product reads/writes these five:
+
+1. **Rig record** — what the machine is, measured not specified. BLAKE3 hashed, immutable.
+2. **Reference set** — which exact episodes a number was computed over. Immutable, hashed to a root.
+3. **Attempt** — the unit of work (replaces "a run"). Carries command, config, code commit, checkpoint lineage, expectation before launch, reason it ended.
+4. **Verdict** — human judgement: pass/fail/warn/unknown + reason. One keystroke. Override recorded, not overwritten.
+5. **Signature** — which person could have refused and didn't. Key in Secure Enclave/TPM, passkey prompt, DSSE envelope.
+
+---
+
+## Build Status
+
+**Last updated:** 24 November 2026
+
+**Plan of record:** `BUILD-PLAN-steps.md` (eighteen steps, in his drive under `handoffs/`). The twenty day table further down this file is the older v2 plan and is history, not the order. **Spec of record:** `kepler-build-spec-v3.md`, 51,749 words.
+
+**Step:** 1 of 18, *It launches*. Built and green on `e2/step-1-launch`; waiting on review and merge.
+
+### What exists
+
+- **The scaffold.** pnpm 12.14.0, electron-vite 6.0.0, Vite 7.3.8, TypeScript 5.9.3 in strict mode, vitest 5.1.1, Tailwind 4.3.5, Electron 45.4.1, React 19.3.1, Zustand 5.1.0. Versions pinned exactly from Part 5 of the spec. `dockview` 8.9.1 is installed and not yet composed: panels land with the camera wall, not before. Nothing is paid and every dependency is permissive.
+- **The token registry.** `src/renderer/src/design/tokens.ts` is the only place a colour, type size, spacing step, radius or motion duration may be defined. `scripts/emit-tokens.mjs` writes `tokens.generated.css` from it, and `pnpm tokens:check` runs inside `pnpm build` and in CI, so the stylesheet cannot drift from the registry. Light and dark are one registry with one attribute, `data-theme`. Violet is marked `humanOnly` and a test asserts it is the only token that is.
+- **The shell.** The 48 pixel rail with six stations, the 32 pixel iteration strip with the Take/Fit tempo switch, the canvas and the 360 pixel inspector. Every station is empty and every empty station states what would fill it and the step that action arrives at. The inspector never goes blank: with no selection it says `not measured`. Density follows the spec, 24 pixel rows below 1440 logical pixels and 28 at or above it.
+- **Theme through native chrome.** The renderer owns the theme, persists it with the station and the tempo, and tells the main process, which sets `nativeTheme` so the window chrome matches.
+- **CI.** `.github/workflows/ci.yml` runs install, typecheck, the token check, tests and build on every push and pull request.
+- **The capture harness.** `scripts/capture.mjs` renders the built app offscreen at 1280x800 and 2560x1440 in both themes and writes the PNGs, plus the computed measurements of the frame it captured.
+
+**Fonts.** Inter and JetBrains Mono ship inside the application through `@fontsource`, both SIL Open Font License 1.1, because an air gapped lab has no network for a web font.
+
+### Green
+
+- `pnpm build` and `pnpm typecheck` clean.
+- `pnpm test`: 27 tests over the token registry (values, contrast of text against every plane at 4.5 to 1, violet reserved, density, motion, shell measurements), the emitted stylesheet against the registry, and the shell store.
+- Four renders at exact size, `1280x800` and `2560x1440`, dark and light, with the rail at 48px, the strip at 32px, the inspector at 360px and Inter actually loaded.
+- The application launches unsigned from `electron .` and loads its renderer. Packaging a dmg is step 18.
+
+### Red, and not built
+
+- Everything from step 2 onward. No data reader, no video, no transport, no statistics, no record.
+- No packaging, no notarisation, no installer.
+- No Rust sidecar. Nothing in the build hashes or demuxes yet.
+- Station content is a slot: the six stations render their empty state, not a surface.
+
+### Next
+
+Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
+
+---
+
+## 20-Day Build Plan (Part 7.1 of v2 spec)
+
+No robot, no GPU needed. Uses `lerobot/diffusion_pusht` from HuggingFace (free, public).
+
+| Day | Task | Acceptance |
+|-----|------|------------|
+| D1 | Scaffold (pnpm, electron-vite, TypeScript, vitest, CI) + tokens + 3-column shell | Build green, app launches |
+| D2 | LeRobot v3 reader + episode table (virtualised) | 1,693 rows at 60fps |
+| D3 | BLAKE3 hash + ISO BMFF sample table | 4GB hashes in 8s; seek anywhere in 60ms |
+| D4 | WebCodecs → three.js texture + camera wall | 480p AV1 at 30fps, zero dropped frames |
+| D5 | Governor (600MP budget, proxies, LRU) + transport | 9 tiles inside budget; 1,000 random seeks exact |
+| D6 | Fossil reader + rail with context predicates | diffusion_pusht ingests as 500 rollouts |
+| D7 | Wilson/McNemar/Fisher/sample size + interval bar | Numbers match LeRobot's to last digit |
+| D8 | Pairing audit + comparison view | Seeds pair correctly; changed task set refused |
+| D9 | Audit checks + flagged row | 5 planted defects found, no false positives |
+| D10 | Stall detection + arrival by hypothesis | 11-frame stall found in 50ms |
+| D11 | Iteration strip + reference set pinning | Same set = same root; one episode changed = different root |
+| D12 | Claim writer (7 pins, refusal recorded) + brief | Unpinned claim writes nothing, records `incomplete` |
+| D13 | Bundle writer + `kepler verify` CLI | No app, no network, 5 lines, exit 1 on tamper |
+| D14 | Code station (Monaco + 4 joins) + train station (pty) | Config resolves to file/line; typo underlines before run |
+| D15 | Glue pane + command mirror | Copied line runs in Terminal with same exit code |
+| D16 | Fixture bundle + demo (offline) | Clone, install, `pnpm demo` opens in 90s |
+| D17 | Refusal rehearsal: 6 claims, 4 refused, in CI | 4/4 refused with right reason on every commit |
+| D18 | The 4-minute demo, executed and timed | Under 5 minutes, no dead air >4s |
+| D19 | 5 datasets end to end + one real user folder | 5 ingests, no unhandled error |
+| D20 | Unsigned dmg + install note | Stranger installs from README alone |
+
+---
+
+## What's NOT in the 20 days
+
+Hardware capture, point clouds, remote compute, sweeps. Those are phase 2+.
+
+---
+
+## Key Libraries (from spec)
+
+| What | Library | Licence |
+|------|---------|---------|
+| Shell | Electron 45.4.1 | MIT |
+| UI | React 19.3.1 | MIT |
+| Styling | Tailwind 4.3.5 | MIT |
+| Panels | dockview 8.9.1 | MIT |
+| State | Zustand 5.1.0 | MIT |
+| Tables | TanStack Table + Virtual | MIT |
+| Charts | uPlot 1.6.32 | MIT |
+| 3D | three.js r187 | MIT |
+| Code editor | CodeMirror / Monaco | MIT |
+| Video | WebCodecs + mp4box.js 2.6.0 | W3C / BSD3 |
+| Data | DuckDB 2.0.1 | MIT |
+| Parquet | hyparquet | MIT |
+| Hashing | BLAKE3 | Apache 2.0 |
+| Robot data | LeRobot 0.7.0 | Apache 2.0 |
+
+---
+
+## Marketing Site
+
+- **URL:** kyroslabs.tech
+- **Repo:** github.com/020909/kepler-site
+- **Local:** ~/Desktop/kepler-site
+- **Stack:** Next.js 15, TypeScript, Tailwind, Vercel
+- **Tagline:** "The IDE for physical AI"
+- **Waitlist:** Supabase (project: nfzqkhhvxaatktumgnth, tables: Waitlist, Contact)
+
+---
+
+## People / Outreach
+
+- 3 waitlist signups (excluding Aly)
+- 1 job application (Shehryar Rafiq, founding engineer, Pakistan — no robotics background)
+- Reddit user gfromowoo engaged twice on posts — DM sent, no reply yet
+- 25+ cold emails sent to researchers/VCs — no replies yet
+
+---
+
+## Rules for Working on This
+
+- Kepler = Cursor for physical AI. Do not redefine this.
+- The record/signature is a feature, not the product definition.
+- No business model decided yet — don't design around pricing.
+- Aly does not write code. He directs AI agents.
+- No hyphens in copy. No AI filler words.
+- Short answers by default.
+- Never invent results or benchmarks.
