@@ -21,6 +21,8 @@ import { auditDataset } from '../audit/index.ts';
 import { composeChange } from '../config/change.ts';
 import { composeConfig } from '../config/index.ts';
 import { newestPin, pinReferenceSet } from '../pinning/index.ts';
+import { hashEpisode } from '../hashing/episode.ts';
+import { readDatasetIndex } from '../lerobot/index.ts';
 import { readExclusions, readView, recordExclusion } from '../exclusions/index.ts';
 import { describeExclusions, exclusionConditions, isExclusionReason, viewOfSet } from '../../shared/exclusion.ts';
 import type { ExclusionKind } from '../../shared/exclusion.ts';
@@ -185,6 +187,131 @@ const ENTRIES: readonly Entry[] = [
         summary: `${entries.length} entries pinned to ${pinned.set.root}${pinned.reused ? ' (already pinned)' : ''}`,
         value: pinned.set,
         wrote: pinned.reused ? [] : [pinned.path],
+      };
+    },
+  },
+  {
+    id: 'pin-episodes',
+    invalidates: ['pin'],
+    writes: true,
+    confirms: true,
+    title: 'Pin the episodes you name',
+    preconditions: async (context) => {
+      const params = context.params ?? {};
+      const named = params['episodes'];
+      return [
+        {
+          code: 'dataset-open',
+          sentence: 'a LeRobot v3 folder is open',
+          met: await present(path.join(context.root, 'meta', 'info.json')),
+        },
+        {
+          code: 'episodes-named',
+          sentence: 'at least one episode is named, because a set is what a person chose to measure over',
+          met:
+            named === undefined ||
+            (Array.isArray(named) && named.length > 0 && named.every((one) => typeof one === 'number')),
+        },
+      ];
+    },
+    /**
+     * A second reference set, made on demand from the bytes on disk.
+     *
+     * A pin is the episodes a number was measured over, so this hashes each named episode's own
+     * slice — the chunk and camera files it occupies plus its row range — rather than its index,
+     * which is what makes two pins of one dataset comparable at all. The read is bounded because a
+     * hash per episode is a read of the whole chunk behind it, and the summary says how many
+     * episodes were left out rather than pinning a silent subset.
+     */
+    run: async (context) => {
+      const params = context.params ?? {};
+      const index = await readDatasetIndex(context.root);
+      const named = Array.isArray(params['episodes'])
+        ? (params['episodes'] as number[])
+        : index.episodes.map((episode) => episode.index);
+      const limit = typeof params['limit'] === 'number' ? params['limit'] : 50;
+      const chosen = named.slice(0, Math.max(1, limit));
+      const left = named.length - chosen.length;
+
+      const byIndex = new Map(index.episodes.map((episode) => [episode.index, episode]));
+      const entries: ReferenceEntry[] = [];
+      const missing: number[] = [];
+      const unreadable: { episode: number; file: string }[] = [];
+      for (const wanted of chosen) {
+        const episode = byIndex.get(wanted);
+        if (episode === undefined) {
+          missing.push(wanted);
+          continue;
+        }
+        try {
+          const hash = await hashEpisode(index, episode);
+          entries.push({ episode: episode.index, hash: hash.root });
+        } catch (error) {
+          /**
+           * A folder whose info declares camera files and no longer holds them cannot be pinned
+           * exactly, and a pin over the rows alone would be a different identity wearing the same
+           * one. So the whole pin is refused and the missing file is named: a set that covers half
+           * of what it claims to is the failure this product exists to catch.
+           */
+          const message = error instanceof Error ? error.message : String(error);
+          const named = /\/\S+/.exec(message.replace(/^Kepler could not read /, ''))?.[0] ?? message;
+          unreadable.push({ episode: episode.index, file: named.split(': ')[0] ?? named });
+        }
+      }
+      if (unreadable.length > 0) {
+        const first = unreadable[0]!;
+        throw new Error(
+          `nothing pinned: ${unreadable.length} of ${chosen.length} ${
+            chosen.length === 1 ? 'episode' : 'episodes'
+          } could not be hashed because this folder is missing files its own info declares, starting with ${
+            first.file
+          } for episode ${first.episode}`,
+        );
+      }
+      if (entries.length === 0) {
+        throw new Error(
+          `no episode this folder holds was named, so nothing pinned: it has ${index.episodes.length} episodes and the names given were ${
+            missing.length === 0 ? 'none' : missing.join(', ')
+          }`,
+        );
+      }
+
+      /**
+       * The dataset's own name and revision when the caller knows them, and what the folder can
+       * say when it does not. `meta/info.json` carries the format's codebase version and never a
+       * repository revision, so a folder that is not a checkout is pinned as `unversioned` rather
+       * than borrowing a version string that would make two different sets look like one.
+       */
+      const datasetRepo =
+        typeof params['datasetRepo'] === 'string' && params['datasetRepo'] !== ''
+          ? params['datasetRepo']
+          : path.basename(path.resolve(context.root));
+      const datasetRevision =
+        typeof params['datasetRevision'] === 'string' && params['datasetRevision'] !== ''
+          ? params['datasetRevision']
+          : 'unversioned';
+
+      const pinned = await pinReferenceSet({
+        datasetRoot: context.root,
+        datasetRepo,
+        datasetRevision,
+        entries,
+        write: !context.dryRun,
+      });
+
+      const counted = `${entries.length} ${entries.length === 1 ? 'episode' : 'episodes'}`;
+      const out = [
+        `${counted} hashed and ${context.dryRun ? 'would pin' : 'pinned'} to ${pinned.set.root}`,
+        pinned.reused ? 'this exact set was already pinned' : null,
+        left > 0 ? `${left} more ${left === 1 ? 'episode was' : 'episodes were'} not hashed, because a pin reads the whole chunk behind each episode` : null,
+        missing.length > 0 ? `${missing.length} named ${missing.length === 1 ? 'episode is' : 'episodes are'} not in this folder` : null,
+        datasetRevision === 'unversioned' ? 'the folder names no revision, so the pin says unversioned' : null,
+      ].filter((part): part is string => part !== null);
+
+      return {
+        summary: out.join(' · '),
+        value: pinned.set,
+        wrote: pinned.reused || context.dryRun ? [] : [pinned.path],
       };
     },
   },
