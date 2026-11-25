@@ -1,0 +1,10 @@
+python train.py --config-name=train_diffusion_unet_real_image_workspace
+Working directory: outputs/2025-11-25/14-02-11_pusht_image
+Traceback (most recent call last):
+  File "train.py", line 118, in <module>
+    workspace.run()
+  File "diffusion_policy/workspace/train_diffusion_unet_image_workspace.py", line 141, in run
+    self.model.to(device)
+  File "torch/nn/modules/module.py", line 905, in to
+    return self._apply(convert)
+RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!
