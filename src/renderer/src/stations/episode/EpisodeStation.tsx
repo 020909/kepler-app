@@ -37,7 +37,7 @@ function DatasetFacts({ dataset, order }: { dataset: DatasetState; order: string
     <p className="episode-facts">
       {facts.map((fact, position) => (
         <span key={fact.text} className="episode-fact-wrap">
-          {position > 0 ? <span className="episode-sep">\u00b7</span> : null}
+          {position > 0 ? <span className="episode-sep">{'\u00b7'}</span> : null}
           <span
             className={
               fact.unknown === true
