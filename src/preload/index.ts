@@ -6,6 +6,8 @@ import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceAction
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../shared/adoption.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
+import type { TakeSummary } from '../shared/take.ts';
+import type { Claim } from '../shared/claim.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
@@ -131,6 +133,14 @@ const bridge: KeplerBridge = {
 
   launch(plan: LaunchPlan): Promise<AttemptRecord> {
     return ipcRenderer.invoke('kepler:attempts:launch', plan) as Promise<AttemptRecord>;
+  },
+
+  takes(id: string): Promise<readonly TakeSummary[]> {
+    return ipcRenderer.invoke('kepler:attempts:takes', id) as Promise<readonly TakeSummary[]>;
+  },
+
+  claims(into: string): Promise<readonly Claim[]> {
+    return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
   },
 
   /** Whether the simulation environment exists, and the call that builds it. */

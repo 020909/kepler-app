@@ -1,7 +1,7 @@
-import { useMemo, type JSX } from 'react';
+import { useEffect, useMemo, type JSX } from 'react';
 import { TEMPOS, TEMPO_LABELS } from '@renderer/design/shell';
-import { useKeplerStore } from '@renderer/state/store';
-import { buildIterations, changedSince, iterationLine } from '../../../shared/iteration';
+import { iterationsOf, useKeplerStore } from '@renderer/state/store';
+import { changedSince, iterationLine } from '../../../shared/iteration';
 
 /**
  * Thirty two pixels: the tempo switch on the left, one row per iteration after it.
@@ -18,13 +18,20 @@ export function IterationStrip(): JSX.Element {
   const tempo = useKeplerStore((state) => state.tempo);
   const setTempo = useKeplerStore((state) => state.setTempo);
   const fossils = useKeplerStore((state) => state.fossils);
+  const claims = useKeplerStore((state) => state.claims);
+  const runs = useKeplerStore((state) => state.runs);
   const iterationId = useKeplerStore((state) => state.iterationId);
   const setIteration = useKeplerStore((state) => state.setIteration);
+  const attachEvidence = useKeplerStore((state) => state.attachEvidence);
 
-  const iterations = useMemo(
-    () => (fossils.status === 'ready' ? buildIterations(fossils.index) : []),
-    [fossils],
-  );
+  const iterations = useMemo(() => iterationsOf({ fossils, claims, runs }), [fossils, claims, runs]);
+
+  // The join is read when the folder is, and re-read when the folder changes, so a claim
+  // written into it while the window is open is attached rather than waiting for a restart.
+  useEffect(() => {
+    if (fossils.status !== 'ready') return;
+    void attachEvidence();
+  }, [fossils, attachEvidence]);
   const selected = iterations.find((iteration) => iteration.id === iterationId) ?? null;
   const previous =
     selected === null ? null : (iterations[iterations.findIndex((entry) => entry.id === selected.id) + 1] ?? null);

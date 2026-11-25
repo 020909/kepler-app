@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **75 test files, 723 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **75 test files, 735 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
 
 ### The first plan, eighteen steps
 
@@ -67,7 +67,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |
 | A6 | The take as an object (A5) | done |
-| A7 | The iteration object (A4) | in progress; the strip and the stepping keys are in, the joins to a claim and a run are not |
+| A7 | The iteration object (A4) | done for what the record can prove; a claim attaches only when both a pinned root and a checkpoint are named, and the record names neither yet |
 | A3 | The adoption scan (1.2) | not started |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
@@ -86,7 +86,11 @@ Comma and period step one iteration at Fit tempo and one frame of the transport 
 
 The inspector answers for the selection it has, including when nothing is joined to it: `#412 has no claim written from it and no run attached to it, so the number here and the takes behind it are not the same evidence yet.` A step lands on any iteration and the panel says what is missing, because a key that works on some rows and silently does nothing on others teaches a person that the product is unreliable rather than that the record is empty.
 
-Two evaluations with no checkpoint digest are two iterations, so their ids are `#412/7` rather than both being `#412`: one selection cannot be named twice. What is not built yet is the join itself — `claimId`, `runAttemptId` and `takes` exist and are null until the claim writer and the attempt's takes folder are read into the object.
+Two evaluations with no checkpoint digest are two iterations, so their ids are `#412/7` rather than both being `#412`: one selection cannot be named twice. **The join.** `claimId`, `runAttemptId` and `takes` are read from what the record proves rather than from what looks plausible. A claim attaches only when it names the same pinned reference set **and** the same checkpoint; a run attaches only when its own command line carries the iteration's checkpoint digest, because nothing on disk ties a simulation run's folders to a checkpoint and the simulation does not train.
+
+An iteration's `referenceSetRoot` is null, and stays null: the fossil index names the repository an attempt trained on, which is a different identifier — a repository can be revised, a root cannot — so the repository has its own field and `changed since` compares that. Joining on a repository string would attach claims to experiments they were not about, and would work on exactly the folder where the strings happened to line up.
+
+So most fields are null in public, and the surface says why rather than going quiet: `this folder holds 2 claims, and none can be attached: the record names no pinned reference set for this iteration`. Two additive reads carry it — `kepler:claims:read`, which parses the ledger and refuses a malformed line by naming it rather than skipping it, and `kepler:attempts:takes`, which reads a run's folder as rows rather than pixels.
 
 **A5, the take as an object.** A take is the atom the record is built from, so it carries provenance or it is refused: a line that cannot name its attempt is not stored, and the surface prints the refusal rather than dropping it, because a dropped take makes the count quietly low. A take nobody measured (`success` absent) is counted separately and never as a failure.
 

@@ -5,7 +5,9 @@ import type { FossilIndexView } from '../src/shared/fossil.ts';
 import {
   buildIterations,
   changedSince,
+  claimRef,
   iterationLine,
+  joinedIterations,
   rateLine,
   shortDate,
   stepIteration,
@@ -172,7 +174,79 @@ describe('comma and period through the iterations', () => {
     expect(useKeplerStore.getState().iterationId).toBe('#412');
     // One press, one step: the second press lands on the oldest, not past it.
     expect(useKeplerStore.getState().iterationId).toBe('#412');
-    useKeplerStore.setState({ fossils: { status: 'idle' }, iterationId: null });
+    useKeplerStore.setState({ fossils: { status: 'idle' }, iterationId: null, claims: [], runs: [] });
+  });
+});
+
+describe('the join', () => {
+  const claim = (id: string, referenceSetRoot: string | null, checkpoint: string | null) =>
+    claimRef({
+      id,
+      referenceSetRoot,
+      pins:
+        checkpoint === null
+          ? []
+          : [{ name: 'checkpoint', value: checkpoint, why: 'the exact weights that were evaluated' }],
+    } as never);
+
+  const pinned = (referenceSetRoot: string): ReturnType<typeof buildIterations>[number] => ({
+    ...buildIterations(index())[0]!,
+    referenceSetRoot,
+  });
+
+  it('says a repository is not a reference-set root, and refuses to join on one', () => {
+    const [iteration] = buildIterations(index());
+    // The index names the repository an attempt trained on. A pinned root is a hash of what
+    // was read, and a repository can be revised, so one is not evidence for the other.
+    expect(iteration!.referenceSetRoot).toBeNull();
+    expect(iteration!.datasetRepo).toBe('me/pusht');
+  });
+
+  it('attaches a claim that names the same reference set and the same weights', () => {
+    const [iteration] = joinedIterations([pinned('blake3-reference')], {
+      claims: [claim('blake3-aaa', 'blake3-reference', 'a11f3c9')],
+      runs: [],
+    });
+    expect(iteration!.claimId).toBe('blake3-aaa');
+    expect(iteration!.joinNote).toBeNull();
+  });
+
+  it('leaves a claim over the same reference set unattached when it names no weights, and says why', () => {
+    const [iteration] = joinedIterations([pinned('blake3-reference')], {
+      claims: [claim('blake3-aaa', 'blake3-reference', null)],
+      runs: [],
+    });
+    expect(iteration!.claimId).toBeNull();
+    expect(iteration!.joinNote).toContain('names no checkpoint for these weights');
+  });
+
+  it('attaches a run only when its own command carries the checkpoint digest', () => {
+    const iterations = buildIterations(index());
+    const named = joinedIterations(iterations, {
+      claims: [],
+      runs: [{ attemptId: 'attempt-1', argv: ['python', 'rollout.py', '--checkpoint', 'ckpt-a11f3c9.pt'], takes: 7 }],
+    })[0]!;
+    expect(named.runAttemptId).toBe('attempt-1');
+    expect(named.takes).toBe(7);
+
+    // A run that does not name the weights is not evidence for them, however recent it is.
+    const unnamed = joinedIterations(iterations, {
+      claims: [],
+      runs: [{ attemptId: 'attempt-2', argv: ['python', 'rollout.py', '--out', '/tmp/takes'], takes: 7 }],
+    })[0]!;
+    expect(unnamed.runAttemptId).toBeNull();
+    expect(unnamed.takes).toBe(0);
+  });
+
+  it('joins nothing when the record names no root, and says which identifier is missing', () => {
+    const [iteration] = joinedIterations(buildIterations(index()), {
+      claims: [claim('blake3-aaa', 'blake3-reference', 'a11f3c9')],
+      runs: [{ attemptId: 'attempt-1', argv: ['python', 'rollout.py'], takes: 3 }],
+    });
+    expect(iteration!.claimId).toBeNull();
+    expect(iteration!.runAttemptId).toBeNull();
+    expect(iteration!.takes).toBe(0);
+    expect(iteration!.joinNote).toContain('names no pinned reference set for this iteration');
   });
 });
 

@@ -50,6 +50,22 @@ export interface Take {
   readonly recordedAt: string;
 }
 
+/**
+ * One row of an attempt's takes folder, as the bridge hands it over.
+ *
+ * A folder holds whole episode files, states and actions included, and a surface that only
+ * counts takes should not be handed a megabyte of pixels to do it. So the bridge carries the
+ * facts an iteration joins on — which episode, whether it succeeded, how much it covered,
+ * where the file is — and the frames stay on disk until a surface asks for them by path.
+ */
+export interface TakeSummary {
+  readonly episode: number;
+  readonly seed: number | null;
+  readonly success: boolean | null;
+  readonly coverage: number | null;
+  readonly path: string;
+}
+
 /** Why a take could not be accepted, in the sentence a person reads. */
 export interface TakeRefusal {
   readonly code: 'no-attempt' | 'no-episode';

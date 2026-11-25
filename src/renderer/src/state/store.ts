@@ -13,7 +13,15 @@ import type {
   VerdictValue,
 } from '../../../shared/verdict';
 import { currentFor } from '@renderer/stations/audit/reasons';
-import { buildIterations, stepIteration } from '../../../shared/iteration';
+import {
+  buildIterations,
+  claimRef,
+  joinedIterations,
+  stepIteration,
+  type ClaimRef,
+  type Iteration,
+  type RunRef,
+} from '../../../shared/iteration';
 
 /**
  * One store, one selection, one playhead (spec 4.1). The episode slice lives in
@@ -27,6 +35,13 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
    * changing it changes all six surfaces at once — that is the whole point of the object.
    */
   iterationId: string | null;
+  /**
+   * What the record proves about the claims and the runs an iteration could be joined to.
+   * Held apart from the iteration itself so the join is a pure function of what was read,
+   * and so a read that fails leaves the last proven join on screen rather than blanking it.
+   */
+  claims: readonly ClaimRef[];
+  runs: readonly RunRef[];
   /** The audit a station renders, held here so the demo channel sets state rather than props. */
   audit: AuditReport | null;
   /** 'live' when the report came from a scan of this folder, 'recorded' when it did not. */
@@ -49,6 +64,12 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
    * one place that knows how an iteration is derived from where a keystroke happens to land.
    */
   stepSelection(direction: 1 | -1): void;
+  /**
+   * Reads the folder's claim ledger and the attempts the book holds, and joins what the
+   * record proves onto the iterations. Nothing is joined that cannot be tied by a shared
+   * reference set and a named checkpoint, so most fields stay null for now — in public.
+   */
+  attachEvidence(): Promise<void>;
   setAudit(report: AuditReport | null, source?: AuditSource): void;
   setProposal(outcome: RepairOutcome | null): void;
   setProposalDisposition(disposition: Disposition | null): void;
@@ -80,6 +101,17 @@ export function openRoot(state: KeplerState): string | null {
   return state.dataset.status === 'ready' ? state.dataset.index.root : null;
 }
 
+/**
+ * The iterations every station is a view of, with whatever the record proves joined onto
+ * them. One function, so the strip and the inspector cannot disagree about the selection.
+ */
+export function iterationsOf(state: Pick<KeplerState, 'fossils' | 'claims' | 'runs'>): readonly Iteration[] {
+  if (state.fossils.status !== 'ready') {
+    return [];
+  }
+  return joinedIterations(buildIterations(state.fossils.index), { claims: state.claims, runs: state.runs });
+}
+
 export const useKeplerStore = create<KeplerState>()(
   persist(
     (set, get) => ({
@@ -87,6 +119,8 @@ export const useKeplerStore = create<KeplerState>()(
       ...createFossilSlice(set as (partial: Partial<FossilSlice>) => void),
       station: 'code',
       iterationId: null,
+      claims: [],
+      runs: [],
       tempo: 'take',
       audit: null,
       auditSource: null,
@@ -95,6 +129,45 @@ export const useKeplerStore = create<KeplerState>()(
       verdicts: [],
       setStation: (station) => set({ station }),
       setIteration: (iterationId) => set({ iterationId }),
+      attachEvidence: async () => {
+        const state = get();
+        const root = openRoot(state);
+        if (root === null || state.fossils.status !== 'ready') {
+          return;
+        }
+        const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+        if (bridge === undefined || typeof bridge.claims !== 'function') {
+          return;
+        }
+        // A read that fails leaves what was already proven alone: clearing it would make a
+        // broken read look like a folder nothing was ever joined to.
+        const claims = await bridge.claims(root).catch(() => null);
+        if (claims === null || openRoot(get()) !== root) {
+          return;
+        }
+        set({ claims: claims.map(claimRef) });
+        if (typeof bridge.attempts !== 'function' || typeof bridge.takes !== 'function') {
+          return;
+        }
+        // Only the runs whose own command names a digest this folder's iterations carry are
+        // read, so the join costs one folder read per run that could actually be evidence.
+        const digests = buildIterations(state.fossils.index)
+          .map((iteration) => iteration.checkpointId)
+          .filter((digest): digest is string => digest !== null);
+        const records = await bridge.attempts(50).catch(() => []);
+        const runs: RunRef[] = [];
+        for (const record of records) {
+          const names = record.plan.argv.some((word) => digests.some((digest) => word.includes(digest)));
+          if (!names) continue;
+          const takes = await bridge.takes(record.id).catch(() => null);
+          if (takes === null) continue;
+          runs.push({ attemptId: record.id, argv: record.plan.argv, takes: takes.length });
+        }
+        if (openRoot(get()) !== root) {
+          return;
+        }
+        set({ runs });
+      },
       stepSelection: (direction) => {
         const { fossils, iterationId } = get();
         if (fossils.status !== 'ready') {

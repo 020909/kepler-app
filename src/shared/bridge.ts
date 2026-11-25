@@ -18,6 +18,8 @@ import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
 import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
+import type { TakeSummary } from './take.ts';
+import type { Claim } from './claim.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -157,6 +159,18 @@ export interface KeplerBridge {
 
   /** Records the plan and starts it. Resolves with the row, not with the exit. */
   launch(plan: LaunchPlan): Promise<AttemptRecord>;
+
+  /**
+   * Every episode an attempt's takes folder holds, as rows rather than pixels. A folder that
+   * is gone is a refusal: an empty list is the claim that the run produced nothing.
+   */
+  takes(id: string): Promise<readonly TakeSummary[]>;
+
+  /**
+   * The claims a folder's ledger holds, oldest first. A row that is not a claim is a refusal
+   * naming its line, never a row left out.
+   */
+  claims(into: string): Promise<readonly Claim[]>;
 
   /**
    * Whether the simulation environment exists, and the call that builds it. The build reports its

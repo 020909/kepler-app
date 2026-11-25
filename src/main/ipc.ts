@@ -14,6 +14,7 @@ import type { ActionPreview, ActionReceipt, WorkspaceActionId } from '../shared/
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
+import type { TakeSummary } from '../shared/take.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { DesignBook } from './designs/index.ts';
 import type { Launcher } from './launch/index.ts';
@@ -26,6 +27,7 @@ import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
+import { readClaimLedger } from './claim/index.ts';
 import type { BillRequest } from './bill/index.ts';
 import { computeBill } from './bill/index.ts';
 import { checkExpectation } from './expectation/index.ts';
@@ -63,6 +65,10 @@ export const ENV_PROGRESS = 'kepler:env:progress';
 export const ATTEMPTS_LIST = 'kepler:attempts:list';
 export const ATTEMPTS_READ = 'kepler:attempts:read';
 export const ATTEMPTS_LAUNCH = 'kepler:attempts:launch';
+/** The whole takes folder an attempt wrote, one row per episode. */
+export const ATTEMPTS_TAKES = 'kepler:attempts:takes';
+/** The claims a folder's ledger holds, read back rather than assumed. */
+export const CLAIMS_READ = 'kepler:claims:read';
 export const DESIGN_READ = 'kepler:designs:read';
 export const DESIGN_RECORD = 'kepler:designs:record';
 
@@ -312,6 +318,29 @@ export function registerAttemptIpc(ipcMain: IpcMain, launcher: Launcher): void {
   ipcMain.handle(ATTEMPTS_LIST, (_event, limit: unknown) => launcher.list(typeof limit === 'number' ? limit : 50));
   ipcMain.handle(ATTEMPTS_READ, (_event, id: unknown) => launcher.read(String(id)));
   ipcMain.handle(ATTEMPTS_LAUNCH, (_event, plan: LaunchPlan) => launcher.submit(plan));
+  // The record keeps the last take, so the folder is read as a folder. The frames stay on
+  // disk: a surface that counts takes is handed counts, and asks for a file by its path.
+  ipcMain.handle(ATTEMPTS_TAKES, async (_event, id: unknown) => {
+    const takes = await launcher.takes(String(id));
+    return takes.map((take): TakeSummary => ({
+      episode: take.episode,
+      seed: typeof take.seed === 'number' ? take.seed : null,
+      success: typeof take.success === 'boolean' ? take.success : null,
+      coverage: typeof take.coverage === 'number' ? take.coverage : null,
+      path: take.path,
+    }));
+  });
+}
+
+/**
+ * The claim ledger, read back.
+ *
+ * A claim is written once and never edited, so reading it is parsing the rows the folder
+ * already has — and a row that is not a claim is a refusal naming its line rather than a row
+ * left out, because a claim that disappears silently is a number nobody can defend.
+ */
+export function registerClaimIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(CLAIMS_READ, (_event, into: unknown) => readClaimLedger(String(into)));
 }
 
 /**

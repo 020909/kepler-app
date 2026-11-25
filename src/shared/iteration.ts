@@ -15,6 +15,7 @@
  * A field the index cannot supply is printed as what it is — `policy unknown`, `date
  * unknown` — never guessed from a folder name that happens to look like one.
  */
+import type { Claim } from './claim.ts';
 import type { FossilIndexView } from './fossil.ts';
 import { wilson, type Estimate } from './stats.ts';
 
@@ -28,7 +29,18 @@ export interface Iteration {
    */
   readonly id: string;
   readonly attemptId: number;
+  /**
+   * The pinned root of the episodes this iteration was measured over, or null.
+   *
+   * The fossil index names the repository an attempt trained on and never a pinned root, and
+   * those are different identifiers rather than two spellings of one: a repository can be
+   * revised, and a root is the hash of what was actually read. So this stays null until
+   * something in the record pins a root, and no claim is attached in the meantime — joining on
+   * a repository string would attach claims to experiments they were not about.
+   */
   readonly referenceSetRoot: string | null;
+  /** The repository the attempt trained on, which is what the index can actually say. */
+  readonly datasetRepo: string | null;
   /**
    * The weights this iteration measured, or null when the record does not say.
    *
@@ -54,6 +66,14 @@ export interface Iteration {
   /** The run whose takes produced the evidence, when the iteration has one. */
   readonly runAttemptId: string | null;
   readonly takes: number;
+  /**
+   * What could not be tied to this iteration, in the sentence a person reads, or null.
+   *
+   * A claim over the same reference set that names no weights is not this iteration's claim,
+   * and saying so is better than a blank: the record has a claim, and the reason it is not
+   * attached here is a fact about the record rather than an absence in the surface.
+   */
+  readonly joinNote: string | null;
 }
 
 /**
@@ -95,7 +115,8 @@ export function buildIterations(index: FossilIndexView): readonly Iteration[] {
     return {
       id: group.checkpointId === null ? `#${group.attemptId}/${group.evaluations[0]}` : `#${group.attemptId}`,
       attemptId: group.attemptId,
-      referenceSetRoot: attempt?.config?.datasetRepo ?? null,
+      referenceSetRoot: null,
+      datasetRepo: attempt?.config?.datasetRepo ?? null,
       checkpointId: group.checkpointId,
       policy: attempt?.config?.policyType ?? null,
       rollouts: group.rollouts,
@@ -105,6 +126,7 @@ export function buildIterations(index: FossilIndexView): readonly Iteration[] {
       claimId: null,
       runAttemptId: null,
       takes: 0,
+      joinNote: null,
     };
   });
 
@@ -170,6 +192,83 @@ export function iterationLine(iteration: Iteration): string {
   return parts.join(' \u00b7 ');
 }
 
+/** What a claim has to say for itself to be attached to an iteration, and nothing more. */
+export interface ClaimRef {
+  readonly id: string;
+  readonly referenceSetRoot: string | null;
+  /** The claim's `checkpoint` pin: a digest of the weights, or null when none was pinned. */
+  readonly checkpoint: string | null;
+}
+
+/** A launched attempt, as the join reads it: the command it actually ran, and what came back. */
+export interface RunRef {
+  readonly attemptId: string;
+  readonly argv: readonly string[];
+  readonly takes: number;
+}
+
+export function claimRef(claim: Claim): ClaimRef {
+  return {
+    id: claim.id,
+    referenceSetRoot: claim.referenceSetRoot,
+    checkpoint: claim.pins.find((pin) => pin.name === 'checkpoint')?.value ?? null,
+  };
+}
+
+/**
+ * Attaches the claims and the runs the record actually proves, and leaves the rest null.
+ *
+ * Two rules, and both are about refusing to guess:
+ *
+ * - A claim attaches only when it names the same reference set **and** the same weights. Two
+ *   evaluations over one reference set are not one experiment, so a shared root alone is not a
+ *   join; and a claim that never pinned a checkpoint cannot be tied to weights it does not name.
+ * - A run attaches only when its own command line carries the iteration's checkpoint digest.
+ *   Nothing on disk ties a simulation run's folders to a checkpoint, so a run that does not name
+ *   the weights is not evidence for them.
+ *
+ * Everything left null here is a fact worth printing: the inspector says what is missing rather
+ * than citing the nearest run.
+ */
+export function joinedIterations(
+  iterations: readonly Iteration[],
+  evidence: { readonly claims: readonly ClaimRef[]; readonly runs: readonly RunRef[] },
+): readonly Iteration[] {
+  return iterations.map((iteration) => {
+    const overSet = evidence.claims.filter(
+      (claim) =>
+        claim.referenceSetRoot !== null && claim.referenceSetRoot === iteration.referenceSetRoot,
+    );
+    const claim =
+      iteration.checkpointId === null
+        ? null
+        : (overSet.find((candidate) => candidate.checkpoint === iteration.checkpointId) ?? null);
+    const run =
+      iteration.checkpointId === null
+        ? null
+        : (evidence.runs.find(
+            (candidate) =>
+              candidate.argv.some((word) => word.includes(iteration.checkpointId as string)),
+          ) ?? null);
+
+    const count = evidence.claims.length;
+    const note =
+      claim !== null || count === 0
+        ? null
+        : iteration.referenceSetRoot === null
+          ? `this folder holds ${count === 1 ? 'one claim' : `${count} claims`}, and none can be attached: the record names no pinned reference set for this iteration`
+          : `the record names no checkpoint for these weights, so the ${count === 1 ? 'claim' : 'claims'} over this reference set cannot be tied to them`;
+
+    return {
+      ...iteration,
+      claimId: claim?.id ?? null,
+      runAttemptId: run?.attemptId ?? null,
+      takes: run?.takes ?? 0,
+      joinNote: note,
+    };
+  });
+}
+
 /**
  * The iteration one step earlier (-1) or later (1) than the current one.
  *
@@ -215,11 +314,11 @@ export function changedSince(current: Iteration, previous: Iteration): string | 
     parts.push(`the checkpoint moved from ${previous.checkpointId.slice(0, 7)} to ${current.checkpointId.slice(0, 7)}`);
   }
   if (
-    current.referenceSetRoot !== null &&
-    previous.referenceSetRoot !== null &&
-    current.referenceSetRoot !== previous.referenceSetRoot
+    current.datasetRepo !== null &&
+    previous.datasetRepo !== null &&
+    current.datasetRepo !== previous.datasetRepo
   ) {
-    parts.push(`the reference set moved from ${previous.referenceSetRoot} to ${current.referenceSetRoot}`);
+    parts.push(`the dataset moved from ${previous.datasetRepo} to ${current.datasetRepo}`);
   }
   return parts.length === 0 ? null : parts.join(', and ');
 }
