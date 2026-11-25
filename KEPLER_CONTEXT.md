@@ -125,6 +125,12 @@ Measured on fixtures: a 50-rollout arm against a 500-rollout arm shares 50 seeds
 
 Found by E1 and fixed here: `shell.css` read `var(--shell-border)` seven times and the registry emits `--border`, so every pane border in the shell was an invalid declaration and painted nothing. A test now checks that every variable a stylesheet reads is one the registry emits.
 
+### Step 9, the audit
+
+`src/main/audit/` reads each episode's own chunk through the same byte-range parquet reader the episode table uses and returns flags that name the episode and the exact frame: cadence, skew, joint range, duplicate initial state, resolution and stall. Every flag carries the numbers it came from, so a reader can check the audit instead of trusting it.
+
+Measured: five planted defects each found, and nothing at all on the clean recording. An eleven frame stall is located at frame 20 in 2 ms of the 50 allowed. The published `pusht` dataset runs through the real reader: 3 episodes, every flag with its evidence, `byKind` summing to the flag count. `pnpm test` 110 passed, 2 skipped.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
