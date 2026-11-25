@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { AttemptRecord } from '../../../../shared/attempt.ts';
 import type { QueueRow } from '../../../../main/queue/index.ts';
+import type { RunComparison } from '../../../../main/rollout/compare.ts';
 import {
   EMPTY_FIT,
   clockOf,
@@ -25,16 +26,13 @@ const POLL_MS = 4000;
 const REFRESH_MS = 5000;
 
 /**
- * What measuring a checkpoint answers.
+ * The measurement a finished fit answers with, typed by the module that computes it.
  *
- * The measured sentence is the result and is printed verbatim: `resolved` says whether the
- * interval excluded zero, so this surface never does its own arithmetic on two runs and never
- * calls a difference that is inside the noise a difference.
+ * The sentence is the result and is printed verbatim: `resolved` says whether the interval
+ * excluded zero, so this surface never does its own arithmetic on two runs and never calls a
+ * difference that is inside the noise a difference.
  */
-interface FitScore {
-  readonly checkpoint: string;
-  readonly comparison: { readonly sentence: string; readonly resolved: boolean };
-}
+type FitScore = { readonly checkpoint: string; readonly comparison: Pick<RunComparison, 'sentence' | 'resolved'> };
 
 interface FitBridge {
   readonly submitFit?: (request: { attemptId: string; fit: unknown }) => Promise<AttemptRecord>;

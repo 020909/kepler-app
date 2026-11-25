@@ -1,6 +1,6 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 19:52 UTC
+**Last updated:** 25 November 2026, 20:14 UTC
 **On `main` at:** `ef0584fa`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **76 test files, 740 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **83 test files, 775 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
 
 ### The first plan, eighteen steps
 
@@ -100,6 +100,12 @@ The number the roll-up leads with is **coverage**, because success is a threshol
 **A3, the adoption scan.** On a first launch Kepler reads what the machine already has before it shows anything: the shell history with each launcher's own grammar, the model cache, any `outputs/` folder holding a `train_config.json`, the repository, and the keybindings. A forty pixel line across an otherwise empty window names the source it is on and the number it has read, fed by per-source progress events from the main process rather than by a fixture.
 
 The findings come back as rows, each with what it would be used for, and each with a `remove` control that deletes the inference as well as the line. Nothing is used before it is shown, and the surface says in its own footer that nothing leaves the machine. A bounded read says what it left out — `stopped after 2,000 folders; deeper folders were not read` — and a machine with nothing to adopt says so and offers the folder picker instead of an empty reconstruction.
+
+**The fit and the queue.** A fit starts from the Train station: takes folder, episodes, epochs, the kernel slug that decides the target, and a GPU asked for explicitly because it spends quota. Two acts, and the second one confirms the bill rather than the form — `10 episodes × 40 epochs · 400 passes over the takes · to aly/pusht-fit · a GPU is asked for, and it spends quota`. The identity is minted before anything is sent, so a submission that fails still leaves a row to look up.
+
+Starting a job and watching it are one surface, not two: the form stays where it is, and the row it made is marked in the list beneath it. The sentences say different things rather than the same thing in different colours — `waiting for a GPU, last seen 40 s ago`, `running, and the service last said "kaggle says: Running", last seen 12 s ago`, `this window no longer holds a view of this job; the last thing it saw was running, 6 min ago`. A local row prints no last-seen time at all and says `answers by existing`, because a local process either is alive or is not and there is no service to ask.
+
+A finished fit has a checkpoint and a checkpoint is not a result, so the panel measures it: the comparison's own sentence is printed verbatim with `inside the noise` or `these episodes separate the two runs` read from `resolved`, and a refusal renames itself — `has not produced a checkpoint yet, so there is nothing to measure` rather than a zero that looks like a result.
 
 **A8, the refusal rehearsal.** `pnpm rehearse` is the demo's last beat as something a stranger runs: six claims, one line each, either the verification that passed or the refusal with its reason in the product's own words, and an exit code. The four refusals are the four the product makes, not four chosen to look good — an unpinned reference set (the seven-pin writer), a comparison inside the noise (Newcombe's interval over the two arms), a number that moved after the run started (the claim's own recomputation), and evidence that does not resolve (the bundle verifier, over a bundle the run wrote and then broke).
 
