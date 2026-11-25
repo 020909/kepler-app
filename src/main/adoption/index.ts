@@ -254,6 +254,77 @@ export async function readCache(
   }
 }
 
+/**
+ * The LeRobot datasets on this machine, as folders this product can open.
+ *
+ * The cache is where a downloaded dataset lives and the work folder is where one gets copied, so
+ * the scan looks for `meta/info.json` — the one file that makes a folder a dataset — inside both,
+ * to a bounded depth and with a bounded number of directories visited. The first three are listed
+ * and the rest are counted, because a first launch needs one place to start and not an inventory.
+ */
+export async function readDatasets(
+  roots: readonly string[],
+  maxEntries = DEFAULT_MAX_ENTRIES,
+  maxDepth = DEFAULT_MAX_DEPTH,
+): Promise<{
+  readonly datasets: readonly { readonly root: string; readonly name: string; readonly episodes: number; readonly tasks: number }[];
+  readonly total: number;
+  readonly skipped: string | null;
+}> {
+  let visited = 0;
+  let truncated = false;
+  const found: { root: string; name: string; episodes: number; tasks: number }[] = [];
+
+  const walk = async (directory: string, depth: number): Promise<void> => {
+    if (truncated || depth > maxDepth) return;
+    let entries;
+    try {
+      entries = await readdir(directory, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (truncated) return;
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+      const child = path.join(directory, entry.name);
+      if (entry.name === 'meta' && (await exists(path.join(child, 'info.json')))) {
+        const parent = path.dirname(child);
+        const info = await readFile(path.join(child, 'info.json'), 'utf8')
+          .then((text) => JSON.parse(text) as { total_episodes?: number; total_tasks?: number })
+          .catch(() => null);
+        if (info !== null && typeof info.total_episodes === 'number') {
+          found.push({
+            root: parent,
+            name: path.basename(parent),
+            episodes: info.total_episodes,
+            tasks: typeof info.total_tasks === 'number' ? info.total_tasks : 0,
+          });
+        }
+        continue;
+      }
+      visited += 1;
+      if (visited > maxEntries) {
+        truncated = true;
+        return;
+      }
+      await walk(child, depth + 1);
+    }
+  };
+
+  for (const root of roots) await walk(root, 0);
+
+  const unique = [...new Map(found.map((one) => [one.root, one])).values()];
+  return {
+    datasets: unique.slice(0, 3),
+    total: unique.length,
+    skipped: truncated
+      ? `stopped after ${formatCount(maxEntries)} folders, so there may be datasets this scan did not reach`
+      : unique.length > 3
+        ? `listed 3 of ${formatCount(unique.length)} datasets found`
+        : null,
+  };
+}
+
 export function formatCount(value: number): string {
   return new Intl.NumberFormat('en-US').format(value);
 }
@@ -275,6 +346,7 @@ export async function scanAdoption(
     progressOf('shell-history', 'reading shell history'),
     progressOf('model-cache', 'reading the model cache'),
     progressOf('outputs', 'reading outputs'),
+    progressOf('datasets', 'looking for datasets'),
     progressOf('keybindings', 'reading your keys'),
   ];
   const settle = (id: AdoptionSourceId, detail: string | null, skipped: string | null): void => {
@@ -287,10 +359,10 @@ export async function scanAdoption(
   };
   const say = (): void => notify?.(progress.map((entry) => ({ ...entry })), 0);
   const markReading = (id: AdoptionSourceId): void => {
-    progress[id === 'repository' ? 0 : id === 'shell-history' ? 1 : id === 'model-cache' ? 2 : id === 'outputs' ? 3 : 4] = {
-      ...progress[id === 'repository' ? 0 : id === 'shell-history' ? 1 : id === 'model-cache' ? 2 : id === 'outputs' ? 3 : 4]!,
-      state: 'reading',
-    };
+    const at = progress.findIndex((entry) => entry.id === id);
+    if (at >= 0) {
+      progress[at] = { ...progress[at]!, state: 'reading' };
+    }
     say();
   };
 
@@ -347,6 +419,37 @@ export async function scanAdoption(
       label: `${formatCount(outputs.attempts)} attempts reconstructed from outputs/`,
       detail: outputs.folders[0] ?? 'outputs/',
       inference: 'your finished fits, as attempts with their config, their timing and their exit codes',
+    });
+  }
+
+  /**
+   * Datasets this product can read and open.
+   *
+   * Two places, because a dataset lives in one of them: the Hugging Face cache, where a download
+   * puts it, and the home, where a copy ends up. The cache is shallow by construction and the home
+   * is walked one level deeper than the outputs walk reaches, because `repo/datasets/name/meta` is
+   * five directories down and a bound that cannot see where the thing lives is not a bound but a
+   * blindfold. The entry count is the real bound; the depth only decides what shape is reachable.
+   */
+  markReading('datasets');
+  const hub = path.join(home, '.cache', 'huggingface', 'hub');
+  const datasets = await readDatasets([hub, home, ...roots], maxEntries, maxDepth + 1);
+  settle(
+    'datasets',
+    datasets.total === 0 ? 'no LeRobot dataset found' : `${formatCount(datasets.total)} datasets`,
+    datasets.skipped,
+  );
+  if (datasets.skipped !== null && datasets.total > 0) skipped.push(datasets.skipped);
+  for (const dataset of datasets.datasets) {
+    rows.push({
+      id: `datasets/${dataset.root}`,
+      source: 'datasets',
+      label: `${formatCount(dataset.episodes)} episodes · ${formatCount(dataset.tasks)} ${
+        dataset.tasks === 1 ? 'task' : 'tasks'
+      } · ${dataset.name}`,
+      detail: dataset.root,
+      inference: 'open it here and the episodes, the tasks and the config are read from your own disk',
+      openRoot: dataset.root,
     });
   }
 

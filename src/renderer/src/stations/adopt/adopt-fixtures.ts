@@ -14,6 +14,7 @@ const PROGRESS_DONE: readonly SourceProgress[] = [
   { id: 'shell-history', label: 'reading shell history', detail: '4,102 lines', state: 'done', skipped: null },
   { id: 'model-cache', label: 'reading the model cache', detail: '14 models', state: 'done', skipped: null },
   { id: 'outputs', label: 'reading outputs', detail: '11 attempts', state: 'skipped', skipped: 'stopped after 2,000 folders; deeper folders were not read' },
+  { id: 'datasets', label: 'looking for datasets', detail: '2 datasets', state: 'done', skipped: null },
   { id: 'keybindings', label: 'reading your keys', detail: 'nothing bound yet', state: 'done', skipped: null },
 ];
 
@@ -22,6 +23,7 @@ export const PROGRESS_READING: readonly SourceProgress[] = [
   { id: 'shell-history', label: 'reading shell history', detail: '4,102 lines', state: 'reading', skipped: null },
   { id: 'model-cache', label: 'reading the model cache', detail: null, state: 'pending', skipped: null },
   { id: 'outputs', label: 'reading outputs', detail: null, state: 'pending', skipped: null },
+  { id: 'datasets', label: 'looking for datasets', detail: null, state: 'pending', skipped: null },
   { id: 'keybindings', label: 'reading your keys', detail: null, state: 'pending', skipped: null },
 ];
 
@@ -57,6 +59,14 @@ export const ADOPTION_FIXTURES = {
         label: '9 datasets in the Hugging Face cache',
         detail: '~/.cache/huggingface/hub',
         inference: 'the datasets your fits name, resolved from the cache instead of downloaded twice',
+      },
+      {
+        id: 'datasets/~/work/pusht',
+        source: 'datasets',
+        label: '206 episodes · 1 task · pusht',
+        detail: '~/work/pusht',
+        inference: 'open it here and the episodes, the tasks and the config are read from your own disk',
+        openRoot: '~/work/pusht',
       },
       {
         id: 'repository/project',

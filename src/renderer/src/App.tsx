@@ -133,6 +133,16 @@ export function App(): JSX.Element {
               adoption.dismiss();
               void openRoot(useKeplerStore.getState());
             }}
+            onOpenDataset={(folder) => {
+              // Opening what the scan found is the first useful screen, so it lands on the station
+              // that shows the episodes: the same reader the picker uses, on a folder the product
+              // has already proved it can read, and then the table over it rather than the Code
+              // station a first launch happens to open on.
+              adoption.dismiss();
+              const store = useKeplerStore.getState();
+              store.setStation('visualise');
+              void store.openDataset(folder);
+            }}
           />
         </div>
       ) : null}

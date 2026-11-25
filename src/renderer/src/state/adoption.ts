@@ -15,6 +15,7 @@ const STARTED: readonly SourceProgress[] = [
   { id: 'shell-history', label: 'reading shell history', detail: null, state: 'reading', skipped: null },
   { id: 'model-cache', label: 'reading the model cache', detail: null, state: 'pending', skipped: null },
   { id: 'outputs', label: 'reading outputs', detail: null, state: 'pending', skipped: null },
+  { id: 'datasets', label: 'looking for datasets', detail: null, state: 'pending', skipped: null },
   { id: 'keybindings', label: 'reading your keys', detail: null, state: 'pending', skipped: null },
 ];
 
