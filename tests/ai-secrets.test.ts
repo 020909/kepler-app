@@ -20,6 +20,14 @@ import { Ledger } from '../src/main/ai/ledger.ts';
 
 const ACCOUNT = 'kepler-test-account-secrets';
 const SECRET = 'sk-live-0d1e2f3a4b5c6d7e8f9012345678abcd';
+const hasKeychain = process.platform === 'darwin';
+
+/**
+ * On macOS the key comes from the login keychain. On a Linux runner there is none, so
+ * the same assertions run against an injected reader: the point of these tests is that
+ * the secret reaches no artefact, and that has to hold on the machine CI actually uses.
+ */
+const readSecret = hasKeychain ? readKey : async (): Promise<string> => SECRET;
 
 let workspace: string;
 let ledger: Ledger;
@@ -30,12 +38,12 @@ beforeEach(async () => {
   workspace = await mkdtemp(path.join(tmpdir(), 'kepler-secrets-'));
   file = path.join(workspace, 'ledger.db');
   ledger = new Ledger(file);
-  await storeKey(ACCOUNT, SECRET);
+  if (hasKeychain) await storeKey(ACCOUNT, SECRET);
 });
 
 afterEach(async () => {
   ledger.close();
-  await deleteKey(ACCOUNT);
+  if (hasKeychain) await deleteKey(ACCOUNT);
   await rm(workspace, { recursive: true, force: true });
   if (server) {
     await new Promise<void>((resolve) => server!.close(() => resolve()));
@@ -75,7 +83,7 @@ function containsSecret(bytes: Buffer, secret: string): boolean {
 }
 
 describe('the key', () => {
-  it('survives being written and read back, and lives in the keychain rather than a file', async () => {
+  it.skipIf(!hasKeychain)('survives being written and read back, and lives in the keychain rather than a file', async () => {
     expect(await hasKey(ACCOUNT)).toBe(true);
     expect(await readKey(ACCOUNT)).toBe(SECRET);
     const files = await readdir(workspace);
@@ -96,6 +104,7 @@ describe('the key', () => {
       policy: { ceiling: 'numeric' },
       selection: 'attempt 1',
       body: '{"batch_size":64}',
+      readSecret,
     });
 
     for (const artefact of await artefacts()) {
@@ -115,6 +124,7 @@ describe('the key', () => {
       policy: { ceiling: 'numeric' },
       selection: 'attempt 1',
       body: '{"batch_size":64}',
+      readSecret,
     }).then(
       () => null,
       (failure: Error) => failure,
@@ -129,7 +139,7 @@ describe('the key', () => {
   });
 
   it('is absent from an error that names the missing key itself', async () => {
-    await deleteKey(ACCOUNT);
+    if (hasKeychain) await deleteKey(ACCOUNT);
     const failure = await send(
       {
         provider: 'local',
@@ -139,6 +149,9 @@ describe('the key', () => {
         body: '{"batch_size":64}',
         policy: { ceiling: 'numeric', providers: ['local'], model: 'm', baseUrl: null, dailyTokens: 1000 },
         proposalId: null,
+        readSecret: async () => {
+          throw new Error('the keychain holds no key for test');
+        },
       },
       ledger,
     ).then(

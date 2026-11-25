@@ -90,6 +90,20 @@ describe('when the pixels run out', () => {
     expect(report.tiles.length + report.refused.length).toBe(9);
   });
 
+  it('demotes by budget pressure alone, with a sentence and nobody having asked for full size', () => {
+    const wall = Array.from({ length: 9 }, (_, index) =>
+      tile(index, { width: 3840, height: 2160, fps: 60 }),
+    );
+    const report = allocate(wall);
+    expect(report.demoted.length).toBeGreaterThan(0);
+    for (const entry of report.demoted) {
+      expect(entry.name).toMatch(/^observation\.images\.cam_/);
+      expect(entry.reason.length).toBeGreaterThan(20);
+      expect(entry.reason).not.toMatch(/opened at full size|was opened/);
+    }
+    expect(report.usedMpPerSecond).toBeLessThanOrEqual(BUDGET_MP_PER_SECOND);
+  });
+
   it('refuses by name rather than rendering a tile black', () => {
     const wall = Array.from({ length: 16 }, (_, index) =>
       tile(index, { width: 7680, height: 4320, fps: 120 }),

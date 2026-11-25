@@ -106,11 +106,12 @@ describe('the egress gate', () => {
 
   it('sends through a custom base URL and answers one action', async () => {
     baseUrl = await localProvider('{"batch_size":32}');
-    await storeKey(ACCOUNT, SECRET);
+    if (process.platform === 'darwin') await storeKey(ACCOUNT, SECRET);
     try {
       const answer = await propose({
         ledger,
         action: 'config-repair',
+        readSecret: async () => SECRET,
         provider: 'local',
         model: 'qwen2.5-coder:1.5b',
         baseUrl,
@@ -124,7 +125,7 @@ describe('the egress gate', () => {
       expect(renderRoute(answer.route)).toBe(answer.line);
       expect(ledger.receipt(new Date().toISOString().slice(0, 7)).calls).toBe(1);
     } finally {
-      await deleteKey(ACCOUNT);
+      if (process.platform === 'darwin') await deleteKey(ACCOUNT);
     }
   });
 });

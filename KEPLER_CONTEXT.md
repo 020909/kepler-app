@@ -177,6 +177,18 @@ The key lives in the login keychain and nowhere else. `tests/ai-secrets.test.ts`
 
 Measured: twenty proposals produce twenty rows, eight of them never answered and distinguishable from six rejected and six accepted; a raw payload is refused with the row kept; a redactable payload is refused rather than redacted and sent; a custom base URL on `127.0.0.1` answers one action with the route line `local/qwen2.5-coder:1.5b · numeric · 31 bytes out`. `pnpm test` 158 passed, 3 skipped.
 
+### Step 17, the one action
+
+The repair, end to end. `src/main/ai/` gains the anchor rule, the schema, the validator and the accounting. The anchor rule runs before any model call: a diagnostic that names no key, or names two keys that are not suffixes of each other, produces no proposal at all, because offering nothing is the rule working. The schema is read from the code — Hydra `cfg.` paths, constructor parameters and dataclass fields — so a proposal naming a key nothing reads is refused **before the card renders** and the refusal suggests the key the code does read.
+
+**The accounting is the part that changed after Kep caught a bad denominator.** A refusal by the rule is a success of the rule, not a rejection by an engineer, so the floor is `accepted / offered` with `offered` at least twenty before it can fire, and `closed / accepted` is its own line because an action kept that fixes nothing is worse than one refused.
+
+Measured on the real tree: the correct repair is `training.device → cuda`, a key `train_diffusion_unet_image_workspace.py` reads at line 132, and it closes the CUDA diagnostic. `devcie` is refused before a card exists.
+
+Measured on the twenty-case fixture: ten diagnostics name no key and never reach a model, eight are refused by the validator (seven illegal keys, one unparsable), two render, are kept and close their diagnostic. Offered is 2 of 20, so the fixture cannot retire the action and the line reads `offered 2 of 20, too few to judge`. The demotion sentence itself is proven on twenty offers separately: `2 of 20 offered accepted (10%), under the 15% floor, so it demotes itself`.
+
+Also from E1's report: the governor now has a test for a tile demoted by budget pressure alone with nobody asking for full size, and every such demotion carries a sentence that does not claim a full-size request. `pnpm test` 174 passed, 3 skipped.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
