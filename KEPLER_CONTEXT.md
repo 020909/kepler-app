@@ -69,6 +69,8 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
+**A5c, the panel that arrived late.** The bridge keeps no backlog, so a panel that opens mid run reads the record once: the record carries the attempt's last take rather than the list, and the panel says so — `this panel opened mid run: the record carries the attempt's last take only, and the rest are in its takes folder` — instead of presenting one recovered take as the whole run. Anything the stream delivered is never overwritten by the record, and a panel that arrived late will not claim the run came back short.
+
 **A5b, takes as they land.** The takes panel is wired to the running attempt: each line the child writes reaches the window as `{ attemptId, at, event }` with the runner's JSON untouched, and the hook appends in arrival order and never sorts, because a list that reorders under a cursor loses the reader their place. While a run is in flight the line is provisional and looks it — `coverage 0.41 so far, 4 of 10 takes`, with no interval, because a moving mean printed as a result is indistinguishable from a finished one. A run that ends short says so with its exit code: `7 of 10 takes came back, and the runner exited 0`.
 
 Two guards that came out of building it: a line that is not a take is never offered to the take reader, so the runner's own traceback does not paint the record red; and a panel that mounted after the run started will not claim the run came back short, because it never saw the start line.

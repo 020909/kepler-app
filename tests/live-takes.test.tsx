@@ -163,3 +163,98 @@ describe('the panel while a run lands', () => {
     expect(first).toContain(`episode ${unordered[0].episode}`);
   });
 });
+
+describe('a panel that arrives after the run started', () => {
+  afterEach(() => {
+    delete (window as unknown as { kepler?: unknown }).kepler;
+    vi.restoreAllMocks();
+  });
+
+  function Harness({ attemptId }: { attemptId: string }): React.ReactElement {
+    const live = useLiveTakes(attemptId);
+    return (
+      <div>
+        <span data-count>{live.takes.length}</span>
+        <span data-partial>{live.partial ? 'yes' : 'no'}</span>
+        <span data-saw-start>{live.sawStart ? 'yes' : 'no'}</span>
+        <span data-episode>{live.takes[0]?.episode ?? 'none'}</span>
+      </div>
+    );
+  }
+
+  it('reads the record once, and says the record carries only the last take', async () => {
+    (window as unknown as { kepler: unknown }).kepler = {
+      onAttemptEvent: () => () => undefined,
+      attempt: () =>
+        Promise.resolve({
+          state: 'exited',
+          endedAt: '2026-11-25T09:30:00Z',
+          take: { episode: 9, success: false, reward: 0.45, ms: 3000 },
+        }),
+    };
+
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<Harness attemptId="attempt 415" />);
+      await Promise.resolve();
+    });
+
+    expect(container.querySelector('[data-count]')?.textContent).toBe('1');
+    expect(container.querySelector('[data-episode]')?.textContent).toBe('9');
+    expect(container.querySelector('[data-partial]')?.textContent).toBe('yes');
+    // It never saw the start line, so it will not claim the run came back short either.
+    expect(container.querySelector('[data-saw-start]')?.textContent).toBe('no');
+
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('never puts the record\'s take in front of a take that arrived by stream', async () => {
+    let release: (() => void) | null = null;
+    const record = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let listener: ((event: LiveAttemptEvent) => void) | null = null;
+    (window as unknown as { kepler: unknown }).kepler = {
+      onAttemptEvent: (next: (event: LiveAttemptEvent) => void) => {
+        listener = next;
+        return () => undefined;
+      },
+      attempt: async () => {
+        await record;
+        return {
+          state: 'running',
+          endedAt: null,
+          take: { episode: 4, success: false, reward: 0.4, ms: 2000 },
+        };
+      },
+    };
+
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<Harness attemptId="attempt 415" />);
+      await Promise.resolve();
+    });
+
+    act(() => {
+      listener?.({ attemptId: 'attempt 415', at: '2026-11-25T09:00:00Z', event: take(0, 0.4) });
+    });
+    await act(async () => {
+      release?.();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // The streamed take is the one shown, and the record's older take is not prepended to it.
+    expect(container.querySelector('[data-count]')?.textContent).toBe('1');
+    expect(container.querySelector('[data-episode]')?.textContent).toBe('0');
+    expect(container.querySelector('[data-partial]')?.textContent).toBe('no');
+
+    act(() => root.unmount());
+    container.remove();
+  });
+});
