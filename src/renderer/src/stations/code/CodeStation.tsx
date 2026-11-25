@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
-import { DEMO_DIAGNOSTIC, DEMO_ROUTE, cannedFor } from './canned';
+import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 
 const STATION = stationById('code');
 
@@ -44,7 +44,10 @@ export function CodeStation(): JSX.Element {
   const onAnchor = useCallback(() => {
     const retargeted = cannedFor('retargeted');
     if (retargeted !== null) {
-      setOutcome(retargeted);
+      // The refusal stays on the outcome, because the card says which key the
+      // second proposal is anchored on: a re-target with no record of what it was
+      // re-targeted from reads exactly like a first proposal, which it is not.
+      setOutcome({ ...retargeted, refusal: REFUSED.refusal });
       setAnchored(true);
       setDisposition(null);
     }
