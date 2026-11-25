@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { join } from 'node:path';
+import { runDemoPass } from './demo/index.ts';
 import { registerDatasetIpc } from './ipc.ts';
 
 const WINDOW = {
@@ -13,6 +14,32 @@ const WINDOW = {
 
 /** Automated renders load the real application without putting it on screen. */
 const HIDDEN = process.env['KEPLER_HIDDEN'] === '1';
+
+/** `pnpm demo` runs the refusals in this process, then times the window. */
+const DEMO = process.env['KEPLER_DEMO'] === '1';
+
+/**
+ * The demo: the real refusal path in the real main process, with the model replaced by
+ * the committed canned proposals and `KEPLER_AI=off` set by the runner. It prints one
+ * JSON line for the script to assert on, then quits so nothing is left running.
+ */
+async function runDemo(): Promise<void> {
+  const fixture = process.env['KEPLER_DEMO_FIXTURE'];
+  const started = Date.now();
+  const report = await runDemoPass(fixture ?? 'fixtures/demo');
+  const window = createWindow();
+  window.webContents.once('did-finish-load', () => {
+    const payload = {
+      wrongKeyRefused: report.wrongKey.refused,
+      retargetedRenders: report.retargeted.renders,
+      retargetedCloses: report.retargeted.closes,
+      egressRows: report.egressRows,
+      windowReadyMs: Date.now() - started,
+    };
+    console.log(`kepler-demo: ${JSON.stringify(payload)}`);
+    app.quit();
+  });
+}
 
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
@@ -31,7 +58,7 @@ function createWindow(): BrowserWindow {
     },
   });
 
-  if (!HIDDEN) {
+  if (!HIDDEN && !DEMO) {
     window.once('ready-to-show', () => {
       window.show();
     });
@@ -55,6 +82,15 @@ function createWindow(): BrowserWindow {
 app.whenReady().then(() => {
   app.setName('Kepler');
   registerDatasetIpc(ipcMain);
+
+  if (DEMO) {
+    void runDemo().catch((error: unknown) => {
+      console.error(`kepler-demo: failed: ${String(error)}`);
+      app.quit();
+    });
+    return;
+  }
+
   createWindow();
 
   app.on('activate', () => {

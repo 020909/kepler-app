@@ -1,0 +1,5 @@
+{
+  "key": "training.device",
+  "to": "cuda",
+  "why": "train_diffusion_unet_image_workspace.py reads cfg.training.device at line 132"
+}
