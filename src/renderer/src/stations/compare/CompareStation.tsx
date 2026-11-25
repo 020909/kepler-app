@@ -1,0 +1,265 @@
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import type { FossilEvaluation } from '../../../../shared/fossil';
+import type { PairingReport } from '../../../../shared/pairing';
+import { stationById } from '@renderer/design/shell';
+import { findPrefixPair, intervalOf, seedRange } from '@renderer/stations/brief/brief';
+import { useKeplerStore } from '@renderer/state/store';
+import { useBeatReady } from '@renderer/state/beats';
+import { PAIRED_EVENT } from '@renderer/state/keys';
+import { refusalSentence } from '../../../../shared/refusal';
+import {
+  axisFor,
+  barFor,
+  refusalFor,
+  sampleSizeSentence,
+  stepPlayhead,
+  verdictFrom,
+  type Bar,
+  type PairRefusal,
+  type Verdict,
+} from './compare';
+
+const STATION = stationById('replay');
+
+const PLAYHEAD_STEP = 0.02;
+
+interface Pair {
+  readonly candidate: FossilEvaluation;
+  readonly baseline: FossilEvaluation;
+}
+
+function armLabel(evaluation: FossilEvaluation): string {
+  const seeds = seedRange(evaluation) ?? 'no seeds';
+  return `n=${evaluation.rollouts} \u00b7 seeds ${seeds}`;
+}
+
+/**
+ * Two intervals on one axis, over the seeds both runs actually shared.
+ *
+ * Nothing here draws two percentages side by side and lets a reader assume they
+ * share a sample. The pair is found in the index, checked against the prefix
+ * rule, and then audited in the main process; when the audit refuses, the surface
+ * prints the refusal and draws no bars at all.
+ */
+export function CompareStation(): JSX.Element {
+  const fossils = useKeplerStore((state) => state.fossils);
+  const [playhead, setPlayhead] = useState(0.5);
+  const [answered, setAnswered] = useState(false);
+  const [report, setReport] = useState<PairingReport | null>(null);
+  const [unavailable, setUnavailable] = useState<string | null>(null);
+
+  const pair: Pair | null = useMemo(() => {
+    if (fossils.status !== 'ready') return null;
+    const found = findPrefixPair(fossils.index.evaluations);
+    if (found === null) return null;
+    return { candidate: found.slice, baseline: found.whole };
+  }, [fossils]);
+
+  const refusal: PairRefusal | null = pair === null ? null : refusalFor(pair.candidate, pair.baseline);
+
+  useEffect(() => {
+    setReport(null);
+    setUnavailable(null);
+    setAnswered(false);
+    if (fossils.status !== 'ready' || pair === null || refusal !== null) {
+      return;
+    }
+    // The bridge's own name for this is `pair`, and the request names the arm ids
+    // with either the index file or the root that produced them.
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    const pairings = (bridge as unknown as {
+      pair?: (request: {
+        candidateId: number;
+        baselineId: number;
+        indexFile?: string;
+        root?: string;
+      }) => Promise<PairingReport>;
+    } | undefined)?.pair;
+    if (typeof pairings !== 'function') {
+      setUnavailable('this build exposes no paired audit, so no verdict can be computed from these files');
+      return;
+    }
+    let cancelled = false;
+    void pairings({
+      candidateId: pair.candidate.id,
+      baselineId: pair.baseline.id,
+      ...(fossils.status === 'ready'
+        ? { indexFile: fossils.index.indexFile, root: fossils.index.root }
+        : {}),
+    })
+      .then((result) => {
+        if (!cancelled) setReport(result);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setUnavailable(refusalSentence(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fossils, pair, refusal]);
+
+  const verdict: Verdict | null = report === null ? null : verdictFrom(report);
+
+  const onKey = useCallback((event: KeyboardEvent) => {
+    if (event.key === ',' || event.key === '<') setPlayhead((at) => stepPlayhead(at, -PLAYHEAD_STEP));
+    else if (event.key === '.' || event.key === '>') setPlayhead((at) => stepPlayhead(at, PLAYHEAD_STEP));
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onKey]);
+
+  // `P` is the shell's key, not this surface's: it reaches here from the keymap so
+  // it means the same thing from any station, and it toggles this verdict.
+  useEffect(() => {
+    const onPaired = (): void => setAnswered((was) => !was);
+    window.addEventListener(PAIRED_EVENT, onPaired);
+    return () => window.removeEventListener(PAIRED_EVENT, onPaired);
+  }, []);
+
+  const bars: { candidate: Bar | null; baseline: Bar | null; axis: ReturnType<typeof axisFor> | null } =
+    useMemo(() => {
+      if (pair === null || refusal !== null) {
+        return { candidate: null, baseline: null, axis: null };
+      }
+      const candidateInterval = intervalOf(pair.candidate);
+      const baselineInterval = intervalOf(pair.baseline);
+      if (candidateInterval === null || baselineInterval === null) {
+        return { candidate: null, baseline: null, axis: null };
+      }
+      // The axis is in percentage points; the estimate is a fraction.
+      const candidatePoints = { low: candidateInterval.low * 100, high: candidateInterval.high * 100 };
+      const baselinePoints = { low: baselineInterval.low * 100, high: baselineInterval.high * 100 };
+      const axis = axisFor([candidatePoints, baselinePoints]);
+      return {
+        axis,
+        candidate: barFor(axis, {
+          id: `candidate-${pair.candidate.id}`,
+          label: 'the fifty',
+          rate: pair.candidate.rate,
+          low: candidatePoints.low,
+          high: candidatePoints.high,
+          n: pair.candidate.rollouts,
+          seeds: seedRange(pair.candidate),
+        }),
+        baseline: barFor(axis, {
+          id: `baseline-${pair.baseline.id}`,
+          label: 'the five hundred',
+          rate: pair.baseline.rate,
+          low: baselinePoints.low,
+          high: baselinePoints.high,
+          n: pair.baseline.rollouts,
+          seeds: seedRange(pair.baseline),
+        }),
+      };
+    }, [pair, refusal]);
+
+  useBeatReady('compare', bars.candidate !== null && bars.baseline !== null);
+
+  return (
+    <section
+      className="station compare"
+      aria-labelledby="station-title"
+      data-compare={refusal !== null ? 'refused' : pair === null ? 'empty' : 'paired'}
+    >
+      <div className="station-head">
+        <h1 className="station-title" id="station-title">
+          {STATION.title}
+        </h1>
+        <p className="station-statement">{STATION.statement}</p>
+      </div>
+
+      {fossils.status !== 'ready' ? (
+        <div className="standing">
+          <p className="standing-label">Nothing read yet</p>
+          <p className="standing-reason">
+            A comparison needs two evaluations of one seed range. Until a folder is read there is
+            nothing to compare.
+          </p>
+        </div>
+      ) : pair === null ? (
+        <div className="standing">
+          <p className="standing-label">No pair to compare</p>
+          <p className="standing-reason">
+            No two evaluations in this folder share a starting seed, so no pair of them is one
+            prefix of the other.
+          </p>
+        </div>
+      ) : refusal !== null ? (
+        <div className="standing" data-compare-refusal={refusal.code}>
+          <p className="standing-label">Cannot compare these two</p>
+          <p className="standing-reason">{refusal.message}</p>
+          <p className="standing-action">Two intervals over different samples are not a comparison.</p>
+        </div>
+      ) : bars.axis === null ? (
+        <div className="standing">
+          <p className="standing-label">No interval to draw</p>
+          <p className="standing-reason">Neither evaluation has rollouts to compute an interval from.</p>
+        </div>
+      ) : (
+        <>
+          <div className="compare-axis" data-axis-low={bars.axis.low} data-axis-high={bars.axis.high}>
+            {bars.axis.ticks.map((tick) => (
+              <span
+                className="compare-tick mono"
+                key={tick}
+                style={{ left: `${((tick - bars.axis!.low) / (bars.axis!.high - bars.axis!.low)) * 100}%` }}
+              >
+                {tick}
+              </span>
+            ))}
+          </div>
+
+          <div className="compare-plot">
+            {[bars.candidate, bars.baseline].map((bar, at) =>
+              bar === null ? null : (
+                <div className="compare-row" key={bar.id} data-arm={at === 0 ? 'candidate' : 'baseline'}>
+                  <span className="compare-label mono">{bar.label}</span>
+                  <div className="compare-track">
+                    <div
+                      className={at === 0 ? 'compare-bar is-narrow' : 'compare-bar'}
+                      style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }}
+                      data-n={bar.n}
+                      data-rate={bar.rate}
+                    >
+                      <span className="compare-handle is-low" />
+                      <span className="compare-handle is-high" />
+                    </div>
+                    <span className="compare-playhead" style={{ left: `${playhead * 100}%` }} />
+                  </div>
+                  <span className="compare-number mono">{`${bar.rate.toFixed(1)}%`}</span>
+                  <span className="compare-interval mono">
+                    {`[${bar.low.toFixed(1)}, ${bar.high.toFixed(1)}] \u00b7 ${armLabel(at === 0 ? pair.candidate : pair.baseline)}`}
+                  </span>
+                </div>
+              ),
+            )}
+          </div>
+
+          {answered ? (
+            verdict === null ? (
+              <p className="compare-verdict mono" data-verdict="unavailable">
+                {unavailable ?? 'the paired audit has not answered yet'}
+              </p>
+            ) : (
+              <>
+                <p className="compare-verdict mono" data-verdict={verdict.decided ? 'decided' : 'undecided'}>
+                  {verdict.headline}
+                </p>
+                <p className="compare-detail mono">{verdict.detail}</p>
+                <p className="compare-power mono" data-power={sampleSizeSentence(5)}>
+                  {sampleSizeSentence(5)}
+                </p>
+              </>
+            )
+          ) : (
+            <p className="compare-prompt mono">
+              {`P \u00b7 whether these two can be told apart \u00b7 , and . move the playhead`}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

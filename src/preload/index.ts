@@ -1,0 +1,122 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import type { ActionRunContext, AuditRequest, ComposeRequest, KeplerBridge, PairRequest, Platform } from '../shared/bridge.ts';
+import type { ComposedConfig } from '../shared/config.ts';
+import type { AuditReport } from '../shared/audit.ts';
+import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from '../shared/actions.ts';
+import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
+import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
+import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
+import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
+import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
+import type { PairingReport } from '../shared/pairing.ts';
+import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
+import type { FossilIndexView } from '../shared/fossil.ts';
+import type { DatasetIndex } from '../shared/lerobot.ts';
+
+const bridge: KeplerBridge = {
+  version: __APP_VERSION__,
+  platform: process.platform as Platform,
+  openDataset(root: string): Promise<DatasetIndex> {
+    return ipcRenderer.invoke('kepler:dataset:open', root) as Promise<DatasetIndex>;
+  },
+  allocateBudget(request: AllocateRequest): Promise<BudgetReport> {
+    return ipcRenderer.invoke('kepler:governor:allocate', request) as Promise<BudgetReport>;
+  },
+  fossilIndex(root: string): Promise<FossilIndexView> {
+    return ipcRenderer.invoke('kepler:fossil:index', root) as Promise<FossilIndexView>;
+  },
+  composeConfig(request: ComposeRequest): Promise<ComposedConfig> {
+    return ipcRenderer.invoke('kepler:config:compose', request) as Promise<ComposedConfig>;
+  },
+  /**
+   * The demo channel (E1). It exists because a timed run cannot hunt for DOM
+   * nodes: the call asks the main process to put the application into the state
+   * where one beat is on screen, and the renderer applies it to the same
+   * components a person sees. Readiness is announced by the surface itself with
+   * `data-beat-ready` on the root, never by a container on mount.
+   */
+  demoBeat(name: string): Promise<{ ok: boolean }> {
+    return ipcRenderer.invoke('kepler:demo:beat', name) as Promise<{ ok: boolean }>;
+  },
+
+  /**
+   * The comparison view's one call: the paired audit of two evaluations over the seeds
+   * they actually share, or a refusal that carries its reason.
+   */
+  pair(request: PairRequest): Promise<PairingReport> {
+    return ipcRenderer.invoke('kepler:pairing:pair', request) as Promise<PairingReport>;
+  },
+
+  /**
+   * The scan behind the audit beat: the folder the window has open goes over, the flags
+   * for its frames come back.
+   */
+  audit(request: AuditRequest): Promise<AuditReport> {
+    return ipcRenderer.invoke('kepler:audit:scan', request) as Promise<AuditReport>;
+  },
+
+  /** The folder picker. Nothing in this build guesses a folder for a person. */
+  openFolder(): Promise<string | null> {
+    return ipcRenderer.invoke('dialog:open-folder') as Promise<string | null>;
+  },
+
+  /** One person's judgement, recorded once and never edited. */
+  verdict(request: VerdictRequest): Promise<Verdict> {
+    return ipcRenderer.invoke('kepler:verdict:record', request) as Promise<Verdict>;
+  },
+
+  /** What this folder's record already says, which is what the ring is drawn from. */
+  verdicts(request: VerdictReadRequest): Promise<VerdictState[]> {
+    return ipcRenderer.invoke('kepler:verdict:read', request) as Promise<VerdictState[]>;
+  },
+
+  /** The four bands of a change, computed rather than described. */
+  change(request: ComposedChangeRequest): Promise<ComposedChange> {
+    return ipcRenderer.invoke('kepler:change:compose', request) as Promise<ComposedChange>;
+  },
+
+  /** What it costs to find out whether a change worked, from this project's own runs. */
+  bill(request: { root: string; key?: BillKey; question: BillQuestion }): Promise<Bill> {
+    return ipcRenderer.invoke('kepler:bill:compute', request) as Promise<Bill>;
+  },
+
+  /** The expectation at entry and on return: three typed columns, never free text. */
+  expectation(request: ExpectationRequest): Promise<ExpectationAnswer> {
+    return ipcRenderer.invoke('kepler:expectation:check', request) as Promise<ExpectationAnswer>;
+  },
+
+  /** What exists over the open folder, and the dry run that says what each one would do. */
+  actions(): Promise<readonly ActionRegistryEntry[]> {
+    return ipcRenderer.invoke('kepler:actions:list') as Promise<readonly ActionRegistryEntry[]>;
+  },
+
+  preview(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionPreview> {
+    return ipcRenderer.invoke('kepler:actions:preview', id, context) as Promise<ActionPreview>;
+  },
+
+  perform(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionReceipt> {
+    return ipcRenderer.invoke('kepler:actions:perform', id, context) as Promise<ActionReceipt>;
+  },
+
+  recompute(request: RecomputeRequest): Promise<LoopResult> {
+    return ipcRenderer.invoke('kepler:loop:recompute', request) as Promise<LoopResult>;
+  },
+};
+
+/**
+ * The main process hands the beat back through the page rather than through the
+ * bridge, because a renderer callback cannot cross context isolation. A DOM
+ * event reaches the application; the surfaces there own the state change.
+ */
+ipcRenderer.on('kepler:demo:apply', (_event, name: unknown) => {
+  // A preload's global object is the page's window; this target's tsconfig has no
+  // DOM lib types, so the shape it needs is named here rather than imported.
+  (globalThis as unknown as {
+    dispatchEvent(event: { type: string; detail: string }): void;
+    CustomEvent: new (type: string, init: { detail: string }) => { type: string; detail: string };
+  }).dispatchEvent(new (globalThis as unknown as {
+    CustomEvent: new (type: string, init: { detail: string }) => { type: string; detail: string };
+  }).CustomEvent('kepler:demo-beat', { detail: String(name) }));
+});
+
+contextBridge.exposeInMainWorld('kepler', bridge);

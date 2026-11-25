@@ -1,0 +1,139 @@
+/* The audit strip: the cluster first, then the rows that name their check. */
+
+.audit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--hairline-soft);
+  flex: none;
+}
+
+.audit-line {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The line the reader is meant to act on, so it is the brightest thing here. */
+.audit-cluster {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+}
+
+.audit-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.audit-row {
+  position: relative;
+  min-height: var(--row-height);
+}
+
+.audit-row.is-current {
+  outline: 1px solid var(--hairline-strong);
+  outline-offset: -1px;
+}
+
+.audit-open {
+  display: grid;
+  grid-template-columns: 180px 180px minmax(0, 1fr);
+  column-gap: var(--space-12);
+  align-items: center;
+  width: 100%;
+  min-height: var(--row-height);
+  padding: 0 var(--space-4);
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.audit-open:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+
+.audit-where {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-check {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.audit-detail {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A recorded scan is labelled, because a demo must not pass for a live one. */
+.audit-recorded {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}
+
+/*
+ * The mark a person left. Four pixels, hollow, achromatic, and out of the flow:
+ * a judged row reads as the same episode, the same frame and the same check with
+ * one ring added, because the audit beat gets interesting exactly where a row
+ * starts moving its neighbours around.
+ */
+.audit-judgement {
+  position: absolute;
+  inset-block-start: calc(50% - 3px);
+  inset-inline-end: var(--space-4);
+  inline-size: 4px;
+  block-size: 4px;
+  border: 1px solid var(--judgement);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* The reason list: a closed vocabulary a person reads, not a code table. */
+.audit-reasons {
+  list-style: none;
+  margin: var(--space-4) 0 var(--space-8);
+  padding: var(--space-4) 0;
+  border: 1px solid var(--hairline-strong);
+  background: var(--elevated);
+}
+
+.audit-reason {
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+  cursor: pointer;
+}
+
+.audit-reason.is-current {
+  outline: 1px solid var(--hairline-strong);
+  outline-offset: -1px;
+  color: var(--ink);
+}
+
+/* A refused judgement says so where the verdict would have been recorded. */
+.audit-verdict-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--fail);
+}

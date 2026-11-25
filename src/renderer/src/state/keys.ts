@@ -1,0 +1,219 @@
+import { useEffect } from 'react';
+import { STATION_IDS, type StationId } from '@renderer/design/shell';
+import { useKeplerStore } from '@renderer/state/store';
+
+/**
+ * The keys the demo is performed with, and nothing else (E1).
+ *
+ * Every surface here is reachable without them, and none of it is reachable by a
+ * person opening the application without a gesture that opens a folder. So the
+ * map is small on purpose: one key to open a folder, one per station, and the
+ * four that move a sequence forward. A key that does nothing visible is a lie
+ * about the product, so no key is bound for a surface that does not exist.
+ *
+ * The decision is a pure function of the keystroke and where the cursor is, so a
+ * test can hold every key against every station without a browser.
+ */
+
+export type Command =
+  | { readonly kind: 'open-folder' }
+  | { readonly kind: 'station'; readonly station: StationId }
+  | { readonly kind: 'compare' }
+  | { readonly kind: 'paired' }
+  | { readonly kind: 'handoff' }
+  | { readonly kind: 'code-proposal' }
+  | { readonly kind: 'actions' }
+  | { readonly kind: 'copy-card' };
+
+export interface Keystroke {
+  readonly key: string;
+  readonly metaKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly altKey?: boolean;
+}
+
+export interface Where {
+  readonly station: StationId;
+  /** True while a person is typing into a field, where no key belongs to us. */
+  readonly typing: boolean;
+}
+
+/** Station order is the rail's order, so `Cmd 1` is the first station a person sees. */
+export function stationForDigit(key: string): StationId | null {
+  if (key.length !== 1 || key < '1' || key > '6') {
+    return null;
+  }
+  return STATION_IDS[Number(key) - 1] ?? null;
+}
+
+export function commandFor(event: Keystroke, where: Where): Command | null {
+  if (event.altKey === true) {
+    return null;
+  }
+
+  const letter = event.key.toLowerCase();
+  const accelerator = event.metaKey === true || event.ctrlKey === true;
+
+  /**
+   * A focused field owns the letters typed into it, and nothing more.
+   *
+   * The application's accelerators keep working while a reason box has focus — a folder
+   * that cannot be opened because a textarea is focused reads as a dead key, and that is
+   * exactly how the restart failed once: the restored station left a field focused and
+   * `Cmd O` was swallowed. Copy is the exception, because inside a field `Cmd C` is the
+   * field's own copy and stealing it would take the text a person just selected.
+   */
+  if (where.typing && !accelerator) {
+    return null;
+  }
+  if (where.typing && accelerator && letter === 'c') {
+    return null;
+  }
+
+  if (accelerator) {
+    if (letter === 'o') {
+      return { kind: 'open-folder' };
+    }
+    if (letter === 'c') {
+      return { kind: 'copy-card' };
+    }
+    if (letter === 'k') {
+      return { kind: 'actions' };
+    }
+    const station = stationForDigit(event.key);
+    return station === null ? null : { kind: 'station', station };
+  }
+
+  if (event.key === 'Enter') {
+    // The audit strip owns Enter on its own station; the brief is where Enter
+    // means "show me the comparison this evaluation came from".
+    return where.station === 'evaluate' ? { kind: 'compare' } : null;
+  }
+
+  if (letter === 'p') {
+    return { kind: 'paired' };
+  }
+
+  if (letter === 'h') {
+    return { kind: 'handoff' };
+  }
+
+  if (letter === 'a') {
+    // The proposal is a recorded model run: with the model off, nothing in the
+    // build proposes one, so this is the only way a person performing the demo
+    // reaches the card at all.
+    return { kind: 'code-proposal' };
+  }
+
+  return null;
+}
+
+/** The mounted surface hears this and turns the paired verdict on. */
+export const PAIRED_EVENT = 'kepler:paired-verdict';
+/** The mounted handoff card hears this and copies itself as Markdown. */
+export const COPY_CARD_EVENT = 'kepler:copy-card';
+/** The action surface hears this and opens. */
+export const ACTIONS_EVENT = 'kepler:actions';
+
+function typingIn(target: EventTarget | null): boolean {
+  if (target === null || !(target instanceof HTMLElement)) {
+    return false;
+  }
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
+/**
+ * Installed once, at module scope, before React renders.
+ *
+ * A listener installed inside a component's effect attaches after the first paint, so a
+ * keystroke arriving during a warm load — which is most of them in a harness — is
+ * discarded, and the application then looks as if the key does not work. Installing from
+ * `main.tsx` closes that window instead of narrowing it.
+ */
+let installed = false;
+
+export function installKeymap(): void {
+  if (typeof window === 'undefined' || installed) {
+    return;
+  }
+  installed = true;
+  {
+    const onKey = (event: KeyboardEvent): void => {
+      const store = useKeplerStore.getState();
+      const command = commandFor(event, { station: store.station, typing: typingIn(event.target) });
+      if (command === null) {
+        return;
+      }
+      event.preventDefault();
+
+      switch (command.kind) {
+        case 'open-folder': {
+          const folder = window.kepler?.openFolder;
+          if (typeof folder !== 'function') {
+            console.error('Cmd O: this build exposes no folder dialog');
+            return;
+          }
+          void folder().then((root) => {
+            if (root === null) {
+              return;
+            }
+            // A chosen folder can be a dataset, a run's outputs, or the run
+            // itself, so both doors are opened on the same path and the one
+            // that finds nothing says so in its own station.
+            void useKeplerStore
+              .getState()
+              .openDataset(root)
+              .then(() => {
+                // Choosing a folder and landing on a station that shows nothing reads
+                // as a failed open. The station that shows what was chosen is where a
+                // person belongs after choosing it.
+                useKeplerStore.getState().setStation('visualise');
+              })
+              .catch(() => undefined);
+            void useKeplerStore.getState().openFossils(root);
+          });
+          return;
+        }
+        case 'station': {
+          store.setStation(command.station);
+          return;
+        }
+        case 'compare': {
+          store.setStation('replay');
+          return;
+        }
+        case 'paired': {
+          store.setStation('replay');
+          window.dispatchEvent(new CustomEvent(PAIRED_EVENT));
+          return;
+        }
+        case 'handoff': {
+          void import('@renderer/state/beats').then(({ demoBeat }) => demoBeat('handoff'));
+          return;
+        }
+        case 'actions': {
+          window.dispatchEvent(new CustomEvent(ACTIONS_EVENT));
+          return;
+        }
+        case 'code-proposal': {
+          void import('@renderer/state/beats').then(({ demoBeat }) => demoBeat('code-proposal'));
+          return;
+        }
+        case 'copy-card': {
+          window.dispatchEvent(new CustomEvent(COPY_CARD_EVENT));
+          return;
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+  }
+}
+
+/** Kept for components that want the keymap to exist, and harmless to call twice. */
+export function useKeymap(): void {
+  useEffect(() => {
+    installKeymap();
+  }, []);
+}

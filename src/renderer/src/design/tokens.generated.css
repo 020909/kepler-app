@@ -1,0 +1,109 @@
+/*
+ * Generated from src/renderer/src/design/tokens.ts by scripts/emit-tokens.mjs.
+ * Do not edit: edit the registry and run `pnpm tokens:emit`.
+ *
+ * One theme. There is no light variant and no attribute switches these values.
+ */
+
+:root {
+  color-scheme: dark;
+  --canvas: #07080A;
+  --surface: #0D0D0D;
+  --elevated: #101111;
+  --card: #121212;
+  --hairline: #242728;
+  --hairline-soft: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --ink: #F4F4F6;
+  --body: #CDCDCD;
+  --charcoal: #D3D3D4;
+  --mute: #9C9C9D;
+  --ash: #6A6B6C;
+  --stone: #434345;
+  --on-dark: #FFFFFF;
+  --on-dark-mute: rgba(255, 255, 255, 0.72);
+  --brand-blue: #0F62FE;
+  --brand-blue-pressed: #0353E9;
+  --brand-blue-soft: rgba(15, 98, 254, 0.12);
+  --pass: #59D499;
+  --warn: #FFC533;
+  --fail: #FF6161;
+  --info: #57C1FF;
+  --judgement: #FFFFFF;
+  --type-micro: 11px;
+  --leading-micro: 16px;
+  --type-caption: 12px;
+  --leading-caption: 18px;
+  --type-body: 13px;
+  --leading-body: 20px;
+  --type-title: 14px;
+  --leading-title: 22px;
+  --type-section: 16px;
+  --leading-section: 24px;
+  --type-page: 20px;
+  --leading-page: 28px;
+  --type-stat: 28px;
+  --leading-stat: 36px;
+  --type-verdict: 44px;
+  --leading-verdict: 48px;
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --weight-400: 400;
+  --weight-500: 500;
+  --weight-600: 600;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+  --rail-width: 48px;
+  --rail-glyph: 16px;
+  --rail-pip: 3px;
+  --strip-height: 32px;
+  --inspector-width: 360px;
+  --border: 1px;
+  --motion-hover: 60ms;
+  --ease-hover: cubic-bezier(0.2, 0, 0, 1);
+  --motion-panel: 140ms;
+  --ease-panel: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-row: 90ms;
+  --ease-row: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-verdict: 220ms;
+  --ease-verdict: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-transport: 0ms;
+  --ease-transport: none;
+  --row-height: 24px;
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --row-height: 28px;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Geist', 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', monospace;
+  --text-micro: var(--type-micro);
+  --text-micro--line-height: var(--leading-micro);
+  --text-caption: var(--type-caption);
+  --text-caption--line-height: var(--leading-caption);
+  --text-body: var(--type-body);
+  --text-body--line-height: var(--leading-body);
+  --text-title: var(--type-title);
+  --text-title--line-height: var(--leading-title);
+  --text-section: var(--type-section);
+  --text-section--line-height: var(--leading-section);
+  --text-page: var(--type-page);
+  --text-page--line-height: var(--leading-page);
+  --text-stat: var(--type-stat);
+  --text-stat--line-height: var(--leading-stat);
+  --text-verdict: var(--type-verdict);
+  --text-verdict--line-height: var(--leading-verdict);
+}

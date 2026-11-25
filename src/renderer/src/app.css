@@ -1,0 +1,28 @@
+@import '@fontsource/geist/400.css';
+@import '@fontsource/geist/500.css';
+@import '@fontsource/geist/600.css';
+@import '@fontsource/geist-mono/400.css';
+@import '@fontsource/geist-mono/500.css';
+@import 'tailwindcss';
+@import './design/tokens.generated.css';
+@import './shell.css';
+@import './components/proposal-card.css';
+@import './stations/actions/actions.css';
+@import './stations/episode/episodes.css';
+@import './stations/cameras/wall.css';
+@import './stations/brief/brief.css';
+@import './stations/compare/compare.css';
+@import './stations/code/proposal.css';
+@import './stations/code/change.css';
+@import './stations/code/bill.css';
+@import './stations/train/expectation.css';
+@import './stations/audit/audit.css';
+@import './stations/handoff/handoff.css';
+
+/* The diagnostic a repair card hangs off, kept on screen above it. */
+.code-diagnostic {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+}

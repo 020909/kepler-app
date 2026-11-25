@@ -1,0 +1,134 @@
+/* The comparison: two intervals, one axis, one playhead. */
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-height: 0;
+}
+
+.compare-axis {
+  position: relative;
+  height: var(--row-height);
+  flex: none;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.compare-tick {
+  position: absolute;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-plot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  flex: none;
+}
+
+.compare-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 64px;
+  grid-template-areas:
+    'label track number'
+    '.     interval interval';
+  column-gap: var(--space-16);
+  row-gap: var(--space-2);
+  align-items: center;
+}
+
+.compare-label {
+  grid-area: label;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.compare-track {
+  grid-area: track;
+  position: relative;
+  height: var(--row-height);
+  background: var(--elevated);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-sm);
+}
+
+/* The interval is the object here; the percentage beside it is subordinate. */
+.compare-bar {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 8px;
+  background: var(--brand-blue-soft);
+  border: 1px solid var(--brand-blue);
+  border-radius: var(--radius-full);
+}
+
+.compare-bar.is-narrow {
+  background: var(--brand-blue-soft);
+  border-style: dashed;
+}
+
+.compare-handle {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  background: var(--brand-blue);
+}
+
+.compare-handle.is-low {
+  left: 0;
+}
+
+.compare-handle.is-high {
+  left: 100%;
+}
+
+.compare-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink);
+  opacity: 0.6;
+}
+
+.compare-number {
+  grid-area: number;
+  text-align: right;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-interval {
+  grid-area: interval;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-verdict {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+}
+
+.compare-detail,
+.compare-power,
+.compare-prompt {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}

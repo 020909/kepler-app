@@ -1,0 +1,126 @@
+{
+  "comment": "Twenty cases for the repair action, including one recorded from a real model. Ten name no key and never reach a model, eight are refused by the validator before a card renders, and two render, are kept and close their diagnostic.",
+  "cases": [
+    {
+      "id": "d01",
+      "diagnostic": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB (GPU 0; 8.00 GiB total capacity)",
+      "answer": "{\"key\":\"training.device\",\"to\":\"cuda\",\"why\":\"any answer would be a guess\"}",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d02",
+      "diagnostic": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB (GPU 0; 8.00 GiB total capacity)",
+      "answer": "{\"key\":\"training.seed\",\"to\":\"42\",\"why\":\"still a guess\"}",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d03",
+      "diagnostic": "Traceback (most recent call last):\n  File \"train.py\", line 41, in <module>\n    run()\nRuntimeError: shape mismatch in the observation encoder output",
+      "answer": "{\"key\":\"policy\",\"to\":\"{}\",\"why\":\"still a guess\"}",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d04",
+      "diagnostic": "Traceback (most recent call last):\n  File \"train.py\", line 41, in <module>\n    run()\nRuntimeError: shape mismatch in the observation encoder output",
+      "answer": "not json at all",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d05",
+      "diagnostic": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB (GPU 0; 8.00 GiB total capacity)",
+      "answer": "{\"key\":\"dataloader.batch_size\",\"to\":\"8\",\"why\":\"still a guess\"}",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d06",
+      "diagnostic": "Traceback (most recent call last):\n  File \"train.py\", line 41, in <module>\n    run()\nRuntimeError: shape mismatch in the observation encoder output",
+      "answer": "{\"key\":\"device\",\"to\":\"cuda\",\"why\":\"still a guess\"}",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d07",
+      "diagnostic": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB (GPU 0; 8.00 GiB total capacity)",
+      "answer": "{\"key\":\"training\",\"to\":\"{}\",\"why\":\"still a guess\"}",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d08",
+      "diagnostic": "Traceback (most recent call last):\n  File \"train.py\", line 41, in <module>\n    run()\nRuntimeError: shape mismatch in the observation encoder output",
+      "answer": "{\"key\":\"seed\",\"to\":\"42\",\"why\":\"still a guess\"}",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d09",
+      "diagnostic": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB (GPU 0; 8.00 GiB total capacity)",
+      "answer": "{\"key\":\"policy.device\",\"to\":\"cuda\",\"why\":\"still a guess\"}",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d10",
+      "diagnostic": "Traceback (most recent call last):\n  File \"train.py\", line 41, in <module>\n    run()\nRuntimeError: shape mismatch in the observation encoder output",
+      "answer": "{\"key\":\"ema\",\"to\":\"{}\",\"why\":\"still a guess\"}",
+      "expected": "no-anchorable-value"
+    },
+    {
+      "id": "d11",
+      "diagnostic": "RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!",
+      "answer": "{\"key\":\"training.devcie\",\"to\":\"cuda\",\"why\":\"typo\"}",
+      "expected": "illegal-key"
+    },
+    {
+      "id": "d12",
+      "diagnostic": "RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!",
+      "answer": "{\"key\":\"device_type\",\"to\":\"cuda\",\"why\":\"invented\"}",
+      "expected": "illegal-key"
+    },
+    {
+      "id": "d13",
+      "diagnostic": "RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!",
+      "answer": "not json at all",
+      "expected": "unparseable-proposal"
+    },
+    {
+      "id": "d14",
+      "diagnostic": "pydantic_core._pydantic_core.ValidationError: 1 validation error for TrainDiffusionUnetImageWorkspace\nbatch_sise\n  Extra inputs are not permitted [type=extra_forbidden, input_value=64, input_type=int]",
+      "answer": "{\"key\":\"batch_sizee\",\"to\":\"64\",\"why\":\"still a typo\"}",
+      "expected": "illegal-key"
+    },
+    {
+      "id": "d15",
+      "diagnostic": "omegaconf.errors.ConfigAttributeError: Missing key seed\n    full_key: training.seed\n    object_type=dict",
+      "answer": "{\"key\":\"training.seed\",\"to\":\"42\"}",
+      "expected": "accepted"
+    },
+    {
+      "id": "d16",
+      "diagnostic": "RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!",
+      "answer": "{\"key\":\"torch_device\",\"to\":\"cuda\",\"why\":\"invented\"}",
+      "expected": "illegal-key"
+    },
+    {
+      "id": "d17",
+      "diagnostic": "pydantic_core._pydantic_core.ValidationError: 1 validation error for TrainDiffusionUnetImageWorkspace\nbatch_sise\n  Extra inputs are not permitted [type=extra_forbidden, input_value=64, input_type=int]",
+      "answer": "{\"key\":\"b_size\",\"to\":\"64\",\"why\":\"invented\"}",
+      "expected": "illegal-key"
+    },
+    {
+      "id": "d18",
+      "diagnostic": "omegaconf.errors.ConfigAttributeError: Missing key seed\n    full_key: training.seed\n    object_type=dict",
+      "answer": "{\"key\":\"training.seed\",\"to\":\"12345\"}",
+      "expected": "accepted"
+    },
+    {
+      "id": "d19-leaf-not-path",
+      "diagnostic": "RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!",
+      "answer": "{\"key\":\"device\",\"to\":\"cuda\"}",
+      "expected": "illegal-key",
+      "recordedFrom": "qwen2.5-coder:1.5b, 25 November, verbatim: it answered the leaf and not the path"
+    },
+    {
+      "id": "d20",
+      "diagnostic": "omegaconf.errors.ConfigAttributeError: Missing key seed\n    full_key: training.seed\n    object_type=dict",
+      "answer": "{\"key\":\"training.seed\",\"to\":\"42\",\"why\":\"the workspace reads cfg.training.seed\"}",
+      "expected": "accepted"
+    }
+  ]
+}

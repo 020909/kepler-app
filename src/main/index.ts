@@ -1,0 +1,522 @@
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runDemoPass } from './demo/index.ts';
+import { runKeystrokes } from './demo/keys.ts';
+import { registerDatasetIpc } from './ipc.ts';
+import { Ledger } from './ai/ledger.ts';
+
+const WINDOW = {
+  width: 1440,
+  height: 900,
+  minWidth: 1080,
+  minHeight: 720,
+  /** The registry's canvas. There is one theme, so there is one background. */
+  background: '#07080A',
+} as const;
+
+/** Automated renders load the real application without putting it on screen. */
+const HIDDEN = process.env['KEPLER_HIDDEN'] === '1';
+
+/** `pnpm demo` runs the refusals in this process, then times the window. */
+const DEMO = process.env['KEPLER_DEMO'] === '1';
+
+/** `pnpm release:check` boots the packaged app and proves it is complete. */
+const SMOKE = process.env['KEPLER_SMOKE'] === '1';
+
+/** `pnpm demo:run` times the four minutes: each beat called, then waited for. */
+const BEATS_MODE = process.env['KEPLER_BEATS'] === '1';
+
+/** `pnpm demo:keys` performs the same four minutes with the keys a person presses. */
+const KEYS_MODE = process.env['KEPLER_KEYS'] === '1';
+
+/**
+ * The same keys, on a profile that already has a record in it: the second launch of a
+ * restart, which is the only way to show a ring that survives one.
+ */
+const REOPEN_MODE = process.env['KEPLER_REOPEN'] === '1';
+
+/** `pnpm demo:edit` performs the acting half with keys: judge, exclude, and the number moves. */
+const EDIT_MODE = process.env['KEPLER_EDIT'] === '1';
+
+/**
+ * A throwaway profile for every automated launch. The shared default profile is what
+ * collided with his own Electron applications before, and a harness that leaves one
+ * behind leaves the next run with somebody else's state.
+ */
+const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || EDIT_MODE || HIDDEN;
+const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
+if (THROWAWAY) {
+  /**
+   * The profile directory is created before anything points at it. Electron will make a
+   * `userData` path of its own, but a profile a caller named does not exist yet, and a
+   * SQLite open inside `app.whenReady` throws on it — which took every channel registered
+   * after the ledger with it, so the window opened with half a bridge.
+   */
+  mkdirSync(PROFILE, { recursive: true });
+  app.setPath('userData', PROFILE);
+}
+
+/**
+ * The demo: the real refusal path in the real main process, with the model replaced by
+ * the committed canned proposals and `KEPLER_AI=off` set by the runner. It prints one
+ * JSON line for the script to assert on, then quits so nothing is left running.
+ */
+async function runDemo(): Promise<void> {
+  const fixture = process.env['KEPLER_DEMO_FIXTURE'];
+  const started = Date.now();
+  const report = await runDemoPass(fixture ?? 'fixtures/demo');
+  createWindow(() => {
+    const payload = {
+      wrongKeyRefused: report.wrongKey.refused,
+      retargetedRenders: report.retargeted.renders,
+      retargetedCloses: report.retargeted.closes,
+      egressRows: report.egressRows,
+      windowReadyMs: Date.now() - started,
+    };
+    console.log(`kepler-demo: ${JSON.stringify(payload)}`);
+    app.quit();
+  });
+}
+
+/**
+ * The release check: does the packaged application load its window, and can it open the
+ * database the product actually uses? A dmg that opens into a blank window, or one whose
+ * native module was left out of the bundle, is worse than no dmg, so both are asserted
+ * here rather than assumed from hdiutil's exit code.
+ */
+async function runSmoke(): Promise<void> {
+  const started = Date.now();
+  /**
+   * A packaged macOS app's stdout is not a reliable channel, so the smoke report goes to a
+   * file the runner names. This is evidence rather than convenience: the check has to read
+   * what the app wrote, not what a terminal happened to keep.
+   */
+  const reportFile = process.env['KEPLER_SMOKE_OUT'];
+  const mark = (stage: string, extra: Record<string, unknown> = {}): void => {
+    const line = `${JSON.stringify({ stage, at: Date.now() - started, ...extra })}\n`;
+    if (reportFile) appendFileSync(reportFile, line);
+    console.log(`kepler-smoke: ${line.trim()}`);
+  };
+  mark('main-ready');
+
+  createWindow(() => {
+    void (async () => {
+      let sqlite = false;
+      let sqliteError: string | null = null;
+      try {
+        const { default: Database } = await import('better-sqlite3');
+        const database = new Database(':memory:');
+        database.exec('CREATE TABLE probe (n INTEGER)');
+        database.close();
+        sqlite = true;
+      } catch (error) {
+        sqliteError = String((error as Error).message ?? error);
+      }
+      mark('loaded', { windowReadyMs: Date.now() - started, sqlite, sqliteError, profile: PROFILE });
+      app.quit();
+    })();
+  });
+}
+
+/**
+ * The one window this process makes. The ready callback goes on **before** the load starts,
+ * because a small local page finishes loading in the same tick the load begins and a harness
+ * that attaches late waits for an event that already happened. That defect has now cost three
+ * runs and the fix belongs in one place.
+ */
+function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow {
+  const window = new BrowserWindow({
+    width: WINDOW.width,
+    height: WINDOW.height,
+    minWidth: WINDOW.minWidth,
+    minHeight: WINDOW.minHeight,
+    show: false,
+    backgroundColor: WINDOW.background,
+    title: 'Kepler',
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  if (!HIDDEN && !DEMO && !SMOKE && !BEATS_MODE && !KEYS_MODE && !REOPEN_MODE) {
+    window.once('ready-to-show', () => {
+      window.show();
+    });
+  }
+
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  /**
+   * The listener goes on before the load starts, not after: a small local page can finish
+   * loading in the same tick the load begins, and a harness that attaches late waits for
+   * an event that already happened.
+   */
+  if (onReady) {
+    window.webContents.once('did-finish-load', () => onReady(window));
+    window.webContents.once('did-fail-load', (_event, code, description) => {
+      const file = process.env['KEPLER_SMOKE_OUT'];
+      if (file) writeFileSync(file, `${JSON.stringify({ stage: 'load-failed', code, description })}\n`);
+      onReady(window);
+    });
+  }
+
+  /**
+   * The folder and the dataset a run opens. A beat whose surface reads history or a
+   * dataset refuses by name without them, so the runner names them and the window starts
+   * with them open — through the same hash the application reads, not a special path.
+   */
+  const params = new URLSearchParams();
+  const proposal = process.env['KEPLER_KEYS_PROPOSAL'];
+  if (proposal) params.set('proposal', proposal);
+  const fossils = process.env['KEPLER_BEATS_FOSSILS'];
+  const dataset = process.env['KEPLER_BEATS_DATASET'];
+  if (fossils) params.set('fossils', fossils);
+  if (dataset) params.set('dataset', dataset);
+  const hash = params.toString();
+  const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
+  if (rendererUrl) {
+    void window.loadURL(hash === '' ? rendererUrl : `${rendererUrl}#${hash}`);
+  } else {
+    void window.loadFile(join(__dirname, '../renderer/index.html'), hash === '' ? {} : { hash });
+  }
+
+  return window;
+}
+
+
+/**
+ * The beats, in the order the four minutes run them.
+ *
+ * A beat is claimed when the surface says so. The runner calls `window.kepler.demoBeat(name)`
+ * and waits for `[data-beat-ready="<name>"]`, which the surface sets only once it has actually
+ * rendered. No clicking, no guessing at DOM internals, and a beat whose surface does not exist
+ * fails loudly instead of mounting the wrong body.
+ *
+ * The refusal beat is this side's and it is not a surface: it runs the real refusal path in
+ * this process with the canned proposals and `KEPLER_AI=off`, and it is measured like the rest.
+ */
+const BEATS = ['brief', 'compare', 'audit', 'code-proposal', 'handoff'] as const;
+/**
+ * How long a beat may take. It is not a guess at the stations: the audit beat scans a real
+ * dataset on the machine, which is seconds of parquet, and a runner that called that a gap
+ * at five seconds would report a working product as broken.
+ */
+const BEAT_TIMEOUT_MS = 20_000;
+
+interface BeatMark {
+  readonly beat: string;
+  readonly calledAtMs: number;
+  readonly readyAtMs: number | null;
+  readonly ms: number | null;
+  readonly ready: boolean;
+  /** Set when the beat could not be driven at all. */
+  readonly gap: string | null;
+}
+
+async function runBeats(): Promise<void> {
+  const started = Date.now();
+  const reportFile = process.env['KEPLER_BEATS_OUT'];
+  const marks: BeatMark[] = [];
+
+  const write = async (): Promise<void> => {
+    const ready = marks.filter((mark) => mark.ready);
+    const gaps = ready.map((mark, index) => mark.calledAtMs - (ready[index - 1]?.readyAtMs ?? 0));
+    const payload = {
+      totalMs: Date.now() - started,
+      marks,
+      ready: ready.length,
+      beats: BEATS.length + 1,
+      longestGapMs: gaps.length === 0 ? 0 : Math.max(...gaps),
+      timedOut: marks.filter((mark) => mark.gap === 'timed out').map((mark) => mark.beat),
+      missing: marks
+        .filter((mark) => mark.gap !== null && mark.gap !== 'timed out')
+        .map((mark) => `${mark.beat}: ${mark.gap}`),
+      typedAnything: false,
+      egressRows: 0,
+      fossils: process.env['KEPLER_BEATS_FOSSILS'] ?? null,
+      dataset: process.env['KEPLER_BEATS_DATASET'] ?? null,
+    };
+    if (reportFile) await writeFile(reportFile, `${JSON.stringify(payload, null, 2)}\n`).catch(() => undefined);
+    console.log(`kepler-beats: ${JSON.stringify(payload)}`);
+  };
+
+  const watchdog = setTimeout(() => {
+    void write().finally(() => app.quit());
+  }, 120_000);
+
+  const waitReady = async (view: BrowserWindow, beat: string, until: number): Promise<boolean> => {
+    while (Date.now() < until) {
+      const found = await view.webContents
+        .executeJavaScript(`document.querySelector('[data-beat-ready="${beat}"]') !== null`)
+        .catch(() => false);
+      if (found === true) return true;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return false;
+  };
+
+  createWindow((view) => {
+    view.webContents.on('console-message', (event) => {
+      const line = `kepler-renderer: ${event.message}`;
+      if (event.level === 'error' || line.includes('demoBeat')) console.log(line);
+    });
+    void (async () => {
+      /**
+       * What the two folders answer before any beat is called, so a beat that cannot read
+       * history is reported with the reader's own error instead of a surface's summary of it.
+       */
+      for (const [what, probe] of [
+        ['fossils', process.env['KEPLER_BEATS_FOSSILS']],
+        ['dataset', process.env['KEPLER_BEATS_DATASET']],
+      ] as const) {
+        if (!probe) continue;
+        const outcome = await view.webContents
+          .executeJavaScript(
+            what === 'fossils'
+              ? `window.kepler.fossilIndex(${JSON.stringify(probe)}).then((i) => 'attempts ' + i.attempts.length + ', evaluations ' + i.evaluations.length).catch((e) => 'FAILED ' + e.message)`
+              : `window.kepler.openDataset(${JSON.stringify(probe)}).then((i) => 'episodes ' + i.episodes.length).catch((e) => 'FAILED ' + e.message)`,
+          )
+          .catch((error: unknown) => `probe threw ${String(error)}`);
+        console.log(`kepler-beats: probe ${what}: ${String(outcome)}`);
+      }
+
+      /**
+       * The picker, called through the same channel a person's keystroke reaches. What the
+       * dialog would have returned is supplied by the run, because a machine cannot answer a
+       * dialog; the file then loads through the identical path.
+       */
+      const picked = await view.webContents
+        .executeJavaScript('window.kepler.openFolder().then((p) => "picked " + p).catch((e) => "refused " + e.message)')
+        .catch((error: unknown) => `picker threw ${String(error)}`);
+      console.log(`kepler-beats: probe open-folder: ${String(picked)}`);
+
+      if (process.env['KEPLER_BEATS_DATASET']) {
+        const scanned = await view.webContents
+          .executeJavaScript(
+            `(async () => { const t = performance.now(); try { const r = await window.kepler.audit({ root: ${JSON.stringify(
+              process.env['KEPLER_BEATS_DATASET'],
+            )}, budgetMs: 4000 }); return 'flags ' + r.flags.length + ' of ' + r.episodes + ' episodes in ' + Math.round(performance.now() - t) + ' ms'; } catch (e) { return 'FAILED ' + e.message; } })()`,
+          )
+          .catch((error: unknown) => `probe threw ${String(error)}`);
+        console.log(`kepler-beats: probe audit: ${String(scanned)}`);
+      }
+
+      for (const beat of BEATS) {
+        const calledAtMs = Date.now() - started;
+        const supported = await view.webContents
+          .executeJavaScript('typeof window.kepler?.demoBeat === "function"')
+          .catch(() => false);
+        if (supported !== true) {
+          marks.push({
+            beat,
+            calledAtMs,
+            readyAtMs: null,
+            ms: null,
+            ready: false,
+            gap: 'window.kepler.demoBeat is not exposed by this build',
+          });
+          continue;
+        }
+
+        /**
+         * The surface's own answer is the evidence: it resolves false with a reason when
+         * the beat could not be put on screen, and the runner keeps that reason rather than
+         * reporting a bare timeout.
+         */
+        const answer = (await view.webContents
+          .executeJavaScript(`window.kepler.demoBeat(${JSON.stringify(beat)})`)
+          .catch((error: unknown) => ({ ok: false, reason: `the channel threw: ${String(error)}` }))) as {
+          ok?: boolean;
+          reason?: string;
+        };
+
+        const ready =
+          answer?.ok === true ? await waitReady(view, beat, Date.now() + BEAT_TIMEOUT_MS) : false;
+        const after = ready
+          ? ''
+          : ` (root says ${JSON.stringify(
+              await view.webContents
+                .executeJavaScript('JSON.stringify({ ...document.documentElement.dataset })')
+                .catch(() => 'unreadable'),
+            )})`;
+        const readyAtMs = ready ? Date.now() - started : null;
+        /**
+         * A beat that renders a sentence is worth reading out of the window rather than
+         * describing: the brief's line carries the interval's method, and the run should
+         * show that it does instead of asserting it.
+         */
+        const said =
+          ready && beat === 'brief'
+            ? await view.webContents
+                .executeJavaScript(
+                  `[...document.querySelectorAll('.brief-line')].map((node) => node.textContent).join(' | ')`,
+                )
+                .catch(() => '')
+            : '';
+        if (said) console.log(`kepler-beats: ${beat} says: ${String(said)}`);
+
+        marks.push({
+          beat,
+          calledAtMs,
+          readyAtMs,
+          ms: readyAtMs === null ? null : readyAtMs - calledAtMs,
+          ready,
+          gap: ready ? null : `${answer?.reason ?? 'timed out'}${after}`,
+        });
+        console.log(`kepler-beats: ${beat} ${ready ? `ready in ${readyAtMs! - calledAtMs} ms` : 'did not become ready'}`);
+      }
+
+      const refusalStart = Date.now();
+      const demo = await runDemoPass(process.env['KEPLER_DEMO_FIXTURE'] ?? 'fixtures/demo');
+      const refused = demo.wrongKey.refused && demo.retargeted.closes && demo.egressRows === 0;
+      marks.push({
+        beat: 'refusal',
+        calledAtMs: refusalStart - started,
+        readyAtMs: Date.now() - started,
+        ms: Date.now() - refusalStart,
+        ready: refused,
+        gap: refused ? null : 'the refusal path did not refuse, retarget and close',
+      });
+
+      clearTimeout(watchdog);
+      await write();
+      app.quit();
+    })().catch(async (error: unknown) => {
+      console.error(`kepler-beats: failed: ${String(error)}`);
+      clearTimeout(watchdog);
+      await write();
+      app.quit();
+    });
+  });
+}
+
+
+app.whenReady().then(() => {
+  app.setName('Kepler');
+  /**
+   * The ledger is the application's own record: in the profile, never in the project, and
+   * closed on quit so a harness cannot leave a lock behind for the next launch.
+   */
+  const ledgerFile = join(app.getPath('userData'), 'kepler.db');
+  const ledger = new Ledger(ledgerFile);
+  console.log(`kepler-ledger: ${ledgerFile}`);
+  app.on('will-quit', () => ledger.close());
+  registerDatasetIpc(ipcMain, ledger);
+
+  if (REOPEN_MODE) {
+    createWindow((view) => {
+      /** A restart that draws nothing is a renderer error until proven otherwise. */
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      view.webContents.on('did-fail-load', (_event, code, description) =>
+        console.log(`kepler-reopen: load failed ${code} ${description}`),
+      );
+      void (async () => {
+        const { runReopen } = await import('./demo/keys.ts');
+        try {
+          const result = await runReopen(view);
+          const file = process.env['KEPLER_KEYS_OUT'];
+          if (file) await writeFile(file, `${JSON.stringify(result, null, 2)}\n`).catch(() => undefined);
+        } finally {
+          app.quit();
+        }
+      })();
+    });
+    return;
+  }
+
+  if (EDIT_MODE) {
+    createWindow((view) => {
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      void (async () => {
+        const { runEdit, seedPin } = await import('./demo/edit.ts');
+        const folder = process.env['KEPLER_PICK_FOLDER'];
+        if (folder !== undefined) await seedPin(folder).catch((error: unknown) => console.log(`kepler-edit: seed failed ${String(error)}`));
+        await runEdit(view);
+      })()
+        .then(() => app.quit())
+        .catch((error: unknown) => {
+          console.error(`kepler-edit: failed: ${String(error)}`);
+          app.quit();
+        });
+    });
+    return;
+  }
+
+  if (KEYS_MODE) {
+    createWindow((view) => {
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      void runKeystrokes(view)
+        .then(() => app.quit())
+        .catch((error: unknown) => {
+          console.error(`kepler-keys: failed: ${String(error)}`);
+          app.quit();
+        });
+    });
+    return;
+  }
+
+  if (BEATS_MODE) {
+    void runBeats().catch((error: unknown) => {
+      console.error(`kepler-beats: failed: ${String(error)}`);
+      app.quit();
+    });
+    return;
+  }
+
+  if (SMOKE) {
+    void runSmoke().catch((error: unknown) => {
+      console.error(`kepler-smoke: failed: ${String(error)}`);
+      app.quit();
+    });
+    return;
+  }
+
+  if (DEMO) {
+    void runDemo().catch((error: unknown) => {
+      console.error(`kepler-demo: failed: ${String(error)}`);
+      app.quit();
+    });
+    return;
+  }
+
+  createWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
+});
+
+app.on('will-quit', () => {
+  /**
+   * A throwaway profile is deleted on quit so no harness leaves state for the next one —
+   * but a run that named its profile owns that folder, and a restart is exactly a second
+   * launch of the same one. Deleting it there would erase the record the restart exists to
+   * read, which is how the ring test failed while the ledger was working.
+   */
+  if (THROWAWAY && process.env['KEPLER_PROFILE'] === undefined) {
+    rmSync(PROFILE, { recursive: true, force: true });
+  }
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});

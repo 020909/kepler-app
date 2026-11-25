@@ -1,0 +1,279 @@
+/*
+ * The episode table and the Visualise station body around it.
+ *
+ * Every colour, size, space and radius here is a token name from the registry in
+ * src/renderer/src/design/tokens.ts. The only values written literally are the
+ * grid's column widths, which are a property of this table and of nothing else,
+ * and the two pixel selection rule, which is the same rule the rail carries.
+ */
+
+.station.episode-station {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--space-12);
+}
+
+/* The facts line ------------------------------------------------------- */
+
+.episode-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  margin: 0;
+  flex: none;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.01em;
+  color: var(--mute);
+}
+
+.episode-fact-wrap {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.episode-fact {
+  white-space: nowrap;
+}
+
+.episode-fact.mono {
+  color: var(--body);
+}
+
+/* A separator is legible text, not decoration: stone sits below the information
+   floor, and a middle dot at 2:1 is a smudge rather than a separator. */
+.episode-sep {
+  padding: 0 var(--space-4);
+  color: var(--mute);
+}
+
+/* The table ------------------------------------------------------------ */
+
+.episode-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-top: var(--border) solid var(--hairline);
+}
+
+.episode-thead,
+.episode-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 88px 72px 64px 132px 64px;
+  align-items: center;
+  column-gap: var(--space-12);
+  padding: 0 var(--space-8);
+}
+
+.episode-thead {
+  flex: none;
+  height: var(--row-height);
+  border-bottom: var(--border) solid var(--hairline);
+  background: var(--canvas);
+}
+
+.episode-th {
+  justify-self: stretch;
+  padding: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--mute);
+}
+
+.episode-th-sort {
+  transition: color var(--motion-hover) var(--ease-hover);
+}
+
+.episode-th-sort:hover {
+  color: var(--body);
+}
+
+/* The column the list is ordered by is the one that reads at full strength. */
+.episode-th-sort[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.episode-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+}
+
+.episode-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.episode-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+  border-bottom: var(--border) solid var(--hairline-soft);
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+/* Hover is never selection. */
+.episode-row:hover {
+  background: var(--card);
+}
+
+/* Selection is IBM Blue and nothing else: a soft wash, and the same two pixel
+   rule the rail carries on the current station. */
+.episode-row[data-selected='true'] {
+  background: var(--brand-blue-soft);
+  color: var(--ink);
+}
+
+.episode-row[data-selected='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--space-2);
+  background: var(--brand-blue);
+}
+
+.episode-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.episode-index,
+.episode-number {
+  text-align: right;
+}
+
+.episode-task {
+  color: inherit;
+}
+
+.episode-unit {
+  color: var(--mute);
+}
+
+.episode-row[data-selected='true'] .episode-unit {
+  color: var(--body);
+}
+
+.episode-digest {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.episode-row[data-selected='true'] .episode-digest {
+  color: var(--body);
+}
+
+.flag-pass {
+  color: var(--pass);
+}
+
+.flag-fail {
+  color: var(--fail);
+}
+
+.episode-count {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: var(--row-height);
+  margin: 0;
+  padding: 0 var(--space-8);
+  border-top: var(--border) solid var(--hairline-soft);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  color: var(--mute);
+}
+
+/* Loading, and the strip at the bottom --------------------------------- */
+
+.episode-reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  flex: none;
+  max-width: 520px;
+  padding: var(--space-16) var(--space-24);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
+}
+
+.episode-reading-line,
+.episode-reading-count {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.episode-reading-bar {
+  height: var(--space-2);
+  border-radius: var(--space-2);
+  background: var(--hairline);
+  overflow: hidden;
+}
+
+.episode-reading-fill {
+  height: 100%;
+  background: var(--brand-blue);
+}
+
+.station-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex: none;
+  margin: 0;
+  height: var(--row-height);
+  border-top: var(--border) solid var(--hairline-soft);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+/* The design system's keycap: card on canvas, body ink, four pixel radius. */
+.episode-strip-key {
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  color: var(--body);
+}
+
+.episode-strip-what {
+  margin-right: var(--space-8);
+}
+
+.episode-strip-tail {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mute);
+}
+
+/* The selected episode's task, wrapped, under its rows in the inspector. */
+.inspector-task {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--body);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}

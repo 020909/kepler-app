@@ -1,0 +1,174 @@
+/* The proposal slot: a change, its evidence, and the name of what produced it. */
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  /* A proposal is dashed: nothing here is decided. */
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-md);
+}
+
+/* A person judged this. The ring is the judgement, not the colour. */
+.slot.is-accepted {
+  border-style: solid;
+  border-color: var(--hairline-strong);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.slot-note {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.slot-refusal {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+}
+
+.slot-anchor {
+  align-self: flex-start;
+  height: var(--row-height);
+  padding: 0 var(--space-8);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--body);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.slot-anchor:focus-visible,
+.slot-accept:focus-visible,
+.slot-reject:focus-visible,
+.slot-reason:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.slot-retarget {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.slot-changes,
+.slot-verdicts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.slot-change {
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+}
+
+.slot-verdict {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name mark'
+    'detail detail';
+  column-gap: var(--space-12);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+.slot-verdict-name {
+  grid-area: name;
+}
+
+.slot-verdict-detail {
+  grid-area: detail;
+  color: var(--mute);
+}
+
+.slot-verdict-mark {
+  grid-area: mark;
+  text-align: right;
+  color: var(--mute);
+}
+
+.slot-verdict[data-passed='true'] .slot-verdict-mark {
+  color: var(--body);
+}
+
+/* Marked, never refused, and never a tick. */
+.slot-unchecked {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--warn);
+}
+
+/* The provenance string: monospace, lowest ink, and it never leaves the card. */
+.slot-provenance {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ash);
+}
+
+/* Green belongs to a validator closing a diagnostic, and to nothing else. */
+.slot-outcome {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+}
+
+.slot-outcome.is-closed {
+  color: var(--pass);
+}
+
+.slot-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.slot-accept,
+.slot-reject {
+  height: var(--row-height);
+  padding: 0 var(--space-12);
+  font-size: var(--type-caption);
+  color: var(--body);
+  background: var(--elevated);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.slot-reason {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--row-height);
+  padding: 0 var(--space-8);
+  font-size: var(--type-micro);
+  color: var(--body);
+  background: var(--canvas);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-sm);
+}
+
+.slot-attribution {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}

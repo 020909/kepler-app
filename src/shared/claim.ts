@@ -1,0 +1,126 @@
+/**
+ * A claim: the number and the design that produced it, or nothing.
+ *
+ * Seven things have to be pinned before a number becomes a claim, because each one
+ * is a way for the number to stop being about what the reader thinks it is about.
+ * A claim that cannot pin all seven writes no file and records itself as incomplete
+ * naming what is missing, which is the only honest outcome available.
+ */
+
+import type { ExcludedEpisode } from './exclusion.ts';
+
+export type PinName =
+  | 'policy'
+  | 'checkpoint'
+  | 'reference-set'
+  | 'evidence'
+  | 'design'
+  | 'recompute'
+  | 'rig';
+
+export const PIN_NAMES: readonly PinName[] = [
+  'policy',
+  'checkpoint',
+  'reference-set',
+  'evidence',
+  'design',
+  'recompute',
+  'rig',
+];
+
+export interface Pin {
+  readonly name: PinName;
+  /** A hash, or a canonical digest of the thing pinned. Never a path alone. */
+  readonly value: string;
+  /** What this pin is for, in the words of the design document. */
+  readonly why: string;
+}
+
+/** The number, with the interval and the method that produced it, or it is not a number. */
+export interface ClaimNumber {
+  readonly metric: string;
+  readonly successes: number;
+  readonly trials: number;
+  readonly rate: number;
+  readonly low: number;
+  readonly high: number;
+  readonly confidence: number;
+  readonly method: string;
+  /** What the author typed, and what our code computed over the pinned evidence. */
+  readonly reported: number;
+  readonly recomputed: number;
+  readonly agrees: boolean;
+}
+
+export interface ClaimDesign {
+  /** One of paired, unpaired, single-arm. */
+  readonly pairing: 'paired' | 'unpaired' | 'single-arm';
+  readonly stopping: 'fixed-horizon' | 'early-stop' | 'ran-out-of-budget';
+  readonly strata: number;
+  readonly preregistered: boolean;
+}
+
+/**
+ * A proposal a model made and a person accepted. The field is carried by the claim
+ * from the first version of this schema, and its absence is null rather than omitted,
+ * so a reader can tell "no model was involved" from "this format is too old to say".
+ */
+export interface AssistedBy {
+  readonly proposal: string;
+  readonly model: string;
+  readonly acceptedAt: string;
+}
+
+export interface Claim {
+  readonly version: 1;
+  /** The hash of everything else in the claim, so the claim has an identity of its own. */
+  readonly id: string;
+  readonly writtenAt: string;
+  readonly pins: readonly Pin[];
+  readonly missing: readonly PinName[];
+  readonly status: 'complete' | 'incomplete';
+  readonly number: ClaimNumber | null;
+  readonly design: ClaimDesign | null;
+  readonly referenceSetRoot: string | null;
+  readonly assisted_by: readonly AssistedBy[] | null;
+  /** Digests of the proposals the claim cites, whether or not they were accepted. */
+  readonly proposals: readonly string[];
+  /** Why the claim is not complete, in the sentence a person reads. */
+  readonly incompleteReason: string | null;
+  /**
+   * The episodes excluded from this claim's reference set, with the row that took each one
+   * out. A claim over a set that lost episodes names them, because a smaller n that reads
+   * like a bigger result is the lie this product exists to catch.
+   */
+  readonly exclusions: readonly ExcludedEpisode[];
+  /** The exclusions in the sentence a reader needs, or null when there were none. */
+  readonly exclusionsSentence: string | null;
+}
+
+export interface ClaimInput {
+  readonly policyHash: string | null;
+  readonly checkpointHash: string | null;
+  readonly referenceSetRoot: string | null;
+  readonly evidenceHash: string | null;
+  readonly number: ClaimNumber | null;
+  readonly design: ClaimDesign | null;
+  readonly rigDigest: string | null;
+  readonly assistedBy: readonly AssistedBy[] | null;
+  readonly proposals: readonly string[];
+  /** The exclusions in force over the reference set, folded from the exclusion ledger. */
+  readonly exclusions?: readonly ExcludedEpisode[];
+  /** How many entries the pin holds before the exclusions, so the two can be checked against the number. */
+  readonly referenceSetSize?: number | null;
+  /** Where the claim file and the ledger live. */
+  readonly into: string;
+  readonly writtenAt?: string;
+}
+
+export interface ClaimWrite {
+  readonly claim: Claim;
+  /** Where the claim document was written, or null when it was refused. */
+  readonly path: string | null;
+  /** Where the ledger row went, complete or not. The ledger records every attempt. */
+  readonly ledger: string;
+  readonly refused: boolean;
+}

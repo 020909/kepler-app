@@ -1,0 +1,124 @@
+/**
+ * The bundle: what crosses to another person.
+ *
+ * A claim is only worth carrying if the person receiving it can check it without
+ * us. So the bundle is the claim, the evidence it was computed over, and a manifest
+ * over both, in a folder whose bytes are the record. `bin/kepler-verify.mjs` checks
+ * one with no application, no network and no Python.
+ */
+import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { hashBytes } from '../hashing/blake3.ts';
+import { leafHash, merkleRoot } from '../hashing/manifest.ts';
+import { canonicalJson } from '../claim/index.ts';
+import type { Claim } from '../../shared/claim.ts';
+
+export interface EgressRow {
+  readonly proposal: string;
+  readonly bytes: number;
+  readonly destination: string;
+  readonly classification: 'numeric' | 'redacted' | 'raw';
+  readonly at: string;
+}
+
+export interface BundleFile {
+  readonly path: string;
+  readonly hash: string;
+  readonly size: number;
+}
+
+export interface BundleManifest {
+  readonly version: 1;
+  readonly claimId: string;
+  readonly root: string;
+  readonly files: readonly BundleFile[];
+  readonly egress: readonly EgressRow[];
+  readonly createdAt: string;
+}
+
+export interface WriteBundleOptions {
+  readonly claim: Claim;
+  /** Evidence files that belong in the bundle, by path on disk. */
+  readonly evidence: readonly string[];
+  readonly egress?: readonly EgressRow[];
+  readonly into: string;
+  readonly createdAt?: string;
+  /** `KEPLER_AI` from the environment; off refuses to carry an assisted claim. */
+  readonly ai?: string | null;
+}
+
+export class BundleRefusal extends Error {
+  readonly code: 'incomplete-claim' | 'missing-egress' | 'assisted-while-ai-off';
+  constructor(code: BundleRefusal['code'], message: string) {
+    super(message);
+    this.code = code;
+    this.name = 'BundleRefusal';
+  }
+}
+
+export function aiEnabled(ai: string | null | undefined): boolean {
+  return (ai ?? '').toLowerCase() !== 'off';
+}
+
+export async function writeBundle(options: WriteBundleOptions): Promise<{ directory: string; manifest: BundleManifest }> {
+  const { claim } = options;
+  if (claim.status !== 'complete') {
+    throw new BundleRefusal(
+      'incomplete-claim',
+      `this claim is incomplete (${claim.incompleteReason ?? 'no reason recorded'}), so there is nothing to bundle`,
+    );
+  }
+
+  if (!aiEnabled(options.ai) && claim.assisted_by !== null && claim.assisted_by.length > 0) {
+    throw new BundleRefusal(
+      'assisted-while-ai-off',
+      'KEPLER_AI=off means no proposal was recorded, so a claim carrying one is not a claim this build could have written',
+    );
+  }
+
+  const egress = options.egress ?? [];
+  const missing = (claim.assisted_by ?? []).filter(
+    (assisted) => !egress.some((row) => row.proposal === assisted.proposal),
+  );
+  if (missing.length > 0) {
+    throw new BundleRefusal(
+      'missing-egress',
+      `the claim cites ${missing.map((entry) => entry.proposal).join(', ')} and the bundle has no egress row for ${missing.length === 1 ? 'it' : 'them'}: a payload that left the machine without a receipt cannot be part of a claim`,
+    );
+  }
+
+  const directory = path.resolve(options.into);
+  await mkdir(path.join(directory, 'evidence'), { recursive: true });
+  await writeFile(path.join(directory, 'claim.json'), `${JSON.stringify(claim, null, 2)}\n`);
+
+  const files: BundleFile[] = [];
+  for (const source of options.evidence) {
+    const name = path.basename(source);
+    const target = path.join(directory, 'evidence', name);
+    await copyFile(source, target);
+    const bytes = await readFile(target);
+    files.push({ path: `evidence/${name}`, hash: await hashBytes(bytes), size: (await stat(target)).size });
+  }
+
+  const claimBytes = await readFile(path.join(directory, 'claim.json'));
+  files.push({
+    path: 'claim.json',
+    hash: await hashBytes(claimBytes),
+    size: (await stat(path.join(directory, 'claim.json'))).size,
+  });
+  files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+
+  const leaves = await Promise.all(files.map((file) => leafHash({ path: file.path, hash: file.hash, size: file.size })));
+  const manifest: BundleManifest = {
+    version: 1,
+    claimId: claim.id,
+    root: await merkleRoot(leaves),
+    files,
+    egress,
+    createdAt: options.createdAt ?? new Date().toISOString(),
+  };
+  await writeFile(path.join(directory, 'bundle.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  return { directory, manifest };
+}
+
+export { canonicalJson };

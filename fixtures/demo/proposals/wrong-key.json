@@ -1,0 +1,5 @@
+{
+  "key": "training.devcie",
+  "to": "cuda",
+  "why": "the device key, with the spelling the diagnostic suggested"
+}

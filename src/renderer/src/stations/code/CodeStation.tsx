@@ -1,0 +1,169 @@
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import type { ComposedChange } from '../../../../shared/change';
+import { useKeplerStore } from '@renderer/state/store';
+import { stationById } from '@renderer/design/shell';
+import { ProposalSlot } from './ProposalSlot';
+import { ChangePanel } from './ChangePanel';
+import { BillStrip } from './BillStrip';
+import { billFromHash } from './bill-fixtures';
+import { requestFromHash } from './change-fixtures';
+import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
+import { refusalSentence } from '../../../../shared/refusal';
+
+const STATION = stationById('code');
+
+/** The chrome's own sentence, verbatim from `repairAcceptance`. */
+const DEMOTED_LINE =
+  'config-repair: 2 of 20 offered accepted (10%), under the 15% floor, so it demotes itself';
+
+/**
+ * The Code station's repair card.
+ *
+ * A live answer arrives over the bridge once the action exists; until then the
+ * demo's beat renders a recorded answer through exactly the same component, so
+ * the surface being shown is the surface being tested. The diagnostic stays on
+ * screen above the slot, because a card that outlives its diagnostic is how a
+ * product convinces someone a change worked.
+ */
+export function CodeStation(): JSX.Element {
+  const [name, setName] = useState<string | null>(null);
+  const outcome = useKeplerStore((state) => state.proposal);
+  const setProposalStore = useKeplerStore((state) => state.setProposal);
+  const disposition = useKeplerStore((state) => state.proposalDisposition);
+  const setDispositionStore = useKeplerStore((state) => state.setProposalDisposition);
+  const [anchored, setAnchored] = useState(false);
+  // The composed change this station is showing, as the resolver computed it, and
+  // the resolver's refusal when it refused to compose one at all.
+  const [change, setChange] = useState<ComposedChange | null>(null);
+  const [changeRefusal, setChangeRefusal] = useState<string | null>(null);
+  // The bill this station shows, priced by the shared arithmetic from the attempts a
+  // run names. Until an editor hands the resolver a draft, a named bill comes from
+  // the hash the same way a change does.
+  const [bill, setBill] = useState<ReturnType<typeof billFromHash>>(null);
+  // A model's edit carries the reference that justifies it, and the card prints it.
+  const [changeReference, setChangeReference] = useState<string | null>(null);
+  const [demoted, setDemoted] = useState(false);
+  const setOutcome = setProposalStore;
+  const setDisposition = setDispositionStore;
+
+  useEffect(() => {
+    const params = new URLSearchParams(
+      (typeof window === 'undefined' ? '' : window.location.hash).replace(/^#/, ''),
+    );
+    const requested = params.get('proposal');
+    setName(requested);
+    // A retired action shows its acceptance line and no card, whatever was asked for.
+    if (params.get('action') === 'demoted') {
+      setDemoted(true);
+    }
+    if (requested === null) {
+      // Nothing named on the command line: leave whatever the demo channel set.
+      return;
+    }
+    setOutcome(cannedFor(requested));
+    setDisposition(requested === 'accepted' ? 'accepted' : null);
+  }, []);
+
+  // A change comes from the resolver, never from the renderer: a fixture names the
+  // file and the text the change would leave, and the four bands are computed from
+  // them. A refused edit is a rejected promise rather than a band with a verdict,
+  // so its sentence is the refusal and no band renders beside it.
+  useEffect(() => {
+    setBill(billFromHash(window.location.hash));
+  }, []);
+
+  useEffect(() => {
+    const request = requestFromHash(window.location.hash);
+    const resolver = window.kepler?.change;
+    if (request === null || typeof resolver !== 'function') {
+      return;
+    }
+    setChangeReference(
+      request.author.kind === 'model' ? (request.author.reference ?? null) : null,
+    );
+    let cancelled = false;
+    void resolver(request)
+      .then((composed) => {
+        if (!cancelled) setChange(composed);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setChange(null);
+          setChangeRefusal(refusalSentence(error));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const onAnchor = useCallback(() => {
+    const retargeted = cannedFor('retargeted');
+    if (retargeted !== null) {
+      // The refusal stays on the outcome, because the card says which key the
+      // second proposal is anchored on: a re-target with no record of what it was
+      // re-targeted from reads exactly like a first proposal, which it is not.
+      setOutcome({ ...retargeted, refusal: REFUSED.refusal });
+      setAnchored(true);
+      setDisposition(null);
+    }
+  }, []);
+
+  const onAccept = useCallback(() => {
+    setDisposition('accepted');
+  }, []);
+
+  const onReject = useCallback(() => {
+    setDisposition('rejected');
+  }, []);
+
+  const citedBy = useMemo(
+    () => (disposition === 'accepted' ? { changes: 1, at: new Date() } : null),
+    [disposition],
+  );
+
+  return (
+    <section className="station code" aria-labelledby="station-title" data-station-body="code">
+      <div className="station-head">
+        <h1 className="station-title" id="station-title">
+          {STATION.title}
+        </h1>
+        <p className="station-statement">{STATION.statement}</p>
+      </div>
+
+      {/* No apply path yet: the resolver's write is the next half, so an
+          acceptance here is a preview and the panel says so rather than reporting
+          a file it did not touch. */}
+      <ChangePanel change={change} refusal={changeRefusal} reference={changeReference} />
+      <BillStrip bill={bill} />
+
+      {outcome === null && change === null ? (
+        <div className="standing">
+          <p className="standing-label">Nothing here yet</p>
+          <p className="standing-reason">
+            A repair card appears where a diagnostic has a value to change. Nothing has been opened,
+            so nothing has been proposed.
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="code-diagnostic mono">
+            {anchored ? 'training.device: cuda:0 \u00b7 no CUDA device on this machine' : DEMO_DIAGNOSTIC}
+          </p>
+          <ProposalSlot
+            outcome={outcome}
+            route={DEMO_ROUTE}
+            disposition={disposition}
+            onAccept={onAccept}
+            onReject={onReject}
+            onAnchor={onAnchor}
+            citedBy={citedBy}
+            actionState={demoted ? 'demoted' : 'on'}
+            acceptanceLine={DEMOTED_LINE}
+          />
+          {name === null ? null : <span className="code-source" data-canned={name} hidden />}
+        </>
+      )}
+    </section>
+  );
+}

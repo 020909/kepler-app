@@ -1,0 +1,13 @@
+node_modules/
+out/
+dist/
+.DS_Store
+*.log
+renders/
+sidecar/target/
+# Fixtures are inputs, not build output: the demo's traceback is the thing the refusal
+# exists to demonstrate. Re-include the tree after every rule that could swallow it, and
+# a test walks the demo fixture and fails on any file git does not track.
+!fixtures/**
+!fixtures/demo/**
+!fixtures/demo/**/*.log

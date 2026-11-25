@@ -1,0 +1,139 @@
+/**
+ * The renderer's only door out of itself. One method per fact or action the
+ * interface needs from the main process, and nothing else.
+ */
+import type { AllocateRequest, BudgetReport } from './governor.ts';
+import type { FossilIndexView } from './fossil.ts';
+import type { ComposedConfig } from './config.ts';
+import type { AuditReport } from './audit.ts';
+import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from './actions.ts';
+import type { LoopResult, RecomputeRequest } from './loop.ts';
+import type { Bill, BillKey, BillQuestion } from './bill.ts';
+import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
+import type { ComposedChange, ComposedChangeRequest } from './change.ts';
+import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
+import type { PairingReport } from './pairing.ts';
+import type { DatasetIndex } from './lerobot.ts';
+
+export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
+
+export type Platform = (typeof PLATFORMS)[number];
+
+/**
+ * Two evaluations to compare, named by the index they live in. `indexFile` comes from the
+ * fossil index view; `root` is accepted too, and resolves through the same ingest, so a
+ * station holding one and not the other does not fail silently.
+ */
+/** What an action is asked to work over, without the write switch the main process owns. */
+export interface ActionRunContext {
+  readonly root: string;
+  readonly params?: Readonly<Record<string, unknown>>;
+}
+
+export interface AuditRequest {
+  readonly root: string;
+  readonly episodes?: number;
+  readonly budgetMs?: number;
+}
+
+export interface PairRequest {
+  readonly candidateId: number;
+  readonly baselineId: number;
+  readonly indexFile?: string;
+  readonly root?: string;
+  readonly confidence?: number;
+}
+
+export interface ComposeRequest {
+  readonly file: string;
+  readonly cli?: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+  readonly roots?: readonly string[];
+}
+
+export interface KeplerBridge {
+  readonly version: string;
+  readonly platform: Platform;
+  /** Opens a dataset folder and returns the index computed from it. */
+  openDataset(root: string): Promise<DatasetIndex>;
+  /** Asks the machine what it can decode at, for a set of camera tiles. */
+  allocateBudget(request: AllocateRequest): Promise<BudgetReport>;
+  /** Reads a lab's train and eval history and returns the index, parsed. */
+  fossilIndex(root: string): Promise<FossilIndexView>;
+  /**
+   * Composes a config the way the launcher would, with every value's provenance and
+   * every `_target_` resolved to the file and line that defines it.
+   */
+  composeConfig(request: ComposeRequest): Promise<ComposedConfig>;
+  /**
+   * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
+   * `code-proposal` or `handoff`; the application enters that beat's state and the
+   * surface puts `data-beat-ready` on the root once its own content exists.
+   */
+  demoBeat(name: string): Promise<{ ok: boolean }>;
+
+  /**
+   * The paired audit of two evaluations: the seeds they share, the three outcomes, and a
+   * refusal with its reason when they cannot be compared.
+   */
+  pair(request: PairRequest): Promise<PairingReport>;
+
+  /**
+   * The scan of a dataset's frames: every flag names an episode and a frame, and carries
+   * the numbers it came from. The demo renders this rather than a recorded report, so the
+   * beat on screen is the product's own argument about the folder in front of the room.
+   */
+  audit(request: AuditRequest): Promise<AuditReport>;
+
+  /**
+   * The folder a person chooses, from the platform's own dialog. Null when they cancel,
+   * and a refusal when a scan is already running.
+   */
+  openFolder(): Promise<string | null>;
+
+  /**
+   * Record a person's judgement on one episode. Append only: a change of mind is a second
+   * verdict naming the row it supersedes, never an edit.
+   */
+  verdict(request: VerdictRequest): Promise<Verdict>;
+
+  /**
+   * The judgements a folder carries, one row per episode with the judgement in force. The
+   * ring is drawn from this, so it survives a restart rather than a session.
+   */
+  verdicts(request: VerdictReadRequest): Promise<VerdictState[]>;
+
+  /**
+   * The composed change: four bands over one call — the text that moved, what the config
+   * composes to once flags and interpolation are applied, the vocabulary consequences in
+   * sentences, and a verdict. A model edit with no reference is refused.
+   */
+  change(request: ComposedChangeRequest): Promise<ComposedChange>;
+
+  /**
+   * The bill for knowing: what the fit, the evaluation, a rerecord and a decisive reference
+   * set would cost, from this project's own finished attempts.
+   */
+  bill(request: { root: string; key?: BillKey; question: BillQuestion }): Promise<Bill>;
+
+  /**
+   * The expectation: three typed columns, checked against the dataset the run will read at
+   * entry, and compared against the result on return.
+   */
+  expectation(request: ExpectationRequest): Promise<ExpectationAnswer>;
+
+  /** The closed registry of actions over the open folder. A surface cannot invent one. */
+  actions(): Promise<readonly ActionRegistryEntry[]>;
+
+  /** The dry run: the action itself with its writes suppressed, returning what it would do. */
+  preview(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionPreview>;
+
+  /** The real call, whose receipt names what actually landed. */
+  perform(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionReceipt>;
+
+  /**
+   * Everything a fact made stale, recomputed in one pass and measured. A surface calls this
+   * after an action reports what it wrote, with the facts that action declares.
+   */
+  recompute(request: RecomputeRequest): Promise<LoopResult>;
+}

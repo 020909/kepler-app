@@ -1,0 +1,322 @@
+/*
+ * The shell. Four fixed regions: the 48 pixel rail, the 32 pixel iteration strip,
+ * the canvas and the 360 pixel inspector. Measurements come from Part 6.6; colour
+ * comes from the registry and from nowhere else.
+ *
+ * Depth is the surface ladder and a hairline. There is no shadow in this file and
+ * there will not be one.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--body);
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-400);
+  font-feature-settings: 'calt', 'kern', 'liga';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 1px solid var(--brand-blue);
+  outline-offset: 1px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* The four regions, side by side and never rearranged. */
+.shell {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--inspector-width);
+  /* One row, bounded by the window: a station that scrolls must never be able to
+     grow the frame around it to the height of its own content. */
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  background: var(--canvas);
+}
+
+/* Rail ------------------------------------------------------------------- */
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-8) 0;
+  background: var(--surface);
+  border-right: var(--border) solid var(--hairline);
+}
+
+.rail-stations {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.rail-station {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--mute);
+  transition:
+    background-color var(--motion-hover) var(--ease-hover),
+    color var(--motion-hover) var(--ease-hover);
+}
+
+.rail-station:hover {
+  background: var(--card);
+  color: var(--ink);
+}
+
+/* Blue marks what is selected, and nothing else on chrome uses it. */
+.rail-station[aria-current='true'] {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+.rail-station[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: var(--brand-blue);
+}
+
+.rail-foot {
+  margin-top: auto;
+  padding-top: var(--space-8);
+  border-top: var(--border) solid var(--hairline-soft);
+}
+
+/* Canvas column ---------------------------------------------------------- */
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* A station that scrolls must never be able to grow the frame around it. */
+  min-height: 0;
+  background: var(--canvas);
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: var(--strip-height);
+  padding: 0 var(--space-12);
+  flex: none;
+  background: var(--canvas);
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.tempo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.tempo-word {
+  color: var(--mute);
+  transition: color var(--motion-hover) var(--ease-hover);
+}
+
+.tempo-word:hover {
+  color: var(--body);
+}
+
+.tempo-word[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.strip-note {
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.station {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-height: 0;
+  padding: var(--space-24) var(--space-32);
+  overflow: hidden;
+}
+
+.station-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.station-title {
+  margin: 0;
+  font-size: var(--type-page);
+  line-height: var(--leading-page);
+  font-weight: var(--weight-500);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.station-statement {
+  margin: 0;
+  max-width: 62ch;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+}
+
+/* An empty station states why it is empty and what would fill it. */
+.standing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 520px;
+  padding: var(--space-16) var(--space-24);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--elevated);
+}
+
+.standing-label,
+.inspector-heading {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.standing-reason {
+  margin: 0;
+  color: var(--body);
+}
+
+.standing-action {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.standing-action .action-name {
+  color: var(--ink);
+}
+
+/* Inspector -------------------------------------------------------------- */
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+  padding: var(--space-16) var(--space-12);
+  background: var(--surface);
+  border-left: var(--border) solid var(--hairline);
+  overflow: hidden;
+}
+
+.inspector-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: var(--row-height);
+  padding: 0 var(--space-4);
+  border-bottom: var(--border) solid var(--hairline-soft);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row-key {
+  color: var(--mute);
+  flex: none;
+}
+
+.row-value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-value.mono {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+/* A state, not an absence: full opacity, never blank, never faint. */
+.unmeasured {
+  color: var(--mute);
+}
+
+.inspector-note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.inspector-foot {
+  margin-top: auto;
+  padding-top: var(--space-12);
+  border-top: var(--border) solid var(--hairline-soft);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+}

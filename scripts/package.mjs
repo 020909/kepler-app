@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+/**
+ * Package an unsigned Kepler.app and an unsigned dmg, with no build service and no
+ * certificate.
+ *
+ * macOS only, on purpose: this is the install path Aly will use, and pretending it works
+ * elsewhere would be a claim nobody has tested. Nothing downloads anything, nothing signs
+ * anything, and the output is `dist/Kepler.app` plus `dist/Kepler.dmg`.
+ *
+ * The runtime dependencies ship inside the bundle, because a lab machine has no pnpm and
+ * no node_modules: the point of a dmg is that it opens on a computer that has never seen
+ * this repository.
+ */
+import { execFile } from 'node:child_process';
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const dist = path.join(root, 'dist');
+const appPath = path.join(dist, 'Kepler.app');
+const dmgPath = path.join(dist, 'Kepler.dmg');
+
+/**
+ * What stays out of the bundle. `.pnpm` does **not**, and that was the first thing this
+ * check caught: pnpm installs into `.pnpm` and links every package name to it, so a
+ * bundle without `.pnpm` ships symlinks pointing at nothing, and the application hangs on
+ * its first native require with a dialog nobody watching a check can see.
+ */
+const SKIP = new Set(['electron', '.cache', '.vite']);
+
+async function exists(target) {
+  return stat(target).then(
+    () => true,
+    () => false,
+  );
+}
+
+async function copyRuntimeModules(from, to) {
+  await mkdir(to, { recursive: true });
+  for (const entry of await readdir(from, { withFileTypes: true })) {
+    if (SKIP.has(entry.name)) continue;
+    await cp(path.join(from, entry.name), path.join(to, entry.name), {
+      recursive: true,
+      verbatimSymlinks: true,
+    });
+  }
+}
+
+async function main() {
+  if (process.platform !== 'darwin') {
+    console.error('package: the dmg is a macOS artefact and this is not macOS');
+    process.exit(1);
+  }
+
+  if (!(await exists(path.join(root, 'out/main/index.js')))) {
+    console.error('package: out/ is not built. Run `pnpm build` first.');
+    process.exit(1);
+  }
+
+  const electronApp = path.join(root, 'node_modules/electron/dist/Electron.app');
+  if (!(await exists(electronApp))) {
+    console.error('package: node_modules/electron/dist/Electron.app is missing');
+    process.exit(1);
+  }
+
+  await rm(appPath, { recursive: true, force: true });
+  await mkdir(dist, { recursive: true });
+  await cp(electronApp, appPath, { recursive: true, verbatimSymlinks: true });
+
+  const executable = path.join(appPath, 'Contents/MacOS/Electron');
+  await cp(executable, path.join(appPath, 'Contents/MacOS/Kepler'));
+  await rm(executable);
+
+  const plistPath = path.join(appPath, 'Contents/Info.plist');
+  const plist = await readFile(plistPath, 'utf8');
+  const patched = plist
+    .replace(
+      /<key>CFBundleExecutable<\/key>\s*<string>[^<]*<\/string>/,
+      '<key>CFBundleExecutable</key><string>Kepler</string>',
+    )
+    .replace(/<key>CFBundleName<\/key>\s*<string>[^<]*<\/string>/, '<key>CFBundleName</key><string>Kepler</string>')
+    .replace(
+      /<key>CFBundleDisplayName<\/key>\s*<string>[^<]*<\/string>/,
+      '<key>CFBundleDisplayName</key><string>Kepler</string>',
+    )
+    .replace(
+      /<key>CFBundleIdentifier<\/key>\s*<string>[^<]*<\/string>/,
+      '<key>CFBundleIdentifier</key><string>ai.kyros.kepler</string>',
+    );
+  await writeFile(plistPath, patched);
+
+  const resources = path.join(appPath, 'Contents/Resources/app');
+  await rm(resources, { recursive: true, force: true });
+  await mkdir(resources, { recursive: true });
+  await cp(path.join(root, 'out'), path.join(resources, 'out'), { recursive: true });
+  await copyRuntimeModules(path.join(root, 'node_modules'), path.join(resources, 'node_modules'));
+  await writeFile(
+    path.join(resources, 'package.json'),
+    `${JSON.stringify({ name: 'kepler', version: '0.1.0', main: 'out/main/index.js' }, null, 2)}\n`,
+  );
+
+  await rm(dmgPath, { force: true });
+  await run('hdiutil', ['create', '-volname', 'Kepler', '-srcfolder', appPath, '-ov', '-format', 'UDZO', dmgPath]);
+
+  const size = (await stat(dmgPath)).size;
+  console.log(`package: ${path.relative(root, appPath)}`);
+  console.log(`package: ${path.relative(root, dmgPath)} (${Math.round(size / 1_000_000)} MB, unsigned)`);
+}
+
+await main();

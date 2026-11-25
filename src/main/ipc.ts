@@ -1,0 +1,323 @@
+import type { IpcMain } from 'electron';
+import type { AuditRequest, ComposeRequest, PairRequest } from '../shared/bridge.ts';
+import type { AuditReport } from '../shared/audit.ts';
+import type { ComposedConfig } from '../shared/config.ts';
+import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
+import type { DatasetIndex } from '../shared/lerobot.ts';
+import type { FossilIndexView } from '../shared/fossil.ts';
+import type { PairingReport } from '../shared/pairing.ts';
+import type { Bill } from '../shared/bill.ts';
+import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
+import type { ActionPreview, ActionReceipt, WorkspaceActionId } from '../shared/actions.ts';
+import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
+import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
+import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
+import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
+import { auditDataset } from './audit/index.ts';
+import { recompute } from './loop/index.ts';
+import { ingestFossils } from './fossil/index.ts';
+import { composeConfig } from './config/index.ts';
+import { composeChange } from './config/change.ts';
+import type { BillRequest } from './bill/index.ts';
+import { computeBill } from './bill/index.ts';
+import { checkExpectation } from './expectation/index.ts';
+import { ACTIONS, perform, preview } from './actions/index.ts';
+import type { ActionContext } from './actions/index.ts';
+import { allocate } from './governor/index.ts';
+import type { Ledger } from './ai/ledger.ts';
+import { pairEvaluations } from './pairing/index.ts';
+import { readDatasetIndex } from './lerobot/index.ts';
+
+export const DATASET_OPEN = 'kepler:dataset:open';
+export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
+export const FOSSIL_INDEX = 'kepler:fossil:index';
+export const CONFIG_COMPOSE = 'kepler:config:compose';
+/** The demo channel (E1): one call that puts the application into a beat's state. */
+export const DEMO_BEAT = 'kepler:demo:beat';
+export const PAIRING_PAIR = 'kepler:pairing:pair';
+export const AUDIT_SCAN = 'kepler:audit:scan';
+export const DIALOG_OPEN_FOLDER = 'dialog:open-folder';
+export const VERDICT_RECORD = 'kepler:verdict:record';
+export const VERDICT_READ = 'kepler:verdict:read';
+export const CHANGE_COMPOSE = 'kepler:change:compose';
+export const BILL_COMPUTE = 'kepler:bill:compute';
+export const EXPECTATION_CHECK = 'kepler:expectation:check';
+export const ACTIONS_LIST = 'kepler:actions:list';
+export const ACTIONS_PREVIEW = 'kepler:actions:preview';
+export const ACTIONS_PERFORM = 'kepler:actions:perform';
+export const LOOP_RECOMPUTE = 'kepler:loop:recompute';
+
+/**
+ * The seam the episode table reads through. The renderer never touches the file
+ * system; it hands a path over and gets back an index in which every number was
+ * computed from the dataset rather than trusted from its own summary.
+ */
+export async function openDataset(root: string): Promise<DatasetIndex> {
+  if (typeof root !== 'string' || root.trim() === '') {
+    throw new Error('Kepler needs a folder to open');
+  }
+  return readDatasetIndex(root);
+}
+
+/**
+ * The wall asks the machine what it can decode, one call per layout or scrub. The
+ * arithmetic is stateless: the request carries each tile's source size, rate and
+ * when it was last scrubbed, and the answer names every tile that was demoted or
+ * refused rather than silently rendering fewer pixels.
+ */
+export function allocateBudget(request: AllocateRequest): BudgetReport {
+  const tiles = Array.isArray(request.tiles) ? request.tiles : [];
+  return allocate(tiles, request.requestFull ? { requestFull: request.requestFull } : {});
+}
+
+/**
+ * The fossil index as the stations read it: the attempts and evaluations the
+ * walk found, which files carried them and their hashes, and every note about
+ * what did not parse. The renderer parses no config and recomputes no statistic;
+ * it reads this and renders it.
+ */
+export async function fossilIndex(root: string): Promise<FossilIndexView> {
+  if (typeof root !== 'string' || root.trim() === '') {
+    throw new Error('Kepler needs a folder to read history from');
+  }
+  const result = await ingestFossils({ root });
+  return {
+    root: result.root,
+    indexFile: result.indexFile,
+    attempts: result.attempts,
+    evaluations: result.evaluations,
+    files: result.files,
+    notes: result.notes,
+    totals: result.totals,
+  };
+}
+
+/**
+ * The Code station's one call. The renderer supplies the file, the arguments the
+ * launch will use and the environment, and gets back every leaf with its provenance
+ * plus every `_target_` with its definition site. It derives none of it itself.
+ */
+export async function composeRequest(request: ComposeRequest): Promise<ComposedConfig> {
+  if (typeof request?.file !== 'string' || request.file.trim() === '') {
+    throw new Error('Kepler needs a config file to compose');
+  }
+  return composeConfig({
+    file: request.file,
+    ...(request.cli ? { cli: request.cli } : {}),
+    ...(request.env ? { env: request.env } : {}),
+    ...(request.roots ? { roots: request.roots } : {}),
+  });
+}
+
+/**
+ * The comparison view's one call. It takes the index file the fossil view already returned,
+ * or the folder it came from, and answers with the paired audit or a refusal that carries
+ * its reason — never with a comparison of two disjoint samples.
+ */
+export async function pairRequest(request: PairRequest): Promise<PairingReport> {
+  const candidateId = Number(request?.candidateId);
+  const baselineId = Number(request?.baselineId);
+  if (!Number.isFinite(candidateId) || !Number.isFinite(baselineId)) {
+    throw new Error('Kepler needs two evaluations to compare');
+  }
+
+  let indexFile = request.indexFile;
+  if (!indexFile) {
+    if (typeof request.root !== 'string' || request.root.trim() === '') {
+      throw new Error('Kepler needs the index file or the folder the evaluations came from');
+    }
+    indexFile = (await ingestFossils({ root: request.root })).indexFile;
+  }
+
+  return pairEvaluations({
+    indexFile,
+    candidateId,
+    baselineId,
+    ...(Number.isFinite(request.confidence) ? { confidence: request.confidence as number } : {}),
+  });
+}
+
+/**
+ * The audit beat's one call. The renderer sends the folder it has open and gets back the
+ * scan of that folder's frames — the same report shape the surface renders, computed from
+ * the files rather than supplied by the beat.
+ */
+/**
+ * True while a scan is reading a folder. A second folder chosen mid scan would interleave
+ * two reads over one window and show the wrong dataset's flags under the right dataset's
+ * name, so the picker refuses rather than racing.
+ */
+let scanning = false;
+
+export function isScanning(): boolean {
+  return scanning;
+}
+
+export async function auditRequest(request: AuditRequest): Promise<AuditReport> {
+  if (typeof request?.root !== 'string' || request.root.trim() === '') {
+    throw new Error('Kepler needs a dataset folder to audit');
+  }
+  scanning = true;
+  try {
+    return await auditDataset({
+    root: request.root,
+      ...(Number.isFinite(request.episodes) ? { episodes: request.episodes as number } : {}),
+      ...(Number.isFinite(request.budgetMs) ? { budgetMs: request.budgetMs as number } : {}),
+    });
+  } finally {
+    scanning = false;
+  }
+}
+
+/**
+ * One judgement, recorded. Three refusals, in the order they matter: a value or reason the
+ * closed lists do not carry is not a judgement this product can count, and a verdict on an
+ * episode the folder does not hold is a claim about data nobody can go and look at.
+ */
+export async function verdictRequest(request: VerdictRequest, ledger: Ledger): Promise<Verdict> {
+  if (!isVerdictValue(request?.value)) {
+    throw new Error(`"${String(request?.value)}" is not a verdict; the four are pass, fail, warn and unknown`);
+  }
+  if (!isVerdictReason(request?.reason)) {
+    throw new Error(`"${String(request?.reason)}" is not on the reason list, and a reason that is not on the list cannot be counted`);
+  }
+  if (typeof request.actor !== 'string' || request.actor.trim() === '') {
+    throw new Error('a verdict names the person who recorded it');
+  }
+  if (request.target?.kind !== 'episode' || !Number.isInteger(request.target.id)) {
+    throw new Error('a verdict is about one episode');
+  }
+  const index = await openDataset(String(request.root));
+  if (!index.episodes.some((episode) => episode.index === request.target.id)) {
+    throw new Error(`this folder has no episode ${request.target.id}, so there is nothing to judge`);
+  }
+  return ledger.recordVerdict(request);
+}
+
+/**
+ * The judgements a folder carries, resolved. Nothing here asks the dataset to exist: a folder
+ * nobody judged answers with no rows, which is what a ring reading "no verdict" needs.
+ */
+export async function verdictRead(request: VerdictReadRequest, ledger: Ledger): Promise<VerdictState[]> {
+  if (typeof request?.root !== 'string' || request.root.trim() === '') {
+    throw new Error('Kepler needs a folder to read verdicts for');
+  }
+  return ledger.verdictsFor(request.root);
+}
+
+/** What the picker is allowed to be asked: the platform's own folder dialog, or nothing. */
+export type FolderDialog = () => Promise<string | null>;
+
+/**
+ * The folder a person chooses, which is the only way a surface can be reached without a
+ * harness. It refuses while a scan is running, and it names no default: a picker that
+ * guesses is a picker whose answer nobody checked.
+ *
+ * `KEPLER_PICK_FOLDER` is the seam a headless run uses. The dialog cannot be answered by a
+ * machine, so a run that must exercise the same channel supplies the answer the dialog
+ * would have given — and the file it opens goes through the identical load path.
+ */
+export async function openFolder(dialog: FolderDialog | null): Promise<string | null> {
+  if (scanning) {
+    throw new Error('a scan is running; wait for it to finish before opening another folder');
+  }
+  const chosen = process.env['KEPLER_PICK_FOLDER'];
+  if (chosen !== undefined && chosen !== '') return chosen;
+  if (dialog === null) {
+    throw new Error('this build has no folder dialog');
+  }
+  const picked = await dialog();
+  return picked !== null && picked.trim() !== '' ? picked : null;
+}
+
+/**
+ * The composed change: one call, four bands. It is the gate a model edit has to pass, so the
+ * renderer never assembles a consequence of its own.
+ */
+export async function changeRequest(request: ComposedChangeRequest): Promise<ComposedChange> {
+  if (typeof request?.file !== 'string' || request.file.trim() === '') {
+    throw new Error('Kepler needs a config file to compose a change over');
+  }
+  if (typeof request.after !== 'string') {
+    throw new Error('Kepler needs the file as the change would leave it');
+  }
+  return composeChange(request);
+}
+
+/**
+ * The bill for knowing: four numbers from this project's own history, or `not enough history`
+ * when there are fewer than three finished attempts to take a median of.
+ */
+export async function billRequest(request: BillRequest): Promise<Bill> {
+  return computeBill(request);
+}
+
+/**
+ * The expectation: refused at entry when it rests on episodes the dataset does not hold, and
+ * compared on return so the brief can say `consistent, no action` rather than find an effect.
+ */
+export async function expectationRequest(request: ExpectationRequest): Promise<ExpectationAnswer> {
+  return checkExpectation(request);
+}
+
+/**
+ * The action surface: the closed registry, a dry run for every entry, and the real call whose
+ * receipt names what it actually wrote.
+ */
+export async function actionsPreview(
+  id: WorkspaceActionId,
+  context: Omit<ActionContext, 'dryRun'>,
+  ledger: Ledger,
+): Promise<ActionPreview> {
+  return preview(id, { ...context, ledger });
+}
+
+export async function actionsPerform(
+  id: WorkspaceActionId,
+  context: Omit<ActionContext, 'dryRun'>,
+  ledger: Ledger,
+): Promise<ActionReceipt> {
+  return perform(id, { ...context, ledger });
+}
+
+/** The loop: what a change made stale, recomputed in dependency order and timed. */
+export async function loopRecompute(request: RecomputeRequest): Promise<LoopResult> {
+  return recompute(request);
+}
+
+export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
+  ipcMain.handle(DATASET_OPEN, (_event, root: unknown) => openDataset(String(root)));
+  ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
+  ipcMain.handle(FOSSIL_INDEX, (_event, root: unknown) => fossilIndex(String(root)));
+  ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
+  ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
+  ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
+  ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
+  ipcMain.handle(VERDICT_READ, (_event, request: VerdictReadRequest) => verdictRead(request, ledger));
+  ipcMain.handle(CHANGE_COMPOSE, (_event, request: ComposedChangeRequest) => changeRequest(request));
+  ipcMain.handle(BILL_COMPUTE, (_event, request: BillRequest) => billRequest(request));
+  ipcMain.handle(EXPECTATION_CHECK, (_event, request: ExpectationRequest) => expectationRequest(request));
+  ipcMain.handle(ACTIONS_LIST, () => ACTIONS);
+  ipcMain.handle(ACTIONS_PREVIEW, (_event, id: WorkspaceActionId, context: Omit<ActionContext, 'dryRun'>) =>
+    actionsPreview(id, context, ledger),
+  );
+  ipcMain.handle(ACTIONS_PERFORM, (_event, id: WorkspaceActionId, context: Omit<ActionContext, 'dryRun'>) =>
+    actionsPerform(id, context, ledger),
+  );
+  ipcMain.handle(LOOP_RECOMPUTE, (_event, request: RecomputeRequest) => loopRecompute(request));
+  ipcMain.handle(DIALOG_OPEN_FOLDER, (event) =>
+    openFolder(async () => {
+      const { dialog, BrowserWindow } = await import('electron');
+      const parent = BrowserWindow.fromWebContents(event.sender);
+      const answer = await (parent === null
+        ? dialog.showOpenDialog({ properties: ['openDirectory'] })
+        : dialog.showOpenDialog(parent, { properties: ['openDirectory'] }));
+      return answer.canceled ? null : (answer.filePaths[0] ?? null);
+    }),
+  );
+  // An unknown beat is refused by the renderer, which is where the list lives.
+  ipcMain.handle(DEMO_BEAT, (event, name: unknown) => {
+    event.sender.send('kepler:demo:apply', String(name));
+    return { ok: true };
+  });
+}

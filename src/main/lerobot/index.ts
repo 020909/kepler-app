@@ -1,0 +1,463 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import type {
+  DatasetCheck,
+  DatasetFeature,
+  DatasetIndex,
+  DatasetInfo,
+  DatasetVerifyResult,
+  Episode,
+  EpisodeVideoSpan,
+  VideoKey,
+} from '../../shared/lerobot.ts';
+import { expandTemplate, fileExists, listChunkFiles } from './paths.ts';
+import {
+  hasColumn,
+  parquetColumns,
+  parquetRowCount,
+  readParquetRows,
+  toNumber,
+  toStringArray,
+} from './parquet.ts';
+
+const INFO_PATH = 'meta/info.json';
+const TASKS_PATH = 'meta/tasks.parquet';
+const EPISODES_DIR = 'meta/episodes';
+const DATA_DIR = 'data';
+
+function fail(message: string): never {
+  throw new Error(`Kepler cannot read this dataset: ${message}`);
+}
+
+export function parseInfo(raw: unknown, root: string): DatasetInfo {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    fail(`${path.join(root, INFO_PATH)} is not an object`);
+  }
+  const info = raw as Record<string, unknown>;
+  const version = String(info['codebase_version'] ?? '');
+  if (!version.startsWith('v3')) {
+    fail(`codebase_version is "${version}", and Kepler reads v3 only`);
+  }
+
+  const rawFeatures = info['features'];
+  if (typeof rawFeatures !== 'object' || rawFeatures === null) {
+    fail('info.json carries no features');
+  }
+  const features: Record<string, DatasetFeature> = {};
+  for (const [name, value] of Object.entries(rawFeatures as Record<string, unknown>)) {
+    const feature = value as Record<string, unknown>;
+    features[name] = {
+      dtype: String(feature['dtype'] ?? 'unknown'),
+      shape: Array.isArray(feature['shape']) ? (feature['shape'] as (number | null)[]) : [],
+      names: Array.isArray(feature['names']) ? (feature['names'] as string[][]) : null,
+      isVideo: feature['dtype'] === 'video',
+    };
+  }
+
+  const splits = info['splits'];
+  return {
+    codebaseVersion: version,
+    robotType: String(info['robot_type'] ?? 'unknown'),
+    totalEpisodes: Number(info['total_episodes']),
+    totalFrames: Number(info['total_frames']),
+    totalTasks: Number(info['total_tasks']),
+    chunksSize: Number(info['chunks_size']),
+    fps: Number(info['fps']),
+    dataPath: String(info['data_path'] ?? ''),
+    videoPath: typeof info['video_path'] === 'string' ? info['video_path'] : null,
+    splits: typeof splits === 'object' && splits !== null ? (splits as Record<string, string>) : {},
+    features,
+    videoKeys: Object.entries(features)
+      .filter(([, feature]) => feature.isVideo)
+      .map(([name]) => name),
+  };
+}
+
+export async function readInfo(root: string): Promise<DatasetInfo> {
+  let text: string;
+  try {
+    text = await readFile(path.join(root, INFO_PATH), 'utf8');
+  } catch {
+    fail(`there is no ${INFO_PATH} under ${root}, so this is not a dataset`);
+  }
+  try {
+    return parseInfo(JSON.parse(text), root);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      fail(`${INFO_PATH} is not valid JSON (${error.message})`);
+    }
+    throw error;
+  }
+}
+
+/**
+ * The task table. LeRobot writes it from a pandas frame, so the task string sits
+ * in the frame's index column, `__index_level_0__`, rather than in a column of
+ * its own name.
+ */
+export async function readTasks(root: string): Promise<string[]> {
+  const rows = await readParquetRows(path.join(root, TASKS_PATH));
+  const tasks: string[] = [];
+  for (const row of rows) {
+    const text =
+      row['task'] ?? row['__index_level_0__'] ?? Object.values(row).find((value) => typeof value === 'string');
+    tasks[toNumber(row['task_index'])] = String(text);
+  }
+  return tasks;
+}
+
+/**
+ * Older exports name the tasks on every episode; newer ones carry a task index
+ * inside the data rows and leave the table to meta/tasks.parquet. Neither is a
+ * defect, and neither is guessed at: the index is read in the same pass that
+ * walks the chunks.
+ */
+function episodeTasks(row: Record<string, unknown>): string[] {
+  return toStringArray(row['tasks']);
+}
+
+function videoSpan(row: Record<string, unknown>, key: VideoKey): EpisodeVideoSpan {
+  return {
+    chunkIndex: toNumber(row[`videos/${key}/chunk_index`]),
+    fileIndex: toNumber(row[`videos/${key}/file_index`]),
+    fromTimestamp: toNumber(row[`videos/${key}/from_timestamp`]),
+    toTimestamp: toNumber(row[`videos/${key}/to_timestamp`]),
+  };
+}
+
+interface DatasetLayout {
+  readonly root: string;
+  readonly info: DatasetInfo;
+  readonly episodes: readonly Episode[];
+  readonly tasks: readonly string[];
+  readonly dataFiles: readonly string[];
+  readonly episodeFiles: readonly string[];
+}
+
+async function readLayout(root: string): Promise<DatasetLayout> {
+  const info = await readInfo(root);
+  const files = await listChunkFiles(root, EPISODES_DIR);
+  if (files.length === 0) {
+    fail(`there is no episode metadata under ${EPISODES_DIR}`);
+  }
+  const columns = [
+    'episode_index',
+    'length',
+    'tasks',
+    'dataset_from_index',
+    'dataset_to_index',
+    'data/chunk_index',
+    'data/file_index',
+    ...info.videoKeys.flatMap((key) => [
+      `videos/${key}/chunk_index`,
+      `videos/${key}/file_index`,
+      `videos/${key}/from_timestamp`,
+      `videos/${key}/to_timestamp`,
+    ]),
+  ];
+
+  const [tasks, dataChunks, episodeChunks] = await Promise.all([
+    readTasks(root),
+    listChunkFiles(root, DATA_DIR),
+    listChunkFiles(root, EPISODES_DIR),
+  ]);
+
+  const episodes: Episode[] = [];
+  for (const file of files) {
+    const absolute = path.join(root, file.path);
+    const available = await parquetColumns(absolute);
+    const wanted = columns.filter((column) => hasColumn(available, column));
+    const rows = await readParquetRows(absolute, wanted);
+    for (const row of rows) {
+      const videos: Record<VideoKey, EpisodeVideoSpan> = {};
+      for (const key of info.videoKeys) {
+        videos[key] = videoSpan(row, key);
+      }
+      episodes.push({
+        index: toNumber(row['episode_index']),
+        length: toNumber(row['length']),
+        tasks: episodeTasks(row),
+        datasetFrom: toNumber(row['dataset_from_index']),
+        datasetTo: toNumber(row['dataset_to_index']),
+        dataChunk: toNumber(row['data/chunk_index']),
+        dataFile: toNumber(row['data/file_index']),
+        videos,
+      });
+    }
+  }
+
+  return {
+    root,
+    info,
+    episodes: episodes.sort((a, b) => a.index - b.index),
+    tasks,
+    dataFiles: dataChunks.map((chunk) => chunk.path),
+    episodeFiles: episodeChunks.map((chunk) => chunk.path),
+  };
+}
+
+interface ScanResult {
+  readonly episodes: readonly Episode[];
+  readonly rows: number;
+  readonly frameProblems: readonly string[];
+  readonly taskProblems: readonly string[];
+}
+
+/**
+ * One pass over the data chunks. It reads the index columns, names each episode's
+ * task from the rows where the metadata named none, and — when asked — checks that
+ * every frame is where the metadata promised it would be.
+ */
+async function scanChunks(
+  layout: DatasetLayout,
+  options: { checkFrames: boolean },
+): Promise<ScanResult> {
+  const { info, root, dataFiles } = layout;
+  const episodeTasksByName = new Map<number, string>();
+  const frameProblems: string[] = [];
+  const taskProblems: string[] = [];
+  let rows = 0;
+
+  for (const file of dataFiles) {
+    const inFile = layout.episodes.filter(
+      (episode) => dataFilePath(info, episode.dataChunk, episode.dataFile) === file,
+    );
+    if (inFile.length === 0) continue;
+
+    const absolute = path.join(root, file);
+    const columns = await parquetColumns(absolute);
+    const available = options.checkFrames
+      ? ['episode_index', 'frame_index', 'timestamp', 'task_index']
+      : ['episode_index', 'task_index'];
+    const wanted = available.filter((column) => hasColumn(columns, column));
+    if (wanted.length === 0) continue;
+
+    const read = await readParquetRows(absolute, wanted);
+    rows += read.length;
+
+    const firstRow = new Map<number, number>();
+    for (let row = 0; row < read.length; row += 1) {
+      const episode = toNumber(read[row]!['episode_index']);
+      if (!firstRow.has(episode)) firstRow.set(episode, row);
+    }
+
+    for (const episode of inFile) {
+      const start = firstRow.get(episode.index);
+      if (start !== undefined && hasColumn(columns, 'task_index')) {
+        const taskIndex = toNumber(read[start]!['task_index']);
+        const task = layout.tasks[taskIndex];
+        if (task !== undefined) episodeTasksByName.set(episode.index, task);
+      }
+      if (!options.checkFrames) continue;
+
+      if (start === undefined) {
+        frameProblems.push(`${file} holds no row for episode ${episode.index}`);
+        continue;
+      }
+      for (let frame = 0; frame < episode.length; frame += 1) {
+        const row = read[start + frame];
+        if (!row) {
+          frameProblems.push(`${file} ends before episode ${episode.index} does`);
+          break;
+        }
+        if (toNumber(row['episode_index']) !== episode.index) {
+          frameProblems.push(`${file} row ${start + frame} is not episode ${episode.index}`);
+          break;
+        }
+        if (toNumber(row['frame_index']) !== frame) {
+          frameProblems.push(`${file} episode ${episode.index} frame ${frame} is labelled ${row['frame_index']}`);
+          break;
+        }
+        if (Math.abs(toNumber(row['timestamp']) - frame / info.fps) > 1e-3) {
+          frameProblems.push(`${file} episode ${episode.index} frame ${frame} is stamped ${row['timestamp']}`);
+          break;
+        }
+        if (frame > 0 && toNumber(row['task_index']) !== toNumber(read[start]!['task_index'])) {
+          taskProblems.push(`${file} episode ${episode.index} changes task at frame ${frame}`);
+          break;
+        }
+      }
+    }
+    if (options.checkFrames) {
+      const accounted = inFile.reduce((sum, episode) => sum + episode.length, 0);
+      if (accounted !== read.length) {
+        frameProblems.push(`${file} holds ${read.length} rows and the metadata accounts for ${accounted}`);
+      }
+    }
+  }
+
+  const episodes = layout.episodes.map((episode) => {
+    if (episode.tasks.length > 0) return episode;
+    const task = episodeTasksByName.get(episode.index);
+    return task === undefined ? episode : { ...episode, tasks: [task] };
+  });
+
+  return { episodes, rows, frameProblems, taskProblems };
+}
+
+export async function readDatasetIndex(root: string): Promise<DatasetIndex> {
+  const layout = await readLayout(root);
+  const scan = await scanChunks(layout, { checkFrames: false });
+  return {
+    root,
+    info: layout.info,
+    episodes: scan.episodes,
+    tasks: layout.tasks,
+    dataFiles: layout.dataFiles,
+    episodeFiles: layout.episodeFiles,
+  };
+}
+
+function check(name: string, expected: unknown, actual: unknown): DatasetCheck {
+  const ok = String(expected) === String(actual);
+  return { name, expected: String(expected), actual: String(actual), ok, checked: true };
+}
+
+function unchecked(name: string, expected: unknown, actual: unknown): DatasetCheck {
+  return { name, expected: String(expected), actual: String(actual), ok: true, checked: false };
+}
+
+/**
+ * Recomputes every total the dataset's own info.json states, from the metadata
+ * and the data chunks, in one pass over the chunks: the row counts and the frames
+ * come from the same read, so nothing here is the metadata agreeing with itself.
+ */
+export async function verifyDataset(root: string): Promise<DatasetVerifyResult> {
+  const layout = await readLayout(root);
+  const { info, tasks, dataFiles } = layout;
+  const checks: DatasetCheck[] = [];
+
+  const scan = await scanChunks(layout, { checkFrames: true });
+  const episodes = scan.episodes;
+  const totalFrames = episodes.reduce((sum, episode) => sum + episode.length, 0);
+
+  checks.push(check('total_episodes', info.totalEpisodes, episodes.length));
+  checks.push(check('total_frames', info.totalFrames, totalFrames));
+  checks.push(check('total_tasks', info.totalTasks, tasks.length));
+  checks.push(check('fps is a rate above zero', 'true', String(info.fps > 0)));
+
+  const unnamed = episodes.filter((episode) => episode.tasks.length === 0).length;
+  checks.push(check('every episode names a task', 'all', unnamed === 0 ? 'all' : `${unnamed} unnamed`));
+
+  const distinctTasks = new Set(episodes.flatMap((episode) => episode.tasks));
+  if (distinctTasks.size > 0 && unnamed === 0) {
+    checks.push(check('tasks used match the task table', info.totalTasks, distinctTasks.size));
+  }
+
+  const indicesDense = episodes.every((episode, position) => episode.index === position);
+  checks.push(check('episode indices are 0 to n-1', 'dense', indicesDense ? 'dense' : 'not dense'));
+
+  const lengthsAgree = episodes.every((episode) => episode.length === episode.datasetTo - episode.datasetFrom);
+  checks.push(
+    check(
+      'every episode length equals its row range',
+      'all',
+      lengthsAgree ? 'all' : `${episodes.filter((e) => e.length !== e.datasetTo - e.datasetFrom).length} disagree`,
+    ),
+  );
+
+  const tiled = episodes.every((episode, position) =>
+    position === 0 ? episode.datasetFrom === 0 : episode.datasetFrom === episodes[position - 1]!.datasetTo,
+  );
+  checks.push(check('row ranges tile the dataset with no gap', 'tiled', tiled ? 'tiled' : 'gap or overlap'));
+
+  const known = new Set(dataFiles);
+  const framesPerFile = new Map<string, number>();
+  const missing: string[] = [];
+  for (const episode of episodes) {
+    const file = dataFilePath(info, episode.dataChunk, episode.dataFile);
+    if (!known.has(file)) {
+      missing.push(`episode ${episode.index} asks for ${file}`);
+      continue;
+    }
+    framesPerFile.set(file, (framesPerFile.get(file) ?? 0) + episode.length);
+  }
+  checks.push(
+    check('every data chunk the metadata names exists', 'all', missing.length === 0 ? 'all' : missing.slice(0, 3).join('; ')),
+  );
+
+  const rowCountProblems: string[] = [];
+  for (const [file, frames] of framesPerFile) {
+    const rows = await parquetRowCount(path.join(root, file));
+    if (rows !== frames) rowCountProblems.push(`${file} holds ${rows} rows, metadata claims ${frames}`);
+  }
+  checks.push(
+    check(
+      'chunk row counts equal the frames the metadata claims',
+      'all',
+      rowCountProblems.length === 0 ? 'all' : rowCountProblems.slice(0, 3).join('; '),
+    ),
+  );
+
+  checks.push(
+    check(
+      'every frame in every chunk is where the metadata says',
+      'all',
+      scan.frameProblems.length === 0 ? 'all' : scan.frameProblems.slice(0, 3).join('; '),
+    ),
+  );
+  checks.push(
+    check(
+      'an episode never changes task mid way',
+      'all',
+      scan.taskProblems.length === 0 ? 'all' : scan.taskProblems.slice(0, 3).join('; '),
+    ),
+  );
+
+  checks.push(...(await checkVideos(layout, episodes)));
+
+  const computed = {
+    totalEpisodes: episodes.length,
+    totalFrames,
+    totalTasks: tasks.length,
+    fps: info.fps,
+    dataFiles: dataFiles.length,
+    rowsInChunks: scan.rows,
+  };
+  const ok = checks.every((entry) => !entry.checked || entry.ok);
+  return { root, info, computed, checks, ok };
+}
+
+export function dataFilePath(info: DatasetInfo, chunk: number, file: number): string {
+  return expandTemplate(info.dataPath, { chunk_index: chunk, file_index: file });
+}
+
+export function videoFilePath(info: DatasetInfo, key: VideoKey, episode: Episode): string | null {
+  if (!info.videoPath) return null;
+  const span = episode.videos[key];
+  if (!span) return null;
+  return expandTemplate(info.videoPath.replace('{video_key}', key), {
+    chunk_index: span.chunkIndex,
+    file_index: span.fileIndex,
+  });
+}
+
+/**
+ * Video files are named in the metadata but they are not part of the totals, and
+ * a reader handed a dataset with the videos left off disk must say that rather
+ * than claim they are there.
+ */
+async function checkVideos(
+  layout: DatasetLayout,
+  episodes: readonly Episode[],
+): Promise<DatasetCheck[]> {
+  const { info, root } = layout;
+  if (info.videoKeys.length === 0) {
+    return [unchecked('video files', 'none declared', 'none declared')];
+  }
+  const paths = new Set<string>();
+  for (const episode of episodes) {
+    for (const key of info.videoKeys) {
+      const file = videoFilePath(info, key, episode);
+      if (file) paths.add(file);
+    }
+  }
+  let present = 0;
+  for (const file of paths) {
+    if (await fileExists(path.join(root, file))) present += 1;
+  }
+  if (present === 0) {
+    return [unchecked('video files', `${paths.size} declared`, 'not on disk, so not checked')];
+  }
+  return [check('video files present', paths.size, present)];
+}

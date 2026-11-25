@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.14.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Statistics sidecar
+        run: pnpm stats:build && pnpm stats:test
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Token stylesheet matches the registry
+        run: pnpm tokens:check
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: No two renders are the same picture
+        # A set of screenshots that silently contains a duplicate looks complete
+        # and proves less than it claims. The directory is optional here because
+        # renders are captured on the machine, not committed.
+        run: |
+          if [ -d renders ]; then
+            node scripts/check-renders.mjs renders
+          else
+            echo "no renders directory; the guard runs in each capture script"
+          fi
