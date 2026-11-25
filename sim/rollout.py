@@ -7,19 +7,21 @@ reads an episode the same way whether it ran in this python or on a machine acro
 
 The protocol, one object per line, on stdout:
 
-    {"kind": "start", "env": ..., "episodes": ..., "seed": ..., "out": ...}
-    {"kind": "take", "episode": 0, "success": true, "reward": 1.0, "ms": 214.0, "steps": 300,
-     "take": "episode-0000.json"}
-    {"kind": "done", "episodes": 10, "successes": 7, "wallMs": 2210.0}
+    {"kind": "start", "env": ..., "episodes": ..., "seed": ..., "out": ..., "policy": ...}
+    {"kind": "take", "episode": 0, "success": false, "coverage": 0.34, "reward": 0.36,
+     "ms": 214.0, "steps": 300, "take": "episode-0000.json"}
+    {"kind": "done", "episodes": 10, "successes": 0, "meanCoverage": 0.31, "wallMs": 2210.0}
     {"kind": "refused", "reason": "..."}      exit 2, nothing was run
     {"kind": "failed", "reason": "..."}       exit 1, something broke mid run
 
-`take` is the object the application's own launcher reads, so a rollout and a fit look the same
-to it. The take file beside it is the evidence: every state, every action, and the outcome.
+The policy here is a hand written controller, not a model, and it says so in the line it prints.
+PushT's own success flag is a 95 percent coverage threshold; a controller of this shape has not
+crossed it, so the number the loop compares is **mean coverage**, with the flag kept beside it as
+the environment's fact rather than the product's pass mark. A number with a distribution beats a
+pass mark, which is the argument for the station rather than a concession about the controller.
 
-A policy here is a hand written controller, not a model. The point of this step is that a person
-can launch a run and get a finished episode back, with a success flag; a learned policy replaces
-the controller without changing one line of the protocol.
+The controller's constants come from a JSON config, out of `--config`, because a loop in which a
+gain cannot be changed is a loop with nothing to iterate on.
 """
 from __future__ import annotations
 
@@ -33,13 +35,26 @@ import time
 
 ENV_ID = "gym_pusht/PushT-v0"
 
-# PushT's action is **an absolute position in arena coordinates**, `Box(0, 512, (2,))`, not a
-# normalised velocity: a controller that returns `[-1, 1]` drives the agent into the corner and
-# the block never moves, which reads as a broken environment and is a broken action. The goal is
-# the middle of the arena approximated by this controller, not the environment's own pose.
 ARENA = 512.0
+# PushT's action is an absolute position in arena coordinates, `Box(0, 512, (2,))`, not a
+# normalised velocity: a controller returning `[-1, 1]` drives the disc into a corner and the
+# block never moves, which reads exactly like a broken environment.
 GOAL = (256.0, 256.0)
-ORBIT = 170.0
+GOAL_ANGLE = math.pi / 4
+
+DEFAULTS = {
+    # How far from the block's centre the disc aims. The T reaches 120 px along its stem and
+    # 60 px along its bar, so this sits inside the stem's reach and beside the bar.
+    "contact": 55.0,
+    # Pixels of lateral offset per radian of angle error: pushing off centre is the only way a
+    # disc can turn a T, because the disc carries no torque of its own.
+    "torque_gain": 80.0,
+    "torque_max": 60.0,
+    # How far past the contact point the disc drives, which is what applies the push.
+    "press": 60.0,
+    # How aligned the disc must be before it presses instead of circling.
+    "align": 0.85,
+}
 
 
 def emit(kind: str, **fields: object) -> None:
@@ -48,75 +63,94 @@ def emit(kind: str, **fields: object) -> None:
     sys.stdout.flush()
 
 
-def fail(kind: str, reason: str, code: int) -> "NoReturn":  # type: ignore[name-defined]
+def fail(kind: str, reason: str, code: int):
     emit(kind, reason=reason)
     raise SystemExit(code)
 
 
-def scripted_action(observation: list[float]) -> list[float]:
-    """Walk around the block, then push it at the goal.
+def load_params(path: str | None) -> dict:
+    """The run's composed config, or the defaults, with an unknown key refused by name."""
+    params = dict(DEFAULTS)
+    if path is None:
+        return params
+    with open(path, encoding="utf-8") as handle:
+        given = json.load(handle)
+    for key, value in given.items():
+        if key not in DEFAULTS:
+            raise SystemExit(f"sim/rollout.py: unknown expert parameter {key!r}; known: {sorted(DEFAULTS)}")
+        if not isinstance(value, (int, float)):
+            raise SystemExit(f"sim/rollout.py: expert parameter {key!r} must be a number")
+        params[key] = float(value)
+    return params
 
-    Crude on purpose. A controller that always succeeded would make a rollout's success flag
-    useless as evidence, and the shape of this number is a property of the controller rather
-    than of the machinery around it.
 
-    The one thing that has to be right is the approach: a straight line to the far side of the
-    block goes *through* the block, and a disc shoved from the wrong side takes the block away
-    from the goal. So the controller orbits at arm's length until it is behind the block, and
-    only then drives through it.
+def wrap(angle: float) -> float:
+    return math.atan2(math.sin(angle), math.cos(angle))
+
+
+def expert_action(observation: list[float], params: dict) -> list[float]:
+    """Get behind the block, off centre by a torque term, and push it at the goal.
+
+    The lateral offset is the whole idea: a disc pushing through a body's centre can only
+    translate it, so the offset is what turns a T toward the pose the goal region demands.
     """
-    ax, ay, bx, by, _angle = observation
+    ax, ay, bx, by, angle = observation
     to_goal = (GOAL[0] - bx, GOAL[1] - by)
-    reach = max(1e-6, (to_goal[0] ** 2 + to_goal[1] ** 2) ** 0.5)
-    push = (to_goal[0] / reach, to_goal[1] / reach)
+    reach = max(1e-6, math.hypot(*to_goal))
+    forward = (to_goal[0] / reach, to_goal[1] / reach)
+    error = wrap(GOAL_ANGLE - angle)
+    lateral = max(-params["torque_max"], min(params["torque_max"], params["torque_gain"] * error))
+    behind = (-forward[0] * params["contact"] + -forward[1] * lateral,
+              -forward[1] * params["contact"] + forward[0] * lateral)
+    span = max(1e-6, math.hypot(*behind))
+    behind_unit = (behind[0] / span, behind[1] / span)
     rel = (ax - bx, ay - by)
-    arm = max(1e-6, (rel[0] ** 2 + rel[1] ** 2) ** 0.5)
-    # How much of the agent's offset points the same way as "behind the block".
-    behind_ness = (rel[0] * -push[0] + rel[1] * -push[1]) / arm
-    # Close to the goal, stop orbiting and keep the block moving: a controller that circles
-    # away at the last moment moves the block back out of the zone it almost reached.
-    if behind_ness > 0.92 or reach < 90.0:
-        # Press just past the block's far edge, which is where contact happens. Aiming a long
-        # way past it sends the agent through and out the other side with the block untouched.
-        target = (bx + push[0] * 45.0, by + push[1] * 45.0)
+    arm = max(1e-6, math.hypot(*rel))
+    behind_ness = (rel[0] * behind_unit[0] + rel[1] * behind_unit[1]) / arm
+    if behind_ness > params["align"]:
+        target = (bx + behind_unit[0] * (params["contact"] - params["press"]),
+                  by + behind_unit[1] * (params["contact"] - params["press"]))
     else:
-        want = math.atan2(-push[1], -push[0])
-        have = math.atan2(rel[1], rel[0])
-        turn = math.atan2(math.sin(want - have), math.cos(want - have))
-        step = have + max(-0.6, min(0.6, turn))
-        target = (bx + ORBIT * math.cos(step), by + ORBIT * math.sin(step))
+        target = (bx + behind_unit[0] * (params["contact"] + 40.0),
+                  by + behind_unit[1] * (params["contact"] + 40.0))
     return [min(ARENA, max(0.0, target[0])), min(ARENA, max(0.0, target[1]))]
 
 
-def policy_action(name: str, observation: list[float], rng: random.Random) -> list[float]:
-    if name == "scripted":
-        return scripted_action(observation)
+def policy_action(name: str, observation: list[float], rng: random.Random, params: dict) -> list[float]:
+    if name == "expert":
+        return expert_action(observation, params)
     if name == "random":
         return [rng.uniform(0.0, ARENA), rng.uniform(0.0, ARENA)]
     return [0.0, 0.0]
 
 
 def load_env():
-    """The environment, or a refusal that says which install is missing rather than a traceback."""
+    """The environment, or a refusal naming the install rather than a traceback."""
     try:
         import gym_pusht  # noqa: F401
         import gymnasium
     except Exception as error:  # noqa: BLE001 - the message is the product
-        fail(
-            "refused",
-            f"gym-pusht is not installed in {sys.executable}: {type(error).__name__}: {error}",
-            2,
-        )
+        fail("refused", f"gym-pusht is not installed in {sys.executable}: {type(error).__name__}: {error}", 2)
     return gymnasium.make(ENV_ID, render_mode=None)
 
 
 def run(args: argparse.Namespace) -> int:
     env = load_env()
+    params = load_params(args.config)
     os.makedirs(args.out, exist_ok=True)
     rng = random.Random(args.seed)
-    emit("start", env=ENV_ID, episodes=args.episodes, seed=args.seed, out=args.out, policy=args.policy)
+    emit(
+        "start",
+        env=ENV_ID,
+        episodes=args.episodes,
+        seed=args.seed,
+        out=args.out,
+        policy=args.policy,
+        params=params,
+    )
 
     successes = 0
+    coverage_total = 0.0
     started_all = time.perf_counter()
     for episode in range(args.episodes):
         started = time.perf_counter()
@@ -124,26 +158,31 @@ def run(args: argparse.Namespace) -> int:
         states: list[list[float]] = []
         actions: list[list[float]] = []
         reward = 0.0
+        coverage = 0.0
         success = False
         terminated = truncated = False
         steps = 0
         while not (terminated or truncated) and steps < args.max_steps:
-            action = policy_action(args.policy, [float(value) for value in observation], rng)
+            action = policy_action(args.policy, [float(value) for value in observation], rng, params)
             states.append([float(value) for value in observation])
             actions.append(action)
             observation, reward, terminated, truncated, info = env.step(action)
             steps += 1
+            coverage = float(info.get("coverage", coverage))
             if bool(info.get("is_success", False)):
                 success = True
         if success:
             successes += 1
+        coverage_total += coverage
 
         take = {
             "episode": episode,
             "seed": args.seed + episode,
             "env": ENV_ID,
             "policy": args.policy,
+            "params": params,
             "success": success,
+            "coverage": coverage,
             "steps": steps,
             "reward": float(reward),
             "states": states,
@@ -160,6 +199,7 @@ def run(args: argparse.Namespace) -> int:
             "take",
             episode=episode,
             success=success,
+            coverage=round(coverage, 4),
             reward=float(reward),
             ms=round((time.perf_counter() - started) * 1000.0, 1),
             steps=steps,
@@ -170,6 +210,7 @@ def run(args: argparse.Namespace) -> int:
         "done",
         episodes=args.episodes,
         successes=successes,
+        meanCoverage=round(coverage_total / max(1, args.episodes), 4),
         wallMs=round((time.perf_counter() - started_all) * 1000.0, 1),
     )
     env.close()
@@ -182,7 +223,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--seed", type=int, default=1000)
     parser.add_argument("--out", default="takes")
     parser.add_argument("--max-steps", type=int, default=300)
-    parser.add_argument("--policy", choices=("scripted", "random", "zero"), default="scripted")
+    parser.add_argument("--policy", choices=("expert", "random", "zero"), default="expert")
+    parser.add_argument("--config", default=None, help="JSON file of controller parameters")
     return run(parser.parse_args(argv))
 
 

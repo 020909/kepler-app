@@ -57,13 +57,15 @@ const EDIT_MODE = process.env['KEPLER_EDIT'] === '1';
 /** `pnpm demo:frame` measures how long a frame takes to come out of a video in this window. */
 const FRAME_MODE = process.env['KEPLER_FRAME'] === '1';
 const ROLLOUT_MODE = process.env['KEPLER_ROLLOUT'] === '1';
+const BRIDGE_MODE = process.env['KEPLER_BRIDGE'] === '1';
 
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
  * collided with his own Electron applications before, and a harness that leaves one
  * behind leaves the next run with somebody else's state.
  */
-const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || EDIT_MODE || FRAME_MODE || ROLLOUT_MODE || HIDDEN;
+const THROWAWAY =
+  DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || EDIT_MODE || FRAME_MODE || ROLLOUT_MODE || BRIDGE_MODE || HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
   /**
@@ -453,7 +455,19 @@ app.whenReady().then(() => {
    */
   const attempts = new AttemptBook({ file: join(app.getPath('userData'), 'attempts.db') });
   app.on('will-quit', () => attempts.close());
-  const launcher = new Launcher({ book: attempts });
+  /**
+   * Every parsed line goes to every window, unchanged. A surface watching a run is the point of
+   * the loop, and a person should see an episode land rather than a row appear later.
+   */
+  const launcher = new Launcher({
+    book: attempts,
+    onEvent: (attemptId, event) => {
+      const view = { attemptId, at: new Date().toISOString(), event: event.raw };
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.webContents.isDestroyed()) window.webContents.send('kepler:attempt:event', view);
+      }
+    },
+  });
   for (const lost of attempts.reconcile()) {
     console.log(`kepler-attempts: ${lost.id} is unknown: ${String(lost.note)}`);
   }
@@ -487,6 +501,43 @@ app.whenReady().then(() => {
     return;
   }
 
+  if (BRIDGE_MODE) {
+    /** A window that subscribes through the preload, and a run it therefore watches live. */
+    createWindow((view) => {
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      void (async () => {
+          const { runBridgeLab } = await import('./demo/bridge.ts');
+          const run = await runBridgeLab({
+            view,
+            python: process.env['KEPLER_PYTHON'] ?? 'python3',
+            repoRoot: process.cwd(),
+            episodes: Number(process.env['KEPLER_ROLLOUT_EPISODES'] ?? '2'),
+            submit: (plan) => void launcher.submit(plan),
+            read: (id) => launcher.read(id),
+          });
+          console.log(
+            `kepler-bridge: ${JSON.stringify({
+              received: run.received,
+              kinds: run.kinds,
+              attemptIds: run.attemptIds,
+              verbatimTakes: run.verbatimTakes,
+              state: run.state,
+              exitCode: run.exitCode,
+              load: run.load.map((value) => Math.round(value * 100) / 100),
+            })}`,
+          );
+        })()
+        .then(() => app.quit())
+        .catch((error: unknown) => {
+          console.error(`kepler-bridge: failed: ${String(error)}`);
+          app.quit();
+        });
+    });
+    return;
+  }
+
   if (ROLLOUT_MODE) {
     /** No window at all: the runner is a process, and the record is what is being proven. */
     void (async () => {
@@ -503,6 +554,7 @@ app.whenReady().then(() => {
           lines: run.lines,
           takes: run.takes.length,
           successes: run.successes,
+          meanCoverage: Math.round(run.meanCoverage * 1000) / 1000,
           bestCoverage: Math.round(run.bestCoverage * 1000) / 1000,
           steps: run.takes[0]?.steps ?? null,
           wallMs: run.wallMs,

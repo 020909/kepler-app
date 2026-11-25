@@ -9,7 +9,7 @@ import type { AuditReport } from './audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from './actions.ts';
 import type { LoopResult, RecomputeRequest } from './loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from './adoption.ts';
-import type { AttemptRecord, LaunchPlan } from './attempt.ts';
+import type { AttemptEventView, AttemptRecord, LaunchPlan } from './attempt.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -156,6 +156,13 @@ export interface KeplerBridge {
 
   /** Records the plan and starts it. Resolves with the row, not with the exit. */
   launch(plan: LaunchPlan): Promise<AttemptRecord>;
+
+  /**
+   * Every line a running child prints, as it arrives, so a surface can show an attempt while it
+   * happens instead of polling the record. Returning the unsubscribe keeps a panel honest about
+   * how many listeners it holds.
+   */
+  onAttemptEvent(listener: (event: AttemptEventView) => void): () => void;
 
   /** The design in force for a sample, or null when nobody wrote one. */
   design(sample: DesignSampleRef): Promise<DesignRecord | null>;

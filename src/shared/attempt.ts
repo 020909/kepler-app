@@ -47,6 +47,21 @@ export interface TakeOutcome {
   readonly ms: number | null;
 }
 
+/**
+ * One line from a running child, as it crosses into the renderer.
+ *
+ * The event is the runner's own parsed JSON line, unchanged: this application owns the protocol
+ * and the surface owns what to draw, and a main process that started reshaping a take would give
+ * two places their own opinion of what a take is.
+ */
+export interface AttemptEventView {
+  readonly attemptId: string;
+  /** When the main process read the line, in ISO 8601. Not the child's clock. */
+  readonly at: string;
+  /** The child's line. A line that was not JSON arrives as the string it was. */
+  readonly event: unknown;
+}
+
 /** What a bill and a set of expectations name when they attach to an attempt. */
 export interface AttemptAttachments {
   readonly billKey?: BillKey | null | undefined;

@@ -27,6 +27,7 @@ const take = (episode: number, success: boolean): string =>
     env: 'gym_pusht/PushT-v0',
     policy: 'scripted',
     success,
+    coverage: success ? 0.98 : 0.31,
     steps: 2,
     reward: success ? 1 : 0,
     states: [
@@ -61,6 +62,11 @@ describe('the command', () => {
     const argv = rolloutArgv({ python: 'py', repoRoot: '/r', episodes: 1, seed: 2, policy: 'zero', out: '/t', maxSteps: 50 });
     expect(argv.slice(-2)).toEqual(['--max-steps', '50']);
   });
+
+  it('names the config when the controller has one, because a gain is not a constant', () => {
+    const argv = rolloutArgv({ python: 'py', repoRoot: '/r', episodes: 1, seed: 2, policy: 'expert', out: '/t', config: '/c/expert.json' });
+    expect(argv.slice(-2)).toEqual(['--config', '/c/expert.json']);
+  });
 });
 
 describe('the take', () => {
@@ -68,6 +74,7 @@ describe('the take', () => {
     const parsed = parseTake(take(3, true), '/takes/episode-0003.json');
     expect(parsed.episode).toBe(3);
     expect(parsed.success).toBe(true);
+    expect(parsed.coverage).toBeCloseTo(0.98);
     expect(parsed.states).toHaveLength(2);
     expect(parsed.actions[1]).toEqual([1, 0]);
   });
