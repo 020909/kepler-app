@@ -23,6 +23,9 @@ import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
 import type { TakeSummary } from './take.ts';
 import type { Claim } from './claim.ts';
+import type { CorpusRow } from './corpus.ts';
+import type { RigRecord } from './rig.ts';
+import type { ReferenceSetListing } from '../main/data/index.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -174,6 +177,27 @@ export interface KeplerBridge {
    * naming its line, never a row left out.
    */
   claims(into: string): Promise<readonly Claim[]>;
+
+  /**
+   * Every attempt this machine recorded: the book's, and the open lab folder's when `root` names
+   * one. Rows carry what the record can say and a sentence where it cannot.
+   */
+  corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
+
+  /**
+   * The reference sets a dataset folder has pinned, newest first, for the data diff.
+   *
+   * A read: the pins are write-once files beside the dataset, so nothing here makes one.
+   */
+  referenceSets(root: string): Promise<ReferenceSetListing>;
+
+  /**
+   * The machine this run is about to happen on, written beside the attempt before it starts.
+   *
+   * Asked once, at the only moment the machine is the machine that ran it. A rig written later
+   * would describe whoever read the record instead.
+   */
+  recordRig(attemptId: string): Promise<RigRecord>;
 
   /**
    * A fit: submit records before it sends, poll asks once, and the queue is one read over every

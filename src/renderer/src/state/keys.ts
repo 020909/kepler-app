@@ -31,6 +31,9 @@ export type Command =
   | { readonly kind: 'actions' }
   | { readonly kind: 'copy-card' }
   | { readonly kind: 'tempo' }
+  | { readonly kind: 'corpus' }
+  | { readonly kind: 'review' }
+  | { readonly kind: 'data-diff' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 };
 
@@ -39,6 +42,7 @@ export interface Keystroke {
   readonly metaKey?: boolean;
   readonly ctrlKey?: boolean;
   readonly altKey?: boolean;
+  readonly shiftKey?: boolean;
 }
 
 export interface Where {
@@ -97,6 +101,18 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     }
     if (letter === 'k') {
       return { kind: 'actions' };
+    }
+    // Shift F is the corpus: the drawer that answers what this machine has tried.
+    if (letter === 'f' && event.shiftKey === true) {
+      return { kind: 'corpus' };
+    }
+    // Shift R is the review queue: what needs a person, and what happened while nobody looked.
+    if (letter === 'r' && event.shiftKey === true) {
+      return { kind: 'review' };
+    }
+    // Shift D is the data diff: what is different between two reference sets, by content hash.
+    if (letter === 'd' && event.shiftKey === true) {
+      return { kind: 'data-diff' };
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
@@ -243,6 +259,19 @@ export function installKeymap(): void {
         }
         case 'copy-card': {
           window.dispatchEvent(new CustomEvent(COPY_CARD_EVENT));
+          return;
+        }
+        case 'corpus': {
+          // Toggling rather than opening, so the same key that reaches the drawer leaves it.
+          useKeplerStore.getState().setCorpusOpen(!useKeplerStore.getState().corpusOpen);
+          return;
+        }
+        case 'review': {
+          useKeplerStore.getState().setReviewOpen(!useKeplerStore.getState().reviewOpen);
+          return;
+        }
+        case 'data-diff': {
+          useKeplerStore.getState().setDataDiffOpen(!useKeplerStore.getState().dataDiffOpen);
           return;
         }
         case 'tempo': {

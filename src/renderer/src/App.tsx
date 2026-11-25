@@ -1,5 +1,8 @@
 import type { JSX } from 'react';
 import { Inspector } from './components/Inspector';
+import { CorpusDrawer } from './components/CorpusDrawer';
+import { ReviewPanel } from './components/ReviewPanel';
+import { DataDiffDrawer } from './components/DataDiffDrawer';
 import { IterationStrip } from './components/IterationStrip';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
@@ -124,6 +127,12 @@ export function App(): JSX.Element {
           />
         </div>
       ) : null}
+      {/* The corpus sits over every station: it is a question about all of them at once. */}
+      <CorpusDrawer />
+      {/* The review queue is the other question about all of them: what is waiting for a person. */}
+      <ReviewPanel />
+      {/* And the third: what changed between two pinned reference sets, by content hash. */}
+      <DataDiffDrawer />
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}

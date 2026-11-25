@@ -35,6 +35,12 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
    * changing it changes all six surfaces at once — that is the whole point of the object.
    */
   iterationId: string | null;
+  /** Whether the corpus drawer is over the stations. A read, so it starts closed every launch. */
+  corpusOpen: boolean;
+  /** Whether the review queue is over the stations. A read, and it starts closed every launch. */
+  reviewOpen: boolean;
+  /** Whether the data diff is over the stations. A read of two pins, closed every launch. */
+  dataDiffOpen: boolean;
   /**
    * What the record proves about the claims and the runs an iteration could be joined to.
    * Held apart from the iteration itself so the join is a pure function of what was read,
@@ -58,6 +64,9 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   setStation(station: StationId): void;
   setTempo(tempo: Tempo): void;
   setIteration(iterationId: string | null): void;
+  setCorpusOpen(corpusOpen: boolean): void;
+  setReviewOpen(reviewOpen: boolean): void;
+  setDataDiffOpen(dataDiffOpen: boolean): void;
   /**
    * Moves the global selection one iteration earlier or later, which is what comma and
    * period do at Fit tempo. Reading the index here rather than in the listener keeps the
@@ -119,6 +128,9 @@ export const useKeplerStore = create<KeplerState>()(
       ...createFossilSlice(set as (partial: Partial<FossilSlice>) => void),
       station: 'code',
       iterationId: null,
+      corpusOpen: false,
+      reviewOpen: false,
+      dataDiffOpen: false,
       claims: [],
       runs: [],
       tempo: 'take',
@@ -129,6 +141,9 @@ export const useKeplerStore = create<KeplerState>()(
       verdicts: [],
       setStation: (station) => set({ station }),
       setIteration: (iterationId) => set({ iterationId }),
+      setCorpusOpen: (corpusOpen) => set({ corpusOpen }),
+      setReviewOpen: (reviewOpen) => set({ reviewOpen }),
+      setDataDiffOpen: (dataDiffOpen) => set({ dataDiffOpen }),
       attachEvidence: async () => {
         const state = get();
         const root = openRoot(state);

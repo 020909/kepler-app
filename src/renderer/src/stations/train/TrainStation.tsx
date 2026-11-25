@@ -3,6 +3,7 @@ import { stationById } from '@renderer/design/shell';
 import { REFERENCE_EPISODES, entryFromHash, expectationFromHash } from './expectation-fixtures';
 import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
+import { FitPanel } from './FitPanel';
 import { LaunchPanel } from './LaunchPanel';
 import { TakesPanel } from './TakesPanel';
 import { takesFromHash } from './takes-fixtures';
@@ -69,6 +70,13 @@ export function TrainStation(): JSX.Element {
       setUnstarted(unwiredSentence(candidate.plan));
       return;
     }
+    // The rig is written before the run starts, because this is the only moment the machine is
+    // the machine that ran it. A build with no rig channel still launches: the record then says
+    // the machine is unknown rather than naming this one.
+    const rig = (window.kepler as { recordRig?: (attemptId: string) => Promise<unknown> } | undefined)?.recordRig;
+    if (typeof rig === 'function') {
+      void rig(candidate.plan.attemptId).catch(() => undefined);
+    }
     void launcher(candidate.plan)
       .then((started) => {
         setUnstarted(null);
@@ -122,6 +130,10 @@ export function TrainStation(): JSX.Element {
           {unstarted}
         </p>
       )}
+
+      {/* A fit and everything in flight are one surface: a person chooses a target, presses
+          submit, and the row that appears in the same panel is the job. */}
+      <FitPanel />
     </section>
   );
 }

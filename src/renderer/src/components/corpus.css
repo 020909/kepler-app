@@ -1,0 +1,245 @@
+/* The corpus drawer: every attempt this machine recorded, over whatever station is open. */
+
+.corpus-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-32) var(--space-16);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
+}
+
+.corpus {
+  width: min(920px, 100%);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.corpus-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.corpus-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.corpus-count {
+  margin: 0;
+  flex: 1;
+  text-align: right;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.corpus-close {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  color: var(--body);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.corpus-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.corpus-input,
+.corpus-select {
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  background: var(--well);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+}
+
+.corpus-input {
+  flex: 1 1 320px;
+}
+
+.corpus-select {
+  flex: 0 1 160px;
+}
+
+.corpus-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.corpus-row {
+  display: grid;
+  grid-template-columns: 96px 88px 84px minmax(120px, 1.2fr) minmax(120px, 1.4fr) 84px 88px;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-4) 0;
+  text-align: left;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  cursor: pointer;
+}
+
+.corpus-row:hover {
+  background: var(--well);
+}
+
+.corpus-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.corpus-id {
+  color: var(--ink);
+}
+
+.corpus-where,
+.corpus-dataset,
+.corpus-config,
+.corpus-takes,
+.corpus-rig {
+  color: var(--mute);
+}
+
+/* A row whose state is not an outcome yet is not painted as one. */
+.corpus-rows li[data-state='unknown'] .corpus-state,
+.corpus-rows li[data-state='unevaluated'] .corpus-state {
+  color: var(--warn);
+}
+
+.corpus-note,
+.corpus-absence,
+.corpus-empty {
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.corpus-empty {
+  padding: var(--space-8) 0;
+  color: var(--body);
+}
+
+.corpus-takes-list {
+  padding: var(--space-4) 0 var(--space-8) 96px;
+}
+
+.corpus-episodes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.corpus-episode {
+  padding: var(--space-2) 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+/* Comparing two attempts: a pair, the keys that moved, and what neither side can answer. */
+.corpus-row-acts {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: var(--space-2);
+}
+
+.corpus-compare {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.corpus-compare.is-chosen {
+  color: var(--ink);
+  border-color: var(--brand-blue);
+}
+
+.corpus-diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--hairline-strong);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.corpus-diff-head {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.corpus-diff-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.corpus-diff-line {
+  padding: var(--space-2) 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+/* A key one side added is a different edit from a value that moved, and reads differently. */
+.corpus-diff-line[data-kind='only-right'] {
+  color: var(--ink);
+}
+
+.corpus-diff-sections {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.corpus-diff-section {
+  padding: var(--space-2) var(--space-6);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}

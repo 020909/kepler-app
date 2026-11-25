@@ -1,6 +1,6 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 19:52 UTC
+**Last updated:** 25 November 2026, 20:40 UTC
 **On `main` at:** `ef0584fa`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **76 test files, 740 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **87 test files, 800 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
 
 ### The first plan, eighteen steps
 
@@ -70,6 +70,9 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A7 | The iteration object (A4) | done for what the record can prove; a claim attaches only when both a pinned root and a checkpoint are named, and the record names neither yet |
 | A3 | The adoption scan (1.2) | not started |
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
+| D1 | The attempt index (3.1) | the table, its four filters, the two-attempt diff and the rig each launch now records are done; FTS and similarity ranking are not, and a rank over a field only some attempts carry ranks which attempts were recorded |
+| D4 | The data diff (3.4) | two pinned reference sets diffed by content hash, with the per-task table and the strip; a folder holding one pin has nothing to compare, and a pin from another dataset gets no per-task row |
+| D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
@@ -101,11 +104,51 @@ The number the roll-up leads with is **coverage**, because success is a threshol
 
 The findings come back as rows, each with what it would be used for, and each with a `remove` control that deletes the inference as well as the line. Nothing is used before it is shown, and the surface says in its own footer that nothing leaves the machine. A bounded read says what it left out — `stopped after 2,000 folders; deeper folders were not read` — and a machine with nothing to adopt says so and offers the folder picker instead of an empty reconstruction.
 
+**The fit and the queue.** A fit starts from the Train station: takes folder, episodes, epochs, the kernel slug that decides the target, and a GPU asked for explicitly because it spends quota. Two acts, and the second one confirms the bill rather than the form — `10 episodes × 40 epochs · 400 passes over the takes · to aly/pusht-fit · a GPU is asked for, and it spends quota`. The identity is minted before anything is sent, so a submission that fails still leaves a row to look up.
+
+Starting a job and watching it are one surface, not two: the form stays where it is, and the row it made is marked in the list beneath it. The sentences say different things rather than the same thing in different colours — `waiting for a GPU, last seen 40 s ago`, `running, and the service last said "kaggle says: Running", last seen 12 s ago`, `this window no longer holds a view of this job; the last thing it saw was running, 6 min ago`. A local row prints no last-seen time at all and says `answers by existing`, because a local process either is alive or is not and there is no service to ask.
+
+A finished fit has a checkpoint and a checkpoint is not a result, so the panel measures it: the comparison's own sentence is printed verbatim with `inside the noise` or `these episodes separate the two runs` read from `resolved`, and a refusal renames itself — `has not produced a checkpoint yet, so there is nothing to measure` rather than a zero that looks like a result.
+
 **A8, the refusal rehearsal.** `pnpm rehearse` is the demo's last beat as something a stranger runs: six claims, one line each, either the verification that passed or the refusal with its reason in the product's own words, and an exit code. The four refusals are the four the product makes, not four chosen to look good — an unpinned reference set (the seven-pin writer), a comparison inside the noise (Newcombe's interval over the two arms), a number that moved after the run started (the claim's own recomputation), and evidence that does not resolve (the bundle verifier, over a bundle the run wrote and then broke).
 
 The exit code is the verdict, and it is the part that makes this a rehearsal: `src/shared/rehearsal.ts` compares each claim's verdict with what was expected of it, so a build that accepted something it should have refused fails even when every line above reads fine. Its test holds that rule against a build that says yes to all six.
 
 **A2, the discriminating query.** A 560 pixel bar above the corpus takes a condition rather than a number — `fails when gripper closes before contact` — and answers with counts: `18 of 23 · 4 of 27 · +63 points [37, 78]`, Newcombe's hybrid score interval built from the two Wilson intervals. Fifty ticks of four pixels show whether the failures are together or scattered. Its refusal is the feature: `needs 140 to separate 10 points · you have 23 · 6 unmeasured`, where 140 is computed from the complement's own failure rate through the two proportion form that also lives in `src/shared/stats.ts`, so this bar and the Replay station's power sentence read one arithmetic.
+
+**D1, the attempt index.** `Cmd Shift F` opens the corpus: every attempt this machine recorded, from the book it launched and from the open lab folder, in one table. The row carries what the record can say — dataset, config, checkpoint, outcome, the takes behind it — and the four filters are the four fields a person actually asks about, with the free text described as the substring match it is.
+
+Nothing invented decides the surface. A training that was never evaluated says `this training was never evaluated, so it has a folder and no number`; a takes folder that is gone carries the reason rather than a zero; a launched attempt's dataset is null because the book does not record one, and the row says so instead of borrowing the lab's. The line above the list leads with what was read (`5 attempts · 1 evaluated · 1 exited · …`) and counts the rows that cannot say how many takes separately, and a query that matches nothing answers with how much it searched: `nothing in 5 attempts mentions "skew"`.
+
+A row opens its takes in place: the episodes, their success flags, and `success not recorded` where nobody measured one.
+
+Two rows can be compared. The pane composes both configs through the same call the Code station uses, so the comparison is over the values the launcher would actually pass rather than over the text of two files, and it leads with the sections — `policy · 32 removed`, `dataset · 19 added`, `training · 17 removed` — then the first twelve lines with `… and 119 more, across 11 sections` stated rather than dropped. The demo's two configs are genuinely 131 keys apart, which is why the section counts come first: a hundred and thirty one lines is not a diff a person reads.
+
+A field one side cannot answer is never drawn as a change. One side missing a checkpoint reads `checkpoint: only one of the two attempts names one, so the difference is an absence rather than a change`, and a rig known on one side only says `rig: only 413 names one, so the difference is an absence rather than a change` rather than being dropped from the pane.
+
+The rig is written where the run happens. Before the launcher starts an attempt, the machine that is about to run it records what it is — hostname, platform and architecture, cores, memory, the interpreter's own version, torch and the GPU with its driver where either exists — into a file beside the attempt's takes, and the corpus reads that file by attempt id rather than asking the reader's machine. So the row carries its hostname, or `rig unknown` with a sentence, and the diff names the fields that differ: `rig.python · 3.11.9 → 3.9.6` is a diff between two runs of one laptop under two interpreters, which is the kind of difference that explains two results. Two captures of one rig say `both attempts ran on the same machine, field for field` rather than drawing an empty diff.
+
+**D4, the data diff.** `Cmd Shift D` answers the question an engineer asks in the second meeting and nothing answers: what is actually different between the dataset this model trained on and the dataset it trained on last month. Two pinned reference sets, added, removed and changed, three counts, a strip of episode ticks, and the per-task table underneath.
+
+The comparison is exact because it is by content hash. An episode with the same index and different bytes reads as `episode 7  a900b708 → b7c1d2e3`; the same bytes under a different index reads as `the same recording sits at episode 0 on the left and 1 on the right` and is counted in `moved` rather than as a removal, and its tick stays `both`. That distinction is the whole reason a diff can be exact rather than by filename: a filename says either thing on either day.
+
+The per-task table is the point of the second half of the spec. A set whose block-stacking task gained two episodes and had one recording replaced while the cube task lost one reads `stack the blocks +2 −0 ~1` and `put the cube in the box +0 −1 ~0` — two movements that a single `24 → 25` would have hidden behind a net one.
+
+Nothing is invented to fill a panel. A folder with no pin says `no reference set is pinned in this folder, so there is nothing to compare`; a folder with one pin says `this folder holds one pinned reference set, so there is nothing to compare it with` rather than diffing the pin against itself; a pin file that does not parse is named (`1 file in the pin folder did not read as a pin: broken.json`) instead of being counted as a folder with fewer pins; and an episode the open index does not cover is counted under `no task recorded` with a sentence saying how many, so the table never covers half the diff and looks like all of it.
+
+**D5, the review queue and the activity feed.** `Cmd Shift R` asks the other question about every station at once: what is waiting for a person, and what happened while nobody was looking. The queue is a 480 pixel column, ordered by the cost of being wrong, and the feed sits beside it.
+
+`not reviewed` is the sentence the surface exists for, and it is set at the weight of a heading rather than in the mono micro line, because it is the only sentence in this product a competitor cannot print: nobody else knows what a review would be of.
+
+The order is the cost of being wrong, and every band comes from a field the record actually carries rather than from a ranking chosen for the picture. `a written claim the record contradicts` is a claim whose `number.agrees` is false, and the row prints both numbers — `the author wrote 79.0% and this build recomputes 72.6% over the same pinned evidence`. `evidence a written claim rests on` is an episode nobody judged in a folder a complete claim names as its `referenceSetRoot`. `a refused claim` is a row whose `missing` pins are named. `nothing written depends on it` is everything else, and says so. A row whose band cannot be placed reads `cost unknown` with the reason and sits after the ones that can, because a queue ordered by a guess is worse than a list that admits it.
+
+A claim cannot carry a verdict in this build at all: the verdict schema's one target is an episode. So every claim row says `no verdict kind exists for a claim in this build, so this claim waits for a judgement this build cannot record` instead of letting a computed status stand in for a person's decision. An episode a person has judged is out of the queue and in the feed, because a queue that kept showing decided rows would teach a person to stop reading it.
+
+The feed reads like a commit log with error bars: `25 Nov 13:58 · attempt 413 · exited · rollout.json`, `25 Nov 13:20 · claim · 68.0% [54.0%, 79.0%] · 50 of 74 · complete`, `25 Nov 12:44 · verdict warn · episode 9 · joint-lag · aly`. Times are stamped from UTC parts, so the minute a record claims is the minute every machine reads. An attempt with no exit code says `no exit code was recorded` rather than printing a zero, and a refused claim's own sentence is carried on the line beneath it.
+
+The fourth kind the spec names — signatures — is an absence with a sentence rather than a missing row: `no bundle is in this stream: this build writes a bundle into a folder it is not later told about, so the stream cannot list one`.
+
+The two remaining fields are filled at read time and only where the record can answer. A launched attempt's dataset is composed from the config it actually ran — the first of `dataset.repo_id`, `dataset_repo_id`, `dataset.dataset_path`, `dataset_path` the launcher would pass — and a config that names none says `its config names no dataset this build can resolve`. A checkpoint comes from `--out/<attempt>/checkpoint.json` existing, because that is where the command the record holds would have written it; a command that names no output folder answers null, which is a truth rather than a guess.
 
 ## The three sections worth reading
 
