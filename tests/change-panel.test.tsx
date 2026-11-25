@@ -5,12 +5,8 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import type { ComposedChange } from '../src/shared/change.ts';
 import { composeChange } from '../src/main/config/change.ts';
-import {
-  BANDS,
-  diffLines,
-  dispositionLine,
-  refusalSentence,
-} from '../src/renderer/src/stations/code/change.ts';
+import { BANDS, diffLines, dispositionLine } from '../src/renderer/src/stations/code/change.ts';
+import { refusalSentence } from '../src/shared/refusal.ts';
 import { BASE, CHANGE_FIXTURES, FIXTURE_FILE } from '../src/renderer/src/stations/code/change-fixtures.ts';
 import { ChangePanel } from '../src/renderer/src/stations/code/ChangePanel.tsx';
 

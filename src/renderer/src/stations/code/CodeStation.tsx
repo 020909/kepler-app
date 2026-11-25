@@ -5,8 +5,8 @@ import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
 import { ChangePanel } from './ChangePanel';
 import { requestFromHash } from './change-fixtures';
-import { refusalSentence } from './change';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
+import { refusalSentence } from '../../../../shared/refusal';
 
 const STATION = stationById('code');
 

@@ -1,4 +1,5 @@
 import type { FossilIndexView } from '../../../shared/fossil';
+import { refusalSentence } from '../../../shared/refusal';
 
 /**
  * What the brief is reading, and how far it has got.
@@ -48,7 +49,7 @@ export function createFossilSlice(set: (partial: Partial<FossilSlice>) => void):
             status: 'error',
             root,
             label,
-            reason: error instanceof Error ? error.message : String(error),
+            reason: refusalSentence(error),
           },
         });
       }

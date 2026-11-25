@@ -97,20 +97,6 @@ export function panelRefusal(change: ComposedChange | null, refusal: string | nu
   return refusal;
 }
 
-/**
- * The resolver's own sentence, out of what a rejected IPC call actually arrives in.
- *
- * A refusal crosses the bridge as `Error invoking remote method '<channel>':
- * ChangeRefusal: <sentence>`, and printing that verbatim puts the transport in front
- * of the judgement. The sentence is the part a person reads, so it is unwrapped
- * here rather than reworded anywhere else.
- */
-export function refusalSentence(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  const withoutCall = message.replace(/^Error invoking remote method '[^']*':\s*/, '');
-  return withoutCall.replace(/^[A-Za-z]*Refusal:\s*/, '');
-}
-
 /** Where a change stands once a person has read it. */
 export type ChangeDisposition = 'accepted' | 'refused';
 

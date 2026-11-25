@@ -6,6 +6,7 @@ import { findPrefixPair, intervalOf, seedRange } from '@renderer/stations/brief/
 import { useKeplerStore } from '@renderer/state/store';
 import { useBeatReady } from '@renderer/state/beats';
 import { PAIRED_EVENT } from '@renderer/state/keys';
+import { refusalSentence } from '../../../../shared/refusal';
 import {
   axisFor,
   barFor,
@@ -90,7 +91,7 @@ export function CompareStation(): JSX.Element {
         if (!cancelled) setReport(result);
       })
       .catch((error: unknown) => {
-        if (!cancelled) setUnavailable(error instanceof Error ? error.message : String(error));
+        if (!cancelled) setUnavailable(refusalSentence(error));
       });
     return () => {
       cancelled = true;
