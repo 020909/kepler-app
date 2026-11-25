@@ -56,13 +56,14 @@ const EDIT_MODE = process.env['KEPLER_EDIT'] === '1';
 
 /** `pnpm demo:frame` measures how long a frame takes to come out of a video in this window. */
 const FRAME_MODE = process.env['KEPLER_FRAME'] === '1';
+const ROLLOUT_MODE = process.env['KEPLER_ROLLOUT'] === '1';
 
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
  * collided with his own Electron applications before, and a harness that leaves one
  * behind leaves the next run with somebody else's state.
  */
-const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || EDIT_MODE || FRAME_MODE || HIDDEN;
+const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || EDIT_MODE || FRAME_MODE || ROLLOUT_MODE || HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
   /**
@@ -483,6 +484,38 @@ app.whenReady().then(() => {
         }
       })();
     });
+    return;
+  }
+
+  if (ROLLOUT_MODE) {
+    /** No window at all: the runner is a process, and the record is what is being proven. */
+    void (async () => {
+      const { runRolloutLab } = await import('./demo/rollout.ts');
+      const run = await runRolloutLab({
+        python: process.env['KEPLER_PYTHON'] ?? 'python3',
+        repoRoot: process.cwd(),
+        episodes: Number(process.env['KEPLER_ROLLOUT_EPISODES'] ?? '3'),
+      });
+      console.log(
+        `kepler-rollout: ${JSON.stringify({
+          state: run.state,
+          exitCode: run.exitCode,
+          lines: run.lines,
+          takes: run.takes.length,
+          successes: run.successes,
+          bestCoverage: Math.round(run.bestCoverage * 1000) / 1000,
+          steps: run.takes[0]?.steps ?? null,
+          wallMs: run.wallMs,
+          load: run.load.map((value) => Math.round(value * 100) / 100),
+          argv: run.argv.slice(1),
+        })}`,
+      );
+    })()
+      .then(() => app.quit())
+      .catch((error: unknown) => {
+        console.error(`kepler-rollout: failed: ${String(error)}`);
+        app.quit();
+      });
     return;
   }
 

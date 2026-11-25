@@ -53,3 +53,20 @@ Apple developer account and there is no budget for one in this round.
 ships symlinks pointing at nothing — which is how the first packaged build hung on its
 first native require. A production bundle would prune this. It is not pruned tonight
 because pruning is where a bundle silently loses the one module that matters.
+
+## The shipped rollout controller does not solve PushT
+
+The runner starts, steps, and writes a take per episode, but the hand written controller that
+ships with it reaches **0.384 of the goal zone at best** and has not once crossed the 95 %
+threshold, so `success` reads false for every episode of `pnpm demo:rollout` (0 of 3). The
+success flag itself is the environment's own `is_success`, read from the step's info and carried
+into the take, so the plumbing is real; what is absent is a policy that gets there. A learned
+policy replaces the controller inside `sim/rollout.py` without touching the protocol, the take
+shape, or the launcher.
+
+Two things this cost, in case the next person writes another controller: PushT's action space is
+an **absolute position** in arena coordinates (`Box(0, 512, (2,))`), not a normalised velocity, so
+a controller returning values in `[-1, 1]` drives the agent into a corner and the block never
+moves — which reads exactly like a broken environment. And the agent pushes only what is in
+front of it in the direction it is travelling, so a controller that orbits too close shoves the
+block away from the goal instead of toward it.
