@@ -119,6 +119,9 @@ describe.skipIf(!hasLocalDatasets)('the three pinned datasets', () => {
       expect(result.computed.totalTasks).toBe(expected.tasks);
       expect(result.computed.fps).toBe(expected.fps);
       expect(result.computed.rowsInChunks).toBe(expected.frames);
+      const tasks = result.checks.find((entry) => entry.name === 'every episode names a task');
+      expect(tasks?.ok, 'every episode names a task').toBe(true);
+      expect(tasks?.checked).toBe(true);
     }, 120_000);
   }
 });
