@@ -7,6 +7,7 @@ import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from './actions.ts';
+import type { LoopResult, RecomputeRequest } from './loop.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
@@ -129,4 +130,10 @@ export interface KeplerBridge {
 
   /** The real call, whose receipt names what actually landed. */
   perform(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionReceipt>;
+
+  /**
+   * Everything a fact made stale, recomputed in one pass and measured. A surface calls this
+   * after an action reports what it wrote, with the facts that action declares.
+   */
+  recompute(request: RecomputeRequest): Promise<LoopResult>;
 }

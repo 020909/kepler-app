@@ -10,9 +10,11 @@ import type { Bill } from '../shared/bill.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
 import type { ActionPreview, ActionReceipt, WorkspaceActionId } from '../shared/actions.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
+import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
 import { auditDataset } from './audit/index.ts';
+import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
@@ -43,6 +45,7 @@ export const EXPECTATION_CHECK = 'kepler:expectation:check';
 export const ACTIONS_LIST = 'kepler:actions:list';
 export const ACTIONS_PREVIEW = 'kepler:actions:preview';
 export const ACTIONS_PERFORM = 'kepler:actions:perform';
+export const LOOP_RECOMPUTE = 'kepler:loop:recompute';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -277,6 +280,11 @@ export async function actionsPerform(
   return perform(id, { ...context, ledger });
 }
 
+/** The loop: what a change made stale, recomputed in dependency order and timed. */
+export async function loopRecompute(request: RecomputeRequest): Promise<LoopResult> {
+  return recompute(request);
+}
+
 export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(DATASET_OPEN, (_event, root: unknown) => openDataset(String(root)));
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
@@ -296,6 +304,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(ACTIONS_PERFORM, (_event, id: WorkspaceActionId, context: Omit<ActionContext, 'dryRun'>) =>
     actionsPerform(id, context, ledger),
   );
+  ipcMain.handle(LOOP_RECOMPUTE, (_event, request: RecomputeRequest) => loopRecompute(request));
   ipcMain.handle(DIALOG_OPEN_FOLDER, (event) =>
     openFolder(async () => {
       const { dialog, BrowserWindow } = await import('electron');

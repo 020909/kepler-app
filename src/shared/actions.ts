@@ -13,6 +13,8 @@
  * before it runs, and afterwards reports what it actually did rather than what it meant to.
  */
 
+import type { FactId } from './loop.ts';
+
 export type WorkspaceActionId =
   /** Compose the repair a diagnostic asks for, and report what it would anchor. */
   | 'config-repair'
@@ -81,4 +83,9 @@ export interface ActionRegistryEntry {
   readonly writes: boolean;
   /** Whether running it needs the two act gesture. Everything that writes does. */
   readonly confirms: boolean;
+  /**
+   * The facts this action changes, so a surface recomputes through the dependency table
+   * instead of deciding for itself what to refresh. Empty for an action that writes nothing.
+   */
+  readonly invalidates: readonly FactId[];
 }

@@ -3,6 +3,7 @@ import type { ActionRunContext, AuditRequest, ComposeRequest, KeplerBridge, Pair
 import type { ComposedConfig } from '../shared/config.ts';
 import type { AuditReport } from '../shared/audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from '../shared/actions.ts';
+import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
@@ -95,6 +96,10 @@ const bridge: KeplerBridge = {
 
   perform(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionReceipt> {
     return ipcRenderer.invoke('kepler:actions:perform', id, context) as Promise<ActionReceipt>;
+  },
+
+  recompute(request: RecomputeRequest): Promise<LoopResult> {
+    return ipcRenderer.invoke('kepler:loop:recompute', request) as Promise<LoopResult>;
   },
 };
 

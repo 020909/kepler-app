@@ -51,6 +51,7 @@ const present = async (file: string): Promise<boolean> =>
 const ENTRIES: readonly Entry[] = [
   {
     id: 'composed-change',
+    invalidates: [],
     writes: false,
     confirms: false,
     title: 'Compose a change',
@@ -77,6 +78,7 @@ const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'rescan-audit',
+    invalidates: ['scan'],
     writes: true,
     confirms: true,
     title: 'Scan the dataset for flags',
@@ -105,6 +107,7 @@ const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'repin-reference',
+    invalidates: ['pin'],
     writes: true,
     confirms: true,
     title: 'Re-pin the reference set',
@@ -149,6 +152,7 @@ const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'config-repair',
+    invalidates: [],
     writes: false,
     confirms: false,
     title: 'Repair a config from a diagnostic',
@@ -185,6 +189,7 @@ const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'exclude-episode',
+    invalidates: ['exclusion'],
     writes: true,
     confirms: true,
     title: 'Exclude an episode from the set',
@@ -233,7 +238,7 @@ const ENTRIES: readonly Entry[] = [
 ];
 
 /** The registry, closed. A surface reads this and cannot invent an action the product lacks. */
-export const ACTIONS: readonly ActionRegistryEntry[] = ENTRIES.map(({ id, title, writes, confirms }) => ({ id, title, writes, confirms }));
+export const ACTIONS: readonly ActionRegistryEntry[] = ENTRIES.map(({ id, title, writes, confirms, invalidates }) => ({ id, title, writes, confirms, invalidates }));
 
 function entryFor(id: WorkspaceActionId): Entry {
   const found = ENTRIES.find((entry) => entry.id === id);
