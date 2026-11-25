@@ -116,3 +116,13 @@ or from the user's own `~/.kaggle/kaggle.json`, it is sent only as a basic-auth 
 enters an argv (the job travels as kernel source text), and everything a service says is redacted
 through `redact` before it reaches a note, a take or the record. A test writes a canary key into a
 take body and asserts the string does not appear anywhere the run wrote.
+
+## The environment build needs a Python between 3.10 and 3.13
+
+`gym-pusht` requires 3.10 or newer, and its `pygame` dependency ships no wheel past 3.13, so a
+build on this machine's `/usr/local/bin/python3` (3.15) fails while compiling pygame and one on
+Apple's `/usr/bin/python3` (3.9) finds no matching distribution at all. The application therefore
+chooses a base by **asking each candidate its version** and refusing outside the window with a
+sentence that lists what every candidate said. What it does not yet do is install a Python for a
+machine that has none in the window: that would need a download this build has not budgeted, and a
+stranger's Mac with only the system 3.9 is currently a machine where a rollout cannot start.

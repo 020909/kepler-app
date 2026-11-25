@@ -6,6 +6,7 @@ import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceAction
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../shared/adoption.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
+import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -18,6 +19,8 @@ import type { DatasetIndex } from '../shared/lerobot.ts';
 
 /** The channel one parsed line from a child crosses on. Named once, used by both sides. */
 const ATTEMPT_EVENT = 'kepler:attempt:event';
+/** The channel a setup's own lines cross on. */
+const ENV_PROGRESS = 'kepler:env:progress';
 
 const bridge: KeplerBridge = {
   version: __APP_VERSION__,
@@ -128,6 +131,24 @@ const bridge: KeplerBridge = {
 
   launch(plan: LaunchPlan): Promise<AttemptRecord> {
     return ipcRenderer.invoke('kepler:attempts:launch', plan) as Promise<AttemptRecord>;
+  },
+
+  /** Whether the simulation environment exists, and the call that builds it. */
+  envStatus(): Promise<EnvStatus> {
+    return ipcRenderer.invoke('kepler:env:status') as Promise<EnvStatus>;
+  },
+
+  envBuild(): Promise<EnvStatus> {
+    return ipcRenderer.invoke('kepler:env:build') as Promise<EnvStatus>;
+  },
+
+  /** A setup's lines, so a person sees the step rather than a spinner. */
+  onEnvProgress(listener: (progress: EnvProgress) => void): () => void {
+    const handler = (_event: unknown, progress: EnvProgress): void => listener(progress);
+    ipcRenderer.on(ENV_PROGRESS, handler);
+    return () => {
+      ipcRenderer.removeListener(ENV_PROGRESS, handler);
+    };
   },
 
   /**
