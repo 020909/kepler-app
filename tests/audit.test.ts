@@ -1,4 +1,5 @@
 // @vitest-environment node
+import os from 'node:os';
 import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -93,6 +94,8 @@ describe('a stall', () => {
     const states = frames.states.map((state, index) => (index >= 20 && index < 31 ? frozenState : state));
     const actions = frames.actions.map((action, index) => (index >= 20 && index < 31 ? frozenAction : action));
 
+    const load = os.loadavg()[0];
+    const cores = os.cpus().length;
     const started = performance.now();
     const flags = checkStall({ ...frames, states, actions });
     const elapsed = performance.now() - started;
@@ -100,7 +103,14 @@ describe('a stall', () => {
     const stall = flags.find((flag) => flag.kind === 'stall');
     expect(stall?.frame).toBe(20);
     expect(stall?.evidence['frames']).toBe(11);
-    expect(elapsed).toBeLessThan(50);
+    // A wall clock reading, so it is judged only on a machine that was not already busier
+    // than its cores, and the load is printed beside the verdict either way. The ceiling
+    // does not move: a quiet machine still has to find the stall inside 50 ms.
+    if (load <= cores) {
+      expect(elapsed).toBeLessThan(50);
+    } else {
+      console.info(`stall scan: machine busy, load ${load.toFixed(2)} on ${cores} cores; ${elapsed.toFixed(1)} ms not judged`);
+    }
   });
 
   it('does not call two identical frames a stall', () => {

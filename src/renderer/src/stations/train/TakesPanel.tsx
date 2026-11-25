@@ -14,6 +14,8 @@ export interface TakesPanelProps {
    */
   readonly live?:
     | {
+        /** True when the list came from the record, which carries only the last take. */
+        readonly partial?: boolean | undefined;
         readonly running: boolean;
         readonly expected: number | null;
         readonly exitCode: number | null;
@@ -82,6 +84,12 @@ export function TakesPanel({ takes, refusals = [], onOpenEpisode, live }: TakesP
 
       {/* A run that came back with fewer takes than it promised says so, with the exit
           code beside it: a zero exit with three missing takes is the case nobody notices. */}
+      {live?.partial === true ? (
+        <p className="takes-short mono" data-partial>
+          {'this panel opened mid run: the record carries the attempt’s last take only, and the rest are in its takes folder'}
+        </p>
+      ) : null}
+
       {short === null ? null : (
         <p className="takes-short mono" data-short>
           {short}

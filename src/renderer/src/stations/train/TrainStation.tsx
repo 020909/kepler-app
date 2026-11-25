@@ -112,6 +112,7 @@ export function TrainStation(): JSX.Element {
             expected: streamed.expected,
             exitCode: streamed.exitCode,
             sawStart: streamed.sawStart,
+            partial: streamed.partial,
           }}
         />
       )}
