@@ -1,6 +1,6 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 18:50 UTC
+**Last updated:** 25 November 2026, 18:58 UTC
 **On `main` at:** `bbb583f1`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
@@ -62,6 +62,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | 26 | The launch surface, the attempt object, the launcher | done |
 | 27 | The simulation runner, the first real target | done; a launch produces takes, mean coverage is the outcome |
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
+| 29 | The remote launcher and the queue | the stub is admitted; a real submission is unverified |
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |
 | A6 | The take as an object (A5) | done |
@@ -108,6 +109,8 @@ PushT through `gym-pusht` 0.1.8 on this laptop: a 300 step episode in 210 ms, on
 The runner (`sim/rollout.py`) is a separate process like every other job: `pnpm demo:rollout` submits it through the application's own launcher, a real python steps PushT, and three episodes come back as three take files in **2.5 s** with the attempt recorded `exited`. Its constants live in a JSON config the run composes, so a gain can be changed and the run compared against the last one.
 
 **The outcome it reports is mean coverage, not the success flag.** PushT's threshold is a binary that almost never fires on a controller of this shape, and a record built on a flag that is always false teaches nothing; coverage is continuous and can carry an interval. Over twenty episodes the shipped controller **finished covering 0.1395 of the goal and reached 0.3012 at its best**, and the two numbers are recorded separately because the gap between them is whether the block drifted back out or never arrived. Within one family of constants a torque gain of 20 finished on 0.000, 40 on 0.067 and 80 on 0.061, which is a lever that moves the number and then stops. The defect entry says what would fix it: a push-primitive planner over the measured torque map, or a small learned policy.
+
+**A remote run is a real attempt.** `RemoteLauncher` implements the same state machine the local one does — identity before submission, `queued` and `running` mapped onto `starting` and `running`, `unknown` when the service stops answering — and it writes collected takes into the same folder shape, so the reader does not care which backend produced them. Every view carries `lastSeenAt` and a poll count, because the absence of news is not news: a job nobody can see is `unknown` with the time it was last seen, never `running` because nobody asked again. What is proven is the stub; the Kaggle driver's network paths have never run, and that is in the defects.
 
 **Comparing two runs is arithmetic over the takes, not an opinion about two numbers.** `meanEstimate` puts a t-interval on a bounded mean, `meanDifference` puts a Welch interval on the difference so the runs need not be the same length, and `compareRuns` reads the parameters out of the takes themselves so two runs configured alike answer `no parameter differs` instead of reporting noise. Measured on two real six-episode runs that differed only in torque gain: *torque_gain differs but the coverage moves 9.7 points (−27.7 to 47.0), which these episodes cannot separate from noise.*
 
