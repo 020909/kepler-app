@@ -421,7 +421,9 @@ app.whenReady().then(() => {
 
   /**
    * Video and pictures are answered from disk with byte ranges, so a decoder can seek inside a
-   * dataset video and a canvas can still read its pixels afterwards.
+   * dataset video and a canvas can still read its pixels afterwards. The scheme is declared
+   * privileged at module scope, before the application is ready, because a declaration made after
+   * the first window exists is a declaration Chromium has already finished not waiting for.
    */
   protocol.handle(MEDIA_SCHEME, async (request) => {
     const answer = await answerMedia({ url: request.url, headers: Object.fromEntries(request.headers) }).catch((error: unknown) => {

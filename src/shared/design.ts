@@ -53,6 +53,18 @@ export interface Membership {
   readonly notRun: number;
 }
 
+/**
+ * The frame a state's picture is decoded from: a video on disk and the second inside it.
+ *
+ * It is the frame's identity rather than its pixels, because the pixels belong to the window that
+ * decodes them and the identity belongs to the record. A state whose record never named a frame
+ * carries null here, which is a different fact from a frame that failed to decode.
+ */
+export interface SampleFrame {
+  readonly video: string;
+  readonly timeSec: number;
+}
+
 export interface SampleState {
   /** The scene digest the sample is keyed by, so the same state is the same state twice. */
   readonly id: string;
@@ -62,6 +74,8 @@ export interface SampleState {
   readonly trials: number;
   /** The frame the reader could produce, or null when it could not produce one. */
   readonly thumbnail: string | null;
+  /** Where that picture comes from, or null when nothing in the record names a frame. */
+  readonly frame: SampleFrame | null;
 }
 
 export interface SampleValidity {

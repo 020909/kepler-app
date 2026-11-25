@@ -12,6 +12,14 @@
  *
  * Requests are answered from disk with byte ranges because a dataset video is measured in
  * gigabytes and a decoder asks for a window of it rather than the whole file.
+ *
+ * Two gates sit in front of this handler and neither is visible in this file. The first is the
+ * page's content security policy: until `media-src`, `img-src` and `connect-src` name this
+ * scheme, Chromium refuses the request before it is ever made, no log line here is printed, and
+ * the wiring looks broken when it is not. The second is the origin: the page is served from
+ * `file://`, so a video from any other scheme is cross origin to it and a canvas that draws one
+ * cannot be exported. Both were found by measuring, and a change here that breaks a frame should
+ * read those two before reading this.
  */
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';

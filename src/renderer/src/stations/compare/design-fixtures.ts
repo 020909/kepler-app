@@ -20,6 +20,7 @@ function states(count: number): readonly SampleState[] {
     failures: FAILURES[index % FAILURES.length] ?? 0,
     trials: TRIALS,
     thumbnail: null,
+    frame: null,
   }));
 }
 
