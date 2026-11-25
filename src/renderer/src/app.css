@@ -9,6 +9,7 @@
 @import './components/proposal-card.css';
 @import './stations/actions/actions.css';
 @import './stations/episode/episodes.css';
+@import './stations/episode/discriminate.css';
 @import './stations/cameras/wall.css';
 @import './stations/brief/brief.css';
 @import './stations/compare/compare.css';
