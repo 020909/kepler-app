@@ -127,7 +127,7 @@ describe('the card', () => {
 });
 
 describe('the twenty hand written cases', () => {
-  it('splits into ten the rule refused, eight the validator refused and two offered and closed', async () => {
+  it('splits into ten the rule refused, seven the validator refused and three offered and closed', async () => {
     const fixture = JSON.parse(await readFile('fixtures/repair-cases.json', 'utf8')) as {
       cases: { id: string; diagnostic: string; answer: string; expected: string }[];
     };
@@ -160,10 +160,10 @@ describe('the twenty hand written cases', () => {
       if (closesDiagnostic(diagnostic, outcome.changes)) closed += 1;
     }
 
-    expect(offered).toBe(2);
-    expect(accepted).toBe(2);
-    expect(closed).toBe(2);
-    expect(refusedByRule).toEqual({ 'no-anchorable-value': 10, 'illegal-key': 7, 'unparseable-proposal': 1 });
+    expect(offered).toBe(3);
+    expect(accepted).toBe(3);
+    expect(closed).toBe(3);
+    expect(refusedByRule).toEqual({ 'no-anchorable-value': 10, 'illegal-key': 6, 'unparseable-proposal': 1 });
   });
 
   it('will not retire an action on two offers, and says so in those words', () => {
@@ -213,6 +213,31 @@ describe('the twenty hand written cases', () => {
     expect(acceptance.closureLine).toBe(
       'config-repair: 4 of 9 accepted proposals closed the diagnostic (44%)',
     );
+  });
+});
+
+describe('the recorded model miss: a leaf where the path was needed', () => {
+  it('is refused, suggests the path, and the retargeted change closes the diagnostic', async () => {
+    const source = await readFile('fixtures/demo/source/train_diffusion_unet_image_workspace.py', 'utf8');
+    const keys = keysReadFrom(source);
+    const diagnostic = parseDiagnostic(CUDA);
+
+    /**
+     * The verbatim answer `qwen2.5-coder:1.5b` gave on 25 November for the CUDA
+     * diagnostic, with `training.device` in the key list it was shown: the leaf, not the
+     * path. This is the product's whole reason for existing, recorded as a case.
+     */
+    const recorded = parseChange('{"key":"device","to":"cuda"}');
+    const refused = judgeChange(recorded.change!, keys);
+    expect(refused.renders).toBe(false);
+    expect(refused.refusal).toMatch(/it reads training\.device/);
+
+    const suggestion = /it reads ([\w.]+)/.exec(refused.refusal ?? '')?.[1] ?? null;
+    expect(suggestion).toBe('training.device');
+
+    const retargeted = judgeChange({ key: suggestion!, from: null, to: 'cuda' }, keys);
+    expect(retargeted.renders).toBe(true);
+    expect(closesDiagnostic(diagnostic, retargeted.changes)).toBe(true);
   });
 });
 
