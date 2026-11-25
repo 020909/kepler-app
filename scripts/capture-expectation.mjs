@@ -81,7 +81,7 @@ app.whenReady().then(async () => {
     const state = process.env.KEPLER_EXPECTATION ?? 'box-typed';
     // A box state names what a person typed; a row state names what came back.
     const isBox = state.startsWith('box') || state === 'refused';
-    const hash = isBox ? `entry=${state}` : `fossils=${encodeURIComponent(root)}&expectation=${state}`;
+    const hash = isBox ? `entry=${state}&adopt=none` : `fossils=${encodeURIComponent(root)}&expectation=${state}&adopt=none`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     const station = isBox ? 'train' : 'evaluate';

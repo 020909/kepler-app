@@ -1,0 +1,122 @@
+/* The takes one attempt produced: a line at a glance, then one row per episode. */
+
+.takes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
+.takes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.takes-line {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.takes-attempt {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.takes-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.takes-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) max-content;
+  gap: var(--space-12);
+  align-items: baseline;
+  padding: var(--space-4) var(--space-8);
+  border-left: 2px solid var(--hairline);
+}
+
+.takes-row[data-outcome='failure'] {
+  border-left-color: var(--warn);
+}
+
+/* Unrecorded is not failure, so it wears the ink for what is unknown rather than the
+   colour the product uses for trouble. */
+.takes-row.is-unrecorded {
+  border-left-style: dashed;
+  border-left-color: var(--ash);
+}
+
+.takes-row-line {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.takes-row.is-unrecorded .takes-row-line {
+  color: var(--stone);
+}
+
+.takes-row-config {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+
+.takes-open {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.takes-open:disabled {
+  color: var(--ash);
+  cursor: default;
+}
+
+.takes-open:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+
+.takes-refusals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-4);
+}
+
+.takes-refusal {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}
+
+@media (max-width: 900px) {
+  .takes-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -19,6 +19,7 @@
 @import './stations/code/bill.css';
 @import './stations/train/expectation.css';
 @import './stations/train/launch.css';
+@import './stations/train/takes.css';
 @import './stations/audit/audit.css';
 @import './stations/handoff/handoff.css';
 

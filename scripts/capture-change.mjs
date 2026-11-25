@@ -100,7 +100,7 @@ app.whenReady().then(async () => {
     // The disposition is part of the file's name, because a refused render that
     // overwrites the plain one makes a set of renders look complete and lie.
     const disposition = process.env.KEPLER_DISPOSITION ?? 'open';
-    const hash = `change=${change}`;
+    const hash = `change=${change}&adopt=none`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await webContents.executeJavaScript(`document.querySelector('[data-station="code"]')?.click()`);

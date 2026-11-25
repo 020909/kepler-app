@@ -80,7 +80,7 @@ app.whenReady().then(async () => {
     const webContents = window.webContents;
     const state = process.env.KEPLER_LAUNCH ?? 'ready';
     // `confirm` is the open second act: the same ready attempt after the first press.
-    const hash = `fossils=${encodeURIComponent(root)}&launch=${state === 'confirm' ? 'ready' : state}`;
+    const hash = `fossils=${encodeURIComponent(root)}&launch=${state === 'confirm' ? 'ready' : state}&adopt=none`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await webContents.executeJavaScript(`document.querySelector('[data-station="train"]')?.click()`);

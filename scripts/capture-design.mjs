@@ -94,8 +94,8 @@ app.whenReady().then(async () => {
     // sees before the record store can answer.
     const hash =
       state === 'unrecorded'
-        ? `fossils=${encodeURIComponent(root)}`
-        : `fossils=${encodeURIComponent(root)}&design=${state}`;
+        ? `fossils=${encodeURIComponent(root)}&adopt=none`
+        : `fossils=${encodeURIComponent(root)}&design=${state}&adopt=none`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await webContents.executeJavaScript(`document.querySelector('[data-station="replay"]')?.click()`);

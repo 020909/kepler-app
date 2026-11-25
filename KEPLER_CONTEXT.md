@@ -64,9 +64,14 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |
+| A6 | The take as an object (A5) | done |
 | A3 | The adoption scan (1.2) | not started |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
+
+**A5, the take as an object.** A take is the atom the record is built from, so it carries provenance or it is refused: a line that cannot name its attempt is not stored, and the surface prints the refusal rather than dropping it, because a dropped take makes the count quietly low. A take nobody measured (`success` absent) is counted separately and never as a failure.
+
+The number the roll-up leads with is **coverage**, because success is a threshold that almost never fires: `10 takes · coverage 0.39 [0.35, 0.43] · 1 of 9 crossed the success threshold · 1 unrecorded · slowest 41.2 s`. The interval comes from the spread of the takes, and with one take the line says `one take, so no interval` rather than drawing a fabricated one.
 
 **A3, the adoption scan.** On a first launch Kepler reads what the machine already has before it shows anything: the shell history with each launcher's own grammar, the model cache, any `outputs/` folder holding a `train_config.json`, the repository, and the keybindings. A forty pixel line across an otherwise empty window names the source it is on and the number it has read, fed by per-source progress events from the main process rather than by a fixture.
 

@@ -35,7 +35,14 @@ export function useAdoption(): AdoptionState {
   const [progress, setProgress] = useState<readonly SourceProgress[]>(STARTED);
 
   useEffect(() => {
-    const named = adoptionFromHash(typeof window === 'undefined' ? '' : window.location.hash);
+    const hash = typeof window === 'undefined' ? '' : window.location.hash;
+    const params = new URLSearchParams(hash.replace(/^#/, ''));
+    // A capture names the frame it wants, and the first launch is not that frame.
+    if (params.get('adopt') === 'none') {
+      setPhase('idle');
+      return undefined;
+    }
+    const named = adoptionFromHash(hash);
     if (named !== null) {
       setPhase(named.reading ? 'reading' : (named.report?.rows.length ?? 0) > 0 ? 'found' : 'empty');
       setReport(named.report);

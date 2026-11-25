@@ -83,8 +83,8 @@ app.whenReady().then(async () => {
     // an episode, so the bar says that rather than drawing an empty strip.
     const hash =
       state === 'unscored'
-        ? `fossils=${encodeURIComponent(root)}`
-        : `fossils=${encodeURIComponent(root)}&query=${state === 'sql' ? 'demo' : state}`;
+        ? `fossils=${encodeURIComponent(root)}&adopt=none`
+        : `fossils=${encodeURIComponent(root)}&query=${state === 'sql' ? 'demo' : state}&adopt=none`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await webContents.executeJavaScript(`document.querySelector('[data-station="visualise"]')?.click()`);

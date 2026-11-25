@@ -60,7 +60,7 @@ if (!existsSync(STREAMS[0]?.file ?? '')) {
   process.exit(1);
 }
 
-const hash = `wall=${STREAMS.map((s) => `${s.name}:${s.file}:${s.fps}:${s.width}:${s.height}`).join(',')}`;
+const hash = `wall=${STREAMS.map((s) => `${s.name}:${s.file}:${s.fps}:${s.width}:${s.height}`).join(',')}&adopt=none`;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function probeWall(webContents) {

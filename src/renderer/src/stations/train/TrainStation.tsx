@@ -1,9 +1,11 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { REFERENCE_EPISODES, entryFromHash, expectationFromHash } from './expectation-fixtures';
 import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
 import { LaunchPanel } from './LaunchPanel';
+import { TakesPanel } from './TakesPanel';
+import { takesFromHash } from './takes-fixtures';
 import { LAUNCH_FIXTURES, launchFromHash } from './launch-fixtures';
 import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } from './launch';
 import { BillStrip } from '../code/BillStrip';
@@ -34,6 +36,7 @@ export function TrainStation(): JSX.Element {
   // rather than a flag, so the thing a person reads is the thing that was decided.
   const [unstarted, setUnstarted] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const takes = useMemo(() => takesFromHash(window.location.hash) ?? null, []);
 
   useEffect(() => {
     setAnswer(expectationFromHash(window.location.hash));
@@ -93,6 +96,8 @@ export function TrainStation(): JSX.Element {
           <ExpectationRow answer={answer} />
         </div>
       </div>
+
+      {takes === null ? null : <TakesPanel takes={takes.takes} refusals={takes.refusals} />}
 
       {unstarted === null ? null : (
         <p className="launch-unstarted mono" data-unstarted>

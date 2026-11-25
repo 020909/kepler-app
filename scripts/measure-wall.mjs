@@ -29,7 +29,7 @@ const STREAMS = [
   { name: 'pusht', file: path.join(DATASETS, 'pusht-file-000.mp4'), fps: 10, width: 96, height: 96 },
 ].filter((stream) => existsSync(stream.file));
 
-const hash = `wall=${STREAMS.map((s) => `${s.name}:${s.file}:${s.fps}:${s.width}:${s.height}`).join(',')}`;
+const hash = `wall=${STREAMS.map((s) => `${s.name}:${s.file}:${s.fps}:${s.width}:${s.height}`).join(',')}&adopt=none`;
 const indexPath = path.resolve(import.meta.dirname, '../out/renderer/index.html');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
