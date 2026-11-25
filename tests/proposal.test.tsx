@@ -153,6 +153,31 @@ describe('the slot on screen', () => {
     expect(container.querySelector('[data-slot="over-ceiling"]')?.textContent).toContain(OVER_CEILING);
   });
 
+  it('never renders a card for an action that has retired itself, in any state', () => {
+    const acceptance =
+      'config-repair: 2 of 20 offered accepted (10%), under the 15% floor, so it demotes itself';
+    for (const outcome of [CLOSED, RETARGETED, REFUSED, null]) {
+      for (const disposition of [null, 'accepted', 'rejected'] as const) {
+        act(() =>
+          root.render(
+            <ProposalSlot
+              outcome={outcome}
+              route={DEMO_ROUTE}
+              disposition={disposition}
+              actionState="demoted"
+              acceptanceLine={acceptance}
+            />,
+          ),
+        );
+        expect(container.querySelector('[data-slot="action-demoted"]')).not.toBeNull();
+        expect(container.querySelector('.slot-change')).toBeNull();
+        expect(container.querySelector('.slot-accept')).toBeNull();
+        expect(container.querySelector('.slot-verdicts')).toBeNull();
+        expect(container.textContent).toContain(acceptance);
+      }
+    }
+  });
+
   it('says the provenance is missing rather than dropping the line', () => {
     act(() => root.render(<ProposalSlot outcome={RETARGETED} route={null} disposition={null} />));
     expect(container.querySelector('[data-provenance="missing"]')?.textContent).toBe(

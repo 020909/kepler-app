@@ -7,6 +7,7 @@ import {
   counterLine,
   countersOf,
   design,
+  estimateOf,
   evaluationLine,
   findPrefixPair,
   intervalOf,
@@ -15,8 +16,8 @@ import {
   overlaps,
   prefixSentence,
   seedRange,
-  wilson,
 } from '../src/renderer/src/stations/brief/brief.ts';
+import { wilson } from '../src/shared/stats.ts';
 import type { FossilEvaluation, FossilIndexView } from '../src/shared/fossil.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -89,16 +90,17 @@ function indexOf(evaluations: readonly FossilEvaluation[]): FossilIndexView {
 describe('the interval a number carries', () => {
   it('matches the sidecar and the published fixture at both sample sizes', () => {
     const small = wilson(9, 10);
-    expect(small?.low).toBeCloseTo(59.6, 1);
-    expect(small?.high).toBeCloseTo(98.2, 1);
+    expect(small?.low).toBeCloseTo(0.596, 2);
+    expect(small?.high).toBeCloseTo(0.982, 2);
+    expect(small?.method).toBe('wilson-score');
 
     const five = wilson(327, 500);
-    expect(five?.low).toBeCloseTo(61.1, 1);
-    expect(five?.high).toBeCloseTo(69.4, 1);
+    expect(five?.low).toBeCloseTo(0.611, 2);
+    expect(five?.high).toBeCloseTo(0.694, 2);
 
     const fifty = wilson(37, 50);
-    expect(fifty?.low).toBeCloseTo(60.4, 1);
-    expect(fifty?.high).toBeCloseTo(84.1, 1);
+    expect(fifty?.low).toBeCloseTo(0.604, 2);
+    expect(fifty?.high).toBeCloseTo(0.841, 2);
   });
 
   it('does not collapse at zero or at every success, and refuses no trials', () => {
@@ -106,8 +108,8 @@ describe('the interval a number carries', () => {
     expect(none?.low).toBe(0);
     expect(none!.high).toBeGreaterThan(0);
     const all = wilson(50, 50);
-    expect(all?.high).toBe(100);
-    expect(all!.low).toBeLessThan(100);
+    expect(all?.high).toBe(1);
+    expect(all!.low).toBeLessThan(1);
     expect(wilson(0, 0)).toBeNull();
   });
 
@@ -117,8 +119,9 @@ describe('the interval a number carries', () => {
       rate: '65.4%',
       interval: '[61.1, 69.4]',
       design: 'n=500 \u00b7 seeds 1000-1499',
-      sentence: '65.4% [61.1, 69.4] over n=500 \u00b7 seeds 1000-1499',
+      sentence: '65.4% [61.1, 69.4] \u00b7 wilson-score \u00b7 n=500 \u00b7 seeds 1000-1499',
     });
+    expect(estimateOf(WHOLE)).toBe('65.4% [61.1, 69.4] \u00b7 wilson-score');
   });
 
   it('says a seed range is missing rather than printing a zero', () => {
@@ -127,10 +130,22 @@ describe('the interval a number carries', () => {
     expect(design(unnamed)).toBe('n=500 \u00b7 no seeds named');
   });
 
-  it('measures how much two intervals share', () => {
-    expect(overlaps({ low: 61.1, high: 69.4 }, { low: 60.4, high: 84.1 })).toBe(true);
-    expect(overlaps({ low: 10, high: 20 }, { low: 21, high: 30 })).toBe(false);
-    expect(overlapPoints({ low: 61.1, high: 69.4 }, { low: 60.4, high: 84.1 })).toBe(8.3);
+  it('measures how much two intervals share, in percentage points', () => {
+    const narrow = wilson(327, 500)!;
+    const wide = wilson(37, 50)!;
+    expect(overlaps(narrow, wide)).toBe(true);
+    expect(overlapPoints(narrow, wide)).toBe(8.3);
+    expect(overlaps({ ...narrow, high: 0.2 }, { ...wide, low: 0.21 })).toBe(false);
+  });
+
+  it('never renders a rate without the method that produced it', () => {
+    const rows = briefRows(indexOf([WHOLE, SLICE]), findPrefixPair([WHOLE, SLICE]));
+    const rates = rows.filter((row) => row.line.includes('%'));
+    expect(rates.length).toBeGreaterThan(0);
+    for (const row of rates) {
+      expect(row.line, row.line).toContain('wilson-score');
+    }
+    expect(evaluationLine(SLICE).sentence).toContain('wilson-score');
   });
 });
 
@@ -171,6 +186,7 @@ describe('the brief rows', () => {
     expect(changed).toHaveLength(1);
     expect(changed[0]?.cost).toBe(100);
     expect(changed[0]?.line).toContain('74.0% against 65.4%');
+    expect(changed[0]?.line).toContain('wilson-score');
     expect(changed[0]?.line).toContain('8.3 points shared');
     expect(changed[0]?.design).toContain('the second is the first 50 of them');
   });

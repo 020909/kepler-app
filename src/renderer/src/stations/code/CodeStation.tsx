@@ -6,10 +6,9 @@ import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 
 const STATION = stationById('code');
 
-function proposalFromHash(hash: string): string | null {
-  const name = new URLSearchParams(hash.replace(/^#/, '')).get('proposal');
-  return name && name.length > 0 ? name : null;
-}
+/** The chrome's own sentence, verbatim from `repairAcceptance`. */
+const DEMOTED_LINE =
+  'config-repair: 2 of 20 offered accepted (10%), under the 15% floor, so it demotes itself';
 
 /**
  * The Code station's repair card.
@@ -27,12 +26,20 @@ export function CodeStation(): JSX.Element {
   const disposition = useKeplerStore((state) => state.proposalDisposition);
   const setDispositionStore = useKeplerStore((state) => state.setProposalDisposition);
   const [anchored, setAnchored] = useState(false);
+  const [demoted, setDemoted] = useState(false);
   const setOutcome = setProposalStore;
   const setDisposition = setDispositionStore;
 
   useEffect(() => {
-    const requested = proposalFromHash(typeof window === 'undefined' ? '' : window.location.hash);
+    const params = new URLSearchParams(
+      (typeof window === 'undefined' ? '' : window.location.hash).replace(/^#/, ''),
+    );
+    const requested = params.get('proposal');
     setName(requested);
+    // A retired action shows its acceptance line and no card, whatever was asked for.
+    if (params.get('action') === 'demoted') {
+      setDemoted(true);
+    }
     if (requested === null) {
       // Nothing named on the command line: leave whatever the demo channel set.
       return;
@@ -96,6 +103,8 @@ export function CodeStation(): JSX.Element {
             onReject={onReject}
             onAnchor={onAnchor}
             citedBy={citedBy}
+            actionState={demoted ? 'demoted' : 'on'}
+            acceptanceLine={DEMOTED_LINE}
           />
           {name === null ? null : <span className="code-source" data-canned={name} hidden />}
         </>

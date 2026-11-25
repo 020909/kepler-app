@@ -88,8 +88,11 @@ app.whenReady().then(async () => {
     // `anchored` is the beat rather than a state: the refusal renders first and
     // the suggestion keystroke turns it into a second proposal.
     const state = process.env.KEPLER_PROPOSAL ?? 'refused';
-    const first = state === 'anchored' ? 'refused' : state;
-    await window.loadFile(indexFile, { hash: `proposal=${first}` });
+    const first = state === 'anchored' ? 'refused' : state === 'demoted' ? 'retargeted' : state;
+    // A retired action is asked for by the same hash a run uses, so the capture
+    // goes through the gate rather than around it.
+    const action = state === 'demoted' ? '&action=demoted' : '';
+    await window.loadFile(indexFile, { hash: `proposal=${first}${action}` });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await webContents.executeJavaScript(
       `document.querySelector('[data-station="code"]')?.click()`,
