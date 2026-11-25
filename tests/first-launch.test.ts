@@ -15,8 +15,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerSweepIpc } from '../src/main/ipc.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
+import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
@@ -79,6 +80,24 @@ beforeEach(async () => {
       throw new Error('a first launch has no checkpoint to measure');
     },
   );
+  /**
+   * Sweeps register here too, and touch nothing until somebody runs one: a first launch has a
+   * definition list to show and no planning to do.
+   */
+  const sweeps = new SweepBook(path.join(workspace, 'profile', 'sweeps.db'));
+  const sweepRunner: SweepRunner = {
+    submit: async () => {
+      throw new Error('a first launch runs no sweep');
+    },
+    poll: async () => {
+      throw new Error('a first launch runs no sweep');
+    },
+    score: async () => {
+      throw new Error('a first launch measures nothing');
+    },
+  };
+  registerSweepIpc(stub, sweeps, sweepRunner, () => undefined);
+  sweeps.close();
 });
 
 afterEach(async () => {
