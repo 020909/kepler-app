@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { STATION_IDS } from '../src/renderer/src/design/shell.ts';
-import { commandFor, stationForDigit, type Keystroke } from '../src/renderer/src/state/keys.ts';
+import {
+  commandFor,
+  stationForDigit,
+  stepFor,
+  type Keystroke,
+} from '../src/renderer/src/state/keys.ts';
 
-const at = (station: Parameters<typeof commandFor>[1]['station']) => ({ station, typing: false });
+const at = (station: Parameters<typeof commandFor>[1]['station']) => ({
+  station,
+  tempo: 'take' as const,
+  typing: false,
+});
+const fit = (station: Parameters<typeof commandFor>[1]['station']) => ({
+  station,
+  tempo: 'fit' as const,
+  typing: false,
+});
 const cmd = (key: string): Keystroke => ({ key, metaKey: true });
 
 describe('the keys the demo is performed with', () => {
@@ -55,15 +69,45 @@ describe('the keys the demo is performed with', () => {
     expect(commandFor(cmd('c'), at('evaluate'))).toEqual({ kind: 'copy-card' });
   });
 
+  it('steps one iteration at Fit tempo and one frame of the transport at Take tempo', () => {
+    // One key, two meanings, decided in one place: the tempo is what changes, not the map.
+    for (const station of STATION_IDS) {
+      expect(commandFor({ key: ',' }, fit(station))).toEqual({ kind: 'step-iteration', direction: -1 });
+      expect(commandFor({ key: '.' }, fit(station))).toEqual({ kind: 'step-iteration', direction: 1 });
+      expect(commandFor({ key: ',' }, at(station))).toEqual({ kind: 'step-playhead', direction: -1 });
+      expect(commandFor({ key: '.' }, at(station))).toEqual({ kind: 'step-playhead', direction: 1 });
+      // The angle brackets are the shifted keys, and they must step the same way.
+      expect(commandFor({ key: '<' }, fit(station))).toEqual({ kind: 'step-iteration', direction: -1 });
+      expect(commandFor({ key: '>' }, fit(station))).toEqual({ kind: 'step-iteration', direction: 1 });
+    }
+    expect(stepFor(',')).toBe(-1);
+    expect(stepFor('>')).toBe(1);
+    expect(stepFor('x')).toBeNull();
+  });
+
+  it('switches tempo on T, and leaves the key alone inside a field', () => {
+    for (const station of STATION_IDS) {
+      expect(commandFor({ key: 't' }, at(station))).toEqual({ kind: 'tempo' });
+      expect(commandFor({ key: 'T' }, at(station))).toEqual({ kind: 'tempo' });
+    }
+    expect(commandFor({ key: 't' }, { station: 'evaluate', tempo: 'fit', typing: true })).toBeNull();
+    expect(commandFor({ key: ',' }, { station: 'evaluate', tempo: 'fit', typing: true })).toBeNull();
+  });
+
   it('binds nothing a surface cannot show, so no key is a promise the build breaks', () => {
-    // Walk every letter and every station: the only commands that exist are the six above.
+    // Walk every letter, every stepping key and every station: the only commands that
+    // exist are the ones above.
     const kinds = new Set<string>();
     for (const station of STATION_IDS) {
-      for (const key of 'abcdefghijklmnopqrstuvwxyz0123456789'.split('')) {
-        for (const stroke of [{ key }, { key, metaKey: true }, { key, ctrlKey: true }]) {
-          const command = commandFor(stroke, at(station));
-          if (command !== null) {
-            kinds.add(command.kind);
+      // Both tempos, because comma and period are two commands wearing one key and each
+      // of them has to be in the list rather than assumed.
+      for (const tempo of ['take', 'fit'] as const) {
+        for (const key of 'abcdefghijklmnopqrstuvwxyz0123456789,.<>'.split('')) {
+          for (const stroke of [{ key }, { key, metaKey: true }, { key, ctrlKey: true }]) {
+            const command = commandFor(stroke, { station, tempo, typing: false });
+            if (command !== null) {
+              kinds.add(command.kind);
+            }
           }
         }
       }
@@ -76,12 +120,15 @@ describe('the keys the demo is performed with', () => {
       'open-folder',
       'paired',
       'station',
-    ]);
+      'step-iteration',
+      'step-playhead',
+      'tempo',
+    ].sort());
   });
 
   it('surrenders the letters to a field, but not the accelerators', () => {
     // A bare key belongs to whatever is being typed into.
-    for (const stroke of [{ key: 'Enter' }, { key: 'p' }, { key: 'h' }, { key: 'a' }]) {
+    for (const stroke of [{ key: 'Enter' }, { key: 'p' }, { key: 'h' }, { key: 'a' }, { key: 't' }]) {
       expect(commandFor(stroke, { station: 'evaluate', typing: true })).toBeNull();
     }
     // An accelerator is the application's even with a field focused: a folder that cannot

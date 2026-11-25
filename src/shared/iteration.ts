@@ -19,10 +19,26 @@ import type { FossilIndexView } from './fossil.ts';
 import { wilson, type Estimate } from './stats.ts';
 
 export interface Iteration {
-  /** `#412`: the attempt whose evaluation this iteration's number came from. */
+  /**
+   * `#412`, the attempt whose evaluation this iteration's number came from.
+   *
+   * Unique, and `#412/7` when the evaluation names no checkpoint, because one attempt with
+   * two undigested evaluations is two iterations rather than one measured twice. Two rows
+   * sharing an id would make the selection ambiguous, and every station is a view of it.
+   */
   readonly id: string;
   readonly attemptId: number;
   readonly referenceSetRoot: string | null;
+  /**
+   * The weights this iteration measured, or null when the record does not say.
+   *
+   * The fossil reader writes this as null for every evaluation, and that is a fact about
+   * LeRobot rather than a gap in the reader: an evaluation's `eval_info.json` carries
+   * episodes, rewards and seeds, and names no checkpoint at all. So an iteration's identity
+   * cannot rest on a digest that is never there — the key falls back to the evaluation
+   * itself, and the id says which one (`#412/7`). When a lab starts writing the digest, the
+   * key tightens on its own and the ids go back to the attempt alone.
+   */
   readonly checkpointId: string | null;
   readonly policy: string | null;
   /** How many rollouts the evaluations over this iteration scored. */
@@ -77,7 +93,7 @@ export function buildIterations(index: FossilIndexView): readonly Iteration[] {
   const iterations: Iteration[] = [...groups.values()].map((group) => {
     const attempt = index.attempts.find((candidate) => candidate.id === group.attemptId) ?? null;
     return {
-      id: `#${group.attemptId}`,
+      id: group.checkpointId === null ? `#${group.attemptId}/${group.evaluations[0]}` : `#${group.attemptId}`,
       attemptId: group.attemptId,
       referenceSetRoot: attempt?.config?.datasetRepo ?? null,
       checkpointId: group.checkpointId,
@@ -129,25 +145,54 @@ export function shortDate(at: string | null): string {
 }
 
 /**
- * `#412 · 1,204 rollouts · act · 68% [64, 72] · 12 Nov`
+ * `68% [64, 72]`, or `no rollouts scored`.
  *
- * The number is printed with its interval whenever one exists, and as `no rollouts` when
- * none does, because a rate with no denominator is not a smaller rate, it is a missing one.
+ * The number is printed with its interval whenever one exists, and as `no rollouts scored`
+ * when none does, because a rate with no denominator is not a smaller rate, it is a missing
+ * one. Written once because the strip and the inspector print the same number, and two
+ * spellings of one statistic is how a reader ends up comparing them.
  */
+export function rateLine(rate: Estimate | null): string {
+  if (rate === null) return 'no rollouts scored';
+  const point = Math.round(rate.value * 100);
+  const low = Math.round(rate.low * 100);
+  const high = Math.round(rate.high * 100);
+  return `${point}% [${low}, ${high}]`;
+}
+
+/** `#412 · 1,204 rollouts · act · 68% [64, 72] · 12 Nov` */
 export function iterationLine(iteration: Iteration): string {
   const parts = [iteration.id];
   parts.push(`${new Intl.NumberFormat('en-US').format(iteration.rollouts)} rollouts`);
   parts.push(iteration.policy === null ? 'policy unknown' : iteration.policy);
-  if (iteration.rate === null) {
-    parts.push('no rollouts scored');
-  } else {
-    const point = Math.round(iteration.rate.value * 100);
-    const low = Math.round(iteration.rate.low * 100);
-    const high = Math.round(iteration.rate.high * 100);
-    parts.push(`${point}% [${low}, ${high}]`);
-  }
+  parts.push(rateLine(iteration.rate));
   parts.push(shortDate(iteration.at));
   return parts.join(' \u00b7 ');
+}
+
+/**
+ * The iteration one step earlier (-1) or later (1) than the current one.
+ *
+ * `,` and `.` mean earlier and later at both tempos, which is the product's claim: the keys
+ * do not change when the scale does. The strip lists iterations newest first, so stepping
+ * back moves along the row list rather than against it — the order of the rows is how the
+ * strip draws time, and the key is about the time itself.
+ *
+ * A position with nothing selected counts as the newest iteration, because that is the row
+ * the strip already marks when nobody has chosen one, and stepping writes the choice down
+ * rather than leaving a selection that exists only in the display. At either end the
+ * selection clamps: a timeline does not wrap.
+ */
+export function stepIteration(
+  iterations: readonly Iteration[],
+  currentId: string | null,
+  direction: 1 | -1,
+): string | null {
+  if (iterations.length === 0) return null;
+  const from = iterations.findIndex((iteration) => iteration.id === currentId);
+  const position = from < 0 ? 0 : from;
+  const next = Math.min(iterations.length - 1, Math.max(0, position - direction));
+  return iterations[next]?.id ?? null;
 }
 
 /**

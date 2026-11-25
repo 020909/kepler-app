@@ -1,8 +1,26 @@
-import type { JSX, ReactNode } from 'react';
+import { useMemo, type JSX, type ReactNode } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { selectedRow } from '@renderer/state/episodes';
 import { useKeplerStore } from '@renderer/state/store';
 import { formatCount, formatDuration, secondsOf, shortDigest } from '@renderer/stations/episode/source';
+import { buildIterations, rateLine, type Iteration } from '../../../shared/iteration';
+
+/**
+ * What the selected iteration does not have yet, in one sentence.
+ *
+ * The strip lets a person move to any iteration, including one nothing has been joined to;
+ * landing on it and saying what is missing is the honest version, because a key that works
+ * on some rows and silently does nothing on others teaches a person that the product is
+ * unreliable rather than that the record is empty.
+ */
+function missingFrom(iteration: Iteration): string | null {
+  const missing: string[] = [];
+  if (iteration.claimId === null) missing.push('no claim written from it');
+  if (iteration.runAttemptId === null) missing.push('no run attached to it');
+  if (missing.length === 0) return null;
+  const joined = missing.length === 1 ? missing[0] : `${missing[0]} and ${missing[1]}`;
+  return `${iteration.id} has ${joined}, so the number here and the takes behind it are not the same evidence yet.`;
+}
 
 function Row({ name, children }: { name: string; children: ReactNode }): JSX.Element {
   return (
@@ -33,6 +51,15 @@ export function Inspector(): JSX.Element {
   const dataset = useKeplerStore((state) => state.dataset);
   const selection = useKeplerStore((state) => state.selection);
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+
+  const fossils = useKeplerStore((state) => state.fossils);
+  const iterationId = useKeplerStore((state) => state.iterationId);
+
+  const iterations = useMemo(
+    () => (fossils.status === 'ready' ? buildIterations(fossils.index) : []),
+    [fossils],
+  );
+  const iteration = iterations.find((candidate) => candidate.id === iterationId) ?? null;
 
   const row = selectedRow(dataset, selection);
   const fps = dataset.status === 'ready' ? dataset.index.info.fps : 0;
@@ -101,6 +128,63 @@ export function Inspector(): JSX.Element {
           <p className="inspector-task">
             {row.task === null ? <span className="unmeasured">this episode names no task</span> : row.task}
           </p>
+        )}
+      </section>
+
+      <section className="inspector-section">
+        <p className="inspector-heading">Iteration</p>
+        {iteration === null ? (
+          <p className="inspector-note">
+            {iterations.length === 0
+              ? 'No iteration exists until a folder with evaluations is open.'
+              : 'No iteration is selected, so there is nothing here for a claim or a run to attach to.'}
+          </p>
+        ) : (
+          <>
+            <div className="rows">
+              <Row name="Object">
+                <span className="mono">{iteration.id}</span>
+              </Row>
+              <Row name="Rollouts">{formatCount(iteration.rollouts)}</Row>
+              <Row name="Rate">
+                <span className="mono">{rateLine(iteration.rate)}</span>
+              </Row>
+              <Row name="Claim">
+                {iteration.claimId === null ? (
+                  <span className="unmeasured" data-iteration-claim="none">
+                    not written
+                  </span>
+                ) : (
+                  <span className="mono" data-iteration-claim={iteration.claimId}>
+                    {iteration.claimId}
+                  </span>
+                )}
+              </Row>
+              <Row name="Run">
+                {iteration.runAttemptId === null ? (
+                  <span className="unmeasured" data-iteration-run="none">
+                    none attached
+                  </span>
+                ) : (
+                  <span className="mono" data-iteration-run={iteration.runAttemptId}>
+                    {iteration.runAttemptId}
+                  </span>
+                )}
+              </Row>
+              <Row name="Takes">
+                {iteration.takes === 0 ? (
+                  <span className="unmeasured">none</span>
+                ) : (
+                  formatCount(iteration.takes)
+                )}
+              </Row>
+            </div>
+            {missingFrom(iteration) === null ? null : (
+              <p className="inspector-note" data-iteration-missing>
+                {missingFrom(iteration)}
+              </p>
+            )}
+          </>
         )}
       </section>
 
