@@ -146,11 +146,11 @@ choose a folder and a target does not exist yet, so the path from a keystroke to
 proven in two halves that have never met: the kernel body by `scripts/kaggle-train.mjs` against the
 live API, and the wiring by a stub driver in the tests.
 
-The measurement of a checkpoint has the same shape and the same gap. `scoreFit` drives the checkpoint
-and the arm it replaced and compares them with the product's arithmetic; the orchestration is proven
-against a stand-in launcher that writes takes, and the two real arms were run by
-`scripts/compare-policies.mjs` against a real checkpoint — expert 0.1395, learned 0.0570, −8.3 points
-(−19.2 to 2.7). Nobody has pressed a button in the application and read that sentence.
+The measurement of a checkpoint is no longer in that state. `pnpm demo:score` runs `scoreFit` with the
+real `Launcher`, the real interpreter and a real checkpoint: two attempts, twenty takes, and the
+product's own comparison — expert 0.1788 (0.0000 to 0.3712) against learned 0.0530 (0.0000 to 0.1163),
+**−12.6 points (−32.6 to 7.4), which these episodes cannot separate from noise**. What is still missing
+is the surface: the harness invokes the same code a button would, and nobody has pressed it.
 
 What would close both is the submission surface, one real fit through it, and the checkpoint measured
 by the same press. Until then the honest sentence is that a fit and its measurement work on this

@@ -62,7 +62,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | 26 | The launch surface, the attempt object, the launcher | done |
 | 27 | The simulation runner, the first real target | done; a launch produces takes, mean coverage is the outcome |
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
-| 29 | The remote launcher and the queue | a real one episode submission collected and parsed; GPU and training unverified |
+| 29 | The remote launcher and the queue | a real submission collected and parsed; a GPU fit trained and its checkpoint collected; the checkpoint driven against the controller and compared, −12.6 points (−32.6 to 7.4) |
 | 30 | The simulation environment a packaged app builds | done; built from nothing and used by a real run |
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |
@@ -141,6 +141,8 @@ The runner (`sim/rollout.py`) is a separate process like every other job: `pnpm 
 
 **A checkpoint is measured by driving it, never by existing.** `scoreFit` takes the file a fit produced and runs two real attempts through the application's own launcher: the arm the checkpoint replaces first, then the checkpoint itself, over the same episodes and the same seed — sequentially, because eight threads are shared with a person — and answers with `compareRuns` between them. The sentence is the product's own arithmetic, so the fit's completion reads *9.7 points (−27.7 to 47.0), which these episodes cannot separate from noise* rather than a file size. Two refusals carry it: a fit whose output holds no `checkpoint.json` is refused with the path it looked for, and an arm that did not finish is refused with its state and exit code instead of being compared against a run that did not happen. `kepler:fit:score` makes that call from the surface, and it answers when both arms have ended rather than before, because the answer is a measurement.
 
+**And it has now been measured on this machine.** `pnpm demo:score` drives the checkpoint the fit produced — 4,800 training samples, numpy backend — through the real interpreter over ten episodes, and the controller over the same ten: **expert 0.1788 (0.0000 to 0.3712), learned 0.0530 (0.0000 to 0.1163), a difference of −12.6 points (−32.6 to 7.4)**. The interval includes zero, so the sentence is the honest one: *policy differs but the coverage moves −12.6 points (−32.6 to 7.4), which these episodes cannot separate from noise*. Two attempts, twenty-four events on the channel, 9.6 s of wall clock at a load of 86 on eight cores — the number is correctness, not speed, and the load is printed beside it because it would be meaningless without one.
+
 **Comparing two runs is arithmetic over the takes, not an opinion about two numbers.** `meanEstimate` puts a t-interval on a bounded mean, `meanDifference` puts a Welch interval on the difference so the runs need not be the same length, and `compareRuns` reads the parameters out of the takes themselves so two runs configured alike answer `no parameter differs` instead of reporting noise. Measured on two real six-episode runs that differed only in torque gain: *torque_gain differs but the coverage moves 9.7 points (−27.7 to 47.0), which these episodes cannot separate from noise.*
 
 The wall: `torch` stopped shipping Intel wheels at 2.2.2, so `lerobot>=0.2` is unsatisfiable on this machine. The runner pins `torch 2.2.2`, `numpy<2` and `gym-pusht 0.1.8`, and **the application never imports torch**: simulation and training are separate processes that emit JSON lines the app reads.
@@ -171,6 +173,7 @@ pnpm demo:bridge    # a run watched live: the page's own subscription receives e
 pnpm demo:environment # build the simulation environment from nothing, then run an episode with it
 pnpm demo:keys      # twelve keystrokes, hidden window, the record read back
 pnpm demo:edit      # eighteen keystrokes, an exclusion performed and the number moving
+pnpm demo:score     # drive a fit's checkpoint against the arm it replaced, through the launcher
 pnpm demo:bundle    # write a bundle and verify it with no application and no network
 ```
 
