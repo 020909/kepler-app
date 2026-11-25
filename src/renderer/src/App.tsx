@@ -3,6 +3,7 @@ import { Inspector } from './components/Inspector';
 import { CorpusDrawer } from './components/CorpusDrawer';
 import { ReviewPanel } from './components/ReviewPanel';
 import { DataDiffDrawer } from './components/DataDiffDrawer';
+import { SweepPanel } from './components/SweepPanel';
 import { IterationStrip } from './components/IterationStrip';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
@@ -164,6 +165,9 @@ export function App(): JSX.Element {
       <ReviewPanel />
       {/* And the third: what changed between two pinned reference sets, by content hash. */}
       <DataDiffDrawer />
+      {/* And the fourth: a definition a person edits, the spend it states, and its runs' own rows. */}
+      <SweepPanel />
+      {/* The one setting this product has: the Kaggle credential a submitted fit runs on. */}
       {credentials ? <CredentialsPanel onClose={() => setCredentials(false)} /> : null}
       <ActionSurface
         entries={ACTION_ENTRIES}

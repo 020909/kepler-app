@@ -1,0 +1,371 @@
+/* The sweep: the definition a person edits, what it will spend, and the rows its runs reported. */
+
+.sweep-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-24) var(--space-16);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
+}
+
+.sweep {
+  width: min(1120px, 100%);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  overflow-y: auto;
+}
+
+.sweep-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.sweep-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.sweep-summary {
+  flex: 1;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sweep-close {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.sweep-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}
+
+.sweep-body {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.sweep-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-right: var(--space-12);
+  border-right: 1px solid var(--hairline);
+}
+
+.sweep-list-title,
+.sweep-section {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sweep-definitions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sweep-definition {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4) var(--space-6);
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.sweep-definition[data-selected='yes'] {
+  background: var(--well);
+  border-color: var(--hairline-strong);
+}
+
+.sweep-definition-name {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.sweep-definition-knobs {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sweep-new {
+  align-self: flex-start;
+  padding: 2px 6px;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.sweep-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.sweep-editor,
+.sweep-runs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.sweep-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.sweep-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sweep-label {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sweep-input {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  background: var(--well);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+}
+
+.sweep-input:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+
+.sweep-gpu {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-6);
+  padding-top: var(--space-12);
+}
+
+.sweep-check {
+  margin: 0;
+}
+
+.sweep-note {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sweep-sentences {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sweep-sentence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+/* The spend is the reason this surface exists, so it is set at reading size and marked. */
+.sweep-spend {
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-8);
+  border-left: 2px solid var(--brand-blue);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.sweep-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.sweep-save {
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.sweep-run {
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--void);
+  background: var(--brand-blue);
+  border: 1px solid var(--brand-blue);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.sweep-run[data-running='yes'] {
+  opacity: 0.6;
+}
+
+.sweep-progress {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sweep-run-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sweep-row {
+  display: grid;
+  grid-template-columns: 132px 56px minmax(0, 1fr) 168px auto;
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.sweep-row[data-best='yes'] .sweep-state {
+  color: var(--pass);
+}
+
+.sweep-row[data-measured='no'] .sweep-value {
+  color: var(--warn);
+}
+
+.sweep-at,
+.sweep-state,
+.sweep-where {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sweep-value {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.sweep-where {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sweep-promote {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+}
+
+.sweep-promote-button {
+  padding: 2px 6px;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.sweep-winner {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.sweep-foot {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sweep-empty {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+@media (max-width: 900px) {
+  .sweep-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sweep-list {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .sweep-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

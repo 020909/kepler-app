@@ -138,6 +138,8 @@ describe('the keys the demo is performed with', () => {
       'review',
       // Cmd Shift D: the data diff, two pinned reference sets compared (spec 3.4).
       'data-diff',
+      // Cmd Shift S: the sweep, one question asked N times with one knob moved (D3).
+      'sweep',
       'station',
       'corpus',
       'step-iteration',
