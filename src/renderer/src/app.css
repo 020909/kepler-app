@@ -11,6 +11,7 @@
 @import './stations/brief/brief.css';
 @import './stations/compare/compare.css';
 @import './stations/code/proposal.css';
+@import './stations/audit/audit.css';
 
 /* The diagnostic a repair card hangs off, kept on screen above it. */
 .code-diagnostic {
