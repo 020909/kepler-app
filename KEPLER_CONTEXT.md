@@ -122,6 +122,20 @@ Start is two acts, like every other gesture that changes state: the first press 
 
 **The gate at step 26:** `pnpm build`, `pnpm typecheck` and `pnpm tokens:check` clean, `pnpm test` 58 files, 554 passed, 3 skipped, and ten renders at both sizes, all distinct.
 
+### Step 27, the design card and the sample
+
+The Replay station now carries the design of its number, ruled under it in one line: `50 per arm · paired on 40 states · Wilson 95 · strata task 4, rig 2 · resolves 11 pp`. The six fields are the design; the line is how a person checks, at a glance, that the thing they are reading had a design at all. Beside it, membership as the sentence an engineer repeats to their manager: `41/50 scored · 4 quarantined · 5 not run`.
+
+A number with no design renders with a dashed rule and `design unknown`, permanently. That is the feature: a number of unknown provenance must never be able to look like one of ours, however green its interval reads.
+
+Beneath it, the sample: the identity row (`sample/libero-object-r3 · 40 states · rig A · v3 2026-11-14`), then the facts that decide whether the number means anything — how many states, whether they were held out, whether any came from the candidate's own revision, and the task instructions the states were performed under. `held out: no. every state here was trained on` is the sentence the product exists for on day one. A fact the record does not carry is a sentence, never a comfort: `held out: unknown, and nothing in the sample record says which it is`.
+
+The state list is ordered by how often the candidate failed on each state, not by index, because the top of that list is what the policy cannot do. Each excluded episode carries the reason it is out, the row that took it out, and a path back to the recording.
+
+**What is not built yet:** two absences, both stated rather than filled. Nothing in this build reads a sample's frames, so every thumbnail slot says `no frame` instead of showing a blank that would read as a dark room. And no design row exists in the record store yet, so with nothing named the block says `design unknown` with the note that this build records no design, rather than passing a fixture off as fact.
+
+**The gate at step 27:** `pnpm build`, `pnpm typecheck` and `pnpm tokens:check` clean, `pnpm test` 59 files, 574 tests: 571 passed and 3 skipped, with `episode-budget.test.ts` failing inside the concurrent full run at 87.4 ms against its 33 ms ceiling and passing alone at 16.7 ms — the known load-sensitive frame test, green on CI. Ten renders at both sizes across five states, all distinct.
+
 ### Green
 
 - `pnpm build` and `pnpm typecheck` clean.

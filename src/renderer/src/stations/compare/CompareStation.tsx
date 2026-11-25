@@ -7,6 +7,10 @@ import { useKeplerStore } from '@renderer/state/store';
 import { useBeatReady } from '@renderer/state/beats';
 import { PAIRED_EVENT } from '@renderer/state/keys';
 import { refusalSentence } from '../../../../shared/refusal';
+import { rowsOf } from '@renderer/state/episodes';
+import { DesignBlock } from './DesignBlock';
+import { SamplePanel } from './SamplePanel';
+import { designFromHash } from './design-fixtures';
 import {
   axisFor,
   barFor,
@@ -157,6 +161,31 @@ export function CompareStation(): JSX.Element {
 
   useBeatReady('compare', bars.candidate !== null && bars.baseline !== null);
 
+  // The design and the sample the number was measured over. Until the record store
+  // carries a design row for this evaluation, the block says so rather than inventing
+  // one: a number with no design and a number designed badly are different facts.
+  const recorded = useMemo(
+    () => designFromHash(typeof window === 'undefined' ? '' : window.location.hash),
+    [],
+  );
+
+  // An exclusion is a row in the record about an episode that still exists, so opening
+  // it is navigation rather than a fetch. When the folder this window has open does not
+  // contain the episode, the surface says that instead of selecting a different one.
+  const [arrival, setArrival] = useState<string | null>(null);
+  const openRecording = useCallback((episode: number) => {
+    const state = useKeplerStore.getState();
+    const rows = state.dataset.status === 'ready' ? rowsOf(state.dataset) : [];
+    const position = rows.findIndex((row) => row.index === episode);
+    if (position < 0) {
+      setArrival(`episode ${episode} is not in the folder this window has open, so there is no recording to show for it`);
+      return;
+    }
+    setArrival(null);
+    state.select(position);
+    state.setStation('visualise');
+  }, []);
+
   return (
     <section
       className="station compare"
@@ -259,6 +288,25 @@ export function CompareStation(): JSX.Element {
             </p>
           )}
         </>
+      )}
+
+      <DesignBlock
+        design={recorded?.design ?? null}
+        sampleCount={recorded?.design === null || recorded === null ? 0 : recorded.sample.validity.count}
+        membership={recorded?.membership ?? null}
+        {...(recorded === null
+          ? { absentNote: 'nothing in this build records how this number was designed, so it carries no design at all' }
+          : {})}
+      />
+
+      {recorded === null ? null : (
+        <SamplePanel sample={recorded.sample} onOpenRecording={openRecording} />
+      )}
+
+      {arrival === null ? null : (
+        <p className="sample-arrival mono" data-arrival>
+          {arrival}
+        </p>
       )}
     </section>
   );
