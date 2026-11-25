@@ -85,14 +85,23 @@ export async function readConfigFile(file: string): Promise<Tree> {
 
 export interface ComposeOptions {
   readonly file: string;
+  /** The text to compose instead of what is on disk: a change is composed before it lands. */
+  readonly text?: string;
   readonly cli?: readonly string[];
   readonly env?: Readonly<Record<string, string>>;
   /** Where to look for the code a `_target_` names. Defaults to the config's folder and two above it. */
   readonly roots?: readonly string[];
 }
 
+export function parseConfigText(file: string, text: string): Tree {
+  if (file.endsWith('.json')) return JSON.parse(text) as Tree;
+  const parsed = parseYaml(text) as unknown;
+  return isTree(parsed) ? parsed : {};
+}
+
 export async function composeConfig(options: ComposeOptions): Promise<ComposedConfig> {
-  const tree = await readConfigFile(options.file);
+  const tree =
+    options.text === undefined ? await readConfigFile(options.file) : parseConfigText(options.file, options.text);
   const improvable: MutableEntry[] = flatten(tree).map((entry) => ({ ...entry }));
   const cli = parseCli(options.cli ?? []);
   const env = options.env ?? {};
