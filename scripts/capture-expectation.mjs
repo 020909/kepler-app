@@ -78,11 +78,13 @@ app.whenReady().then(async () => {
       },
     });
     const webContents = window.webContents;
-    const state = process.env.KEPLER_EXPECTATION ?? 'box';
-    const hash = state === 'box' ? '' : `fossils=${encodeURIComponent(root)}&expectation=${state}`;
+    const state = process.env.KEPLER_EXPECTATION ?? 'box-typed';
+    // A box state names what a person typed; a row state names what came back.
+    const isBox = state.startsWith('box') || state === 'refused';
+    const hash = isBox ? `entry=${state}` : `fossils=${encodeURIComponent(root)}&expectation=${state}`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
-    const station = state === 'box' ? 'train' : 'evaluate';
+    const station = isBox ? 'train' : 'evaluate';
     await webContents.executeJavaScript(`document.querySelector('[data-station="${station}"]')?.click()`);
     await sleep(SETTLE_MS + 600);
 

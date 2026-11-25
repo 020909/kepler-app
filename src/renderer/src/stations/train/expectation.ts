@@ -45,6 +45,8 @@ export function answerFor(input: {
   referenceEpisodes: readonly number[];
   observed?: ObservedResult | null;
   state?: AttemptState;
+  /** When the expectation was written. Defaults to the clock, so an entry is never overdue on arrival. */
+  writtenAtMs?: number;
   nowMs?: number;
 }): ExpectationAnswer {
   const refusal = validateExpectation(input.entry, input.referenceEpisodes);
@@ -58,7 +60,7 @@ export function answerFor(input: {
     expectedRate: input.entry.expectedRate,
     tolerancePoints: input.entry.tolerancePoints,
     episodes: input.entry.episodes,
-    writtenAt: new Date(input.nowMs ?? 0).toISOString(),
+    writtenAt: new Date(input.writtenAtMs ?? input.nowMs ?? Date.now()).toISOString(),
     ...(input.entry.note === undefined ? {} : { note: input.entry.note }),
   };
 

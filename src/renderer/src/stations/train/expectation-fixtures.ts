@@ -22,12 +22,11 @@ const ENTRY: EntryInput = {
   episodes: [4, 5],
 };
 
-const NOTE = 'wrong about the wrist camera';
-
 function answer(overrides: {
   entry?: Partial<EntryInput>;
   observed?: { rate: number; low: number; high: number } | null;
   state?: 'running' | 'finished' | 'abandoned';
+  writtenAtMs?: number;
   nowMs?: number;
 }): ExpectationAnswer {
   return answerFor({
@@ -38,11 +37,12 @@ function answer(overrides: {
         ? null
         : { attemptId: '413', ...overrides.observed },
     state: overrides.state ?? 'finished',
-    nowMs: overrides.nowMs ?? Date.parse('2026-11-25T12:00:00Z'),
+    writtenAtMs: overrides.writtenAtMs ?? WRITTEN,
+    nowMs: overrides.nowMs ?? WRITTEN + 3_600_000,
   });
 }
 
-/** Twelve hours after it was written, so the overdue rule is not in play. */
+/** The moment the expectation was written; everything else is relative to it. */
 const WRITTEN = Date.parse('2026-11-25T12:00:00Z');
 
 export const EXPECTATION_FIXTURES = {
@@ -55,7 +55,7 @@ export const EXPECTATION_FIXTURES = {
   /** No result yet: unconfirmed, and unacceptable until it returns. */
   waiting: answer({ observed: null, state: 'running' }),
   /** Eight days without a result: overdue, and Kepler will not close it for itself. */
-  overdue: answer({ observed: null, state: 'running', nowMs: WRITTEN + 8 * 86_400_000 }),
+  overdue: answer({ observed: null, state: 'running', writtenAtMs: WRITTEN, nowMs: WRITTEN + 8 * 86_400_000 }),
   /** Closed by a person with a reason: a recorded debt, not a gap. */
   abandoned: answer({ observed: null, state: 'abandoned' }),
   /** An episode the reference set does not hold: refused before the run. */
@@ -68,6 +68,22 @@ export const EXPECTATION_FIXTURE_NAMES = Object.keys(EXPECTATION_FIXTURES) as Ex
 
 export function isExpectationFixtureName(value: unknown): value is ExpectationFixtureName {
   return typeof value === 'string' && value in EXPECTATION_FIXTURES;
+}
+
+/** Entries a run names, for the states that are about what a person typed rather than what came back. */
+export const ENTRY_FIXTURES = {
+  'box-empty': { attemptId: '413', expectedRate: 0, tolerancePoints: 0, episodes: [] },
+  'box-typed': { attemptId: '413', expectedRate: 68, tolerancePoints: 4, episodes: [4, 5] },
+  refused: { attemptId: '413', expectedRate: 68, tolerancePoints: 4, episodes: [4, 9999] },
+} as const;
+
+export type EntryFixtureName = keyof typeof ENTRY_FIXTURES;
+
+export function entryFromHash(hash: string): (typeof ENTRY_FIXTURES)[EntryFixtureName] | null {
+  const name = new URLSearchParams(hash.replace(/^#/, '')).get('entry');
+  return typeof name === 'string' && name in ENTRY_FIXTURES
+    ? ENTRY_FIXTURES[name as EntryFixtureName]
+    : null;
 }
 
 export function expectationFromHash(hash: string): ExpectationAnswer | null {

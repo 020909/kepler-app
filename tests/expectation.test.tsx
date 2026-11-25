@@ -1,57 +1,66 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  episodesInReference,
-  expectationLine,
-  expectationSentence,
-  expectationVerdict,
-  expectedInterval,
-  overlaps,
-  type ExpectationResult,
-} from '../src/renderer/src/stations/train/expectation.ts';
-import { EXPECTATION_FIXTURES, EXPECTATION_REFERENCE } from '../src/renderer/src/stations/train/expectation-fixtures.ts';
-import { ExpectationBox, parseEpisodes } from '../src/renderer/src/stations/train/ExpectationBox.tsx';
+import { ABANDON_REASONS, EXPECTATION_OVERDUE_DAYS } from '../src/shared/expectation.ts';
+import { EXPECTATION_FIXTURES, REFERENCE_EPISODES } from '../src/renderer/src/stations/train/expectation-fixtures.ts';
+import { isConfidentMiss, parseEpisodes, rowAsk } from '../src/renderer/src/stations/train/expectation.ts';
+import { ExpectationBox } from '../src/renderer/src/stations/train/ExpectationBox.tsx';
 import { ExpectationRow } from '../src/renderer/src/stations/train/ExpectationRow.tsx';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-describe('the expectation is computed, never described', () => {
-  it('turns ± a tolerance into an interval and reads overlap both ways', () => {
-    const expected = expectedInterval(EXPECTATION_FIXTURES.consistent.expectation);
-    expect(expected).toEqual({ low: 64, high: 72 });
-    expect(overlaps(expected, { low: 68, high: 74 })).toBe(true);
-    expect(overlaps(expected, { low: 55, high: 61 })).toBe(false);
-    // A shared endpoint is agreement, not a miss.
-    expect(overlaps({ low: 64, high: 72 }, { low: 72, high: 80 })).toBe(true);
+describe('the expectation is the resolver\'s, read at two moments', () => {
+  it('answers consistent, no action when the intervals overlap, and keeps the note', () => {
+    const comparison = EXPECTATION_FIXTURES.consistent.comparison;
+    expect(comparison?.kind).toBe('consistent');
+    expect(comparison?.acceptable).toBe(true);
+    expect(comparison?.sentence).toContain('consistent, no action');
+    expect(isConfidentMiss(comparison)).toBe(false);
   });
 
-  it('says consistent, no action when the intervals overlap, even with a surprise written', () => {
-    expect(expectationVerdict(EXPECTATION_FIXTURES.consistent)).toBe('consistent');
-    expect(expectationSentence(EXPECTATION_FIXTURES.consistent)).toBe(
-      '#413 expected 68 [64,72], got 71 [68,74], episodes right, consistent, no action, wrong about the wrist camera',
-    );
+  it('makes a confident miss amber and still acceptable, because it is a finding', () => {
+    const comparison = EXPECTATION_FIXTURES['confident-miss'].comparison;
+    expect(comparison?.kind).toBe('below');
+    expect(isConfidentMiss(comparison)).toBe(true);
+    // A miss is settled arithmetic: the person may accept it, having been told.
+    expect(comparison?.acceptable).toBe(true);
+    expect(comparison?.sentence).toContain('#413 expected 68 [64,72]');
   });
 
-  it('marks a confident miss amber until somebody has said what surprised them', () => {
-    expect(expectationVerdict(EXPECTATION_FIXTURES['confident-miss'])).toBe('confident-miss');
-    expect(expectationVerdict(EXPECTATION_FIXTURES.confirmed)).toBe('confirmed');
-    expect(expectationSentence(EXPECTATION_FIXTURES['confident-miss'])).toContain(
-      'a confident miss, unacknowledged',
-    );
-    expect(expectationSentence(EXPECTATION_FIXTURES.unchecked)).toContain('episodes wrong');
+  it('will not let an iteration be accepted before the run returns, or after it was abandoned', () => {
+    expect(EXPECTATION_FIXTURES.waiting.comparison?.kind).toBe('unconfirmed');
+    expect(EXPECTATION_FIXTURES.waiting.comparison?.acceptable).toBe(false);
+    expect(rowAsk(EXPECTATION_FIXTURES.waiting.comparison)).toContain('cannot be accepted');
+
+    expect(EXPECTATION_FIXTURES.abandoned.comparison?.kind).toBe('abandoned');
+    expect(EXPECTATION_FIXTURES.abandoned.comparison?.acceptable).toBe(false);
+    expect(rowAsk(EXPECTATION_FIXTURES.abandoned.comparison)).toContain('recorded debt');
+    expect(ABANDON_REASONS).toContain('run-never-returned');
   });
 
-  it('prints the box line from the typed fields', () => {
-    expect(expectationLine(EXPECTATION_FIXTURES.consistent.expectation)).toBe(
-      'expect · 68% ± 4 · episodes 401, 402, 588',
-    );
+  it('calls a run overdue rather than closing it, however long it has been', () => {
+    const comparison = EXPECTATION_FIXTURES.overdue.comparison;
+    expect(comparison?.kind).toBe('unconfirmed');
+    expect(comparison?.sentence).toContain('overdue, and Kepler will not close it for you');
+    // The sentence says how long, not the threshold: the rule is E2's and is asserted
+    // by their own tests; what the row owes is the days and the refusal to close it.
+    expect(comparison?.sentence).toContain('has no result after 8 days');
+    expect(EXPECTATION_OVERDUE_DAYS).toBe(7);
   });
 
-  it('refuses an episode the reference set does not hold', () => {
-    const named = { ...EXPECTATION_FIXTURES.consistent.expectation, episodes: [401, 9999] };
-    expect(episodesInReference(named, EXPECTATION_REFERENCE)).toEqual({ ok: false, missing: [9999] });
-    expect(episodesInReference(EXPECTATION_FIXTURES.consistent.expectation, EXPECTATION_REFERENCE).ok).toBe(true);
+  it('refuses an expectation resting on an episode the reference set does not hold', () => {
+    const refused = EXPECTATION_FIXTURES.refused;
+    expect(refused.comparison).toBeNull();
+    expect(refused.refusal?.code).toBe('episode-not-in-reference');
+    expect(refused.refusal?.sentence).toContain('9999');
+    expect(refused.refusal?.sentence).toContain('a wish rather than a prediction');
+  });
+
+  it('offers the reference episodes, and parses only what a person typed', () => {
+    expect(REFERENCE_EPISODES.length).toBeGreaterThan(3);
+    expect(parseEpisodes('4, 5')).toEqual([4, 5]);
+    expect(parseEpisodes('')).toEqual([]);
+    expect(parseEpisodes('4, , x')).toEqual([4]);
   });
 });
 
@@ -71,74 +80,43 @@ describe('the two surfaces', () => {
     vi.restoreAllMocks();
   });
 
-  it('parses episode ids out of whatever a person types', () => {
-    expect(parseEpisodes('401, 402, 588')).toEqual([401, 402, 588]);
-    expect(parseEpisodes('401 402,588')).toEqual([401, 402, 588]);
-    expect(parseEpisodes('401, , x')).toEqual([401]);
-  });
-
-  it('does not offer a launch while the box is incomplete, and offers one when it is', () => {
-    const onReady = vi.fn();
-    act(() => root.render(<ExpectationBox value={null} reference={EXPECTATION_REFERENCE} onReady={onReady} />));
-    expect(container.querySelector('.expectation')?.getAttribute('data-expectation')).toBe('incomplete');
-
-    const change = container.querySelector('#expectation-change') as HTMLInputElement;
-    act(() => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-      setter?.call(change, 'retargeted the wrist camera');
-      change.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    expect(onReady).not.toHaveBeenCalled();
-
-    const numbers = [...container.querySelectorAll('.expectation-number')] as HTMLInputElement[];
-    const episodes = container.querySelector('.expectation-episodes') as HTMLInputElement;
-    act(() => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-      setter?.call(numbers[0] as HTMLInputElement, '68');
-      numbers[0]?.dispatchEvent(new Event('input', { bubbles: true }));
-      setter?.call(numbers[1] as HTMLInputElement, '4');
-      numbers[1]?.dispatchEvent(new Event('input', { bubbles: true }));
-      setter?.call(episodes, '401, 402');
-      episodes.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-
-    expect(container.querySelector('.expectation')?.getAttribute('data-expectation')).toBe('ready');
-    expect(container.querySelector('[data-expectation-line]')?.textContent).toContain('episodes 401, 402');
-  });
-
-  it('shows an unknown episode as a refusal in place', () => {
-    act(() =>
-      root.render(
-        <ExpectationBox value={{ ...EXPECTATION_FIXTURES.consistent.expectation, episodes: [401, 9999] }} reference={EXPECTATION_REFERENCE} />,
-      ),
+  it('prints the row verbatim and binds accept to acceptable', () => {
+    act(() => root.render(<ExpectationRow answer={EXPECTATION_FIXTURES.consistent} />));
+    expect(container.querySelector('.expectation-row-sentence')?.textContent).toBe(
+      EXPECTATION_FIXTURES.consistent.comparison?.sentence,
     );
-    expect(container.querySelector('.expectation-refusal')?.textContent).toContain('9999');
-  });
+    expect((container.querySelector('.expectation-row-confirm') as HTMLButtonElement).disabled).toBe(false);
 
-  it('renders the returned row, amber only for an unacknowledged miss', () => {
-    act(() => root.render(<ExpectationRow result={EXPECTATION_FIXTURES['confident-miss']} />));
-    const section = container.querySelector('.expectation-row');
-    expect(section?.getAttribute('data-amber')).toBe('yes');
-    expect(container.querySelector('.expectation-row-ask')?.textContent).toContain(
-      'cannot be accepted until you confirm the expectation',
-    );
-
-    act(() => root.render(<ExpectationRow result={EXPECTATION_FIXTURES.consistent} />));
-    expect(container.querySelector('.expectation-row')?.getAttribute('data-amber')).toBeNull();
-    expect(container.querySelector('.expectation-row-ask')).toBeNull();
-    expect(container.querySelector('.expectation-row-sentence')?.textContent).toContain(
-      'consistent, no action',
-    );
-  });
-
-  it('confirms the expectation, and stops asking once it is confirmed', () => {
-    const onAcknowledge = vi.fn();
-    act(() => root.render(<ExpectationRow result={EXPECTATION_FIXTURES['confident-miss']} onAcknowledge={onAcknowledge} />));
-    const button = container.querySelector('.expectation-row-confirm') as HTMLButtonElement;
-    act(() => button.click());
-    expect(onAcknowledge).toHaveBeenCalledTimes(1);
-
-    act(() => root.render(<ExpectationRow result={EXPECTATION_FIXTURES.confirmed} onAcknowledge={onAcknowledge} />));
+    act(() => root.render(<ExpectationRow answer={EXPECTATION_FIXTURES.waiting} />));
     expect((container.querySelector('.expectation-row-confirm') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('marks only a confident miss amber', () => {
+    act(() => root.render(<ExpectationRow answer={EXPECTATION_FIXTURES['confident-miss']} />));
+    expect(container.querySelector('.expectation-row')?.getAttribute('data-amber')).toBe('yes');
+
+    act(() => root.render(<ExpectationRow answer={EXPECTATION_FIXTURES.consistent} />));
+    expect(container.querySelector('.expectation-row')?.getAttribute('data-amber')).toBeNull();
+  });
+
+  it('offers the dataset\'s episodes as chips instead of a typed id', () => {
+    const onAnswer = vi.fn();
+    act(() =>
+      root.render(<ExpectationBox attemptId="413" referenceEpisodes={REFERENCE_EPISODES} onAnswer={onAnswer} />),
+    );
+    const chips = [...container.querySelectorAll('.expectation-chip')];
+    expect(chips).toHaveLength(REFERENCE_EPISODES.length);
+
+    act(() => (chips[0] as HTMLButtonElement).click());
+    expect(container.querySelector('.expectation-chip[data-picked="yes"]')?.textContent).toBe('0');
+  });
+
+  it('refuses a bad rate in the resolver\'s words, before anything is launched', () => {
+    act(() =>
+      root.render(<ExpectationBox attemptId="413" referenceEpisodes={REFERENCE_EPISODES} />),
+    );
+    // An empty box has no rate; the refusal is the box's own sentence rather than a launch.
+    expect(container.querySelector('.expectation')?.getAttribute('data-expectation')).toBe('refused');
+    expect(container.querySelector('.expectation-refusal')?.textContent).toContain('must be above 0 and below 100');
   });
 });

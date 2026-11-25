@@ -1,6 +1,6 @@
 import { useEffect, useState, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
-import { REFERENCE_EPISODES, expectationFromHash } from './expectation-fixtures';
+import { REFERENCE_EPISODES, entryFromHash, expectationFromHash } from './expectation-fixtures';
 import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
 import type { ExpectationAnswer } from '../../../../shared/expectation';
@@ -21,9 +21,13 @@ const STATION = stationById('train');
  */
 export function TrainStation(): JSX.Element {
   const [answer, setAnswer] = useState<ExpectationAnswer | null>(null);
+  // A run can name what a person typed as well as what came back, so the refused state
+  // is lookable too: an expectation that rests on an absent episode has a face.
+  const [seed, setSeed] = useState<ReturnType<typeof entryFromHash>>(null);
 
   useEffect(() => {
     setAnswer(expectationFromHash(window.location.hash));
+    setSeed(entryFromHash(window.location.hash));
   }, []);
 
   return (
@@ -38,6 +42,7 @@ export function TrainStation(): JSX.Element {
       <ExpectationBox
         attemptId="413"
         referenceEpisodes={REFERENCE_EPISODES}
+        value={seed}
         onAnswer={setAnswer}
       />
 
