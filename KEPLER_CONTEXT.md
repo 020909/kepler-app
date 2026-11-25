@@ -143,6 +143,14 @@ Measured on the published `pusht`: 200 episodes, 24,892 frames, 113 ms, no flags
 
 Measured: 5 pure tests plus a real-bytes pin over three row ranges of the published pusht chunk, pinned twice into one file and one root, then broken deliberately into a new root with one changed ordinal named. The whole-episode pin (with video) is written and skipped until E1's video download lands, because `hashEpisode` refuses to hash an episode whose video is missing rather than hashing half of it. `pnpm test` 118 passed, 3 skipped.
 
+### Step 12, the claim
+
+`src/main/claim/` writes a claim or refuses to. Seven pins: the policy configuration, the checkpoint weights, the reference set root, the evidence file, the design that produced the number, our own recomputation of it, and the rig. A claim missing any of them writes no document and appends an `incomplete` row to `claims.jsonl` naming the pin and why it matters; the ledger always gets a row, because an attempt that vanished without a trace is how a lab cannot say which numbers were never filed.
+
+`assisted_by` is in the schema from the first version, an array of accepted proposals with the model identity inline, or null when no model was involved. A number whose reported value disagrees with our recomputation is recorded and marked `agrees: false`, not hidden and not refused: a divergence is a fact.
+
+Measured: 10 tests. One claim gives one id whatever order the pins arrive in; a reference-set pin missing produces no document, one ledger row, and the sentence naming the pin; nothing pinned names all seven. `pnpm test` 128 passed, 3 skipped.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
