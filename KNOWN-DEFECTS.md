@@ -121,20 +121,6 @@ not money — and is his call rather than this thread's.
 `this folder holds one pinned reference set, so there is nothing to compare it with` — rather than
 diffing the pin against itself, and a folder with none says that. Nothing generates a pin from a
 dataset automatically; a person asks for one.
-=======
-## The data diff compares pins, and a pin exists only where one was taken
-
-The diff is exact over what it compares and covers less than the spec's sentence suggests.
-
-**Two pins are needed and this machine holds one.** A pin is written when a rollout records its
-reference set, so a folder that has been worked in once has one pin and nothing to compare it
-with. The drawer says exactly that — `this folder holds one pinned reference set, so there is
-nothing to compare it with` — rather than diffing the pin against itself, which would have read as
-`both sides are the same pin` and taught a person to distrust the panel. Nothing in this build
-takes a second pin on demand, so reaching a real two-pin diff today means recording a rollout, and
-that is a step of its own.
->>>>>>> origin/main
-
 **The per-task rows need the index of the folder that is open.** Task names come from
 `meta/tasks.parquet` through the dataset index, and a pin carries only `{episode, hash}` plus the
 repo and revision. So a diff between the open folder's pins splits by task, and a pin taken from
