@@ -11,3 +11,8 @@ sidecar/target/
 !fixtures/**
 !fixtures/demo/**
 !fixtures/demo/**/*.log
+
+# Python scratch: a runner is a process, not a build product
+__pycache__/
+*.pyc
+.venv/
