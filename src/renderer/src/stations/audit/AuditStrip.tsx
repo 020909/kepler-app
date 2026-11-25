@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import type { AuditReport } from '../../../../shared/audit';
 import { useBeatReady } from '@renderer/state/beats';
-import { useKeplerStore } from '@renderer/state/store';
+import { openRoot, useKeplerStore } from '@renderer/state/store';
 import { VERDICT_REASONS, type VerdictReason } from '../../../../shared/verdict';
 import { judgedEpisodes, sentenceFor } from './reasons';
 import type { AuditSource } from './source';
@@ -39,6 +39,8 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
   const [refusal, setRefusal] = useState<string | null>(null);
   const verdicts = useKeplerStore((state) => state.verdicts);
   const recordVerdict = useKeplerStore((state) => state.recordVerdict);
+  const readVerdicts = useKeplerStore((state) => state.readVerdicts);
+  const root = useKeplerStore(openRoot);
 
   const rows = report === null ? [] : flaggedEpisodes(report);
   const cluster = report === null ? null : largestCluster(report);
@@ -113,6 +115,16 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [arrive, cursor, reasonAt, record, rows]);
+
+  // The ring is a claim about the record, so it is read from the ledger rather
+  // than from what this window did. The rows already on screen stay until the
+  // read returns, so a mounted strip never blanks while it asks.
+  useEffect(() => {
+    if (root === null) return;
+    // The store guards against a read landing after the folder changed, so this
+    // only has to fire; a failure keeps the marks already on screen.
+    void readVerdicts().catch(() => undefined);
+  }, [readVerdicts, root]);
 
   const judged = judgedEpisodes(verdicts);
 
