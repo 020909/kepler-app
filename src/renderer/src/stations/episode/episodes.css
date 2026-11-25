@@ -1,10 +1,10 @@
 /*
  * The episode table and the Visualise station body around it.
  *
- * Measurements come from the token registry. The only values written here are
- * the grid's column widths, which are a property of this table and of nothing
- * else, and the 2px selection rule, which is the same rule the rail uses for the
- * current station.
+ * Every colour, size, space and radius here is a token name from the registry in
+ * src/renderer/src/design/tokens.ts. The only values written literally are the
+ * grid's column widths, which are a property of this table and of nothing else,
+ * and the two pixel selection rule, which is the same rule the rail carries.
  */
 
 .station.episode-station {
@@ -25,7 +25,7 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   letter-spacing: 0.01em;
-  color: var(--fg-3);
+  color: var(--mute);
 }
 
 .episode-fact-wrap {
@@ -38,12 +38,14 @@
 }
 
 .episode-fact.mono {
-  color: var(--fg-2);
+  color: var(--body);
 }
 
+/* A separator is legible text, not decoration: stone sits below the information
+   floor, and a middle dot at 2:1 is a smudge rather than a separator. */
 .episode-sep {
   padding: 0 var(--space-4);
-  color: var(--line-strong);
+  color: var(--mute);
 }
 
 /* The table ------------------------------------------------------------ */
@@ -53,7 +55,7 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  border-top: var(--shell-border) solid var(--line);
+  border-top: var(--border) solid var(--hairline);
 }
 
 .episode-thead,
@@ -68,8 +70,8 @@
 .episode-thead {
   flex: none;
   height: var(--row-height);
-  border-bottom: var(--shell-border) solid var(--line);
-  background: var(--bg-canvas);
+  border-bottom: var(--border) solid var(--hairline);
+  background: var(--canvas);
 }
 
 .episode-th {
@@ -77,11 +79,11 @@
   padding: 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  font-weight: 500;
+  font-weight: var(--weight-500);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   text-align: left;
-  color: var(--fg-3);
+  color: var(--mute);
 }
 
 .episode-th-sort {
@@ -89,11 +91,12 @@
 }
 
 .episode-th-sort:hover {
-  color: var(--fg-2);
+  color: var(--body);
 }
 
+/* The column the list is ordered by is the one that reads at full strength. */
 .episode-th-sort[aria-pressed='true'] {
-  color: var(--fg);
+  color: var(--ink);
 }
 
 .episode-scroll {
@@ -116,22 +119,23 @@
   right: 0;
   font-size: var(--type-body);
   line-height: var(--leading-body);
-  color: var(--fg-2);
-  border-bottom: var(--shell-border) solid var(--line-subtle);
+  color: var(--body);
+  border-bottom: var(--border) solid var(--hairline-soft);
   transition: background-color var(--motion-hover) var(--ease-hover);
 }
 
 /* Hover is never selection. */
 .episode-row:hover {
-  background: var(--bg-hover);
+  background: var(--card);
 }
 
+/* Selection is IBM Blue and nothing else: a soft wash, and the same two pixel
+   rule the rail carries on the current station. */
 .episode-row[data-selected='true'] {
-  background: var(--bg-active);
-  color: var(--fg);
+  background: var(--brand-blue-soft);
+  color: var(--ink);
 }
 
-/* The same 2px run rule the rail carries on the current station. */
 .episode-row[data-selected='true']::before {
   content: '';
   position: absolute;
@@ -139,7 +143,7 @@
   top: 0;
   bottom: 0;
   width: var(--space-2);
-  background: var(--run);
+  background: var(--brand-blue);
 }
 
 .episode-cell {
@@ -158,17 +162,21 @@
 }
 
 .episode-unit {
-  color: var(--fg-3);
+  color: var(--mute);
 }
 
 .episode-row[data-selected='true'] .episode-unit {
-  color: var(--fg-2);
+  color: var(--body);
 }
 
 .episode-digest {
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-  color: var(--fg-3);
+  color: var(--mute);
+}
+
+.episode-row[data-selected='true'] .episode-digest {
+  color: var(--body);
 }
 
 .flag-pass {
@@ -179,9 +187,6 @@
   color: var(--fail);
 }
 
-/* Unmeasured is a state at full opacity, never blank, never faint, and the
-   shell's own class already says so in the same colour. */
-
 .episode-count {
   display: flex;
   align-items: center;
@@ -189,11 +194,11 @@
   height: var(--row-height);
   margin: 0;
   padding: 0 var(--space-8);
-  border-top: var(--shell-border) solid var(--line-subtle);
+  border-top: var(--border) solid var(--hairline-soft);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   letter-spacing: 0.02em;
-  color: var(--fg-3);
+  color: var(--mute);
 }
 
 /* Loading, and the strip at the bottom --------------------------------- */
@@ -204,10 +209,10 @@
   gap: var(--space-8);
   flex: none;
   max-width: 520px;
-  padding: var(--space-16) var(--space-20);
-  border: var(--shell-border) solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--bg-raised);
+  padding: var(--space-16) var(--space-24);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
 }
 
 .episode-reading-line,
@@ -215,39 +220,41 @@
   margin: 0;
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-  color: var(--fg-3);
+  color: var(--mute);
 }
 
 .episode-reading-bar {
   height: var(--space-2);
   border-radius: var(--space-2);
-  background: var(--line);
+  background: var(--hairline);
   overflow: hidden;
 }
 
 .episode-reading-fill {
   height: 100%;
-  background: var(--run);
+  background: var(--brand-blue);
 }
 
 .station-strip {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-8);
   flex: none;
   margin: 0;
   height: var(--row-height);
-  border-top: var(--shell-border) solid var(--line-subtle);
+  border-top: var(--border) solid var(--hairline-soft);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--fg-3);
+  color: var(--mute);
 }
 
+/* The design system's keycap: card on canvas, body ink, four pixel radius. */
 .episode-strip-key {
-  color: var(--fg-2);
-  padding: 0 var(--space-4);
-  border: var(--shell-border) solid var(--line);
-  border-radius: var(--radius-control);
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  color: var(--body);
 }
 
 .episode-strip-what {
@@ -259,14 +266,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fg-3);
+  color: var(--mute);
 }
 
 /* The selected episode's task, wrapped, under its rows in the inspector. */
 .inspector-task {
   margin: 0;
   padding: var(--space-4);
-  color: var(--fg-2);
+  color: var(--body);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }

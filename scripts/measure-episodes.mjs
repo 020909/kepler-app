@@ -14,8 +14,19 @@
  */
 import { app, BrowserWindow } from 'electron';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+
+/**
+ * A harness gets its own user data directory, because every unpackaged Electron
+ * app on this machine otherwise shares one and collides with whatever else is
+ * running. It is deleted when this process exits.
+ */
+const USER_DATA = path.join(os.tmpdir(), `kepler-measure-${process.pid}`);
+app.setPath('userData', USER_DATA);
+const cleanUp = () => rmSync(USER_DATA, { recursive: true, force: true });
+process.on('exit', cleanUp);
 
 const SIZES = [
   { width: 1280, height: 800, name: '1280x800' },
@@ -217,9 +228,11 @@ app.whenReady().then(async () => {
     }
     const result = await run();
     console.log(`KEPLER_MEASUREMENT=${JSON.stringify(result)}`);
+    cleanUp();
     app.exit(0);
   } catch (error) {
     console.error('measure: failed', error);
+    cleanUp();
     app.exit(1);
   }
 });
