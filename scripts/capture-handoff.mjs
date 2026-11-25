@@ -99,8 +99,8 @@ app.whenReady().then(async () => {
       },
     });
     const webContents = window.webContents;
-    // `anchored` is the beat rather than a state: the refusal renders first and
-    // the suggestion keystroke turns it into a second proposal.
+    await window.loadFile(indexFile);
+    await webContents.executeJavaScript(`document.fonts.ready.then(() => true)`);
     await webContents.executeJavaScript(`window.kepler.demoBeat('handoff')`);
     for (let attempt = 0; attempt < 100; attempt += 1) {
       const ready = await webContents.executeJavaScript(
