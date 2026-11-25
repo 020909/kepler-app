@@ -110,6 +110,18 @@ A directory's root is a BLAKE3 Merkle root over its files: relative path, byte l
 
 **The gate at step 23:** `pnpm build` and `pnpm typecheck` clean, `pnpm test` 53 files, 496 passed, 3 skipped.
 
+### Step 26, the launch surface
+
+The train station now carries the launch: the command Kepler would execute, printed in full and wrapped rather than ellipsised, with the working directory and the config it resolves against under it. The bill's five cells and the expectation row sit beside it in the same row, because a person deciding to spend a GPU day should not have to scroll to price it.
+
+Start is two acts, like every other gesture that changes state: the first press opens the confirm step naming the attempt it creates, and the second runs it. The attempt then has four faces, all rendered: `ready`, `running` with the time since it started, `exited` with the exit code it was seen to leave with, and `unknown`.
+
+`unknown` is the state this surface exists to be honest about. An attempt whose process nobody can see may still be alive on a cluster, so it says so in its own words — "Kepler cannot see its process, so it cannot say whether the fit is still alive. It may have exited, and closing it here would be a guess" — and offers no start. Calling that `failed` would be a stale claim wearing the clothes of a fresh one.
+
+**What is not built yet:** the launcher. E2 owns the attempt object, the `node-pty` process and the persisted state machine, and until they land a confirmed start says "nothing started: this build has no launcher" instead of painting a running attempt with no process behind it. So spec 1.16's acceptance is half met: the command is printed and the attempt has an identity, but nothing runs and no exit code can be recorded.
+
+**The gate at step 26:** `pnpm build`, `pnpm typecheck` and `pnpm tokens:check` clean, `pnpm test` 58 files, 554 passed, 3 skipped, and ten renders at both sizes, all distinct.
+
 ### Green
 
 - `pnpm build` and `pnpm typecheck` clean.

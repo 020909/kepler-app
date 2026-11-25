@@ -3,6 +3,11 @@ import { stationById } from '@renderer/design/shell';
 import { REFERENCE_EPISODES, entryFromHash, expectationFromHash } from './expectation-fixtures';
 import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
+import { LaunchPanel } from './LaunchPanel';
+import { LAUNCH_FIXTURES, launchFromHash } from './launch-fixtures';
+import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } from './launch';
+import { BillStrip } from '../code/BillStrip';
+import { BILL_FIXTURES } from '../code/bill-fixtures';
 import type { ExpectationAnswer } from '../../../../shared/expectation';
 
 const STATION = stationById('train');
@@ -24,11 +29,46 @@ export function TrainStation(): JSX.Element {
   // A run can name what a person typed as well as what came back, so the refused state
   // is lookable too: an expectation that rests on an absent episode has a face.
   const [seed, setSeed] = useState<ReturnType<typeof entryFromHash>>(null);
+  const [attempt, setAttempt] = useState<AttemptView>(LAUNCH_FIXTURES.ready);
+  // What the surface says when a start could not become an attempt. Kept as the sentence
+  // rather than a flag, so the thing a person reads is the thing that was decided.
+  const [unstarted, setUnstarted] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     setAnswer(expectationFromHash(window.location.hash));
     setSeed(entryFromHash(window.location.hash));
+    setAttempt(launchFromHash(window.location.hash) ?? LAUNCH_FIXTURES.ready);
   }, []);
+
+  // A running attempt says how long it has been running, and that number has to move: a
+  // clock stopped at the moment the page loaded is a stale number wearing a live face.
+  useEffect(() => {
+    if (attempt.state !== 'running') return undefined;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [attempt.state]);
+
+  // The launcher is E2's half of step 26, and this is the one place the surface assumes
+  // anything about it.
+  //
+  // Two different facts get two different sentences: a build with no launcher, and a
+  // launcher that was reached and refused. Collapsing them would let a wired build wear
+  // the sentence that means it was never wired, which is the same class of lie as
+  // painting a running attempt with no process behind it.
+  const onStart = (candidate: AttemptView): void => {
+    const launcher = (window.kepler as { launch?: Launcher } | undefined)?.launch;
+    if (typeof launcher !== 'function') {
+      setUnstarted(unwiredSentence(candidate.plan));
+      return;
+    }
+    void launcher(candidate.plan)
+      .then((started) => {
+        setUnstarted(null);
+        setAttempt(started);
+      })
+      .catch((reason: unknown) => setUnstarted(refusedSentence(candidate.plan, reason)));
+  };
 
   return (
     <section className="station train" aria-labelledby="station-title" data-station-body="train">
@@ -46,7 +86,19 @@ export function TrainStation(): JSX.Element {
         onAnswer={setAnswer}
       />
 
-      <ExpectationRow answer={answer} />
+      <div className="train-launch">
+        <LaunchPanel attempt={attempt} onStart={onStart} nowMs={nowMs} />
+        <div className="train-beside">
+          <BillStrip bill={BILL_FIXTURES.priced} />
+          <ExpectationRow answer={answer} />
+        </div>
+      </div>
+
+      {unstarted === null ? null : (
+        <p className="launch-unstarted mono" data-unstarted>
+          {unstarted}
+        </p>
+      )}
     </section>
   );
 }
