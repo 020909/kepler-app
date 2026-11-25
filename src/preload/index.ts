@@ -15,6 +15,7 @@ import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
+import type { SweepDefinition, SweepRecord } from '../shared/sweep.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -175,6 +176,34 @@ const bridge: KeplerBridge = {
 
   scoreCheckpoint(attemptId: string): Promise<FitScore> {
     return ipcRenderer.invoke('kepler:fit:score', attemptId) as Promise<FitScore>;
+  },
+
+  saveSweep(definition: SweepDefinition): Promise<SweepDefinition> {
+    return ipcRenderer.invoke('kepler:sweep:save', definition) as Promise<SweepDefinition>;
+  },
+
+  sweeps(): Promise<readonly SweepDefinition[]> {
+    return ipcRenderer.invoke('kepler:sweep:list') as Promise<readonly SweepDefinition[]>;
+  },
+
+  sweep(id: string): Promise<SweepRecord | null> {
+    return ipcRenderer.invoke('kepler:sweep:read', id) as Promise<SweepRecord | null>;
+  },
+
+  runSweep(id: string): Promise<SweepRecord> {
+    return ipcRenderer.invoke('kepler:sweep:run', id) as Promise<SweepRecord>;
+  },
+
+  promoteSweep(request: { readonly id: string; readonly attemptId: string }): Promise<SweepRecord> {
+    return ipcRenderer.invoke('kepler:sweep:promote', request) as Promise<SweepRecord>;
+  },
+
+  onSweepProgress(listener: (progress: { readonly kind: string; readonly attemptId: string | null; readonly text: string }) => void): () => void {
+    const handler = (_event: unknown, progress: { readonly kind: string; readonly attemptId: string | null; readonly text: string }): void => listener(progress);
+    ipcRenderer.on('kepler:sweep:progress', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:sweep:progress', handler);
+    };
   },
 
   /** Whether the simulation environment exists, and the call that builds it. */

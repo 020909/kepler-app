@@ -14,6 +14,7 @@ import type { EnvProgress, EnvStatus } from './environment.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
+import type { SweepDefinition, SweepRecord } from './sweep.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -213,6 +214,20 @@ export interface KeplerBridge {
    * answers when they have ended.
    */
   scoreCheckpoint(attemptId: string): Promise<FitScore>;
+
+  /**
+   * A sweep: a definition a person edits, the runs it produced, and the winner they promote.
+   *
+   * `runSweep` asks every question the definition names, each as an ordinary attempt, and answers
+   * when the last one has ended — which is minutes, not a keystroke. The progress stream is how a
+   * surface shows a sweep happening rather than a spinner.
+   */
+  saveSweep(definition: SweepDefinition): Promise<SweepDefinition>;
+  sweeps(): Promise<readonly SweepDefinition[]>;
+  sweep(id: string): Promise<SweepRecord | null>;
+  runSweep(id: string): Promise<SweepRecord>;
+  promoteSweep(request: { readonly id: string; readonly attemptId: string }): Promise<SweepRecord>;
+  onSweepProgress(listener: (progress: { readonly kind: string; readonly attemptId: string | null; readonly text: string }) => void): () => void;
 
   /**
    * Whether the simulation environment exists, and the call that builds it. The build reports its

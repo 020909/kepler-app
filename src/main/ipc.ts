@@ -7,6 +7,10 @@ import type { FitRunner } from './fit/index.ts';
 import type { AttemptBook } from './attempts/index.ts';
 import { queue, type QueueRow } from './queue/index.ts';
 import type { FitScore } from './fit/score.ts';
+import type { SweepBook, SweepProgress, SweepRunner } from './sweep/index.ts';
+import { runSweep } from './sweep/index.ts';
+import { comparisonRefusal, type SweepDefinition, type SweepRecord } from '../shared/sweep.ts';
+import { fitAttemptId } from './fit/index.ts';
 
 /** A fit request as the surface sends it: the identity it minted, and what it wants run. */
 export interface FitSubmitRequest {
@@ -81,6 +85,14 @@ export const FIT_POLL = 'kepler:fit:poll';
 export const QUEUE_LIST = 'kepler:queue:list';
 /** What a finished checkpoint is worth: two runs, and whether they differ by more than noise. */
 export const FIT_SCORE = 'kepler:fit:score';
+
+/** The sweep: a definition a person edits, the runs it produced, and the winner they promote. */
+export const SWEEP_SAVE = 'kepler:sweep:save';
+export const SWEEP_LIST = 'kepler:sweep:list';
+export const SWEEP_READ = 'kepler:sweep:read';
+export const SWEEP_RUN = 'kepler:sweep:run';
+export const SWEEP_PROMOTE = 'kepler:sweep:promote';
+export const SWEEP_PROGRESS = 'kepler:sweep:progress';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
@@ -520,6 +532,60 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
     event.sender.send('kepler:demo:apply', String(name));
     return { ok: true };
   });
+}
+
+/**
+ * A sweep, from its definition to its winner.
+ *
+ * The definition is the durable part: saving one is how a person edits it, and running one asks the
+ * questions it names. Every run goes through the same runner a fit uses, so a sweep row in the queue
+ * is an ordinary attempt with a sweep behind it.
+ */
+export function registerSweepIpc(
+  ipcMain: IpcMain,
+  book: SweepBook,
+  runner: SweepRunner,
+  report: (progress: SweepProgress) => void,
+): void {
+  ipcMain.handle(SWEEP_SAVE, (_event, definition: SweepDefinition): SweepDefinition => {
+    const refusal = comparisonRefusal(definition);
+    /** A definition that cannot be compared is saved only when it says so: the refusal is the field. */
+    if (refusal !== null && definition.metric.direction !== 'none') throw new Error(refusal);
+    return book.save(definition);
+  });
+
+  ipcMain.handle(SWEEP_LIST, (): readonly SweepDefinition[] => book.definitions());
+
+  ipcMain.handle(SWEEP_READ, (_event, id: string): SweepRecord | null => book.read(id));
+
+  ipcMain.handle(SWEEP_RUN, async (_event, id: string): Promise<SweepRecord> => {
+    const definition = book.definition(id);
+    if (definition === null) throw new Error(`there is no sweep ${id}, so there is nothing to run`);
+    const stamp = new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
+    return runSweep({
+      book,
+      runner,
+      definition,
+      attemptId: (plan, index) => fitAttemptId(requestOf(definition, plan), `${stamp}-${index}`),
+      report,
+    });
+  });
+
+  ipcMain.handle(SWEEP_PROMOTE, (_event, request: { id: string; attemptId: string }): SweepRecord => {
+    book.promote(request.id, request.attemptId);
+    const record = book.read(request.id);
+    if (record === null) throw new Error(`there is no sweep ${request.id}`);
+    return record;
+  });
+}
+
+/** The request one plan makes, so a sweep's attempt ids are named after what they asked. */
+function requestOf(definition: SweepDefinition, plan: Readonly<Record<string, number>>): FitRequest {
+  return {
+    ...definition.base,
+    episodes: plan['episodes'] ?? definition.base.episodes,
+    epochs: plan['epochs'] ?? definition.base.epochs,
+  };
 }
 
 /**

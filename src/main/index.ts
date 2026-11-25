@@ -9,7 +9,8 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc } from './ipc.ts';
+import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerSweepIpc, SWEEP_PROGRESS } from './ipc.ts';
+import { SweepBook, type SweepProgress } from './sweep/index.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
 import { DesignBook } from './designs/index.ts';
@@ -70,6 +71,8 @@ const BRIDGE_MODE = process.env['KEPLER_BRIDGE'] === '1';
 const ENVIRONMENT_MODE = process.env['KEPLER_ENVIRONMENT'] === '1';
 /** `run` submits one real fit from the page; `queue` reads what a second process can see of it. */
 const FIT_LIVE = process.env['KEPLER_FIT_LIVE'] ?? null;
+/** A sweep asked from the page, through the same channels a surface will use. */
+const SWEEP_LIVE = process.env['KEPLER_SWEEP_LIVE'] === '1';
 
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
@@ -88,6 +91,7 @@ const THROWAWAY =
   BRIDGE_MODE ||
   ENVIRONMENT_MODE ||
   FIT_LIVE !== null ||
+  SWEEP_LIVE ||
   HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
@@ -560,7 +564,11 @@ app.whenReady().then(() => {
       });
     },
   });
-  registerFitIpc(ipcMain, fits, attempts, () => fits.sightings(), async (attemptId) => {
+  /**
+   * How a checkpoint is measured, in one place: the fit channel and every sweep run both read it,
+   * because a sweep that measured its runs differently would be a second kind of result.
+   */
+  const measure = async (attemptId: string) => {
     /**
      * A checkpoint is measured by driving it, and driving it needs the interpreter this application
      * built for itself: the same one a local rollout uses, never one invented here.
@@ -585,6 +593,20 @@ app.whenReady().then(() => {
       attemptId: (arm) => `score-${attemptId}-${arm}`,
       runner: scripts.rollout,
     });
+  };
+  registerFitIpc(ipcMain, fits, attempts, () => fits.sightings(), measure);
+
+  /**
+   * Sweeps: the same runner, the same measurement, and a definition that outlives both. Each run is an
+   * ordinary attempt, so nothing here is a second code path to keep honest.
+   */
+  const sweeps = new SweepBook(join(app.getPath('userData'), 'sweeps.db'));
+  app.on('will-quit', () => sweeps.close());
+  registerSweepIpc(ipcMain, sweeps, { submit: (id, request) => fits.submit(id, request), poll: (id) => fits.poll(id), score: measure }, (progress: SweepProgress) => {
+    console.log(`kepler-sweep: ${progress.kind} ${progress.attemptId ?? ''} ${progress.text}`);
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.webContents.isDestroyed()) window.webContents.send(SWEEP_PROGRESS, progress);
+    }
   });
 
   /** The designs a number carries, frozen at the write: the card reads this rather than inventing one. */
@@ -646,6 +668,43 @@ app.whenReady().then(() => {
         console.error(`kepler-environment: failed: ${String(error)}`);
         app.quit();
       });
+    return;
+  }
+
+  if (SWEEP_LIVE) {
+    createWindow((view) => {
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      void (async () => {
+        const { runSweepLive } = await import('./demo/sweep.ts');
+        const run = await runSweepLive({
+          view,
+          definition: {
+            id: process.env['KEPLER_SWEEP_ID'] ?? 'sweep-live',
+            name: process.env['KEPLER_SWEEP_NAME'] ?? 'coverage against epochs',
+            base: {
+              takes: process.env['KEPLER_FIT_TAKES'] ?? join(app.getPath('userData'), 'fits'),
+              episodes: Number(process.env['KEPLER_FIT_EPISODES'] ?? '6'),
+              epochs: Number(process.env['KEPLER_FIT_EPOCHS'] ?? '20'),
+              slug: process.env['KEPLER_FIT_SLUG'] ?? 'alymaknojiya/kepler-fit-live',
+              gpu: process.env['KEPLER_FIT_GPU'] !== '0',
+            },
+            knobs: [{ name: 'epochs', values: (process.env['KEPLER_SWEEP_EPOCHS'] ?? '20,40').split(',').map(Number) }],
+            metric: { name: 'coverage', direction: 'higher' },
+            stop: { kind: 'all' },
+            createdAt: new Date().toISOString(),
+          },
+        });
+        console.log(`kepler-sweep-run: ${JSON.stringify(run)}`);
+      })()
+        .then(() => app.quit())
+        .catch((error: unknown) => {
+          console.error(`kepler-sweep-run: failed: ${String(error)}`);
+          app.quit();
+          process.exitCode = 1;
+        });
+    });
     return;
   }
 

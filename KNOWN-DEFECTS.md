@@ -303,6 +303,19 @@ credential, which is the token rule proved against output rather than against in
 `queued` and `running` words are now observed rather than guessed, with `running` the word Kaggle
 actually says.
 
+## A sweep measures coverage, and nothing else yet
+
+`sweepSentence` and the book are built for any metric the record can read, and this build can read
+exactly one: coverage, taken from the checkpoint run `scoreFit` produces. A definition naming `loss`
+is refused with that sentence rather than silently measured as something else — the refusal is real
+and the limit is behind it.
+
+What a sweep cannot do yet: stop on a *changing* metric without a run boundary (each run is measured
+once, at the end, so the stopping rule sees one number per run and never a trend inside one), and show
+anything on screen, because the panel is E1's and unbuilt. What it does have is a definition that
+outlives the runs, a per-run sentence when it stopped and why, failed runs kept as rows, and the GPU
+count in the record.
+
 ## An old note kept for its lesson: the driver had never talked to Kaggle
 
 `src/main/remote/kaggle.ts` is written against the documented API and shaped to the same interface

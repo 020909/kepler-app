@@ -41,6 +41,7 @@
     "demo:environment": "node scripts/demo-environment.mjs",
     "demo:score": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo-score.mjs",
     "demo:fit-live": "node scripts/demo-fit-live.mjs",
+    "demo:sweep-live": "node scripts/demo-sweep-live.mjs",
     "demo:keys": "node scripts/demo-keys.mjs",
     "rehearse": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/rehearse.mjs"
   },
