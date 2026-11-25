@@ -1,0 +1,180 @@
+/**
+ * The iteration: the one object every station is a view of.
+ *
+ * An iteration joins what a lab keeps apart. A reference set, a checkpoint, the evaluations
+ * scored over that set, the claim written from them, and now a run with its takes: those are
+ * one thing, and changing the iteration changes all six surfaces at once. Everywhere else
+ * the engineer carries this join in their head, because their tools keep a run table and a
+ * viewer that never share a scroll position.
+ *
+ * The two fields that key it are the reference set's root and the checkpoint's digest,
+ * because those are what make two evaluations the same experiment. Everything else here is
+ * a projection of those two, which is why the object can be built from the fossil index
+ * without asking a person to name it.
+ *
+ * A field the index cannot supply is printed as what it is — `policy unknown`, `date
+ * unknown` — never guessed from a folder name that happens to look like one.
+ */
+import type { FossilIndexView } from './fossil.ts';
+import { wilson, type Estimate } from './stats.ts';
+
+export interface Iteration {
+  /** `#412`: the attempt whose evaluation this iteration's number came from. */
+  readonly id: string;
+  readonly attemptId: number;
+  readonly referenceSetRoot: string | null;
+  readonly checkpointId: string | null;
+  readonly policy: string | null;
+  /** How many rollouts the evaluations over this iteration scored. */
+  readonly rollouts: number;
+  /** The rate over those rollouts, with its interval. Null when nothing scored. */
+  readonly rate: Estimate | null;
+  /** When the evaluation was written, in ISO form, or null when the index cannot say. */
+  readonly at: string | null;
+  /** The evaluations that belong to this iteration. */
+  readonly evaluations: readonly number[];
+  /** The claim written from it, when one was. */
+  readonly claimId: string | null;
+  /** The run whose takes produced the evidence, when the iteration has one. */
+  readonly runAttemptId: string | null;
+  readonly takes: number;
+}
+
+/**
+ * One iteration per `{ checkpoint, reference set }` pair, newest first.
+ *
+ * Evaluations that name no checkpoint are kept apart rather than merged into each other:
+ * two evaluations with no digest are two evaluations, not one experiment measured twice, and
+ * silently joining them would invent the very pairing this object exists to state.
+ */
+export function buildIterations(index: FossilIndexView): readonly Iteration[] {
+  const groups = new Map<string, { attemptId: number; rollouts: number; successes: number; evaluations: number[]; checkpointId: string | null; at: string | null }>();
+
+  for (const evaluation of index.evaluations) {
+    const key =
+      evaluation.checkpointId === null
+        ? `none/${evaluation.id}`
+        : `${evaluation.checkpointId}/${evaluation.attemptId}`;
+    const at = dateOf(index, evaluation.attemptId);
+    const existing = groups.get(key);
+    if (existing === undefined) {
+      groups.set(key, {
+        attemptId: evaluation.attemptId,
+        rollouts: evaluation.rollouts,
+        successes: evaluation.successes,
+        evaluations: [evaluation.id],
+        checkpointId: evaluation.checkpointId,
+        at,
+      });
+      continue;
+    }
+    existing.rollouts += evaluation.rollouts;
+    existing.successes += evaluation.successes;
+    existing.evaluations.push(evaluation.id);
+    if (existing.at === null) existing.at = at;
+  }
+
+  const iterations: Iteration[] = [...groups.values()].map((group) => {
+    const attempt = index.attempts.find((candidate) => candidate.id === group.attemptId) ?? null;
+    return {
+      id: `#${group.attemptId}`,
+      attemptId: group.attemptId,
+      referenceSetRoot: attempt?.config?.datasetRepo ?? null,
+      checkpointId: group.checkpointId,
+      policy: attempt?.config?.policyType ?? null,
+      rollouts: group.rollouts,
+      rate: wilson(group.successes, group.rollouts),
+      at: group.at,
+      evaluations: group.evaluations,
+      claimId: null,
+      runAttemptId: null,
+      takes: 0,
+    };
+  });
+
+  return iterations.sort((left, right) => {
+    if (left.at !== null && right.at !== null && left.at !== right.at) return right.at.localeCompare(left.at);
+    return right.attemptId - left.attemptId;
+  });
+}
+
+function dateOf(index: FossilIndexView, attemptId: number): string | null {
+  const attempt = index.attempts.find((candidate) => candidate.id === attemptId) ?? null;
+  if (attempt === null) return null;
+  // The attempt's own directory stamp when the index has one, because that is the time the
+  // lab named; the file's mtime only when the directory name carried nothing.
+  if (attempt.startedAtMs !== null) return new Date(attempt.startedAtMs).toISOString();
+  const file = index.files.find((candidate) => candidate.path === attempt.file) ?? null;
+  return file === null ? null : new Date(file.mtimeMs).toISOString();
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/**
+ * `12 Nov`, the date a person reads, or `date unknown`.
+ *
+ * Built from UTC parts rather than from `toLocaleDateString`, because a locale and a
+ * timezone are properties of the machine that renders it: the same index read on a laptop in
+ * New York and on a CI runner in UTC produced 11 Nov and 12 Nov from one timestamp, which is
+ * indistinguishable from a bug in the row. A date derived from parts is the same date
+ * everywhere, and the surface says which day the record claims rather than which day it is
+ * where you happen to be reading it.
+ */
+export function shortDate(at: string | null): string {
+  if (at === null) return 'date unknown';
+  const parsed = new Date(at);
+  if (Number.isNaN(parsed.getTime())) return 'date unknown';
+  const month = MONTHS[parsed.getUTCMonth()] ?? 'unknown';
+  return `${parsed.getUTCDate()} ${month}`;
+}
+
+/**
+ * `#412 · 1,204 rollouts · act · 68% [64, 72] · 12 Nov`
+ *
+ * The number is printed with its interval whenever one exists, and as `no rollouts` when
+ * none does, because a rate with no denominator is not a smaller rate, it is a missing one.
+ */
+export function iterationLine(iteration: Iteration): string {
+  const parts = [iteration.id];
+  parts.push(`${new Intl.NumberFormat('en-US').format(iteration.rollouts)} rollouts`);
+  parts.push(iteration.policy === null ? 'policy unknown' : iteration.policy);
+  if (iteration.rate === null) {
+    parts.push('no rollouts scored');
+  } else {
+    const point = Math.round(iteration.rate.value * 100);
+    const low = Math.round(iteration.rate.low * 100);
+    const high = Math.round(iteration.rate.high * 100);
+    parts.push(`${point}% [${low}, ${high}]`);
+  }
+  parts.push(shortDate(iteration.at));
+  return parts.join(' \u00b7 ');
+}
+
+/**
+ * What changed between two iterations, in the words a person would use.
+ *
+ * This is the sentence the whole object exists for: changing one thing and running it again
+ * is the loop, and a person should not have to diff two folder names to say what moved.
+ * Null when nothing the index carries moved, which is a fact worth knowing on its own.
+ */
+export function changedSince(current: Iteration, previous: Iteration): string | null {
+  const parts: string[] = [];
+  if (current.policy !== null && previous.policy !== null && current.policy !== previous.policy) {
+    parts.push(`the policy changed from ${previous.policy} to ${current.policy}`);
+  }
+  if (
+    current.checkpointId !== null &&
+    previous.checkpointId !== null &&
+    current.checkpointId !== previous.checkpointId
+  ) {
+    parts.push(`the checkpoint moved from ${previous.checkpointId.slice(0, 7)} to ${current.checkpointId.slice(0, 7)}`);
+  }
+  if (
+    current.referenceSetRoot !== null &&
+    previous.referenceSetRoot !== null &&
+    current.referenceSetRoot !== previous.referenceSetRoot
+  ) {
+    parts.push(`the reference set moved from ${previous.referenceSetRoot} to ${current.referenceSetRoot}`);
+  }
+  return parts.length === 0 ? null : parts.join(', and ');
+}

@@ -66,6 +66,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |
 | A6 | The take as an object (A5) | done |
+| A7 | The iteration object (A4, first slice) | in progress |
 | A3 | The adoption scan (1.2) | not started |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
@@ -75,6 +76,12 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 **A5b, takes as they land.** The takes panel is wired to the running attempt: each line the child writes reaches the window as `{ attemptId, at, event }` with the runner's JSON untouched, and the hook appends in arrival order and never sorts, because a list that reorders under a cursor loses the reader their place. While a run is in flight the line is provisional and looks it — `coverage 0.41 so far, 4 of 10 takes`, with no interval, because a moving mean printed as a result is indistinguishable from a finished one. A run that ends short says so with its exit code: `7 of 10 takes came back, and the runner exited 0`.
 
 Two guards that came out of building it: a line that is not a take is never offered to the take reader, so the runner's own traceback does not paint the record red; and a panel that mounted after the run started will not claim the run came back short, because it never saw the start line.
+
+**A4, the iteration, first slice.** An iteration joins a reference set, a checkpoint, the evaluations scored over it, the claim written from it and a run with its takes, and it is keyed on the two fields that decide whether two evaluations are the same experiment: the reference set's root and the checkpoint's digest. Everything else is a projection, which is why the object is built from the fossil index without asking a person to name it.
+
+The strip now renders one row per iteration — `#412 · 50 rollouts · act · 68% [54, 79] · 11 Nov` — and pressing a row is the global selection, so what it changes is what all six stations are views of. Beside the rows, the sentence the object exists for: `the policy changed from act to diffusion, and the checkpoint moved from a11f3c9 to b71c2ee`. Two evaluations that name no checkpoint stay apart rather than merging, because two evaluations with no digest are two experiments.
+
+What is not built yet: comma and period stepping through iterations, and the joins to a claim and to a run's takes — the fields exist and are null until something writes them.
 
 **A5, the take as an object.** A take is the atom the record is built from, so it carries provenance or it is refused: a line that cannot name its attempt is not stored, and the surface prints the refusal rather than dropping it, because a dropped take makes the count quietly low. A take nobody measured (`success` absent) is counted separately and never as a failure.
 
