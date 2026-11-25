@@ -40,6 +40,8 @@ export function CodeStation(): JSX.Element {
   // run names. Until an editor hands the resolver a draft, a named bill comes from
   // the hash the same way a change does.
   const [bill, setBill] = useState<ReturnType<typeof billFromHash>>(null);
+  // A model's edit carries the reference that justifies it, and the card prints it.
+  const [changeReference, setChangeReference] = useState<string | null>(null);
   const [demoted, setDemoted] = useState(false);
   const setOutcome = setProposalStore;
   const setDisposition = setDispositionStore;
@@ -76,6 +78,9 @@ export function CodeStation(): JSX.Element {
     if (request === null || typeof resolver !== 'function') {
       return;
     }
+    setChangeReference(
+      request.author.kind === 'model' ? (request.author.reference ?? null) : null,
+    );
     let cancelled = false;
     void resolver(request)
       .then((composed) => {
@@ -129,7 +134,7 @@ export function CodeStation(): JSX.Element {
       {/* No apply path yet: the resolver's write is the next half, so an
           acceptance here is a preview and the panel says so rather than reporting
           a file it did not touch. */}
-      <ChangePanel change={change} refusal={changeRefusal} />
+      <ChangePanel change={change} refusal={changeRefusal} reference={changeReference} />
       <BillStrip bill={bill} />
 
       {outcome === null && change === null ? (

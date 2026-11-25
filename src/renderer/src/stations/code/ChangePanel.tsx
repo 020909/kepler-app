@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import type { ComposedChange } from '../../../../shared/change';
+import { ProposalCard } from '@renderer/components/ProposalCard';
 import {
   BANDS,
   diffLines,
@@ -16,6 +17,8 @@ export interface ChangePanelProps {
    * nothing. Printed as given, because the wording is the resolver's own.
    */
   readonly refusal?: string | null;
+  /** The reference the edit rests on, when it came from a model. Printed, never implied. */
+  readonly reference?: string | null;
   readonly disposition?: ChangeDisposition | null;
   /**
    * Applies the text and resolves once the file is written. When it is absent the
@@ -52,6 +55,7 @@ const SIGN: Record<'add' | 'remove' | 'context', string> = {
 export function ChangePanel({
   change,
   refusal = null,
+  reference = null,
   disposition = null,
   onAccept,
   onRefuse,
@@ -82,21 +86,39 @@ export function ChangePanel({
   }
 
   return (
-    <section
+    // The same card every proposal wears: the verb, the subject, the anchor that
+    // justifies it, and the refusal when there is one.
+    <ProposalCard
+      kind="change"
+      subject={change?.file ?? 'no file'}
       className="change"
-      data-change={change === null ? 'none' : change.verdict.kind}
-      data-change-state={blocked === null ? 'ready' : 'refused'}
-      aria-label="The composed change"
+      state={change === null ? 'none' : change.verdict.kind}
+      anchor={{
+        what: 'the reference this edit came from',
+        reference,
+      }}
+      refusal={blocked === null ? null : { code: 'unreferenced-model-edit', sentence: blocked }}
+      actions={
+        <>
+          <button
+            type="button"
+            className="change-accept mono"
+            onClick={accept}
+            disabled={blocked !== null || change === null || decided === 'accepted'}
+          >
+            accept
+          </button>
+          <button
+            type="button"
+            className="change-refuse mono"
+            onClick={refuse}
+            disabled={change === null || decided === 'refused'}
+          >
+            refuse
+          </button>
+        </>
+      }
     >
-      <header className="change-head">
-        <p className="change-file mono">{change?.file ?? 'no file'}</p>
-        <p className="change-reference mono">
-          {change === null
-            ? 'the resolver computed no bands for this change'
-            : `the four bands are computed from ${change.file} as it would be, not from a claim`}
-        </p>
-      </header>
-
       {change === null ? null : (
         <ol className="change-bands">
           {BANDS.map((band) => (
@@ -174,36 +196,11 @@ export function ChangePanel({
         </ol>
       )}
 
-      {blocked === null ? null : (
-        <p className="change-refused" role="alert">
-          {blocked}
-        </p>
-      )}
-
       {decided === null ? null : (
         <p className="change-disposition mono" data-disposition={decided}>
           {dispositionLine(decided, onAccept !== undefined)}
         </p>
       )}
-
-      <div className="change-actions">
-        <button
-          type="button"
-          className="change-accept mono"
-          onClick={accept}
-          disabled={blocked !== null || change === null || decided === 'accepted'}
-        >
-          accept
-        </button>
-        <button
-          type="button"
-          className="change-refuse mono"
-          onClick={refuse}
-          disabled={change === null || decided === 'refused'}
-        >
-          refuse
-        </button>
-      </div>
-    </section>
+    </ProposalCard>
   );
 }

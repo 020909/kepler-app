@@ -1,0 +1,77 @@
+/* The one proposal card: the verb, the subject, the anchor, and the refusal. */
+
+.proposal-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-md);
+}
+
+.proposal-card-head {
+  display: flex;
+  gap: var(--space-12);
+  align-items: baseline;
+}
+
+.proposal-card-kind {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  text-transform: lowercase;
+}
+
+.proposal-card-subject {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+/* The justification, in the same place on every card. Never omitted. */
+.proposal-card-anchor {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+
+/* A proposal that cites nothing is marked, because it is a different object. */
+.proposal-card[data-anchored='no'] .proposal-card-anchor {
+  color: var(--warn);
+}
+
+/* The sentence leads; the code is available and quiet. */
+.proposal-card-refusal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.proposal-card-refusal-sentence {
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--fail);
+}
+
+.proposal-card-refusal-code {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.proposal-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.proposal-card-actions {
+  display: flex;
+  gap: var(--space-8);
+}

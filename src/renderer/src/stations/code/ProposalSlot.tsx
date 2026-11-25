@@ -1,5 +1,6 @@
 import { useMemo, useState, type JSX } from 'react';
 import { useBeatReady } from '@renderer/state/beats';
+import { anchorLine } from '@renderer/components/ProposalCard';
 import type {
   Disposition,
   RepairOutcome,
@@ -76,7 +77,7 @@ export function ProposalSlot({
 
   if (actionState === 'demoted') {
     return (
-      <section className="slot" data-slot="action-demoted" data-action-state="demoted">
+      <section className="proposal-card slot" data-proposal="repair" data-slot="action-demoted" data-action-state="demoted">
         <p className="slot-refusal">
           {acceptanceLine ?? 'this action was retired for want of acceptance, so no card is offered'}
         </p>
@@ -86,7 +87,7 @@ export function ProposalSlot({
 
   if (aiOff) {
     return (
-      <section className="slot" data-slot="ai-off">
+      <section className="proposal-card slot" data-proposal="repair" data-slot="ai-off">
         <p className="slot-note">{AI_OFF}</p>
       </section>
     );
@@ -94,7 +95,7 @@ export function ProposalSlot({
 
   if (overCeiling) {
     return (
-      <section className="slot" data-slot="over-ceiling">
+      <section className="proposal-card slot" data-proposal="repair" data-slot="over-ceiling">
         <p className="slot-note">{OVER_CEILING}</p>
       </section>
     );
@@ -102,7 +103,7 @@ export function ProposalSlot({
 
   if (outcome === null) {
     return (
-      <section className="slot" data-slot="idle">
+      <section className="proposal-card slot" data-proposal="repair" data-slot="idle">
         <p className="slot-note">No action has run here yet.</p>
       </section>
     );
@@ -112,8 +113,17 @@ export function ProposalSlot({
     const sentence =
       outcome.refusal ?? (outcome.refusalClass === null ? null : REFUSALS[outcome.refusalClass]);
     return (
-      <section className="slot" data-slot="refused" data-refusal-class={outcome.refusalClass ?? 'none'}>
-        <p className="slot-refusal">{sentence ?? 'the proposal was refused, and the rule that refused it said nothing'}</p>
+      <section className="proposal-card slot" data-proposal="repair" data-slot="refused" data-refusal-class={outcome.refusalClass ?? 'none'}>
+        <p className="proposal-card-anchor mono" data-anchor={suggested === null ? 'absent' : 'present'}>
+          {anchorLine(
+            suggested === null
+              ? null
+              : { what: 'the key this proposal is anchored on', reference: suggested },
+          )}
+        </p>
+        <p className="slot-refusal" data-refusal-code={outcome.refusalClass ?? 'none'}>
+          {sentence ?? 'the proposal was refused, and the rule that refused it said nothing'}
+        </p>
         {suggested === null || onAnchor === undefined ? null : (
           <button type="button" className="slot-anchor" onClick={() => onAnchor(suggested)}>
             {`anchor on ${suggested}`}
@@ -129,11 +139,21 @@ export function ProposalSlot({
 
   return (
     <section
-      className={accepted ? 'slot is-accepted' : 'slot'}
+      className={accepted ? 'proposal-card slot is-accepted' : 'proposal-card slot'}
+      data-proposal="repair"
+      data-anchor={suggested === null ? 'absent' : 'present'}
       data-slot={state}
       data-closes={outcome.closes ? 'true' : 'false'}
       data-disposition={disposition ?? 'none'}
     >
+      {/* Printed rather than implied: a proposal whose justification is invisible is
+          the thing this product refuses. */}
+      <p className="proposal-card-anchor mono" data-anchor={suggested === null ? 'absent' : 'present'}>
+        {anchorLine(
+          suggested === null ? null : { what: 'the key this proposal is anchored on', reference: suggested },
+        )}
+      </p>
+
       {suggested === null ? null : (
         <p className="slot-retarget">
           {`anchored on ${suggested}`}

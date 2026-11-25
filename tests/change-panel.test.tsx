@@ -136,7 +136,9 @@ describe('the panel reads the resolver, band for band', () => {
     const onAccept = vi.fn();
     render({ change: null, refusal, onAccept });
 
-    expect(container.querySelector('.change-refused')?.textContent).toBe(refusal);
+    const printed = container.querySelector('.proposal-card-refusal');
+    expect(printed?.textContent).toContain(refusal);
+    expect(printed?.getAttribute('data-refusal-code')).toBe('unreferenced-model-edit');
     const accept = container.querySelector('.change-accept') as HTMLButtonElement;
     expect(accept.disabled).toBe(true);
     act(() => accept.click());
