@@ -1,6 +1,6 @@
 # Kepler — Project Context
 
-**Last updated:** 24 November 2026  
+**Last updated:** 25 November 2026  
 **Founder:** Aly Maknojiya, 19, Boston MA  
 **Company:** Kyros Labs  
 **GitHub:** github.com/020909/kepler-app  
@@ -72,11 +72,11 @@ Everything in the product reads/writes these five:
 
 ## Build Status
 
-**Last updated:** 24 November 2026
+**Last updated:** 25 November 2026
 
 **Plan of record:** `BUILD-PLAN-steps.md` (eighteen steps, in his drive under `handoffs/`). The twenty day table further down this file is the older v2 plan and is history, not the order. **Spec of record:** `kepler-build-spec-v3.md`, 51,749 words.
 
-**Step:** 1 of 18, *It launches*. Built and green on `e2/step-1-launch`; waiting on review and merge.
+**Step:** 2 of 18, *It reads their data*, on `e2/step-1-launch`. Step 1 is green and unmerged; the reader and the episode table are both on that branch and waiting on review.
 
 ### What exists
 
@@ -86,6 +86,8 @@ Everything in the product reads/writes these five:
 - **Theme through native chrome.** The renderer owns the theme, persists it with the station and the tempo, and tells the main process, which sets `nativeTheme` so the window chrome matches.
 - **CI.** `.github/workflows/ci.yml` runs install, typecheck, the token check, tests and build on every push and pull request.
 - **The capture harness.** `scripts/capture.mjs` renders the built app offscreen at 1280x800 and 2560x1440 in both themes and writes the PNGs, plus the computed measurements of the frame it captured.
+- **The LeRobot v3 reader.** `src/main/lerobot` reads `meta/` and the chunks with `hyparquet`, computes every number it reports rather than trusting the dataset's own summary, and names each episode's task from the data rows. The renderer reaches it through one bridge method, `window.kepler.openDataset(root)`, and never touches the file system. E2's half of step 2.
+- **The episode table.** The Visualise station reads that index and shows it as seven columns: index, task, length, success, cameras, initial state and revision. It is virtualised to a fixed row height, so 1,693 rows cost 35 rows in the DOM at 1280x800 and 55 at 2560x1440. `J` and `K` step a single selection object in the order on screen, the inspector is a view of that same object, and `Esc` clears it. Empty, loading, error and unreadable-dataset states each state a reason. E1's half of step 2.
 
 **Fonts.** Geist and Geist Mono ship inside the application through `@fontsource`, both SIL Open Font License 1.1, because an air gapped lab has no network for a web font. The design system is `DESIGN-raycast.md`: one dark theme and no light one, the surface ladder instead of shadows, and IBM Blue for what is active or selected.
 
@@ -98,13 +100,16 @@ A directory's root is a BLAKE3 Merkle root over its files: relative path, byte l
 ### Green
 
 - `pnpm build` and `pnpm typecheck` clean.
-- `pnpm test`: 27 tests over the token registry (values, contrast of text against every plane at 4.5 to 1, violet reserved, density, motion, shell measurements), the emitted stylesheet against the registry, and the shell store.
-- Four renders at exact size, `1280x800` and `2560x1440`, dark and light, with the rail at 48px, the strip at 32px, the inspector at 360px and Inter actually loaded.
+- `pnpm test`: 101 tests. The token registry and its emitted stylesheet, the shell store, E2's reader against the three pinned datasets, and the episode table: 1,693 rows visited across a full scroll, the window arithmetic at its edges, the selection object, the four states, and a frame budget measured in a hidden offscreen Electron window at both sizes.
+- The measured budget: 60 frames a second at 1280x800 and 2560x1440 while scrolling the whole list and while holding `J`, with the table's own main thread work at 0.2 to 0.4 ms of a 16.7 ms frame.
+- Two renders at exact size, `1280x800` and `2560x1440`, one continuous dark theme, row height 24 and 28, 1,693 rows in the set, no horizontal overflow.
 - The application launches unsigned from `electron .` and loads its renderer. Packaging a dmg is step 18.
 
 ### Red, and not built
 
-- Everything from step 2 onward. No data reader, no video, no transport, no statistics, no record.
+- Everything from step 3 onward. No video, no transport, no statistics, no record.
+- The episode table shows `unknown` in two columns on purpose: nothing has scored an episode yet, so the success flag is absent, and nothing has hashed a decoded initial state yet, so the digest is absent. The revision comes from the snapshot the files were read from and the index does not carry it yet.
+- No open-folder surface. The reader exists and is reachable from the bridge, but nothing in the shell calls it yet.
 - No packaging, no notarisation, no installer.
 - No Rust sidecar. Nothing in the build hashes or demuxes yet.
 - Station content is a slot: the six stations render their empty state, not a surface.
@@ -169,7 +174,7 @@ Measured: on the real `diffusion_policy` workspace config, `TrainDiffusionUnetIm
 
 ### Next
 
-Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
+Step 3, *Identity survives*: our own ISO BMFF sample table and the BLAKE3 tree hash. Step 2's own acceptance waits on review: `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproduce `info.json` exactly, and 1,693 rows hold 60fps.
 
 ---
 

@@ -1,0 +1,227 @@
+import { useEffect, type JSX } from 'react';
+import { stationById } from '@renderer/design/shell';
+import { selectedRow, type DatasetState } from '@renderer/state/episodes';
+import { useKeplerStore } from '@renderer/state/store';
+import { EpisodeTable } from './EpisodeTable';
+import { capturedDataset } from './capture';
+import { listKeyOf } from './keyboard';
+import { formatCount, formatDuration, shortDigest } from './source';
+import type { Viewport } from './virtual';
+
+const STATION = stationById('visualise');
+
+/**
+ * The dataset line above the table: what the reader found, before any click, and
+ * where a fact does not exist it says so rather than leaving the space blank.
+ */
+function DatasetFacts({ dataset, order }: { dataset: DatasetState; order: string }): JSX.Element {
+  if (dataset.status !== 'ready') {
+    return <p className="episode-facts" />;
+  }
+
+  const { info } = dataset.index;
+  const revision = shortDigest(dataset.revision, 7);
+  const seconds = info.fps > 0 ? info.totalFrames / info.fps : 0;
+  const facts: readonly { text: string; mono?: boolean; unknown?: boolean }[] = [
+    { text: dataset.index.root, mono: true },
+    { text: revision === null ? 'revision not recorded' : `rev ${revision}`, mono: true },
+    { text: `${info.codebaseVersion} \u00b7 ${info.robotType} \u00b7 ${info.fps} fps` },
+    { text: `${info.videoKeys.length} cameras \u00b7 ${formatCount(info.totalEpisodes)} episodes` },
+    { text: `${formatCount(info.totalFrames)} frames \u00b7 ${formatDuration(seconds)}` },
+    { text: `${info.totalTasks} tasks` },
+    { text: `order: ${order === 'index' ? 'index' : 'length, longest first'}` },
+    { text: 'no evaluation on this dataset yet', unknown: true },
+  ];
+
+  return (
+    <p className="episode-facts">
+      {facts.map((fact, position) => (
+        <span key={fact.text} className="episode-fact-wrap">
+          {position > 0 ? <span className="episode-sep">\u00b7</span> : null}
+          <span
+            className={
+              fact.unknown === true
+                ? 'episode-fact unmeasured'
+                : fact.mono === true
+                  ? 'episode-fact mono'
+                  : 'episode-fact'
+            }
+          >
+            {fact.text}
+          </span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function Reading(): JSX.Element | null {
+  const dataset = useKeplerStore((state) => state.dataset);
+  if (dataset.status !== 'loading') {
+    return null;
+  }
+  const done = dataset.total !== null && dataset.total > 0;
+  const share = done ? Math.min(1, dataset.read / (dataset.total ?? 1)) : 0;
+  return (
+    <div className="episode-reading" role="status">
+      <p className="episode-reading-line mono">{`reading ${dataset.label}`}</p>
+      {done ? (
+        <div
+          className="episode-reading-bar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={dataset.total ?? 0}
+          aria-valuenow={dataset.read}
+        >
+          <div className="episode-reading-fill" style={{ width: `${share * 100}%` }} />
+        </div>
+      ) : null}
+      <p className="episode-reading-count">
+        {done
+          ? `${formatCount(dataset.read)} of ${formatCount(dataset.total ?? 0)}`
+          : 'no count yet'}
+      </p>
+    </div>
+  );
+}
+
+function Unreadable(): JSX.Element | null {
+  const dataset = useKeplerStore((state) => state.dataset);
+  if (dataset.status !== 'error') {
+    return null;
+  }
+  return (
+    <div className="standing">
+      <p className="standing-label">Could not read</p>
+      <p className="standing-reason mono">{dataset.label}</p>
+      <p className="standing-reason">{dataset.reason}</p>
+      <p className="standing-action">Nothing was changed on disk.</p>
+    </div>
+  );
+}
+
+function Nothing(): JSX.Element {
+  return (
+    <div className="standing">
+      <p className="standing-label">No dataset open</p>
+      <p className="standing-reason">
+        Kepler lists every episode in a LeRobot v3 folder with its task, its length and the revision
+        it was read from. Nothing is open, so there is nothing to list.
+      </p>
+      <p className="standing-action">
+        <span className="action-name">Open a folder</span>
+        {' \u00b7 read through the main process, one folder at a time'}
+      </p>
+    </div>
+  );
+}
+
+function EmptyDataset(): JSX.Element {
+  return (
+    <div className="standing">
+      <p className="standing-label">No episodes</p>
+      <p className="standing-reason">
+        This dataset read cleanly and holds no episodes. An episodes metadata file with no rows is
+        a collection that never wrote a take.
+      </p>
+      <p className="standing-action">Record a take, or point Kepler at a different folder.</p>
+    </div>
+  );
+}
+
+/**
+ * The Visualise station, whose object is the episode list. The table is the
+ * centre, the inspector is its evidence, and the strip at the bottom states what
+ * the keys do (spec 6.6).
+ */
+export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }): JSX.Element {
+  const dataset = useKeplerStore((state) => state.dataset);
+  const order = useKeplerStore((state) => state.order);
+  const selection = useKeplerStore((state) => state.selection);
+  const setOrder = useKeplerStore((state) => state.setOrder);
+  const select = useKeplerStore((state) => state.select);
+  const step = useKeplerStore((state) => state.step);
+  const clearSelection = useKeplerStore((state) => state.clearSelection);
+
+  useEffect(() => {
+    void capturedDataset().then((captured) => {
+      if (captured && useKeplerStore.getState().dataset.status === 'idle') {
+        useKeplerStore.getState().loadDataset(captured.index, captured.revision);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const key = listKeyOf(event);
+      if (key === null) {
+        return;
+      }
+      event.preventDefault();
+      if (key === 'next') {
+        step(1);
+      } else if (key === 'previous') {
+        step(-1);
+      } else {
+        clearSelection();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [clearSelection, step]);
+
+  const rows = dataset.status === 'ready' ? dataset.rows : [];
+  const row = selectedRow(dataset, selection);
+  const fps = dataset.status === 'ready' ? dataset.index.info.fps : 0;
+
+  return (
+    <section
+      className="station episode-station"
+      aria-labelledby="station-title"
+      data-station-body={STATION.id}
+    >
+      <div className="station-head">
+        <h1 className="station-title" id="station-title">
+          {STATION.title}
+        </h1>
+        <p className="station-statement">{STATION.statement}</p>
+      </div>
+
+      {dataset.status === 'idle' ? (
+        <Nothing />
+      ) : dataset.status === 'loading' ? (
+        <Reading />
+      ) : dataset.status === 'error' ? (
+        <Unreadable />
+      ) : rows.length === 0 ? (
+        <EmptyDataset />
+      ) : (
+        <>
+          <DatasetFacts dataset={dataset} order={order} />
+          <EpisodeTable
+            rows={rows}
+            fps={fps}
+            order={order}
+            selection={selection}
+            onSelect={select}
+            onOrder={setOrder}
+            viewport={viewport}
+          />
+          <footer className="station-strip episode-strip">
+            <span className="episode-strip-key mono">J</span>
+            <span className="episode-strip-what">next episode in the order on screen</span>
+            <span className="episode-strip-key mono">K</span>
+            <span className="episode-strip-what">previous</span>
+            <span className="episode-strip-key mono">Esc</span>
+            <span className="episode-strip-what">clears the selection</span>
+            <span className="episode-strip-tail">
+              {row === null
+                ? 'nothing selected'
+                : `ep ${row.index} \u00b7 ${row.length} frames \u00b7 ${formatCount(rows.length)} in the set`}
+            </span>
+          </footer>
+        </>
+      )}
+    </section>
+  );
+}

@@ -57,6 +57,9 @@ button {
 .shell {
   display: grid;
   grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--inspector-width);
+  /* One row, bounded by the window: a station that scrolls must never be able to
+     grow the frame around it to the height of its own content. */
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
   background: var(--canvas);
 }
@@ -127,6 +130,8 @@ button {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* A station that scrolls must never be able to grow the frame around it. */
+  min-height: 0;
   background: var(--canvas);
 }
 
