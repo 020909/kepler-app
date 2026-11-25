@@ -107,6 +107,20 @@ export async function busyProcesses(): Promise<readonly string[]> {
   }
 }
 
+/**
+ * Unload the model whether the pass finished, failed or was interrupted. A pass that
+ * leaves four gigabytes resident on somebody's laptop has ruined their morning.
+ */
+export async function stopModel(model: string): Promise<void> {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  try {
+    await promisify(execFile)('ollama', ['stop', model]);
+  } catch {
+    // A model that was never loaded is the state the caller wanted.
+  }
+}
+
 async function callOllama(model: string, prompt: string): Promise<string> {
   const response = await fetch(`${OLLAMA}/api/generate`, {
     method: 'POST',
@@ -254,6 +268,7 @@ export async function runModelPass(options: ModelPassOptions): Promise<PassResul
       });
     }
   } catch (error) {
+    await stopModel(options.model);
     const message = String((error as Error).message ?? error);
     const oom = /out of memory|OOM|allocation/i.test(message);
     return finish({
@@ -269,6 +284,8 @@ export async function runModelPass(options: ModelPassOptions): Promise<PassResul
       finishedAt: new Date().toISOString(),
     });
   }
+
+  await stopModel(options.model);
 
   const acceptance = repairAcceptance('config-repair', {
     cases: cases.cases.length,
