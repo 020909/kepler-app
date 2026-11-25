@@ -53,3 +53,28 @@ Apple developer account and there is no budget for one in this round.
 ships symlinks pointing at nothing — which is how the first packaged build hung on its
 first native require. A production bundle would prune this. It is not pruned tonight
 because pruning is where a bundle silently loses the one module that matters.
+
+## The interval and the sample size are computed twice
+
+The brief and the comparison compute Wilson's interval and the sample size in the renderer,
+and the sidecar computes both in the main process. Tests pin the two implementations to the
+same numbers on the same inputs, so a drift fails a build rather than a demo — but a
+statistic with two owners is exactly what the ownership rule exists to prevent, and the
+pinned test is the seam that lets it drift quietly into a pass. The exit is to put `wilson`
+and `sampleSize` on the bridge and delete both renderer implementations.
+
+## The design system has no geometry scale
+
+Spacing and row height are tokens; bar heights, handle widths and grid columns are raw
+pixels. A layout change therefore has no single place to move, and two stations can disagree
+about a height without either of them being wrong. The fix is a geometry token set beside the
+spacing scale in the registry — a registry change, not a stylesheet change — which is why it
+is named here instead of patched.
+
+## The governor's budget lives in the station and the audit's report lives in the store
+
+`BudgetReport` is held by the wall's station; the audit report is held by the store. Both
+homes are defensible — the budget answers the wall's question, the audit answers the whole
+window's — but they are two shapes where a reviewer expects one, and the second one to arrive
+will have to guess which pattern is the pattern. They should converge on one report shape
+with one home.
