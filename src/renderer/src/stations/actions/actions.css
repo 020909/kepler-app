@@ -1,0 +1,166 @@
+/* The action surface: one list, each entry with its preview, and two acts to run one. */
+
+.actions {
+  /* It floats above the station, because a palette that scrolls out of the viewport
+     hides the confirm step: the second keystroke would then be a surprise, and the
+     whole point of two acts is that the second one is visible. */
+  position: fixed;
+  z-index: 40;
+  inset-block-start: 12vh;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: min(920px, calc(100vw - var(--space-24) * 2));
+  max-block-size: 70vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--elevated);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.actions-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.actions-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  text-transform: lowercase;
+}
+
+.actions-key {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.actions-body {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  column-gap: var(--space-12);
+  align-items: start;
+}
+
+.actions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.actions-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-8);
+  cursor: pointer;
+}
+
+.actions-entry.is-current {
+  outline: 1px solid var(--hairline-strong);
+  outline-offset: -1px;
+}
+
+.actions-label {
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+}
+
+.actions-entry.is-current .actions-label {
+  color: var(--ink);
+}
+
+/* A refusal shows before the choice, not after it. */
+.actions-entry-refusal {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--fail);
+}
+
+.actions-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  border-left: 1px solid var(--hairline);
+  min-height: 120px;
+}
+
+.actions-preview-label {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  text-transform: lowercase;
+}
+
+.actions-preview-text {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.actions-preview-empty {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.actions-foot {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-8);
+}
+
+.actions-confirm {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.actions-confirm[data-confirm='refused'] {
+  color: var(--mute);
+}
+
+.actions-hint {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.actions-run {
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.actions-run:disabled {
+  color: var(--ash);
+  border-color: var(--hairline);
+  cursor: default;
+}

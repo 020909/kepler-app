@@ -69,6 +69,7 @@ describe('the keys the demo is performed with', () => {
       }
     }
     expect([...kinds].sort()).toEqual([
+      'actions',
       'code-proposal',
       'copy-card',
       'handoff',
