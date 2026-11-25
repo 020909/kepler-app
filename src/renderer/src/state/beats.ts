@@ -259,6 +259,16 @@ export function installDemoChannel(): void {
       });
   });
 
+  useKeplerStore.subscribe((state) => {
+    const beat = useBeatStore.getState().beat;
+    if (beat === null) return;
+    const home = BEAT_STATION[beat];
+    if (home !== null && state.station !== home) {
+      useBeatStore.getState().apply(null);
+      clearBeatReady(beat);
+    }
+  });
+
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   const folder = params.get('dataset');
   const store = useKeplerStore.getState();

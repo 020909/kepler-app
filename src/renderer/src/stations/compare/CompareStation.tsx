@@ -62,17 +62,28 @@ export function CompareStation(): JSX.Element {
     if (fossils.status !== 'ready' || pair === null || refusal !== null) {
       return;
     }
+    // The bridge's own name for this is `pair`, and the request names the arm ids
+    // with either the index file or the root that produced them.
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
-    const pairings = bridge?.pair;
+    const pairings = (bridge as unknown as {
+      pair?: (request: {
+        candidateId: number;
+        baselineId: number;
+        indexFile?: string;
+        root?: string;
+      }) => Promise<PairingReport>;
+    } | undefined)?.pair;
     if (typeof pairings !== 'function') {
       setUnavailable('this build exposes no paired audit, so no verdict can be computed from these files');
       return;
     }
     let cancelled = false;
     void pairings({
-      indexFile: fossils.status === 'ready' ? fossils.index.indexFile : '',
       candidateId: pair.candidate.id,
       baselineId: pair.baseline.id,
+      ...(fossils.status === 'ready'
+        ? { indexFile: fossils.index.indexFile, root: fossils.index.root }
+        : {}),
     })
       .then((result) => {
         if (!cancelled) setReport(result);
