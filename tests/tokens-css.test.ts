@@ -38,3 +38,29 @@ describe('the token stylesheet', () => {
     expect(css).toContain('--row-height: 28px');
   });
 });
+
+/**
+ * A variable the registry does not emit is not a style: the browser drops the whole
+ * declaration, so a pane keeps a border it never draws. This test exists because
+ * that failure is invisible — the shell just looks calmer than the design says.
+ */
+describe('every variable a stylesheet reads', () => {
+  const SHEETS = ['src/renderer/src/shell.css', 'src/renderer/src/app.css'];
+
+  it('is one the registry emits, or a Tailwind theme variable it declares', async () => {
+    const declared = new Set(
+      [...emitTokensCss().matchAll(/^\s+(--[a-z0-9-]+):/gm)].map((match) => match[1]!),
+    );
+    const missing: string[] = [];
+    for (const sheet of SHEETS) {
+      const text = await readFile(sheet, 'utf8');
+      for (const match of text.matchAll(/var\((--[a-z0-9-]+)/g)) {
+        const name = match[1]!;
+        if (declared.has(name)) continue;
+        if (/^--(color|font|text|leading|radius|spacing|breakpoint)/.test(name)) continue;
+        missing.push(`${sheet}: ${name}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+});

@@ -117,6 +117,14 @@ Every function returns the interval with the method name beside it, and the form
 
 Measured, not eyeballed: `wilson(9,10)` 0.5958 to 0.9821, `fisher(9,10,5,10)` 0.1409, the published fixture 65.4 [61.1, 69.4] over 500 and 74.0 [60.4, 84.1] over its first fifty, and all four of Newcombe's Table II rows to 1e-4. Five points costs 1,377 rollouts an arm unpaired, 324 paired at a fifteen percent discordant share.
 
+### Step 8, the pairing audit
+
+Two rates over different seeds are an observation, not a comparison. `src/main/pairing/` intersects the two seed ranges, measures both arms on the intersection alone, counts the pairs that agree and disagree, and runs McNemar's exact test on the disagreement. Three outcomes: candidate better, baseline better, indistinguishable, and the refusal case.
+
+Measured on fixtures: a 50-rollout arm against a 500-rollout arm shares 50 seeds, reports `uneven-coverage` and the same 0.80 on both sides, mcnemar p 1; fifteen discordant pairs all one way give p below 0.001 and a Newcombe interval clear of zero; a pair whose dataset revision differs is refused as `task-set-changed` with both revisions quoted; two ranges that do not overlap are refused as `no-shared-seeds`. An evaluation inherits the dataset identity of the training attempt with its job name, because the launcher writes no config into an eval directory.
+
+Found by E1 and fixed here: `shell.css` read `var(--shell-border)` seven times and the registry emits `--border`, so every pane border in the shell was an invalid declaration and painted nothing. A test now checks that every variable a stylesheet reads is one the registry emits.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.

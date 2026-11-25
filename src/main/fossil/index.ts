@@ -183,6 +183,24 @@ export async function ingestFossils(options: IngestOptions): Promise<FossilInges
   );
 
   /**
+   * The launcher writes an evaluation directory beside the training job it belongs
+   * to, and that directory never carries the config itself. So an evaluation
+   * inherits the dataset identity of the most recent training attempt with the same
+   * job name, which is the only record of the task set both were scored on.
+   */
+  const datasetByJob = new Map<string, TrainConfigSummary>();
+  for (const draft of ordered) {
+    if (draft.kind === 'train' && draft.config !== null) {
+      datasetByJob.set(draft.job, draft.config);
+    } else if (draft.kind === 'eval' && draft.config === null) {
+      const inherited = datasetByJob.get(draft.job);
+      if (inherited && inherited.datasetRepo !== null && inherited.datasetRevision !== null) {
+        draft.config = inherited;
+      }
+    }
+  }
+
+  /**
    * A clock that moved backwards shows up as two attempts whose directory names
    * order one way and whose file times order the other. The directory name wins,
    * because it is what the lab's launcher wrote, and the disagreement is recorded
