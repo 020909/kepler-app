@@ -175,6 +175,145 @@ describe('the review panel', () => {
     expect(container.querySelector('[data-review-summary]')?.textContent).toContain('1 claim judged, in the feed');
   });
 
+  describe('judging a claim from its row', () => {
+    const claimId = 'blake3-9f2c41ab77de';
+
+    const claim = {
+      version: 1 as const,
+      id: claimId,
+      writtenAt: '2026-11-25T13:20:00.000Z',
+      pins: [{ name: 'evidence' as const, value: 'blake3-evidence', why: 'the takes' }],
+      missing: [],
+      status: 'complete' as const,
+      number: {
+        metric: 'success rate',
+        successes: 50,
+        trials: 74,
+        rate: 0.68,
+        low: 0.54,
+        high: 0.79,
+        confidence: 0.95,
+        method: 'wilson-score',
+        reported: 0.68,
+        recomputed: 0.68,
+        agrees: true,
+      },
+      design: { pairing: 'unpaired' as const, stopping: 'fixed-horizon' as const, strata: 2, preregistered: true },
+      referenceSetRoot: '/lab/lerobot/pusht',
+      assisted_by: null,
+      proposals: [],
+      incompleteReason: null,
+      exclusions: [],
+      exclusionsSentence: null,
+    };
+
+    async function openPanel(): Promise<void> {
+      useKeplerStore.setState({ fossils: { status: 'ready', root: '/lab/lerobot/pusht', index: INDEX } });
+      (window as unknown as { kepler: unknown }).kepler = {
+        claims: vi.fn(async () => [claim]),
+        verdicts: vi.fn(async () => []),
+        attempts: vi.fn(async () => []),
+      };
+      await act(async () => {
+        root.render(<ReviewPanel />);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    }
+
+    /** The store's own writer, replaced with one that answers the way the channel does. */
+    function stubWriter(answer: (input: unknown) => Promise<unknown>): ReturnType<typeof vi.fn> {
+      const writer = vi.fn(answer);
+      useKeplerStore.setState({ recordVerdict: writer as never });
+      return writer;
+    }
+
+    it('offers the closed list of claim reasons, in a person’s words', async () => {
+      await openPanel();
+      const open = container.querySelector('[data-judge]') as HTMLButtonElement;
+      expect(open.textContent).toBe('judge this claim');
+      // An episode row records a judgement somewhere else, so it carries no control here.
+      expect(container.querySelectorAll('[data-judge]')).toHaveLength(1);
+
+      act(() => open.click());
+      const reasons = [...container.querySelectorAll('[data-reason]')].map((button) => button.textContent);
+      expect(reasons).toEqual([
+        'the claim and its evidence agree',
+        'the number and its own evidence disagree',
+        'the claim names no evidence to stand on',
+        'the claim is missing pins it needs',
+        'the reference set moved after the number was written',
+      ]);
+    });
+
+    it('records claim-holds as a pass, and the row leaves the queue for the feed', async () => {
+      await openPanel();
+      const writer = stubWriter(async (input: unknown) => ({
+        id: 'v-1',
+        ...(input as object),
+        target: { kind: 'claim', id: claimId, evidence: 'blake3-evidence' },
+        at: '2026-11-25T14:00:00.000Z',
+        supersedes: null,
+      }));
+
+      act(() => (container.querySelector('[data-judge]') as HTMLButtonElement).click());
+      await act(async () => {
+        (container.querySelector('[data-reason="claim-holds"]') as HTMLButtonElement).click();
+        await Promise.resolve();
+      });
+      expect(writer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          target: { kind: 'claim', id: claimId, evidence: null },
+          value: 'pass',
+          reason: 'claim-holds',
+          actor: 'operator',
+        }),
+      );
+
+      // The row leaves the queue and the footer says where it went, because the record says so.
+      expect(container.querySelectorAll(`[data-review-row="claim:${claimId}"]`)).toHaveLength(0);
+      expect(container.querySelector('[data-review-summary]')?.textContent).toContain('1 claim judged, in the feed');
+      const feed = [...container.querySelectorAll('[data-feed="verdict"]')].map((entry) => entry.textContent);
+      expect(feed.some((line) => line?.includes('verdict pass'))).toBe(true);
+    });
+
+    it('records a reason that means the claim is wrong as a failure', async () => {
+      await openPanel();
+      const writer = stubWriter(async (input: unknown) => ({
+        id: 'v-2',
+        ...(input as object),
+        target: { kind: 'claim', id: claimId, evidence: 'blake3-evidence' },
+        at: '2026-11-25T14:01:00.000Z',
+        supersedes: null,
+      }));
+      act(() => (container.querySelector('[data-judge]') as HTMLButtonElement).click());
+      await act(async () => {
+        (container.querySelector('[data-reason="number-disagrees"]') as HTMLButtonElement).click();
+        await Promise.resolve();
+      });
+      expect(writer).toHaveBeenCalledWith(
+        expect.objectContaining({ value: 'fail', reason: 'number-disagrees' }),
+      );
+    });
+
+    it('shows the channel’s refusal and keeps the row when a judgement cannot be recorded', async () => {
+      await openPanel();
+      stubWriter(async () => {
+        throw new Error('this folder holds no claim blake3-9f2c41ab77de, so there is nothing to judge');
+      });
+
+      act(() => (container.querySelector('[data-judge]') as HTMLButtonElement).click());
+      await act(async () => {
+        (container.querySelector('[data-reason="evidence-missing"]') as HTMLButtonElement).click();
+        await Promise.resolve();
+      });
+
+      expect(container.querySelector('[data-review-refusal]')?.textContent).toContain('there is nothing to judge');
+      // The row is still waiting, because nothing was recorded.
+      expect(container.querySelectorAll('[data-review-row="claim:' + claimId + '"]')).toHaveLength(1);
+    });
+  });
+
   it('shows the record it read, with the interval on the claim line', async () => {
     useKeplerStore.setState({ fossils: { status: 'ready', root: ROOT, index: INDEX } });
     (window as unknown as { kepler: unknown }).kepler = {

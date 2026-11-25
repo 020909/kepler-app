@@ -66,6 +66,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | 30 | The simulation environment a packaged app builds | done; built from nothing and used by a real run |
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |
+| F1b | The claim verdict control (3.8) | a claim row is judged from its own closed reason list, the value following the reason, and the row leaves the queue for the feed; `warn` and `unknown` are not reachable for a claim from this control |
 | F1 | Onboarding, the first useful screen (5.x) | the scan now finds the datasets on the machine, the surface offers the one action that opens one, and a launch reaches the episode table in about two seconds on a machine too busy to judge; a first launch on a home with no dataset still ends on the picker |
 | A6 | The take as an object (A5) | done |
 | A7 | The iteration object (A4) | done for what the record can prove; a claim attaches only when both a pinned root and a checkpoint are named, and the record names neither yet |
@@ -137,6 +138,14 @@ The comparison is exact because it is by content hash. An episode with the same 
 The per-task table is the point of the second half of the spec. A set whose block-stacking task gained two episodes and had one recording replaced while the cube task lost one reads `stack the blocks +2 −0 ~1` and `put the cube in the box +0 −1 ~0` — two movements that a single `24 → 25` would have hidden behind a net one.
 
 Nothing is invented to fill a panel. A folder with no pin says `no reference set is pinned in this folder, so there is nothing to compare`; a folder with one pin says `this folder holds one pinned reference set, so there is nothing to compare it with` rather than diffing the pin against itself; a pin file that does not parse is named (`1 file in the pin folder did not read as a pin: broken.json`) instead of being counted as a folder with fewer pins; and an episode the open index does not cover is counted under `no task recorded` with a sentence saying how many, so the table never covers half the diff and looks like all of it.
+
+**F1b, the claim verdict control.** E2 built the target kind, the channel, the second closed reason list and the ledger's migration; the last step from a click to a row was the panel's, because the panel is this thread's. A claim row now carries `judge this claim`, which opens the five reasons in a person's words — `the number and its own evidence disagree`, `the reference set moved after the number was written` — and pressing one records the judgement.
+
+Two decisions, both about not inventing a choice. The value follows from the reason: `claim-holds` is the one reason that means the claim stands and is recorded as a pass, and the other four name ways a claim is wrong and are recorded as failures. Asking for a value as well would let a row record "the number disagrees" as a pass. And the evidence pin is not sent from the surface at all: the main process attaches it from the claim the folder holds, so a window cannot assert what a judgement rested on.
+
+The row then follows the record, not the click. A recorded judgement leaves the queue, because the queue is who needs a person, and the feed carries the line: `verdict fail · episode …` becomes `verdict pass · claim …` in the same stream. The footer's sentence gains the count — `4 waiting · … · 1 claim judged, in the feed` — so a row that moved is a record rather than a disappearance. A refusal from the channel keeps the row where it is and prints the channel's own sentence above the queue.
+
+What this control cannot record is stated rather than papered over: `warn` and `unknown` are unreachable for a claim, because the reason list's only positive code means the claim holds and nothing on the list means "a person is unsure".
 
 **F1, onboarding.** The first launch reads the machine, shows what it found, and now has somewhere to go. Two things were missing and both are fixed here.
 

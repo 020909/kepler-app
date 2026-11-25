@@ -136,6 +136,71 @@
   color: var(--mute);
 }
 
+.review-judge {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--space-4);
+}
+
+.review-judge-open,
+.review-reason,
+.review-reason-cancel {
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* Recording a judgement about a claim is the same weight as recording one about a recording:
+   present, not shouting, and never the only thing on the row. */
+.review-judge-open {
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+}
+
+.review-judge-open:hover {
+  border-color: var(--ink);
+}
+
+.review-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.review-reason {
+  color: var(--ink);
+  background: var(--void);
+  border: 1px solid var(--hairline);
+  text-align: left;
+  font-size: var(--type-micro);
+  line-height: 1.4;
+}
+
+.review-reason:hover {
+  border-color: var(--hairline-strong);
+  background: var(--card);
+}
+
+.review-reason-cancel {
+  color: var(--mute);
+  background: none;
+  border: none;
+  padding-left: 0;
+}
+
+.review-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
 /* `not reviewed` is the sentence the panel exists for, so it is not set in the mono micro line. */
 .review-state {
   grid-area: state;
