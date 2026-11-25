@@ -6,6 +6,7 @@ import { StationSurface } from './components/StationSurface';
 import { ActionSurface } from './stations/actions/ActionSurface';
 import { ACTION_ENTRIES } from './stations/actions/action-fixtures';
 import { entryFromPreview, type ActionEntry } from './stations/actions/actions';
+import type { FactId } from '../../shared/loop';
 import { openRoot } from './state/store';
 import { useKeplerStore } from './state/store';
 import { useDemoChannel } from './state/beats';
@@ -41,6 +42,20 @@ async function runAction(entry: ActionEntry) {
   return bridge.perform(entry.id as never, { root });
 }
 
+/** Refreshes everything the changed facts made stale, in dependency order. */
+async function recomputeLoop(facts: readonly FactId[]) {
+  const bridge = window.kepler;
+  const root = openRoot(useKeplerStore.getState());
+  if (bridge?.recompute === undefined || root === null) {
+    return [];
+  }
+  const results = [];
+  for (const changed of facts) {
+    results.push(await bridge.recompute({ root, changed }));
+  }
+  return results;
+}
+
 export function App(): JSX.Element {
   useDemoChannel();
   useKeymap();
@@ -57,6 +72,7 @@ export function App(): JSX.Element {
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}
         onRun={runAction}
+        recompute={recomputeLoop}
       />
     </div>
   );

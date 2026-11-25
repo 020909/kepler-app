@@ -7,6 +7,7 @@ import { judgedEpisodes, sentenceFor } from './reasons';
 import type { AuditSource } from './source';
 import { auditLine, flaggedEpisodes, largestCluster, type FlaggedEpisode } from './audit';
 import { refusalSentence } from '../../../../shared/refusal';
+import { useInvalidation } from '@renderer/state/invalidation';
 
 export interface AuditStripProps {
   readonly report: AuditReport | null;
@@ -42,6 +43,7 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
   const recordVerdict = useKeplerStore((state) => state.recordVerdict);
   const readVerdicts = useKeplerStore((state) => state.readVerdicts);
   const root = useKeplerStore(openRoot);
+  const invalidation = useInvalidation((state) => state.seq);
 
   const rows = report === null ? [] : flaggedEpisodes(report);
   const cluster = report === null ? null : largestCluster(report);
@@ -123,9 +125,11 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
   useEffect(() => {
     if (root === null) return;
     // The store guards against a read landing after the folder changed, so this
-    // only has to fire; a failure keeps the marks already on screen.
+    // only has to fire; a failure keeps the marks already on screen. A write
+    // elsewhere re-reads for the same reason: the rows and their judgements are the
+    // record, and a record that moved while the screen did not is a stale number.
     void readVerdicts().catch(() => undefined);
-  }, [readVerdicts, root]);
+  }, [invalidation, readVerdicts, root]);
 
   const judged = judgedEpisodes(verdicts);
 
