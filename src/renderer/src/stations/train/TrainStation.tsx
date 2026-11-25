@@ -3,6 +3,7 @@ import { stationById } from '@renderer/design/shell';
 import { REFERENCE_EPISODES, entryFromHash, expectationFromHash } from './expectation-fixtures';
 import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
+import { FitPanel } from './FitPanel';
 import { LaunchPanel } from './LaunchPanel';
 import { TakesPanel } from './TakesPanel';
 import { takesFromHash } from './takes-fixtures';
@@ -122,6 +123,10 @@ export function TrainStation(): JSX.Element {
           {unstarted}
         </p>
       )}
+
+      {/* A fit and everything in flight are one surface: a person chooses a target, presses
+          submit, and the row that appears in the same panel is the job. */}
+      <FitPanel />
     </section>
   );
 }
