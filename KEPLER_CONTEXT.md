@@ -1,6 +1,6 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 18:36 UTC
+**Last updated:** 25 November 2026, 18:46 UTC
 **On `main` at:** `bbb583f1`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
@@ -107,6 +107,8 @@ The runner (`sim/rollout.py`) is a separate process like every other job: `pnpm 
 
 **The outcome it reports is mean coverage, not the success flag.** PushT's threshold is a binary that almost never fires on a controller of this shape, and a record built on a flag that is always false teaches nothing; coverage is continuous and can carry an interval. Over twenty episodes the shipped controller **finished covering 0.1395 of the goal and reached 0.3012 at its best**, and the two numbers are recorded separately because the gap between them is whether the block drifted back out or never arrived. Within one family of constants a torque gain of 20 finished on 0.000, 40 on 0.067 and 80 on 0.061, which is a lever that moves the number and then stops. The defect entry says what would fix it: a push-primitive planner over the measured torque map, or a small learned policy.
 
+**Comparing two runs is arithmetic over the takes, not an opinion about two numbers.** `meanEstimate` puts a t-interval on a bounded mean, `meanDifference` puts a Welch interval on the difference so the runs need not be the same length, and `compareRuns` reads the parameters out of the takes themselves so two runs configured alike answer `no parameter differs` instead of reporting noise. Measured on two real six-episode runs that differed only in torque gain: *torque_gain differs but the coverage moves 9.7 points (−27.7 to 47.0), which these episodes cannot separate from noise.*
+
 The wall: `torch` stopped shipping Intel wheels at 2.2.2, so `lerobot>=0.2` is unsatisfiable on this machine. The runner pins `torch 2.2.2`, `numpy<2` and `gym-pusht 0.1.8`, and **the application never imports torch**: simulation and training are separate processes that emit JSON lines the app reads.
 
 ## What is not proven
@@ -128,7 +130,7 @@ pnpm install
 pnpm start          # the application
 pnpm test           # 66 files, 628 passed, 3 skipped
 pnpm demo:frame     # four frames off the fixture video, decoded, timed, with the load beside them
-pnpm demo:rollout   # three episodes through the real launcher, takes read back from disk
+pnpm demo:rollout   # two runs of the same environment with one gain moved, compared with intervals
 pnpm demo:bridge    # a run watched live: the page's own subscription receives every line
 pnpm demo:keys      # twelve keystrokes, hidden window, the record read back
 pnpm demo:edit      # eighteen keystrokes, an exclusion performed and the number moving

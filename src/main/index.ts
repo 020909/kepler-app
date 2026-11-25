@@ -560,6 +560,12 @@ app.whenReady().then(() => {
           wallMs: run.wallMs,
           load: run.load.map((value) => Math.round(value * 100) / 100),
           argv: run.argv.slice(1),
+          comparison: {
+            differing: run.comparison.differing,
+            delta: run.comparison.delta === null ? null : Math.round(run.comparison.delta.difference * 1000) / 1000,
+            resolved: run.comparison.resolved,
+            sentence: run.comparison.sentence,
+          },
         })}`,
       );
     })()
