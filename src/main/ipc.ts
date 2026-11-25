@@ -6,6 +6,7 @@ import type { FitRequest } from './fit/index.ts';
 import type { FitRunner } from './fit/index.ts';
 import type { AttemptBook } from './attempts/index.ts';
 import { queue, type QueueRow } from './queue/index.ts';
+import type { FitScore } from './fit/score.ts';
 
 /** A fit request as the surface sends it: the identity it minted, and what it wants run. */
 export interface FitSubmitRequest {
@@ -74,6 +75,8 @@ export const ADOPTION_PROGRESS = 'kepler:adoption:progress';
 export const FIT_SUBMIT = 'kepler:fit:submit';
 export const FIT_POLL = 'kepler:fit:poll';
 export const QUEUE_LIST = 'kepler:queue:list';
+/** What a finished checkpoint is worth: two runs, and whether they differ by more than noise. */
+export const FIT_SCORE = 'kepler:fit:score';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -463,6 +466,7 @@ export function registerFitIpc(
   runner: FitRunner,
   book: AttemptBook,
   sightings: () => Promise<ReadonlyMap<string, RemoteView>>,
+  score: (attemptId: string) => Promise<FitScore>,
 ): void {
   ipcMain.handle(FIT_SUBMIT, async (_event, request: FitSubmitRequest): Promise<AttemptRecord> => {
     if (!request.attemptId.startsWith('fit-')) {
@@ -474,4 +478,7 @@ export function registerFitIpc(
   ipcMain.handle(FIT_POLL, async (_event, attemptId: string): Promise<AttemptRecord> => runner.poll(attemptId));
 
   ipcMain.handle(QUEUE_LIST, async (_event, limit?: number): Promise<readonly QueueRow[]> => queue(book, await sightings(), limit ?? 50));
+
+  /** Driving the checkpoint is a real run, so this answers when the run has ended rather than before. */
+  ipcMain.handle(FIT_SCORE, async (_event, attemptId: string): Promise<FitScore> => score(attemptId));
 }

@@ -53,6 +53,8 @@ export class FitRunner {
    * driver per request is what makes "choose your target" mean what it says.
    */
   private readonly launchers = new Map<string, Promise<RemoteLauncher>>();
+  /** What each attempt was asked to do, so its checkpoint can be found after the fact. */
+  private readonly requests = new Map<string, FitRequest>();
 
   constructor(options: {
     readonly book: AttemptBook;
@@ -85,6 +87,7 @@ export class FitRunner {
 
   /** Record, submit, return what is known. Nothing waits for the GPU. */
   async submit(attemptId: string, request: FitRequest): Promise<AttemptRecord> {
+    this.requests.set(attemptId, request);
     const launcher = await this.launcher(request);
     return launcher.submit(
       attemptId,
@@ -112,6 +115,20 @@ export class FitRunner {
       if (launcher.sightings().has(attemptId)) return launcher.poll(attemptId);
     }
     throw new Error(`${attemptId} is not a fit this application submitted, so there is nothing to ask about it`);
+  }
+
+  /** What an attempt was asked for, which is how its folder and episode count are known afterwards. */
+  request(attemptId: string): FitRequest {
+    const request = this.requests.get(attemptId);
+    if (request === undefined) {
+      throw new Error(`${attemptId} is not a fit this application submitted, so its folder is not known`);
+    }
+    return request;
+  }
+
+  /** The folder a fit's output lands in, from the request that asked for it. */
+  folder(attemptId: string): string {
+    return path.join(this.request(attemptId).takes, attemptId);
   }
 
   /** The checkpoint a finished fit collected, or null while it has not produced one. */

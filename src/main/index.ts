@@ -13,6 +13,8 @@ import { DesignBook } from './designs/index.ts';
 import { FitRunner } from './fit/index.ts';
 import { KaggleDriver } from './remote/kaggle.ts';
 import { simRoots, simScripts } from './sim/index.ts';
+import { scoreFit } from './fit/score.ts';
+import { usableEnvironment } from './env/index.ts';
 import { MEDIA_SCHEME } from '../shared/media.ts';
 import { answerMedia } from './media/index.ts';
 import { Ledger } from './ai/ledger.ts';
@@ -523,7 +525,32 @@ app.whenReady().then(() => {
       });
     },
   });
-  registerFitIpc(ipcMain, fits, attempts, () => fits.sightings());
+  registerFitIpc(ipcMain, fits, attempts, () => fits.sightings(), async (attemptId) => {
+    /**
+     * A checkpoint is measured by driving it, and driving it needs the interpreter this application
+     * built for itself: the same one a local rollout uses, never one invented here.
+     */
+    const python = await usableEnvironment(app.getPath('userData'));
+    if (python === null) {
+      throw new Error('no interpreter: the simulation environment has not been built, so a checkpoint cannot be driven yet');
+    }
+    const checkpoint = await fits.checkpoint(fits.folder(attemptId));
+    if (checkpoint === null) {
+      throw new Error(`${attemptId} has not produced a checkpoint yet, so there is nothing to measure`);
+    }
+    const scripts = simScripts(simRoots({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, cwd: process.cwd() }));
+    const request = fits.request(attemptId);
+    return scoreFit({
+      launcher,
+      python,
+      repoRoot: process.cwd(),
+      checkpoint,
+      into: join(fits.folder(attemptId), 'score'),
+      episodes: request.episodes,
+      attemptId: (arm) => `score-${attemptId}-${arm}`,
+      runner: scripts.rollout,
+    });
+  });
 
   /** The designs a number carries, frozen at the write: the card reads this rather than inventing one. */
   const designs = new DesignBook({ file: join(app.getPath('userData'), 'designs.db') });
