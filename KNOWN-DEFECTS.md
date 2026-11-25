@@ -62,6 +62,39 @@ the interpolation text (or `(unresolved)`), not as the value it would evaluate t
 build never runs Hydra. Two attempts that resolve the same interpolation differently are reported
 as identical at that key when their interpolation text matches.
 
+## A claim cannot be judged, and the feed cannot list a bundle
+
+The review queue orders every claim and every unjudged episode by the cost of being wrong, and two
+of the spec's four feed kinds are short of what 3.8 asks for.
+
+**A claim has no verdict, in this build at all.** `VerdictTarget` has one kind — `episode` — and its
+own comment says a second kind is additive. Until it is, every claim row prints `no verdict kind
+exists for a claim in this build, so this claim waits for a judgement this build cannot record`,
+which is honest and is not the same as a queue that works. The consequence to know: a person can
+judge the recordings a claim rests on and cannot judge the claim, so a claim's row never leaves the
+queue by being decided — only by the ledger changing. Adding the kind means a migration on the
+verdict table in the profile's SQLite ledger, which is E2's data layer and a slice of its own.
+
+**No signature reaches the feed.** A bundle is written with a manifest and hashed files, and
+nothing records where it went, so the stream cannot list one after the fact. The panel says
+`no bundle is in this stream: this build writes a bundle into a folder it is not later told about,
+so the stream cannot list one` rather than showing three kinds and letting a reader assume the
+fourth is empty.
+
+**The cost bands cover what the record carries, and no more.** `a written claim the record
+contradicts` needs `number.agrees`; `evidence a written claim rests on` needs a complete claim
+naming the folder as its `referenceSetRoot`; `a refused claim` needs `missing`. What the record
+does *not* carry is which episodes a claim's number included — the evidence pin is a hash over the
+evidence, not a list — so an episode row can say that a claim was written over its folder and
+cannot say that its particular recording is inside the number. A third absence follows from the
+same limit: an evaluation file carries no timestamp, so an episode row has no time of its own and
+sorts after the rows that do rather than borrowing a claim's time to look ordered.
+
+**What a queue ordered by the cost of being wrong still cannot do:** it cannot weigh a wrong
+number's consequence in the world — a claim a customer already quoted costs more to be wrong about
+than a claim on somebody's laptop — because nothing in the record says who read what. The order is
+within one folder's record, and the panel shows one folder at a time.
+
 ## The verifier proves integrity, and not sufficiency
 
 `kepler verify` refuses a bundle that lists no evidence, and refuses a claim that contradicts itself: no pins while calling itself complete, or listing what it is missing while calling itself complete. Both happen before a file is hashed.

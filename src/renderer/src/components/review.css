@@ -1,0 +1,219 @@
+/* The review queue and the feed: a 480 pixel column of what needs a person, beside what happened. */
+
+.review-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-32) var(--space-16);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
+}
+
+.review {
+  width: min(1120px, 100%);
+  max-height: 76vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.review-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.review-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.review-count {
+  flex: 1;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-close {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.review-body {
+  display: grid;
+  grid-template-columns: 480px minmax(0, 1fr);
+  gap: var(--space-16);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.review-column,
+.review-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.review-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.review-row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  grid-template-areas:
+    'glyph name'
+    '. band'
+    '. why'
+    '. state';
+  gap: 2px var(--space-8);
+  padding: var(--space-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+/* The one mark in the product that means a person decided, and a hollow ring that means nobody has. */
+.review-glyph {
+  grid-area: glyph;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--hairline-strong);
+}
+
+.review-glyph[data-glyph='ring'] {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.review-name {
+  grid-area: name;
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.review-band {
+  grid-area: band;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.review-row[data-band='1'] .review-band {
+  color: var(--ink);
+}
+
+.review-why {
+  grid-area: why;
+  font-size: var(--type-micro);
+  line-height: 1.45;
+  color: var(--mute);
+}
+
+/* `not reviewed` is the sentence the panel exists for, so it is not set in the mono micro line. */
+.review-state {
+  grid-area: state;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.review-state.mono {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.review-where {
+  display: none;
+}
+
+.review-feed-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.review-feed-title {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.review-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.review-entry {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 0 var(--space-8);
+  align-items: baseline;
+}
+
+.review-at {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.review-line {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+/* An attempt is context, a claim is the record, and a judgement is a person. Weight follows. */
+.review-line-attempt {
+  color: var(--mute);
+}
+
+.review-detail {
+  grid-column: 2;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.review-absence,
+.review-empty {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.review-feed-pane .review-absence {
+  margin-top: auto;
+}

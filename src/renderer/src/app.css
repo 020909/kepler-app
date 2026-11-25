@@ -8,6 +8,7 @@
 @import './shell.css';
 @import './components/proposal-card.css';
 @import './components/corpus.css';
+@import './components/review.css';
 @import './stations/actions/actions.css';
 @import './stations/episode/episodes.css';
 @import './stations/episode/discriminate.css';

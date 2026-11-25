@@ -134,6 +134,8 @@ describe('the keys the demo is performed with', () => {
       'handoff',
       'open-folder',
       'paired',
+      // Cmd Shift R: the review queue, which is a surface of its own (spec 3.8).
+      'review',
       'station',
       'corpus',
       'step-iteration',

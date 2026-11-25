@@ -71,6 +71,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A3 | The adoption scan (1.2) | not started |
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
 | D1 | The attempt index (3.1) | the table, its four filters, the two-attempt diff and the rig each launch now records are done; FTS and similarity ranking are not, and a rank over a field only some attempts carry ranks which attempts were recorded |
+| D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
@@ -125,6 +126,18 @@ Two rows can be compared. The pane composes both configs through the same call t
 A field one side cannot answer is never drawn as a change. One side missing a checkpoint reads `checkpoint: only one of the two attempts names one, so the difference is an absence rather than a change`, and a rig known on one side only says `rig: only 413 names one, so the difference is an absence rather than a change` rather than being dropped from the pane.
 
 The rig is written where the run happens. Before the launcher starts an attempt, the machine that is about to run it records what it is — hostname, platform and architecture, cores, memory, the interpreter's own version, torch and the GPU with its driver where either exists — into a file beside the attempt's takes, and the corpus reads that file by attempt id rather than asking the reader's machine. So the row carries its hostname, or `rig unknown` with a sentence, and the diff names the fields that differ: `rig.python · 3.11.9 → 3.9.6` is a diff between two runs of one laptop under two interpreters, which is the kind of difference that explains two results. Two captures of one rig say `both attempts ran on the same machine, field for field` rather than drawing an empty diff.
+
+**D5, the review queue and the activity feed.** `Cmd Shift R` asks the other question about every station at once: what is waiting for a person, and what happened while nobody was looking. The queue is a 480 pixel column, ordered by the cost of being wrong, and the feed sits beside it.
+
+`not reviewed` is the sentence the surface exists for, and it is set at the weight of a heading rather than in the mono micro line, because it is the only sentence in this product a competitor cannot print: nobody else knows what a review would be of.
+
+The order is the cost of being wrong, and every band comes from a field the record actually carries rather than from a ranking chosen for the picture. `a written claim the record contradicts` is a claim whose `number.agrees` is false, and the row prints both numbers — `the author wrote 79.0% and this build recomputes 72.6% over the same pinned evidence`. `evidence a written claim rests on` is an episode nobody judged in a folder a complete claim names as its `referenceSetRoot`. `a refused claim` is a row whose `missing` pins are named. `nothing written depends on it` is everything else, and says so. A row whose band cannot be placed reads `cost unknown` with the reason and sits after the ones that can, because a queue ordered by a guess is worse than a list that admits it.
+
+A claim cannot carry a verdict in this build at all: the verdict schema's one target is an episode. So every claim row says `no verdict kind exists for a claim in this build, so this claim waits for a judgement this build cannot record` instead of letting a computed status stand in for a person's decision. An episode a person has judged is out of the queue and in the feed, because a queue that kept showing decided rows would teach a person to stop reading it.
+
+The feed reads like a commit log with error bars: `25 Nov 13:58 · attempt 413 · exited · rollout.json`, `25 Nov 13:20 · claim · 68.0% [54.0%, 79.0%] · 50 of 74 · complete`, `25 Nov 12:44 · verdict warn · episode 9 · joint-lag · aly`. Times are stamped from UTC parts, so the minute a record claims is the minute every machine reads. An attempt with no exit code says `no exit code was recorded` rather than printing a zero, and a refused claim's own sentence is carried on the line beneath it.
+
+The fourth kind the spec names — signatures — is an absence with a sentence rather than a missing row: `no bundle is in this stream: this build writes a bundle into a folder it is not later told about, so the stream cannot list one`.
 
 The two remaining fields are filled at read time and only where the record can answer. A launched attempt's dataset is composed from the config it actually ran — the first of `dataset.repo_id`, `dataset_repo_id`, `dataset.dataset_path`, `dataset_path` the launcher would pass — and a config that names none says `its config names no dataset this build can resolve`. A checkpoint comes from `--out/<attempt>/checkpoint.json` existing, because that is where the command the record holds would have written it; a command that names no output folder answers null, which is a truth rather than a guess.
 

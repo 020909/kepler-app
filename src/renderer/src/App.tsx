@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import { Inspector } from './components/Inspector';
 import { CorpusDrawer } from './components/CorpusDrawer';
+import { ReviewPanel } from './components/ReviewPanel';
 import { IterationStrip } from './components/IterationStrip';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
@@ -127,6 +128,8 @@ export function App(): JSX.Element {
       ) : null}
       {/* The corpus sits over every station: it is a question about all of them at once. */}
       <CorpusDrawer />
+      {/* The review queue is the other question about all of them: what is waiting for a person. */}
+      <ReviewPanel />
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}
