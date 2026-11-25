@@ -64,6 +64,9 @@ export function ActionSurface({
   const [receipt, setReceipt] = useState<ActionReceipt | null>(null);
   // What the loop recomputed after the write, in its own words, and how long it took.
   const [loop, setLoop] = useState<readonly LoopResult[] | null>(null);
+  // A preview that could not be recomputed is said out loud rather than shown last time's.
+  const [stalePreviews, setStalePreviews] = useState(false);
+  const [previewFailure, setPreviewFailure] = useState<string | null>(null);
   const markInvalidated = useInvalidation((state) => state.mark);
   const rows = live ?? entries;
 
@@ -104,20 +107,31 @@ export function ActionSurface({
     [markInvalidated, recompute, rows, onRun],
   );
 
-  // Opening the surface asks the registry, so the list is what the product has
-  // rather than what a surface wishes it had.
+  /**
+   * Opening the surface asks the registry, every time it opens.
+   *
+   * A preview is the action's consequence now, not at the moment a component first
+   * mounted: a judgement or an exclusion changes what the next preview says, and a cached
+   * sentence would show the folder as it was before them. When a preview cannot be
+   * recomputed the surface says so rather than showing the last one.
+   */
   useEffect(() => {
-    if (state.phase === 'closed' || loadEntries === undefined || live !== null) return;
+    if (state.phase === 'closed' || loadEntries === undefined) return;
     let cancelled = false;
+    setStalePreviews(false);
     void loadEntries()
       .then((loaded) => {
         if (!cancelled) setLive(loaded);
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setStalePreviews(true);
+        setPreviewFailure(refusalSentence(error));
+      });
     return () => {
       cancelled = true;
     };
-  }, [live, loadEntries, state.phase]);
+  }, [loadEntries, state.phase]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -159,6 +173,12 @@ export function ActionSurface({
         <p className="actions-title mono">actions over the open folder</p>
         <p className="actions-key mono">Cmd K</p>
       </header>
+
+      {stalePreviews ? (
+        <p className="actions-stale" role="alert">
+          {`the previews could not be recomputed${previewFailure === null ? '' : `: ${previewFailure}`} · the entries below are from before this open`}
+        </p>
+      ) : null}
 
       <div className="actions-body">
         <ol className="actions-list" role="listbox" aria-label="Actions">

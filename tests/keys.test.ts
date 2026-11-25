@@ -79,10 +79,20 @@ describe('the keys the demo is performed with', () => {
     ]);
   });
 
-  it('surrenders every key while a person is typing in a field', () => {
-    for (const stroke of [cmd('o'), cmd('c'), cmd('2'), { key: 'Enter' }, { key: 'p' }, { key: 'h' }]) {
+  it('surrenders the letters to a field, but not the accelerators', () => {
+    // A bare key belongs to whatever is being typed into.
+    for (const stroke of [{ key: 'Enter' }, { key: 'p' }, { key: 'h' }, { key: 'a' }]) {
       expect(commandFor(stroke, { station: 'evaluate', typing: true })).toBeNull();
     }
+    // An accelerator is the application's even with a field focused: a folder that cannot
+    // be opened because a textarea has focus is a dead key, and that is how the restart
+    // failed once. Copy is the exception, because inside a field Cmd C is the field's own.
+    expect(commandFor(cmd('o'), { station: 'evaluate', typing: true })).toEqual({ kind: 'open-folder' });
+    expect(commandFor(cmd('2'), { station: 'evaluate', typing: true })).toEqual({
+      kind: 'station',
+      station: STATION_IDS[1],
+    });
+    expect(commandFor(cmd('c'), { station: 'evaluate', typing: true })).toBeNull();
   });
 
   it('ignores Alt combinations rather than stealing a composed character', () => {

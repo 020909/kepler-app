@@ -202,3 +202,11 @@
   color: var(--mute);
   font-variant-numeric: tabular-nums;
 }
+
+/* A preview that could not be recomputed is said, not faked from last time. */
+.actions-stale {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--warn);
+}
