@@ -209,6 +209,12 @@ That check earned its keep three times. It found a ready listener attached after
 
 Nothing in a real LeRobot evaluation identifies the weights it scored. `eval_info.json` holds `per_episode`, `aggregated` and `video_paths` and nothing else; `config.json` beside it is the policy's constructor config; `train_config.json` names the training output directory, not the checkpoint inside it. The only step number in the record is inside a video path's directory name, which is a launcher convention and not an identity. So `FossilEvaluation.checkpointId` exists, is nullable, and is always null for current formats, with the search written down where the next person will find it.
 
+### The model-pass harness, unrun, and the pairing channel
+
+`src/main/ai/model-pass.ts` and `pnpm model-pass` are the harness for the one model pass: it refuses to start below **4 GB free**, refuses beside a resident ollama runner or a running Kepler, pins `num_ctx` 4096 with temperature 0 and seed 42, calls one model at a time, and writes one file with the same breakdown the fixture uses — refused-by-rule with class, offered, accepted, closed, and a wall clock per call. **Anything that stops it running is `unrun`, not `failed`**, with the reason, and the script exits zero: a machine below the floor is not a broken model and reporting it as one is how a harness teaches people to distrust it. Tested with `--dry-run` only; the dry run on this machine read 8.2 GB free and loaded nothing.
+
+`window.kepler.pair({ candidateId, baselineId, indexFile | root })` is now on the bridge, registered as `kepler:pairing:pair`, so E1's comparison view has the paired audit instead of *this build exposes no paired audit*. `tests/channels.test.ts` now guards the whole class of that bug: every channel the preload invokes must have a handler, no handler may exist that nothing invokes, and every bridge method must be implemented in the preload. `pnpm test` 196 passed, 3 skipped.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
