@@ -47,14 +47,30 @@ export function stationForDigit(key: string): StationId | null {
 }
 
 export function commandFor(event: Keystroke, where: Where): Command | null {
-  // A field is a field: an open folder must not fire out of a reason box.
-  if (where.typing || event.altKey === true) {
+  if (event.altKey === true) {
     return null;
   }
 
   const letter = event.key.toLowerCase();
+  const accelerator = event.metaKey === true || event.ctrlKey === true;
 
-  if (event.metaKey === true || event.ctrlKey === true) {
+  /**
+   * A focused field owns the letters typed into it, and nothing more.
+   *
+   * The application's accelerators keep working while a reason box has focus — a folder
+   * that cannot be opened because a textarea is focused reads as a dead key, and that is
+   * exactly how the restart failed once: the restored station left a field focused and
+   * `Cmd O` was swallowed. Copy is the exception, because inside a field `Cmd C` is the
+   * field's own copy and stealing it would take the text a person just selected.
+   */
+  if (where.typing && !accelerator) {
+    return null;
+  }
+  if (where.typing && accelerator && letter === 'c') {
+    return null;
+  }
+
+  if (accelerator) {
     if (letter === 'o') {
       return { kind: 'open-folder' };
     }
@@ -108,11 +124,21 @@ function typingIn(target: EventTarget | null): boolean {
 }
 
 /**
- * Installed once, above every station, so a key means the same thing wherever a
- * person is standing.
+ * Installed once, at module scope, before React renders.
+ *
+ * A listener installed inside a component's effect attaches after the first paint, so a
+ * keystroke arriving during a warm load — which is most of them in a harness — is
+ * discarded, and the application then looks as if the key does not work. Installing from
+ * `main.tsx` closes that window instead of narrowing it.
  */
-export function useKeymap(): void {
-  useEffect(() => {
+let installed = false;
+
+export function installKeymap(): void {
+  if (typeof window === 'undefined' || installed) {
+    return;
+  }
+  installed = true;
+  {
     const onKey = (event: KeyboardEvent): void => {
       const store = useKeplerStore.getState();
       const command = commandFor(event, { station: store.station, typing: typingIn(event.target) });
@@ -135,7 +161,16 @@ export function useKeymap(): void {
             // A chosen folder can be a dataset, a run's outputs, or the run
             // itself, so both doors are opened on the same path and the one
             // that finds nothing says so in its own station.
-            void useKeplerStore.getState().openDataset(root);
+            void useKeplerStore
+              .getState()
+              .openDataset(root)
+              .then(() => {
+                // Choosing a folder and landing on a station that shows nothing reads
+                // as a failed open. The station that shows what was chosen is where a
+                // person belongs after choosing it.
+                useKeplerStore.getState().setStation('visualise');
+              })
+              .catch(() => undefined);
             void useKeplerStore.getState().openFossils(root);
           });
           return;
@@ -173,6 +208,12 @@ export function useKeymap(): void {
     };
 
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+  }
+}
+
+/** Kept for components that want the keymap to exist, and harmless to call twice. */
+export function useKeymap(): void {
+  useEffect(() => {
+    installKeymap();
   }, []);
 }

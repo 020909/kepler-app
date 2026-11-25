@@ -114,6 +114,23 @@ describe('the V gesture on a flagged row', () => {
     expect(ring?.getAttribute('aria-label')).toContain('a person judged this episode');
   });
 
+  it('records when Down and Enter arrive in the same tick', async () => {
+    // A harness presses keys back to back. While the handler was re-attached on every
+    // cursor move, the Enter landed in the gap and was lost: the list closed looking
+    // recorded and the ledger had no new row.
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(verdict).toHaveBeenCalledTimes(1);
+    const request = verdict.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(request['reason']).toBe(VERDICT_REASONS[1]);
+    expect(container.querySelector('.audit-reasons')).toBeNull();
+  });
+
   it('leaves nothing behind on Escape', async () => {
     press('v');
     press('Escape');

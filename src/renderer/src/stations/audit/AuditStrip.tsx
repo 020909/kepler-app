@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import type { AuditReport } from '../../../../shared/audit';
 import { useBeatReady } from '@renderer/state/beats';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
@@ -79,45 +79,75 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
     [recordVerdict],
   );
 
-  useEffect(() => {
-    if (rows.length === 0) return;
-    const onKey = (event: KeyboardEvent): void => {
-      const row = rows[cursor];
+  /**
+   * The keys, on one listener that never comes off.
+   *
+   * The handler used to be re-attached on every cursor move, which left a window on each
+   * change where no keydown listener was attached: a harness pressing `Down` and then
+   * `Enter` back to back lost the `Enter`, so the reason list closed looking as if a
+   * judgement had been recorded when the ledger had no new row. The worst failure this
+   * product has is a gesture that looks recorded and is not, and it was one render apart.
+   *
+   * So the listener attaches once and reads the current values from a ref.
+   */
+  const live = useRef({ rows, cursor, reasonAt, arrive, record });
+  live.current = { rows, cursor, reasonAt, arrive, record };
+  /**
+   * The reason under the cursor, kept outside React's render cycle.
+   *
+   * A keystroke sequence is not a sequence of renders: `Down` and `Enter` can arrive
+   * before React has re-rendered once, and a handler reading state would then see the
+   * old selection. The index a judgement is recorded with is this ref, so what a person
+   * saw highlighted is what lands in the record.
+   */
+  const reasonIndex = useRef<number | null>(null);
 
-      if (reasonAt !== null) {
-        // While the list is open it owns the keys, so a recorded judgement is not
-        // also an arrival at a frame and an arrow is not also a row move.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const state = live.current;
+      if (state.rows.length === 0) return;
+      const row = state.rows[state.cursor];
+
+      if (reasonIndex.current !== null) {
         if (event.key === 'ArrowDown' || event.key === 'j' || event.key === 'J') {
           event.preventDefault();
-          setReasonAt((at) => Math.min(VERDICT_REASONS.length - 1, (at ?? 0) + 1));
+          const next = Math.min(VERDICT_REASONS.length - 1, reasonIndex.current + 1);
+          reasonIndex.current = next;
+          setReasonAt(next);
         } else if (event.key === 'ArrowUp' || event.key === 'k' || event.key === 'K') {
           event.preventDefault();
-          setReasonAt((at) => Math.max(0, (at ?? 0) - 1));
+          const next = Math.max(0, reasonIndex.current - 1);
+          reasonIndex.current = next;
+          setReasonAt(next);
         } else if (event.key === 'Enter') {
           event.preventDefault();
-          record(row, VERDICT_REASONS[reasonAt]);
+          const chosen = reasonIndex.current;
+          reasonIndex.current = null;
+          state.record(row, VERDICT_REASONS[chosen]);
         } else if (event.key === 'Escape') {
           event.preventDefault();
+          reasonIndex.current = null;
           setReasonAt(null);
         }
         return;
       }
 
       if (event.key === 'Enter') {
-        arrive(row);
+        state.arrive(row);
       } else if (event.key === 'v' || event.key === 'V') {
         event.preventDefault();
         setRefusal(null);
+        reasonIndex.current = 0;
         setReasonAt(0);
       } else if (event.key === 'j' || event.key === 'J') {
-        setCursor((at) => Math.min(rows.length - 1, at + 1));
+        setCursor((at) => Math.min(state.rows.length - 1, at + 1));
       } else if (event.key === 'k' || event.key === 'K') {
         setCursor((at) => Math.max(0, at - 1));
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [arrive, cursor, reasonAt, record, rows]);
+  }, []);
 
   // The ring is a claim about the record, so it is read from the ledger rather
   // than from what this window did. The rows already on screen stay until the
