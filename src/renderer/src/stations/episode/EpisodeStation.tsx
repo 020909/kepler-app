@@ -9,6 +9,8 @@ import { listKeyOf } from './keyboard';
 import { AuditStrip } from '@renderer/stations/audit/AuditStrip';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
+import { DiscriminateBar } from './DiscriminateBar';
+import { DEMO_CONDITION, corpusFromHash } from './query-fixtures';
 import { capturedStreams, streamsForEpisode } from '@renderer/stations/cameras/streams';
 import { formatCount, formatDuration, shortDigest } from './source';
 import type { Viewport } from './virtual';
@@ -316,6 +318,13 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
 
   const arrivalOffset = arrivalFrame !== null && fps > 0 ? arrivalFrame / fps : 0;
 
+  // The corpus the query is scored over. The capture harness names one; the application
+  // has none, because nothing in this build measures a variable per episode yet.
+  const corpus = useMemo(
+    () => corpusFromHash(typeof window === 'undefined' ? '' : window.location.hash),
+    [],
+  );
+
   return (
     <section
       className="station episode-station"
@@ -328,6 +337,11 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
         </h1>
         <p className="station-statement">{STATION.statement}</p>
       </div>
+
+      {/* The query sits above the corpus it asks about, and it is scored from what this
+          machine can actually see: nothing, until a run sheet carries a measured variable
+          and an outcome per episode. */}
+      <DiscriminateBar corpus={corpus} condition={DEMO_CONDITION} />
 
       {streams.length > 0 && dataset.status !== 'ready' ? (
         <>

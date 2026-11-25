@@ -8,6 +8,7 @@
  * they share a sample: the pairs it will draw are the pairs it can prove.
  */
 import type { PairingReport } from '../../../../shared/pairing';
+import { twoProportionSampleSize } from '../../../../shared/stats';
 import type { FossilEvaluation } from '../../../../shared/fossil';
 
 export interface Axis {
@@ -189,9 +190,8 @@ export function sampleSizeForDifference(points: number, rate = 0.7, discordance 
   const zBeta = 0.8416212335729143;
   const p1 = Math.min(0.999, Math.max(0.001, rate));
   const p2 = Math.min(0.999, Math.max(0.001, p1 - points / 100));
-  const pooled = (p1 + p2) / 2;
-  const numerator = zAlpha * Math.sqrt(2 * pooled * (1 - pooled)) + zBeta * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2));
-  const unpaired = Math.ceil((numerator * numerator) / Math.pow(points / 100, 2));
+  // The unpaired count is the shared two proportion form, not a second copy of it.
+  const unpaired = twoProportionSampleSize(p1, p2);
   const psi = Math.max(0.02, Math.min(0.9, discordance));
   const numeratorPaired = zAlpha * Math.sqrt(psi) + zBeta * Math.sqrt(psi - (points / 100) * (points / 100));
   const paired = Math.ceil((numeratorPaired * numeratorPaired) / Math.pow(points / 100, 2));

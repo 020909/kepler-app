@@ -1,0 +1,133 @@
+/* The discriminating query: one bar, where the palette sits. */
+
+.discriminate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 560px;
+  max-width: 100%;
+  padding: var(--space-8) var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
+.discriminate-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.discriminate-condition {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.discriminate-sql-toggle {
+  padding: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--hairline-strong);
+  cursor: pointer;
+}
+
+.discriminate-sql-toggle:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.discriminate-sql {
+  margin: 0;
+  padding: var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  background: var(--elevated);
+  border-left: 1px solid var(--hairline-strong);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.discriminate-numbers {
+  margin: 0;
+  color: var(--ink);
+}
+
+/* Fifty ticks in four pixels: the failures sit below the hairline, so the shape of the
+   corpus is visible without a chart to read. */
+.discriminate-ticks {
+  list-style: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1px;
+  height: 8px;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.discriminate-tick {
+  align-self: start;
+  height: 2px;
+  background: var(--mute);
+}
+
+.discriminate-tick.is-fail {
+  align-self: end;
+  height: 4px;
+  background: var(--warn);
+}
+
+.discriminate-tick.is-unknown {
+  height: 2px;
+  background: var(--ash);
+}
+
+.discriminate-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.discriminate-power {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+/* The refusal, in the one colour used for trouble: not a disabled control and not a
+   hint. This corpus cannot settle this question and the bar says so. */
+.discriminate-power.is-short {
+  color: var(--warn);
+}
+
+.discriminate-unmeasured {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--stone);
+  opacity: 1;
+}
+
+.discriminate-absent {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+.discriminate-absent-note {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}

@@ -62,10 +62,12 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | 26 | The launch surface, the attempt object, the launcher | done |
 | 27 | The simulation runner, the first real target | not started |
 | 28 | The design card and the sample, read | done |
-| A2 | The discriminating query (1.19) | in progress |
+| A2 | The discriminating query (1.19) | done |
 | A3 | The adoption scan (1.2) | not started |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
+
+**A2, the discriminating query.** A 560 pixel bar above the corpus takes a condition rather than a number — `fails when gripper closes before contact` — and answers with counts: `18 of 23 · 4 of 27 · +63 points [37, 78]`, Newcombe's hybrid score interval built from the two Wilson intervals. Fifty ticks of four pixels show whether the failures are together or scattered. Its refusal is the feature: `needs 140 to separate 10 points · you have 23 · 6 unmeasured`, where 140 is computed from the complement's own failure rate through the two proportion form that also lives in `src/shared/stats.ts`, so this bar and the Replay station's power sentence read one arithmetic.
 
 ## The three sections worth reading
 
@@ -97,6 +99,7 @@ The wall: `torch` stopped shipping Intel wheels at 2.2.2, so `lerobot>=0.2` is u
 - The demo lab is manufactured and says so in `dataset/GENERATED.md` and `meta/info.json`.
 - No robot, no rig record, no live capture, and no training run has yet been launched by this application.
 - Three of three accepted model offers is not a rate.
+- The discriminating query has never been scored over a real run sheet: nothing in this build measures a variable per episode, so the bar states that absence and the counts above come from the specification's own example.
 
 ## How to run it
 
