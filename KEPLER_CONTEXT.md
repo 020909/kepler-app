@@ -189,6 +189,14 @@ Measured on the twenty-case fixture: ten diagnostics name no key and never reach
 
 Also from E1's report: the governor now has a test for a tile demoted by budget pressure alone with nobody asking for full size, and every such demotion carries a sentence that does not claim a full-size request. `pnpm test` 174 passed, 3 skipped.
 
+### Step 15, the demo, main process half
+
+`fixtures/demo/` is committed and offline: the real `train_diffusion_unet_real_image_workspace.yaml`, its real `real_pusht_image.yaml` default, the workspace class it instantiates, and a real CUDA device-mismatch traceback in a date-stamped log directory, laid out the way a lab leaves a folder. The first canned proposal is **wrong on purpose** — `training.devcie` — because the demo's beat is the product refusing it and naming `training.device`. A fixture that staged the right answer would make the refusal a lie.
+
+`pnpm demo` runs the refusal inside the application's own main process with `KEPLER_AI=off`, prints one JSON line, and asserts four things: the wrong key was refused, the retarget rendered, it closed the diagnostic, and **zero egress rows** were written. Then it times the window. Measured: window ready in 425 ms against a 90 second budget, 0 egress rows.
+
+Not done, and waiting on E1: the proposal slot's rendering and the four minutes timed. The script exists and the fixture is real; what it does not yet prove is the wall.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
