@@ -98,3 +98,17 @@ export interface Rollout {
   readonly sumReward: number;
   readonly maxReward: number;
 }
+
+/**
+ * What crosses the bridge. The ingest result without its timing, so a station
+ * renders the same facts an ingest wrote and nothing that belongs to one run.
+ */
+export interface FossilIndexView {
+  readonly root: string;
+  readonly indexFile: string;
+  readonly attempts: readonly FossilAttempt[];
+  readonly evaluations: readonly FossilEvaluation[];
+  readonly files: readonly FossilFile[];
+  readonly notes: readonly FossilNote[];
+  readonly totals: FossilIngest['totals'];
+}

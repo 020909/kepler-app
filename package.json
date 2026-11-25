@@ -23,7 +23,10 @@
     "capture": "electron scripts/capture.mjs",
     "verify:datasets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-datasets.mjs",
     "measure:hash": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-hash.mjs",
-    "fossil:ingest": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fossil-ingest.mjs"
+    "fossil:ingest": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fossil-ingest.mjs",
+    "stats:build": "cargo build --release --manifest-path sidecar/Cargo.toml && mkdir -p out/sidecar && cp sidecar/target/release/kepler-stats out/sidecar/kepler-stats",
+    "stats:test": "cargo test --release --manifest-path sidecar/Cargo.toml",
+    "pretest": "pnpm stats:build"
   },
   "dependencies": {
     "@fontsource/geist": "5.3.0",

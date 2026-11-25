@@ -24,8 +24,13 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - uses: dtolnay/rust-toolchain@stable
+
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      - name: Statistics sidecar
+        run: pnpm stats:build && pnpm stats:test
 
       - name: Typecheck
         run: pnpm typecheck

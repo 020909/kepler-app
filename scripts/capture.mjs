@@ -6,8 +6,16 @@
  * Usage: pnpm capture -- [outputDir]
  */
 import { app, BrowserWindow } from 'electron';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
+
+/**
+ * A private profile per run. Sharing the default one is how a harness collides
+ * with somebody else's Electron on the same laptop.
+ */
+const userData = path.join(os.tmpdir(), `kepler-capture-${process.pid}`);
+app.setPath('userData', userData);
 
 const SIZES = [
   { width: 1280, height: 800, name: '1280x800' },
@@ -91,6 +99,7 @@ app.whenReady().then(async () => {
   try {
     const count = await captureAll();
     console.log(`capture: wrote ${count} images to ${outputDir}`);
+    await rm(userData, { recursive: true, force: true });
     app.exit(0);
   } catch (error) {
     console.error('capture: failed', error);
