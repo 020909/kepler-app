@@ -98,6 +98,20 @@ async function main() {
 
   const failures = [];
 
+  /**
+   * Nothing to check is a refusal, not a pass.
+   *
+   * Every check below compares the manifest against the files, and an empty manifest matches an
+   * empty folder — so a bundle carrying no evidence at all verified `ok`. The one program a
+   * stranger runs to test our honesty cannot be satisfied by a folder containing nothing.
+   */
+  if (!Array.isArray(manifest.files) || manifest.files.length === 0) {
+    console.log(line('bundle', path.basename(path.resolve(directory))));
+    console.log(line('files', '0 listed in the manifest'));
+    console.log(line('verdict', 'refused: this bundle lists no evidence, so there is nothing to verify and nothing it could prove'));
+    process.exit(EXIT_REFUSED);
+  }
+
   let matched = 0;
   for (const file of manifest.files) {
     const target = path.join(directory, file.path);

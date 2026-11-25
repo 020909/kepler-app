@@ -143,6 +143,8 @@ The runner (`sim/rollout.py`) is a separate process like every other job: `pnpm 
 
 The wall: `torch` stopped shipping Intel wheels at 2.2.2, so `lerobot>=0.2` is unsatisfiable on this machine. The runner pins `torch 2.2.2`, `numpy<2` and `gym-pusht 0.1.8`, and **the application never imports torch**: simulation and training are separate processes that emit JSON lines the app reads.
 
+**The verifier refused to say "ok" to an empty folder, which it had been doing.** `kepler verify` compares the manifest against the files it lists, folds their leaves into a root, recomputes the claim's id from its own content, checks an egress row beside every assisted proposal and refuses a claim that is not complete — five lines and an exit code, with no application, no network and no Python. Every one of those comparisons is between the manifest and something the bundle carries, so an empty manifest compared equal to an empty folder: a directory holding nothing printed `0 of 0 match the manifest`, `verdict  ok`, and exited zero. A stranger who ran it there was told the strongest claim the product makes had held. The writer now refuses to produce such a bundle (`no-evidence`, before it copies anything) and the verifier refuses to approve one by name, each with a test that fails on the old code — because a verifier that approves silence has taught a stranger that silence is approval.
+
 ## What is not proven
 
 - Nobody has looked at a pixel. Every visual claim is a DOM read beside a captured frame.

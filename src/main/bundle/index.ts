@@ -48,7 +48,7 @@ export interface WriteBundleOptions {
 }
 
 export class BundleRefusal extends Error {
-  readonly code: 'incomplete-claim' | 'missing-egress' | 'assisted-while-ai-off';
+  readonly code: 'incomplete-claim' | 'missing-egress' | 'assisted-while-ai-off' | 'no-evidence';
   constructor(code: BundleRefusal['code'], message: string) {
     super(message);
     this.code = code;
@@ -73,6 +73,21 @@ export async function writeBundle(options: WriteBundleOptions): Promise<{ direct
     throw new BundleRefusal(
       'assisted-while-ai-off',
       'KEPLER_AI=off means no proposal was recorded, so a claim carrying one is not a claim this build could have written',
+    );
+  }
+
+  /**
+   * A bundle with no evidence is not a bundle.
+   *
+   * Every other check compares what the manifest lists with what is there, and an empty list
+   * matches itself — so a folder containing nothing verified `ok` and exited zero. A verifier that
+   * approves silence has taught a stranger that silence is approval, which is the worst failure
+   * this product can have.
+   */
+  if (options.evidence.length === 0) {
+    throw new BundleRefusal(
+      'no-evidence',
+      'a bundle with no evidence is not a bundle: a claim and a manifest that list nothing match each other and prove nothing',
     );
   }
 
