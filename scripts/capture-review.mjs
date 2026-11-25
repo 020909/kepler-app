@@ -32,12 +32,14 @@ function probe(webContents) {
   return webContents.executeJavaScript(`(() => {
     const text = (selector) => document.querySelector(selector)?.textContent ?? null;
     const rows = [...document.querySelectorAll('[data-review-row]')];
+    const reasons = [...document.querySelectorAll('[data-reason]')].map((button) => button.getAttribute('data-reason'));
     const feed = [...document.querySelectorAll('[data-feed]')];
     return {
       review: document.querySelector('[data-review]')?.getAttribute('data-review') ?? null,
       summary: text('[data-review-summary]'),
       empty: text('[data-review-empty]'),
       absence: text('[data-feed-absence]'),
+      reasons,
       rows: rows.map((row) => ({
         id: row.getAttribute('data-review-row'),
         kind: row.getAttribute('data-kind'),
@@ -130,6 +132,23 @@ app.whenReady().then(async () => {
       writeFileSync(file, png);
       const { width, height } = image.getSize();
       written.push({ file, width, height, bytes: png.length, state: 'listed', probe: await probe(webContents) });
+    }
+
+    // The claim row with its reason list open: the control this slice added, drawn on a queue that
+    // holds a claim whose number the record contradicts.
+    await webContents.executeJavaScript(
+      `(document.querySelector('[data-judge]')?.click(), true)`,
+    );
+    await sleep(SETTLE_MS + 200);
+    for (const size of SIZES) {
+      window.setContentSize(size.width, size.height);
+      await sleep(SETTLE_MS);
+      const image = await webContents.capturePage();
+      const png = image.toPNG();
+      const file = path.join(outputDir, `review-judging-${size.name}.png`);
+      writeFileSync(file, png);
+      const { width, height } = image.getSize();
+      written.push({ file, width, height, bytes: png.length, state: 'judging', probe: await probe(webContents) });
     }
 
     console.log(`KEPLER_REVIEW=${JSON.stringify(written, null, 2)}`);
