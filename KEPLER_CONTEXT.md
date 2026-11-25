@@ -137,6 +137,12 @@ The audit groups into a flagged list: `episodeDigests(report)` hands E1 one row 
 
 Measured on the published `pusht`: 200 episodes, 24,892 frames, 113 ms, no flags — inside the ten second budget by a factor of ninety, and no false positives on real data either. `pnpm test` 112 passed, 2 skipped.
 
+### Step 11, the reference set
+
+`src/main/pinning/` pins the episodes a number was measured over: ordered entries, merkle root with the dataset identity in the header, written once to `<dataset>/.kepler/reference/<root>.json` with the exclusive-create flag. Pinning the same episodes twice gives one root and one file; reordering them, changing one, or moving the revision each gives a different root; `checkReferenceSet` reports which ordinal moved.
+
+Measured: 5 pure tests plus a real-bytes pin over three row ranges of the published pusht chunk, pinned twice into one file and one root, then broken deliberately into a new root with one changed ordinal named. The whole-episode pin (with video) is written and skipped until E1's video download lands, because `hashEpisode` refuses to hash an episode whose video is missing rather than hashing half of it. `pnpm test` 118 passed, 3 skipped.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
