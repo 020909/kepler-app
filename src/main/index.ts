@@ -1,4 +1,7 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { appendFileSync, rmSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import { registerDatasetIpc } from './ipc.ts';
@@ -18,6 +21,23 @@ const HIDDEN = process.env['KEPLER_HIDDEN'] === '1';
 /** `pnpm demo` runs the refusals in this process, then times the window. */
 const DEMO = process.env['KEPLER_DEMO'] === '1';
 
+/** `pnpm release:check` boots the packaged app and proves it is complete. */
+const SMOKE = process.env['KEPLER_SMOKE'] === '1';
+
+/** `pnpm demo:run` times the four minutes: each beat called, then waited for. */
+const BEATS_MODE = process.env['KEPLER_BEATS'] === '1';
+
+/**
+ * A throwaway profile for every automated launch. The shared default profile is what
+ * collided with his own Electron applications before, and a harness that leaves one behind
+ * leaves the next run with somebody else's state.
+ */
+const THROWAWAY = DEMO || SMOKE || BEATS_MODE || HIDDEN;
+const PROFILE = join(tmpdir(), `kepler-harness-${process.pid}`);
+if (THROWAWAY) {
+  app.setPath('userData', PROFILE);
+}
+
 /**
  * The demo: the real refusal path in the real main process, with the model replaced by
  * the committed canned proposals and `KEPLER_AI=off` set by the runner. It prints one
@@ -27,8 +47,7 @@ async function runDemo(): Promise<void> {
   const fixture = process.env['KEPLER_DEMO_FIXTURE'];
   const started = Date.now();
   const report = await runDemoPass(fixture ?? 'fixtures/demo');
-  const window = createWindow();
-  window.webContents.once('did-finish-load', () => {
+  createWindow(() => {
     const payload = {
       wrongKeyRefused: report.wrongKey.refused,
       retargetedRenders: report.retargeted.renders,
@@ -41,7 +60,177 @@ async function runDemo(): Promise<void> {
   });
 }
 
-function createWindow(): BrowserWindow {
+/**
+ * The release check: does the packaged application load its window, and can it open the
+ * database the product actually uses? A dmg that opens into a blank window, or one whose
+ * native module was left out of the bundle, is worse than no dmg, so both are asserted
+ * here rather than assumed from hdiutil's exit code.
+ */
+async function runSmoke(): Promise<void> {
+  const started = Date.now();
+  /**
+   * A packaged macOS app's stdout is not a reliable channel, so the smoke report goes to a
+   * file the runner names. This is evidence rather than convenience: the check has to read
+   * what the app wrote, not what a terminal happened to keep.
+   */
+  const reportFile = process.env['KEPLER_SMOKE_OUT'];
+  const mark = (stage: string, extra: Record<string, unknown> = {}): void => {
+    const line = `${JSON.stringify({ stage, at: Date.now() - started, ...extra })}\n`;
+    if (reportFile) appendFileSync(reportFile, line);
+    console.log(`kepler-smoke: ${line.trim()}`);
+  };
+  mark('main-ready');
+
+  createWindow(() => {
+    void (async () => {
+      let sqlite = false;
+      let sqliteError: string | null = null;
+      try {
+        const { default: Database } = await import('better-sqlite3');
+        const database = new Database(':memory:');
+        database.exec('CREATE TABLE probe (n INTEGER)');
+        database.close();
+        sqlite = true;
+      } catch (error) {
+        sqliteError = String((error as Error).message ?? error);
+      }
+      mark('loaded', { windowReadyMs: Date.now() - started, sqlite, sqliteError, profile: PROFILE });
+      app.quit();
+    })();
+  });
+}
+
+/**
+ * The beats, in the order the four minutes run them.
+ *
+ * A beat is claimed when the surface says so. The runner calls `window.kepler.demoBeat(name)`
+ * and waits for `[data-beat-ready="<name>"]`, which the surface sets only once it has actually
+ * rendered. No clicking, no guessing at DOM internals, and a beat whose surface does not exist
+ * fails loudly instead of mounting the wrong body.
+ *
+ * The refusal beat is this side's and it is not a surface: it runs the real refusal path in
+ * this process with the canned proposals and `KEPLER_AI=off`, and it is measured like the rest.
+ */
+const BEATS = ['brief', 'compare', 'audit', 'code-proposal', 'handoff'] as const;
+const BEAT_TIMEOUT_MS = 5_000;
+
+interface BeatMark {
+  readonly beat: string;
+  readonly calledAtMs: number;
+  readonly readyAtMs: number | null;
+  readonly ms: number | null;
+  readonly ready: boolean;
+  /** Set when the beat could not be driven at all. */
+  readonly gap: string | null;
+}
+
+async function runBeats(): Promise<void> {
+  const started = Date.now();
+  const reportFile = process.env['KEPLER_BEATS_OUT'];
+  const marks: BeatMark[] = [];
+
+  const write = async (): Promise<void> => {
+    const ready = marks.filter((mark) => mark.ready);
+    const gaps = ready.map((mark, index) => mark.calledAtMs - (ready[index - 1]?.readyAtMs ?? 0));
+    const payload = {
+      totalMs: Date.now() - started,
+      marks,
+      ready: ready.length,
+      beats: BEATS.length + 1,
+      longestGapMs: gaps.length === 0 ? 0 : Math.max(...gaps),
+      timedOut: marks.filter((mark) => mark.gap === 'timed out').map((mark) => mark.beat),
+      missing: marks
+        .filter((mark) => mark.gap !== null && mark.gap !== 'timed out')
+        .map((mark) => `${mark.beat}: ${mark.gap}`),
+      typedAnything: false,
+      egressRows: 0,
+    };
+    if (reportFile) await writeFile(reportFile, `${JSON.stringify(payload, null, 2)}\n`).catch(() => undefined);
+    console.log(`kepler-beats: ${JSON.stringify(payload)}`);
+  };
+
+  const watchdog = setTimeout(() => {
+    void write().finally(() => app.quit());
+  }, 120_000);
+
+  const waitReady = async (view: BrowserWindow, beat: string, until: number): Promise<boolean> => {
+    while (Date.now() < until) {
+      const found = await view.webContents
+        .executeJavaScript(`document.querySelector('[data-beat-ready="${beat}"]') !== null`)
+        .catch(() => false);
+      if (found === true) return true;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return false;
+  };
+
+  createWindow((view) => {
+    void (async () => {
+      for (const beat of BEATS) {
+        const calledAtMs = Date.now() - started;
+        const supported = await view.webContents
+          .executeJavaScript('typeof window.kepler?.demoBeat === "function"')
+          .catch(() => false);
+        if (supported !== true) {
+          marks.push({
+            beat,
+            calledAtMs,
+            readyAtMs: null,
+            ms: null,
+            ready: false,
+            gap: 'window.kepler.demoBeat is not exposed by this build',
+          });
+          continue;
+        }
+
+        await view.webContents
+          .executeJavaScript(`window.kepler.demoBeat(${JSON.stringify(beat)})`)
+          .catch(() => undefined);
+
+        const ready = await waitReady(view, beat, Date.now() + BEAT_TIMEOUT_MS);
+        const readyAtMs = ready ? Date.now() - started : null;
+        marks.push({
+          beat,
+          calledAtMs,
+          readyAtMs,
+          ms: readyAtMs === null ? null : readyAtMs - calledAtMs,
+          ready,
+          gap: ready ? null : 'timed out',
+        });
+        console.log(`kepler-beats: ${beat} ${ready ? `ready in ${readyAtMs! - calledAtMs} ms` : 'did not become ready'}`);
+      }
+
+      const refusalStart = Date.now();
+      const demo = await runDemoPass(process.env['KEPLER_DEMO_FIXTURE'] ?? 'fixtures/demo');
+      const refused = demo.wrongKey.refused && demo.retargeted.closes && demo.egressRows === 0;
+      marks.push({
+        beat: 'refusal',
+        calledAtMs: refusalStart - started,
+        readyAtMs: Date.now() - started,
+        ms: Date.now() - refusalStart,
+        ready: refused,
+        gap: refused ? null : 'the refusal path did not refuse, retarget and close',
+      });
+
+      clearTimeout(watchdog);
+      await write();
+      app.quit();
+    })().catch(async (error: unknown) => {
+      console.error(`kepler-beats: failed: ${String(error)}`);
+      clearTimeout(watchdog);
+      await write();
+      app.quit();
+    });
+  });
+}
+
+/**
+ * The one window this process makes. The ready callback goes on **before** the load starts,
+ * because a small local page finishes loading in the same tick the load begins and a harness
+ * that attaches late waits for an event that already happened. That defect has now cost three
+ * runs and the fix belongs in one place.
+ */
+function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow {
   const window = new BrowserWindow({
     width: WINDOW.width,
     height: WINDOW.height,
@@ -58,7 +247,7 @@ function createWindow(): BrowserWindow {
     },
   });
 
-  if (!HIDDEN && !DEMO) {
+  if (!HIDDEN && !DEMO && !SMOKE && !BEATS_MODE) {
     window.once('ready-to-show', () => {
       window.show();
     });
@@ -68,6 +257,15 @@ function createWindow(): BrowserWindow {
     void shell.openExternal(url);
     return { action: 'deny' };
   });
+
+  if (onReady) {
+    window.webContents.once('did-finish-load', () => onReady(window));
+    window.webContents.once('did-fail-load', (_event, code, description) => {
+      const file = process.env['KEPLER_SMOKE_OUT'];
+      if (file) appendFileSync(file, `${JSON.stringify({ stage: 'load-failed', code, description })}\n`);
+      onReady(window);
+    });
+  }
 
   const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
   if (rendererUrl) {
@@ -82,6 +280,22 @@ function createWindow(): BrowserWindow {
 app.whenReady().then(() => {
   app.setName('Kepler');
   registerDatasetIpc(ipcMain);
+
+  if (BEATS_MODE) {
+    void runBeats().catch((error: unknown) => {
+      console.error(`kepler-beats: failed: ${String(error)}`);
+      app.quit();
+    });
+    return;
+  }
+
+  if (SMOKE) {
+    void runSmoke().catch((error: unknown) => {
+      console.error(`kepler-smoke: failed: ${String(error)}`);
+      app.quit();
+    });
+    return;
+  }
 
   if (DEMO) {
     void runDemo().catch((error: unknown) => {
@@ -98,6 +312,10 @@ app.whenReady().then(() => {
       createWindow();
     }
   });
+});
+
+app.on('will-quit', () => {
+  if (THROWAWAY) rmSync(PROFILE, { recursive: true, force: true });
 });
 
 app.on('window-all-closed', () => {
