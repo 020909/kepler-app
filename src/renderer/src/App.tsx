@@ -3,8 +3,11 @@ import { Inspector } from './components/Inspector';
 import { IterationStrip } from './components/IterationStrip';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
+import { useDemoChannel } from './state/beats';
 
 export function App(): JSX.Element {
+  useDemoChannel();
+
   return (
     <div className="shell">
       <Rail />

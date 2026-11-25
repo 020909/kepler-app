@@ -1,4 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
+import { useBeatReady } from '@renderer/state/beats';
 import type {
   Disposition,
   RepairOutcome,
@@ -59,6 +60,7 @@ export function ProposalSlot({
   citedBy = null,
 }: ProposalSlotProps): JSX.Element {
   const [reason, setReason] = useState('');
+  useBeatReady('code-proposal', outcome !== null);
   const suggested = useMemo(() => suggestedKey(outcome?.refusal ?? null), [outcome]);
 
   if (aiOff) {

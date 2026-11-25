@@ -32,4 +32,10 @@ export interface KeplerBridge {
    * every `_target_` resolved to the file and line that defines it.
    */
   composeConfig(request: ComposeRequest): Promise<ComposedConfig>;
+  /**
+   * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
+   * `code-proposal` or `handoff`; the application enters that beat's state and the
+   * surface puts `data-beat-ready` on the root once its own content exists.
+   */
+  demoBeat(name: string): Promise<{ ok: boolean }>;
 }

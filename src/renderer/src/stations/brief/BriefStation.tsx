@@ -2,6 +2,7 @@ import { useEffect, useMemo, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { fossilRootFromHash } from '@renderer/state/fossils';
 import { useKeplerStore } from '@renderer/state/store';
+import { useBeatReady } from '@renderer/state/beats';
 import {
   briefRows,
   counterLine,
@@ -64,6 +65,8 @@ export function BriefStation(): JSX.Element {
       sentence: pair === null ? noPairSentence(fossils.index.evaluations) : null,
     };
   }, [fossils]);
+
+  useBeatReady('brief', brief !== null && brief.ordered.length > 0);
 
   return (
     <section className="station brief" aria-labelledby="station-title" data-brief={fossils.status}>

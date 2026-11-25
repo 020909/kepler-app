@@ -13,6 +13,8 @@ export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
 export const FOSSIL_INDEX = 'kepler:fossil:index';
 export const CONFIG_COMPOSE = 'kepler:config:compose';
+/** The demo channel (E1): one call that puts the application into a beat's state. */
+export const DEMO_BEAT = 'kepler:demo:beat';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -81,4 +83,9 @@ export function registerDatasetIpc(ipcMain: IpcMain): void {
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
   ipcMain.handle(FOSSIL_INDEX, (_event, root: unknown) => fossilIndex(String(root)));
   ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
+  // An unknown beat is refused by the renderer, which is where the list lives.
+  ipcMain.handle(DEMO_BEAT, (event, name: unknown) => {
+    event.sender.send('kepler:demo:apply', String(name));
+    return { ok: true };
+  });
 }
