@@ -167,6 +167,16 @@ Every `_target_` resolves to the file and the line that defines it, through the 
 
 Measured: on the real `diffusion_policy` workspace config, `TrainDiffusionUnetImageWorkspace` resolves to `diffusion_policy/workspace/train_diffusion_unet_image_workspace.py:34` and `DiffusionUnetImagePolicy` to `policy/diffusion_unet_image_policy.py:15`. Nine config tests plus the channel refusal. `yaml` 2.8.1 (ISC) is the one dependency this step adds. `pnpm test` 144 passed, 3 skipped.
 
+### Step 16, the AI floor
+
+`src/main/ai/` is the layer, and it has one socket. `egress.ts` classifies every outbound payload as numeric, redacted or raw, compares it to the project ceiling and refuses rather than downgrading: a silent downgrade is a payload the engineer thinks they sent. A refusal is itself a ledger row with its class and its byte count, so a rejected payload is still visible in the receipt. `tests/ai-sockets.test.ts` walks all four source trees and fails the build on a second socket.
+
+`ledger.ts` holds the four tables: proposal written before the slot renders, disposition with the acting person, egress with bytes and destination, spend. Append only. `not-shown` is its own disposition kind, because a proposal never shown measures the interface and a proposal rejected measures the proposal.
+
+The key lives in the login keychain and nowhere else. `tests/ai-secrets.test.ts` runs a successful action and a failing one against local servers and greps the SQLite file, the receipt, every proposal row, every egress row and both error messages for the key's bytes with the prefix stripped — the test a security review asks for.
+
+Measured: twenty proposals produce twenty rows, eight of them never answered and distinguishable from six rejected and six accepted; a raw payload is refused with the row kept; a redactable payload is refused rather than redacted and sent; a custom base URL on `127.0.0.1` answers one action with the route line `local/qwen2.5-coder:1.5b · numeric · 31 bytes out`. `pnpm test` 158 passed, 3 skipped.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
