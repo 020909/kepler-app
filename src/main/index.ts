@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import { runKeystrokes } from './demo/keys.ts';
-import { registerDatasetIpc } from './ipc.ts';
+import { registerAttemptIpc, registerDatasetIpc } from './ipc.ts';
+import { AttemptBook } from './attempts/index.ts';
+import { Launcher } from './launch/index.ts';
 import { Ledger } from './ai/ledger.ts';
 
 const WINDOW = {
@@ -411,6 +413,19 @@ app.whenReady().then(() => {
   console.log(`kepler-ledger: ${ledgerFile}`);
   app.on('will-quit', () => ledger.close());
   registerDatasetIpc(ipcMain, ledger);
+
+  /**
+   * The attempt book, beside the ledger in the profile. Rows that claim to be running and
+   * whose process is gone become `unknown` before any window opens, so a person reopening
+   * the application after killing it sees what became of the run rather than a lost attempt.
+   */
+  const attempts = new AttemptBook({ file: join(app.getPath('userData'), 'attempts.db') });
+  app.on('will-quit', () => attempts.close());
+  const launcher = new Launcher({ book: attempts });
+  for (const lost of attempts.reconcile()) {
+    console.log(`kepler-attempts: ${lost.id} is unknown: ${String(lost.note)}`);
+  }
+  registerAttemptIpc(ipcMain, launcher);
 
   if (REOPEN_MODE) {
     createWindow((view) => {

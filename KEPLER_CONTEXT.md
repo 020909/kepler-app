@@ -118,9 +118,19 @@ Start is two acts, like every other gesture that changes state: the first press 
 
 `unknown` is the state this surface exists to be honest about. An attempt whose process nobody can see may still be alive on a cluster, so it says so in its own words — "Kepler cannot see its process, so it cannot say whether the fit is still alive. It may have exited, and closing it here would be a guess" — and offers no start. Calling that `failed` would be a stale claim wearing the clothes of a fresh one.
 
-**What is not built yet:** the launcher. E2 owns the attempt object, the `node-pty` process and the persisted state machine, and until they land a confirmed start says "nothing started: this build has no launcher" instead of painting a running attempt with no process behind it. So spec 1.16's acceptance is half met: the command is printed and the attempt has an identity, but nothing runs and no exit code can be recorded.
+### Step 26, the attempt and the launcher
 
-**The gate at step 26:** `pnpm build`, `pnpm typecheck` and `pnpm tokens:check` clean, `pnpm test` 58 files, 554 passed, 3 skipped, and ten renders at both sizes, all distinct.
+`src/shared/attempt.ts` is the contract the surface renders: `LaunchPlan` (an attempt id, an argv, a working directory and the config it resolves against) in, `AttemptView` out. `commandLine(plan)` quotes the argv only where a shell would and its inverse splits it back, so the line printed on the surface is the line the child is given — proven by a test that runs a child which reports its own argv, including a word with a space, a word with a quote and a `$HOME` that an unquoted string would have expanded.
+
+`AttemptBook` (SQLite, beside the ledger in the profile) writes the row **before** anything is spawned, so an attempt that never recorded itself is an attempt that never ran, and the primary key refuses a second row under the same name rather than quietly replacing the first. States are the surface's own: `ready`, `starting`, `running`, `exited`, `unknown`, `refused`. `reconcile()` runs at startup: a row that says `starting` or `running` whose pid nobody can signal becomes `unknown` with its identity, argv and config intact and a sentence saying why — a lost process is not a lost attempt. A pid that is still alive is left alone, because another window may own it.
+
+`Launcher.submit(plan)` records, spawns, and returns the row without waiting for the exit; callers learn more by reading the attempt. That is the rule the remote target needs: a job in, a record out, nothing that assumes a live process. A child that cannot be started leaves a `refused` row naming the whole command line; a child that dies leaves `exited` with the code it was seen to leave with. Stdout is read as JSON lines, each counted, and the last take-shaped line is kept as the attempt's outcome.
+
+The bill's key and the expectation ids attach to an attempt **by id** (`book.attach(id, …)`), never by shape: two attempts of the same config are two attempts, and a row found by what it looks like would give a price to the wrong run.
+
+**What is not built yet:** the pty and the runner. A local attempt is a pipe today, which is enough for a process that writes JSON lines and not enough for one that wants a terminal; and nothing yet produces the argv for a real command. `node-pty` and the `sim/rollout.py` runner arrive with step 27, on this same launcher.
+
+**The gate at step 26:** `pnpm build`, `pnpm typecheck` and `pnpm tokens:check` clean, `pnpm test` 59 files, 569 passed, 3 skipped, ten renders at both sizes, all distinct, and twelve attempts tests covering identity, the printed command against the child's argv, the take, a refusal, the orphan that reopens as `unknown`, and attachment by id.
 
 ### Step 27, the design card and the sample
 
