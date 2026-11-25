@@ -1,0 +1,136 @@
+/* The handoff card: four blocks, and one box that is visibly the odd one out. */
+
+.handoff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-16);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  max-width: 780px;
+}
+
+.handoff-head,
+.handoff-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.handoff-label {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.handoff-root {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+}
+
+.handoff-intervals,
+.handoff-episodes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.handoff-interval,
+.handoff-episode {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  column-gap: var(--space-12);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.handoff-interval-label,
+.handoff-where {
+  color: var(--body);
+}
+
+.handoff-interval-line {
+  color: var(--ink);
+}
+
+.handoff-check {
+  color: var(--mute);
+}
+
+/*
+ * The only free prose in the product, so it is the only element here with a
+ * different surface: prose gets a canvas and a hand, measurements get neither.
+ */
+.handoff-prose {
+  padding-top: var(--space-8);
+  border-top: 1px dashed var(--hairline-strong);
+}
+
+.handoff-note {
+  min-height: calc(var(--row-height) * 3);
+  padding: var(--space-8);
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+}
+
+.handoff-note::placeholder {
+  color: var(--mute);
+}
+
+.handoff-note:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.handoff-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.handoff-copy {
+  height: var(--row-height);
+  padding: 0 var(--space-12);
+  font-size: var(--type-micro);
+  color: var(--body);
+  background: var(--elevated);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.handoff-copy:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.handoff-bytes {
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.handoff-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

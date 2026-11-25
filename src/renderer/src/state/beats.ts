@@ -34,7 +34,7 @@ const BEAT_STATION: Readonly<Record<Beat, StationId | null>> = {
   compare: 'replay',
   audit: 'visualise',
   'code-proposal': 'code',
-  handoff: null,
+  handoff: 'evaluate',
 };
 
 /** The beats whose data the demo channel supplies, and their refusal when it cannot. */
@@ -43,7 +43,7 @@ const BEAT_MISSING: Readonly<Record<Beat, string | null>> = {
   compare: null,
   audit: null,
   'code-proposal': null,
-  handoff: 'the handoff card',
+  handoff: null,
 };
 
 interface BeatState {

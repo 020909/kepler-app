@@ -2,7 +2,9 @@ import { useEffect, useMemo, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { fossilRootFromHash } from '@renderer/state/fossils';
 import { useKeplerStore } from '@renderer/state/store';
-import { useBeatReady } from '@renderer/state/beats';
+import { useBeatReady, useBeatStore } from '@renderer/state/beats';
+import { HandoffCard } from '@renderer/stations/handoff/HandoffCard';
+import { DEMO_HANDOFF } from '@renderer/stations/handoff/canned';
 import {
   briefRows,
   counterLine,
@@ -33,6 +35,7 @@ const SECTIONS: readonly BriefRow['kind'][] = ['finished', 'changed', 'verdict']
  */
 export function BriefStation(): JSX.Element {
   const fossils = useKeplerStore((state) => state.fossils);
+  const beat = useBeatStore((state) => state.beat);
   const openFossils = useKeplerStore((state) => state.openFossils);
   const dataset = useKeplerStore((state) => state.dataset);
 
@@ -67,6 +70,24 @@ export function BriefStation(): JSX.Element {
   }, [fossils]);
 
   useBeatReady('brief', brief !== null && brief.ordered.length > 0);
+
+  // `H` on the brief opens the handoff, which is the card that leaves the app.
+  if (beat === 'handoff') {
+    return (
+      <section className="station brief" aria-labelledby="station-title" data-brief="handoff">
+        <div className="station-head">
+          <h1 className="station-title" id="station-title">
+            Handoff
+          </h1>
+          <p className="station-statement">
+            What crosses to another person: the reference set, the intervals, the worst episodes,
+            and one box for the words that are yours.
+          </p>
+        </div>
+        <HandoffCard input={DEMO_HANDOFF} />
+      </section>
+    );
+  }
 
   return (
     <section className="station brief" aria-labelledby="station-title" data-brief={fossils.status}>
