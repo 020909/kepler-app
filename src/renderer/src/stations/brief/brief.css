@@ -1,0 +1,95 @@
+/* The brief: three questions, and every number carrying its design. */
+
+.brief {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-height: 0;
+}
+
+.brief-counts {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+  font-variant-numeric: tabular-nums;
+}
+
+.brief-claimless {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+}
+
+.brief-questions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.brief-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.brief-question {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.brief-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* 13 over 20, with the design under it in the dimmest text the registry allows. */
+.brief-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  grid-template-areas:
+    'subject line'
+    'design design';
+  column-gap: var(--space-16);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.brief-subject {
+  grid-area: subject;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+}
+
+.brief-line {
+  grid-area: line;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.brief-design {
+  grid-area: design;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+/* The line that carries the brief when there is no pair to name. */
+.brief-sentence {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}

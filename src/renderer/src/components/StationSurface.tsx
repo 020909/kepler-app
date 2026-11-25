@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
+import { BriefStation } from '@renderer/stations/brief/BriefStation';
 import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 
 /**
@@ -13,6 +14,13 @@ export function StationSurface(): JSX.Element {
 
   if (station.id === 'visualise') {
     return <EpisodeStation />;
+  }
+
+  // The brief is the morning state: what finished, what changed because of it,
+  // and which rows need a person. It lives on Evaluate because that is the
+  // station whose question it is.
+  if (station.id === 'evaluate') {
+    return <BriefStation />;
   }
 
   return (
