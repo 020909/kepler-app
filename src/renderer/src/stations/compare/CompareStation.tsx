@@ -63,13 +63,7 @@ export function CompareStation(): JSX.Element {
       return;
     }
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
-    const pairings = (bridge as unknown as {
-      pairEvaluations?: (request: {
-        indexFile: string;
-        candidateId: number;
-        baselineId: number;
-      }) => Promise<PairingReport>;
-    } | undefined)?.pairEvaluations;
+    const pairings = bridge?.pair;
     if (typeof pairings !== 'function') {
       setUnavailable('this build exposes no paired audit, so no verdict can be computed from these files');
       return;

@@ -35,8 +35,18 @@ function flag(name, fallback) {
 }
 
 const home = process.env['HOME'] ?? '';
-const fossils = flag('fossils', path.join(home, '.capy/work/kepler-fossils/lab'));
+const builtLab = path.join(home, '.capy/work/kepler-demo-workspace/lab');
+const fossils = flag('fossils', builtLab);
 const dataset = flag('dataset', path.join(home, '.capy/work/kepler-datasets/pusht'));
+
+/**
+ * The lab is generated rather than borrowed, so the run does not depend on one machine's
+ * scratch folder. The dataset cannot be generated — a LeRobot v3 dataset is parquet and
+ * video — so it is named, and a missing one is an error rather than an empty station.
+ */
+await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', fossils], {
+  cwd: root,
+});
 
 const exists = (target) =>
   access(target).then(
