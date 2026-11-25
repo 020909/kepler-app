@@ -19,6 +19,7 @@
  * an FTS index; this slice is the table those will read, and the filter is a substring match it
  * says out loud.
  */
+import type { RigRecord } from './rig.ts';
 import type { Estimate } from './stats.ts';
 
 export type CorpusSource = 'book' | 'fossil';
@@ -48,6 +49,10 @@ export interface CorpusRow {
   readonly takesAbsence: string | null;
   /** How many evaluations scored this attempt, which is zero for most. */
   readonly evaluations: number;
+  /** The machine the attempt ran on, when a rig file exists for it. */
+  readonly rig: RigRecord | null;
+  /** Why there is no rig, in the sentence a person reads. */
+  readonly rigAbsence: string | null;
   /** The rate over those evaluations, with its interval, or null when nothing scored. */
   readonly rate: Estimate | null;
 }

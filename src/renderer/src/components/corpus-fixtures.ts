@@ -7,6 +7,32 @@
  * and one whose takes folder is gone — and it is reachable only when the hash asks for it.
  */
 import type { CorpusRow } from '../../../shared/corpus.ts';
+import type { RigRecord } from '../../../shared/rig.ts';
+
+/**
+ * The machine a row ran on, as the record under the row carries it.
+ *
+ * Two hosts are here so the column is visibly a column, and the first two rows share one so the
+ * diff has a pair that ran on the same machine rather than a line invented to look varied.
+ */
+function rig(overrides: Partial<RigRecord> = {}): RigRecord {
+  return {
+    version: 1,
+    attemptId: '413',
+    hostname: 'Alys-MacBook-Pro-2.local',
+    platform: 'darwin 25.0.0',
+    arch: 'x64',
+    cpu: 'Intel(R) Core(TM) i5-1038NG7 CPU @ 2.00GHz',
+    cores: 8,
+    memoryGb: 16,
+    python: '3.11.9',
+    pythonPath: '/Users/alymaknojiya/.capy/env/bin/python',
+    torch: null,
+    gpu: null,
+    recordedAt: '2026-11-25T14:01:38.000Z',
+    ...overrides,
+  };
+}
 
 const ROWS: readonly CorpusRow[] = [
   {
@@ -24,6 +50,8 @@ const ROWS: readonly CorpusRow[] = [
     takesAbsence: 'the service holds the folder',
     evaluations: 0,
     rate: null,
+    rig: rig({ attemptId: 'fit-pusht-fit-m9x4' }),
+    rigAbsence: null,
   },
   {
     id: '413',
@@ -40,6 +68,10 @@ const ROWS: readonly CorpusRow[] = [
     takesAbsence: null,
     evaluations: 0,
     rate: null,
+    // The rollout ran under the system interpreter while the fit ran under the venv, which is the
+    // kind of difference that explains two results from one laptop.
+    rig: rig({ python: '3.9.6', pythonPath: '/usr/bin/python3' }),
+    rigAbsence: null,
   },
   {
     id: '412',
@@ -56,6 +88,8 @@ const ROWS: readonly CorpusRow[] = [
     takesAbsence: 'the takes folder for 412 is gone: /tmp/takes/412',
     evaluations: 0,
     rate: null,
+    rig: null,
+    rigAbsence: 'no rig was written for this attempt',
   },
   {
     id: '#412',
@@ -72,6 +106,8 @@ const ROWS: readonly CorpusRow[] = [
     takesAbsence: 'read from a lab folder, which holds evaluations rather than take files',
     evaluations: 1,
     rate: { value: 0.654, low: 0.611, high: 0.694, confidence: 0.95, method: 'wilson-score' },
+    rig: null,
+    rigAbsence: 'no rig was written for this attempt',
   },
   {
     id: '#413',
@@ -88,6 +124,21 @@ const ROWS: readonly CorpusRow[] = [
     takesAbsence: 'read from a lab folder, which holds evaluations rather than take files',
     evaluations: 0,
     rate: null,
+    rig: rig({
+      attemptId: '#413',
+      hostname: 'lab-02',
+      platform: 'linux 6.8.0-45-generic',
+      arch: 'x64',
+      cpu: 'AMD EPYC 7B13 64-Core Processor',
+      cores: 64,
+      memoryGb: 512,
+      python: '3.10.14',
+      pythonPath: '/opt/conda/bin/python',
+      torch: '2.4.1+cu121',
+      gpu: 'NVIDIA A100-SXM4-80GB \u00b7 driver 550.90.07',
+      recordedAt: '2025-01-21T09:11:59.000Z',
+    }),
+    rigAbsence: null,
   },
 ];
 

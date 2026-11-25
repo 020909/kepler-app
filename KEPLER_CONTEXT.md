@@ -70,7 +70,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A7 | The iteration object (A4) | done for what the record can prove; a claim attaches only when both a pinned root and a checkpoint are named, and the record names neither yet |
 | A3 | The adoption scan (1.2) | not started |
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
-| D1 | The attempt index (3.1) | the table, its four filters and the two-attempt diff are done; FTS and similarity ranking are not, and neither record names a rig for the diff to compare |
+| D1 | The attempt index (3.1) | the table, its four filters, the two-attempt diff and the rig each launch now records are done; FTS and similarity ranking are not, and a rank over a field only some attempts carry ranks which attempts were recorded |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
@@ -122,7 +122,11 @@ A row opens its takes in place: the episodes, their success flags, and `success 
 
 Two rows can be compared. The pane composes both configs through the same call the Code station uses, so the comparison is over the values the launcher would actually pass rather than over the text of two files, and it leads with the sections — `policy · 32 removed`, `dataset · 19 added`, `training · 17 removed` — then the first twelve lines with `… and 119 more, across 11 sections` stated rather than dropped. The demo's two configs are genuinely 131 keys apart, which is why the section counts come first: a hundred and thirty one lines is not a diff a person reads.
 
-A field one side cannot answer is never drawn as a change. One side missing a checkpoint reads `checkpoint: only one of the two attempts names one, so the difference is an absence rather than a change`, and the rig — which neither record holds — says `neither attempt names one, so there is nothing to compare` rather than being dropped from the pane.
+A field one side cannot answer is never drawn as a change. One side missing a checkpoint reads `checkpoint: only one of the two attempts names one, so the difference is an absence rather than a change`, and a rig known on one side only says `rig: only 413 names one, so the difference is an absence rather than a change` rather than being dropped from the pane.
+
+The rig is written where the run happens. Before the launcher starts an attempt, the machine that is about to run it records what it is — hostname, platform and architecture, cores, memory, the interpreter's own version, torch and the GPU with its driver where either exists — into a file beside the attempt's takes, and the corpus reads that file by attempt id rather than asking the reader's machine. So the row carries its hostname, or `rig unknown` with a sentence, and the diff names the fields that differ: `rig.python · 3.11.9 → 3.9.6` is a diff between two runs of one laptop under two interpreters, which is the kind of difference that explains two results. Two captures of one rig say `both attempts ran on the same machine, field for field` rather than drawing an empty diff.
+
+The two remaining fields are filled at read time and only where the record can answer. A launched attempt's dataset is composed from the config it actually ran — the first of `dataset.repo_id`, `dataset_repo_id`, `dataset.dataset_path`, `dataset_path` the launcher would pass — and a config that names none says `its config names no dataset this build can resolve`. A checkpoint comes from `--out/<attempt>/checkpoint.json` existing, because that is where the command the record holds would have written it; a command that names no output folder answers null, which is a truth rather than a guess.
 
 ## The three sections worth reading
 

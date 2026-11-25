@@ -5,8 +5,28 @@ import { CorpusDrawer } from '../src/renderer/src/components/CorpusDrawer.tsx';
 import { commandFor } from '../src/renderer/src/state/keys.ts';
 import { useKeplerStore } from '../src/renderer/src/state/store.ts';
 import type { CorpusRow } from '../src/shared/corpus.ts';
+import type { RigRecord } from '../src/shared/rig.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+function rig(overrides: Partial<RigRecord> = {}): RigRecord {
+  return {
+    version: 1,
+    attemptId: '413',
+    hostname: 'Alys-MacBook-Pro-2.local',
+    platform: 'darwin 25.0.0',
+    arch: 'x64',
+    cpu: 'Intel(R) Core(TM) i5-1038NG7',
+    cores: 8,
+    memoryGb: 16,
+    python: '3.11.9',
+    pythonPath: '/usr/local/bin/python3',
+    torch: null,
+    gpu: null,
+    recordedAt: '2026-11-25T13:58:09.000Z',
+    ...overrides,
+  };
+}
 
 const ROWS: readonly CorpusRow[] = [
   {
@@ -24,6 +44,8 @@ const ROWS: readonly CorpusRow[] = [
     takesAbsence: null,
     evaluations: 0,
     rate: null,
+    rig: rig(),
+    rigAbsence: null,
   },
   {
     id: '#412',
@@ -40,6 +62,8 @@ const ROWS: readonly CorpusRow[] = [
     takesAbsence: 'read from a lab folder, which holds evaluations rather than take files',
     evaluations: 1,
     rate: null,
+    rig: null,
+    rigAbsence: 'no rig was written for this attempt',
   },
 ];
 
@@ -104,6 +128,11 @@ describe('the corpus drawer', () => {
     // A row whose takes folder does not exist says so; it does not print zero takes.
     expect(rows[1]!.textContent).toContain('takes unknown');
     expect(rows[1]!.textContent).toContain('1 evaluation scored it');
+    // The machine a row ran on is the row's own fact: a hostname where one was recorded, and a
+    // sentence where none was, so the column never reads as a blank.
+    expect(rows[0]!.textContent).toContain('Alys-MacBook-Pro-2.local');
+    expect(rows[0]!.textContent).toContain('rig Alys-MacBook-Pro-2.local \u00b7 darwin 25.0.0');
+    expect(rows[1]!.textContent).toContain('rig unknown');
   });
 
   it('leads to the takes in place, and keeps the query a person typed', async () => {
@@ -170,7 +199,7 @@ describe('the corpus drawer', () => {
     // Neither record names a checkpoint and neither names a rig, so both are absences with a
     // sentence rather than blanks or a diff drawn over nothing.
     expect(pane?.textContent).toContain('checkpoint: neither attempt names one');
-    expect(pane?.textContent).toContain('rig: neither attempt names one');
+    expect(pane?.textContent).toContain('rig: only book-413 names one');
   });
 
   it('answers an empty query with how much it searched', async () => {
@@ -189,5 +218,75 @@ describe('the corpus drawer', () => {
     expect(container.querySelector('[data-corpus-empty]')?.textContent).toBe(
       'nothing in 2 attempts mentions "skew"',
     );
+  });
+});
+
+describe('two attempts on different machines', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  const withRigs = (left: RigRecord, right: RigRecord | null): readonly CorpusRow[] => [
+    {
+      ...ROWS[0]!,
+      rig: left,
+      rigAbsence: null,
+    },
+    {
+      ...ROWS[1]!,
+      rig: right,
+      rigAbsence: right === null ? 'no rig was written for this attempt' : null,
+    },
+  ];
+
+  const composeConfig = vi.fn(async ({ file }: { file: string }) => ({
+    file,
+    entries: [{ path: 'policy.lr', fileValue: '0.0001', resolvedValue: '0.0001', source: 'file', origin: null }],
+    targets: [],
+    unresolved: [],
+  }));
+
+  async function compare(rows: readonly CorpusRow[]): Promise<HTMLElement> {
+    (window as unknown as { kepler: unknown }).kepler = { corpus: vi.fn(async () => rows), composeConfig };
+    await act(async () => {
+      root.render(<CorpusDrawer />);
+      await Promise.resolve();
+    });
+    const compares = [...container.querySelectorAll('[data-compare]')] as HTMLButtonElement[];
+    await act(async () => {
+      compares[0]!.click();
+      compares[1]!.click();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    return container.querySelector('[data-corpus-diff]') as HTMLElement;
+  }
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    useKeplerStore.setState({ corpusOpen: true, fossils: { status: 'idle' } });
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    useKeplerStore.setState({ corpusOpen: false });
+    delete (window as unknown as { kepler?: unknown }).kepler;
+    window.location.hash = '';
+  });
+
+  it('names the rig fields that differ, because that is the thing that explains a result', async () => {
+    const pane = await compare(withRigs(rig(), rig({ hostname: 'lab-02', cores: 64, memoryGb: 512 })));
+    expect(pane.textContent).toContain('rig.hostname  Alys-MacBook-Pro-2.local \u2192 lab-02');
+    expect(pane.textContent).toContain('rig.cores  8 \u2192 64');
+    expect(pane.textContent).not.toContain('rig: only');
+  });
+
+  it('says the two ran on the same machine rather than drawing an empty diff', async () => {
+    const pane = await compare(withRigs(rig(), rig()));
+    expect(pane.textContent).toContain('rig: both attempts ran on the same machine, field for field');
   });
 });

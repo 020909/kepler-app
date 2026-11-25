@@ -43,6 +43,7 @@ function probe(webContents) {
         source: row.getAttribute('data-source'),
         state: row.getAttribute('data-state'),
         takes: row.querySelector('.corpus-takes')?.textContent ?? null,
+        rig: row.querySelector('.corpus-rig')?.textContent ?? null,
       })),
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };

@@ -24,6 +24,7 @@ import type { DatasetIndex } from './lerobot.ts';
 import type { TakeSummary } from './take.ts';
 import type { Claim } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
+import type { RigRecord } from './rig.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -181,6 +182,14 @@ export interface KeplerBridge {
    * one. Rows carry what the record can say and a sentence where it cannot.
    */
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
+
+  /**
+   * The machine this run is about to happen on, written beside the attempt before it starts.
+   *
+   * Asked once, at the only moment the machine is the machine that ran it. A rig written later
+   * would describe whoever read the record instead.
+   */
+  recordRig(attemptId: string): Promise<RigRecord>;
 
   /**
    * A fit: submit records before it sends, poll asks once, and the queue is one read over every
