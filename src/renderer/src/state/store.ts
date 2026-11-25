@@ -46,9 +46,26 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
     reason: VerdictReason;
     actor: string;
   }): Promise<Verdict>;
+  /**
+   * Reads the folder's judgements back and makes them what the rows are marked
+   * from. Resolves through the ledger's own supersession resolution, so the ring
+   * describes the record rather than what this window happened to see.
+   *
+   * A read that fails leaves the marks already on screen alone: clearing them
+   * would make a broken read look like a folder nobody judged.
+   */
+  readVerdicts(): Promise<void>;
 }
 
 export const STORAGE_KEY = 'kepler.shell';
+
+/** The folder the record is about: the lab when the brief is loaded, else the dataset. */
+export function openRoot(state: KeplerState): string | null {
+  if (state.fossils.status === 'ready') {
+    return state.fossils.root;
+  }
+  return state.dataset.status === 'ready' ? state.dataset.index.root : null;
+}
 
 export const useKeplerStore = create<KeplerState>()(
   persist(
@@ -69,12 +86,7 @@ export const useKeplerStore = create<KeplerState>()(
       setProposalDisposition: (proposalDisposition) => set({ proposalDisposition }),
       recordVerdict: async (input) => {
         const state = get();
-        const root =
-          state.fossils.status === 'ready'
-            ? state.fossils.root
-            : state.dataset.status === 'ready'
-              ? state.dataset.index.root
-              : null;
+        const root = openRoot(state);
         if (root === null) {
           throw new Error('no folder is open, so there is nothing to record a verdict against');
         }
@@ -94,6 +106,27 @@ export const useKeplerStore = create<KeplerState>()(
         });
         set({ verdicts: [...get().verdicts, verdict] });
         return verdict;
+      },
+      readVerdicts: async () => {
+        const root = openRoot(get());
+        if (root === null) {
+          return;
+        }
+        const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+        if (bridge === undefined || typeof bridge.verdicts !== 'function') {
+          return;
+        }
+        const states = await bridge.verdicts({ root });
+        // A read that lands after the operator opened another folder describes a
+        // folder nobody is looking at, so it is dropped rather than painted.
+        if (openRoot(get()) !== root) {
+          return;
+        }
+        set({
+          verdicts: states
+            .map((state) => state.current)
+            .filter((verdict): verdict is Verdict => verdict !== null),
+        });
       },
     }),
     {
