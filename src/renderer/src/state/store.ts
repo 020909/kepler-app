@@ -7,8 +7,8 @@ import type { AuditReport } from '../../../shared/audit';
 import type { AuditSource } from '@renderer/stations/audit/source';
 import type { Disposition, RepairOutcome } from '@renderer/stations/code/proposal';
 import type {
+  AnyVerdictReason,
   Verdict,
-  VerdictReason,
   VerdictTarget,
   VerdictValue,
 } from '../../../shared/verdict';
@@ -86,7 +86,8 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   recordVerdict(input: {
     target: VerdictTarget;
     value: VerdictValue;
-    reason: VerdictReason;
+    /** From the closed list that belongs to the target's kind; the main process refuses a mismatch. */
+    reason: AnyVerdictReason;
     actor: string;
   }): Promise<Verdict>;
   /**

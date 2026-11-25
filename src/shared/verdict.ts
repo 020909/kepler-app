@@ -37,21 +37,84 @@ export function isVerdictValue(value: unknown): value is VerdictValue {
   return typeof value === 'string' && (VERDICT_VALUES as readonly string[]).includes(value);
 }
 
+/** Either closed list, which is what a stored row may carry: the kind of target decides which. */
+export type AnyVerdictReason = VerdictReason | ClaimVerdictReason;
+
 export function isVerdictReason(value: unknown): value is VerdictReason {
   return typeof value === 'string' && (VERDICT_REASONS as readonly string[]).includes(value);
 }
 
-/** What a verdict is about. Episodes today; the kind is here so a second target is additive. */
-export interface VerdictTarget {
+/**
+ * The reasons a claim can be judged by, which are not the reasons a recording is judged by.
+ *
+ * A recording is wrong in ways a person can see in frames: a grasp slipped, a camera stalled. A
+ * claim is wrong in ways only the record can show: the number disagrees with its own evidence, the
+ * pins are incomplete, the reference set moved after the number was written. One closed list for
+ * both would make every code mean two things, and a code that means two things cannot be counted.
+ */
+export type ClaimVerdictReason =
+  | 'claim-holds'
+  | 'number-disagrees'
+  | 'evidence-missing'
+  | 'pins-incomplete'
+  | 'reference-set-moved';
+
+export const CLAIM_VERDICT_REASONS: readonly ClaimVerdictReason[] = [
+  'claim-holds',
+  'number-disagrees',
+  'evidence-missing',
+  'pins-incomplete',
+  'reference-set-moved',
+];
+
+/** What each claim reason means, in the words a row shows rather than the code it stores. */
+export const CLAIM_REASON_SENTENCES: Readonly<Record<ClaimVerdictReason, string>> = {
+  'claim-holds': 'the claim and its evidence agree',
+  'number-disagrees': 'the number and its own evidence disagree',
+  'evidence-missing': 'the claim names no evidence to stand on',
+  'pins-incomplete': 'the claim is missing pins it needs',
+  'reference-set-moved': 'the reference set moved after the number was written',
+};
+
+export function isClaimVerdictReason(value: unknown): value is ClaimVerdictReason {
+  return typeof value === 'string' && (CLAIM_VERDICT_REASONS as readonly string[]).includes(value);
+}
+
+/** An episode of a recording. */
+export interface EpisodeTarget {
   readonly kind: 'episode';
   readonly id: number;
+}
+
+/**
+ * A claim, judged as the document it was when a person read it.
+ *
+ * `evidence` is the claim's own evidence pin — the hash of what the number rests on — recorded into
+ * the row rather than looked up later, because a claim re-pinned tomorrow is a different thing to
+ * have judged and the verdict must not silently follow it.
+ */
+export interface ClaimTarget {
+  readonly kind: 'claim';
+  /** The claim's identity: the hash of its own content, so it never points at two documents. */
+  readonly id: string;
+  readonly evidence: string | null;
+}
+
+export type VerdictTarget = EpisodeTarget | ClaimTarget;
+
+/** Whether two targets are the same thing, by kind and identity. */
+export function sameTarget(left: VerdictTarget, right: VerdictTarget): boolean {
+  if (left.kind !== right.kind) return false;
+  if (left.kind === 'episode') return right.kind === 'episode' && left.id === right.id;
+  return right.kind === 'claim' && left.id === right.id;
 }
 
 export interface Verdict {
   readonly id: string;
   readonly target: VerdictTarget;
   readonly value: VerdictValue;
-  readonly reason: VerdictReason;
+  /** From the closed list that belongs to the target's kind. */
+  readonly reason: AnyVerdictReason;
   /** Who recorded it. Never inferred from a session. */
   readonly actor: string;
   readonly at: string;
@@ -78,7 +141,8 @@ export interface VerdictRequest {
   readonly root: string;
   readonly target: VerdictTarget;
   readonly value: VerdictValue;
-  readonly reason: VerdictReason;
+  /** One of the episode reasons or one of the claim reasons; the channel refuses a mismatch. */
+  readonly reason: AnyVerdictReason;
   readonly actor: string;
   /** The row being replaced. A superseding row is a second row, never an edit. */
   readonly supersedes?: string | null;

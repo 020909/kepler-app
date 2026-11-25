@@ -3,7 +3,7 @@ import type { AuditReport } from '../../../../shared/audit';
 import { useBeatReady } from '@renderer/state/beats';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
 import { VERDICT_REASONS, type VerdictReason } from '../../../../shared/verdict';
-import { judgedEpisodes, sentenceFor } from './reasons';
+import { judgedEpisodes, reasonSentence, sentenceFor } from './reasons';
 import type { AuditSource } from './source';
 import { auditLine, flaggedEpisodes, largestCluster, type FlaggedEpisode } from './audit';
 import { refusalSentence } from '../../../../shared/refusal';
@@ -204,7 +204,7 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
                   data-judgement={verdict.value}
                   role="img"
                   aria-label={`a person judged this episode ${verdict.value}`}
-                  title={sentenceFor(verdict.reason)}
+                  title={reasonSentence(verdict)}
                 />
               )}
               {reasonAt === null || at !== cursor ? null : (
