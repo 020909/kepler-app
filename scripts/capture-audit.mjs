@@ -6,6 +6,7 @@
  *   ~/.capy/work/kepler-mutex.sh audit-render node scripts/capture-audit.mjs [outputDir]
  */
 import { app, BrowserWindow } from 'electron';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -102,6 +103,11 @@ app.whenReady().then(async () => {
     }
     console.log(`KEPLER_AUDIT=${JSON.stringify(written)}`);
     rmSync(USER_DATA, { recursive: true, force: true });
+    // A set of renders that silently holds a duplicate looks complete and proves
+    // less than it claims, so the capture refuses to pass with one.
+    execFileSync(process.execPath, [path.resolve(import.meta.dirname, 'check-renders.mjs'), outputDir], {
+      stdio: 'inherit',
+    });
     app.exit(0);
   } catch (error) {
     console.error('capture-audit: failed', error);

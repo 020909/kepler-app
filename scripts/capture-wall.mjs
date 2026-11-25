@@ -10,6 +10,7 @@
  *   ~/.capy/work/kepler-mutex.sh wall-render node scripts/capture-wall.mjs [outputDir]
  */
 import { app, BrowserWindow } from 'electron';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -140,6 +141,11 @@ app.whenReady().then(async () => {
 
     console.log(`KEPLER_WALL_RENDER=${JSON.stringify(written)}`);
     rmSync(USER_DATA, { recursive: true, force: true });
+    // A set of renders that silently holds a duplicate looks complete and proves
+    // less than it claims, so the capture refuses to pass with one.
+    execFileSync(process.execPath, [path.resolve(import.meta.dirname, 'check-renders.mjs'), outputDir], {
+      stdio: 'inherit',
+    });
     app.exit(0);
   } catch (error) {
     console.error('capture-wall: failed', error);
