@@ -31,6 +31,7 @@ export type Command =
   | { readonly kind: 'actions' }
   | { readonly kind: 'copy-card' }
   | { readonly kind: 'tempo' }
+  | { readonly kind: 'corpus' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 };
 
@@ -39,6 +40,7 @@ export interface Keystroke {
   readonly metaKey?: boolean;
   readonly ctrlKey?: boolean;
   readonly altKey?: boolean;
+  readonly shiftKey?: boolean;
 }
 
 export interface Where {
@@ -97,6 +99,10 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     }
     if (letter === 'k') {
       return { kind: 'actions' };
+    }
+    // Shift F is the corpus: the drawer that answers what this machine has tried.
+    if (letter === 'f' && event.shiftKey === true) {
+      return { kind: 'corpus' };
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
@@ -243,6 +249,11 @@ export function installKeymap(): void {
         }
         case 'copy-card': {
           window.dispatchEvent(new CustomEvent(COPY_CARD_EVENT));
+          return;
+        }
+        case 'corpus': {
+          // Toggling rather than opening, so the same key that reaches the drawer leaves it.
+          useKeplerStore.getState().setCorpusOpen(!useKeplerStore.getState().corpusOpen);
           return;
         }
         case 'tempo': {

@@ -23,6 +23,7 @@ import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
 import type { TakeSummary } from './take.ts';
 import type { Claim } from './claim.ts';
+import type { CorpusRow } from './corpus.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -174,6 +175,12 @@ export interface KeplerBridge {
    * naming its line, never a row left out.
    */
   claims(into: string): Promise<readonly Claim[]>;
+
+  /**
+   * Every attempt this machine recorded: the book's, and the open lab folder's when `root` names
+   * one. Rows carry what the record can say and a sentence where it cannot.
+   */
+  corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
 
   /**
    * A fit: submit records before it sends, poll asks once, and the queue is one read over every

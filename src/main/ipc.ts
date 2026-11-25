@@ -28,6 +28,8 @@ import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectatio
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
+import type { CorpusRow } from '../shared/corpus.ts';
+import { readCorpus } from './corpus/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { DesignBook } from './designs/index.ts';
 import type { Launcher } from './launch/index.ts';
@@ -77,6 +79,8 @@ export const FIT_POLL = 'kepler:fit:poll';
 export const QUEUE_LIST = 'kepler:queue:list';
 /** What a finished checkpoint is worth: two runs, and whether they differ by more than noise. */
 export const FIT_SCORE = 'kepler:fit:score';
+/** Every attempt this machine recorded, from the book and from the open lab folder. */
+export const CORPUS_READ = 'kepler:corpus:read';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -361,6 +365,35 @@ export function registerAttemptIpc(ipcMain: IpcMain, launcher: Launcher): void {
  */
 export function registerClaimIpc(ipcMain: IpcMain): void {
   ipcMain.handle(CLAIMS_READ, (_event, into: unknown) => readClaimLedger(String(into)));
+}
+
+/**
+ * The corpus: every attempt the book holds, and the lab folder's attempts when one is open.
+ *
+ * The read is a merge of two different records rather than two views of one, so the folder is
+ * ingested inside this handler: a surface asking what this machine has tried should not have to
+ * know which of the two it is asking about.
+ */
+export function registerCorpusIpc(
+  ipcMain: IpcMain,
+  book: AttemptBook,
+  takesOf: (attemptId: string) => Promise<number>,
+  sightings: () => Promise<ReadonlyMap<string, RemoteView>>,
+): void {
+  ipcMain.handle(CORPUS_READ, async (_event, request?: { root?: string }): Promise<readonly CorpusRow[]> => {
+    const root = request?.root;
+    const index =
+      typeof root === 'string' && root.trim() !== ''
+        ? await fossilIndex(root).catch(() => null)
+        : null;
+    const views = await sightings();
+    return readCorpus({
+      book,
+      takesOf,
+      serviceOf: (record) => views.get(record.id)?.service ?? 'this machine',
+      index,
+    });
+  });
 }
 
 /**
