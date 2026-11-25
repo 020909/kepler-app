@@ -1,6 +1,6 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 19:36 UTC
+**Last updated:** 25 November 2026, 19:52 UTC
 **On `main` at:** `ef0584fa`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **75 test files, 735 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **76 test files, 740 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
 
 ### The first plan, eighteen steps
 
@@ -69,6 +69,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A6 | The take as an object (A5) | done |
 | A7 | The iteration object (A4) | done for what the record can prove; a claim attaches only when both a pinned root and a checkpoint are named, and the record names neither yet |
 | A3 | The adoption scan (1.2) | not started |
+| A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
@@ -99,6 +100,10 @@ The number the roll-up leads with is **coverage**, because success is a threshol
 **A3, the adoption scan.** On a first launch Kepler reads what the machine already has before it shows anything: the shell history with each launcher's own grammar, the model cache, any `outputs/` folder holding a `train_config.json`, the repository, and the keybindings. A forty pixel line across an otherwise empty window names the source it is on and the number it has read, fed by per-source progress events from the main process rather than by a fixture.
 
 The findings come back as rows, each with what it would be used for, and each with a `remove` control that deletes the inference as well as the line. Nothing is used before it is shown, and the surface says in its own footer that nothing leaves the machine. A bounded read says what it left out — `stopped after 2,000 folders; deeper folders were not read` — and a machine with nothing to adopt says so and offers the folder picker instead of an empty reconstruction.
+
+**A8, the refusal rehearsal.** `pnpm rehearse` is the demo's last beat as something a stranger runs: six claims, one line each, either the verification that passed or the refusal with its reason in the product's own words, and an exit code. The four refusals are the four the product makes, not four chosen to look good — an unpinned reference set (the seven-pin writer), a comparison inside the noise (Newcombe's interval over the two arms), a number that moved after the run started (the claim's own recomputation), and evidence that does not resolve (the bundle verifier, over a bundle the run wrote and then broke).
+
+The exit code is the verdict, and it is the part that makes this a rehearsal: `src/shared/rehearsal.ts` compares each claim's verdict with what was expected of it, so a build that accepted something it should have refused fails even when every line above reads fine. Its test holds that rule against a build that says yes to all six.
 
 **A2, the discriminating query.** A 560 pixel bar above the corpus takes a condition rather than a number — `fails when gripper closes before contact` — and answers with counts: `18 of 23 · 4 of 27 · +63 points [37, 78]`, Newcombe's hybrid score interval built from the two Wilson intervals. Fifty ticks of four pixels show whether the failures are together or scattered. Its refusal is the feature: `needs 140 to separate 10 points · you have 23 · 6 unmeasured`, where 140 is computed from the complement's own failure rate through the two proportion form that also lives in `src/shared/stats.ts`, so this bar and the Replay station's power sentence read one arithmetic.
 
