@@ -24,6 +24,12 @@ interface Step {
   readonly ready: string;
   /** How long the screen may take before this step is a gap rather than a beat. */
   readonly budgetMs?: number;
+  /**
+   * A condition that must hold after the surface appeared, or the keystroke answered with the
+   * wrong thing. `ready` says something is on screen; this says it is the right thing, which
+   * is the difference between a list that opened and a cursor that moved.
+   */
+  readonly assert?: { readonly what: string; readonly expression: string; readonly subject: string };
 }
 
 export interface StepMark {
@@ -35,6 +41,8 @@ export interface StepMark {
   readonly reason?: string;
   /** What the screen held when the step finished, so "ready" can be checked against it. */
   readonly snap?: Record<string, number | string>;
+  /** The assertion, when the step had one, and what the page actually held. */
+  readonly assertion?: { readonly what: string; readonly passed: boolean; readonly actual: string } | null;
 }
 
 const SNAPSHOT = `({
@@ -93,8 +101,14 @@ const STEPS: readonly Step[] = [
   { press: 'open the reason list', keys: [{ key: 'v' }], ready: `!!document.querySelector('.audit-reasons')`, budgetMs: 10_000 },
   {
     press: 'move to the second reason',
-    keys: [{ key: 'ArrowDown' }],
+    keys: [{ key: 'Down' }],
     ready: `!!document.querySelector('.audit-reasons[role="listbox"]')`,
+    /** The list being on screen proves nothing; the cursor leaving the first reason does. */
+    assert: {
+      what: 'the cursor left the first reason and is on the second',
+      expression: `document.querySelector('.audit-reasons [aria-selected="true"]')?.getAttribute('data-reason') === 'camera-stall'`,
+      subject: `[...document.querySelectorAll('.audit-reasons [role="option"]')].map((node) => (node.getAttribute('aria-selected') === 'true' ? '*' : '') + (node.getAttribute('data-reason') ?? '')).join(' ')`,
+    },
     budgetMs: 10_000,
   },
   {
@@ -132,6 +146,22 @@ async function press(view: BrowserWindow, keys: readonly { key: string; meta?: b
   }
 }
 
+/** The newest judgement the record holds for an episode, read from the ledger rather than the page. */
+async function recordedReason(view: BrowserWindow, root: string): Promise<{ episode: number; reason: string; rows: number }[]> {
+  const stored = await view.webContents
+    .executeJavaScript(
+      `window.kepler.verdicts({ root: ${JSON.stringify(root)} })
+         .then((states) => JSON.stringify(states.map((state) => ({ episode: state.target.id, reason: state.current?.reason ?? null, rows: state.history.length }))))
+         .catch((error) => 'refused ' + error.message)`,
+    )
+    .catch((error: unknown) => `threw ${String(error)}`);
+  try {
+    return JSON.parse(String(stored)) as { episode: number; reason: string; rows: number }[];
+  } catch {
+    return [];
+  }
+}
+
 export async function runKeystrokes(view: BrowserWindow): Promise<StepMark[]> {
   /**
    * What the picker answers, before any key is pressed, and every renderer error after it.
@@ -145,9 +175,34 @@ export async function runKeystrokes(view: BrowserWindow): Promise<StepMark[]> {
   const marks: StepMark[] = [];
   const out = process.env['KEPLER_KEYS_OUT'];
   let recorded = '';
+  /** The reason the cursor was on when the commit key was pressed, and which episode it was about. */
+  let chosen: { episode: number | null; reason: string | null } = { episode: null, reason: null };
+  const pair = process.env['KEPLER_KEYS_PAIR'] !== 'off';
+  const steps = pair ? STEPS : STEPS.filter((step) => step.press !== 'the paired verdict');
+  if (!pair) console.log('kepler-keys: the paired verdict is off for this run');
 
-  for (const step of STEPS) {
+  for (const step of steps) {
     const started = Date.now();
+    /**
+     * The judgement is read from the record, not from the page: `[data-judged]` proves some
+     * verdict exists, and the question this step answers is whether this keystroke wrote one.
+     */
+    if (step.press === 'commit the judgement') {
+      /** Read again at the commit: the person chose a reason two keystrokes ago, and state can move. */
+      const before = await view.webContents
+        .executeJavaScript(
+          `JSON.stringify({
+             reason: document.querySelector('.audit-reasons [aria-selected="true"]')?.getAttribute('data-reason') ?? null,
+             episode: Number(document.querySelector('.audit-row.is-current')?.getAttribute('data-episode') ?? NaN),
+           })`,
+        )
+        .catch(() => '{}');
+      const parsed = JSON.parse(String(before)) as { reason: string | null; episode: number };
+      if (Number.isFinite(parsed.episode)) chosen = { ...chosen, episode: parsed.episode };
+      console.log(
+        `kepler-keys: at the commit key the list shows ${String(parsed.reason)}; the person chose ${String(chosen.reason)} for episode ${String(chosen.episode)}`,
+      );
+    }
     await press(view, step.keys);
     const ready = await waitFor(view, step.ready, started + (step.budgetMs ?? 10_000));
     const reason = ready
@@ -161,6 +216,45 @@ export async function runKeystrokes(view: BrowserWindow): Promise<StepMark[]> {
       string,
       number | string
     >;
+    const assertion =
+      step.assert === undefined || !ready
+        ? null
+        : {
+            what: step.assert.what,
+            passed:
+              (await view.webContents
+                .executeJavaScript(`(() => Boolean(${step.assert.expression}))()`)
+                .catch(() => false)) === true,
+            actual: String(
+              await view.webContents
+                .executeJavaScript(`(() => (${step.assert.subject}))()`)
+                .catch(() => ''),
+            ).slice(0, 200),
+          };
+    if (step.press === 'move to the second reason' && ready) {
+      chosen = {
+        ...chosen,
+        reason: String(
+          (await view.webContents
+            .executeJavaScript(`document.querySelector('.audit-reasons [aria-selected="true"]')?.getAttribute('data-reason') ?? null`)
+            .catch(() => null)) ?? null,
+        ),
+      };
+    }
+    /** A commit that wrote a different judgement than the one chosen is a failed step. */
+    let recordGap: string | null = null;
+    if (step.press === 'commit the judgement' && ready) {
+      const rows = await recordedReason(view, process.env['KEPLER_PICK_FOLDER'] ?? '');
+      const forEpisode = rows.find((row) => row.episode === chosen.episode);
+      if (forEpisode === undefined) {
+        recordGap = `nothing was recorded for episode ${String(chosen.episode)}`;
+      } else if (forEpisode.reason !== chosen.reason) {
+        recordGap = `the cursor was on ${String(chosen.reason)} and the record holds ${String(forEpisode.reason)} (${forEpisode.rows} row${forEpisode.rows === 1 ? '' : 's'})`;
+      } else {
+        console.log(`kepler-keys: recorded ${forEpisode.episode}:${forEpisode.reason} (${forEpisode.rows} row${forEpisode.rows === 1 ? '' : 's'})`);
+      }
+      if (recordGap !== null) console.log(`kepler-keys: RECORD ${recordGap}`);
+    }
     if (typeof snap['judged'] === 'number' && snap['judged'] > 0 && recorded === '') {
       recorded = String(
         await view.webContents
@@ -174,14 +268,15 @@ export async function runKeystrokes(view: BrowserWindow): Promise<StepMark[]> {
       press: step.press,
       keys: LABEL(step.keys),
       ms: ready ? Date.now() - started : null,
-      ready,
-      ...(reason === undefined ? {} : { reason: String(reason) }),
+      ready: ready && recordGap === null,
+      ...((recordGap ?? reason) === undefined ? {} : { reason: String(recordGap ?? reason) }),
       snap,
+      ...(assertion === null ? {} : { assertion }),
     });
     console.log(
       `kepler-keys: ${step.press.padEnd(34)} ${LABEL(step.keys).padEnd(9)} ${
         ready ? `${Date.now() - started} ms` : 'GAP'
-      }  ${JSON.stringify(snap)}`,
+      }${assertion === null ? '' : `  ${assertion.passed ? 'assert ok' : `ASSERT FAILED: ${assertion.what} · saw ${assertion.actual}`}`}  ${JSON.stringify(snap)}`,
     );
   }
 
@@ -264,7 +359,7 @@ export async function runReopen(view: BrowserWindow): Promise<ReopenResult> {
   const stored = await view.webContents
     .executeJavaScript(
       `window.kepler.verdicts({ root: ${JSON.stringify(process.env['KEPLER_PICK_FOLDER'] ?? '')} })
-         .then((states) => JSON.stringify(states.map((state) => ({ episode: state.target.id, value: state.current?.value ?? null, reason: state.current?.reason ?? null }))))
+         .then((states) => JSON.stringify(states.map((state) => ({ episode: state.target.id, value: state.current?.value ?? null, reason: state.current?.reason ?? null, rows: state.history.length, reasons: state.history.map((row) => row.reason) }))))
          .catch((e) => 'refused ' + e.message)`,
     )
     .catch((error: unknown) => `threw ${String(error)}`);
