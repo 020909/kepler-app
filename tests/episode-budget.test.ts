@@ -106,6 +106,12 @@ describe.skipIf(!measurable)('the episode table at speed', () => {
           expect(run.work.p95, where).toBeLessThan(4);
           // The worst single frame is a different claim, because it counts one forced
           // layout of the whole scroll area and a scheduler hiccup lands in it whole.
+          //
+          // In a full local run this file is always contended, because the fifty-eight
+          // other jsdom files are the load, so the load gate below never judges
+          // `work.max` there. It is judged when this file runs alone and on CI. That is
+          // the trade and it is deliberate: the ceiling must not move, because a bound
+          // that grows to fit a busy laptop stops catching the regression it exists for.
           // It is held to two frames only when the repetition ran on a machine that was
           // not already busy; when it was, the load is printed and the worst frame is
           // not judged, which is the hashing measurement's own habit. It is never a
