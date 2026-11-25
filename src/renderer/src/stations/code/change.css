@@ -1,0 +1,209 @@
+/* The composed change: four bands, and the band that says where a value came from. */
+
+.change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+}
+
+.change-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.change-file {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+/* The only prose a change carries: where a model's edit came from. */
+.change-reference {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.change-bands {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.change-band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  border-left: 1px solid var(--hairline);
+}
+
+/* Band two is the emphasised one: it is where a value's provenance is readable. */
+.change-band[data-emphasis='composed'] {
+  background: var(--elevated);
+  border-left: 1px solid var(--hairline-strong);
+}
+
+.change-band-label {
+  display: flex;
+  gap: var(--space-8);
+  align-items: baseline;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  text-transform: lowercase;
+}
+
+.change-band-index {
+  color: var(--stone);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mono 13/20 in the four bands, and nothing larger. */
+.change-diff {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-mono);
+}
+
+.change-line {
+  display: grid;
+  grid-template-columns: 12px 32px minmax(0, 1fr);
+  column-gap: var(--space-8);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+  white-space: pre;
+}
+
+.change-line[data-kind='add'] {
+  color: var(--ink);
+}
+
+.change-line[data-kind='remove'] {
+  color: var(--mute);
+}
+
+.change-sign,
+.change-number {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.change-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.change-composed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.change-composed-line {
+  display: block;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* A value the file did not decide reads quieter than one it did. */
+.change-composed-row[data-source='interpolation'] .change-composed-line,
+.change-composed-row[data-source='env'] .change-composed-line {
+  color: var(--charcoal);
+}
+
+.change-consequences {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.change-consequence {
+  font-family: var(--font-mono);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+}
+
+/* The verdict is three words a person reads, never a colour on its own. */
+.change-verdict {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+}
+
+.change-reason {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.change-empty {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--mute);
+}
+
+/* A unit that cannot be accepted says why, where the buttons are. */
+.change-refused {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--fail);
+}
+
+.change-disposition {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.change-actions {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.change-accept,
+.change-refuse {
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.change-accept:disabled,
+.change-refuse:disabled {
+  color: var(--ash);
+  border-color: var(--hairline);
+  cursor: default;
+}
+
+.change-accept:focus-visible,
+.change-refuse:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}

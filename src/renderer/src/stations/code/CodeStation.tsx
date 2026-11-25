@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
+import { ChangePanel } from './ChangePanel';
+import { changeFromHash } from './change-fixtures';
+import type { ChangeUnit } from './change';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 
 const STATION = stationById('code');
@@ -26,6 +29,10 @@ export function CodeStation(): JSX.Element {
   const disposition = useKeplerStore((state) => state.proposalDisposition);
   const setDispositionStore = useKeplerStore((state) => state.setProposalDisposition);
   const [anchored, setAnchored] = useState(false);
+  // The composed change this station is showing, when a run named one. Until the
+  // resolver's call is on the bridge, a named change comes from the fixture the
+  // same way a proposal does.
+  const [change, setChange] = useState<ChangeUnit | null>(null);
   const [demoted, setDemoted] = useState(false);
   const setOutcome = setProposalStore;
   const setDisposition = setDispositionStore;
@@ -36,6 +43,7 @@ export function CodeStation(): JSX.Element {
     );
     const requested = params.get('proposal');
     setName(requested);
+    setChange(changeFromHash(window.location.hash));
     // A retired action shows its acceptance line and no card, whatever was asked for.
     if (params.get('action') === 'demoted') {
       setDemoted(true);
@@ -82,7 +90,14 @@ export function CodeStation(): JSX.Element {
         <p className="station-statement">{STATION.statement}</p>
       </div>
 
-      {outcome === null ? (
+      {change === null ? null : (
+        // No apply path yet: the resolver's write is the next half, so an
+        // acceptance here is a preview and the panel says so rather than
+        // reporting a file it did not touch.
+        <ChangePanel unit={change} />
+      )}
+
+      {outcome === null && change === null ? (
         <div className="standing">
           <p className="standing-label">Nothing here yet</p>
           <p className="standing-reason">
