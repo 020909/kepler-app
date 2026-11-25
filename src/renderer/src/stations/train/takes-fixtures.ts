@@ -49,14 +49,20 @@ const GOOD = read(WITHOUT_FLAG, 'attempt 415');
 const ORPHANED = read(LINES, null);
 
 export const TAKES_FIXTURES = {
-  measured: { takes: GOOD.takes, refusals: [] },
-  orphaned: { takes: [], refusals: ORPHANED.refusals },
-  empty: { takes: [], refusals: [] },
+  measured: { takes: GOOD.takes, refusals: [], live: null },
+  orphaned: { takes: [], refusals: ORPHANED.refusals, live: null },
+  empty: { takes: [], refusals: [], live: null },
+  // Four of ten takes have landed and the run is still going.
+  live: { takes: GOOD.takes.slice(0, 4), refusals: [], live: { running: true, expected: 10, exitCode: null, sawStart: true } },
+  // The runner exited zero with seven of ten takes. A lost take is a fact about the run.
+  short: { takes: GOOD.takes.slice(0, 7), refusals: [], live: { running: false, expected: 10, exitCode: 0, sawStart: true } },
 } as const;
 
 export type TakesFixtureName = keyof typeof TAKES_FIXTURES;
 
 export function takesFromHash(hash: string): (typeof TAKES_FIXTURES)[TakesFixtureName] | null {
   const name = new URLSearchParams(hash.replace(/^#/, '')).get('takes');
-  return name === 'measured' || name === 'orphaned' || name === 'empty' ? TAKES_FIXTURES[name] : null;
+  return name === 'measured' || name === 'orphaned' || name === 'empty' || name === 'live' || name === 'short'
+    ? TAKES_FIXTURES[name]
+    : null;
 }

@@ -239,3 +239,52 @@ export function takeLine(take: Take): string {
   if (take.ms !== null) parts.push(`${(take.ms / 1000).toFixed(1)} s`);
   return parts.join(' \u00b7 ');
 }
+
+/**
+ * The number of episodes a launch promised, read from its own argv.
+ *
+ * A run that ends with fewer takes than this says so: a lost take is a fact about the run,
+ * and the number that promised them is already on the command line the surface prints.
+ */
+export function episodesFromArgv(argv: readonly string[]): number | null {
+  for (let at = 0; at < argv.length; at += 1) {
+    const word = argv[at];
+    if (word === undefined) continue;
+    const inline = /^--episodes=(\d+)$/.exec(word);
+    if (inline !== null) return Number(inline[1]);
+    if (word === '--episodes') {
+      const next = argv[at + 1];
+      if (next !== undefined && /^\d+$/.test(next)) return Number(next);
+    }
+  }
+  return null;
+}
+
+/**
+ * What a run in flight can honestly say about itself.
+ *
+ * A coverage computed from four takes is provisional and has to look it: `coverage 0.41 so
+ * far, 4 takes`. Printed as a result, a moving estimate is the same lie as a stale number,
+ * because a person reading it cannot tell whether it is finished.
+ */
+export function provisionalLine(takes: readonly Take[], expected: number | null): string {
+  const rollup = rollUp(takes);
+  const plural = rollup.takes === 1 ? 'take' : 'takes';
+  const of = expected === null ? '' : ` of ${expected}`;
+  if (rollup.coverage === null) {
+    return `${rollup.takes}${of} ${plural} so far, and none has recorded coverage yet`;
+  }
+  return `coverage ${rollup.coverage.mean.toFixed(2)} so far, ${rollup.takes}${of} ${plural}`;
+}
+
+/**
+ * A run that came back short says so, because a lost take is a fact about the run.
+ *
+ * `7 of 10 takes came back, and the runner exited 0` — the exit code is printed because a
+ * zero exit with three missing takes is the case a person would otherwise never notice.
+ */
+export function shortRunLine(takes: number, expected: number | null, exitCode: number | null): string | null {
+  if (expected === null || takes >= expected) return null;
+  const exit = exitCode === null ? 'and its exit code was never recorded' : `and the runner exited ${exitCode}`;
+  return `${takes} of ${expected} takes came back, ${exit}`;
+}

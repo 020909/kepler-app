@@ -6,6 +6,7 @@ import { ExpectationRow } from './ExpectationRow';
 import { LaunchPanel } from './LaunchPanel';
 import { TakesPanel } from './TakesPanel';
 import { takesFromHash } from './takes-fixtures';
+import { useLiveTakes } from '@renderer/state/liveTakes';
 import { LAUNCH_FIXTURES, launchFromHash } from './launch-fixtures';
 import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } from './launch';
 import { BillStrip } from '../code/BillStrip';
@@ -37,6 +38,9 @@ export function TrainStation(): JSX.Element {
   const [unstarted, setUnstarted] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const takes = useMemo(() => takesFromHash(window.location.hash) ?? null, []);
+  // A running attempt streams its takes; a capture feeds the same panel from a fixture, so
+  // the surface being rendered is the surface that runs.
+  const streamed = useLiveTakes(attempt.state === 'running' ? attempt.plan.attemptId : null);
 
   useEffect(() => {
     setAnswer(expectationFromHash(window.location.hash));
@@ -97,7 +101,20 @@ export function TrainStation(): JSX.Element {
         </div>
       </div>
 
-      {takes === null ? null : <TakesPanel takes={takes.takes} refusals={takes.refusals} />}
+      {takes !== null ? (
+        <TakesPanel takes={takes.takes} refusals={takes.refusals} live={takes.live ?? undefined} />
+      ) : streamed.takes.length === 0 && !streamed.running ? null : (
+        <TakesPanel
+          takes={streamed.takes}
+          refusals={streamed.refusals}
+          live={{
+            running: streamed.running,
+            expected: streamed.expected,
+            exitCode: streamed.exitCode,
+            sawStart: streamed.sawStart,
+          }}
+        />
+      )}
 
       {unstarted === null ? null : (
         <p className="launch-unstarted mono" data-unstarted>

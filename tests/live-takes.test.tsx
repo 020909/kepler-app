@@ -1,0 +1,165 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  episodesFromArgv,
+  provisionalLine,
+  shortRunLine,
+  takeFrom,
+  type Take,
+} from '../src/shared/take.ts';
+import { useLiveTakes, type LiveAttemptEvent } from '../src/renderer/src/state/liveTakes.ts';
+import { TakesPanel } from '../src/renderer/src/stations/train/TakesPanel.tsx';
+import { TAKES_FIXTURES } from '../src/renderer/src/stations/train/takes-fixtures.ts';
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+function take(episode: number, coverage: number): Record<string, unknown> {
+  return { kind: 'take', episode, success: false, reward: coverage, ms: 2000 + episode, steps: 300, take: `episode-${episode}.json` };
+}
+
+describe('a run in flight says what it knows and no more', () => {
+  it('reads the episode count off its own command line', () => {
+    expect(episodesFromArgv(['python', 'sim/rollout.py', '--episodes', '10', '--seed', '0'])).toBe(10);
+    expect(episodesFromArgv(['python', 'sim/rollout.py', '--episodes=7'])).toBe(7);
+    expect(episodesFromArgv(['python', 'sim/rollout.py'])).toBeNull();
+  });
+
+  it('calls a moving mean provisional, with the count in the sentence', () => {
+    const takes: Take[] = [
+      takeFrom(take(0, 0.4), { attemptId: 'attempt 415', at: '2026-11-25T09:00:00Z' }).take as Take,
+      takeFrom(take(1, 0.5), { attemptId: 'attempt 415', at: '2026-11-25T09:00:01Z' }).take as Take,
+    ];
+    expect(provisionalLine(takes, 10)).toBe('coverage 0.45 so far, 2 of 10 takes');
+    expect(provisionalLine([], 10)).toContain('0 of 10 takes so far');
+    expect(provisionalLine([], null)).toContain('0 takes so far');
+  });
+
+  it('says when a run came back short, with the exit code beside it', () => {
+    expect(shortRunLine(7, 10, 0)).toBe('7 of 10 takes came back, and the runner exited 0');
+    expect(shortRunLine(7, 10, null)).toBe('7 of 10 takes came back, and its exit code was never recorded');
+    // A complete run says nothing: there is no fact to report.
+    expect(shortRunLine(10, 10, 0)).toBeNull();
+    expect(shortRunLine(7, null, 0)).toBeNull();
+  });
+});
+
+describe('the live hook appends in arrival order', () => {
+  let listeners: ((event: LiveAttemptEvent) => void)[] = [];
+  const emit = (event: LiveAttemptEvent): void => {
+    for (const listener of listeners) listener(event);
+  };
+
+  beforeEach(() => {
+    listeners = [];
+    (window as unknown as { kepler: unknown }).kepler = {
+      onAttemptEvent: (listener: (event: LiveAttemptEvent) => void) => {
+        listeners.push(listener);
+        return () => {
+          listeners = listeners.filter((entry) => entry !== listener);
+        };
+      },
+    };
+  });
+
+  afterEach(() => {
+    delete (window as unknown as { kepler?: unknown }).kepler;
+    vi.restoreAllMocks();
+  });
+
+  function Harness({ attemptId }: { attemptId: string }): React.ReactElement {
+    const live = useLiveTakes(attemptId);
+    return (
+      <div>
+        <span data-count>{live.takes.length}</span>
+        <span data-running>{live.running ? 'yes' : 'no'}</span>
+        <span data-exit>{live.exitCode === null ? 'none' : String(live.exitCode)}</span>
+        <span data-order>{live.takes.map((entry) => entry.episode).join(',')}</span>
+      </div>
+    );
+  }
+
+  it('keeps takes in arrival order even when the episodes arrive out of order', () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    act(() => root.render(<Harness attemptId="attempt 415" />));
+
+    act(() => {
+      emit({ attemptId: 'attempt 415', at: '2026-11-25T09:00:00Z', event: take(3, 0.4) });
+      emit({ attemptId: 'attempt 415', at: '2026-11-25T09:00:01Z', event: take(1, 0.5) });
+      emit({ attemptId: 'attempt 415', at: '2026-11-25T09:00:02Z', event: take(2, 0.6) });
+    });
+
+    // Arrival order, not sorted by episode: a list that reorders under a cursor loses the
+    // reader their place.
+    expect(container.querySelector('[data-order]')?.textContent).toBe('3,1,2');
+    expect(container.querySelector('[data-running]')?.textContent).toBe('yes');
+
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('ignores another attempt\'s lines, and stops running when the child says it is done', () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    act(() => root.render(<Harness attemptId="attempt 415" />));
+
+    act(() => {
+      emit({ attemptId: 'attempt 999', at: '2026-11-25T09:00:00Z', event: take(0, 0.4) });
+    });
+    expect(container.querySelector('[data-count]')?.textContent).toBe('0');
+
+    act(() => {
+      emit({ attemptId: 'attempt 415', at: '2026-11-25T09:00:01Z', event: { kind: 'done', episodes: 10 } });
+      emit({ attemptId: 'attempt 415', at: '2026-11-25T09:00:02Z', event: { kind: 'exit', code: 0 } });
+    });
+    expect(container.querySelector('[data-running]')?.textContent).toBe('no');
+    expect(container.querySelector('[data-exit]')?.textContent).toBe('0');
+
+    act(() => root.unmount());
+    container.remove();
+  });
+});
+
+describe('the panel while a run lands', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+  });
+
+  it('prints the provisional line while running, not a final one', () => {
+    const live = TAKES_FIXTURES.live;
+    act(() => root.render(<TakesPanel takes={live.takes} live={live.live} />));
+    const line = container.querySelector('[data-rollup]')?.textContent ?? '';
+    expect(line).toContain('so far');
+    expect(line).toContain('4 of 10 takes');
+    expect(line).not.toContain('[');
+    expect(container.querySelector('[data-rollup]')?.getAttribute('data-live')).toBe('yes');
+  });
+
+  it('says a finished run came back short', () => {
+    const short = TAKES_FIXTURES.short;
+    act(() => root.render(<TakesPanel takes={short.takes} live={short.live} />));
+    expect(container.querySelector('[data-short]')?.textContent).toBe('7 of 10 takes came back, and the runner exited 0');
+    expect(container.querySelector('[data-rollup]')?.getAttribute('data-live')).toBeNull();
+  });
+
+  it('renders the rows in the order it was given', () => {
+    const unordered = [...TAKES_FIXTURES.measured.takes].reverse();
+    act(() => root.render(<TakesPanel takes={unordered} />));
+    const first = container.querySelector('.takes-row-line')?.textContent ?? '';
+    expect(first).toContain(`episode ${unordered[0].episode}`);
+  });
+});
