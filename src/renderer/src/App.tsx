@@ -6,7 +6,6 @@ import { StationSurface } from './components/StationSurface';
 import { ActionSurface } from './stations/actions/ActionSurface';
 import { ACTION_ENTRIES } from './stations/actions/action-fixtures';
 import { entryFromPreview, type ActionEntry } from './stations/actions/actions';
-import type { FactId } from '../../shared/loop';
 import { openRoot } from './state/store';
 import { useKeplerStore } from './state/store';
 import type { FactId } from '../../shared/loop';

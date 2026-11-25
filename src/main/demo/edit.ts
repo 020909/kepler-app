@@ -131,17 +131,23 @@ const STEPS: readonly Step[] = [
   {
     press: 'confirm the exclusion',
     keys: [{ key: 'Enter' }],
-    ready: `!document.querySelector('.actions')`,
+    ready: `document.querySelector('[data-actions-phase]')?.getAttribute('data-actions-phase') === 'done' && new RegExp('\\\\d+ of \\\\d+ episodes').test(${RECEIPT})`,
+    assert: {
+      what: 'the receipt names the number the exclusion left and the reason it left, on the surface that did it',
+      expression: `/\\d+ of \\d+ episodes: 1 episode excluded \\(#\\d+ camera-stall\\)/.test(${RECEIPT})`,
+      subject: RECEIPT,
+    },
     budgetMs: 15_000,
   },
   {
-    press: 'open the actions again: it is not a one shot',
-    keys: [{ key: 'k', meta: true }],
-    ready: `new RegExp('\\\\d+ of \\\\d+ episodes').test(${RECEIPT})`,
+    press: 'close it and open it again: it is not a one shot',
+    keys: [{ key: 'Escape' }, { key: 'k', meta: true }],
+    ready: `document.querySelector('[data-actions-phase]')?.getAttribute('data-actions-phase') === 'list' &&
+            !!document.querySelector('.actions-entry[data-action="exclude-episode"]')`,
     assert: {
-      what: 'the receipt names the number the exclusion left and the reason it left',
-      expression: `/\\d+ of \\d+ episodes: 1 episode excluded \\(#\\d+ camera-stall\\)/.test(${RECEIPT})`,
-      subject: RECEIPT,
+      what: 'the exclusion is still an entry, so the surface can be used again',
+      expression: `document.querySelectorAll('.actions-entry').length === 5`,
+      subject: `[...document.querySelectorAll('.actions-entry')].map((node) => node.getAttribute('data-action')).join(' ')`,
     },
     budgetMs: 15_000,
   },
@@ -231,7 +237,6 @@ export async function runEdit(view: BrowserWindow): Promise<EditRun> {
   let preview: string | null = null;
   let receipt: string | null = null;
   let confirmedMs: number | null = null;
-  let confirmedFrom: number | null = null;
   let escapedClean = false;
 
   for (const step of STEPS) {
@@ -262,7 +267,7 @@ export async function runEdit(view: BrowserWindow): Promise<EditRun> {
       console.log(`kepler-edit: list ${String(list)} · probe ${String(answered)}`);
     }
     if (step.press === 'open the confirm step') preview = String((await read(view, PREVIEW)) ?? '');
-    if (step.press === 'open the actions again: it is not a one shot' && !ready) {
+    if (step.press === 'close it and open it again: it is not a one shot' && !ready) {
       const seen = await read(
         view,
         `JSON.stringify({ phase: document.querySelector('[data-actions-phase]')?.getAttribute('data-actions-phase') ?? 'none', receipt: document.querySelector('.actions-receipt')?.textContent ?? null, entries: document.querySelectorAll('.actions-entry').length })`,
@@ -271,12 +276,11 @@ export async function runEdit(view: BrowserWindow): Promise<EditRun> {
       /** A second press, because a keystroke that lands while React is committing is lost. */
       await press(view, [{ key: 'k', meta: true }]);
     }
-    if (step.press === 'open the actions again: it is not a one shot' && ready) {
-      confirmedMs = confirmedFrom === null ? elapsed : Date.now() - confirmedFrom;
+    /** The number a person waits for: the confirm keystroke to the receipt carrying the new n. */
+    if (step.press === 'confirm the exclusion' && ready) {
+      confirmedMs = elapsed;
       receipt = String((await read(view, RECEIPT)) ?? '');
     }
-    /** The confirmed action closes its surface, so the number is timed from that keystroke. */
-    if (step.press === 'confirm the exclusion') confirmedFrom = started;
     if (step.press === 'back out without acting') {
       escapedClean = (await read(view, `!document.querySelector('.actions-receipt')`)) === true;
     }
