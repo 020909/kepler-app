@@ -24,6 +24,12 @@ export interface ActionRefusal {
   readonly sentence: string;
 }
 
+import type {
+  ActionPreview as RegistryPreview,
+  ActionReceipt,
+  ActionRegistryEntry,
+} from '../../../../shared/actions';
+
 export interface ActionEntry {
   readonly id: string;
   /** What the action does, in the words its own registry gives it. */
@@ -124,3 +130,73 @@ export function confirmLine(entry: ActionEntry | null): string {
     ? `confirm: ${entry.label} writes to the folder`
     : `confirm: ${entry.label} reads and writes nothing`;
 }
+
+/**
+ * The verbs whose confirmation changes data.
+ *
+ * The registry's preview suppresses writes, so `wrote` is empty by design and cannot
+ * answer this before a person commits. Until the registry states it — a flag on the
+ * entry is all it would take — the surface owns the claim, and it is wrong in the safe
+ * direction: an action it does not recognise is announced as writing, because a
+ * confirm that turns out to be read-only is a smaller surprise than the other one.
+ */
+const READS_ONLY: ReadonlySet<string> = new Set(['rescan-audit']);
+
+export function writesFor(id: string): boolean {
+  return !READS_ONLY.has(id);
+}
+
+/**
+ * One registry answer as the list shows it.
+ *
+ * The preview text is the action's own output — `result.summary` and the value it
+ * computed with writes suppressed — printed rather than paraphrased. An entry with no
+ * result and a refusal keeps its refusal, because that sentence is the reason to read
+ * before choosing rather than after.
+ */
+export function entryFromPreview(preview: RegistryPreview): ActionEntry {
+  const unmet = preview.preconditions.filter((precondition) => !precondition.met);
+  const refusal =
+    preview.refusal ??
+    (unmet.length === 0
+      ? null
+      : { code: unmet[0]?.code ?? 'precondition', sentence: unmet[0]?.sentence ?? 'a precondition is unmet' });
+
+  const text =
+    preview.result === null
+      ? null
+      : [preview.result.summary, ...renderValue(preview.result.value)].filter((line) => line.length > 0).join('\n');
+
+  return {
+    id: preview.id,
+    label: preview.title,
+    preview: refusal !== null && text === null ? { text: 'no preview: the registry refused this action before running it' } : text === null ? null : { text },
+    refusal,
+    writes: writesFor(preview.id),
+  };
+}
+
+/** A preview's value as the lines a person reads, never re-flowed into prose. */
+function renderValue(value: unknown): string[] {
+  if (typeof value === 'string') {
+    return value.split('\n');
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => (typeof item === 'string' ? item : JSON.stringify(item)));
+  }
+  if (value === null || value === undefined) {
+    return [];
+  }
+  return [JSON.stringify(value, null, 2)];
+}
+
+/** What a perform actually did, printed as it arrived rather than as it was intended. */
+export function receiptLine(receipt: ActionReceipt): string {
+  if (!receipt.ok) {
+    return receipt.refusal?.sentence ?? receipt.summary;
+  }
+  const wrote = receipt.wrote.length === 0 ? 'nothing was written' : `wrote ${receipt.wrote.join(', ')}`;
+  return `${receipt.summary} · ${wrote}`;
+}
+
+export type { ActionRegistryEntry };

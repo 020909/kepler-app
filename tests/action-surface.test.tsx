@@ -3,6 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLOSED,
+  entryFromPreview,
+  receiptLine,
   confirmLine,
   entryInFocus,
   listed,
@@ -136,5 +138,54 @@ describe('the surface on screen', () => {
     expect(container.querySelector('.actions-confirm')?.textContent).toContain('refuses, so there is nothing to confirm');
     expect((container.querySelector('.actions-run') as HTMLButtonElement).disabled).toBe(true);
     expect(onRun).not.toHaveBeenCalled();
+  });
+});
+
+describe('the registry reaches the list as its own preview', () => {
+  it('maps a preview answer into an entry without paraphrasing it', () => {
+    const entry = entryFromPreview({
+      id: 'rescan-audit',
+      title: 'rescan this folder',
+      preconditions: [{ code: 'dataset-open', sentence: 'a dataset is open', met: true }],
+      runnable: true,
+      result: { summary: 'audit: 22 episodes read, 6 flags', value: 'episode 88 · stall\nepisode 74 · drift', wrote: [] },
+      refusal: null,
+    });
+    expect(entry.label).toBe('rescan this folder');
+    expect(entry.preview?.text).toContain('audit: 22 episodes read');
+    // The value is printed, not described.
+    expect(entry.preview?.text).toContain('episode 88 · stall');
+    expect(entry.refusal).toBeNull();
+    // A read-only verb is announced as one.
+    expect(entry.writes).toBe(false);
+  });
+
+  it('uses the unmet precondition\'s own sentence as the refusal', () => {
+    const entry = entryFromPreview({
+      id: 'repin-reference',
+      title: 'repin the reference set',
+      preconditions: [
+        { code: 'dataset-open', sentence: 'a dataset is open', met: true },
+        { code: 'revision-known', sentence: 'the dataset revision is known', met: false },
+      ],
+      runnable: false,
+      result: null,
+      refusal: null,
+    });
+    expect(entry.refusal?.code).toBe('revision-known');
+    expect(entry.refusal?.sentence).toBe('the dataset revision is known');
+    expect(entry.writes).toBe(true);
+  });
+
+  it('prints a receipt as what happened, including the paths that were written', () => {
+    expect(
+      receiptLine({ id: 'composed-change', ok: true, wrote: ['config/x.yaml'], summary: 'wrote one config', refusal: null }),
+    ).toBe('wrote one config · wrote config/x.yaml');
+    expect(
+      receiptLine({ id: 'rescan-audit', ok: true, wrote: [], summary: 'scanned', refusal: null }),
+    ).toBe('scanned · nothing was written');
+    expect(
+      receiptLine({ id: 'exclude-episode', ok: false, wrote: [], summary: 'nothing ran', refusal: { code: 'x', sentence: 'nothing ran' } }),
+    ).toBe('nothing ran');
   });
 });

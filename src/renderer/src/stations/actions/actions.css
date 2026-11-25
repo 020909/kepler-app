@@ -164,3 +164,16 @@
   border-color: var(--hairline);
   cursor: default;
 }
+
+/* What a perform actually did, printed from the receipt rather than from intent. */
+.actions-receipt {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.actions-receipt[data-receipt='failed'] {
+  color: var(--fail);
+}

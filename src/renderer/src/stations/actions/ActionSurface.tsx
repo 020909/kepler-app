@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
+import type { ActionReceipt } from '../../../../shared/actions';
+import { refusalSentence } from '../../../../shared/refusal';
 import {
   CLOSED,
   confirmLine,
   entryInFocus,
   listed,
+  receiptLine,
   step,
   type ActionEntry,
   type ActionKey,
@@ -12,8 +15,10 @@ import {
 
 export interface ActionSurfaceProps {
   readonly entries: readonly ActionEntry[];
-  /** Runs the chosen action once it has been confirmed. */
-  readonly onRun?: (entry: ActionEntry) => void;
+  /** Runs the chosen action once it has been confirmed, and resolves with what it did. */
+  readonly onRun?: (entry: ActionEntry) => Promise<ActionReceipt | undefined> | void;
+  /** Reads the registry and its previews when the surface opens. */
+  readonly loadEntries?: () => Promise<ActionEntry[]>;
   /** Starts open, for a capture that renders the surface rather than opening it. */
   readonly startOpen?: boolean;
 }
@@ -37,24 +42,56 @@ function keyFor(event: KeyboardEvent): ActionKey | null {
  * A refused action is in the list with its refusal on it, because a person learns more
  * from being told before they choose than from being told after they committed.
  */
-export function ActionSurface({ entries, onRun, startOpen = false }: ActionSurfaceProps): JSX.Element | null {
+export function ActionSurface({
+  entries,
+  onRun,
+  loadEntries,
+  startOpen = false,
+}: ActionSurfaceProps): JSX.Element | null {
   const [state, setState] = useState<ActionState>(startOpen ? { phase: 'list', cursor: 0, chosen: null } : CLOSED);
+  const [live, setLive] = useState<readonly ActionEntry[] | null>(null);
+  // The receipt is read back from the record rather than assumed: an action that
+  // reports its intention is the same class of lie as a staged report.
+  const [receipt, setReceipt] = useState<ActionReceipt | null>(null);
+  const rows = live ?? entries;
 
   const apply = useCallback(
     (key: ActionKey) => {
       setState((was) => {
-        const next = step(was, key, entries);
+        const next = step(was, key, rows);
         if (key === 'confirm' && was.phase === 'confirm') {
-          const row = entryInFocus(was, entries);
+          const row = entryInFocus(was, rows);
           if (row !== null && row.refusal === null) {
-            onRun?.(row);
+            setReceipt(null);
+            void Promise.resolve(onRun?.(row))
+              .then((answer) => {
+                if (answer !== undefined) setReceipt(answer);
+              })
+              .catch((error: unknown) => {
+                setReceipt({ id: row.id, ok: false, wrote: [], summary: refusalSentence(error), refusal: { code: 'runtime', sentence: refusalSentence(error) } } as ActionReceipt);
+              });
           }
         }
         return next;
       });
     },
-    [entries, onRun],
+    [rows, onRun],
   );
+
+  // Opening the surface asks the registry, so the list is what the product has
+  // rather than what a surface wishes it had.
+  useEffect(() => {
+    if (state.phase === 'closed' || loadEntries === undefined || live !== null) return;
+    let cancelled = false;
+    void loadEntries()
+      .then((loaded) => {
+        if (!cancelled) setLive(loaded);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [live, loadEntries, state.phase]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -82,8 +119,8 @@ export function ActionSurface({ entries, onRun, startOpen = false }: ActionSurfa
     return null;
   }
 
-  const rows = listed(entries);
-  const focus = entryInFocus(state, entries);
+  const shown = listed(rows);
+  const focus = entryInFocus(state, rows);
 
   return (
     <section className="actions" data-actions-phase={state.phase} aria-label="Actions over the open folder">
@@ -94,7 +131,7 @@ export function ActionSurface({ entries, onRun, startOpen = false }: ActionSurfa
 
       <div className="actions-body">
         <ol className="actions-list" role="listbox" aria-label="Actions">
-          {rows.map((row, at) => (
+          {shown.map((row, at) => (
             <li
               key={row.id}
               role="option"
@@ -131,6 +168,11 @@ export function ActionSurface({ entries, onRun, startOpen = false }: ActionSurfa
       </div>
 
       <footer className="actions-foot">
+        {receipt === null ? null : (
+          <p className="actions-receipt mono" data-receipt={receipt.ok ? 'ok' : 'failed'}>
+            {receiptLine(receipt)}
+          </p>
+        )}
         {state.phase === 'confirm' ? (
           <>
             <p className="actions-confirm" data-confirm={focus?.refusal === null ? 'ready' : 'refused'}>
