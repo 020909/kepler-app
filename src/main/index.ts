@@ -65,6 +65,8 @@ const FRAME_MODE = process.env['KEPLER_FRAME'] === '1';
 const ROLLOUT_MODE = process.env['KEPLER_ROLLOUT'] === '1';
 const BRIDGE_MODE = process.env['KEPLER_BRIDGE'] === '1';
 const ENVIRONMENT_MODE = process.env['KEPLER_ENVIRONMENT'] === '1';
+/** `run` submits one real fit from the page; `queue` reads what a second process can see of it. */
+const FIT_LIVE = process.env['KEPLER_FIT_LIVE'] ?? null;
 
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
@@ -82,6 +84,7 @@ const THROWAWAY =
   ROLLOUT_MODE ||
   BRIDGE_MODE ||
   ENVIRONMENT_MODE ||
+  FIT_LIVE !== null ||
   HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
@@ -611,6 +614,46 @@ app.whenReady().then(() => {
         console.error(`kepler-environment: failed: ${String(error)}`);
         app.quit();
       });
+    return;
+  }
+
+  if (FIT_LIVE !== null) {
+    /**
+     * A fit from the page, through the bridge a surface uses. `queue` is the second process: it opens
+     * the same profile with no launcher of its own, which is how a row whose view was forgotten is
+     * still on screen.
+     */
+    createWindow((view) => {
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      void (async () => {
+        const { readQueue, runFitLive } = await import('./demo/fit.ts');
+        if (FIT_LIVE === 'queue') {
+          const rows = await readQueue(view);
+          console.log(`kepler-fit-queue: ${JSON.stringify(rows)}`);
+          return;
+        }
+        const run = await runFitLive({
+          view,
+          slug: process.env['KEPLER_FIT_SLUG'] ?? 'alymaknojiya/kepler-fit-live',
+          takes: process.env['KEPLER_FIT_TAKES'] ?? join(app.getPath('userData'), 'fits'),
+          episodes: Number(process.env['KEPLER_FIT_EPISODES'] ?? '10'),
+          epochs: Number(process.env['KEPLER_FIT_EPOCHS'] ?? '40'),
+          gpu: process.env['KEPLER_FIT_GPU'] !== '0',
+          pollMs: Number(process.env['KEPLER_FIT_POLL_MS'] ?? '20000'),
+          maxPolls: Number(process.env['KEPLER_FIT_MAX_POLLS'] ?? '90'),
+          onPoll: (poll) => console.log(`kepler-fit-poll: ${JSON.stringify(poll)}`),
+        });
+        console.log(`kepler-fit: ${JSON.stringify(run)}`);
+      })()
+        .then(() => app.quit())
+        .catch((error: unknown) => {
+          console.error(`kepler-fit: failed: ${String(error)}`);
+          app.quit();
+          process.exitCode = 1;
+        });
+    });
     return;
   }
 

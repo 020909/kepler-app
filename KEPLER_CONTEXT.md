@@ -139,6 +139,32 @@ The runner (`sim/rollout.py`) is a separate process like every other job: `pnpm 
 
 **A fit goes to the kernel the person named, and it makes its own takes.** `FitRunner` builds its driver from the request instead of at construction, so the slug in the box is the kernel the job is sent to and two fits in one session are two kernels rather than one that was chosen when the application started. The kernel is not the rollout kernel wearing a different title: it writes `sim/rollout.py` and `sim/train.py` from the same two files this application runs, generates the episodes it was asked for on the GPU, then trains on those and hands back `checkpoint.json` — because the person's takes are on their own disk, no upload path puts them on the service, and a fit that trained on nothing while reporting a loss would be the worst kind of quiet. `kepler:fit:submit`, `kepler:fit:poll` and `kepler:queue:list` are registered at launch, and the queue is one read over the attempt book with each remote sighting folded in: a remote row carries when it was last seen, a local row carries nothing rather than a fabricated time, and an attempt whose view this process forgot still appears, because a job on somebody else's GPU is not gone when a process forgets it.
 
+**A fit has now been submitted from the application, and it is the wire that had to change.** Six runs against `alymaknojiya/kepler-fit-live` before one came back whole, each failure a thing the code believed that the service contradicted:
+
+| what the run said | what was wrong |
+|---|---|
+| `refused — Kaggle refused the push: … hasError` | the push body was snake_case; Kaggle ignores it, answers `200`, and creates nothing |
+| `starting` then `unknown — Kaggle answered 403` | Kaggle derives the kernel's slug from its **title**, so the driver polled a name nobody had created |
+| `unknown — Kaggle answered 403 about /code/…` | the push receipt's `ref` is a route, not `owner/name`; splitting it gave an empty owner |
+| `refused — Maximum batch GPU session count of 2 reached` | quota, and honestly refused rather than retried |
+| `exited` with no checkpoint | the collector dropped `checkpoint.json`, and the launcher dropped it again at the write |
+| `the learned arm did not finish: exited with exit 2` | torch records a Linear as `[out, in]`; the runner multiplies `[in, out]` |
+
+Then, verbatim, from one run:
+
+```
+submit    fit-kepler-fit-live-20261125213521 is starting — pushed alymaknojiya/kepler-fit-live to Kaggle
+moved     running — Kaggle says running
+ended     exited — the job finished
+queue     exited · service kaggle · last seen 2026-11-25T21:39:28.560Z · 0 lines
+lost-view exited · last seen never (this process never saw it) · kaggle
+sentence  policy differs but the coverage moves -12.8 points (-32.8 points to 7.1 points), which these episodes cannot separate from noise
+coverage  baseline 0.1788 (0.0000 to 0.3712) · learned 0.0506 (0.0000 to 0.1123)
+token     0 of 4118 files carry the key
+```
+
+The page called `window.kepler.submitFit`; the registered channel recorded it before anything left the machine; the runner handed it to the remote launcher; the driver pushed a kernel that writes both scripts from this application's own `sim/`, generates its ten episodes on a `cuda` GPU, trains forty epochs and writes `checkpoint.json`; and the measurement then drove that file against the controller over the same ten episodes through the interpreter the application built for itself. **The last row is the one that matters: a cold second process, holding no sighting of its own, still showed the row with its service and no last-seen time.** A hand did not press the button — a script drove the same bridge a button drives — and that sentence belongs beside this one.
+
 **A checkpoint is measured by driving it, never by existing.** `scoreFit` takes the file a fit produced and runs two real attempts through the application's own launcher: the arm the checkpoint replaces first, then the checkpoint itself, over the same episodes and the same seed — sequentially, because eight threads are shared with a person — and answers with `compareRuns` between them. The sentence is the product's own arithmetic, so the fit's completion reads *9.7 points (−27.7 to 47.0), which these episodes cannot separate from noise* rather than a file size. Two refusals carry it: a fit whose output holds no `checkpoint.json` is refused with the path it looked for, and an arm that did not finish is refused with its state and exit code instead of being compared against a run that did not happen. `kepler:fit:score` makes that call from the surface, and it answers when both arms have ended rather than before, because the answer is a measurement.
 
 **And it has now been measured on this machine.** `pnpm demo:score` drives the checkpoint the fit produced — 4,800 training samples, numpy backend — through the real interpreter over ten episodes, and the controller over the same ten: **expert 0.1788 (0.0000 to 0.3712), learned 0.0530 (0.0000 to 0.1163), a difference of −12.6 points (−32.6 to 7.4)**. The interval includes zero, so the sentence is the honest one: *policy differs but the coverage moves −12.6 points (−32.6 to 7.4), which these episodes cannot separate from noise*. Two attempts, twenty-four events on the channel, 9.6 s of wall clock at a load of 86 on eight cores — the number is correctness, not speed, and the load is printed beside it because it would be meaningless without one.

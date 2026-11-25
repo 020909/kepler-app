@@ -16,7 +16,7 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { RemoteDriver, RemoteJob, RemoteReport } from '../../shared/remote.ts';
-import { redact } from '../../shared/remote.ts';
+import { isOutputFile, redact } from '../../shared/remote.ts';
 
 export interface KaggleCredential {
   readonly username: string;
@@ -45,6 +45,21 @@ export interface KaggleOptions {
 }
 
 const ENDPOINT = 'https://www.kaggle.com/api/v1';
+
+/**
+ * The title a slug becomes, because Kaggle derives the other way round.
+ *
+ * A push whose `slug` names a kernel that does not exist yet **creates one named after its title**
+ * and ignores the slug: asking for `alymaknojiya/kepler-fit-live` with the title `Kepler fit 10
+ * episodes` created `alymaknojiya/kepler-fit-10-episodes`, answered `200` with no error, and left the
+ * driver polling a kernel that was never created. Keeping the title a humanisation of the slug is
+ * what makes the ref the push returns the one that was asked for.
+ */
+export function titleFor(slug: string): string {
+  const last = slug.split('/').pop() ?? slug;
+  const words = last.replace(/[-_]+/g, ' ').replace(/^kepler /i, '').trim();
+  return `Kepler ${words}`;
+}
 
 /**
  * Every host this driver is allowed to reach.
@@ -182,24 +197,28 @@ export class KaggleDriver implements RemoteDriver {
   async submit(job: RemoteJob, outFolder: string): Promise<{ foreignId: string; report: RemoteReport }> {
     const credential = await this.credentials;
     /**
-     * **snake_case, exactly.** The API ignores a camelCase body without complaining: a push with
-     * `newTitle: false` answered `200` and created a kernel called `false`, which is a worse failure
-     * than a rejection because it looks like success.
+     * **camelCase, and a title that is a string.**
+     *
+     * This was written snake_case for an hour on the strength of a note, and the first fit driven
+     * from the application proved it wrong: the push answered `200`, created no kernel at all, and
+     * `hasError` carried `New kernels must have a title specified` — because `new_title` is ignored
+     * and a missing title is a failure the status code does not show. The shape that has created
+     * kernels on this account is this one, from the two scripts that ran before the driver did.
      */
     const body = JSON.stringify({
       slug: this.options.slug,
-      new_title: this.options.title ?? `Kepler rollout ${job.episodes} episodes`,
+      newTitle: this.options.title ?? titleFor(this.options.slug),
       text:
         this.options.trainer === undefined
           ? kernelSource(job, this.options.runner)
           : fitKernelSource(job, { rollout: this.options.runner, trainer: this.options.trainer }),
       language: 'python',
-      kernel_type: 'script',
-      is_private: this.options.private ?? true,
-      enable_gpu: this.options.gpu ?? false,
+      kernelType: 'script',
+      isPrivate: this.options.private ?? true,
+      enableGpu: this.options.gpu ?? false,
       /** The job installs three pinned packages before it runs anything. */
-      enable_internet: true,
-      dataset_data_sources: [],
+      enableInternet: true,
+      datasetDataSources: [],
     });
     const answer = await this.call('/kernels/push', { method: 'POST', body }, credential).catch((error: unknown) => {
       throw new Error(redact(`could not submit to Kaggle: ${String(error)}`, [credential.key]));
@@ -218,8 +237,26 @@ export class KaggleDriver implements RemoteDriver {
     if (receipt !== null && receipt.hasError === true) {
       throw new Error(redact(`Kaggle refused the push: ${String(receipt.error ?? 'no reason given')}`, [credential.key]));
     }
+    /**
+     * The ref the service returns is the kernel that exists, which is not always the slug that was
+     * asked for — a title Kaggle rewrites is a slug Kaggle rewrites with it. Polling the requested
+     * slug instead answered `403` about a kernel nobody had created.
+     */
+    const named = receipt !== null && typeof receipt.ref === 'string' ? receipt.ref : '';
+    /**
+     * The ref arrives as a path — `/code/alymaknojiya/kepler-fit-live` — not as `owner/name`, and
+     * splitting that on `/` gave an empty owner and the slug `code`. The status endpoint wants the
+     * two halves, so the route prefix is stripped here rather than being carried into every poll.
+     */
+    const ref = named.replace(/^\/?code\//, '').replace(/^\//, '') || this.options.slug;
     void outFolder;
-    return { foreignId: this.options.slug, report: { state: 'queued', note: `pushed ${this.options.slug} to Kaggle` } };
+    return {
+      foreignId: ref,
+      report: {
+        state: 'queued',
+        note: ref === this.options.slug ? `pushed ${ref} to Kaggle` : `pushed ${this.options.slug}, which Kaggle named ${ref}`,
+      },
+    };
   }
 
   /**
@@ -254,7 +291,25 @@ export class KaggleDriver implements RemoteDriver {
       return { state: 'running', note: `the job is complete but its output was answered ${output.status}` };
     }
     const download = this.options.fetch ?? fetch;
-    const files = await takeFiles(await output.json().catch(() => null), credential.key, async (url) => {
+    const listed = await output.json().catch(() => null);
+    /**
+     * A fit's output arrives a file at a time, and the status says `complete` before the listing does:
+     * the first live fit came back `exited` with seven of its ten takes and no checkpoint, and the
+     * measurement then refused the folder. A finish with no checkpoint is not a finished fit, so it
+     * stays running with the count in the note and the next poll collects the rest.
+     */
+    if (this.options.trainer !== undefined) {
+      const names = ((listed as { files?: unknown } | null)?.files ?? []) as { fileName?: unknown; fileNameNullable?: unknown; url?: unknown; urlNullable?: unknown }[];
+      const hasCheckpoint = names.some((entry) => {
+        const name = [entry.fileName, entry.fileNameNullable].find((value): value is string => typeof value === 'string');
+        const url = String(entry.url ?? entry.urlNullable ?? '');
+        return (name ?? url.split('/').pop() ?? '') === 'checkpoint.json';
+      });
+      if (!hasCheckpoint) {
+        return { state: 'running', note: `the job finished and its output lists ${names.length} files, with no checkpoint.json yet` };
+      }
+    }
+    const files = await takeFiles(listed, credential.key, async (url) => {
       const answer = await download(url, { headers: { authorization: `Bearer ${credential.key}` } });
       if (answer.ok) return answer.text();
       /** The URLs are signed; a plain fetch is the second attempt rather than a retry loop. */
@@ -269,9 +324,14 @@ export class KaggleDriver implements RemoteDriver {
  * The take files a job produced.
  *
  * The output call answers `files: [{ url }]` — **URLs, not inline content** — so a take is a second
- * download per file and the caller supplies the fetch. Only names that look like takes survive: a
- * remote job does not get to choose a path on this disk, and every body is redacted before it is
- * written.
+ * download per file and the caller supplies the fetch. Only two kinds of name survive: an episode,
+ * and the `checkpoint.json` a fit writes. A remote job does not get to choose a path on this disk,
+ * and every body is redacted before it is written.
+ *
+ * The checkpoint was left out for an evening on the reasoning that a take is named by its episode.
+ * That meant a fit driven from the application came back `exited`, wrote a checkpoint on the other
+ * machine, and collected nothing but its takes — so the one file a fit exists to produce was the one
+ * file the collector dropped.
  */
 export async function takeFiles(
   output: unknown,
@@ -282,13 +342,22 @@ export async function takeFiles(
   const list = Array.isArray(listed) ? listed : [];
   const takes: { name: string; text: string }[] = [];
   for (const entry of list) {
-    const record = entry as { name?: unknown; nameNullable?: unknown; url?: unknown; urlNullable?: unknown; content?: unknown };
-    const name =
-      typeof record.name === 'string' ? record.name : typeof record.nameNullable === 'string' ? record.nameNullable : null;
+    const record = entry as {
+      name?: unknown;
+      nameNullable?: unknown;
+      fileName?: unknown;
+      fileNameNullable?: unknown;
+      url?: unknown;
+      urlNullable?: unknown;
+      content?: unknown;
+    };
+    /** The wire names it `fileName`; `name` is what an older shape used. */
+    const named = [record.name, record.nameNullable, record.fileName, record.fileNameNullable];
+    const name = named.find((value): value is string => typeof value === 'string') ?? null;
     const url = typeof record.url === 'string' ? record.url : typeof record.urlNullable === 'string' ? record.urlNullable : null;
-    /** A take is named by its episode; anything else in the output is somebody's log. */
+    /** An episode, or the checkpoint a fit writes; anything else in the output is somebody's log. */
     const guessed = name ?? (url === null ? null : decodeURIComponent(url.split('/').pop() ?? ''));
-    if (guessed === null || !/^episode-\d+\.json$/.test(guessed)) continue;
+    if (guessed === null || !isOutputFile(guessed)) continue;
     const text =
       typeof record.content === 'string'
         ? record.content

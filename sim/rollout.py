@@ -147,8 +147,12 @@ class Checkpoint:
         self.shapes = [[int(value) for value in shape] for shape in shapes]
         self.weights = [np.asarray(block, dtype=np.float64) for block in weights]
         for block, shape in zip(self.weights, self.shapes):
-            if list(block.shape) != shape:
-                fail("refused", f"{path} records shape {shape} for a block that is {list(block.shape)}", 2)
+            # A block is written either as the matrix itself (the numpy fitter) or flattened with its
+            # shape beside it (the torch fitter, which reshapes on the way out of its own tensors).
+            # Both are the same weights, so the check is the count rather than the nesting: a block
+            # whose size disagrees with its recorded shape is the lie worth refusing.
+            if block.size != int(np.prod(shape)):
+                fail("refused", f"{path} records shape {shape} for a block holding {block.size} numbers", 2)
         self.backend = record.get("backend")
         self.device = record.get("device")
         self.hidden = int(record.get("hidden", 0))
@@ -161,10 +165,12 @@ class Checkpoint:
                 2,
             )
         x = np.asarray(observation, dtype=np.float64) / self.scale
-        if len(self.weights) == 4:
-            w1, b1, w2, b2 = self.weights
+        # Shapes are what give a flattened block its matrix back, so they are applied here once.
+        blobs = [block.reshape(shape) for block, shape in zip(self.weights, self.shapes)]
+        if len(blobs) == 4:
+            w1, b1, w2, b2 = blobs
         else:
-            w1, b1, w2, b2 = self.weights[0], self.weights[1], self.weights[2], self.weights[3]
+            w1, b1, w2, b2 = blobs[0], blobs[1], blobs[2], blobs[3]
         hidden = np.maximum(0.0, x @ w1 + b1)
         out = hidden @ w2 + b2
         return [float(min(ARENA, max(0.0, value * self.scale))) for value in out]

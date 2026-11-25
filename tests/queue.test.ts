@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AttemptBook } from '../src/main/attempts/index.ts';
-import { queue } from '../src/main/queue/index.ts';
+import { queue, serviceOf } from '../src/main/queue/index.ts';
 import { fitAttemptId, type FitRequest } from '../src/main/fit/index.ts';
 import type { RemoteView } from '../src/shared/remote.ts';
 
@@ -71,5 +71,19 @@ describe('a fit', () => {
   it('is named before anything is sent, from the kernel it targets', () => {
     const request: FitRequest = { takes: '/takes', episodes: 6, epochs: 120, slug: 'somebody/kepler-fit', gpu: true };
     expect(fitAttemptId(request, 'abc123')).toBe('fit-kepler-fit-abc123');
+  });
+});
+
+describe('the service a row names', () => {
+  it('reads the backend from the command line when the process has no sighting of its own', () => {
+    /**
+     * A cold process holds no views, and the row it renders must still say `kaggle`: the plan the
+     * remote launcher wrote is `kaggle:submit`, and calling a GPU job `local` is a lie a person would
+     * act on.
+     */
+    const record = book.plan({ attemptId: 'cold-remote', argv: ['kaggle:submit', '--out', '/tmp/out'], cwd: workspace, configFile: path.join(workspace, 'fit.json') });
+    expect(serviceOf(book.read(record.id) as never, new Map())).toBe('kaggle');
+    const local = book.plan({ attemptId: 'cold-local', argv: ['/usr/bin/false'], cwd: workspace, configFile: path.join(workspace, 'fit.json') });
+    expect(serviceOf(book.read(local.id) as never, new Map())).toBe('local');
   });
 });

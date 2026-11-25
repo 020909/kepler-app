@@ -109,7 +109,11 @@ and the block never moves — indistinguishable from a broken environment. And t
 what is in front of it in the direction it travels, so a controller that orbits too close shoves
 the block away from the goal instead of toward it.
 
-## The Kaggle driver has talked to Kaggle, once, without a GPU
+## The shapes of the Kaggle wire, learned by being wrong
+
+The driver has talked to the service many times now, created kernels, pushed versions, run GPU fits
+and collected their checkpoints. What follows is the list of shapes that had to be learned by being
+refused, kept because the next person will otherwise learn them the same way.
 
 A real submission ran on 25 November 2026: one episode, no GPU, private. The kernel embedded
 `sim/rollout.py`, installed the pins, wrote `episode-0000.json`, and the file came back **downloaded
@@ -121,40 +125,44 @@ Four shapes were learned the hard way and are now in the code, not in this list 
 
 - **Kernels want a bearer token**; basic auth returns `401 {"code":401,"message":"Unauthenticated"}`
   while the same key works on `/datasets/list` in the same second. A `401` is an auth *shape* error.
-- **Status and output take `userName` and `kernelSlug`**, not `user` and `kernel`, and status answers
-  `{"status":"complete",...}`. The words `queued` and `running` are still guesses; anything
-  unrecognised is passed through in the note rather than mapped to `failed`.
+- **Status and output take `userName` and `kernelSlug` as query parameters**, not as a path — the path
+  form returns the HTML page — and status answers `{"status":"running"}` and `{"status":"complete"}`.
+  `running` is now observed; `queued` still is not; anything unrecognised is passed through in the
+  note rather than mapped to `failed`.
 - **The output lists files as URLs**, so a take is a second download per file.
 - **A push is camelCase and needs a real title**, and it answers `200` for a failure: without
   `newTitle` it returns `{"error":"New kernels must have a title specified","hasError":true}`, and
   with `newTitle: false` it created a kernel literally named `false`. `hasError` decides, not the
-  status code.
+  status code. A snake_case body is *ignored outright*: `200`, no kernel, and the same missing-title
+  error — which is how a fit from the application came back with nothing behind it.
+- **Kaggle derives a new kernel's slug from its title, not from the `slug` field**, and the `ref` it
+  returns is a route — `/code/owner/slug`. Polling the slug that was asked for, or splitting the ref
+  on `/` without dropping `code`, each answered `403` about a kernel nobody had created.
+- **A finished job's output arrives a file at a time.** The status says `complete` while the listing
+  still lags, so a fit is only finished when its `checkpoint.json` is in the listing.
 
-A GPU training run is now proven too, by `scripts/kaggle-train.mjs` rather than by the application:
-torch on `cuda`, 1440 training and 360 validation samples, loss 1.9939 → 0.0212, and the
-`checkpoint.json` it wrote collected back through the output endpoint. What is still unverified is a
-fit submitted **from the application**, and that is its own entry below. Also unknown: there is no working delete route
-from the API (`DELETE /kernels/delete/{user}/{slug}` answers an empty `400` for every body tried), so
-the stray kernel has to be removed in the Kaggle UI.
+A GPU training run is proven twice over: by `scripts/kaggle-train.mjs` (torch on `cuda`, 1440 training
+and 360 validation samples, loss 1.9939 → 0.0212) and by a fit submitted from the application, whose
+entry follows. Also unknown: there is no working delete route from the API
+(`DELETE /kernels/delete/{user}/{slug}` answers an empty `400` for every body tried), so a stray kernel
+has to be removed in the Kaggle UI.
 
-## No fit has been submitted from the application
+## A fit runs from the application; a person has not pressed the button
 
-The application now builds the kernel a fit needs — both scripts from its own `sim/`, the episodes it
-was asked for generated on the GPU, training on those, `checkpoint.json` out — and registers the three
-channels it takes to ask for one. Nothing has been sent through them. The surface that lets a person
-choose a folder and a target does not exist yet, so the path from a keystroke to a Kaggle push is
-proven in two halves that have never met: the kernel body by `scripts/kaggle-train.mjs` against the
-live API, and the wiring by a stub driver in the tests.
+`alymaknojiya/kepler-fit-live` has been driven from a page through the preload, the registered channel,
+the runner, the remote launcher and the Kaggle driver: submitted, polled to `exited`, checkpoint
+collected, and measured against the controller it replaced — **expert 0.1788 (0.0000 to 0.3712)
+against learned 0.0506 (0.0000 to 0.1123), −12.8 points (−32.8 to 7.1), which the episodes cannot
+separate from noise.** A cold second process still lists the row with its service.
 
-The measurement of a checkpoint is no longer in that state. `pnpm demo:score` runs `scoreFit` with the
-real `Launcher`, the real interpreter and a real checkpoint: two attempts, twenty takes, and the
-product's own comparison — expert 0.1788 (0.0000 to 0.3712) against learned 0.0530 (0.0000 to 0.1163),
-**−12.6 points (−32.6 to 7.4), which these episodes cannot separate from noise**. What is still missing
-is the surface: the harness invokes the same code a button would, and nobody has pressed it.
+What is still not true is that a person has done it. The code path is the application's and the
+keystrokes were a script's; no surface has a fit form yet, so the honest sentence is that a fit works
+end to end from the application's own bridge and nobody has filled one in.
 
-What would close both is the submission surface, one real fit through it, and the checkpoint measured
-by the same press. Until then the honest sentence is that a fit and its measurement work on this
-machine and the application cannot yet ask for either.
+Two smaller things this leaves behind: the run wrote 4,118 files into its profile and none carried the
+credential, which is the token rule proved against output rather than against intent; and the kernel's
+`queued` and `running` words are now observed rather than guessed, with `running` the word Kaggle
+actually says.
 
 ## An old note kept for its lesson: the driver had never talked to Kaggle
 
