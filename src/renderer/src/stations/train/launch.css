@@ -1,0 +1,149 @@
+/* The launch surface: the command in full, and the state of the attempt after it. */
+
+.launch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+}
+
+.launch-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  align-items: baseline;
+}
+
+.launch-attempt {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.launch-state {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  text-align: right;
+}
+
+/* An attempt nobody can see is not a failure, and it is not quiet either. */
+.launch[data-launch='unknown'] .launch-state {
+  color: var(--warn);
+}
+
+.launch-command {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  background: var(--elevated);
+  border-left: 1px solid var(--hairline-strong);
+}
+
+.launch-label {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  text-transform: lowercase;
+}
+
+/* Verbatim, and allowed to wrap: a command hidden behind an ellipsis is a command a
+   person cannot check before spending a GPU day on it. */
+.launch-argv {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.launch-cwd {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+
+.launch-foot {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-8);
+}
+
+.launch-start,
+.launch-run,
+.launch-cancel {
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.launch-start:disabled {
+  color: var(--ash);
+  border-color: var(--hairline);
+  cursor: default;
+}
+
+.launch-hint,
+.launch-confirm {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+.launch-start:focus-visible,
+.launch-run:focus-visible,
+.launch-cancel:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+
+/* The command, and beside it the two things a person needs before pressing start: what
+   the fit would cost to find out, and what they said the number would be. They share one
+   row because a person deciding to spend a GPU day should not have to scroll to price it. */
+.train-launch {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-16);
+  align-items: start;
+}
+
+.train-beside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .train-launch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A start that did not become an attempt, said out loud and not in the grey a disabled
+   control wears: the reason a fit did not begin is information a person needs. */
+.launch-unstarted {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--warn);
+}
