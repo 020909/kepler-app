@@ -316,6 +316,21 @@ async function runBeats(): Promise<void> {
                 .catch(() => 'unreadable'),
             )})`;
         const readyAtMs = ready ? Date.now() - started : null;
+        /**
+         * A beat that renders a sentence is worth reading out of the window rather than
+         * describing: the brief's line carries the interval's method, and the run should
+         * show that it does instead of asserting it.
+         */
+        const said =
+          ready && beat === 'brief'
+            ? await view.webContents
+                .executeJavaScript(
+                  `[...document.querySelectorAll('.brief-line')].map((node) => node.textContent).join(' | ')`,
+                )
+                .catch(() => '')
+            : '';
+        if (said) console.log(`kepler-beats: ${beat} says: ${String(said)}`);
+
         marks.push({
           beat,
           calledAtMs,

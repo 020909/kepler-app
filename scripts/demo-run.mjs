@@ -94,7 +94,9 @@ try {
    * than swallowed with the child's stdout.
    */
   for (const line of String(launched.stdout ?? '').split('\n')) {
-    if (line.startsWith('kepler-beats: probe') || line.startsWith('kepler-renderer:')) console.log(line);
+    if (line.startsWith('kepler-beats: probe') || line.startsWith('kepler-renderer:') || line.includes(' says: ')) {
+      console.log(line);
+    }
   }
 
   const report = JSON.parse(await readFile(reportFile, 'utf8'));
