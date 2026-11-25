@@ -32,6 +32,7 @@
 }
 
 .audit-row {
+  position: relative;
   min-height: var(--row-height);
 }
 
@@ -87,4 +88,52 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--warn);
+}
+
+/*
+ * The mark a person left. Four pixels, hollow, achromatic, and out of the flow:
+ * a judged row reads as the same episode, the same frame and the same check with
+ * one ring added, because the audit beat gets interesting exactly where a row
+ * starts moving its neighbours around.
+ */
+.audit-judgement {
+  position: absolute;
+  inset-block-start: calc(50% - 3px);
+  inset-inline-end: var(--space-4);
+  inline-size: 4px;
+  block-size: 4px;
+  border: 1px solid var(--judgement);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* The reason list: a closed vocabulary a person reads, not a code table. */
+.audit-reasons {
+  list-style: none;
+  margin: var(--space-4) 0 var(--space-8);
+  padding: var(--space-4) 0;
+  border: 1px solid var(--hairline-strong);
+  background: var(--elevated);
+}
+
+.audit-reason {
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+  cursor: pointer;
+}
+
+.audit-reason.is-current {
+  outline: 1px solid var(--hairline-strong);
+  outline-offset: -1px;
+  color: var(--ink);
+}
+
+/* A refused judgement says so where the verdict would have been recorded. */
+.audit-verdict-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--fail);
 }

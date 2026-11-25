@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import type { AuditReport } from '../../../../shared/audit';
 import { useBeatReady } from '@renderer/state/beats';
+import { useKeplerStore } from '@renderer/state/store';
+import { VERDICT_REASONS, type VerdictReason } from '../../../../shared/verdict';
+import { judgedEpisodes, sentenceFor } from './reasons';
 import type { AuditSource } from './source';
 import { auditLine, flaggedEpisodes, largestCluster, type FlaggedEpisode } from './audit';
 
@@ -19,9 +22,23 @@ export interface AuditStripProps {
  * Enter arrives at the exact frame rather than opening the episode, because "look
  * at episode 74" is the instruction a dashboard gives and "look at frame 312" is
  * the one an engineer can act on.
+ *
+ * `V` is the other thing a person does here. On the current row it opens the
+ * reason list, the arrows move through it, Enter records the judgement and Escape
+ * leaves nothing behind. The row then carries the one achromatic mark in the
+ * product, placed on the row rather than beside it: a judged row still reads as
+ * the same episode, the same frame and the same check with a mark added, because
+ * the audit beat gets interesting exactly where a row starts moving its
+ * neighbours around.
  */
 export function AuditStrip({ report, source = null, onArrive }: AuditStripProps): JSX.Element | null {
   const [cursor, setCursor] = useState(0);
+  // The reason list is open on one row at a time; null means it is closed.
+  const [reasonAt, setReasonAt] = useState<number | null>(null);
+  // A refusal is shown where the judgement would have been recorded, not swallowed.
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const verdicts = useKeplerStore((state) => state.verdicts);
+  const recordVerdict = useKeplerStore((state) => state.recordVerdict);
 
   const rows = report === null ? [] : flaggedEpisodes(report);
   const cluster = report === null ? null : largestCluster(report);
@@ -34,11 +51,59 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
     [onArrive],
   );
 
+  const record = useCallback(
+    (row: FlaggedEpisode | undefined, reason: VerdictReason | undefined): void => {
+      if (row === undefined || reason === undefined) return;
+      setReasonAt(null);
+      setRefusal(null);
+      void recordVerdict({
+        target: { kind: 'episode', id: row.episode },
+        // All six reasons are ways a recording is wrong, so a chosen reason is a
+        // failure. A "this is fine" verdict is a different gesture the product
+        // does not have, and inventing it here would put a judgement in the record
+        // that no beat asked for.
+        value: 'fail',
+        reason,
+        // The application knows a person at this machine decided and nothing more
+        // about them; a name it invented would be a worse record than this.
+        actor: 'operator',
+      }).catch((error: unknown) => {
+        setRefusal(error instanceof Error ? error.message : String(error));
+      });
+    },
+    [recordVerdict],
+  );
+
   useEffect(() => {
     if (rows.length === 0) return;
     const onKey = (event: KeyboardEvent): void => {
+      const row = rows[cursor];
+
+      if (reasonAt !== null) {
+        // While the list is open it owns the keys, so a recorded judgement is not
+        // also an arrival at a frame and an arrow is not also a row move.
+        if (event.key === 'ArrowDown' || event.key === 'j' || event.key === 'J') {
+          event.preventDefault();
+          setReasonAt((at) => Math.min(VERDICT_REASONS.length - 1, (at ?? 0) + 1));
+        } else if (event.key === 'ArrowUp' || event.key === 'k' || event.key === 'K') {
+          event.preventDefault();
+          setReasonAt((at) => Math.max(0, (at ?? 0) - 1));
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          record(row, VERDICT_REASONS[reasonAt]);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          setReasonAt(null);
+        }
+        return;
+      }
+
       if (event.key === 'Enter') {
-        arrive(rows[cursor]);
+        arrive(row);
+      } else if (event.key === 'v' || event.key === 'V') {
+        event.preventDefault();
+        setRefusal(null);
+        setReasonAt(0);
       } else if (event.key === 'j' || event.key === 'J') {
         setCursor((at) => Math.min(rows.length - 1, at + 1));
       } else if (event.key === 'k' || event.key === 'K') {
@@ -47,7 +112,9 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [arrive, cursor, rows]);
+  }, [arrive, cursor, reasonAt, record, rows]);
+
+  const judged = judgedEpisodes(verdicts);
 
   useBeatReady('audit', report !== null && rows.length > 0);
 
@@ -69,21 +136,56 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
         </p>
       )}
       <ul className="audit-rows">
-        {rows.slice(0, 5).map((row, at) => (
-          <li
-            key={row.episode}
-            className={at === cursor ? 'audit-row is-current' : 'audit-row'}
-            data-check={row.kind}
-            data-episode={row.episode}
-          >
-            <button type="button" className="audit-open" onClick={() => arrive(row)}>
-              <span className="audit-where mono">{row.where}</span>
-              <span className="audit-check mono">{row.check}</span>
-              <span className="audit-detail mono">{row.detail}</span>
-            </button>
-          </li>
-        ))}
+        {rows.slice(0, 5).map((row, at) => {
+          const verdict = judged.get(row.episode) ?? null;
+          return (
+            <li
+              key={row.episode}
+              className={at === cursor ? 'audit-row is-current' : 'audit-row'}
+              data-check={row.kind}
+              data-episode={row.episode}
+              data-judged={verdict === null ? undefined : verdict.value}
+            >
+              <button type="button" className="audit-open" onClick={() => arrive(row)}>
+                <span className="audit-where mono">{row.where}</span>
+                <span className="audit-check mono">{row.check}</span>
+                <span className="audit-detail mono">{row.detail}</span>
+              </button>
+              {verdict === null ? null : (
+                <span
+                  className="audit-judgement"
+                  data-judgement={verdict.value}
+                  role="img"
+                  aria-label={`a person judged this episode ${verdict.value}`}
+                  title={sentenceFor(verdict.reason)}
+                />
+              )}
+              {reasonAt === null || at !== cursor ? null : (
+                <ul className="audit-reasons" role="listbox" aria-label="Record a verdict">
+                  {VERDICT_REASONS.map((reason, index) => (
+                    <li
+                      key={reason}
+                      role="option"
+                      aria-selected={index === reasonAt}
+                      className={index === reasonAt ? 'audit-reason is-current' : 'audit-reason'}
+                      data-reason={reason}
+                      onMouseEnter={() => setReasonAt(index)}
+                      onClick={() => record(row, reason)}
+                    >
+                      <span className="audit-reason-sentence">{sentenceFor(reason)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {refusal === null ? null : (
+        <p className="audit-verdict-refusal mono" role="alert">
+          {refusal}
+        </p>
+      )}
     </section>
   );
 }
