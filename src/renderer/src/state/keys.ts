@@ -34,6 +34,7 @@ export type Command =
   | { readonly kind: 'corpus' }
   | { readonly kind: 'review' }
   | { readonly kind: 'data-diff' }
+  | { readonly kind: 'sweep' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 };
 
@@ -113,6 +114,10 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     // Shift D is the data diff: what is different between two reference sets, by content hash.
     if (letter === 'd' && event.shiftKey === true) {
       return { kind: 'data-diff' };
+    }
+    // Shift S is the sweep: one question asked N times with one knob moved, and its spend.
+    if (letter === 's' && event.shiftKey === true) {
+      return { kind: 'sweep' };
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
@@ -272,6 +277,10 @@ export function installKeymap(): void {
         }
         case 'data-diff': {
           useKeplerStore.getState().setDataDiffOpen(!useKeplerStore.getState().dataDiffOpen);
+          return;
+        }
+        case 'sweep': {
+          useKeplerStore.getState().setSweepOpen(!useKeplerStore.getState().sweepOpen);
           return;
         }
         case 'tempo': {

@@ -41,6 +41,8 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   reviewOpen: boolean;
   /** Whether the data diff is over the stations. A read of two pins, closed every launch. */
   dataDiffOpen: boolean;
+  /** Whether the sweep is over the stations: a definition a person edits, and the runs it asked for. */
+  sweepOpen: boolean;
   /**
    * What the record proves about the claims and the runs an iteration could be joined to.
    * Held apart from the iteration itself so the join is a pure function of what was read,
@@ -67,6 +69,7 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   setCorpusOpen(corpusOpen: boolean): void;
   setReviewOpen(reviewOpen: boolean): void;
   setDataDiffOpen(dataDiffOpen: boolean): void;
+  setSweepOpen(sweepOpen: boolean): void;
   /**
    * Moves the global selection one iteration earlier or later, which is what comma and
    * period do at Fit tempo. Reading the index here rather than in the listener keeps the
@@ -132,6 +135,7 @@ export const useKeplerStore = create<KeplerState>()(
       corpusOpen: false,
       reviewOpen: false,
       dataDiffOpen: false,
+      sweepOpen: false,
       claims: [],
       runs: [],
       tempo: 'take',
@@ -145,6 +149,7 @@ export const useKeplerStore = create<KeplerState>()(
       setCorpusOpen: (corpusOpen) => set({ corpusOpen }),
       setReviewOpen: (reviewOpen) => set({ reviewOpen }),
       setDataDiffOpen: (dataDiffOpen) => set({ dataDiffOpen }),
+      setSweepOpen: (sweepOpen) => set({ sweepOpen }),
       attachEvidence: async () => {
         const state = get();
         const root = openRoot(state);

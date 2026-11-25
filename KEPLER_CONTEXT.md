@@ -74,6 +74,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
 | D1 | The attempt index (3.1) | the table, its four filters, the two-attempt diff and the rig each launch now records are done; FTS and similarity ranking are not, and a rank over a field only some attempts carry ranks which attempts were recorded |
 | D4b | A second reference set on demand | the `pin-episodes` action hashes the episodes the table shows and pins them; every dataset on this machine was pruned of camera files, so a pin over anything past the first chunk refuses by name |
+| D3 | The sweep (3.3) | the definition is editable in the window — base fit, knobs and their ranges, metric and direction, stop rule — with the GPU sessions stated before it runs and each run a row carrying its own value or its own failure sentence; the book stores the promoted attempt but does not expose it through the record, so the panel cannot say which run won after a restart |
 | D4 | The data diff (3.4) | two pinned reference sets diffed by content hash, with the per-task table and the strip; a folder holding one pin has nothing to compare, and a pin from another dataset gets no per-task row |
 | D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
 
