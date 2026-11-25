@@ -8,6 +8,7 @@ import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from './actions.ts';
 import type { LoopResult, RecomputeRequest } from './loop.ts';
+import type { AttemptRecord, LaunchPlan } from './attempt.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
@@ -136,4 +137,14 @@ export interface KeplerBridge {
    * after an action reports what it wrote, with the facts that action declares.
    */
   recompute(request: RecomputeRequest): Promise<LoopResult>;
+
+  /**
+   * The attempts the book holds, newest first, and one by id. Reading is how a caller learns
+   * how a run ended: submitting never waits for it.
+   */
+  attempts(limit?: number): Promise<readonly AttemptRecord[]>;
+  attempt(id: string): Promise<AttemptRecord>;
+
+  /** Records the plan and starts it. Resolves with the row, not with the exit. */
+  launch(plan: LaunchPlan): Promise<AttemptRecord>;
 }

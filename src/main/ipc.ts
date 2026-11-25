@@ -11,6 +11,8 @@ import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts'
 import type { ActionPreview, ActionReceipt, WorkspaceActionId } from '../shared/actions.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
+import type { LaunchPlan } from '../shared/attempt.ts';
+import type { Launcher } from './launch/index.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
 import { auditDataset } from './audit/index.ts';
@@ -46,6 +48,9 @@ export const ACTIONS_LIST = 'kepler:actions:list';
 export const ACTIONS_PREVIEW = 'kepler:actions:preview';
 export const ACTIONS_PERFORM = 'kepler:actions:perform';
 export const LOOP_RECOMPUTE = 'kepler:loop:recompute';
+export const ATTEMPTS_LIST = 'kepler:attempts:list';
+export const ATTEMPTS_READ = 'kepler:attempts:read';
+export const ATTEMPTS_LAUNCH = 'kepler:attempts:launch';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -283,6 +288,16 @@ export async function actionsPerform(
 /** The loop: what a change made stale, recomputed in dependency order and timed. */
 export async function loopRecompute(request: RecomputeRequest): Promise<LoopResult> {
   return recompute(request);
+}
+
+/**
+ * The attempt channels. Reading is how a caller learns how a run ended, because a submit
+ * returns the row rather than waiting for the exit.
+ */
+export function registerAttemptIpc(ipcMain: IpcMain, launcher: Launcher): void {
+  ipcMain.handle(ATTEMPTS_LIST, (_event, limit: unknown) => launcher.list(typeof limit === 'number' ? limit : 50));
+  ipcMain.handle(ATTEMPTS_READ, (_event, id: unknown) => launcher.read(String(id)));
+  ipcMain.handle(ATTEMPTS_LAUNCH, (_event, plan: LaunchPlan) => launcher.submit(plan));
 }
 
 export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {

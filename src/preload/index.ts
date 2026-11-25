@@ -4,6 +4,7 @@ import type { ComposedConfig } from '../shared/config.ts';
 import type { AuditReport } from '../shared/audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from '../shared/actions.ts';
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
+import type { AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
@@ -100,6 +101,18 @@ const bridge: KeplerBridge = {
 
   recompute(request: RecomputeRequest): Promise<LoopResult> {
     return ipcRenderer.invoke('kepler:loop:recompute', request) as Promise<LoopResult>;
+  },
+
+  attempts(limit?: number): Promise<readonly AttemptRecord[]> {
+    return ipcRenderer.invoke('kepler:attempts:list', limit) as Promise<readonly AttemptRecord[]>;
+  },
+
+  attempt(id: string): Promise<AttemptRecord> {
+    return ipcRenderer.invoke('kepler:attempts:read', id) as Promise<AttemptRecord>;
+  },
+
+  launch(plan: LaunchPlan): Promise<AttemptRecord> {
+    return ipcRenderer.invoke('kepler:attempts:launch', plan) as Promise<AttemptRecord>;
   },
 };
 

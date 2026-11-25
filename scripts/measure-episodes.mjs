@@ -200,13 +200,20 @@ async function run() {
     for (const mode of ['scroll', 'keys']) {
       const runs = [];
       for (let attempt = 0; attempt < RUNS; attempt += 1) {
+        // The machine's own load, captured around the loop that measured it. A frame of
+        // this table that cost 87 ms while nine other processes ran is a fact about the
+        // laptop, not about the table, and the reader of the number needs the two apart.
+        const loadBefore = os.loadavg()[0];
         const run = await measureLoop(webContents, mode);
         if (run.error) throw new Error(run.error);
+        const loadAfter = os.loadavg()[0];
         runs.push({
           ...stats(run.deltas.slice(5)),
           work: stats(run.work.slice(5)),
           rowsInDom: run.rowsInDom,
           nodesInDom: run.nodesInDom,
+          load: Math.round(Math.max(loadBefore, loadAfter) * 100) / 100,
+          cores: os.cpus().length,
         });
       }
       const best = runs.reduce((a, b) =>
