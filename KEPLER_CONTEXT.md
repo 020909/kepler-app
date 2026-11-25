@@ -71,7 +71,10 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A3 | The adoption scan (1.2) | not started |
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
 | D1 | The attempt index (3.1) | the table, its four filters, the two-attempt diff and the rig each launch now records are done; FTS and similarity ranking are not, and a rank over a field only some attempts carry ranks which attempts were recorded |
+<<<<<<< HEAD
 | D4b | A second reference set on demand | the `pin-episodes` action hashes the episodes the table shows and pins them; every dataset on this machine was pruned of camera files, so a pin over anything past the first chunk refuses by name |
+=======
+>>>>>>> origin/main
 | D4 | The data diff (3.4) | two pinned reference sets diffed by content hash, with the per-task table and the strip; a folder holding one pin has nothing to compare, and a pin from another dataset gets no per-task row |
 | D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
 
@@ -137,6 +140,7 @@ The per-task table is the point of the second half of the spec. A set whose bloc
 
 Nothing is invented to fill a panel. A folder with no pin says `no reference set is pinned in this folder, so there is nothing to compare`; a folder with one pin says `this folder holds one pinned reference set, so there is nothing to compare it with` rather than diffing the pin against itself; a pin file that does not parse is named (`1 file in the pin folder did not read as a pin: broken.json`) instead of being counted as a folder with fewer pins; and an episode the open index does not cover is counted under `no task recorded` with a sentence saying how many, so the table never covers half the diff and looks like all of it.
 
+<<<<<<< HEAD
 **D4b, a second reference set on demand.** The data diff could compare pins and the machine held one, so `pin-episodes` now makes the second one inside the window: it takes the episodes the table is showing, in the order it shows them, hashes each episode's own slice — the data chunk and the camera files it occupies, plus a header of its row range and video spans — and pins the result through the same write-once file the rest of the build uses. The preview runs the identical code with writes suppressed, so a preview cannot describe a pin the real call would not take.
 
 Two facts decide the shape of it. A pin is what a person chose to measure over, so the set is the rows on screen and never "everything" invented behind a filtered table; and an episode the folder can no longer hash is not skipped quietly, because a set that covers half of what it claims to is the failure this product exists to catch. So a folder missing files its own `meta/info.json` declares refuses the whole pin and names the first missing file and its episode: `nothing pinned: 1 of 1 episode could not be hashed because this folder is missing files its own info declares, starting with …/videos/observation.images.image/chunk-000/file-000.mp4 for episode 100`.
@@ -145,6 +149,8 @@ The reference set that landed is real. Two pins were taken through the window's 
 
 The copy exists because every dataset here was pruned of its camera files, and a pin placed in the tracked fixture would break the dataset verification that asserts those folders are pruned. So the capture copies libero into `~/.capy/work`, puts its two surviving mp4s where its info says they belong — which makes episodes 0, 1 and 2 whole and nothing after them — pins from the copy, and removes it. The machine's fixtures are exactly as they were found.
 
+=======
+>>>>>>> origin/main
 **D5, the review queue and the activity feed.** `Cmd Shift R` asks the other question about every station at once: what is waiting for a person, and what happened while nobody was looking. The queue is a 480 pixel column, ordered by the cost of being wrong, and the feed sits beside it.
 
 `not reviewed` is the sentence the surface exists for, and it is set at the weight of a heading rather than in the mono micro line, because it is the only sentence in this product a competitor cannot print: nobody else knows what a review would be of.
@@ -190,6 +196,32 @@ The runner (`sim/rollout.py`) is a separate process like every other job: `pnpm 
 **A remote run is a real attempt.** `RemoteLauncher` implements the same state machine the local one does — identity before submission, `queued` and `running` mapped onto `starting` and `running`, `unknown` when the service stops answering — and it writes collected takes into the same folder shape, so the reader does not care which backend produced them. Every view carries `lastSeenAt` and a poll count, because the absence of news is not news: a job nobody can see is `unknown` with the time it was last seen, never `running` because nobody asked again. What is proven is the stub; the Kaggle driver's network paths have never run, and that is in the defects.
 
 **A fit goes to the kernel the person named, and it makes its own takes.** `FitRunner` builds its driver from the request instead of at construction, so the slug in the box is the kernel the job is sent to and two fits in one session are two kernels rather than one that was chosen when the application started. The kernel is not the rollout kernel wearing a different title: it writes `sim/rollout.py` and `sim/train.py` from the same two files this application runs, generates the episodes it was asked for on the GPU, then trains on those and hands back `checkpoint.json` — because the person's takes are on their own disk, no upload path puts them on the service, and a fit that trained on nothing while reporting a loss would be the worst kind of quiet. `kepler:fit:submit`, `kepler:fit:poll` and `kepler:queue:list` are registered at launch, and the queue is one read over the attempt book with each remote sighting folded in: a remote row carries when it was last seen, a local row carries nothing rather than a fabricated time, and an attempt whose view this process forgot still appears, because a job on somebody else's GPU is not gone when a process forgets it.
+
+**A fit has now been submitted from the application, and it is the wire that had to change.** Six runs against `alymaknojiya/kepler-fit-live` before one came back whole, each failure a thing the code believed that the service contradicted:
+
+| what the run said | what was wrong |
+|---|---|
+| `refused — Kaggle refused the push: … hasError` | the push body was snake_case; Kaggle ignores it, answers `200`, and creates nothing |
+| `starting` then `unknown — Kaggle answered 403` | Kaggle derives the kernel's slug from its **title**, so the driver polled a name nobody had created |
+| `unknown — Kaggle answered 403 about /code/…` | the push receipt's `ref` is a route, not `owner/name`; splitting it gave an empty owner |
+| `refused — Maximum batch GPU session count of 2 reached` | quota, and honestly refused rather than retried |
+| `exited` with no checkpoint | the collector dropped `checkpoint.json`, and the launcher dropped it again at the write |
+| `the learned arm did not finish: exited with exit 2` | torch records a Linear as `[out, in]`; the runner multiplies `[in, out]` |
+
+Then, verbatim, from one run:
+
+```
+submit    fit-kepler-fit-live-20261125213521 is starting — pushed alymaknojiya/kepler-fit-live to Kaggle
+moved     running — Kaggle says running
+ended     exited — the job finished
+queue     exited · service kaggle · last seen 2026-11-25T21:39:28.560Z · 0 lines
+lost-view exited · last seen never (this process never saw it) · kaggle
+sentence  policy differs but the coverage moves -12.8 points (-32.8 points to 7.1 points), which these episodes cannot separate from noise
+coverage  baseline 0.1788 (0.0000 to 0.3712) · learned 0.0506 (0.0000 to 0.1123)
+token     0 of 4118 files carry the key
+```
+
+The page called `window.kepler.submitFit`; the registered channel recorded it before anything left the machine; the runner handed it to the remote launcher; the driver pushed a kernel that writes both scripts from this application's own `sim/`, generates its ten episodes on a `cuda` GPU, trains forty epochs and writes `checkpoint.json`; and the measurement then drove that file against the controller over the same ten episodes through the interpreter the application built for itself. **The last row is the one that matters: a cold second process, holding no sighting of its own, still showed the row with its service and no last-seen time.** A hand did not press the button — a script drove the same bridge a button drives — and that sentence belongs beside this one.
 
 **A checkpoint is measured by driving it, never by existing.** `scoreFit` takes the file a fit produced and runs two real attempts through the application's own launcher: the arm the checkpoint replaces first, then the checkpoint itself, over the same episodes and the same seed — sequentially, because eight threads are shared with a person — and answers with `compareRuns` between them. The sentence is the product's own arithmetic, so the fit's completion reads *9.7 points (−27.7 to 47.0), which these episodes cannot separate from noise* rather than a file size. Two refusals carry it: a fit whose output holds no `checkpoint.json` is refused with the path it looked for, and an arm that did not finish is refused with its state and exit code instead of being compared against a run that did not happen. `kepler:fit:score` makes that call from the surface, and it answers when both arms have ended rather than before, because the answer is a measurement.
 

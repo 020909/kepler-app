@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { RemoteLauncher, remoteFolder } from '../src/main/remote/index.ts';
 import { StubDriver } from '../src/main/remote/stub.ts';
-import { KaggleDriver, takeFiles, kernelSource } from '../src/main/remote/kaggle.ts';
+import { KaggleDriver, takeFiles, kernelSource, titleFor } from '../src/main/remote/kaggle.ts';
 import { redact, type RemoteJob } from '../src/shared/remote.ts';
 import { readTakes } from '../src/main/rollout/index.ts';
 
@@ -85,6 +85,32 @@ describe('a job that is not a process', () => {
     const takes = await readTakes(out);
     expect(takes.map((entry) => entry.episode)).toEqual([0, 1]);
     expect(launcher.view('job-b').polls).toBe(3);
+  });
+
+  it('writes the checkpoint a fit produced, not only the takes', async () => {
+    /**
+     * The launcher filtered on the episode pattern a second time, so a fit's checkpoint was collected
+     * and then dropped on the floor at the write — the folder had ten takes and no file to measure.
+     */
+    const driver = new StubDriver({
+      runsFor: 1,
+      files: [
+        { name: 'episode-0000.json', text: take(0) },
+        { name: 'checkpoint.json', text: '{"kind":"kepler-checkpoint"}' },
+        { name: 'notes.txt', text: 'somebody else\'s log' },
+      ],
+    });
+    const launcher = launcherFor(driver);
+    const out = remoteFolder(workspace, 'job-fit');
+    await launcher.submit('job-fit', job, out, path.join(workspace, 'job.json'));
+    await launcher.poll('job-fit');
+    await launcher.poll('job-fit');
+
+    const names = (await readdir(out)).sort();
+    expect(names).toContain('checkpoint.json');
+    expect(names).toContain('episode-0000.json');
+    expect(names).not.toContain('notes.txt');
+    expect(await readFile(path.join(out, 'checkpoint.json'), 'utf8')).toContain('kepler-checkpoint');
   });
 
   it('calls twenty identical answers a stall rather than progress', async () => {
@@ -170,6 +196,25 @@ describe('the credential', () => {
     expect(source).not.toContain('kaggle');
   });
 
+  it('collects the checkpoint a fit wrote as well as its takes', async () => {
+    /**
+     * A fit's whole purpose is that file. Dropping it meant a fit came back `exited` with nothing to
+     * measure, which is how the first live fit ended.
+     */
+    const files = await takeFiles(
+      {
+        files: [
+          { fileName: 'episode-0000.json', url: 'https://example.test/out/episode-0000.json' },
+          { fileName: 'checkpoint.json', url: 'https://example.test/out/checkpoint.json' },
+          { fileName: 'run.log', url: 'https://example.test/out/run.log' },
+        ],
+      },
+      SECRET,
+      async () => '{"kind":"kepler-checkpoint"}',
+    );
+    expect(files.map((file) => file.name)).toEqual(['episode-0000.json', 'checkpoint.json']);
+  });
+
   it('keeps only take names, and downloads each one by its url', async () => {
     const asked: string[] = [];
     const files = await takeFiles(
@@ -223,6 +268,35 @@ describe('the hosts a remote job talks to', () => {
     await driver.poll('somebody/kepler-test');
     const hosts = [...new Set(seen.map((one) => new URL(one).host))].sort();
     expect(hosts).toEqual(['www.kaggle.com', 'www.kaggleusercontent.com']);
+  });
+
+  it('polls the kernel the service named, not the one that was asked for', async () => {
+    /** The live run: a title Kaggle rewrites is a slug Kaggle rewrites with it. */
+    const asked: string[] = [];
+    const driver = new KaggleDriver({
+      slug: 'alymaknojiya/kepler-fit-live',
+      runner: 'print(1)',
+      credential: async () => ({ username: 'alymaknojiya', key: SECRET }),
+      fetch: (async (url: string | URL | Request) => {
+        asked.push(String(url));
+        const answer = (body: unknown) =>
+          new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+        if (String(url).includes('/kernels/push')) return answer({ hasError: false, ref: '/code/alymaknojiya/kepler-fit-10-episodes' });
+        if (String(url).includes('/kernels/status')) return answer({ status: 'complete' });
+        return answer({ files: [] });
+      }) as unknown as typeof fetch,
+    });
+    const submitted = await driver.submit(job, '/tmp/out');
+    expect(submitted.foreignId).toBe('alymaknojiya/kepler-fit-10-episodes');
+    expect(submitted.report.note).toContain('which Kaggle named');
+    await driver.poll(submitted.foreignId);
+    expect(asked.filter((url) => url.includes('/kernels/status')).every((url) => url.includes('kepler-fit-10-episodes'))).toBe(true);
+  });
+
+  it('keeps the title a humanisation of the slug, which is what keeps the two aligned', () => {
+    expect(titleFor('alymaknojiya/kepler-fit-live')).toBe('Kepler fit live');
+    expect(titleFor('somebody/kepler-fit-wire-test')).toBe('Kepler fit wire test');
+    expect(titleFor('kepler-rollout')).toBe('Kepler rollout');
   });
 
   it('treats a 200 with hasError as a refusal, because that is what the wire does', async () => {

@@ -86,8 +86,18 @@ def fit_torch(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float):
         history.append({"epoch": epoch, "loss": float(loss), "valLoss": val})
         emit("epoch", epoch=epoch, loss=round(float(loss), 6), valLoss=round(val, 6), ms=round((time.perf_counter() - started) * 1000, 1))
 
-    weights = [p.detach().cpu().reshape(-1).tolist() for p in model.parameters()]
-    shapes = [list(p.shape) for p in model.parameters()]
+    # A torch Linear holds its matrix as [out, in]; the checkpoint's convention is [in, out], the
+    # same one the numpy fitter writes and the runner multiplies by. Recording the tensor as it sits
+    # produced a checkpoint the runner refused, which is how the first fit driven from the
+    # application ended: shapes and numbers of the right size in the wrong order.
+    weights = []
+    shapes = []
+    for parameter in model.parameters():
+        tensor = parameter.detach().cpu()
+        if tensor.dim() == 2:
+            tensor = tensor.t()
+        weights.append(tensor.reshape(-1).tolist())
+        shapes.append(list(tensor.shape))
     return device, weights, shapes, history
 
 
