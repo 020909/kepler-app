@@ -335,6 +335,17 @@ anything on screen, because the panel is E1's and unbuilt. What it does have is 
 outlives the runs, a per-run sentence when it stopped and why, failed runs kept as rows, and the GPU
 count in the record.
 
+## The installed app is unsigned, and the first run's quit was slow once
+
+Opening the dmg on a machine that is not this one raises Gatekeeper's warning, because signing and
+notarising cost money and that is Aly's call. What was measured tonight does not change that: two
+launches from an installed copy, one adoption scan, one environment built from nothing.
+
+One observation kept rather than smoothed: the very first launch of the installed app took about
+twenty seconds to quit after its work was done, while every later launch quits in under five. It was
+not reproduced and it is not diagnosed — a first run writes four SQLite files and a Chromium profile
+at once — so it is written down as something seen once rather than as a defect with a cause.
+
 ## An old note kept for its lesson: the driver had never talked to Kaggle
 
 `src/main/remote/kaggle.ts` is written against the documented API and shaped to the same interface

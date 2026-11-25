@@ -73,6 +73,8 @@ const ENVIRONMENT_MODE = process.env['KEPLER_ENVIRONMENT'] === '1';
 const FIT_LIVE = process.env['KEPLER_FIT_LIVE'] ?? null;
 /** A sweep asked from the page, through the same channels a surface will use. */
 const SWEEP_LIVE = process.env['KEPLER_SWEEP_LIVE'] === '1';
+/** What the installed application does on its first run, read from its own page. */
+const FIRST_RUN = process.env['KEPLER_FIRST_RUN'] === '1';
 
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
@@ -92,6 +94,7 @@ const THROWAWAY =
   ENVIRONMENT_MODE ||
   FIT_LIVE !== null ||
   SWEEP_LIVE ||
+  FIRST_RUN ||
   HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
@@ -643,7 +646,8 @@ app.whenReady().then(() => {
       const { runEnvironmentLab } = await import('./demo/environment.ts');
       const run = await runEnvironmentLab({
         base: process.env['KEPLER_BASE_PYTHON'] ?? null,
-        repoRoot: process.cwd(),
+        /** The bundle's own `sim/` when packaged, and the checkout's otherwise — as the product does. */
+        roots: simRoots({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, cwd: process.cwd() }),
         episodes: Number(process.env['KEPLER_ROLLOUT_EPISODES'] ?? '1'),
       });
       console.log(
@@ -668,6 +672,57 @@ app.whenReady().then(() => {
         console.error(`kepler-environment: failed: ${String(error)}`);
         app.quit();
       });
+    return;
+  }
+
+  if (FIRST_RUN) {
+    /**
+     * The first run of an installed bundle, read rather than described: how long the page took to
+     * say anything, what the adoption scan found, and whether a surface is reachable from what it
+     * found. It writes one JSON line and quits, because a packaged application's stdout is not a
+     * channel anything should depend on.
+     */
+    const started = Date.now();
+    createWindow((view) => {
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      void (async () => {
+        const ask = async (expression: string): Promise<unknown> =>
+          view.webContents.executeJavaScript(expression).catch(() => null);
+        let readyMs: number | null = null;
+        let adopt: string | null = null;
+        for (let attempt = 0; attempt < 600; attempt += 1) {
+          const state = await ask('document.readyState');
+          if (state === 'complete' && readyMs === null) readyMs = Date.now() - started;
+          adopt = (await ask("document.querySelector('[data-adopt]')?.getAttribute('data-adopt') ?? null")) as string | null;
+          if (adopt === 'found' || adopt === 'empty') break;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        const sources = (await ask("[...document.querySelectorAll('[data-source]')].map((row) => row.getAttribute('data-source'))")) as string[] | null;
+        const stations = (await ask("[...document.querySelectorAll('[data-station]')].map((row) => row.getAttribute('data-station'))")) as string[] | null;
+        const bodies = (await ask("[...document.querySelectorAll('[data-station-body]')].map((row) => row.getAttribute('data-station-body'))")) as string[] | null;
+        const adoptMs = Date.now() - started;
+        console.log(
+          `kepler-first-run: ${JSON.stringify({
+            readyMs,
+            adoptMs,
+            adopt,
+            sources: sources ?? [],
+            stations: stations ?? [],
+            bodies: bodies ?? [],
+            packaged: app.isPackaged,
+            profile: app.getPath('userData'),
+          })}`,
+        );
+      })()
+        .then(() => app.quit())
+        .catch((error: unknown) => {
+          console.error(`kepler-first-run: failed: ${String(error)}`);
+          app.quit();
+          process.exitCode = 1;
+        });
+    });
     return;
   }
 
