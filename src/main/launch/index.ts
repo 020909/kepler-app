@@ -12,7 +12,9 @@
  */
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { stat } from 'node:fs/promises';
 import { commandLine } from '../../shared/attempt.ts';
+import { readTakes, type Take } from '../rollout/index.ts';
 import type { AttemptRecord, LaunchPlan, TakeOutcome } from '../../shared/attempt.ts';
 import type { AttemptBook } from '../attempts/index.ts';
 
@@ -37,6 +39,13 @@ function takeFrom(event: unknown): TakeOutcome | null {
     reward: typeof fields['reward'] === 'number' ? fields['reward'] : null,
     ms: typeof fields['ms'] === 'number' ? fields['ms'] : null,
   };
+}
+
+/** The folder a run was told to write its takes into, read from the command it actually ran. */
+function outFolder(argv: readonly string[]): string | null {
+  const at = argv.indexOf('--out');
+  const value = at === -1 ? undefined : argv[at + 1];
+  return value === undefined ? null : value;
 }
 
 export interface LauncherOptions {
@@ -109,6 +118,28 @@ export class Launcher {
     });
 
     return running;
+  }
+
+  /**
+   * The takes an attempt wrote, in episode order.
+   *
+   * The record keeps only the last one, so a panel opened mid run would otherwise have to say it
+   * knows less than it does. A folder that is gone is a refusal rather than an empty list: an
+   * empty list is the claim that the run produced nothing, and a missing folder is a fact about
+   * the disk. Those two sentences are not the same sentence and a reader must not have to guess
+   * which one they are reading.
+   */
+  async takes(id: string): Promise<Take[]> {
+    const record = this.book.read(id);
+    const out = outFolder(record.plan.argv);
+    if (out === null) {
+      throw new Error(`${id} names no take folder: its command carries no --out`);
+    }
+    const folder = await stat(out).catch(() => null);
+    if (folder === null || !folder.isDirectory()) {
+      throw new Error(`the takes folder for ${id} is gone: ${out}`);
+    }
+    return readTakes(out);
   }
 
   /** Everything the book knows about one attempt. */
