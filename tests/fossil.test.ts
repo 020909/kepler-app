@@ -72,6 +72,15 @@ async function writeJob(
   return target;
 }
 
+describe('the checkpoint an evaluation scored', () => {
+  it('is null and stays null, because a LeRobot evaluation records no weights', async () => {
+    await writeJob('train', '2025-01-20', '13-04-11', 'pusht_1', 'train_config.json', trainConfig());
+    await writeJob('eval', '2025-01-21', '09-12-03', 'pusht_1', 'eval_info.json', evaluation(20, 1000, 12));
+    const result = await ingestFossils({ root, indexFile: path.join(workspace, 'index.db') });
+    expect(result.evaluations[0]?.checkpointId).toBeNull();
+  });
+});
+
 describe('a lab with no history', () => {
   it('ingests an empty folder as a folder with no history rather than failing', async () => {
     const result = await ingestFossils({ root, indexFile: path.join(workspace, 'index.db') });
@@ -113,6 +122,7 @@ describe('a lab with a history', () => {
       seedMin: 1000,
       seedMax: 1049,
       seedsContiguous: true,
+      checkpointId: null,
     });
   });
 

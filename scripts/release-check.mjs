@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+/**
+ * Release check: boot the packaged application from a clean directory and prove it is
+ * complete.
+ *
+ * The dmg's exit code says nothing about whether the app inside it works, and an app
+ * that opens a blank window, or one whose native module was left out of the bundle, is
+ * worse than no dmg. So this launches the packaged binary from outside the repository,
+ * in a throwaway profile, and asserts two things: the window loaded, and the database
+ * module opened.
+ */
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const binary = path.join(root, 'dist/Kepler.app/Contents/MacOS/Kepler');
+const budgetMs = 90_000;
+
+/**
+ * The artefact's own timestamp and size, printed before anything is launched. A stale
+ * bundle that passes every check is the one way a broken dmg ships, and a check cannot
+ * tell a fresh bundle from an old one unless it says which file it opened.
+ */
+const dmg = path.join(root, 'dist/Kepler.dmg');
+const artefact = await stat(dmg).catch(() => null);
+if (artefact === null) {
+  console.error('release: dist/Kepler.dmg does not exist. Run `pnpm run package` first.');
+  process.exit(1);
+}
+console.log(
+  `release: dist/Kepler.dmg · ${(artefact.size / 1_000_000).toFixed(1)} MB · built ${artefact.mtime.toISOString()}`,
+);
+
+/**
+ * The CSP is asserted rather than inferred from a working render, because the renderer
+ * only applies it on a packaged load: a wrong directive passes in dev and ships.
+ */
+const packagedHtml = await readFile(
+  path.join(root, 'dist/Kepler.app/Contents/Resources/app/out/renderer/index.html'),
+  'utf8',
+);
+const csp = /content="([^"]*Content-Security-Policy[^"]*)"/.exec(packagedHtml)?.[1] ?? '';
+const requiredCsp = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+];
+const missingCsp = requiredCsp.filter((directive) => !packagedHtml.includes(directive));
+if (missingCsp.length > 0) {
+  console.error(`release: the packaged page is missing ${missingCsp.join(', ')}`);
+  process.exit(1);
+}
+
+const clean = await mkdtemp(path.join(tmpdir(), 'kepler-release-'));
+const reportFile = path.join(clean, 'smoke.jsonl');
+
+try {
+  const { stdout } = await run(binary, [], {
+    cwd: clean,
+    env: {
+      ...process.env,
+      KEPLER_SMOKE: '1',
+      KEPLER_SMOKE_OUT: reportFile,
+      KEPLER_AI: 'off',
+      ELECTRON_DISABLE_SECURITY_WARNINGS: '1',
+    },
+    timeout: budgetMs,
+  });
+
+  /**
+   * The report is read from the file the app wrote, with stdout as a fallback, because a
+   * packaged macOS app's stdout is not a channel anything should depend on.
+   */
+  const written = await readFile(reportFile, 'utf8').catch(() => '');
+  const stages = written
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line));
+  const loaded = stages.find((stage) => stage.stage === 'loaded');
+  const failed = stages.find((stage) => stage.stage === 'load-failed');
+
+  if (failed) {
+    console.error(`release: the window failed to load: ${failed.description} (${failed.code})`);
+    process.exit(1);
+  }
+
+  const parsed =
+    loaded ??
+    JSON.parse(stdout.split('\n').find((line) => line.startsWith('kepler-smoke: '))?.slice('kepler-smoke: '.length) ?? 'null');
+
+  if (parsed === null || parsed === undefined) {
+    console.error(`release: the packaged application wrote no report. stages seen: ${stages.map((s) => s.stage).join(', ') || 'none'}`);
+    process.exit(1);
+  }
+  const failures = [];
+  if (parsed.windowReadyMs > budgetMs) failures.push(`window ready in ${parsed.windowReadyMs} ms`);
+  if (parsed.sqlite !== true) failures.push(`the database module did not open: ${parsed.sqliteError}`);
+
+  console.log(
+    `release: packaged app opened in ${parsed.windowReadyMs} ms · database ${parsed.sqlite ? 'opens' : 'failed'}`,
+  );
+  if (failures.length > 0) {
+    console.error(`release: ${failures.join('; ')}`);
+    process.exit(1);
+  }
+} finally {
+  await rm(clean, { recursive: true, force: true });
+}

@@ -67,6 +67,7 @@ CREATE TABLE evaluation (
   seed_min INTEGER,
   seed_max INTEGER,
   seeds_contiguous INTEGER NOT NULL,
+  checkpoint_id TEXT,
   eval_seconds REAL,
   stated_rate REAL
 );
@@ -235,8 +236,9 @@ export async function ingestFossils(options: IngestOptions): Promise<FossilInges
        batch_size, steps, seed, resume, eval_freq, output_dir, config_file, clock_disorder)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const insertEvaluation = db.prepare(`INSERT INTO evaluation
-      (attempt_id, file, rollouts, successes, rate, seed_min, seed_max, seeds_contiguous, eval_seconds, stated_rate)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+      (attempt_id, file, rollouts, successes, rate, seed_min, seed_max, seeds_contiguous, eval_seconds,
+       stated_rate, checkpoint_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const insertRollout = db.prepare(
       'INSERT INTO rollout (evaluation_id, episode_ix, seed, success, sum_reward, max_reward) VALUES (?, ?, ?, ?, ?, ?)',
     );
@@ -289,6 +291,9 @@ export async function ingestFossils(options: IngestOptions): Promise<FossilInges
             evaluation.seedsContiguous ? 1 : 0,
             evaluation.evalSeconds,
             evaluation.statedRate,
+            // Nothing in a LeRobot evaluation names the weights it scored; see the
+            // FossilEvaluation type for the search that established it.
+            null,
           );
           const evaluationId = Number(inserted.lastInsertRowid);
           for (const rollout of evaluation.perEpisode) {
@@ -385,6 +390,7 @@ function mapEvaluation(row: Record<string, unknown>): FossilEvaluation {
     seedMin: nullableNumber(row['seed_min']),
     seedMax: nullableNumber(row['seed_max']),
     seedsContiguous: Number(row['seeds_contiguous']) === 1,
+    checkpointId: nullableString(row['checkpoint_id']),
     evalSeconds: nullableNumber(row['eval_seconds']),
     statedRate: nullableNumber(row['stated_rate']),
   };

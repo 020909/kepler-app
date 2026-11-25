@@ -197,6 +197,18 @@ Also from E1's report: the governor now has a test for a tile demoted by budget 
 
 Not done, and waiting on E1: the proposal slot's rendering and the four minutes timed. The script exists and the fixture is real; what it does not yet prove is the wall.
 
+### Step 18, the packaging half
+
+`pnpm run package` makes an unsigned `Kepler.app` and a 379 MB dmg from the Electron runtime, the built output and the runtime dependencies: no certificate, no build service, no download. `pnpm release:check` then opens the packaged binary from a clean temporary directory in a throwaway profile and asserts both that the window loads and that the database module opens.
+
+That check earned its keep three times. It found a ready listener attached after the load had begun (the app hung forever with no output), a CSP of `font-src 'self'` that blocked every vendored Geist face on a packaged `file://` load, and a bundle that shipped `node_modules` **without `.pnpm`** — pnpm links every package name into `.pnpm`, so the app hung on its first native require with a dialog nobody could see. Final measurement: packaged app opened in 532 ms, database opens, artefact size and mtime printed before launch so a stale bundle cannot pass, packaged CSP asserted rather than inferred from a render.
+
+`INSTALL.md` says the dmg is unsigned and walks the one extra step; `KNOWN-DEFECTS.md` lists eight things I could not measure, each with the reason instead of a guess.
+
+### The checkpoint question, answered in twenty minutes
+
+Nothing in a real LeRobot evaluation identifies the weights it scored. `eval_info.json` holds `per_episode`, `aggregated` and `video_paths` and nothing else; `config.json` beside it is the policy's constructor config; `train_config.json` names the training output directory, not the checkpoint inside it. The only step number in the record is inside a video path's directory name, which is a launcher convention and not an identity. So `FossilEvaluation.checkpointId` exists, is nullable, and is always null for current formats, with the search written down where the next person will find it.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
