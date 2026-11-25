@@ -8,11 +8,12 @@
  * The hole was in the landing process rather than in that one file: nothing anywhere asked whether
  * the text of a tracked file was a file or the middle of a merge.
  *
- * This is that question, asked of every tracked file by its actual bytes. The markers are built out
- * of repeated characters rather than typed, so this test does not fail on itself.
+ * So two questions are asked here, of every tracked file by its actual bytes and of every capture
+ * script by its own parse. The markers are built out of repeated characters rather than typed, so
+ * this test does not fail on itself.
  */
 import { execFile } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
@@ -45,6 +46,29 @@ async function tracked(): Promise<string[]> {
   return stdout.split('\0').filter((one) => one !== '');
 }
 
+/**
+ * Why this script does not parse, or null when it does.
+ *
+ * Only a parse failure is this test's business. A spawn the machine refused — EAGAIN with eight
+ * workers on six free cores — is contention, not a script, and a test that reported it would be
+ * measuring the laptop rather than the code; it is retried once and then left alone.
+ */
+async function parseFailure(script: string): Promise<string | null> {
+  try {
+    await run(process.execPath, ['--check', path.join(ROOT, 'scripts', script)], { cwd: ROOT });
+    return null;
+  } catch (error) {
+    const failure = error as { stderr?: string; message?: string; code?: string };
+    if (failure.code !== undefined && (failure.stderr ?? '') === '') return null;
+    const said = (failure.stderr ?? '').trim();
+    return said.includes('SyntaxError') ? said.split('\n').slice(0, 4).join(' / ') : null;
+  }
+}
+
+async function parseFailureTwice(script: string): Promise<string | null> {
+  return (await parseFailure(script)) ?? (await parseFailure(script));
+}
+
 describe('no tracked file is the middle of a merge', () => {
   it('holds no conflict marker in any file git tracks', async () => {
     const files = await tracked();
@@ -61,14 +85,33 @@ describe('no tracked file is the middle of a merge', () => {
         continue;
       }
       if (bytes.includes(0)) continue;
-      const found = marked(bytes.toString('utf8'));
-      for (const mark of found) offenders.push(`${file}:${mark.line}  ${mark.text}`);
+      for (const mark of marked(bytes.toString('utf8'))) offenders.push(`${file}:${mark.line}  ${mark.text}`);
     }
 
     expect(offenders).toEqual([]);
   });
 
-  it('would have caught the capture script that shipped with four of them', async () => {
+  it('parses every capture script, because nothing else in the gate reads one', async () => {
+    // The marker test above catches the file that shipped. This catches the next family: a script
+    // whose imports were renamed under it, or whose braces do not close, is a script nobody runs.
+    const scripts = (await readdir(path.join(ROOT, 'scripts'))).filter((one) => one.endsWith('.mjs'));
+    expect(scripts.length).toBeGreaterThan(0);
+
+    const broken: string[] = [];
+    // Four at a time: this suite shares the machine with a person's own work, and fifty-two node
+    // processes at once is the load this build already learned to avoid.
+    for (let index = 0; index < scripts.length; index += 4) {
+      const batch = scripts.slice(index, index + 4);
+      const said = await Promise.all(batch.map(parseFailureTwice));
+      for (const [offset, one] of said.entries()) {
+        if (one !== null) broken.push(`${batch[offset]}: ${one}`);
+      }
+    }
+
+    expect(broken).toEqual([]);
+  }, 60_000);
+
+  it('would have caught the capture script that shipped with four of them', () => {
     const broken = [
       'const a = 1;',
       `${OPEN} HEAD`,

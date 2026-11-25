@@ -7,10 +7,11 @@ capture script is not type-checked, not imported by the build and not run by the
 green while `node --check` on that file fails with a `SyntaxError` at line 27. `tests/conflict-markers.test.ts`
 now walks `git ls-files` and fails on a marker in any tracked text file, so the family cannot recur.
 
-What remains open is the larger half: **no gate executes a capture script**, so a script can parse and
+What remains open is the larger half: the same test now runs `node --check` over every `scripts/*.mjs`,
+so a script that does not parse cannot land, but **no gate executes one**, so a script can parse and
 still be wrong — an API renamed under it, a selector that no longer matches, a probe that would throw.
-The only thing that runs them is a person with the machine lock. A cheap guard would be `node --check`
-over `scripts/*.mjs` in the test suite, which this note anticipates and does not claim.
+The only thing that runs them is a person holding the machine lock, and a capture that throws is
+discovered by whoever tries to take the picture.
 
 ## The two-minute claim has never been measured on an idle machine
 
