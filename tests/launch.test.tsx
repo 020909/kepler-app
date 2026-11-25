@@ -7,7 +7,10 @@ import {
   commandLine,
   elapsedLine,
   nextStartStep,
+  refusedSentence,
+  unwiredSentence,
   type AttemptView,
+  type Launcher,
 } from '../src/renderer/src/stations/train/launch.ts';
 import { LAUNCH_FIXTURES, LAUNCH_PLAN, launchFromHash } from '../src/renderer/src/stations/train/launch-fixtures.ts';
 import { LaunchPanel } from '../src/renderer/src/stations/train/LaunchPanel.tsx';
@@ -52,6 +55,15 @@ describe('an attempt that nobody can see says so', () => {
     expect(attemptLine(LAUNCH_FIXTURES.exited, Date.now())).toContain('exited with code 1');
     expect(canStart(LAUNCH_FIXTURES.running)).toBe(false);
     expect(canStart(LAUNCH_FIXTURES.ready)).toBe(true);
+  });
+
+  it('keeps "this build has no launcher" apart from "the launcher refused"', () => {
+    expect(unwiredSentence(LAUNCH_PLAN)).toContain('this build has no launcher');
+    expect(unwiredSentence(LAUNCH_PLAN)).not.toContain('refused');
+    expect(refusedSentence(LAUNCH_PLAN, new Error('no GPU free'))).toBe('the launcher refused: no GPU free');
+    // A refusal with nothing said still refuses, and does not invent a reason.
+    expect(refusedSentence(LAUNCH_PLAN, new Error(''))).toContain('gave no reason');
+    expect(refusedSentence(LAUNCH_PLAN, undefined)).toContain('gave no reason');
   });
 
   it('hashes to the four states the renders need, and to nothing for an unknown name', () => {
@@ -154,12 +166,45 @@ describe('the launch lives on the train station', () => {
     expect(container.querySelector('.train-beside .expectation-row, .train-beside .bill')).not.toBeNull();
   });
 
-  it('says nothing started when the start is confirmed and no launcher exists', () => {
-    act(() => root.render(<TrainStation />));
+  const confirmStart = (): void => {
     act(() => (container.querySelector('.launch-start') as HTMLButtonElement).click());
     act(() => (container.querySelector('.launch-run') as HTMLButtonElement).click());
-    expect(container.querySelector('[data-unstarted]')?.textContent).toContain('nothing started');
+  };
+
+  it('says nothing started when the start is confirmed and no launcher exists', () => {
+    act(() => root.render(<TrainStation />));
+    confirmStart();
+    expect(container.querySelector('[data-unstarted]')?.textContent).toContain('this build has no launcher');
     // And it does not paint a run that no process is behind.
     expect(container.querySelector('.launch')?.getAttribute('data-launch')).toBe('ready');
+  });
+
+  it('says the launcher refused, in its own words, when a wired launcher says no', async () => {
+    const launcher: Launcher = () => Promise.reject(new Error('no cuda device visible on this machine'));
+    (window as unknown as { kepler: unknown }).kepler = { launch: launcher };
+    act(() => root.render(<TrainStation />));
+    confirmStart();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const said = container.querySelector('[data-unstarted]')?.textContent ?? '';
+    expect(said).toBe('the launcher refused: no cuda device visible on this machine');
+    // The two facts stay apart: a wired launcher never borrows the no-launcher sentence.
+    expect(said).not.toContain('this build has no launcher');
+    expect(container.querySelector('.launch')?.getAttribute('data-launch')).toBe('ready');
+    delete (window as unknown as { kepler?: unknown }).kepler;
+  });
+
+  it('shows the attempt the launcher returned once one is wired', async () => {
+    const launcher: Launcher = () => Promise.resolve({ ...LAUNCH_FIXTURES.running });
+    (window as unknown as { kepler: unknown }).kepler = { launch: launcher };
+    act(() => root.render(<TrainStation />));
+    confirmStart();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(container.querySelector('.launch')?.getAttribute('data-launch')).toBe('running');
+    expect(container.querySelector('[data-unstarted]')).toBeNull();
+    delete (window as unknown as { kepler?: unknown }).kepler;
   });
 });

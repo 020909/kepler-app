@@ -98,3 +98,30 @@ export type StartStep = 'idle' | 'confirm';
 export function nextStartStep(step: StartStep): StartStep {
   return step === 'idle' ? 'confirm' : 'idle';
 }
+
+/**
+ * A launcher, as far as this surface needs one: give it a plan, get back the attempt.
+ * E2's attempt object replaces this shape when it lands, and this is the only place the
+ * surface assumes anything about it.
+ */
+export type Launcher = (plan: LaunchPlan) => Promise<AttemptView>;
+
+/**
+ * Nothing exists and nothing tried to: this build has no launcher at all.
+ *
+ * Kept apart from `refusedSentence` on purpose. A wired build that could not reach its
+ * launcher produces the other sentence, and collapsing the two would let a build that
+ * tried and failed wear the sentence that means it was never wired.
+ */
+export function unwiredSentence(plan: LaunchPlan): string {
+  return `nothing started: this build has no launcher, so ${plan.attemptId} does not exist yet`;
+}
+
+/** The launcher was reached and said no. Its own reason is the sentence, verbatim. */
+export function refusedSentence(plan: LaunchPlan, reason: unknown): string {
+  const said =
+    reason instanceof Error ? reason.message.trim() : typeof reason === 'string' ? reason.trim() : '';
+  return said === ''
+    ? `the launcher refused: ${plan.attemptId} was not started, and it gave no reason`
+    : `the launcher refused: ${said}`;
+}

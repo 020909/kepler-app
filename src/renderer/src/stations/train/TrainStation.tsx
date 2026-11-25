@@ -5,7 +5,7 @@ import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
 import { LaunchPanel } from './LaunchPanel';
 import { LAUNCH_FIXTURES, launchFromHash } from './launch-fixtures';
-import type { AttemptView } from './launch';
+import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } from './launch';
 import { BillStrip } from '../code/BillStrip';
 import { BILL_FIXTURES } from '../code/bill-fixtures';
 import type { ExpectationAnswer } from '../../../../shared/expectation';
@@ -49,12 +49,25 @@ export function TrainStation(): JSX.Element {
     return () => window.clearInterval(timer);
   }, [attempt.state]);
 
-  // The launcher is E2's half of step 26. Until it exists nothing here can create an
-  // attempt, and this is where the surface says so rather than painting a running
-  // attempt with no process behind it. When the launcher lands, this handler is the
-  // single call that changes.
+  // The launcher is E2's half of step 26, and this is the one place the surface assumes
+  // anything about it.
+  //
+  // Two different facts get two different sentences: a build with no launcher, and a
+  // launcher that was reached and refused. Collapsing them would let a wired build wear
+  // the sentence that means it was never wired, which is the same class of lie as
+  // painting a running attempt with no process behind it.
   const onStart = (candidate: AttemptView): void => {
-    setUnstarted(`nothing started: this build has no launcher, so ${candidate.plan.attemptId} does not exist yet`);
+    const launcher = (window.kepler as { launch?: Launcher } | undefined)?.launch;
+    if (typeof launcher !== 'function') {
+      setUnstarted(unwiredSentence(candidate.plan));
+      return;
+    }
+    void launcher(candidate.plan)
+      .then((started) => {
+        setUnstarted(null);
+        setAttempt(started);
+      })
+      .catch((reason: unknown) => setUnstarted(refusedSentence(candidate.plan, reason)));
   };
 
   return (
