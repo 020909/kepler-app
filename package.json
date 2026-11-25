@@ -32,7 +32,8 @@
     "demo:run": "node scripts/demo-run.mjs",
     "release:check": "node scripts/release-check.mjs",
     "package": "node scripts/package.mjs",
-    "model-pass": "node scripts/model-pass.mjs"
+    "model-pass": "node scripts/model-pass.mjs",
+    "demo:bundle": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo-bundle.mjs"
   },
   "dependencies": {
     "@fontsource/geist": "5.3.0",

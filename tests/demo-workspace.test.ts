@@ -64,6 +64,23 @@ describe('the generated demo workspace', () => {
     expect(slice?.seedMax).toBe((whole?.seedMin ?? 0) + 49);
   });
 
+  /**
+   * The demo's last object is a claim somebody else can check with no application. The
+   * verifier existed and had no producer in the product, so this asserts the script that
+   * produces one runs, and that the bundle it writes comes back `ok`.
+   */
+  it('writes a bundle with the application’s own writer and verifies in five lines', async () => {
+    const { stdout } = await run(process.execPath, [
+      '--experimental-strip-types',
+      '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON',
+      path.join(root, 'scripts/demo-bundle.mjs'),
+    ]);
+    const lines = stdout.trim().split('\n').map((line) => line.replace(/^demo-bundle: /, ''));
+    const verdict = lines.find((line) => line.startsWith('verdict'));
+    expect(verdict).toBe('verdict  ok');
+    expect(lines.filter((line) => /^(bundle|files|root|claim|verdict)/.test(line))).toHaveLength(5);
+  });
+
   it('writes a dataset the product reads as a v3 export and the audit finds the defect in', async () => {
     await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', workspace], {
       cwd: root,
