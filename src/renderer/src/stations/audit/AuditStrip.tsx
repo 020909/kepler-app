@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import type { AuditReport } from '../../../../shared/audit';
 import { useBeatReady } from '@renderer/state/beats';
+import type { AuditSource } from './source';
 import { auditLine, flaggedEpisodes, largestCluster, type FlaggedEpisode } from './audit';
 
 export interface AuditStripProps {
   readonly report: AuditReport | null;
+  /** 'live' when this is a scan of the open folder, 'recorded' when it is a fixture. */
+  readonly source?: AuditSource;
   /** Arrives at an episode and the first frame its check can see. */
   readonly onArrive?: (episode: number, frame: number | null) => void;
 }
@@ -17,7 +20,7 @@ export interface AuditStripProps {
  * at episode 74" is the instruction a dashboard gives and "look at frame 312" is
  * the one an engineer can act on.
  */
-export function AuditStrip({ report, onArrive }: AuditStripProps): JSX.Element | null {
+export function AuditStrip({ report, source = null, onArrive }: AuditStripProps): JSX.Element | null {
   const [cursor, setCursor] = useState(0);
 
   const rows = report === null ? [] : flaggedEpisodes(report);
@@ -55,6 +58,11 @@ export function AuditStrip({ report, onArrive }: AuditStripProps): JSX.Element |
   return (
     <section className="audit" data-audit={rows.length} aria-label="Audit">
       <p className="audit-line mono">{auditLine(report)}</p>
+      {source === 'recorded' ? (
+        <p className="audit-recorded mono" data-audit-source="recorded">
+          a recorded scan, kept for the demo: this folder has not been scanned
+        </p>
+      ) : null}
       {cluster === null ? null : (
         <p className="audit-cluster" data-cluster={cluster.kind} data-cluster-size={cluster.episodes.length}>
           {cluster.sentence}

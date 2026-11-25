@@ -4,6 +4,7 @@ import { isStationId, isTempo, type StationId, type Tempo } from '@renderer/desi
 import { createEpisodeSlice, type EpisodeSlice } from '@renderer/state/episodes';
 import { createFossilSlice, type FossilSlice } from '@renderer/state/fossils';
 import type { AuditReport } from '../../../shared/audit';
+import type { AuditSource } from '@renderer/stations/audit/source';
 import type { Disposition, RepairOutcome } from '@renderer/stations/code/proposal';
 
 /**
@@ -15,12 +16,14 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   tempo: Tempo;
   /** The audit a station renders, held here so the demo channel sets state rather than props. */
   audit: AuditReport | null;
+  /** 'live' when the report came from a scan of this folder, 'recorded' when it did not. */
+  auditSource: AuditSource;
   /** The proposal the Code station shows, and what a person did about it. */
   proposal: RepairOutcome | null;
   proposalDisposition: Disposition | null;
   setStation(station: StationId): void;
   setTempo(tempo: Tempo): void;
-  setAudit(report: AuditReport | null): void;
+  setAudit(report: AuditReport | null, source?: AuditSource): void;
   setProposal(outcome: RepairOutcome | null): void;
   setProposalDisposition(disposition: Disposition | null): void;
 }
@@ -35,11 +38,12 @@ export const useKeplerStore = create<KeplerState>()(
       station: 'code',
       tempo: 'take',
       audit: null,
+      auditSource: null,
       proposal: null,
       proposalDisposition: null,
       setStation: (station) => set({ station }),
       setTempo: (tempo) => set({ tempo }),
-      setAudit: (audit) => set({ audit }),
+      setAudit: (audit, auditSource = null) => set({ audit, auditSource }),
       setProposal: (proposal) => set({ proposal, proposalDisposition: null }),
       setProposalDisposition: (proposalDisposition) => set({ proposalDisposition }),
     }),

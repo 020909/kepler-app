@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { isStationId, type StationId } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
+import type { AuditReport } from '../../../shared/audit';
 import { cannedFor } from '@renderer/stations/code/canned';
 import { fossilRootFromHash } from '@renderer/state/fossils';
 
@@ -201,9 +202,26 @@ export async function demoBeat(name: unknown): Promise<DemoBeatResult> {
       useBeatStore.getState().fail(reason);
       return { ok: false, beat: name, reason };
     }
-    // The recorded audit the demo renders, supplied through the same state a
-    // bridge answer would set.
-    useKeplerStore.getState().setAudit(DEMO_AUDIT);
+    // A live scan of the folder in front of the room. The recorded report is the
+    // fallback only when the bridge has no audit to call, and the surface says so.
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    const live = (bridge as unknown as {
+      audit?: (request: { root: string }) => Promise<AuditReport>;
+    } | undefined)?.audit;
+    const root = useKeplerStore.getState().dataset;
+    if (typeof live === 'function' && root.status === 'ready') {
+      try {
+        const report = await live({ root: root.index.root });
+        useKeplerStore.getState().setAudit(report, 'live');
+      } catch (error) {
+        useKeplerStore.getState().setAudit(DEMO_AUDIT, 'recorded');
+        useBeatStore.getState().fail(
+          `the audit could not scan this folder: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    } else {
+      useKeplerStore.getState().setAudit(DEMO_AUDIT, 'recorded');
+    }
   }
 
   if (name === 'code-proposal') {
