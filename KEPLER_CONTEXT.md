@@ -1,7 +1,7 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 19:15 UTC
-**On `main` at:** `bbb583f1`
+**Last updated:** 25 November 2026, 19:32 UTC
+**On `main` at:** `9527fdca`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
 **Spec of record:** `handoffs/kepler-build-spec-v3.md`
@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **66 test files, 628 passed, 3 skipped**.
+**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **75 test files, 723 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
 
 ### The first plan, eighteen steps
 
@@ -67,7 +67,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |
 | A6 | The take as an object (A5) | done |
-| A7 | The iteration object (A4, first slice) | in progress |
+| A7 | The iteration object (A4) | in progress; the strip and the stepping keys are in, the joins to a claim and a run are not |
 | A3 | The adoption scan (1.2) | not started |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
@@ -82,7 +82,11 @@ Two guards that came out of building it: a line that is not a take is never offe
 
 The strip now renders one row per iteration — `#412 · 50 rollouts · act · 68% [54, 79] · 11 Nov` — and pressing a row is the global selection, so what it changes is what all six stations are views of. Beside the rows, the sentence the object exists for: `the policy changed from act to diffusion, and the checkpoint moved from a11f3c9 to b71c2ee`. Two evaluations that name no checkpoint stay apart rather than merging, because two evaluations with no digest are two experiments.
 
-What is not built yet: comma and period stepping through iterations, and the joins to a claim and to a run's takes — the fields exist and are null until something writes them.
+Comma and period step one iteration at Fit tempo and one frame of the transport at Take tempo, and `T` switches between them, because the keys are the product's claim: what changes with the scale is what a key steps, not the map. Both live in `src/renderer/src/state/keys.ts`, where the tempo is part of the decision, and the comparison surface no longer listens for the key at all — it listens for the keymap's event — so one press can never move the transport and the selection together. The proof is a count, not a keystroke: the comparison registers zero keydown listeners.
+
+The inspector answers for the selection it has, including when nothing is joined to it: `#412 has no claim written from it and no run attached to it, so the number here and the takes behind it are not the same evidence yet.` A step lands on any iteration and the panel says what is missing, because a key that works on some rows and silently does nothing on others teaches a person that the product is unreliable rather than that the record is empty.
+
+Two evaluations with no checkpoint digest are two iterations, so their ids are `#412/7` rather than both being `#412`: one selection cannot be named twice. What is not built yet is the join itself — `claimId`, `runAttemptId` and `takes` exist and are null until the claim writer and the attempt's takes folder are read into the object.
 
 **A5, the take as an object.** A take is the atom the record is built from, so it carries provenance or it is refused: a line that cannot name its attempt is not stored, and the surface prints the refusal rather than dropping it, because a dropped take makes the count quietly low. A take nobody measured (`success` absent) is counted separately and never as a failure.
 

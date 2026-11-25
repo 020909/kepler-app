@@ -13,6 +13,7 @@ import type {
   VerdictValue,
 } from '../../../shared/verdict';
 import { currentFor } from '@renderer/stations/audit/reasons';
+import { buildIterations, stepIteration } from '../../../shared/iteration';
 
 /**
  * One store, one selection, one playhead (spec 4.1). The episode slice lives in
@@ -42,6 +43,12 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   setStation(station: StationId): void;
   setTempo(tempo: Tempo): void;
   setIteration(iterationId: string | null): void;
+  /**
+   * Moves the global selection one iteration earlier or later, which is what comma and
+   * period do at Fit tempo. Reading the index here rather than in the listener keeps the
+   * one place that knows how an iteration is derived from where a keystroke happens to land.
+   */
+  stepSelection(direction: 1 | -1): void;
   setAudit(report: AuditReport | null, source?: AuditSource): void;
   setProposal(outcome: RepairOutcome | null): void;
   setProposalDisposition(disposition: Disposition | null): void;
@@ -88,6 +95,16 @@ export const useKeplerStore = create<KeplerState>()(
       verdicts: [],
       setStation: (station) => set({ station }),
       setIteration: (iterationId) => set({ iterationId }),
+      stepSelection: (direction) => {
+        const { fossils, iterationId } = get();
+        if (fossils.status !== 'ready') {
+          return;
+        }
+        const next = stepIteration(buildIterations(fossils.index), iterationId, direction);
+        if (next !== null) {
+          set({ iterationId: next });
+        }
+      },
       setTempo: (tempo) => set({ tempo }),
       setAudit: (audit, auditSource = null) => set({ audit, auditSource }),
       setProposal: (proposal) => set({ proposal, proposalDisposition: null }),

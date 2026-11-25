@@ -1,6 +1,10 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CompareStation } from '../src/renderer/src/stations/compare/CompareStation.tsx';
+import { PLAYHEAD_EVENT } from '../src/renderer/src/state/keys.ts';
+import { useKeplerStore } from '../src/renderer/src/state/store.ts';
+import type { FossilIndexView } from '../src/shared/fossil.ts';
 import {
   axisFor,
   barFor,
@@ -200,5 +204,49 @@ describe('the comparison on screen', () => {
     expect(container.querySelector('[data-compare="empty"]')).not.toBeNull();
     expect(container.textContent).toContain('Nothing read yet');
     expect(container.querySelector('.compare-bar')).toBeNull();
+  });
+
+  it('steps its playhead from the keymap and never takes the key itself', () => {
+    const spy = vi.spyOn(window, 'addEventListener');
+    act(() => {
+      useKeplerStore.setState({
+        fossils: {
+          status: 'ready',
+          root: '/lab',
+          index: {
+            root: '/lab',
+            indexFile: '/lab/index.json',
+            files: [],
+            notes: [],
+            attempts: [],
+            evaluations: [WHOLE, SLICE],
+            totals: { attempts: 0, evaluations: 2, rollouts: 550 },
+            ms: 1,
+          } as FossilIndexView,
+        },
+      });
+    });
+    act(() => root.render(<CompareStation />));
+
+    const handle = (): number =>
+      Number.parseFloat(
+        (container.querySelector('.compare-playhead') as HTMLElement | null)?.style.left ?? 'NaN',
+      );
+    expect(handle()).toBeCloseTo(50, 5);
+
+    // The count is the proof, not a keystroke: a listener on the key itself would also hear
+    // it at Fit tempo, where the same press belongs to the iteration, and one press would
+    // then move the playhead and the selection at once.
+    expect(spy.mock.calls.filter(([type]) => type === 'keydown')).toHaveLength(0);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent(PLAYHEAD_EVENT, { detail: { direction: 1 } }));
+    });
+    expect(handle()).toBeCloseTo(52, 5);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(PLAYHEAD_EVENT, { detail: { direction: -1 } }));
+    });
+    expect(handle()).toBeCloseTo(50, 5);
+    spy.mockRestore();
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { STATION_IDS, type StationId } from '@renderer/design/shell';
+import { STATION_IDS, type StationId, type Tempo } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
 
 /**
@@ -10,6 +10,12 @@ import { useKeplerStore } from '@renderer/state/store';
  * map is small on purpose: one key to open a folder, one per station, and the
  * four that move a sequence forward. A key that does nothing visible is a lie
  * about the product, so no key is bound for a surface that does not exist.
+ *
+ * The stepping keys are decided here rather than by the surface they move, because
+ * one key means two things and only one place may decide which. `,` and `.` step
+ * one iteration at Fit tempo and one frame of the transport at Take tempo; a surface
+ * that listened for them itself would also hear them at the other tempo, and a key
+ * that does two things at once is worse than a key that does nothing.
  *
  * The decision is a pure function of the keystroke and where the cursor is, so a
  * test can hold every key against every station without a browser.
@@ -23,7 +29,10 @@ export type Command =
   | { readonly kind: 'handoff' }
   | { readonly kind: 'code-proposal' }
   | { readonly kind: 'actions' }
-  | { readonly kind: 'copy-card' };
+  | { readonly kind: 'copy-card' }
+  | { readonly kind: 'tempo' }
+  | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
+  | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 };
 
 export interface Keystroke {
   readonly key: string;
@@ -34,8 +43,17 @@ export interface Keystroke {
 
 export interface Where {
   readonly station: StationId;
+  /** What the transport is reading: one episode, or every fit in the selected set. */
+  readonly tempo: Tempo;
   /** True while a person is typing into a field, where no key belongs to us. */
   readonly typing: boolean;
+}
+
+/** `,` and `.` are earlier and later; the angle brackets are the same keys shifted. */
+export function stepFor(key: string): 1 | -1 | null {
+  if (key === ',' || key === '<') return -1;
+  if (key === '.' || key === '>') return 1;
+  return null;
 }
 
 /** Station order is the rail's order, so `Cmd 1` is the first station a person sees. */
@@ -90,6 +108,17 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     return where.station === 'evaluate' ? { kind: 'compare' } : null;
   }
 
+  const step = stepFor(event.key);
+  if (step !== null) {
+    return where.tempo === 'fit'
+      ? { kind: 'step-iteration', direction: step }
+      : { kind: 'step-playhead', direction: step };
+  }
+
+  if (letter === 't') {
+    return { kind: 'tempo' };
+  }
+
   if (letter === 'p') {
     return { kind: 'paired' };
   }
@@ -114,6 +143,14 @@ export const PAIRED_EVENT = 'kepler:paired-verdict';
 export const COPY_CARD_EVENT = 'kepler:copy-card';
 /** The action surface hears this and opens. */
 export const ACTIONS_EVENT = 'kepler:actions';
+/**
+ * The transport hears this and moves its handle.
+ *
+ * A surface cannot own the stepping keys, because at the other tempo the same key
+ * belongs to the iteration; so the keymap decides and tells the transport what
+ * happened. `direction` is `-1` or `1` in the event's detail.
+ */
+export const PLAYHEAD_EVENT = 'kepler:playhead-step';
 
 function typingIn(target: EventTarget | null): boolean {
   if (target === null || !(target instanceof HTMLElement)) {
@@ -141,7 +178,11 @@ export function installKeymap(): void {
   {
     const onKey = (event: KeyboardEvent): void => {
       const store = useKeplerStore.getState();
-      const command = commandFor(event, { station: store.station, typing: typingIn(event.target) });
+      const command = commandFor(event, {
+        station: store.station,
+        tempo: store.tempo,
+        typing: typingIn(event.target),
+      });
       if (command === null) {
         return;
       }
@@ -202,6 +243,20 @@ export function installKeymap(): void {
         }
         case 'copy-card': {
           window.dispatchEvent(new CustomEvent(COPY_CARD_EVENT));
+          return;
+        }
+        case 'tempo': {
+          store.setTempo(store.tempo === 'take' ? 'fit' : 'take');
+          return;
+        }
+        case 'step-iteration': {
+          store.stepSelection(command.direction);
+          return;
+        }
+        case 'step-playhead': {
+          window.dispatchEvent(
+            new CustomEvent(PLAYHEAD_EVENT, { detail: { direction: command.direction } }),
+          );
           return;
         }
       }

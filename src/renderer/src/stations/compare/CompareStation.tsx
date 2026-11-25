@@ -5,7 +5,7 @@ import { stationById } from '@renderer/design/shell';
 import { findPrefixPair, intervalOf, seedRange } from '@renderer/stations/brief/brief';
 import { useKeplerStore } from '@renderer/state/store';
 import { useBeatReady } from '@renderer/state/beats';
-import { PAIRED_EVENT } from '@renderer/state/keys';
+import { PAIRED_EVENT, PLAYHEAD_EVENT } from '@renderer/state/keys';
 import { refusalSentence } from '../../../../shared/refusal';
 import { rowsOf } from '@renderer/state/episodes';
 import { DesignBlock } from './DesignBlock';
@@ -104,15 +104,18 @@ export function CompareStation(): JSX.Element {
 
   const verdict: Verdict | null = report === null ? null : verdictFrom(report);
 
-  const onKey = useCallback((event: KeyboardEvent) => {
-    if (event.key === ',' || event.key === '<') setPlayhead((at) => stepPlayhead(at, -PLAYHEAD_STEP));
-    else if (event.key === '.' || event.key === '>') setPlayhead((at) => stepPlayhead(at, PLAYHEAD_STEP));
-  }, []);
-
+  // Comma and period are the shell's keys, not this surface's. A listener on the key
+  // itself would also hear it at Fit tempo, where it steps the iteration, and one press
+  // would then move two things at once; so the keymap decides and tells this surface.
   useEffect(() => {
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onKey]);
+    const onStep = (event: Event): void => {
+      const detail = (event as CustomEvent<{ direction?: 1 | -1 } | undefined>).detail;
+      const direction = detail?.direction === -1 ? -1 : 1;
+      setPlayhead((at) => stepPlayhead(at, direction * PLAYHEAD_STEP));
+    };
+    window.addEventListener(PLAYHEAD_EVENT, onStep);
+    return () => window.removeEventListener(PLAYHEAD_EVENT, onStep);
+  }, []);
 
   // `P` is the shell's key, not this surface's: it reaches here from the keymap so
   // it means the same thing from any station, and it toggles this verdict.

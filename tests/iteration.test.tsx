@@ -2,8 +2,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FossilIndexView } from '../src/shared/fossil.ts';
-import { buildIterations, changedSince, iterationLine, shortDate } from '../src/shared/iteration.ts';
+import {
+  buildIterations,
+  changedSince,
+  iterationLine,
+  rateLine,
+  shortDate,
+  stepIteration,
+} from '../src/shared/iteration.ts';
 import { IterationStrip } from '../src/renderer/src/components/IterationStrip.tsx';
+import { Inspector } from '../src/renderer/src/components/Inspector.tsx';
 import { useKeplerStore } from '../src/renderer/src/state/store.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -65,6 +73,22 @@ function index(overrides: Partial<FossilIndexView> = {}): FossilIndexView {
   } as FossilIndexView;
 }
 
+/** Three iterations, newest first: #414 on the 16th, #413 on the 14th, #412 on the 12th. */
+function three(): FossilIndexView {
+  return index({
+    attempts: [
+      attempt(412, 'act', 'me/pusht', Date.UTC(2026, 10, 12)),
+      attempt(413, 'act', 'me/pusht', Date.UTC(2026, 10, 14)),
+      attempt(414, 'diffusion', 'me/pusht', Date.UTC(2026, 10, 16)),
+    ],
+    evaluations: [
+      evaluation(1, 412, 'a11f3c9', 40, 27),
+      evaluation(2, 413, 'b71c2ee', 50, 33),
+      evaluation(3, 414, 'c93d4ff', 50, 39),
+    ],
+  });
+}
+
 describe('the iteration joins what the index keeps apart', () => {
   it('makes one iteration per checkpoint, and adds the rollouts of both evaluations', () => {
     const iterations = buildIterations(index());
@@ -82,6 +106,11 @@ describe('the iteration joins what the index keeps apart', () => {
     );
     // Two evaluations with no digest are two experiments, not one measured twice.
     expect(iterations).toHaveLength(2);
+    // And they have to be two selections: one id between them would make the shared
+    // selection ambiguous, and every station is a view of it.
+    expect(iterations.map((iteration) => iteration.id)).toEqual(['#412/1', '#412/2']);
+    // Both are reachable, which is the whole point of them not sharing a name.
+    expect(stepIteration(iterations, '#412/1', -1)).toBe('#412/2');
   });
 
   it('reads as the row a person scans, with a date that does not depend on the machine', () => {
@@ -109,6 +138,41 @@ describe('the iteration joins what the index keeps apart', () => {
     expect(changedSince(later, earlier)).toContain('the policy changed from act to diffusion');
     expect(changedSince(later, earlier)).toContain('the checkpoint moved from a11f3c9 to b71c2ee');
     expect(changedSince(earlier, earlier)).toBeNull();
+  });
+});
+
+describe('comma and period through the iterations', () => {
+  it('steps earlier and later, with a position of nothing counting as the newest row', () => {
+    const iterations = buildIterations(three());
+    expect(iterations.map((iteration) => iteration.id)).toEqual(['#414', '#413', '#412']);
+
+    // The strip marks the newest row when nobody has chosen one, so a step writes that
+    // choice down rather than inventing a second idea of what is selected.
+    expect(stepIteration(iterations, null, 1)).toBe('#414');
+    expect(stepIteration(iterations, null, -1)).toBe('#413');
+    expect(stepIteration(iterations, '#413', -1)).toBe('#412');
+    expect(stepIteration(iterations, '#413', 1)).toBe('#414');
+    // A timeline does not wrap: the newest has nothing later and the oldest nothing earlier.
+    expect(stepIteration(iterations, '#414', 1)).toBe('#414');
+    expect(stepIteration(iterations, '#412', -1)).toBe('#412');
+    expect(stepIteration([], null, 1)).toBeNull();
+  });
+
+  it('moves the one selection every station is a view of, by exactly one', () => {
+    useKeplerStore.setState({
+      fossils: { status: 'ready', root: '/lab', index: three() },
+      iterationId: null,
+    });
+    const { stepSelection } = useKeplerStore.getState();
+    stepSelection(1);
+    expect(useKeplerStore.getState().iterationId).toBe('#414');
+    stepSelection(-1);
+    expect(useKeplerStore.getState().iterationId).toBe('#413');
+    stepSelection(-1);
+    expect(useKeplerStore.getState().iterationId).toBe('#412');
+    // One press, one step: the second press lands on the oldest, not past it.
+    expect(useKeplerStore.getState().iterationId).toBe('#412');
+    useKeplerStore.setState({ fossils: { status: 'idle' }, iterationId: null });
   });
 });
 
@@ -150,5 +214,34 @@ describe('the strip', () => {
 
     act(() => (rows[0] as HTMLButtonElement).click());
     expect(useKeplerStore.getState().iterationId).toBe('#412');
+  });
+
+  it('lands on an iteration nothing is joined to, and the inspector says what is missing', () => {
+    act(() => {
+      useKeplerStore.setState({
+        fossils: { status: 'ready', root: '/lab', index: three() },
+        iterationId: null,
+        dataset: { status: 'idle' },
+      });
+    });
+    act(() => root.render(<IterationStrip />));
+    const rows = [...container.querySelectorAll('.strip-iteration')];
+    expect(rows).toHaveLength(3);
+    act(() => (rows[2] as HTMLButtonElement).click());
+    expect(useKeplerStore.getState().iterationId).toBe('#412');
+
+    const panel = document.createElement('div');
+    document.body.append(panel);
+    const panelRoot = createRoot(panel);
+    act(() => panelRoot.render(<Inspector />));
+    const head = panel.querySelector('.inspector-note[data-iteration-missing]')?.textContent ?? '';
+    // The number on screen and the record it came from are not joined yet, and the panel
+    // says so instead of leaving a row that looks measured and is not.
+    expect(head).toContain('#412 has no claim written from it');
+    expect(panel.querySelector('[data-iteration-run="none"]')?.textContent).toBe('none attached');
+    expect(panel.querySelector('[data-iteration-claim="none"]')?.textContent).toBe('not written');
+    expect(panel.textContent).toContain(rateLine(buildIterations(three()).find((one) => one.id === '#412')!.rate));
+    act(() => panelRoot.unmount());
+    panel.remove();
   });
 });
