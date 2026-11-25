@@ -201,9 +201,26 @@ export async function demoBeat(name: unknown): Promise<DemoBeatResult> {
       useBeatStore.getState().fail(reason);
       return { ok: false, beat: name, reason };
     }
-    // The recorded audit the demo renders, supplied through the same state a
-    // bridge answer would set.
-    useKeplerStore.getState().setAudit(DEMO_AUDIT);
+    /**
+     * The scan of the folder that is actually open, over the bridge, in front of whoever
+     * is watching. A beat that showed a recorded report here would be the stitched demo
+     * this channel exists to avoid.
+     */
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    const root = useKeplerStore.getState().dataset;
+    if (typeof bridge?.audit !== 'function' || root.status !== 'ready') {
+      const reason = 'this build cannot scan a dataset, so the audit beat would have nothing to show';
+      useBeatStore.getState().fail(reason);
+      return { ok: false, beat: name, reason };
+    }
+    try {
+      const report = await bridge.audit({ root: root.index.root });
+      useKeplerStore.getState().setAudit(report);
+    } catch (error) {
+      const reason = `the scan failed: ${error instanceof Error ? error.message : String(error)}`;
+      useBeatStore.getState().fail(reason);
+      return { ok: false, beat: name, reason };
+    }
   }
 
   if (name === 'code-proposal') {

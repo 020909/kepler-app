@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { ComposeRequest, KeplerBridge, PairRequest, Platform } from '../shared/bridge.ts';
+import type { AuditRequest, ComposeRequest, KeplerBridge, PairRequest, Platform } from '../shared/bridge.ts';
 import type { ComposedConfig } from '../shared/config.ts';
+import type { AuditReport } from '../shared/audit.ts';
 import type { PairingReport } from '../shared/pairing.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
@@ -38,6 +39,14 @@ const bridge: KeplerBridge = {
    */
   pair(request: PairRequest): Promise<PairingReport> {
     return ipcRenderer.invoke('kepler:pairing:pair', request) as Promise<PairingReport>;
+  },
+
+  /**
+   * The scan behind the audit beat: the folder the window has open goes over, the flags
+   * for its frames come back.
+   */
+  audit(request: AuditRequest): Promise<AuditReport> {
+    return ipcRenderer.invoke('kepler:audit:scan', request) as Promise<AuditReport>;
   },
 };
 

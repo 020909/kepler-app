@@ -9,7 +9,6 @@ import { listKeyOf } from './keyboard';
 import { AuditStrip } from '@renderer/stations/audit/AuditStrip';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
-import type { AuditReport } from '../../../../shared/audit';
 import { capturedStreams, streamsForEpisode } from '@renderer/stations/cameras/streams';
 import { formatCount, formatDuration, shortDigest } from './source';
 import type { Viewport } from './virtual';
@@ -204,14 +203,12 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
       return;
     }
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
-    const auditDataset = (bridge as unknown as {
-      auditDataset?: (root: string) => Promise<AuditReport>;
-    } | undefined)?.auditDataset;
-    if (typeof auditDataset !== 'function' || dataset.status !== 'ready') {
+    const scan = bridge?.audit;
+    if (typeof scan !== 'function' || dataset.status !== 'ready') {
       return;
     }
     let cancelled = false;
-    void auditDataset(dataset.index.root)
+    void scan({ root: dataset.index.root })
       .then((report) => {
         if (!cancelled) setAudit(report);
       })

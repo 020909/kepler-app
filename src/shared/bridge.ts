@@ -5,6 +5,7 @@
 import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
+import type { AuditReport } from './audit.ts';
 import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
 
@@ -17,6 +18,12 @@ export type Platform = (typeof PLATFORMS)[number];
  * fossil index view; `root` is accepted too, and resolves through the same ingest, so a
  * station holding one and not the other does not fail silently.
  */
+export interface AuditRequest {
+  readonly root: string;
+  readonly episodes?: number;
+  readonly budgetMs?: number;
+}
+
 export interface PairRequest {
   readonly candidateId: number;
   readonly baselineId: number;
@@ -58,4 +65,11 @@ export interface KeplerBridge {
    * refusal with its reason when they cannot be compared.
    */
   pair(request: PairRequest): Promise<PairingReport>;
+
+  /**
+   * The scan of a dataset's frames: every flag names an episode and a frame, and carries
+   * the numbers it came from. The demo renders this rather than a recorded report, so the
+   * beat on screen is the product's own argument about the folder in front of the room.
+   */
+  audit(request: AuditRequest): Promise<AuditReport>;
 }

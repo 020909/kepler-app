@@ -1,10 +1,12 @@
 import type { IpcMain } from 'electron';
-import type { ComposeRequest, PairRequest } from '../shared/bridge.ts';
+import type { AuditRequest, ComposeRequest, PairRequest } from '../shared/bridge.ts';
+import type { AuditReport } from '../shared/audit.ts';
 import type { ComposedConfig } from '../shared/config.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { PairingReport } from '../shared/pairing.ts';
+import { auditDataset } from './audit/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { allocate } from './governor/index.ts';
@@ -18,6 +20,7 @@ export const CONFIG_COMPOSE = 'kepler:config:compose';
 /** The demo channel (E1): one call that puts the application into a beat's state. */
 export const DEMO_BEAT = 'kepler:demo:beat';
 export const PAIRING_PAIR = 'kepler:pairing:pair';
+export const AUDIT_SCAN = 'kepler:audit:scan';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -109,12 +112,29 @@ export async function pairRequest(request: PairRequest): Promise<PairingReport> 
   });
 }
 
+/**
+ * The audit beat's one call. The renderer sends the folder it has open and gets back the
+ * scan of that folder's frames — the same report shape the surface renders, computed from
+ * the files rather than supplied by the beat.
+ */
+export async function auditRequest(request: AuditRequest): Promise<AuditReport> {
+  if (typeof request?.root !== 'string' || request.root.trim() === '') {
+    throw new Error('Kepler needs a dataset folder to audit');
+  }
+  return auditDataset({
+    root: request.root,
+    ...(Number.isFinite(request.episodes) ? { episodes: request.episodes as number } : {}),
+    ...(Number.isFinite(request.budgetMs) ? { budgetMs: request.budgetMs as number } : {}),
+  });
+}
+
 export function registerDatasetIpc(ipcMain: IpcMain): void {
   ipcMain.handle(DATASET_OPEN, (_event, root: unknown) => openDataset(String(root)));
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
   ipcMain.handle(FOSSIL_INDEX, (_event, root: unknown) => fossilIndex(String(root)));
   ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
+  ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   // An unknown beat is refused by the renderer, which is where the list lives.
   ipcMain.handle(DEMO_BEAT, (event, name: unknown) => {
     event.sender.send('kepler:demo:apply', String(name));
