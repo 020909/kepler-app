@@ -6,10 +6,13 @@ import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
-import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc } from './ipc.ts';
+import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc } from './ipc.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
 import { DesignBook } from './designs/index.ts';
+import { FitRunner } from './fit/index.ts';
+import { KaggleDriver } from './remote/kaggle.ts';
+import { simRoots, simScripts } from './sim/index.ts';
 import { MEDIA_SCHEME } from '../shared/media.ts';
 import { answerMedia } from './media/index.ts';
 import { Ledger } from './ai/ledger.ts';
@@ -497,6 +500,30 @@ app.whenReady().then(() => {
       if (!window.webContents.isDestroyed()) window.webContents.send('kepler:env:progress', progress);
     }
   });
+
+  /**
+   * A fit on somebody else's GPU, and the queue that shows every job in flight.
+   *
+   * The target is the request's, not the process's: the driver is built per submission from the
+   * slug the person chose, so two fits to two kernels in one session are two kernels. Both scripts
+   * are read from wherever this application's own python lives, so a packed build fits with the
+   * same text it rolls out with, and a missing trainer is a packaging defect that says so before a
+   * single submission is sent.
+   */
+  const fits = new FitRunner({
+    book: attempts,
+    driverFor: async (request) => {
+      const scripts = simScripts(simRoots({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, cwd: process.cwd() }));
+      const { readFile: read } = await import('node:fs/promises');
+      return new KaggleDriver({
+        slug: request.slug,
+        runner: await read(scripts.rollout, 'utf8'),
+        trainer: await read(scripts.train, 'utf8'),
+        gpu: request.gpu,
+      });
+    },
+  });
+  registerFitIpc(ipcMain, fits, attempts, () => fits.sightings());
 
   /** The designs a number carries, frozen at the write: the card reads this rather than inventing one. */
   const designs = new DesignBook({ file: join(app.getPath('userData'), 'designs.db') });

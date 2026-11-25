@@ -11,6 +11,8 @@ import type { LoopResult, RecomputeRequest } from './loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from './adoption.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from './attempt.ts';
 import type { EnvProgress, EnvStatus } from './environment.ts';
+import type { FitSubmitRequest } from '../main/ipc.ts';
+import type { QueueRow } from '../main/queue/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -171,6 +173,14 @@ export interface KeplerBridge {
    * naming its line, never a row left out.
    */
   claims(into: string): Promise<readonly Claim[]>;
+
+  /**
+   * A fit: submit records before it sends, poll asks once, and the queue is one read over every
+   * job in flight with each remote sighting folded in.
+   */
+  submitFit(request: FitSubmitRequest): Promise<AttemptRecord>;
+  pollFit(attemptId: string): Promise<AttemptRecord>;
+  queue(limit?: number): Promise<readonly QueueRow[]>;
 
   /**
    * Whether the simulation environment exists, and the call that builds it. The build reports its
