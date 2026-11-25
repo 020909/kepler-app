@@ -9,6 +9,7 @@ import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/atte
 import type { TakeSummary } from '../shared/take.ts';
 import type { Claim } from '../shared/claim.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import type { RigRecord } from '../shared/rig.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
@@ -149,6 +150,10 @@ const bridge: KeplerBridge = {
 
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]> {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
+  },
+
+  recordRig(attemptId: string): Promise<RigRecord> {
+    return ipcRenderer.invoke('kepler:rig:record', attemptId) as Promise<RigRecord>;
   },
 
   submitFit(request: FitSubmitRequest): Promise<AttemptRecord> {

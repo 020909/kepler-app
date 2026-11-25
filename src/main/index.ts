@@ -6,6 +6,9 @@ import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
+import path from 'node:path';
+import { stat } from 'node:fs/promises';
+import { collectRig, readRigs, writeRig } from './rig/index.ts';
 import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc } from './ipc.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
@@ -494,6 +497,27 @@ app.whenReady().then(() => {
     attempts,
     async (attemptId) => (await launcher.takes(attemptId)).length,
     () => fits.sightings(),
+    {
+      read: () => readRigs(app.getPath('userData')),
+      write: async (attemptId: string) => {
+        const python = await usableEnvironment(app.getPath('userData'));
+        const rig = await collectRig({ attemptId, python });
+        await writeRig(app.getPath('userData'), rig);
+        return rig;
+      },
+      /**
+       * A checkpoint the attempt's own command points at: the launcher passes `--out`, and a fit
+       * leaves `checkpoint.json` inside that folder. A command that names no folder answers null,
+       * which is the truth rather than a guess at where the file might be.
+       */
+      checkpointOf: async (record: { plan: { argv: readonly string[]; attemptId: string } }) => {
+        const at = record.plan.argv.indexOf('--out');
+        const out = at === -1 ? null : record.plan.argv[at + 1];
+        if (out === undefined || out === null) return null;
+        const file = path.join(out, record.plan.attemptId, 'checkpoint.json');
+        return (await stat(file).catch(() => null))?.isFile() === true ? file : null;
+      },
+    },
   );
   registerClaimIpc(ipcMain);
 

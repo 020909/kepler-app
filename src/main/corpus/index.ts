@@ -15,6 +15,8 @@ import { wilson } from '../../shared/stats.ts';
 import type { AttemptRecord } from '../../shared/attempt.ts';
 import type { FossilIndexView } from '../../shared/fossil.ts';
 import type { AttemptBook } from '../attempts/index.ts';
+import { composeConfig } from '../config/index.ts';
+import type { RigRecord } from '../../shared/rig.ts';
 import type { CorpusRow } from '../../shared/corpus.ts';
 
 export interface CorpusSources {
@@ -25,11 +27,36 @@ export interface CorpusSources {
   readonly serviceOf?: (record: AttemptRecord) => string;
   /** The lab folder read alongside the book, when one is open. */
   readonly index?: FossilIndexView | null;
+  /** The rig files this application wrote, by attempt id. */
+  readonly rigs?: ReadonlyMap<string, RigRecord>;
+  /** Where an attempt's checkpoint is, when its folder holds one. */
+  readonly checkpointOf?: (record: AttemptRecord) => Promise<string | null>;
   readonly limit?: number;
 }
 
+const NO_RIG = 'no rig was written for this attempt, so nothing is recorded about the machine it ran on';
+
+/**
+ * The dataset a launched attempt read, composed from the config it actually ran.
+ *
+ * A run's own config is the only place a launched attempt names a dataset, and it names it in one
+ * of three shapes depending on the policy family. The first two keys are the launcher's own and
+ * the third is what a Hydra config uses; a config that names none of them answers null, and the
+ * row says the record cannot say rather than guessing from a path.
+ */
+async function datasetOf(record: AttemptRecord): Promise<string | null> {
+  if (record.plan.configFile === '') return null;
+  const composed = await composeConfig({ file: record.plan.configFile }).catch(() => null);
+  if (composed === null) return null;
+  const wanted = ['dataset.repo_id', 'dataset_repo_id', 'dataset.dataset_path', 'dataset_path'];
+  for (const key of wanted) {
+    const entry = composed.entries.find((candidate) => candidate.path === key);
+    if (entry !== undefined && entry.resolvedValue !== null && entry.resolvedValue !== '') return entry.resolvedValue;
+  }
+  return null;
+}
+
 const LAB_NO_TAKES = 'read from a lab folder, which holds evaluations rather than take files';
-const BOOK_NO_DATASET = 'the record names no dataset for an attempt it launched';
 
 /** One line per attempt, book first and newest, then the lab's, newest first. */
 export async function readCorpus(sources: CorpusSources): Promise<readonly CorpusRow[]> {
@@ -49,21 +76,28 @@ export async function readCorpus(sources: CorpusSources): Promise<readonly Corpu
     } else {
       takesAbsence = 'this build exposes no take reader, so the folder was not read';
     }
+    const dataset = await datasetOf(record);
+    const checkpoint = sources.checkpointOf === undefined ? null : await sources.checkpointOf(record).catch(() => null);
+    const rig = sources.rigs?.get(record.id) ?? null;
     rows.push({
       id: record.id,
       source: 'book',
       service: sources.serviceOf?.(record) ?? 'this machine',
       state: record.state,
-      dataset: null,
+      dataset,
       config: record.plan.configFile === '' ? null : path.basename(record.plan.configFile),
       configFile: record.plan.configFile === '' ? null : record.plan.configFile,
-      checkpoint: null,
+      checkpoint,
       recordedAt: record.recordedAt,
-      note: record.note ?? BOOK_NO_DATASET,
+      note:
+        record.note ??
+        (dataset === null ? 'its config names no dataset this build can resolve' : `read ${dataset}`),
       takes,
       takesAbsence,
       evaluations: 0,
       rate: null,
+      rig,
+      rigAbsence: rig === null ? NO_RIG : null,
     });
   }
 
@@ -93,6 +127,10 @@ export async function readCorpus(sources: CorpusSources): Promise<readonly Corpu
         takesAbsence: LAB_NO_TAKES,
         evaluations: scored.length,
         rate: rollouts === 0 ? null : wilson(successes, rollouts),
+        rig: null,
+        // A folder read from disk carries no machine: LeRobot writes the dataset's name and the
+        // policy's config, and never the host it trained on.
+        rigAbsence: 'read from a lab folder, which names no machine',
       });
     }
   }

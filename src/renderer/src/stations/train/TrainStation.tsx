@@ -70,6 +70,13 @@ export function TrainStation(): JSX.Element {
       setUnstarted(unwiredSentence(candidate.plan));
       return;
     }
+    // The rig is written before the run starts, because this is the only moment the machine is
+    // the machine that ran it. A build with no rig channel still launches: the record then says
+    // the machine is unknown rather than naming this one.
+    const rig = (window.kepler as { recordRig?: (attemptId: string) => Promise<unknown> } | undefined)?.recordRig;
+    if (typeof rig === 'function') {
+      void rig(candidate.plan.attemptId).catch(() => undefined);
+    }
     void launcher(candidate.plan)
       .then((started) => {
         setUnstarted(null);

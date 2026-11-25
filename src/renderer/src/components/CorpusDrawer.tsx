@@ -11,6 +11,7 @@ import {
 import type { TakeSummary } from '../../../shared/take';
 import type { ComposedConfig } from '../../../shared/config';
 import { DIFF_LINES, diffComposed, differenceLine, fieldAbsence, sectionLine } from '../../../shared/config-diff';
+import { diffRigs, rigLine } from '../../../shared/rig';
 import { corpusFromHash } from './corpus-fixtures';
 
 type CorpusChannel = ((request?: { root?: string }) => Promise<readonly CorpusRow[]>) | undefined;
@@ -230,6 +231,9 @@ export function CorpusDrawer(): JSX.Element | null {
                 <span className="corpus-takes mono">
                   {row.takes === null ? 'takes unknown' : `${row.takes} ${row.takes === 1 ? 'take' : 'takes'}`}
                 </span>
+                <span className="corpus-rig mono">
+                  {row.rig === null ? 'rig unknown' : row.rig.hostname}
+                </span>
               </button>
               <div className="corpus-row-acts">
                 <button
@@ -242,6 +246,7 @@ export function CorpusDrawer(): JSX.Element | null {
                   {compare.includes(keyOf(row)) ? 'comparing' : 'compare'}
                 </button>
               </div>
+              {row.rig === null ? null : <p className="corpus-note mono">{`rig ${rigLine(row.rig)}`}</p>}
               {row.note === null ? null : <p className="corpus-note mono">{row.note}</p>}
               {expanded !== row.id ? null : (
                 <div className="corpus-takes-list" data-corpus-takes={row.id}>
@@ -314,9 +319,28 @@ export function CorpusDrawer(): JSX.Element | null {
                       </p>
                     ))}
                     {checkpoint === null ? null : <p className="corpus-absence mono">{checkpoint}</p>}
-                    {/* Neither record names a rig, so the third field Kep asked for is an absence
-                        on both sides and says so rather than being left out of the pane. */}
-                    <p className="corpus-absence mono">{fieldAbsence('rig', null, null)}</p>
+                    {(() => {
+                      const rigs = diffRigs(
+                        rows.find((row) => keyOf(row) === compared.left)?.rig ?? null,
+                        rows.find((row) => keyOf(row) === compared.right)?.rig ?? null,
+                        { left: compared.left, right: compared.right },
+                      );
+                      return (
+                        <>
+                          {rigs.absence === null ? null : <p className="corpus-absence mono">{rigs.absence}</p>}
+                          {rigs.differences.map((line) => (
+                            <p className="corpus-diff-line mono" key={line} data-kind="changed">
+                              {line}
+                            </p>
+                          ))}
+                          {rigs.absence === null && rigs.differences.length === 0 ? (
+                            <p className="corpus-absence mono">
+                              rig: both attempts ran on the same machine, field for field
+                            </p>
+                          ) : null}
+                        </>
+                      );
+                    })()}
                   </>
                 );
               })()

@@ -162,6 +162,8 @@ describe('asking the corpus a question', () => {
       takesAbsence: null,
       evaluations: 0,
       rate: null,
+      rig: null,
+      rigAbsence: 'no rig was written for this attempt',
     },
     {
       id: '#412',
@@ -177,6 +179,8 @@ describe('asking the corpus a question', () => {
       takesAbsence: 'read from a lab folder',
       evaluations: 1,
       rate: null,
+      rig: null,
+      rigAbsence: 'no rig was written for this attempt',
     },
     {
       id: 'fit-pusht-m9x',
@@ -192,6 +196,8 @@ describe('asking the corpus a question', () => {
       takesAbsence: 'the service holds the folder',
       evaluations: 0,
       rate: null,
+      rig: null,
+      rigAbsence: 'no rig was written for this attempt',
     },
   ];
 

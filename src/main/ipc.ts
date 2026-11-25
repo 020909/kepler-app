@@ -29,6 +29,7 @@ import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import type { RigRecord } from '../shared/rig.ts';
 import { readCorpus } from './corpus/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { DesignBook } from './designs/index.ts';
@@ -81,6 +82,8 @@ export const QUEUE_LIST = 'kepler:queue:list';
 export const FIT_SCORE = 'kepler:fit:score';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
+/** The rig an attempt ran on: written before a run starts, read by anything that asks. */
+export const RIG_RECORD = 'kepler:rig:record';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -379,6 +382,11 @@ export function registerCorpusIpc(
   book: AttemptBook,
   takesOf: (attemptId: string) => Promise<number>,
   sightings: () => Promise<ReadonlyMap<string, RemoteView>>,
+  rigs: {
+    readonly read: () => Promise<Map<string, RigRecord>>;
+    readonly write: (attemptId: string) => Promise<RigRecord>;
+    readonly checkpointOf: (record: Record<string, unknown> & { plan: { argv: readonly string[]; attemptId: string } }) => Promise<string | null>;
+  },
 ): void {
   ipcMain.handle(CORPUS_READ, async (_event, request?: { root?: string }): Promise<readonly CorpusRow[]> => {
     const root = request?.root;
@@ -392,8 +400,18 @@ export function registerCorpusIpc(
       takesOf,
       serviceOf: (record) => views.get(record.id)?.service ?? 'this machine',
       index,
+      rigs: await rigs.read(),
+      checkpointOf: (record) => rigs.checkpointOf(record as never),
     });
   });
+
+  /**
+   * The rig, written before the run starts.
+   *
+   * This is the only moment the machine is the machine that ran it, so it is asked for here rather
+   * than reconstructed later from a record that never held it.
+   */
+  ipcMain.handle(RIG_RECORD, async (_event, attemptId: unknown): Promise<RigRecord> => rigs.write(String(attemptId)));
 }
 
 /**

@@ -28,22 +28,34 @@ an FTS index, so a person searching for a word that appears in a defect note wit
 spacing gets no answer. There is no change vector, so no row is ranked against another, and the
 drawer says "substring" where it should say nothing.
 
-**Why it is not a gap in the reading:** every field a ranking would need is null in today's record
-— a launched attempt carries no dataset, an evaluation names no checkpoint — so a similarity score
-built on those nulls would rank rows by which fields happen to be missing. The table is the honest
-first slice; the rank waits for the record to carry the fields.
+**Why it is still not a ranking, now that the record carries more:** a launched attempt's dataset
+and checkpoint are read at load time, and the rig is written by the machine that ran it, but only
+for attempts this build launched and only for checkpoints whose `--out` folder the record still
+names. A lab folder read from disk names no machine and no checkpoint at all. A similarity score
+over those fields would rank a row by whether it was recorded rather than by what happened on it:
+two identical runs, one launched here and one read from a colleague's folder, would score as
+different because only one has a rig. The rank waits for the whole record, not for more fields.
 
-## The diff between two attempts compares two fields, and names the third
+## The rig is written by this build, and a lab folder still names no machine
 
-The corpus compares two attempts on their composed configs and on their checkpoints. The rig is
-the third field the specification names, and **neither record holds one**: the attempt book has no
-rig column and a LeRobot `train_config.json` names a dataset rather than the machine or the
-calibration it ran on. The pane prints `rig: neither attempt names one, so there is nothing to
-compare` instead of leaving the field out of a comparison it was asked for.
+The corpus compares two attempts on their composed configs, their checkpoints and their rigs. The
+rig comes from a file this build writes beside an attempt before launching it, read by attempt id:
+hostname, platform and architecture, cores, memory, the interpreter, torch and the GPU with its
+driver where one exists. That covers every attempt Kepler launched on this machine after this
+slice, and **no attempt that arrived as a lab folder**: LeRobot writes the dataset's name and the
+policy's config and never the host it trained on, so a fossil row says `read from a lab folder,
+which names no machine`.
 
-Consequence: two attempts can be proven to have run different configs, and cannot be proven to
-have run on different rigs. The same holds for a checkpoint on either side — the fossil reader
-never gets one — so a comparison there is an absence rather than a change, in words.
+Two further absences are honest and specific. `torch` and `gpu` are recorded as null because this
+build's environment holds no torch and the simulation runs on the CPU; nothing queries either, so
+a future GPU run would record the same nulls it does today, and a rig line saying `no GPU` would
+be a claim this build cannot make. And a checkpoint is read from `--out/<attempt>/checkpoint.json`
+existing on disk: a command that names no output folder, or whose folder was cleaned, answers null
+and the diff says so rather than drawing a change.
+
+Consequence: two attempts can now be proven to have run on different machines or different
+interpreters, and the proof covers only attempts this build launched. A comparison between a
+launched attempt and a lab folder is an absence on one side, in words.
 
 The diff is also over resolved values only: a key that resolves through an interpolation reads as
 the interpolation text (or `(unresolved)`), not as the value it would evaluate to, because this
