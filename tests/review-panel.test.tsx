@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReviewPanel } from '../src/renderer/src/components/ReviewPanel.tsx';
 import { commandFor } from '../src/renderer/src/state/keys.ts';
 import { useKeplerStore } from '../src/renderer/src/state/store.ts';
-import { CLAIM_VERDICT_ABSENCE, NOT_REVIEWED, SIGNATURE_ABSENCE } from '../src/shared/review.ts';
+import { NOT_REVIEWED, SIGNATURE_ABSENCE } from '../src/shared/review.ts';
 import type { FossilIndexView } from '../src/shared/fossil.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -109,11 +109,70 @@ describe('the review panel', () => {
     // `not reviewed` is the sentence, in the row's own voice, and never a zero.
     expect(rows[0]!.textContent).toContain(NOT_REVIEWED);
     expect(rows[0]!.textContent).toContain('evidence a written claim rests on');
-    // A claim cannot carry a verdict in this build, and the row says exactly that.
-    expect(rows[2]!.textContent).toContain(CLAIM_VERDICT_ABSENCE);
+    // A claim carries the same sentence an episode does until somebody judges it.
+    expect(rows[2]!.textContent).toContain(NOT_REVIEWED);
     expect(container.querySelector('[data-review-summary]')?.textContent).toBe(
       '3 waiting · 2 evidence a written claim rests on · 1 nothing written depends on it',
     );
+  });
+
+  it('takes a judged claim out of the queue and counts it in the footer', async () => {
+    useKeplerStore.setState({ fossils: { status: 'ready', root: ROOT, index: INDEX } });
+    const claimId = 'blake3-9f2c41ab77de';
+    const claims = vi.fn(async () => [
+      {
+        version: 1 as const,
+        id: claimId,
+        writtenAt: '2026-11-25T13:20:00.000Z',
+        pins: [{ name: 'evidence' as const, value: 'blake3-evidence', why: 'the takes' }],
+        missing: [],
+        status: 'complete' as const,
+        number: {
+          metric: 'success rate',
+          successes: 50,
+          trials: 74,
+          rate: 0.68,
+          low: 0.54,
+          high: 0.79,
+          confidence: 0.95,
+          method: 'wilson-score',
+          reported: 0.68,
+          recomputed: 0.68,
+          agrees: true,
+        },
+        design: { pairing: 'unpaired' as const, stopping: 'fixed-horizon' as const, strata: 2, preregistered: true },
+        referenceSetRoot: ROOT,
+        assisted_by: null,
+        proposals: [],
+        incompleteReason: null,
+        exclusions: [],
+        exclusionsSentence: null,
+      },
+    ]);
+    const judged = {
+      id: 'v-1',
+      target: { kind: 'claim' as const, id: claimId, evidence: 'blake3-evidence' },
+      value: 'fail' as const,
+      reason: 'number-disagrees' as const,
+      actor: 'aly',
+      at: '2026-11-25T14:00:00.000Z',
+      supersedes: null,
+    };
+    (window as unknown as { kepler: unknown }).kepler = {
+      claims,
+      verdicts: vi.fn(async () => [{ target: judged.target, current: judged, history: [judged] }]),
+      attempts: vi.fn(async () => []),
+    };
+    await act(async () => {
+      root.render(<ReviewPanel />);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const rows = [...container.querySelectorAll('[data-review-row]')];
+    // A decided claim is not somebody to see: it leaves the queue, and the footer says where it went.
+    expect(rows.map((row) => row.getAttribute('data-kind'))).not.toContain('claim');
+    expect(container.querySelector('[data-review-summary]')?.textContent).toContain('1 claim judged, in the feed');
   });
 
   it('shows the record it read, with the interval on the claim line', async () => {

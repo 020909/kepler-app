@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest';
 import type { Claim, ClaimNumber } from '../src/shared/claim.ts';
 import type { Verdict } from '../src/shared/verdict.ts';
 import {
-  CLAIM_VERDICT_ABSENCE,
   COST_BANDS,
   NOT_REVIEWED,
   SIGNATURE_ABSENCE,
@@ -85,7 +84,8 @@ describe('the order is the cost of being wrong', () => {
     expect(items).toHaveLength(1);
     expect(items[0]!.cost?.band).toBe(1);
     expect(items[0]!.cost?.why).toBe('the author wrote 79.0% and this build recomputes 72.6% over the same pinned evidence');
-    expect(items[0]!.verdictAbsence).toBe(CLAIM_VERDICT_ABSENCE);
+    /** Judged or not, the row never goes blank: the sentence is what an unjudged row says. */
+    expect(items[0]!.verdictAbsence).toBe(NOT_REVIEWED);
   });
 
   it('ranks unjudged evidence a written claim rests on above a claim nothing depends on', () => {

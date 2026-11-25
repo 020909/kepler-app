@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS verdict (
   id TEXT PRIMARY KEY,
   root TEXT NOT NULL,
   target_kind TEXT NOT NULL,
-  target_id INTEGER NOT NULL,
+  target_id TEXT NOT NULL,
+  target_evidence TEXT,
   value TEXT NOT NULL,
   reason TEXT NOT NULL,
   actor TEXT NOT NULL,
@@ -85,6 +86,17 @@ CREATE TABLE IF NOT EXISTS spend (
   at TEXT NOT NULL
 );
 `;
+
+/**
+ * The target a stored row names, rebuilt from the row rather than from what the caller expected.
+ *
+ * A claim's evidence travels with the row, so a claim re-pinned tomorrow is still judged as the
+ * document somebody read.
+ */
+function targetOf(row: { target_kind: string; target_id: string; target_evidence: string | null }): VerdictTarget {
+  if (row.target_kind === 'claim') return { kind: 'claim', id: row.target_id, evidence: row.target_evidence };
+  return { kind: 'episode', id: Number(row.target_id) };
+}
 
 export class Ledger {
   readonly #db: Database.Database;
@@ -101,6 +113,13 @@ export class Ledger {
     const columns = this.#db.prepare('PRAGMA table_info(verdict)').all() as { name: string }[];
     if (!columns.some((column) => column.name === 'root')) {
       this.#db.exec("ALTER TABLE verdict ADD COLUMN root TEXT NOT NULL DEFAULT ''");
+    }
+    /**
+     * The evidence a claim was judged against arrived with the second target kind. A profile written
+     * before it keeps its episode verdicts, which carry no evidence and need none.
+     */
+    if (!columns.some((column) => column.name === 'target_evidence')) {
+      this.#db.exec('ALTER TABLE verdict ADD COLUMN target_evidence TEXT');
     }
   }
 
@@ -208,14 +227,15 @@ export class Ledger {
     }
     this.#db
       .prepare(
-        `INSERT INTO verdict (id, root, target_kind, target_id, value, reason, actor, at, supersedes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO verdict (id, root, target_kind, target_id, target_evidence, value, reason, actor, at, supersedes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
         path.resolve(input.root),
         input.target.kind,
-        input.target.id,
+        String(input.target.id),
+        input.target.kind === 'claim' ? input.target.evidence : null,
         input.value,
         input.reason,
         input.actor,
@@ -241,13 +261,14 @@ export class Ledger {
   verdictsFor(root: string): VerdictState[] {
     const rows = this.#db
       .prepare(
-        `SELECT id, target_kind, target_id, value, reason, actor, at, supersedes FROM verdict
+        `SELECT id, target_kind, target_id, target_evidence, value, reason, actor, at, supersedes FROM verdict
          WHERE root = ? ORDER BY at ASC, rowid ASC`,
       )
       .all(path.resolve(root)) as {
       id: string;
       target_kind: string;
-      target_id: number;
+      target_id: string;
+      target_evidence: string | null;
       value: string;
       reason: string;
       actor: string;
@@ -255,30 +276,37 @@ export class Ledger {
       supersedes: string | null;
     }[];
 
-    const byTarget = new Map<number, Verdict[]>();
+    /** Keyed by kind and identity, because an episode 4 and a claim whose id holds a 4 are not one row. */
+    const byTarget = new Map<string, { target: VerdictTarget; history: Verdict[] }>();
     for (const row of rows) {
+      const target = targetOf(row);
+      const key = `${target.kind}:${String(target.id)}`;
       const verdict: Verdict = {
         id: row.id,
-        target: { kind: row.target_kind as 'episode', id: row.target_id },
+        target,
         value: row.value as Verdict['value'],
         reason: row.reason as Verdict['reason'],
         actor: row.actor,
         at: row.at,
         supersedes: row.supersedes,
       };
-      const list = byTarget.get(row.target_id);
-      if (list) list.push(verdict);
-      else byTarget.set(row.target_id, [verdict]);
+      const entry = byTarget.get(key);
+      if (entry !== undefined) entry.history.push(verdict);
+      else byTarget.set(key, { target, history: [verdict] });
     }
 
-    return [...byTarget.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([id, history]) => {
+    return [...byTarget.values()]
+      .sort((a, b) => {
+        if (a.target.kind !== b.target.kind) return a.target.kind === 'episode' ? -1 : 1;
+        if (a.target.kind === 'episode' && b.target.kind === 'episode') return a.target.id - b.target.id;
+        return String(a.target.id) < String(b.target.id) ? -1 : 1;
+      })
+      .map(({ target, history }) => {
         /** The row in force is the newest one that no later row names. */
         const superseded = new Set(history.map((row) => row.supersedes).filter((value) => value !== null));
         const standing = history.filter((row) => !superseded.has(row.id));
         return {
-          target: { kind: 'episode' as const, id },
+          target,
           current: standing.length === 0 ? null : standing[standing.length - 1]!,
           history,
         };
@@ -289,13 +317,14 @@ export class Ledger {
   verdicts(target: VerdictTarget): Verdict[] {
     const rows = this.#db
       .prepare(
-        `SELECT id, target_kind, target_id, value, reason, actor, at, supersedes FROM verdict
+        `SELECT id, target_kind, target_id, target_evidence, value, reason, actor, at, supersedes FROM verdict
          WHERE target_kind = ? AND target_id = ? ORDER BY at ASC, rowid ASC`,
       )
-      .all(target.kind, target.id) as {
+      .all(target.kind, String(target.id)) as {
       id: string;
       target_kind: string;
-      target_id: number;
+      target_id: string;
+      target_evidence: string | null;
       value: string;
       reason: string;
       actor: string;
@@ -304,7 +333,7 @@ export class Ledger {
     }[];
     return rows.map((row) => ({
       id: row.id,
-      target: { kind: row.target_kind as 'episode', id: row.target_id },
+      target: targetOf(row),
       value: row.value as Verdict['value'],
       reason: row.reason as Verdict['reason'],
       actor: row.actor,

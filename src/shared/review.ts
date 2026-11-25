@@ -10,26 +10,18 @@
  * ranked by a guess, because a queue ordered by invention is worse than an unordered list.
  *
  * `not reviewed` is the sentence the product turns on, so it is never abbreviated and never
- * replaced by a zero. A claim cannot carry a verdict in this build at all — the verdict schema
- * targets episodes — and the row says exactly that rather than pretending a computed status is a
- * person's judgement.
+ * replaced by a zero. A claim carries a verdict on its own target kind and leaves the queue once it
+ * has one, exactly as a judged episode does: the queue is who needs a person, and a decided row is
+ * not somebody to see. The feed keeps the judgement, and the queue's own sentence carries the count,
+ * so a claim that moved is a record rather than a disappearance.
  */
 import type { Claim } from './claim.ts';
-import type { Verdict, VerdictValue } from './verdict.ts';
+import { sameTarget, type Verdict, type VerdictTarget, type VerdictValue } from './verdict.ts';
 
 export type ReviewKind = 'claim' | 'episode';
 
 /** The sentence every row in the queue carries until a person has judged it. */
 export const NOT_REVIEWED = 'not reviewed';
-
-/**
- * Why a claim row carries no verdict, in the words a person needs.
- *
- * Not an error and not a blank: the verdict schema was built with one target and its own comment
- * says a second kind is additive. Until it is, this is the true state of every claim in the record.
- */
-export const CLAIM_VERDICT_ABSENCE =
-  'no verdict kind exists for a claim in this build, so this claim waits for a judgement this build cannot record';
 
 /** Why the feed has three kinds and not four. */
 export const SIGNATURE_ABSENCE =
@@ -73,7 +65,7 @@ export interface ReviewItem {
   readonly name: string;
   /** The second line: where the thing lives. */
   readonly subject: string;
-  /** The judgement in force. Null for every claim, and for an episode nobody judged. */
+  /** The judgement in force, or null when nobody has judged this row. */
   readonly verdict: VerdictValue | null;
   readonly verdictAbsence: string | null;
   readonly cost: ReviewCost | null;
@@ -128,11 +120,11 @@ function shortId(id: string): string {
   return id.replace(/^blake3-/, '').slice(0, 8);
 }
 
-/** The verdict in force for one episode, or null when nobody has judged it. */
-function verdictFor(verdicts: readonly Verdict[], episode: ReviewEpisode): Verdict | null {
+/** The verdict in force for one target, or null when nobody has judged it. */
+function verdictFor(verdicts: readonly Verdict[], target: VerdictTarget): Verdict | null {
   let newest: Verdict | null = null;
   for (const verdict of verdicts) {
-    if (verdict.target.kind !== 'episode' || verdict.target.id !== episode.id) continue;
+    if (!sameTarget(verdict.target, target)) continue;
     // A superseded row is history: only a row nothing else supersedes is the judgement in force.
     if (verdicts.some((other) => other.supersedes === verdict.id)) continue;
     if (newest === null || verdict.at > newest.at) newest = verdict;
@@ -156,7 +148,26 @@ function claimOverRoot(claims: readonly Claim[], root: string): Claim | null {
   return newest;
 }
 
-function costOfClaim(claim: Claim): ReviewCost {
+/**
+ * What it costs to be wrong about a claim, which a person's judgement can change.
+ *
+ * The bands come from the record, and one of them comes from a person: a claim somebody judged
+ * `fail` is the most expensive row in the queue, because a written claim the record contradicts has
+ * already been paid for in somebody's trust. The `why` says which it was.
+ */
+function costOfClaim(claim: Claim, verdict: Verdict | null): ReviewCost {
+  if (verdict !== null && verdict.value === 'fail') {
+    return {
+      band: 1,
+      why: `a person judged this claim ${verdict.reason}, so what it says and what its evidence says have already disagreed in public`,
+    };
+  }
+  if (verdict !== null && verdict.value === 'pass') {
+    return {
+      band: 4,
+      why: `a person judged this claim ${verdict.reason}, and nothing in the record has moved since`,
+    };
+  }
   if (claim.status === 'incomplete') {
     const missing = claim.missing.length === 0 ? 'no pins' : claim.missing.join(', ');
     return {
@@ -202,21 +213,24 @@ export function reviewQueue(input: ReviewInput): readonly ReviewItem[] {
   const items: ReviewItem[] = [];
 
   for (const claim of input.claims) {
+    const verdict = verdictFor(input.verdicts, { kind: 'claim', id: claim.id, evidence: null });
+    /** A judged claim is decided, so it belongs in the feed rather than in a queue for people. */
+    if (verdict !== null) continue;
     items.push({
       id: `claim:${claim.id}`,
       kind: 'claim',
       name: claimName(claim),
       subject: `claim ${shortId(claim.id)} · written ${claim.writtenAt}`,
       verdict: null,
-      verdictAbsence: CLAIM_VERDICT_ABSENCE,
-      cost: costOfClaim(claim),
+      verdictAbsence: NOT_REVIEWED,
+      cost: costOfClaim(claim, verdict),
       costAbsence: null,
       at: claim.writtenAt,
     });
   }
 
   for (const episode of input.episodes) {
-    const verdict = verdictFor(input.verdicts, episode);
+    const verdict = verdictFor(input.verdicts, { kind: 'episode', id: episode.id });
     if (verdict !== null) continue;
     const rate = episode.rate === null ? 'rate not stated' : `${episode.rate.toFixed(1)}%`;
     items.push({
@@ -249,9 +263,20 @@ export function reviewQueue(input: ReviewInput): readonly ReviewItem[] {
   });
 }
 
-/** `5 waiting · 1 a written claim the record contradicts · 2 evidence a written claim rests on`. */
-export function queueSentence(items: readonly ReviewItem[]): string {
-  if (items.length === 0) return 'nothing is waiting: every recording in this folder has a judgement';
+/**
+ * `5 waiting · 1 a written claim the record contradicts · 2 claims judged, in the feed`.
+ *
+ * The judged count is in the sentence rather than implied, because a claim leaving the queue is only
+ * honest if the row it left can be found: a queue that shrank would look like a queue that lost
+ * something.
+ */
+export function queueSentence(items: readonly ReviewItem[], judgedClaims = 0): string {
+  const judged = judgedClaims === 0 ? [] : [`${judgedClaims} ${judgedClaims === 1 ? 'claim' : 'claims'} judged, in the feed`];
+  if (items.length === 0) {
+    return judged.length === 0
+      ? 'nothing is waiting: every recording in this folder has a judgement'
+      : `nothing is waiting · ${judged.join(' · ')}`;
+  }
   const parts: string[] = [`${items.length} waiting`];
   for (const band of [1, 2, 3, 4] as const) {
     const count = items.filter((item) => item.cost?.band === band).length;
@@ -259,7 +284,7 @@ export function queueSentence(items: readonly ReviewItem[]): string {
   }
   const unplaced = items.filter((item) => item.cost === null).length;
   if (unplaced > 0) parts.push(`${unplaced} with no cost this record can place`);
-  return parts.join(' · ');
+  return [...parts, ...judged].join(' · ');
 }
 
 export type FeedKind = 'attempt' | 'claim' | 'verdict';
@@ -295,7 +320,8 @@ function claimLine(claim: Claim): string {
 }
 
 function verdictLine(verdict: Verdict): string {
-  return `verdict ${verdict.value} · episode ${verdict.target.id} · ${verdict.reason} · ${verdict.actor}`;
+  const what = verdict.target.kind === 'claim' ? `claim ${shortId(verdict.target.id)}` : `episode ${verdict.target.id}`;
+  return `verdict ${verdict.value} · ${what} · ${verdict.reason} · ${verdict.actor}`;
 }
 
 /**

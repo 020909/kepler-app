@@ -92,18 +92,20 @@ not the same bytes.
 files per episode, so pinning a large dataset is minutes of disk on this laptop, and the drawer
 never does it: it reads the pins that exist.
 
-## A claim cannot be judged, and the feed cannot list a bundle
+## A judged claim stays in the queue, and the feed cannot list a bundle
 
-The review queue orders every claim and every unjudged episode by the cost of being wrong, and two
-of the spec's four feed kinds are short of what 3.8 asks for.
+The review queue orders every claim and every unjudged episode by the cost of being wrong, and one of
+the spec's four feed kinds is short of what 3.8 asks for.
 
-**A claim has no verdict, in this build at all.** `VerdictTarget` has one kind — `episode` — and its
-own comment says a second kind is additive. Until it is, every claim row prints `no verdict kind
-exists for a claim in this build, so this claim waits for a judgement this build cannot record`,
-which is honest and is not the same as a queue that works. The consequence to know: a person can
-judge the recordings a claim rests on and cannot judge the claim, so a claim's row never leaves the
-queue by being decided — only by the ledger changing. Adding the kind means a migration on the
-verdict table in the profile's SQLite ledger, which is E2's data layer and a slice of its own.
+**A claim is judged on its own target kind now**, with its own closed list of reasons and the evidence
+it rested on recorded in the row, and the judgement survives a restart the way an episode's does. A
+judged claim leaves the queue and the feed carries it, with the count of what left in the queue's own
+sentence.
+
+What is still a limit rather than a defect: a claim's cost band is read from the record before any
+judgement, so a claim whose number agrees and whose pins are whole is band 4 whether or not a person
+has read it — the queue cannot say that a claim nobody has read is more expensive than one somebody
+judged and left alone, because nothing records who read what besides the verdict itself.
 
 **No signature reaches the feed.** A bundle is written with a manifest and hashed files, and
 nothing records where it went, so the stream cannot list one after the fact. The panel says
