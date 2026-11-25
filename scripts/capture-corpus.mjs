@@ -37,6 +37,7 @@ function probe(webContents) {
       corpus: document.querySelector('[data-corpus]')?.getAttribute('data-corpus') ?? null,
       summary: text('[data-corpus-summary]'),
       empty: text('[data-corpus-empty]'),
+      diff: text('[data-corpus-diff]'),
       rows: rows.map((row) => ({
         id: row.getAttribute('data-row'),
         source: row.getAttribute('data-source'),
@@ -69,7 +70,14 @@ app.whenReady().then(async () => {
       },
     });
     const webContents = window.webContents;
-    await window.loadFile(indexFile, { hash: 'launch=ready&adopt=none&corpus=fixture' });
+    // Two real configs from the demo fixture, so the diff pane is composed from files rather than
+    // from strings typed for the picture.
+    const configs = [
+      path.resolve(import.meta.dirname, '../fixtures/demo/config/train_diffusion_unet_real_image_workspace.yaml'),
+      path.resolve(import.meta.dirname, '../fixtures/demo/config/real_pusht_image.yaml'),
+    ];
+    const hash = `launch=ready&adopt=none&corpus=fixture&corpusconfig=${encodeURIComponent(configs.join('|'))}`;
+    await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await sleep(SETTLE_MS + 600);
 
@@ -96,8 +104,30 @@ app.whenReady().then(async () => {
       written.push({ file, width, height, bytes: png.length, state: 'listed', probe: await probe(webContents) });
     }
 
-    // One query that matches nothing, at the larger size only: the sentence is the subject.
+    // The diff, over the two rows the config paths were pointed at. It is captured before the
+    // no-match query, because a query that filters the list away leaves nothing to compare.
+    await webContents.executeJavaScript(
+      `([...document.querySelectorAll('[data-compare]')].slice(0, 2).forEach((one) => one.click()), true)`,
+    );
+    await sleep(SETTLE_MS + 400);
+    for (const size of SIZES) {
+      window.setContentSize(size.width, size.height);
+      await sleep(SETTLE_MS);
+      const image = await webContents.capturePage();
+      const png = image.toPNG();
+      const file = path.join(outputDir, `corpus-diff-${size.name}.png`);
+      writeFileSync(file, png);
+      const { width, height } = image.getSize();
+      written.push({ file, width, height, bytes: png.length, state: 'diff', probe: await probe(webContents) });
+    }
+
+    // One query that matches nothing, back at the smaller size: the sentence is the subject, so
+    // the comparison is cleared first rather than left in the frame.
     window.setContentSize(SIZES[0].width, SIZES[0].height);
+    await sleep(SETTLE_MS);
+    await webContents.executeJavaScript(
+      `([...document.querySelectorAll('[data-compare].is-chosen')].forEach((one) => one.click()), true)`,
+    );
     await sleep(SETTLE_MS);
     await webContents.executeJavaScript(`(() => {
       const field = document.querySelector('[name="corpus-text"]');
@@ -107,12 +137,14 @@ app.whenReady().then(async () => {
       return true;
     })()`);
     await sleep(SETTLE_MS);
-    const image = await webContents.capturePage();
-    const png = image.toPNG();
-    const file = path.join(outputDir, 'corpus-nomatch-1280x800.png');
-    writeFileSync(file, png);
-    const { width, height } = image.getSize();
-    written.push({ file, width, height, bytes: png.length, state: 'nomatch', probe: await probe(webContents) });
+    {
+      const image = await webContents.capturePage();
+      const png = image.toPNG();
+      const file = path.join(outputDir, 'corpus-nomatch-1280x800.png');
+      writeFileSync(file, png);
+      const { width, height } = image.getSize();
+      written.push({ file, width, height, bytes: png.length, state: 'nomatch', probe: await probe(webContents) });
+    }
 
     console.log(`KEPLER_CORPUS=${JSON.stringify(written, null, 2)}`);
     rmSync(USER_DATA, { recursive: true, force: true });

@@ -9,6 +9,8 @@ import {
   type CorpusQuery,
 } from '../../../shared/corpus';
 import type { TakeSummary } from '../../../shared/take';
+import type { ComposedConfig } from '../../../shared/config';
+import { DIFF_LINES, diffComposed, differenceLine, fieldAbsence, sectionLine } from '../../../shared/config-diff';
 import { corpusFromHash } from './corpus-fixtures';
 
 type CorpusChannel = ((request?: { root?: string }) => Promise<readonly CorpusRow[]>) | undefined;
@@ -37,6 +39,14 @@ export function CorpusDrawer(): JSX.Element | null {
   const [query, setQuery] = useState<CorpusQuery>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [takes, setTakes] = useState<{ id: string; rows: readonly TakeSummary[] | null; absence: string | null } | null>(null);
+  /** The two rows being compared, by their row keys. At most two, because a diff is a pair. */
+  const [compare, setCompare] = useState<readonly string[]>([]);
+  const [compared, setCompared] = useState<{
+    readonly left: string;
+    readonly right: string;
+    readonly composed: readonly (ComposedConfig | null)[];
+    readonly absence: string | null;
+  } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -99,6 +109,57 @@ export function CorpusDrawer(): JSX.Element | null {
         setTakes({ id: row.id, rows: null, absence: reason instanceof Error ? reason.message : String(reason) }),
       );
   };
+
+  const keyOf = (row: CorpusRow): string => `${row.source}-${row.id}`;
+
+  const toggleCompare = (row: CorpusRow): void => {
+    const key = keyOf(row);
+    setCompared(null);
+    setCompare((current) =>
+      current.includes(key)
+        ? current.filter((entry) => entry !== key)
+        : [...current, key].slice(-2),
+    );
+  };
+
+  /**
+   * The diff itself, once two rows are chosen.
+   *
+   * The configs are composed through the same call the Code station uses, so the comparison is
+   * over the values the launcher would actually pass rather than over the text of two files. A
+   * side whose config cannot be composed is named, and no diff is drawn over the absence.
+   */
+  useEffect(() => {
+    if (compare.length !== 2) {
+      setCompared(null);
+      return undefined;
+    }
+    const left = rows.find((row) => keyOf(row) === compare[0]) ?? null;
+    const right = rows.find((row) => keyOf(row) === compare[1]) ?? null;
+    if (left === null || right === null) return undefined;
+    const compose = (typeof window === 'undefined' ? undefined : window.kepler) as
+      | { composeConfig?: (request: { file: string }) => Promise<ComposedConfig> }
+      | undefined;
+    if (typeof compose?.composeConfig !== 'function') {
+      setCompared({
+        left: keyOf(left),
+        right: keyOf(right),
+        composed: [],
+        absence: 'this build cannot compose a config, so two attempts cannot be compared',
+      });
+      return undefined;
+    }
+    const composeConfig = compose.composeConfig;
+    const composeOf = async (row: CorpusRow): Promise<ComposedConfig | null> =>
+      row.configFile === null ? null : await composeConfig({ file: row.configFile }).catch(() => null);
+    let live = true;
+    void Promise.all([composeOf(left), composeOf(right)]).then((composed) => {
+      if (live) setCompared({ left: keyOf(left), right: keyOf(right), composed, absence: null });
+    });
+    return () => {
+      live = false;
+    };
+  }, [compare, rows]);
 
   if (!open) return null;
 
@@ -170,6 +231,17 @@ export function CorpusDrawer(): JSX.Element | null {
                   {row.takes === null ? 'takes unknown' : `${row.takes} ${row.takes === 1 ? 'take' : 'takes'}`}
                 </span>
               </button>
+              <div className="corpus-row-acts">
+                <button
+                  type="button"
+                  className={compare.includes(keyOf(row)) ? 'corpus-compare is-chosen' : 'corpus-compare'}
+                  data-compare={keyOf(row)}
+                  aria-pressed={compare.includes(keyOf(row))}
+                  onClick={() => toggleCompare(row)}
+                >
+                  {compare.includes(keyOf(row)) ? 'comparing' : 'compare'}
+                </button>
+              </div>
               {row.note === null ? null : <p className="corpus-note mono">{row.note}</p>}
               {expanded !== row.id ? null : (
                 <div className="corpus-takes-list" data-corpus-takes={row.id}>
@@ -193,6 +265,66 @@ export function CorpusDrawer(): JSX.Element | null {
             </li>
           ))}
         </ol>
+
+        {compared === null ? null : (
+          <div className="corpus-diff" data-corpus-diff={`${compared.left}|${compared.right}`}>
+            {compared.absence === null ? (
+              (() => {
+                const comparison = diffComposed(compared.composed[0] ?? null, compared.composed[1] ?? null, {
+                  left: compared.left,
+                  right: compared.right,
+                });
+                const checkpoint = fieldAbsence(
+                  'checkpoint',
+                  rows.find((row) => keyOf(row) === compared.left)?.checkpoint ?? null,
+                  rows.find((row) => keyOf(row) === compared.right)?.checkpoint ?? null,
+                );
+                return (
+                  <>
+                    <p className="corpus-diff-head mono">{`${compared.left} \u2194 ${compared.right} \u00b7 ${comparison.sentence}`}</p>
+                    {/* The sections first, because which part of the config moved is the
+                        question; the lines below are the detail and are capped, with the count
+                        of what was left out stated rather than dropped. */}
+                    <ol className="corpus-diff-sections">
+                      {comparison.sections.map((section) => (
+                        <li key={section.section} className="corpus-diff-section mono" data-section={section.section}>
+                          {sectionLine(section)}
+                        </li>
+                      ))}
+                    </ol>
+                    {comparison.differences.length === 0 ? null : (
+                      <ol className="corpus-diff-lines">
+                        {comparison.differences.slice(0, DIFF_LINES).map((difference) => (
+                          <li key={difference.key} className="corpus-diff-line mono" data-kind={difference.kind}>
+                            {differenceLine(difference)}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                    {comparison.differences.length <= DIFF_LINES ? null : (
+                      <p className="corpus-absence mono" data-corpus-diff-more>
+                        {`… and ${comparison.differences.length - DIFF_LINES} more, across ${
+                          comparison.sections.length
+                        } ${comparison.sections.length === 1 ? 'section' : 'sections'}`}
+                      </p>
+                    )}
+                    {comparison.absences.map((absence) => (
+                      <p className="corpus-absence mono" key={absence}>
+                        {absence}
+                      </p>
+                    ))}
+                    {checkpoint === null ? null : <p className="corpus-absence mono">{checkpoint}</p>}
+                    {/* Neither record names a rig, so the third field Kep asked for is an absence
+                        on both sides and says so rather than being left out of the pane. */}
+                    <p className="corpus-absence mono">{fieldAbsence('rig', null, null)}</p>
+                  </>
+                );
+              })()
+            ) : (
+              <p className="corpus-absence mono">{compared.absence}</p>
+            )}
+          </div>
+        )}
       </section>
     </div>
   );

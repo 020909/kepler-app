@@ -33,6 +33,23 @@ drawer says "substring" where it should say nothing.
 built on those nulls would rank rows by which fields happen to be missing. The table is the honest
 first slice; the rank waits for the record to carry the fields.
 
+## The diff between two attempts compares two fields, and names the third
+
+The corpus compares two attempts on their composed configs and on their checkpoints. The rig is
+the third field the specification names, and **neither record holds one**: the attempt book has no
+rig column and a LeRobot `train_config.json` names a dataset rather than the machine or the
+calibration it ran on. The pane prints `rig: neither attempt names one, so there is nothing to
+compare` instead of leaving the field out of a comparison it was asked for.
+
+Consequence: two attempts can be proven to have run different configs, and cannot be proven to
+have run on different rigs. The same holds for a checkpoint on either side — the fossil reader
+never gets one — so a comparison there is an absence rather than a change, in words.
+
+The diff is also over resolved values only: a key that resolves through an interpolation reads as
+the interpolation text (or `(unresolved)`), not as the value it would evaluate to, because this
+build never runs Hydra. Two attempts that resolve the same interpolation differently are reported
+as identical at that key when their interpolation text matches.
+
 ## The verifier proves integrity, and not sufficiency
 
 `kepler verify` refuses a bundle that lists no evidence, and refuses a claim that contradicts itself: no pins while calling itself complete, or listing what it is missing while calling itself complete. Both happen before a file is hashed.

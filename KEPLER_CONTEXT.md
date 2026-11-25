@@ -1,6 +1,6 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 20:30 UTC
+**Last updated:** 25 November 2026, 20:40 UTC
 **On `main` at:** `ef0584fa`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **85 test files, 790 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **87 test files, 800 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
 
 ### The first plan, eighteen steps
 
@@ -70,7 +70,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A7 | The iteration object (A4) | done for what the record can prove; a claim attaches only when both a pinned root and a checkpoint are named, and the record names neither yet |
 | A3 | The adoption scan (1.2) | not started |
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
-| D1 | The attempt index (3.1) | the table and its four filters are done; FTS and similarity ranking are not, and the record does not yet carry the fields they would rank on |
+| D1 | The attempt index (3.1) | the table, its four filters and the two-attempt diff are done; FTS and similarity ranking are not, and neither record names a rig for the diff to compare |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
@@ -119,6 +119,10 @@ The exit code is the verdict, and it is the part that makes this a rehearsal: `s
 Nothing invented decides the surface. A training that was never evaluated says `this training was never evaluated, so it has a folder and no number`; a takes folder that is gone carries the reason rather than a zero; a launched attempt's dataset is null because the book does not record one, and the row says so instead of borrowing the lab's. The line above the list leads with what was read (`5 attempts · 1 evaluated · 1 exited · …`) and counts the rows that cannot say how many takes separately, and a query that matches nothing answers with how much it searched: `nothing in 5 attempts mentions "skew"`.
 
 A row opens its takes in place: the episodes, their success flags, and `success not recorded` where nobody measured one.
+
+Two rows can be compared. The pane composes both configs through the same call the Code station uses, so the comparison is over the values the launcher would actually pass rather than over the text of two files, and it leads with the sections — `policy · 32 removed`, `dataset · 19 added`, `training · 17 removed` — then the first twelve lines with `… and 119 more, across 11 sections` stated rather than dropped. The demo's two configs are genuinely 131 keys apart, which is why the section counts come first: a hundred and thirty one lines is not a diff a person reads.
+
+A field one side cannot answer is never drawn as a change. One side missing a checkpoint reads `checkpoint: only one of the two attempts names one, so the difference is an absence rather than a change`, and the rig — which neither record holds — says `neither attempt names one, so there is nothing to compare` rather than being dropped from the pane.
 
 ## The three sections worth reading
 

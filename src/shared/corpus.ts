@@ -33,8 +33,10 @@ export interface CorpusRow {
   /** An attempt state, or `evaluated` / `unevaluated` for a lab attempt. */
   readonly state: string;
   readonly dataset: string | null;
-  /** The policy or the config file, whatever the record names. */
+  /** The policy or the config file's name, whatever the record names: what a person reads. */
   readonly config: string | null;
+  /** The same file by full path, so two attempts can be composed and compared. */
+  readonly configFile: string | null;
   readonly checkpoint: string | null;
   /** When the record says it happened, in ISO form, or null when the record cannot say. */
   readonly recordedAt: string | null;

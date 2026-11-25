@@ -16,6 +16,7 @@ const ROWS: readonly CorpusRow[] = [
     state: 'running',
     dataset: null,
     config: 'fit.json',
+    configFile: '/lab/fit.json',
     checkpoint: null,
     recordedAt: '2026-11-25T14:01:40.000Z',
     note: 'the record names no dataset for an attempt it launched',
@@ -31,6 +32,7 @@ const ROWS: readonly CorpusRow[] = [
     state: 'exited',
     dataset: null,
     config: 'rollout.json',
+    configFile: '/lab/rollout.json',
     checkpoint: null,
     recordedAt: '2026-11-25T13:58:11.000Z',
     note: null,
@@ -46,6 +48,7 @@ const ROWS: readonly CorpusRow[] = [
     state: 'unknown',
     dataset: null,
     config: 'rollout.json',
+    configFile: '/lab/rollout.json',
     checkpoint: null,
     recordedAt: '2026-11-25T13:40:02.000Z',
     note: 'Kepler cannot see its process, so it cannot say whether the fit is still alive',
@@ -61,6 +64,7 @@ const ROWS: readonly CorpusRow[] = [
     state: 'evaluated',
     dataset: 'lerobot/pusht',
     config: 'train_config.json',
+    configFile: '/lab/train_config.json',
     checkpoint: null,
     recordedAt: '2025-01-20T13:04:11.000Z',
     note: '1 evaluation scored it',
@@ -76,6 +80,7 @@ const ROWS: readonly CorpusRow[] = [
     state: 'unevaluated',
     dataset: 'lerobot/pusht',
     config: 'train_config.json',
+    configFile: '/lab/train_config.json',
     checkpoint: null,
     recordedAt: '2025-01-21T09:12:03.000Z',
     note: 'this training was never evaluated, so it has a folder and no number',
@@ -86,8 +91,24 @@ const ROWS: readonly CorpusRow[] = [
   },
 ];
 
-/** `corpus=fixture`, or null when the hash says nothing about this drawer. */
+/**
+ * `corpus=fixture`, or null when the hash says nothing about this drawer.
+ *
+ * `corpusconfig=<path>|<path>` points the first two rows at real config files, so a capture of the
+ * diff is composed from files rather than from strings typed for the picture.
+ */
 export function corpusFromHash(hash: string): readonly CorpusRow[] | null {
-  const spec = new URLSearchParams(hash.replace(/^#/, '')).get('corpus');
-  return spec === 'fixture' ? ROWS : null;
+  const spec = new URLSearchParams(hash.replace(/^#/, ''));
+  if (spec.get('corpus') !== 'fixture') return null;
+  const configs = (spec.get('corpusconfig') ?? '')
+    .split('|')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+  if (configs.length === 0) return ROWS;
+  return ROWS.map((row, index) => {
+    const file = configs[index];
+    return file === undefined
+      ? row
+      : { ...row, configFile: file, config: file.split('/').slice(-1)[0] ?? file };
+  });
 }

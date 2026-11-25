@@ -16,6 +16,7 @@ const ROWS: readonly CorpusRow[] = [
     state: 'exited',
     dataset: null,
     config: 'rollout.json',
+    configFile: '/lab/rollout.json',
     checkpoint: null,
     recordedAt: '2026-11-25T13:58:11.000Z',
     note: null,
@@ -31,6 +32,7 @@ const ROWS: readonly CorpusRow[] = [
     state: 'evaluated',
     dataset: 'lerobot/pusht',
     config: 'train_config.json',
+    configFile: '/lab/outputs/train/412/train_config.json',
     checkpoint: null,
     recordedAt: '2025-01-20T13:04:11.000Z',
     note: '1 evaluation scored it',
@@ -126,6 +128,49 @@ describe('the corpus drawer', () => {
     expect(episodes[1]!.textContent).toContain('success not recorded');
     // And the drawer is still open with the list in place, so nothing was lost.
     expect(container.querySelector('[data-row="413"]')).not.toBeNull();
+  });
+
+  it('compares two attempts on composed values, and names the side that cannot answer', async () => {
+    const composeConfig = vi.fn(async ({ file }: { file: string }) => ({
+      file,
+      entries:
+        file.endsWith('rollout.json')
+          ? [
+              { path: 'training.device', fileValue: 'cpu', resolvedValue: 'cpu', source: 'file', origin: null },
+              { path: 'policy.lr', fileValue: '0.0001', resolvedValue: '0.0001', source: 'file', origin: null },
+            ]
+          : [
+              { path: 'training.device', fileValue: 'cuda', resolvedValue: 'cuda', source: 'cli', origin: '--device' },
+              { path: 'policy.lr', fileValue: '0.0001', resolvedValue: '0.0001', source: 'file', origin: null },
+              { path: 'policy.batch', fileValue: '64', resolvedValue: '64', source: 'file', origin: null },
+            ],
+      targets: [],
+      unresolved: [],
+    }));
+    (window as unknown as { kepler: unknown }).kepler = { corpus: vi.fn(async () => ROWS), composeConfig };
+    await act(async () => {
+      root.render(<CorpusDrawer />);
+      await Promise.resolve();
+    });
+    const compares = [...container.querySelectorAll('[data-compare]')] as HTMLButtonElement[];
+    await act(async () => {
+      compares[0]!.click();
+      compares[1]!.click();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(composeConfig).toHaveBeenCalledTimes(2);
+    const pane = container.querySelector('[data-corpus-diff]');
+    expect(pane).not.toBeNull();
+    expect(pane?.textContent).toContain('2 keys differ of 3 · 1 identical');
+    expect(pane?.textContent).toContain('training.device  cpu → cuda  (from cli)');
+    // Neither record names a checkpoint and neither names a rig, so both are absences with a
+    // sentence rather than blanks or a diff drawn over nothing.
+    expect(pane?.textContent).toContain('checkpoint: neither attempt names one');
+    expect(pane?.textContent).toContain('rig: neither attempt names one');
   });
 
   it('answers an empty query with how much it searched', async () => {
