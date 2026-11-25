@@ -1,0 +1,123 @@
+import { useMemo, useState, type JSX } from 'react';
+import {
+  STAYS_LOCAL,
+  foundNothing,
+  progressLine,
+  progressShare,
+  summaryLine,
+  visibleRows,
+  type AdoptionReport,
+  type SourceProgress,
+} from '../../../../shared/adoption';
+
+export interface FirstLaunchProps {
+  /** The finished scan, or null while it is still reading. */
+  readonly report: AdoptionReport | null;
+  readonly progress: readonly SourceProgress[];
+  /** Removed rows, by id. The inference goes with the row. */
+  readonly deleted?: readonly string[];
+  readonly onRemove?: (id: string) => void;
+  /** Onto the brief, once the person has seen what was found. */
+  readonly onDone?: () => void;
+  /** The picker, offered when a scan finds nothing at all. */
+  readonly onOpenFolder?: () => void;
+}
+
+/**
+ * The adoption scan, as a first launch sees it.
+ *
+ * Not a wizard, and not a modal: a forty pixel line across an otherwise empty window while
+ * the machine is read, then the things that were found, each one deletable. The line names
+ * the source it is on and how much it has read — `reading shell history · 4,102 lines` —
+ * because a scan that says nothing while it runs is indistinguishable from one that hung.
+ *
+ * Everything the scan infers is on the screen before anything uses it, and removing a row
+ * removes the inference rather than hiding a line. That is the whole point of showing it:
+ * this is the engineer's own work, on their disk, and the product's first act is to hand
+ * it back to them with their name not on it.
+ *
+ * A scan that found nothing says so and offers the picker. An empty reconstruction would
+ * look exactly like a project with no history, and those are different facts.
+ */
+export function FirstLaunch({
+  report,
+  progress,
+  deleted = [],
+  onRemove,
+  onDone,
+  onOpenFolder,
+}: FirstLaunchProps): JSX.Element {
+  const [removed, setRemoved] = useState<readonly string[]>(deleted);
+  const rows = useMemo(() => (report === null ? [] : visibleRows(report, removed)), [report, removed]);
+  const empty = report === null ? false : foundNothing(report, removed);
+
+  const remove = (id: string): void => {
+    setRemoved((current) => (current.includes(id) ? current : [...current, id]));
+    onRemove?.(id);
+  };
+
+  return (
+    <section className="adopt" data-adopt={report === null ? 'reading' : empty ? 'empty' : 'found'} aria-label="Adoption">
+      <div className="adopt-line">
+        <div
+          className="adopt-bar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progressShare(progress) * 100)}
+          data-share={Math.round(progressShare(progress) * 100)}
+        >
+          <div className="adopt-bar-fill" style={{ width: `${progressShare(progress) * 100}%` }} />
+        </div>
+        <p className="adopt-source mono" data-progress>
+          {report === null ? progressLine(progress) : summaryLine(rows)}
+        </p>
+      </div>
+
+      {report === null ? null : empty ? (
+        <div className="adopt-empty" data-empty>
+          <p className="adopt-empty-line">nothing to adopt on this machine</p>
+          <p className="adopt-empty-note">
+            every source came back empty. Nothing is wrong with your setup: Kepler looked in the places a physical AI
+            project usually leaves traces, and this machine has none of them yet.
+          </p>
+          <button type="button" className="adopt-open mono" onClick={() => onOpenFolder?.()}>
+            open a folder instead
+          </button>
+        </div>
+      ) : (
+        <ul className="adopt-rows">
+          {rows.map((row) => (
+            <li className="adopt-row" key={row.id} data-source={row.source}>
+              <p className="adopt-row-label mono">{row.label}</p>
+              <p className="adopt-row-detail mono">{row.detail}</p>
+              <p className="adopt-row-inference">{row.inference}</p>
+              <button type="button" className="adopt-row-remove mono" onClick={() => remove(row.id)}>
+                {`remove ${row.source}`}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {report !== null && report.skipped.length > 0 ? (
+        <ul className="adopt-skipped" data-skipped={report.skipped.length}>
+          {report.skipped.map((line) => (
+            <li className="adopt-skipped-line mono" key={line}>
+              {line}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <footer className="adopt-foot">
+        <p className="adopt-local">{STAYS_LOCAL}</p>
+        {report === null ? null : (
+          <button type="button" className="adopt-done mono" onClick={() => onDone?.()}>
+            {empty ? 'continue without it' : `keep ${rows.length} and carry on`}
+          </button>
+        )}
+      </footer>
+    </section>
+  );
+}
