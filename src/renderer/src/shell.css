@@ -1,7 +1,10 @@
 /*
  * The shell. Four fixed regions: the 48 pixel rail, the 32 pixel iteration strip,
- * the canvas and the 360 pixel inspector. Measurements come from the token
- * registry; nothing here invents one.
+ * the canvas and the 360 pixel inspector. Measurements come from Part 6.6; colour
+ * comes from the registry and from nowhere else.
+ *
+ * Depth is the surface ladder and a hairline. There is no shadow in this file and
+ * there will not be one.
  */
 
 *,
@@ -18,12 +21,13 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg-app);
-  color: var(--fg);
+  background: var(--canvas);
+  color: var(--body);
   font-family: var(--font-sans);
   font-size: var(--type-body);
   line-height: var(--leading-body);
-  font-weight: 400;
+  font-weight: var(--weight-400);
+  font-feature-settings: 'calt', 'kern', 'liga';
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   font-variant-numeric: tabular-nums;
@@ -41,7 +45,7 @@ button {
 }
 
 :focus-visible {
-  outline: 1px solid var(--line-strong);
+  outline: 1px solid var(--brand-blue);
   outline-offset: 1px;
 }
 
@@ -54,7 +58,7 @@ button {
   display: grid;
   grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--inspector-width);
   height: 100%;
-  background: var(--bg-app);
+  background: var(--canvas);
 }
 
 /* Rail ------------------------------------------------------------------- */
@@ -65,8 +69,8 @@ button {
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-8) 0;
-  background: var(--bg-panel);
-  border-right: var(--shell-border) solid var(--line);
+  background: var(--surface);
+  border-right: var(--shell-border) solid var(--hairline);
 }
 
 .rail-stations {
@@ -82,20 +86,22 @@ button {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-control);
-  color: var(--fg-3);
-  transition: background-color var(--motion-hover) var(--ease-hover),
+  border-radius: var(--radius-sm);
+  color: var(--mute);
+  transition:
+    background-color var(--motion-hover) var(--ease-hover),
     color var(--motion-hover) var(--ease-hover);
 }
 
 .rail-station:hover {
-  background: var(--bg-hover);
-  color: var(--fg-2);
+  background: var(--card);
+  color: var(--ink);
 }
 
+/* Blue marks what is selected, and nothing else on chrome uses it. */
 .rail-station[aria-current='true'] {
-  background: var(--bg-active);
-  color: var(--fg);
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
 }
 
 .rail-station[aria-current='true']::before {
@@ -106,13 +112,13 @@ button {
   bottom: 6px;
   width: 2px;
   border-radius: 0 2px 2px 0;
-  background: var(--run);
+  background: var(--brand-blue);
 }
 
 .rail-foot {
   margin-top: auto;
   padding-top: var(--space-8);
-  border-top: var(--shell-border) solid var(--line-subtle);
+  border-top: var(--shell-border) solid var(--hairline-soft);
 }
 
 /* Canvas column ---------------------------------------------------------- */
@@ -121,7 +127,7 @@ button {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--bg-canvas);
+  background: var(--canvas);
 }
 
 .strip {
@@ -131,8 +137,8 @@ button {
   height: var(--strip-height);
   padding: 0 var(--space-12);
   flex: none;
-  background: var(--bg-app);
-  border-bottom: var(--shell-border) solid var(--line);
+  background: var(--canvas);
+  border-bottom: var(--shell-border) solid var(--hairline);
 }
 
 .tempo {
@@ -142,20 +148,20 @@ button {
 }
 
 .tempo-word {
-  color: var(--fg-3);
+  color: var(--mute);
   transition: color var(--motion-hover) var(--ease-hover);
 }
 
 .tempo-word:hover {
-  color: var(--fg-2);
+  color: var(--body);
 }
 
 .tempo-word[aria-pressed='true'] {
-  color: var(--fg);
+  color: var(--ink);
 }
 
 .strip-note {
-  color: var(--fg-3);
+  color: var(--mute);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
@@ -179,9 +185,9 @@ button {
   margin: 0;
   font-size: var(--type-page);
   line-height: var(--leading-page);
-  font-weight: 500;
+  font-weight: var(--weight-500);
   letter-spacing: -0.01em;
-  color: var(--fg);
+  color: var(--ink);
 }
 
 .station-statement {
@@ -189,7 +195,7 @@ button {
   max-width: 62ch;
   font-size: var(--type-body);
   line-height: var(--leading-body);
-  color: var(--fg-2);
+  color: var(--body);
 }
 
 /* An empty station states why it is empty and what would fill it. */
@@ -198,10 +204,10 @@ button {
   flex-direction: column;
   gap: var(--space-8);
   max-width: 520px;
-  padding: var(--space-16) var(--space-20);
-  border: var(--shell-border) solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--bg-raised);
+  padding: var(--space-16) var(--space-24);
+  border: var(--shell-border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--elevated);
 }
 
 .standing-label,
@@ -209,26 +215,26 @@ button {
   margin: 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  font-weight: 500;
+  font-weight: var(--weight-500);
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--fg-3);
+  color: var(--mute);
 }
 
 .standing-reason {
   margin: 0;
-  color: var(--fg-2);
+  color: var(--body);
 }
 
 .standing-action {
   margin: 0;
-  color: var(--fg-3);
+  color: var(--mute);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
 
 .standing-action .action-name {
-  color: var(--fg-2);
+  color: var(--ink);
 }
 
 /* Inspector -------------------------------------------------------------- */
@@ -236,11 +242,11 @@ button {
 .inspector {
   display: flex;
   flex-direction: column;
-  gap: var(--space-20);
+  gap: var(--space-24);
   min-width: 0;
   padding: var(--space-16) var(--space-12);
-  background: var(--bg-panel);
-  border-left: var(--shell-border) solid var(--line);
+  background: var(--surface);
+  border-left: var(--shell-border) solid var(--hairline);
   overflow: hidden;
 }
 
@@ -262,7 +268,7 @@ button {
   gap: var(--space-12);
   min-height: var(--row-height);
   padding: 0 var(--space-4);
-  border-bottom: var(--shell-border) solid var(--line-subtle);
+  border-bottom: var(--shell-border) solid var(--hairline-soft);
 }
 
 .row:last-child {
@@ -270,14 +276,14 @@ button {
 }
 
 .row-key {
-  color: var(--fg-3);
+  color: var(--mute);
   flex: none;
 }
 
 .row-value {
   min-width: 0;
   overflow: hidden;
-  color: var(--fg);
+  color: var(--ink);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -285,15 +291,17 @@ button {
 .row-value.mono {
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
+  color: var(--body);
 }
 
+/* A state, not an absence: full opacity, never blank, never faint. */
 .unmeasured {
-  color: var(--unknown);
+  color: var(--mute);
 }
 
 .inspector-note {
   margin: 0;
-  color: var(--fg-3);
+  color: var(--mute);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
@@ -301,8 +309,8 @@ button {
 .inspector-foot {
   margin-top: auto;
   padding-top: var(--space-12);
-  border-top: var(--shell-border) solid var(--line-subtle);
-  color: var(--fg-3);
+  border-top: var(--shell-border) solid var(--hairline-soft);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   letter-spacing: 0.02em;

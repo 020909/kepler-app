@@ -36,21 +36,13 @@ describe('the six stations', () => {
 describe('the shell store', () => {
   beforeEach(() => {
     localStorage.clear();
-    useKeplerStore.setState({ theme: 'dark', station: 'code', tempo: 'take' });
+    useKeplerStore.setState({ station: 'code', tempo: 'take' });
   });
 
-  it('starts dark, on Code, on Take', () => {
+  it('starts on Code, on Take', () => {
     const state = useKeplerStore.getState();
-    expect(state.theme).toBe('dark');
     expect(state.station).toBe('code');
     expect(state.tempo).toBe('take');
-  });
-
-  it('toggles the theme both ways', () => {
-    useKeplerStore.getState().toggleTheme();
-    expect(useKeplerStore.getState().theme).toBe('light');
-    useKeplerStore.getState().toggleTheme();
-    expect(useKeplerStore.getState().theme).toBe('dark');
   });
 
   it('moves between stations without losing the tempo', () => {
@@ -61,24 +53,22 @@ describe('the shell store', () => {
     expect(state.tempo).toBe('fit');
   });
 
-  it('persists the shell without persisting its actions', () => {
+  it('persists the shell without persisting its actions and without a theme', () => {
     useKeplerStore.getState().setStation('train');
-    useKeplerStore.getState().setTheme('light');
     const raw = localStorage.getItem(STORAGE_KEY);
     expect(raw).toBeTruthy();
     const saved = JSON.parse(raw ?? '{}') as { state?: Record<string, unknown> };
-    expect(saved.state).toEqual({ theme: 'light', station: 'train', tempo: 'take' });
+    expect(saved.state).toEqual({ station: 'train', tempo: 'take' });
+    expect(Object.keys(saved.state ?? {})).not.toContain('theme');
   });
 
   it('restores a saved shell and discards a value an older build wrote', () => {
-    const restore = useKeplerStore.persist.rehydrate;
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ state: { theme: 'light', station: 'nope', tempo: 'fit' }, version: 0 }),
+      JSON.stringify({ state: { station: 'nope', tempo: 'fit' }, version: 0 }),
     );
-    void restore.call(useKeplerStore.persist);
+    void useKeplerStore.persist.rehydrate();
     const state = useKeplerStore.getState();
-    expect(state.theme).toBe('light');
     expect(state.station).toBe('code');
     expect(state.tempo).toBe('fit');
   });

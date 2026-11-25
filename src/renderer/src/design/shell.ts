@@ -1,5 +1,4 @@
-import { PLATFORMS, type KeplerBridge, type Platform, type ThemeName } from '../../../shared/theme';
-import { DEFAULT_THEME, THEMES } from '@renderer/design/tokens';
+import { PLATFORMS, type KeplerBridge, type Platform } from '../../../shared/bridge.ts';
 
 export type StationId = 'code' | 'record' | 'train' | 'visualise' | 'replay' | 'evaluate';
 
@@ -82,10 +81,6 @@ export const TEMPOS: readonly Tempo[] = ['take', 'fit'];
 
 export const TEMPO_LABELS: Readonly<Record<Tempo, string>> = { take: 'Take', fit: 'Fit' };
 
-export function isThemeName(value: unknown): value is ThemeName {
-  return typeof value === 'string' && (THEMES as readonly string[]).includes(value);
-}
-
 export function isStationId(value: unknown): value is StationId {
   return typeof value === 'string' && (STATION_IDS as readonly string[]).includes(value);
 }
@@ -98,6 +93,4 @@ export function isPlatform(value: unknown): value is Platform {
   return typeof value === 'string' && (PLATFORMS as readonly string[]).includes(value);
 }
 
-export { DEFAULT_THEME };
-
-export type { KeplerBridge, Platform, ThemeName };
+export type { KeplerBridge, Platform };

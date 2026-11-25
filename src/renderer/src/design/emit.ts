@@ -5,10 +5,6 @@
  * (which the build runs) to prove the stylesheet still matches it.
  */
 import {
-  DEFAULT_THEME,
-  THEMES,
-  THEME_ATTRIBUTE,
-  categoricalRamp,
   colorTokens,
   density,
   fonts,
@@ -18,29 +14,20 @@ import {
   shell,
   spaceScale,
   typeScale,
-  type ThemeName,
 } from './tokens.ts';
 
 const HEADER = `/*
  * Generated from src/renderer/src/design/tokens.ts by scripts/emit-tokens.mjs.
  * Do not edit: edit the registry and run \`pnpm tokens:emit\`.
+ *
+ * One theme. There is no light variant and no attribute switches these values.
  */
 `;
 
-function colorBlock(theme: ThemeName): string {
-  const lines = Object.entries(colorTokens).map(([name, token]) => `  --${name}: ${token[theme]};`);
-  return lines.join('\n');
-}
-
-function themeSelector(theme: ThemeName): string {
-  return theme === DEFAULT_THEME ? ':root' : `:root[${THEME_ATTRIBUTE}='${theme}']`;
-}
-
-function themeBlock(theme: ThemeName): string {
-  return `${themeSelector(theme)} {
-  color-scheme: ${theme};
-${colorBlock(theme)}
-}`;
+function colorBlock(): string {
+  return Object.entries(colorTokens)
+    .map(([name, token]) => `  --${name}: ${token.value};`)
+    .join('\n');
 }
 
 function typeBlock(): string {
@@ -51,15 +38,14 @@ function typeBlock(): string {
 
 function spaceBlock(): string {
   const steps = spaceScale.map((step) => `  --space-${step}: ${step}px;`).join('\n');
-  const weight = fontWeights.map((w) => `  --weight-${w}: ${w};`).join('\n');
+  const weight = fontWeights.map((weight) => `  --weight-${weight}: ${weight};`).join('\n');
   const radius = Object.entries(radii)
     .map(([name, value]) => `  --radius-${name}: ${value}px;`)
     .join('\n');
   const shellVars = Object.entries(shell)
     .map(([name, value]) => `  --${camelToKebab(name)}: ${value}px;`)
     .join('\n');
-  const ramp = categoricalRamp.map((hex, i) => `  --cat-${i + 1}: ${hex};`).join('\n');
-  return [steps, weight, radius, shellVars, ramp].join('\n');
+  return [steps, weight, radius, shellVars].join('\n');
 }
 
 function motionBlock(): string {
@@ -92,11 +78,11 @@ function camelToKebab(value: string): string {
 }
 
 export function emitTokensCss(): string {
-  const bases = THEMES.map(themeBlock).join('\n\n');
   return [
     HEADER,
-    bases,
     `:root {
+  color-scheme: dark;
+${colorBlock()}
 ${typeBlock()}
 ${spaceBlock()}
 ${motionBlock()}

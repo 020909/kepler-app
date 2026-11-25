@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Renders the built application at each size and theme and writes a PNG per
- * combination. This is the step's acceptance evidence, so it drives the real
- * shell through the real toggle rather than faking a theme.
+ * Renders the built application at each size and writes a PNG per size. There is
+ * one theme, so there is one render per size, from a hidden offscreen window.
  *
  * Usage: pnpm capture -- [outputDir]
  */
@@ -14,7 +13,6 @@ const SIZES = [
   { width: 1280, height: 800, name: '1280x800' },
   { width: 2560, height: 1440, name: '2560x1440' },
 ];
-const THEMES = ['dark', 'light'];
 const SETTLE_MS = 400;
 
 const outputDir = path.resolve(process.argv[2] ?? 'renders');
@@ -31,7 +29,6 @@ function probeShell(webContents) {
     const style = (selector, property) =>
       getComputedStyle(document.querySelector(selector)).getPropertyValue(property);
     return {
-      theme: document.documentElement.getAttribute('data-theme'),
       station: document.querySelector('#station-title').textContent,
       stations: document.querySelectorAll('.rail-station[data-station]').length,
       rail: style('.rail', 'width'),
@@ -44,18 +41,6 @@ function probeShell(webContents) {
   })()`);
 }
 
-
-async function currentTheme(webContents) {
-  return webContents.executeJavaScript('document.documentElement.getAttribute("data-theme")');
-}
-
-async function setTheme(webContents, wanted) {
-  if ((await currentTheme(webContents)) === wanted) return;
-  await webContents.executeJavaScript(
-    'document.querySelector("[data-theme-toggle]").click()',
-  );
-  await sleep(SETTLE_MS);
-}
 
 async function captureAll() {
   await mkdir(outputDir, { recursive: true });
@@ -82,21 +67,18 @@ async function captureAll() {
   for (const size of SIZES) {
     window.setContentSize(size.width, size.height);
     await sleep(SETTLE_MS);
-    for (const theme of THEMES) {
-      await setTheme(webContents, theme);
-      const image = await webContents.capturePage();
-      const png = image.toPNG();
-      const file = path.join(outputDir, `${size.name}-${theme}.png`);
-      await writeFile(file, png);
-      const { width, height } = image.getSize();
-      written.push({
-        file: path.relative(process.cwd(), file),
-        width,
-        height,
-        bytes: png.length,
-        shell: await probeShell(webContents),
-      });
-    }
+    const image = await webContents.capturePage();
+    const png = image.toPNG();
+    const file = path.join(outputDir, `${size.name}.png`);
+    await writeFile(file, png);
+    const { width, height } = image.getSize();
+    written.push({
+      file: path.relative(process.cwd(), file),
+      width,
+      height,
+      bytes: png.length,
+      shell: await probeShell(webContents),
+    });
   }
 
   console.log(JSON.stringify(written, null, 2));

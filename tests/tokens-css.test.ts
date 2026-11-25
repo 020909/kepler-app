@@ -18,11 +18,17 @@ describe('the token stylesheet', () => {
     }
   });
 
-  it('sets the light theme behind an attribute rather than a second stylesheet', () => {
+  it('is one dark theme, with no attribute to switch it', () => {
     const css = emitTokensCss();
-    expect(css).toContain(":root[data-theme='light']");
-    expect(css).toContain('color-scheme: light');
     expect(css).toContain('color-scheme: dark');
+    expect(css).not.toContain('data-theme');
+    expect(css).not.toContain('color-scheme: light');
+  });
+
+  it('carries no shadow, because depth is the surface ladder', () => {
+    const css = emitTokensCss();
+    expect(css).not.toContain('box-shadow');
+    expect(css).not.toContain('drop-shadow');
   });
 
   it('raises row height to 28 at 1440 logical pixels', () => {

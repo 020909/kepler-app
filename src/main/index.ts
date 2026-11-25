@@ -1,6 +1,5 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { join } from 'node:path';
-import type { ThemeName } from '../shared/theme';
 import { registerDatasetIpc } from './ipc.ts';
 
 const WINDOW = {
@@ -8,10 +7,9 @@ const WINDOW = {
   height: 900,
   minWidth: 1080,
   minHeight: 720,
-  background: { dark: '#0B0C0D', light: '#F7F8F9' },
+  /** The registry's canvas. There is one theme, so there is one background. */
+  background: '#07080A',
 } as const;
-
-const THEME_CHANNEL = 'kepler:theme';
 
 /** Automated renders load the real application without putting it on screen. */
 const HIDDEN = process.env['KEPLER_HIDDEN'] === '1';
@@ -23,7 +21,7 @@ function createWindow(): BrowserWindow {
     minWidth: WINDOW.minWidth,
     minHeight: WINDOW.minHeight,
     show: false,
-    backgroundColor: WINDOW.background.dark,
+    backgroundColor: WINDOW.background,
     title: 'Kepler',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -54,25 +52,9 @@ function createWindow(): BrowserWindow {
   return window;
 }
 
-function applyTheme(theme: ThemeName): void {
-  nativeTheme.themeSource = theme;
-  for (const window of BrowserWindow.getAllWindows()) {
-    window.setBackgroundColor(WINDOW.background[theme]);
-  }
-}
-
 app.whenReady().then(() => {
   app.setName('Kepler');
-  applyTheme('dark');
-
   registerDatasetIpc(ipcMain);
-
-  ipcMain.on(THEME_CHANNEL, (_event, theme: ThemeName) => {
-    if (theme === 'dark' || theme === 'light') {
-      applyTheme(theme);
-    }
-  });
-
   createWindow();
 
   app.on('activate', () => {

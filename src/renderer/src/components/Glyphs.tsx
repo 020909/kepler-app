@@ -41,16 +41,3 @@ export function StationGlyph({ station }: { station: StationId }): JSX.Element {
     </svg>
   );
 }
-
-export function ThemeGlyph(): JSX.Element {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path
-        d="M8 2.75a5.25 5.25 0 1 0 0 10.5Z"
-        fill="currentColor"
-        stroke="currentColor"
-        strokeWidth="1.25"
-      />
-    </svg>
-  );
-}

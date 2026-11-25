@@ -6,171 +6,186 @@
  * scripts/emit-tokens.mjs, and a test fails if the emitted file and this registry
  * disagree, so the stylesheet cannot drift from the registry.
  *
- * Spec: Part 6.2 (type), 6.3 (colour), 6.4 (space, elevation, density), 6.5 (motion).
+ * Authority: `handoffs/DESIGN-raycast.md` governs colour, type, radii, spacing and
+ * the elevation model, and Part 6.0 of the spec records the four deltas that
+ * replaced the earlier system. Density (row heights, the rail, the inspector) is
+ * Part 6.4 and 6.6 and is not the document's to set: a tool holding nine video
+ * tiles and a 1,693 row table cannot breathe like a landing page.
+ *
+ * There is one theme. Not a light one that is off by default: none.
  */
 
-export type ThemeName = 'dark' | 'light';
-
-export const THEMES: readonly ThemeName[] = ['dark', 'light'];
-
-/** The default theme is dark. Light is the exception, not the baseline. */
-export const DEFAULT_THEME: ThemeName = 'dark';
-
-/** The attribute the shell reads to pick a theme, set on the document element. */
-export const THEME_ATTRIBUTE = 'data-theme';
-
-export interface ColorToken {
-  readonly dark: string;
-  readonly light: string;
-  /** What the token is for, in the words of the spec. */
+export type ColorToken = {
+  readonly value: string;
+  /** What the token is for, in the words of the design document. */
   readonly role: string;
   /**
-   * True only for tokens a human judgement may use. A test asserts the shell
-   * never references a human-only token outside a verdict surface.
+   * True only for the mark that means a person judged something. A test asserts
+   * this is the only token in the registry that carries it.
    */
-  readonly humanOnly?: boolean;
-}
+  readonly human?: boolean;
+};
 
-/**
- * Surfaces, lines and text. Lightness carries elevation; nothing here is
- * coloured decoratively.
- */
+/** The surface ladder. Depth is a lighter surface and a hairline, never a shadow. */
 export const surfaceTokens = {
-  'bg-app': {
-    dark: '#0B0C0D',
-    light: '#F7F8F9',
-    role: 'Window',
+  canvas: {
+    value: '#07080A',
+    role: 'Window and page background, the dominant surface',
   },
-  'bg-canvas': {
-    dark: '#101112',
-    light: '#FFFFFF',
-    role: 'Content plane behind tiles and lanes',
+  surface: {
+    value: '#0D0D0D',
+    role: 'Panels and rails, one notch above the canvas',
   },
-  'bg-panel': {
-    dark: '#161719',
-    light: '#FFFFFF',
-    role: 'Panels and rails',
+  elevated: {
+    value: '#101111',
+    role: 'Raised fill: focused row, popover, input',
   },
-  'bg-raised': {
-    dark: '#1C1E20',
-    light: '#FAFAFB',
-    role: 'The brief, popovers, the focused row',
+  card: {
+    value: '#121212',
+    role: 'The top of the ladder: cards, keycaps, hovered rows',
   },
-  'bg-hover': {
-    dark: '#232528',
-    light: '#F0F1F3',
-    role: 'Hover, never selection',
+  hairline: {
+    value: '#242728',
+    role: 'The universal one pixel border, 1px, always',
   },
-  'bg-active': {
-    dark: '#2C2F33',
-    light: '#E6E8EB',
-    role: 'Selected row, pressed chip',
+  'hairline-soft': {
+    value: 'rgba(255, 255, 255, 0.08)',
+    role: 'Fainter border on translucent overlays',
   },
-  'line-subtle': {
-    dark: '#1F2124',
-    light: '#EEEFF1',
-    role: 'Row dividers inside a list',
+  'hairline-strong': {
+    value: 'rgba(255, 255, 255, 0.16)',
+    role: 'Divider where a hairline reads too soft, and the focus ring at rest',
   },
-  line: {
-    dark: '#2A2D31',
-    light: '#E3E5E8',
-    role: 'Panel borders, 1px, always',
+} as const satisfies Record<string, ColorToken>;
+
+/** The text ramp, ink to stone. Nothing below stone is ever information. */
+export const textTokens = {
+  ink: {
+    value: '#F4F4F6',
+    role: 'Primary text and headings',
   },
-  'line-strong': {
-    dark: '#3A3E43',
-    light: '#D0D3D8',
-    role: 'Header rule, focus ring at rest',
+  body: {
+    value: '#CDCDCD',
+    role: 'Default body and row text',
   },
-  fg: {
-    dark: '#EDEEF0',
-    light: '#14161A',
-    role: 'Primary',
+  charcoal: {
+    value: '#D3D3D4',
+    role: 'Slightly brighter body where ink reads too soft',
   },
-  'fg-2': {
-    dark: '#A8ADB4',
-    light: '#52575F',
-    role: 'Secondary',
+  mute: {
+    value: '#9C9C9D',
+    role: 'Metadata, secondary captions, the floor for information',
   },
-  'fg-3': {
-    dark: '#858B93',
-    light: '#6B7280',
-    role: 'Tertiary labels, and the floor for text',
+  ash: {
+    value: '#6A6B6C',
+    role: 'Disabled text only. Never information',
   },
-  'fg-4': {
-    dark: '#5C6169',
-    light: '#9CA3AF',
-    role: 'Disabled only, never information',
+  stone: {
+    value: '#434345',
+    role: 'Least emphasis caption and disabled icon. Never information',
+  },
+  'on-dark': {
+    value: '#FFFFFF',
+    role: 'Interactive primary text: a button label, a focused tab',
+  },
+  'on-dark-mute': {
+    value: 'rgba(255, 255, 255, 0.72)',
+    role: 'Translucent secondary text on dark',
   },
 } as const satisfies Record<string, ColorToken>;
 
 /**
- * Verdict hues. Hue is a verdict and not an identity: these six are the only
- * colours in the product that mean something, and a domain of pass and fail
- * cannot spend them telling run three from run four.
+ * The one chrome accent. IBM Blue marks what is active or selected, and it is
+ * never a button fill and never body text.
  */
-export const verdictTokens = {
+export const accentTokens = {
+  'brand-blue': {
+    value: '#0F62FE',
+    role: 'Active rail icon, focus ring and selected state. Nothing else on chrome',
+  },
+  'brand-blue-pressed': {
+    value: '#0353E9',
+    role: 'Pressed state of a selected control',
+  },
+  'brand-blue-soft': {
+    value: 'rgba(15, 98, 254, 0.12)',
+    role: 'Tint behind a selected row',
+  },
+} as const satisfies Record<string, ColorToken>;
+
+/**
+ * Four semantic hues, and they never appear on chrome. Green, amber and red are
+ * verdicts; blue is information. A test fails the build if a chrome token is one
+ * of these values, so a green cannot creep into the rail.
+ */
+export const semanticTokens = {
   pass: {
-    dark: '#3FB950',
-    light: '#1A7F37',
+    value: '#59D499',
     role: 'The check ran and the object passed',
   },
-  fail: {
-    dark: '#F85149',
-    light: '#CF222E',
-    role: 'The check ran and the object failed',
-  },
   warn: {
-    dark: '#D29922',
-    light: '#9A6700',
+    value: '#FFC533',
     role: 'Inside a tolerance band, a decision is owed, or an input is degraded',
   },
-  run: {
-    dark: '#58A6FF',
-    light: '#0969DA',
-    role: 'In progress, and the current selection rule',
+  fail: {
+    value: '#FF6161',
+    role: 'The check ran and the object failed',
   },
-  unknown: {
-    dark: '#8B949E',
-    light: '#6E7781',
-    role: 'The check did not run, or no sample exists here. Full opacity, always',
-  },
-  verdict: {
-    dark: '#A371F7',
-    light: '#8250DF',
-    role: 'A human judged something. Only humans get violet',
-    humanOnly: true,
+  info: {
+    value: '#57C1FF',
+    role: 'Information, and work in progress',
   },
 } as const satisfies Record<string, ColorToken>;
 
-export const colorTokens = { ...surfaceTokens, ...verdictTokens } as const;
+/**
+ * The one addition to the design document, because the product cannot ship
+ * without it: a mark for the act of a person judging something. It is achromatic
+ * so it can never be read as a verdict, and it is drawn as a 4 pixel hollow ring.
+ */
+export const judgementToken = {
+  judgement: {
+    value: '#FFFFFF',
+    role: 'A human judged something. A 4 pixel hollow ring in on-dark, and the only human mark',
+    human: true,
+  },
+} as const satisfies Record<string, ColorToken>;
+
+export const colorTokens = {
+  ...surfaceTokens,
+  ...textTokens,
+  ...accentTokens,
+  ...semanticTokens,
+  ...judgementToken,
+} as const;
 
 export type ColorTokenName = keyof typeof colorTokens;
-export type VerdictTokenName = keyof typeof verdictTokens;
+export type SemanticTokenName = keyof typeof semanticTokens;
 
-/** The ten step categorical ramp for contexts that carry no verdict at all. */
-export const categoricalRamp = [
-  '#58A6FF',
-  '#A371F7',
-  '#39C5CF',
-  '#DB6D28',
-  '#BF4B8A',
-  '#57AB5A',
-  '#E3B341',
-  '#6CB6FF',
-  '#B083F0',
-  '#F0883E',
-] as const;
+/** Chrome is everything that is not a verdict or a piece of information. */
+export const chromeTokens = {
+  ...surfaceTokens,
+  ...textTokens,
+  ...accentTokens,
+  ...judgementToken,
+} as const;
+
+/** The mark for a human judgement, in the only shape it may take. */
+export const judgementMark = {
+  ringWidth: 4,
+  shape: 'ring',
+  token: 'judgement',
+} as const;
 
 export const fonts = {
   interface: {
-    stack: "'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+    stack: "'Geist', 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
     role: 'Interface',
-    licence: 'SIL Open Font License 1.1, shipped inside the application',
+    licence: 'SIL Open Font License 1.1, vendored in the application',
   },
   mono: {
-    stack: "'JetBrains Mono', 'SF Mono', ui-monospace, monospace",
-    role: 'Identifiers, hashes, log numbers, the teleprompter, the query line',
-    licence: 'SIL Open Font License 1.1, shipped inside the application',
+    stack: "'Geist Mono', ui-monospace, 'SF Mono', monospace",
+    role: 'Identifiers, hashes, log numbers, the teleprompter, the query line, every data surface',
+    licence: 'SIL Open Font License 1.1, vendored in the application',
   },
 } as const;
 
@@ -180,28 +195,38 @@ export interface TypeToken {
   /** Line height in pixels. */
   readonly line: number;
   readonly role: string;
+  /** The design document's step this sits on. */
+  readonly from: string;
 }
 
+/**
+ * The document's scale, compressed to the sizes a tool needs. Marketing steps
+ * (56 and 64) are not here; 11 is the product's own, for axis labels, because the
+ * document has nothing below 12.
+ */
 export const typeScale = {
-  micro: { size: 11, line: 16, role: 'Axis labels, units, table headers, uppercase at 0.02em' },
-  caption: { size: 12, line: 18, role: 'Secondary text, lane labels, event log' },
-  body: { size: 13, line: 20, role: 'Default interface, rows, inputs, every ledger row' },
-  title: { size: 15, line: 22, role: "Panel headers, the inspector's object name" },
-  section: { size: 17, line: 24, role: 'Page headings, minus 0.01em' },
-  page: { size: 20, line: 28, role: 'Station titles' },
-  stat: { size: 28, line: 36, role: 'A rate, a count, the number a decision rests on' },
-  verdict: { size: 44, line: 48, role: 'One per screen, minus 0.02em' },
+  micro: { size: 11, line: 16, role: 'Axis labels, units, table headers, uppercase at 0.02em', from: 'product' },
+  caption: { size: 12, line: 18, role: 'Secondary text, lane labels, the event log', from: 'caption-sm' },
+  body: { size: 13, line: 20, role: 'Default interface, rows, inputs, every ledger row', from: 'caption-md' },
+  title: { size: 14, line: 22, role: 'Panel headers, the inspector object name', from: 'body-sm' },
+  section: { size: 16, line: 24, role: 'Page headings, minus 0.01em', from: 'body-md' },
+  page: { size: 20, line: 28, role: 'Station titles', from: 'heading-md' },
+  stat: { size: 28, line: 36, role: 'A rate, a count, the number a decision rests on', from: 'product' },
+  verdict: { size: 44, line: 48, role: 'One per screen', from: 'product' },
 } as const satisfies Record<string, TypeToken>;
 
 export const fontWeights = [400, 500, 600] as const;
 
-/** Four pixel base. No component may introduce a value outside this scale. */
-export const spaceScale = [2, 4, 6, 8, 12, 16, 20, 24, 32, 48] as const;
+/** Eight pixel base, with the document's tight steps for inline gaps. */
+export const spaceScale = [2, 4, 8, 12, 16, 24, 32] as const;
 
 export const radii = {
-  control: 4,
-  panel: 6,
-  overlay: 8,
+  xs: 4,
+  sm: 6,
+  md: 8,
+  lg: 10,
+  xl: 16,
+  full: 9999,
 } as const;
 
 /** Row height is a density decision and never a type decision. */
@@ -219,12 +244,18 @@ export const motion = {
   transport: { duration: 0, easing: 'none', role: 'Chart redraw, playhead, scrub, transport. Never tweened' },
 } as const;
 
-/** The shell's fixed regions, in pixels. */
+/** The shell's fixed regions, in pixels. Part 6.6, not the design document. */
 export const shell = {
   railWidth: 48,
   railGlyph: 16,
   railPip: 3,
   stripHeight: 32,
   inspectorWidth: 360,
-  border: 1, 
+  border: 1,
+} as const;
+
+/** There is no elevation token, because there is no shadow. */
+export const elevation = {
+  model: 'surface-ladder',
+  levels: ['canvas', 'surface', 'elevated', 'card'],
 } as const;

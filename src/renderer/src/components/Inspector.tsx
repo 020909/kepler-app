@@ -17,7 +17,6 @@ function Row({ name, children }: { name: string; children: JSX.Element | string 
  */
 export function Inspector(): JSX.Element {
   const station = stationById(useKeplerStore((state) => state.station));
-  const theme = useKeplerStore((state) => state.theme);
   const tempo = useKeplerStore((state) => state.tempo);
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
 
@@ -44,8 +43,7 @@ export function Inspector(): JSX.Element {
       <section className="inspector-section">
         <p className="inspector-heading">This build</p>
         <div className="rows">
-          <Row name="Theme">{theme === 'dark' ? 'Dark' : 'Light'}</Row>
-          <Row name="Step">1 of 18</Row>
+          <Row name="Step">2 of 18</Row>
           <Row name="Stage">
             <span className="mono">scaffold</span>
           </Row>
