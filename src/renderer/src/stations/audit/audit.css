@@ -80,3 +80,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A recorded scan is labelled, because a demo must not pass for a live one. */
+.audit-recorded {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}

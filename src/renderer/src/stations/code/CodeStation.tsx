@@ -2,14 +2,13 @@ import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
-import { DEMO_DIAGNOSTIC, DEMO_ROUTE, cannedFor } from './canned';
+import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 
 const STATION = stationById('code');
 
-function proposalFromHash(hash: string): string | null {
-  const name = new URLSearchParams(hash.replace(/^#/, '')).get('proposal');
-  return name && name.length > 0 ? name : null;
-}
+/** The chrome's own sentence, verbatim from `repairAcceptance`. */
+const DEMOTED_LINE =
+  'config-repair: 2 of 20 offered accepted (10%), under the 15% floor, so it demotes itself';
 
 /**
  * The Code station's repair card.
@@ -27,12 +26,20 @@ export function CodeStation(): JSX.Element {
   const disposition = useKeplerStore((state) => state.proposalDisposition);
   const setDispositionStore = useKeplerStore((state) => state.setProposalDisposition);
   const [anchored, setAnchored] = useState(false);
+  const [demoted, setDemoted] = useState(false);
   const setOutcome = setProposalStore;
   const setDisposition = setDispositionStore;
 
   useEffect(() => {
-    const requested = proposalFromHash(typeof window === 'undefined' ? '' : window.location.hash);
+    const params = new URLSearchParams(
+      (typeof window === 'undefined' ? '' : window.location.hash).replace(/^#/, ''),
+    );
+    const requested = params.get('proposal');
     setName(requested);
+    // A retired action shows its acceptance line and no card, whatever was asked for.
+    if (params.get('action') === 'demoted') {
+      setDemoted(true);
+    }
     if (requested === null) {
       // Nothing named on the command line: leave whatever the demo channel set.
       return;
@@ -44,7 +51,10 @@ export function CodeStation(): JSX.Element {
   const onAnchor = useCallback(() => {
     const retargeted = cannedFor('retargeted');
     if (retargeted !== null) {
-      setOutcome(retargeted);
+      // The refusal stays on the outcome, because the card says which key the
+      // second proposal is anchored on: a re-target with no record of what it was
+      // re-targeted from reads exactly like a first proposal, which it is not.
+      setOutcome({ ...retargeted, refusal: REFUSED.refusal });
       setAnchored(true);
       setDisposition(null);
     }
@@ -93,6 +103,8 @@ export function CodeStation(): JSX.Element {
             onReject={onReject}
             onAnchor={onAnchor}
             citedBy={citedBy}
+            actionState={demoted ? 'demoted' : 'on'}
+            acceptanceLine={DEMOTED_LINE}
           />
           {name === null ? null : <span className="code-source" data-canned={name} hidden />}
         </>

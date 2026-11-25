@@ -10,6 +10,7 @@
  *   ~/.capy/work/kepler-mutex.sh brief-render node scripts/capture-brief.mjs [outputDir]
  */
 import { app, BrowserWindow } from 'electron';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -99,8 +100,8 @@ app.whenReady().then(async () => {
       },
     });
     const webContents = window.webContents;
-    // `anchored` is the beat rather than a state: the refusal renders first and
-    // the suggestion keystroke turns it into a second proposal.
+    await window.loadFile(indexFile);
+    await webContents.executeJavaScript(`document.fonts.ready.then(() => true)`);
     await webContents.executeJavaScript(`window.kepler.demoBeat('handoff')`);
     for (let attempt = 0; attempt < 100; attempt += 1) {
       const ready = await webContents.executeJavaScript(
@@ -126,6 +127,11 @@ app.whenReady().then(async () => {
 
     console.log(`KEPLER_HANDOFF=${JSON.stringify(written)}`);
     rmSync(USER_DATA, { recursive: true, force: true });
+    // A set of renders that silently holds a duplicate looks complete and proves
+    // less than it claims, so the capture refuses to pass with one.
+    execFileSync(process.execPath, [path.resolve(import.meta.dirname, 'check-renders.mjs'), outputDir], {
+      stdio: 'inherit',
+    });
     app.exit(0);
   } catch (error) {
     console.error('capture-handoff: failed', error);

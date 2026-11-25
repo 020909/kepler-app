@@ -119,15 +119,18 @@ export function CompareStation(): JSX.Element {
       if (candidateInterval === null || baselineInterval === null) {
         return { candidate: null, baseline: null, axis: null };
       }
-      const axis = axisFor([candidateInterval, baselineInterval]);
+      // The axis is in percentage points; the estimate is a fraction.
+      const candidatePoints = { low: candidateInterval.low * 100, high: candidateInterval.high * 100 };
+      const baselinePoints = { low: baselineInterval.low * 100, high: baselineInterval.high * 100 };
+      const axis = axisFor([candidatePoints, baselinePoints]);
       return {
         axis,
         candidate: barFor(axis, {
           id: `candidate-${pair.candidate.id}`,
           label: 'the fifty',
           rate: pair.candidate.rate,
-          low: candidateInterval.low,
-          high: candidateInterval.high,
+          low: candidatePoints.low,
+          high: candidatePoints.high,
           n: pair.candidate.rollouts,
           seeds: seedRange(pair.candidate),
         }),
@@ -135,8 +138,8 @@ export function CompareStation(): JSX.Element {
           id: `baseline-${pair.baseline.id}`,
           label: 'the five hundred',
           rate: pair.baseline.rate,
-          low: baselineInterval.low,
-          high: baselineInterval.high,
+          low: baselinePoints.low,
+          high: baselinePoints.high,
           n: pair.baseline.rollouts,
           seeds: seedRange(pair.baseline),
         }),

@@ -220,7 +220,7 @@ export async function demoBeat(name: unknown): Promise<DemoBeatResult> {
        * scan of the folder in front of the room in about the time a person reads a sentence.
        */
       const report = await bridge.audit({ root: root.index.root, episodes: 50, budgetMs: 4_000 });
-      useKeplerStore.getState().setAudit(report);
+      useKeplerStore.getState().setAudit(report, 'live');
     } catch (error) {
       const reason = `the scan failed: ${error instanceof Error ? error.message : String(error)}`;
       useBeatStore.getState().fail(reason);

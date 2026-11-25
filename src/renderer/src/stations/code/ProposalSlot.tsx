@@ -36,6 +36,15 @@ export interface ProposalSlotProps {
   readonly onAnchor?: (key: string) => void;
   /** When the accepted change is cited by a claim, the line that cannot be turned off. */
   readonly citedBy?: { changes: number; at: Date } | null;
+  /**
+   * Whether the action is still offered at all. An action whose acceptance has
+   * fallen under its floor demotes itself, and a retired action may not show a
+   * card in any state: the refusal is the content, exactly as it is for a
+   * proposal the rule turned down.
+   */
+  readonly actionState?: 'on' | 'demoted';
+  /** The chrome's own line about acceptance, printed verbatim when it is demoted. */
+  readonly acceptanceLine?: string | null;
 }
 
 /**
@@ -58,10 +67,22 @@ export function ProposalSlot({
   onReject,
   onAnchor,
   citedBy = null,
+  actionState = 'on',
+  acceptanceLine = null,
 }: ProposalSlotProps): JSX.Element {
   const [reason, setReason] = useState('');
   useBeatReady('code-proposal', outcome !== null);
   const suggested = useMemo(() => suggestedKey(outcome?.refusal ?? null), [outcome]);
+
+  if (actionState === 'demoted') {
+    return (
+      <section className="slot" data-slot="action-demoted" data-action-state="demoted">
+        <p className="slot-refusal">
+          {acceptanceLine ?? 'this action was retired for want of acceptance, so no card is offered'}
+        </p>
+      </section>
+    );
+  }
 
   if (aiOff) {
     return (

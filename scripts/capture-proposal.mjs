@@ -10,6 +10,7 @@
  *   ~/.capy/work/kepler-mutex.sh brief-render node scripts/capture-brief.mjs [outputDir]
  */
 import { app, BrowserWindow } from 'electron';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -41,6 +42,7 @@ function probe(webContents) {
       diagnostic: text('.code-diagnostic'),
       state: slot?.getAttribute('data-slot') ?? null,
       refusal: text('.slot-refusal'),
+      retarget: text('.slot-retarget'),
       anchor: text('.slot-anchor'),
       changes: [...document.querySelectorAll('.slot-change')].map((row) => row.textContent),
       verdicts: [...document.querySelectorAll('.slot-verdict')].map((row) => ({
@@ -86,8 +88,11 @@ app.whenReady().then(async () => {
     // `anchored` is the beat rather than a state: the refusal renders first and
     // the suggestion keystroke turns it into a second proposal.
     const state = process.env.KEPLER_PROPOSAL ?? 'refused';
-    const first = state === 'anchored' ? 'refused' : state;
-    await window.loadFile(indexFile, { hash: `proposal=${first}` });
+    const first = state === 'anchored' ? 'refused' : state === 'demoted' ? 'retargeted' : state;
+    // A retired action is asked for by the same hash a run uses, so the capture
+    // goes through the gate rather than around it.
+    const action = state === 'demoted' ? '&action=demoted' : '';
+    await window.loadFile(indexFile, { hash: `proposal=${first}${action}` });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await webContents.executeJavaScript(
       `document.querySelector('[data-station="code"]')?.click()`,
@@ -121,6 +126,11 @@ app.whenReady().then(async () => {
 
     console.log(`KEPLER_PROPOSAL=${JSON.stringify(written)}`);
     rmSync(USER_DATA, { recursive: true, force: true });
+    // A set of renders that silently holds a duplicate looks complete and proves
+    // less than it claims, so the capture refuses to pass with one.
+    execFileSync(process.execPath, [path.resolve(import.meta.dirname, 'check-renders.mjs'), outputDir], {
+      stdio: 'inherit',
+    });
     app.exit(0);
   } catch (error) {
     console.error('capture-proposal: failed', error);

@@ -138,6 +138,15 @@ describe('the audit strip on screen', () => {
     expect(arrived[1]).toEqual({ episode: 74, frame: 312 });
   });
 
+  it('labels a recorded scan rather than passing it off as this folder', () => {
+    act(() => root.render(<AuditStrip report={DEMO_AUDIT} source="recorded" />));
+    const label = container.querySelector('[data-audit-source="recorded"]');
+    expect(label?.textContent).toBe('a recorded scan, kept for the demo: this folder has not been scanned');
+
+    act(() => root.render(<AuditStrip report={DEMO_AUDIT} source="live" />));
+    expect(container.querySelector('[data-audit-source="recorded"]')).toBeNull();
+  });
+
   it('is absent rather than empty when nothing is flagged', () => {
     act(() => root.render(<AuditStrip report={{ ...DEMO_AUDIT, flags: [] }} />));
     expect(container.querySelector('.audit')).toBeNull();

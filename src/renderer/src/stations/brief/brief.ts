@@ -10,6 +10,7 @@
  * percentages are the same measurement twice.
  */
 import type { FossilEvaluation, FossilIndexView } from '../../../../shared/fossil';
+import { renderEstimate, wilson as wilsonEstimate, type Estimate } from '../../../../shared/stats';
 
 export interface Interval {
   /** Percent. */
@@ -17,38 +18,23 @@ export interface Interval {
   readonly high: number;
 }
 
-const Z_FOR_95 = 1.959963984540054;
-
-/**
- * The Wilson score interval, as a percentage.
- *
- * Chosen over the normal approximation because it does not collapse at zero
- * successes or a hundred percent, which is exactly where a fifty rollout
- * evaluation lives. Pinned to the same values the statistics sidecar returns, so
- * a number computed here and a number computed there are the same claim.
- */
-export function wilson(successes: number, trials: number, z: number = Z_FOR_95): Interval | null {
-  if (!Number.isFinite(successes) || !Number.isFinite(trials) || trials <= 0) {
-    return null;
-  }
-  const n = trials;
-  const p = Math.min(1, Math.max(0, successes / n));
-  const denominator = 1 + (z * z) / n;
-  const centre = (p + (z * z) / (2 * n)) / denominator;
-  const spread = (z / denominator) * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
-  return {
-    low: Number((Math.max(0, centre - spread) * 100).toFixed(1)),
-    high: Number((Math.min(1, centre + spread) * 100).toFixed(1)),
-  };
-}
-
 /** `65.4% [61.1, 69.4]`, the percentage subordinate to its interval. */
 export function percent(evaluation: FossilEvaluation): string {
   return `${evaluation.rate.toFixed(1)}%`;
 }
 
-export function intervalOf(evaluation: FossilEvaluation): Interval | null {
-  return wilson(evaluation.successes, evaluation.rollouts);
+/**
+ * The interval, computed in the shared statistics module rather than here, so the
+ * brief cannot drift from the number the rest of the product prints.
+ */
+export function intervalOf(evaluation: FossilEvaluation): Estimate | null {
+  return wilsonEstimate(evaluation.successes, evaluation.rollouts);
+}
+
+/** The evaluation as the shared formatter prints it, method name included. */
+export function estimateOf(evaluation: FossilEvaluation): string | null {
+  const estimate = intervalOf(evaluation);
+  return estimate === null ? null : renderEstimate(estimate);
 }
 
 export function seedRange(evaluation: FossilEvaluation): string | null {
@@ -82,29 +68,39 @@ export interface EvaluationLine {
   readonly sentence: string;
 }
 
+/**
+ * A rate, its interval, the method that produced the interval, and the design it
+ * was measured under, in that order and on one line.
+ *
+ * The method is not optional: a number that leaves this surface without the name
+ * of what computed it can be pasted into a message where nobody can check it, and
+ * the shared formatter exists to refuse exactly that.
+ */
 export function evaluationLine(evaluation: FossilEvaluation): EvaluationLine {
-  const interval = intervalOf(evaluation);
+  const estimate = intervalOf(evaluation);
+  const range =
+    estimate === null ? null : `[${(estimate.low * 100).toFixed(1)}, ${(estimate.high * 100).toFixed(1)}]`;
   return {
     rate: percent(evaluation),
-    interval: interval === null ? null : `[${interval.low.toFixed(1)}, ${interval.high.toFixed(1)}]`,
+    interval: range,
     design: design(evaluation),
     sentence:
-      interval === null
+      estimate === null
         ? `${percent(evaluation)} over ${design(evaluation)}`
-        : `${percent(evaluation)} [${interval.low.toFixed(1)}, ${interval.high.toFixed(1)}] over ${design(evaluation)}`,
+        : `${renderEstimate(estimate)} \u00b7 ${design(evaluation)}`,
   };
 }
 
 /** Two intervals overlap when neither ends before the other starts. */
-export function overlaps(a: Interval, b: Interval): boolean {
+export function overlaps(a: Estimate, b: Estimate): boolean {
   return a.low <= b.high && b.low <= a.high;
 }
 
-/** How many points two intervals share, which is what makes a difference undecidable. */
-export function overlapPoints(a: Interval, b: Interval): number {
+/** How many percentage points two intervals share, which is what makes a difference undecidable. */
+export function overlapPoints(a: Estimate, b: Estimate): number {
   const low = Math.max(a.low, b.low);
   const high = Math.min(a.high, b.high);
-  return Number(Math.max(0, high - low).toFixed(1));
+  return Number((Math.max(0, high - low) * 100).toFixed(1));
 }
 
 export interface PrefixPair {
@@ -283,7 +279,9 @@ export function briefRows(index: FossilIndexView, prefix: PrefixPair | null): Br
     rows.push({
       kind: 'changed',
       subject: `eval ${stampOf(index, prefix.slice)} against eval ${stampOf(index, prefix.whole)}`,
-      line: `${prefix.slice.rate.toFixed(1)}% against ${prefix.whole.rate.toFixed(1)}%, ${shared.toFixed(1)} points shared`,
+      // Both rates are Wilson estimates, so the method is named once on the line
+      // that puts them against each other.
+      line: `${prefix.slice.rate.toFixed(1)}% against ${prefix.whole.rate.toFixed(1)}% \u00b7 wilson-score \u00b7 ${shared.toFixed(1)} points shared`,
       design: prefixSentence(prefix),
       opens: 'the comparison',
       cost: 100,

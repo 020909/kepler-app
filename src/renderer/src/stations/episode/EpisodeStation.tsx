@@ -184,6 +184,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
    * component a recorded report so the surface being demoed is the one tested.
    */
   const audit = useKeplerStore((state) => state.audit);
+  const auditSource = useKeplerStore((state) => state.auditSource);
   const setAudit = useKeplerStore((state) => state.setAudit);
   /**
    * Where inside the selected episode a reader arrived from the audit. Only the
@@ -204,9 +205,10 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
     }
     const requested = params.get('audit');
     if (requested === 'demo') {
-      setAudit(DEMO_AUDIT);
+      setAudit(DEMO_AUDIT, 'recorded');
       return;
     }
+    // The bridge's name for this is `audit`, and it scans the folder it is given.
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
     const scan = bridge?.audit;
     if (typeof scan !== 'function' || dataset.status !== 'ready') {
@@ -215,7 +217,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
     let cancelled = false;
     void scan({ root: dataset.index.root })
       .then((report) => {
-        if (!cancelled) setAudit(report);
+        if (!cancelled) setAudit(report, 'live');
       })
       .catch(() => undefined);
     return () => {
@@ -350,7 +352,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
       ) : (
         <>
           <DatasetFacts dataset={dataset} order={order} />
-          <AuditStrip report={audit} onArrive={arrive} />
+          <AuditStrip report={audit} source={auditSource} onArrive={arrive} />
           {streams.length > 0 ? (
             <div className="station-split">
               <div className="station-pane is-list">
