@@ -43,6 +43,11 @@ export interface PinOptions {
   readonly entries: readonly ReferenceEntry[];
   /** Defaults to now; a caller passes one to keep a pin reproducible. */
   readonly createdAt?: string;
+  /**
+   * False computes the pin and writes nothing, which is what a preview is. A dry run that
+   * wrote the file would make the real call report `reused` and do nothing.
+   */
+  readonly write?: boolean;
 }
 
 export async function pinReferenceSet(options: PinOptions): Promise<ReferenceSetFile> {
@@ -58,6 +63,9 @@ export async function pinReferenceSet(options: PinOptions): Promise<ReferenceSet
     entries: options.entries.map((entry) => ({ episode: entry.episode, hash: entry.hash })),
   };
 
+  if (options.write === false) {
+    return { set, path: file, reused: false };
+  }
   await mkdir(directory, { recursive: true });
   try {
     await writeFile(file, `${JSON.stringify(set, null, 2)}\n`, { flag: 'wx' });

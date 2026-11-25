@@ -1,7 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { AuditRequest, ComposeRequest, KeplerBridge, PairRequest, Platform } from '../shared/bridge.ts';
+import type { ActionRunContext, AuditRequest, ComposeRequest, KeplerBridge, PairRequest, Platform } from '../shared/bridge.ts';
 import type { ComposedConfig } from '../shared/config.ts';
 import type { AuditReport } from '../shared/audit.ts';
+import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from '../shared/actions.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
@@ -81,6 +82,19 @@ const bridge: KeplerBridge = {
   /** The expectation at entry and on return: three typed columns, never free text. */
   expectation(request: ExpectationRequest): Promise<ExpectationAnswer> {
     return ipcRenderer.invoke('kepler:expectation:check', request) as Promise<ExpectationAnswer>;
+  },
+
+  /** What exists over the open folder, and the dry run that says what each one would do. */
+  actions(): Promise<readonly ActionRegistryEntry[]> {
+    return ipcRenderer.invoke('kepler:actions:list') as Promise<readonly ActionRegistryEntry[]>;
+  },
+
+  preview(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionPreview> {
+    return ipcRenderer.invoke('kepler:actions:preview', id, context) as Promise<ActionPreview>;
+  },
+
+  perform(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionReceipt> {
+    return ipcRenderer.invoke('kepler:actions:perform', id, context) as Promise<ActionReceipt>;
   },
 };
 

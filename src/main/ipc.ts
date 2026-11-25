@@ -8,6 +8,7 @@ import type { FossilIndexView } from '../shared/fossil.ts';
 import type { PairingReport } from '../shared/pairing.ts';
 import type { Bill } from '../shared/bill.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
+import type { ActionPreview, ActionReceipt, WorkspaceActionId } from '../shared/actions.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
@@ -18,6 +19,8 @@ import { composeChange } from './config/change.ts';
 import type { BillRequest } from './bill/index.ts';
 import { computeBill } from './bill/index.ts';
 import { checkExpectation } from './expectation/index.ts';
+import { ACTIONS, perform, preview } from './actions/index.ts';
+import type { ActionContext } from './actions/index.ts';
 import { allocate } from './governor/index.ts';
 import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
@@ -37,6 +40,9 @@ export const VERDICT_READ = 'kepler:verdict:read';
 export const CHANGE_COMPOSE = 'kepler:change:compose';
 export const BILL_COMPUTE = 'kepler:bill:compute';
 export const EXPECTATION_CHECK = 'kepler:expectation:check';
+export const ACTIONS_LIST = 'kepler:actions:list';
+export const ACTIONS_PREVIEW = 'kepler:actions:preview';
+export const ACTIONS_PERFORM = 'kepler:actions:perform';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -251,6 +257,26 @@ export async function expectationRequest(request: ExpectationRequest): Promise<E
   return checkExpectation(request);
 }
 
+/**
+ * The action surface: the closed registry, a dry run for every entry, and the real call whose
+ * receipt names what it actually wrote.
+ */
+export async function actionsPreview(
+  id: WorkspaceActionId,
+  context: Omit<ActionContext, 'dryRun'>,
+  ledger: Ledger,
+): Promise<ActionPreview> {
+  return preview(id, { ...context, ledger });
+}
+
+export async function actionsPerform(
+  id: WorkspaceActionId,
+  context: Omit<ActionContext, 'dryRun'>,
+  ledger: Ledger,
+): Promise<ActionReceipt> {
+  return perform(id, { ...context, ledger });
+}
+
 export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(DATASET_OPEN, (_event, root: unknown) => openDataset(String(root)));
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
@@ -263,6 +289,13 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(CHANGE_COMPOSE, (_event, request: ComposedChangeRequest) => changeRequest(request));
   ipcMain.handle(BILL_COMPUTE, (_event, request: BillRequest) => billRequest(request));
   ipcMain.handle(EXPECTATION_CHECK, (_event, request: ExpectationRequest) => expectationRequest(request));
+  ipcMain.handle(ACTIONS_LIST, () => ACTIONS);
+  ipcMain.handle(ACTIONS_PREVIEW, (_event, id: WorkspaceActionId, context: Omit<ActionContext, 'dryRun'>) =>
+    actionsPreview(id, context, ledger),
+  );
+  ipcMain.handle(ACTIONS_PERFORM, (_event, id: WorkspaceActionId, context: Omit<ActionContext, 'dryRun'>) =>
+    actionsPerform(id, context, ledger),
+  );
   ipcMain.handle(DIALOG_OPEN_FOLDER, (event) =>
     openFolder(async () => {
       const { dialog, BrowserWindow } = await import('electron');

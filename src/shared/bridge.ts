@@ -6,6 +6,7 @@ import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
+import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from './actions.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
@@ -22,6 +23,12 @@ export type Platform = (typeof PLATFORMS)[number];
  * fossil index view; `root` is accepted too, and resolves through the same ingest, so a
  * station holding one and not the other does not fail silently.
  */
+/** What an action is asked to work over, without the write switch the main process owns. */
+export interface ActionRunContext {
+  readonly root: string;
+  readonly params?: Readonly<Record<string, unknown>>;
+}
+
 export interface AuditRequest {
   readonly root: string;
   readonly episodes?: number;
@@ -113,4 +120,13 @@ export interface KeplerBridge {
    * entry, and compared against the result on return.
    */
   expectation(request: ExpectationRequest): Promise<ExpectationAnswer>;
+
+  /** The closed registry of actions over the open folder. A surface cannot invent one. */
+  actions(): Promise<readonly ActionRegistryEntry[]>;
+
+  /** The dry run: the action itself with its writes suppressed, returning what it would do. */
+  preview(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionPreview>;
+
+  /** The real call, whose receipt names what actually landed. */
+  perform(id: WorkspaceActionId, context: ActionRunContext): Promise<ActionReceipt>;
 }
