@@ -1,7 +1,7 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 20:40 UTC
-**On `main` at:** `ef0584fa`
+**Last updated:** 25 November 2026, 23:14 UTC
+**On `main` at:** `62dbd9fa`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
 **Spec of record:** `handoffs/kepler-build-spec-v3.md`
@@ -18,7 +18,13 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **87 test files, 800 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+**Merged on `main`, nothing in a queue.** Gate at `ef0584fa`, the last head this page recorded a run at: typecheck clean, **87 test files, 800 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+
+### What is built against the spec
+
+Of the 62 buildable items in `handoffs/kepler-build-spec-v3.md` — the index tables 4.1 (1.1–1.27), 4.2 (2.1–2.23) and 4.3 (3.1–3.12) — **11 are built, 28 are partly built and 23 are not built**, measured against `main` at `62dbd9fa` on 25 November 2026. Phase one is 8 built, 17 partly, 2 not; phase two 1, 9, 13; phase three 2, 2, 8.
+
+The number is low because *partly* is counted strictly: a real module behind a panel that only a capture script can feed is a component a harness drives, not a feature a person has. Every row's evidence, and the split between what needs hardware, what needs a decision and what is simply not done, is in `handoffs/GAP-spec-v3.md`.
 
 ### The first plan, eighteen steps
 
