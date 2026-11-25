@@ -338,10 +338,18 @@ is refused with that sentence rather than silently measured as something else �
 and the limit is behind it.
 
 What a sweep cannot do yet: stop on a *changing* metric without a run boundary (each run is measured
-once, at the end, so the stopping rule sees one number per run and never a trend inside one), and show
-anything on screen, because the panel is E1's and unbuilt. What it does have is a definition that
-outlives the runs, a per-run sentence when it stopped and why, failed runs kept as rows, and the GPU
-count in the record.
+once, at the end, so the stopping rule sees one number per run and never a trend inside one), and say
+which run was **promoted** after a restart. `SweepBook.promote` writes the attempt id to the `sweep`
+row, but `read` does not return it and `SweepRecord` has no field for it, so the panel that offers
+`promote` can only report the promotion it performed in this session — `promoted in this session` —
+and cannot claim it on the next launch. Exposing it is one column through `read` and one field on
+`SweepRecord`, and it is deliberately left to E2's record rather than added from the surface.
+
+The surface it does have: a definition a person edits (base fit, knobs and ranges, metric and
+direction, stop rule), the GPU sessions stated before it runs, and each run as a row carrying its own
+value or its own sentence. Those sentences are computed from the record, and every frame that shows
+them is a fixture standing in for a book, because no sweep has been written to this machine's real
+profile by a person pressing the button.
 
 ## The installed app is unsigned, and the first run's quit was slow once
 
