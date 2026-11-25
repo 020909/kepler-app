@@ -59,6 +59,14 @@ CREATE TABLE IF NOT EXISTS egress (
   refused TEXT,
   at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS refusal (
+  id TEXT PRIMARY KEY,
+  action TEXT NOT NULL,
+  code TEXT NOT NULL,
+  target TEXT,
+  sentence TEXT NOT NULL,
+  at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS verdict (
   id TEXT PRIMARY KEY,
   root TEXT NOT NULL,
@@ -144,6 +152,43 @@ export class Ledger {
       payloadClass: input.payloadClass,
       createdAt,
     };
+  }
+
+  /**
+   * A refusal, written where it happened.
+   *
+   * The count of refusals is the product's honesty: a refusal that leaves no row is
+   * indistinguishable from a proposal that was never made, and the accept-rate arithmetic that
+   * retired the repair action reads these rows rather than anybody's memory.
+   */
+  recordRefusal(input: {
+    action: string;
+    code: string;
+    target?: string | null;
+    sentence: string;
+    at?: string;
+  }): { id: string; action: string; code: string; sentence: string } {
+    const id = `r-${randomUUID()}`;
+    const at = input.at ?? new Date().toISOString();
+    this.#db
+      .prepare('INSERT INTO refusal (id, action, code, target, sentence, at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(id, input.action, input.code, input.target ?? null, input.sentence, at);
+    return { id, action: input.action, code: input.code, sentence: input.sentence };
+  }
+
+  /** Refusals by code for one action: the denominator of the layer's own honesty. */
+  refusals(action: string): Record<string, number> {
+    const rows = this.#db
+      .prepare('SELECT code, COUNT(*) AS n FROM refusal WHERE action = ? GROUP BY code')
+      .all(action) as { code: string; n: number }[];
+    return Object.fromEntries(rows.map((row) => [row.code, row.n]));
+  }
+
+  /** Every refusal row, newest last, for the report the model pass prints. */
+  refusalRows(): { action: string; code: string; sentence: string; at: string }[] {
+    return this.#db
+      .prepare('SELECT action, code, sentence, at FROM refusal ORDER BY at ASC, rowid ASC')
+      .all() as { action: string; code: string; sentence: string; at: string }[];
   }
 
   /**
@@ -288,9 +333,11 @@ export class Ledger {
       )
       .all(action) as { kind: string; n: number }[];
     const count = (kind: string): number => kinds.find((row) => row.kind === kind)?.n ?? 0;
+    const byCode = this.refusals(action);
     return {
       cases,
-      refusedByRule: {},
+      /** The refusals are read from their own table, so the count cannot be remembered wrongly. */
+      refusedByRule: byCode as RepairCounts['refusedByRule'],
       offered: count('accepted') + count('rejected'),
       accepted: count('accepted'),
       closed: count('closed'),
