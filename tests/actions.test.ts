@@ -15,6 +15,8 @@ import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACTIONS, perform, preview } from '../src/main/actions/index.ts';
 import { Ledger } from '../src/main/ai/ledger.ts';
+import { pinReferenceSet } from '../src/main/pinning/index.ts';
+import { readExclusions } from '../src/main/exclusions/index.ts';
 import { WORKSPACE_ACTION_IDS } from '../src/shared/actions.ts';
 import type { WorkspaceActionId } from '../src/shared/actions.ts';
 
@@ -47,6 +49,15 @@ describe('the registry', () => {
   it('lists exactly the actions the product has, and nothing invented', () => {
     expect(ACTIONS.map((action) => action.id).sort()).toEqual([...WORKSPACE_ACTION_IDS].sort());
     for (const action of ACTIONS) expect(action.title.length).toBeGreaterThan(3);
+  });
+
+  it('declares which actions write, and the declaration agrees with what they do', async () => {
+    for (const action of ACTIONS) expect(action.confirms).toBe(action.writes);
+    const composed = ACTIONS.find((action) => action.id === 'composed-change')!;
+    const rescan = ACTIONS.find((action) => action.id === 'rescan-audit')!;
+    expect((await perform('composed-change', { root: lab, ledger, params: {} })).ok).toBe(false);
+    expect(composed.writes).toBe(false);
+    expect(rescan.writes).toBe((await perform('rescan-audit', { root: lab, ledger })).wrote.length > 0);
   });
 
   it('refuses an action that is not in the registry rather than running something adjacent', async () => {
@@ -102,6 +113,49 @@ describe('the dry run', () => {
     expect(receipt.ok).toBe(true);
     expect(receipt.wrote).toHaveLength(1);
     expect(receipt.summary).toContain((shown.result?.value as { root: string }).root);
+  });
+
+  it('previews an exclusion without writing the row, then lands exactly one row', async () => {
+    const pinned = await pinReferenceSet({
+      datasetRoot: lab,
+      datasetRepo: 'lerobot/pusht',
+      datasetRevision: 'v3.0',
+      entries: [0, 1, 2, 3].map((episode) => ({ episode, hash: `hash-${episode}` })),
+    });
+    /** The caller stamps the intent, so the preview shows the row the perform writes. */
+    const params = { setRoot: pinned.set.root, episode: 2, reason: 'camera-stall', actor: 'aly', at: '2026-11-25T02:00:00.000Z' };
+
+    const shown = await preview('exclude-episode', { root: lab, ledger, params });
+    expect(shown.runnable).toBe(true);
+    expect(shown.result?.wrote).toEqual([]);
+    expect(await readExclusions(lab)).toEqual([]);
+    expect((shown.result?.value as { entries: unknown[] }).entries).toHaveLength(3);
+
+    const receipt = await perform('exclude-episode', { root: lab, ledger, params });
+    expect(receipt.ok).toBe(true);
+    expect(receipt.wrote).toHaveLength(1);
+    const rows = await readExclusions(lab);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.reason).toBe('camera-stall');
+    expect((shown.result?.value as { excluded: { row: string }[] }).excluded[0]!.row).toBe(rows[0]!.id);
+  });
+
+  it('refuses an exclusion before running it, and runs nothing', async () => {
+    const pinned = await pinReferenceSet({
+      datasetRoot: lab,
+      datasetRepo: 'lerobot/pusht',
+      datasetRevision: 'v3.0',
+      entries: [0, 1].map((episode) => ({ episode, hash: `hash-${episode}` })),
+    });
+    const params = { setRoot: pinned.set.root, episode: 0, reason: 'because it looked bad', actor: 'aly' };
+    const shown = await preview('exclude-episode', { root: lab, ledger, params });
+    expect(shown.runnable).toBe(false);
+    expect(shown.refusal?.code).toBe('reason-from-list');
+    expect(shown.refusal?.sentence).toMatch(/closed list/);
+    const receipt = await perform('exclude-episode', { root: lab, ledger, params });
+    expect(receipt.ok).toBe(false);
+    expect(receipt.wrote).toEqual([]);
+    expect(await readExclusions(lab)).toEqual([]);
   });
 
   it('previews the composed change with the same four bands the call returns', async () => {

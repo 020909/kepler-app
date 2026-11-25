@@ -10,6 +10,7 @@ import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { hashBytes } from '../hashing/blake3.ts';
 import { PIN_NAMES } from '../../shared/claim.ts';
+import { describeExclusions } from '../../shared/exclusion.ts';
 import type { Claim, ClaimInput, ClaimNumber, ClaimWrite, Pin, PinName } from '../../shared/claim.ts';
 
 const REASONS: Record<PinName, string> = {
@@ -83,13 +84,40 @@ export async function writeClaim(input: ClaimInput): Promise<ClaimWrite> {
   const number = input.number;
   const agrees = number !== null && Math.abs(number.reported - number.recomputed) <= 1e-9;
 
-  const status: Claim['status'] = missing.length === 0 ? 'complete' : 'incomplete';
-  const incompleteReason =
-    missing.length === 0
-      ? null
-      : `this claim is missing ${missing.length === 1 ? 'one pin' : `${missing.length} pins`}: ${missing
-          .map((name) => `${name} (${REASONS[name]})`)
-          .join('; ')}`;
+  /**
+   * The exclusions the set was carrying. A claim that does not say its n shrank is the lie
+   * this product exists to catch, so they are part of the document and part of its id.
+   */
+  const exclusions = input.exclusions ?? [];
+  const pinnedCount = input.referenceSetSize ?? null;
+  const exclusionsSentence =
+    exclusions.length === 0 ? null : describeExclusions(exclusions, pinnedCount ?? number?.trials ?? 0);
+
+  /**
+   * A number whose trials do not match what is left of the set is not a smaller result, it
+   * is a wrong one, so it is refused here rather than rendered with a footnote.
+   */
+  const surviving = pinnedCount === null ? null : pinnedCount - exclusions.length;
+  const trialsMismatch = number !== null && surviving !== null && number.trials !== surviving;
+
+  const problems: string[] = [];
+  if (missing.length > 0) {
+    problems.push(
+      `this claim is missing ${missing.length === 1 ? 'one pin' : `${missing.length} pins`}: ${missing
+        .map((name) => `${name} (${REASONS[name]})`)
+        .join('; ')}`,
+    );
+  }
+  if (trialsMismatch) {
+    problems.push(
+      `the number says ${number.trials} trials and the pinned set holds ${surviving} episodes after ${
+        exclusions.length === 1 ? '1 exclusion' : `${exclusions.length} exclusions`
+      }`,
+    );
+  }
+
+  const status: Claim['status'] = problems.length === 0 ? 'complete' : 'incomplete';
+  const incompleteReason = problems.length === 0 ? null : problems.join('; ');
 
   /**
    * The id covers every field except itself, status and reason included, so verify
@@ -105,6 +133,8 @@ export async function writeClaim(input: ClaimInput): Promise<ClaimWrite> {
     number: number === null ? null : { ...number, agrees },
     design: input.design,
     referenceSetRoot: input.referenceSetRoot,
+    exclusions,
+    exclusionsSentence,
     assisted_by: input.assistedBy,
     proposals: input.proposals,
   };

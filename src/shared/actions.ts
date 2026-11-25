@@ -21,13 +21,16 @@ export type WorkspaceActionId =
   /** Re-pin the reference set the run would use. */
   | 'repin-reference'
   /** Re-scan the dataset for flags. */
-  | 'rescan-audit';
+  | 'rescan-audit'
+  /** Take an episode out of the reference set, as a row that can be reversed. */
+  | 'exclude-episode';
 
 export const WORKSPACE_ACTION_IDS: readonly WorkspaceActionId[] = [
   'config-repair',
   'composed-change',
   'repin-reference',
   'rescan-audit',
+  'exclude-episode',
 ];
 
 /** A condition the action refuses on, with the sentence a person reads. */
@@ -70,4 +73,12 @@ export interface ActionRegistryEntry {
   readonly id: WorkspaceActionId;
   /** The product's words: what a person reads in the list. */
   readonly title: string;
+  /**
+   * Whether the real call writes anything. The preview suppresses writes by design, so this
+   * is the only way a surface can know before anybody commits, and it is declared here rather
+   * than guessed by a list of ids in the renderer.
+   */
+  readonly writes: boolean;
+  /** Whether running it needs the two act gesture. Everything that writes does. */
+  readonly confirms: boolean;
 }

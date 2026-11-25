@@ -7,6 +7,8 @@
  * naming what is missing, which is the only honest outcome available.
  */
 
+import type { ExcludedEpisode } from './exclusion.ts';
+
 export type PinName =
   | 'policy'
   | 'checkpoint'
@@ -85,6 +87,14 @@ export interface Claim {
   readonly proposals: readonly string[];
   /** Why the claim is not complete, in the sentence a person reads. */
   readonly incompleteReason: string | null;
+  /**
+   * The episodes excluded from this claim's reference set, with the row that took each one
+   * out. A claim over a set that lost episodes names them, because a smaller n that reads
+   * like a bigger result is the lie this product exists to catch.
+   */
+  readonly exclusions: readonly ExcludedEpisode[];
+  /** The exclusions in the sentence a reader needs, or null when there were none. */
+  readonly exclusionsSentence: string | null;
 }
 
 export interface ClaimInput {
@@ -97,6 +107,10 @@ export interface ClaimInput {
   readonly rigDigest: string | null;
   readonly assistedBy: readonly AssistedBy[] | null;
   readonly proposals: readonly string[];
+  /** The exclusions in force over the reference set, folded from the exclusion ledger. */
+  readonly exclusions?: readonly ExcludedEpisode[];
+  /** How many entries the pin holds before the exclusions, so the two can be checked against the number. */
+  readonly referenceSetSize?: number | null;
   /** Where the claim file and the ledger live. */
   readonly into: string;
   readonly writtenAt?: string;

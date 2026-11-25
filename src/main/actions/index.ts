@@ -21,6 +21,9 @@ import { auditDataset } from '../audit/index.ts';
 import { composeChange } from '../config/change.ts';
 import { composeConfig } from '../config/index.ts';
 import { pinReferenceSet } from '../pinning/index.ts';
+import { readExclusions, readView, recordExclusion } from '../exclusions/index.ts';
+import { describeExclusions, exclusionConditions, isExclusionReason } from '../../shared/exclusion.ts';
+import type { ExclusionKind } from '../../shared/exclusion.ts';
 import type { ReferenceEntry } from '../../shared/pinning.ts';
 
 export interface ActionContext {
@@ -48,6 +51,8 @@ const present = async (file: string): Promise<boolean> =>
 const ENTRIES: readonly Entry[] = [
   {
     id: 'composed-change',
+    writes: false,
+    confirms: false,
     title: 'Compose a change',
     preconditions: async (context) => {
       const request = context.params?.['change'] as ComposedChangeRequest | undefined;
@@ -72,6 +77,8 @@ const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'rescan-audit',
+    writes: true,
+    confirms: true,
     title: 'Scan the dataset for flags',
     preconditions: async (context) => [
       {
@@ -98,6 +105,8 @@ const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'repin-reference',
+    writes: true,
+    confirms: true,
     title: 'Re-pin the reference set',
     preconditions: async (context) => {
       const params = context.params ?? {};
@@ -140,6 +149,8 @@ const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'config-repair',
+    writes: false,
+    confirms: false,
     title: 'Repair a config from a diagnostic',
     preconditions: async (context) => {
       const params = context.params ?? {};
@@ -172,10 +183,57 @@ const ENTRIES: readonly Entry[] = [
       };
     },
   },
+  {
+    id: 'exclude-episode',
+    writes: true,
+    confirms: true,
+    title: 'Exclude an episode from the set',
+    preconditions: async (context) => {
+      const params = context.params ?? {};
+      const setRoot = typeof params['setRoot'] === 'string' ? params['setRoot'] : null;
+      const read = setRoot === null ? null : await readView({ datasetRoot: context.root, setRoot });
+      const rows = await readExclusions(context.root);
+      return exclusionConditions(read?.pinned ?? null, rows, {
+        episode: typeof params['episode'] === 'number' ? params['episode'] : null,
+        kind: (params['kind'] === 'restore' ? 'restore' : 'exclude') as ExclusionKind,
+        reason: typeof params['reason'] === 'string' ? params['reason'] : null,
+        actor: typeof params['actor'] === 'string' ? params['actor'] : null,
+      });
+    },
+    run: async (context) => {
+      const params = context.params ?? {};
+      const read = await readView({ datasetRoot: context.root, setRoot: String(params['setRoot']) });
+      const reason = String(params['reason']);
+      const kind = (params['kind'] === 'restore' ? 'restore' : 'exclude') as ExclusionKind;
+      if (!isExclusionReason(reason)) throw new Error(`${reason} is not a reason this product has`);
+      const restored = read?.view.excluded.find((entry) => entry.episode === params['episode']);
+      const recorded = await recordExclusion({
+        datasetRoot: context.root,
+        setRoot: String(params['setRoot']),
+        episode: Number(params['episode']),
+        kind,
+        reason,
+        actor: String(params['actor'] ?? 'unknown'),
+        reverses: kind === 'restore' ? (restored?.row ?? null) : null,
+        /** A caller stamps the intent so the preview shows the row the perform will write. */
+        ...(typeof params['at'] === 'string' ? { at: params['at'] } : {}),
+        write: !context.dryRun,
+      });
+      const view = recorded.view;
+      const sentence = describeExclusions(view.excluded, view.pinnedCount);
+      return {
+        summary: `${context.dryRun ? 'would' : 'did'}: episode ${params['episode']} ${
+          kind === 'exclude' ? 'out of' : 'back in'
+        } the set, ${view.entries.length} of ${view.pinnedCount} left${sentence === '' ? '' : ` (${sentence})`}`,
+        value: view,
+        wrote: context.dryRun ? [] : [recorded.path],
+      };
+    },
+  },
 ];
 
 /** The registry, closed. A surface reads this and cannot invent an action the product lacks. */
-export const ACTIONS: readonly ActionRegistryEntry[] = ENTRIES.map(({ id, title }) => ({ id, title }));
+export const ACTIONS: readonly ActionRegistryEntry[] = ENTRIES.map(({ id, title, writes, confirms }) => ({ id, title, writes, confirms }));
 
 function entryFor(id: WorkspaceActionId): Entry {
   const found = ENTRIES.find((entry) => entry.id === id);

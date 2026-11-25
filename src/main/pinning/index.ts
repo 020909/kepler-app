@@ -17,6 +17,11 @@ function pinDirectory(datasetRoot: string): string {
   return path.join(datasetRoot, PIN_DIRECTORY);
 }
 
+/** Where a set's pin lives, so a reader holding only the root can find the file. */
+export function pinFileFor(datasetRoot: string, root: string): string {
+  return path.join(pinDirectory(datasetRoot), `${root.replace(/^blake3-/, '')}.json`);
+}
+
 /** One line per entry, so the root depends on order and on nothing else. */
 export function leafLine(ordinal: number, entry: ReferenceEntry): string {
   return `${ordinal}\tepisode:${entry.episode}\t${entry.hash}`;
@@ -53,7 +58,7 @@ export interface PinOptions {
 export async function pinReferenceSet(options: PinOptions): Promise<ReferenceSetFile> {
   const root = await referenceRoot(options.datasetRepo, options.datasetRevision, options.entries);
   const directory = pinDirectory(options.datasetRoot);
-  const file = path.join(directory, `${root.replace(/^blake3-/, '')}.json`);
+  const file = pinFileFor(options.datasetRoot, root);
   const set: ReferenceSet = {
     version: 1,
     root,
