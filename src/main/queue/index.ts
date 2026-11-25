@@ -9,7 +9,7 @@
  * The queue is a read. It never starts, stops or retries anything: a list that could act is a list
  * that surprises somebody.
  */
-import type { AttemptState, TakeOutcome } from '../../shared/attempt.ts';
+import type { AttemptRecord, AttemptState, TakeOutcome } from '../../shared/attempt.ts';
 import type { RemoteView } from '../../shared/remote.ts';
 import type { AttemptBook } from '../attempts/index.ts';
 
@@ -33,15 +33,29 @@ export interface QueueRow {
  * thing this application knew, and dropping it from the list would hide a job that may still be
  * running on somebody's GPU.
  */
+/**
+ * Which backend produced an attempt, from the sighting if there is one and from its own command line
+ * if there is not.
+ *
+ * A remote launcher plans `kaggle:submit`, so the service is in the argv the record kept. Reading it
+ * from there is what stops a cold process — one that never saw the sighting — from labelling a GPU
+ * job `local` and telling a person their fit was a local run.
+ */
+export function serviceOf(record: AttemptRecord, remote: ReadonlyMap<string, RemoteView>): string {
+  const view = remote.get(record.id);
+  if (view !== undefined) return view.service;
+  const match = /^([a-z0-9_-]+):submit$/.exec(record.plan.argv[0] ?? '');
+  return match === null ? 'local' : match[1]!;
+}
+
 export function queue(book: AttemptBook, remote: ReadonlyMap<string, RemoteView>, limit = 50): QueueRow[] {
   return book.list(limit).map((record) => {
-    const view = remote.get(record.id);
     return {
       attemptId: record.id,
       state: record.state,
-      service: view?.service ?? 'local',
+      service: serviceOf(record, remote),
       lines: record.lines,
-      lastSeenAt: view?.lastSeenAt ?? null,
+      lastSeenAt: remote.get(record.id)?.lastSeenAt ?? null,
       take: record.take,
       note: record.note,
       recordedAt: record.recordedAt,

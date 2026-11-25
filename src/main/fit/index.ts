@@ -114,6 +114,11 @@ export class FitRunner {
       const launcher = await pending;
       if (launcher.sightings().has(attemptId)) return launcher.poll(attemptId);
     }
+    /**
+     * A submission the service refused never got a foreign id, so there is no job to ask about —
+     * and the answer is the book's recorded refusal, not an exception that hides the reason.
+     */
+    if (this.requests.has(attemptId)) return this.book.read(attemptId);
     throw new Error(`${attemptId} is not a fit this application submitted, so there is nothing to ask about it`);
   }
 

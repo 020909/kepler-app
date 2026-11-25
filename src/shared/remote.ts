@@ -21,6 +21,19 @@ export const STALL_POLLS = 20;
 /** What a service says about a job it holds. */
 export type RemoteState = 'queued' | 'running' | 'complete' | 'failed' | 'lost';
 
+/**
+ * The files a remote job is allowed to leave behind, named in one place.
+ *
+ * It was written twice — once to collect and once to write — and both copies said `episode-N.json`,
+ * so a fit's `checkpoint.json` was collected, then dropped on the floor at the write. Two copies of a
+ * rule are two chances to forget half of it, so the rule lives here and both sides read it.
+ */
+export const OUTPUT_FILE = /^(episode-\d+|checkpoint)\.json$/;
+
+export function isOutputFile(name: string): boolean {
+  return OUTPUT_FILE.test(name);
+}
+
 export interface RemoteJob {
   /** The environment and episode count, in the same terms a local run is asked for. */
   readonly env: string;

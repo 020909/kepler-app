@@ -12,7 +12,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AttemptRecord } from '../../shared/attempt.ts';
-import { STALL_POLLS, redact, type RemoteDriver, type RemoteJob, type RemoteReport, type RemoteState, type RemoteView } from '../../shared/remote.ts';
+import { STALL_POLLS, isOutputFile, redact, type RemoteDriver, type RemoteJob, type RemoteReport, type RemoteState, type RemoteView } from '../../shared/remote.ts';
 import type { AttemptBook } from '../attempts/index.ts';
 
 export interface RemoteLauncherOptions {
@@ -124,8 +124,8 @@ export class RemoteLauncher {
       for (const file of report.files) {
         const key = `${attemptId}:${file.name}`;
         if (this.written.has(key)) continue;
-        /** Only a take's own name is written: a service does not get to choose a path. */
-        if (!/^episode-\d+\.json$/.test(file.name)) continue;
+        /** Only a job's own file names are written: a service does not get to choose a path. */
+        if (!isOutputFile(file.name)) continue;
         await writeFile(path.join(out, file.name), this.cleaned(file.text), 'utf8');
         this.written.add(key);
       }
