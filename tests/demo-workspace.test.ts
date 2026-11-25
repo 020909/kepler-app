@@ -45,6 +45,25 @@ describe('the generated demo workspace', () => {
     expect(pair?.slice.seedMin).toBe(pair?.whole.seedMin);
   });
 
+  /**
+   * The demo's sentence is a comparison of two intervals, so the lab has to carry the shape
+   * that makes it worth saying: the smaller sample looks better and is twice as uncertain.
+   * And the fifty must be the first fifty seeds of the five hundred, or a reader who
+   * recomputes one number from the other finds they were arranged rather than measured.
+   */
+  it('scores the fifty better and the five hundred tighter, over one set of seeds', async () => {
+    await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', workspace], {
+      cwd: root,
+    });
+    const ingest = await ingestFossils({ root: workspace, indexFile: path.join(workspace, 'index.db') });
+    const whole = ingest.evaluations.find((evaluation) => evaluation.rollouts === 500);
+    const slice = ingest.evaluations.find((evaluation) => evaluation.rollouts === 50);
+    expect(whole?.rate).toBeCloseTo(65.4, 1);
+    expect(slice?.rate).toBeCloseTo(74.0, 1);
+    expect(slice?.seedMin).toBe(whole?.seedMin);
+    expect(slice?.seedMax).toBe((whole?.seedMin ?? 0) + 49);
+  });
+
   it('writes a dataset the product reads as a v3 export and the audit finds the defect in', async () => {
     await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', workspace], {
       cwd: root,

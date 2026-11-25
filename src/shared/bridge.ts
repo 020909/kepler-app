@@ -6,6 +6,7 @@ import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
+import type { Verdict, VerdictRequest } from './verdict.ts';
 import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
 
@@ -72,4 +73,16 @@ export interface KeplerBridge {
    * beat on screen is the product's own argument about the folder in front of the room.
    */
   audit(request: AuditRequest): Promise<AuditReport>;
+
+  /**
+   * The folder a person chooses, from the platform's own dialog. Null when they cancel,
+   * and a refusal when a scan is already running.
+   */
+  openFolder(): Promise<string | null>;
+
+  /**
+   * Record a person's judgement on one episode. Append only: a change of mind is a second
+   * verdict naming the row it supersedes, never an edit.
+   */
+  verdict(request: VerdictRequest): Promise<Verdict>;
 }

@@ -6,10 +6,13 @@ import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { PairingReport } from '../shared/pairing.ts';
+import type { Verdict, VerdictRequest } from '../shared/verdict.ts';
+import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
 import { auditDataset } from './audit/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { allocate } from './governor/index.ts';
+import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
 
@@ -21,6 +24,8 @@ export const CONFIG_COMPOSE = 'kepler:config:compose';
 export const DEMO_BEAT = 'kepler:demo:beat';
 export const PAIRING_PAIR = 'kepler:pairing:pair';
 export const AUDIT_SCAN = 'kepler:audit:scan';
+export const DIALOG_OPEN_FOLDER = 'dialog:open-folder';
+export const VERDICT_RECORD = 'kepler:verdict:record';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -117,24 +122,101 @@ export async function pairRequest(request: PairRequest): Promise<PairingReport> 
  * scan of that folder's frames — the same report shape the surface renders, computed from
  * the files rather than supplied by the beat.
  */
+/**
+ * True while a scan is reading a folder. A second folder chosen mid scan would interleave
+ * two reads over one window and show the wrong dataset's flags under the right dataset's
+ * name, so the picker refuses rather than racing.
+ */
+let scanning = false;
+
+export function isScanning(): boolean {
+  return scanning;
+}
+
 export async function auditRequest(request: AuditRequest): Promise<AuditReport> {
   if (typeof request?.root !== 'string' || request.root.trim() === '') {
     throw new Error('Kepler needs a dataset folder to audit');
   }
-  return auditDataset({
+  scanning = true;
+  try {
+    return await auditDataset({
     root: request.root,
-    ...(Number.isFinite(request.episodes) ? { episodes: request.episodes as number } : {}),
-    ...(Number.isFinite(request.budgetMs) ? { budgetMs: request.budgetMs as number } : {}),
-  });
+      ...(Number.isFinite(request.episodes) ? { episodes: request.episodes as number } : {}),
+      ...(Number.isFinite(request.budgetMs) ? { budgetMs: request.budgetMs as number } : {}),
+    });
+  } finally {
+    scanning = false;
+  }
 }
 
-export function registerDatasetIpc(ipcMain: IpcMain): void {
+/**
+ * One judgement, recorded. Three refusals, in the order they matter: a value or reason the
+ * closed lists do not carry is not a judgement this product can count, and a verdict on an
+ * episode the folder does not hold is a claim about data nobody can go and look at.
+ */
+export async function verdictRequest(request: VerdictRequest, ledger: Ledger): Promise<Verdict> {
+  if (!isVerdictValue(request?.value)) {
+    throw new Error(`"${String(request?.value)}" is not a verdict; the four are pass, fail, warn and unknown`);
+  }
+  if (!isVerdictReason(request?.reason)) {
+    throw new Error(`"${String(request?.reason)}" is not on the reason list, and a reason that is not on the list cannot be counted`);
+  }
+  if (typeof request.actor !== 'string' || request.actor.trim() === '') {
+    throw new Error('a verdict names the person who recorded it');
+  }
+  if (request.target?.kind !== 'episode' || !Number.isInteger(request.target.id)) {
+    throw new Error('a verdict is about one episode');
+  }
+  const index = await openDataset(String(request.root));
+  if (!index.episodes.some((episode) => episode.index === request.target.id)) {
+    throw new Error(`this folder has no episode ${request.target.id}, so there is nothing to judge`);
+  }
+  return ledger.recordVerdict(request);
+}
+
+/** What the picker is allowed to be asked: the platform's own folder dialog, or nothing. */
+export type FolderDialog = () => Promise<string | null>;
+
+/**
+ * The folder a person chooses, which is the only way a surface can be reached without a
+ * harness. It refuses while a scan is running, and it names no default: a picker that
+ * guesses is a picker whose answer nobody checked.
+ *
+ * `KEPLER_PICK_FOLDER` is the seam a headless run uses. The dialog cannot be answered by a
+ * machine, so a run that must exercise the same channel supplies the answer the dialog
+ * would have given — and the file it opens goes through the identical load path.
+ */
+export async function openFolder(dialog: FolderDialog | null): Promise<string | null> {
+  if (scanning) {
+    throw new Error('a scan is running; wait for it to finish before opening another folder');
+  }
+  const chosen = process.env['KEPLER_PICK_FOLDER'];
+  if (chosen !== undefined && chosen !== '') return chosen;
+  if (dialog === null) {
+    throw new Error('this build has no folder dialog');
+  }
+  const picked = await dialog();
+  return picked !== null && picked.trim() !== '' ? picked : null;
+}
+
+export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(DATASET_OPEN, (_event, root: unknown) => openDataset(String(root)));
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
   ipcMain.handle(FOSSIL_INDEX, (_event, root: unknown) => fossilIndex(String(root)));
   ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
+  ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
+  ipcMain.handle(DIALOG_OPEN_FOLDER, (event) =>
+    openFolder(async () => {
+      const { dialog, BrowserWindow } = await import('electron');
+      const parent = BrowserWindow.fromWebContents(event.sender);
+      const answer = await (parent === null
+        ? dialog.showOpenDialog({ properties: ['openDirectory'] })
+        : dialog.showOpenDialog(parent, { properties: ['openDirectory'] }));
+      return answer.canceled ? null : (answer.filePaths[0] ?? null);
+    }),
+  );
   // An unknown beat is refused by the renderer, which is where the list lives.
   ipcMain.handle(DEMO_BEAT, (event, name: unknown) => {
     event.sender.send('kepler:demo:apply', String(name));

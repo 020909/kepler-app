@@ -80,6 +80,7 @@ try {
         KEPLER_HIDDEN: '1',
         KEPLER_AI: 'off',
         KEPLER_DEMO_FIXTURE: path.join(root, 'fixtures/demo'),
+        KEPLER_PICK_FOLDER: dataset,
         KEPLER_BEATS_FOSSILS: fossils,
         KEPLER_BEATS_DATASET: dataset,
         ELECTRON_DISABLE_SECURITY_WARNINGS: '1',

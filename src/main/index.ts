@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import { registerDatasetIpc } from './ipc.ts';
+import { Ledger } from './ai/ledger.ts';
 
 const WINDOW = {
   width: 1440,
@@ -266,6 +267,16 @@ async function runBeats(): Promise<void> {
         console.log(`kepler-beats: probe ${what}: ${String(outcome)}`);
       }
 
+      /**
+       * The picker, called through the same channel a person's keystroke reaches. What the
+       * dialog would have returned is supplied by the run, because a machine cannot answer a
+       * dialog; the file then loads through the identical path.
+       */
+      const picked = await view.webContents
+        .executeJavaScript('window.kepler.openFolder().then((p) => "picked " + p).catch((e) => "refused " + e.message)')
+        .catch((error: unknown) => `picker threw ${String(error)}`);
+      console.log(`kepler-beats: probe open-folder: ${String(picked)}`);
+
       if (process.env['KEPLER_BEATS_DATASET']) {
         const scanned = await view.webContents
           .executeJavaScript(
@@ -369,7 +380,13 @@ async function runBeats(): Promise<void> {
 
 app.whenReady().then(() => {
   app.setName('Kepler');
-  registerDatasetIpc(ipcMain);
+  /**
+   * The ledger is the application's own record: in the profile, never in the project, and
+   * closed on quit so a harness cannot leave a lock behind for the next launch.
+   */
+  const ledger = new Ledger(join(app.getPath('userData'), 'kepler.db'));
+  app.on('will-quit', () => ledger.close());
+  registerDatasetIpc(ipcMain, ledger);
 
   if (BEATS_MODE) {
     void runBeats().catch((error: unknown) => {

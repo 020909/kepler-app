@@ -23,6 +23,7 @@ import type {
   Receipt,
 } from '../../shared/ai.ts';
 import type { RepairCounts } from '../../shared/repair.ts';
+import type { Verdict, VerdictRequest, VerdictTarget } from '../../shared/verdict.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS proposal (
@@ -55,6 +56,16 @@ CREATE TABLE IF NOT EXISTS egress (
   sent INTEGER NOT NULL,
   refused TEXT,
   at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS verdict (
+  id TEXT PRIMARY KEY,
+  target_kind TEXT NOT NULL,
+  target_id INTEGER NOT NULL,
+  value TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  at TEXT NOT NULL,
+  supersedes TEXT
 );
 CREATE TABLE IF NOT EXISTS spend (
   id INTEGER PRIMARY KEY,
@@ -120,6 +131,66 @@ export class Ledger {
       payloadClass: input.payloadClass,
       createdAt,
     };
+  }
+
+  /**
+   * A person's judgement. Append only: a change of mind is a second row naming the row it
+   * replaces, so the record shows that somebody thought twice rather than showing one
+   * opinion that was always held.
+   */
+  recordVerdict(input: VerdictRequest, id = `v-${randomUUID()}`, at = new Date().toISOString()): Verdict {
+    const supersedes = input.supersedes ?? null;
+    if (supersedes !== null) {
+      const existing = this.#db.prepare('SELECT id FROM verdict WHERE id = ?').get(supersedes) as
+        | { id: string }
+        | undefined;
+      if (existing === undefined) {
+        throw new Error(`there is no verdict ${supersedes} to supersede`);
+      }
+    }
+    this.#db
+      .prepare(
+        `INSERT INTO verdict (id, target_kind, target_id, value, reason, actor, at, supersedes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(id, input.target.kind, input.target.id, input.value, input.reason, input.actor, at, supersedes);
+    return {
+      id,
+      target: input.target,
+      value: input.value,
+      reason: input.reason,
+      actor: input.actor,
+      at,
+      supersedes,
+    };
+  }
+
+  /** Every judgement on one target, oldest first, so a supersession chain reads in order. */
+  verdicts(target: VerdictTarget): Verdict[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT id, target_kind, target_id, value, reason, actor, at, supersedes FROM verdict
+         WHERE target_kind = ? AND target_id = ? ORDER BY at ASC, rowid ASC`,
+      )
+      .all(target.kind, target.id) as {
+      id: string;
+      target_kind: string;
+      target_id: number;
+      value: string;
+      reason: string;
+      actor: string;
+      at: string;
+      supersedes: string | null;
+    }[];
+    return rows.map((row) => ({
+      id: row.id,
+      target: { kind: row.target_kind as 'episode', id: row.target_id },
+      value: row.value as Verdict['value'],
+      reason: row.reason as Verdict['reason'],
+      actor: row.actor,
+      at: row.at,
+      supersedes: row.supersedes,
+    }));
   }
 
   /**

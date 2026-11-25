@@ -106,14 +106,44 @@ function trajectory(episode) {
   return { states, actions };
 }
 
-function labFile(rollouts, successes) {
+/**
+ * Which of the five hundred seeds succeeded, decided once so the two evaluations agree.
+ *
+ * The story the four minutes tells is the interval one: the fifty-run looks better (74.0%)
+ * and its interval is twice as wide, because it has a tenth of the evidence. For that to be
+ * honest rather than arranged, the fifty is the *first fifty seeds of the five hundred*, so
+ * a reader who recomputes the smaller number from the larger file gets exactly 74.0 back.
+ */
+const TOTAL_SEEDS = 500;
+const PREFIX_SEEDS = 50;
+const TOTAL_SUCCESSES = 327;
+const PREFIX_SUCCESSES = 37;
+
+function spread(count, size) {
+  const chosen = new Set();
+  for (let at = 0; at < count; at += 1) chosen.add(Math.floor((at * size) / count));
+  for (let at = 0; chosen.size < count; at += 1) chosen.add(at);
+  return chosen;
+}
+
+const pattern = Array.from({ length: TOTAL_SEEDS }, () => false);
+for (const at of spread(PREFIX_SUCCESSES, PREFIX_SEEDS)) pattern[at] = true;
+for (const at of spread(TOTAL_SUCCESSES - PREFIX_SUCCESSES, TOTAL_SEEDS - PREFIX_SEEDS)) {
+  pattern[PREFIX_SEEDS + at] = true;
+}
+if (pattern.filter(Boolean).length !== TOTAL_SUCCESSES) {
+  throw new Error(`the lab pattern holds ${pattern.filter(Boolean).length} successes, not ${TOTAL_SUCCESSES}`);
+}
+
+function labFile(rollouts) {
   const perEpisode = Array.from({ length: rollouts }, (_, index) => ({
     episode_ix: index,
-    sum_reward: index < successes ? 1 : 0,
+    sum_reward: pattern[index] ? 1 : 0,
     max_reward: 1,
-    success: index < successes,
+    success: pattern[index],
     seed: FIRST_SEED + index,
   }));
+  const successes = perEpisode.filter((row) => row.success).length;
   return `${JSON.stringify(
     { per_episode: perEpisode, aggregated: { pc_success: Number(((successes / rollouts) * 100).toFixed(1)), eval_s: rollouts * 0.25 }, video_paths: [] },
     null,
@@ -139,8 +169,16 @@ const TRAIN_CONFIG = `${JSON.stringify(
 // --- the lab -------------------------------------------------------------------------
 
 await write('lab/outputs/train/2025-11-25/13-04-11_pusht_1/train_config.json', TRAIN_CONFIG);
-await write('lab/outputs/eval/2025-11-25/14-02-11_pusht_1/eval_info.json', labFile(500, 300));
-await write('lab/outputs/eval/2025-11-25/16-30-00_pusht_1/eval_info.json', labFile(50, 33));
+/**
+ * The prefix has to be a real prefix: the fifty run scores the first fifty of the same
+ * pattern, so the two files are one experiment at two sample sizes rather than two files
+ * that happen to share a seed range.
+ */
+if (pattern.slice(0, PREFIX_SEEDS).filter(Boolean).length !== PREFIX_SUCCESSES) {
+  throw new Error('the fifty run is not the first fifty seeds of the five hundred');
+}
+await write('lab/outputs/eval/2025-11-25/14-02-11_pusht_1/eval_info.json', labFile(TOTAL_SEEDS));
+await write('lab/outputs/eval/2025-11-25/16-30-00_pusht_1/eval_info.json', labFile(PREFIX_SEEDS));
 
 // --- the dataset ---------------------------------------------------------------------
 
