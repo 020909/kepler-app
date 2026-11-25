@@ -144,6 +144,8 @@ async function runBeats(): Promise<void> {
         .map((mark) => `${mark.beat}: ${mark.gap}`),
       typedAnything: false,
       egressRows: 0,
+      fossils: process.env['KEPLER_BEATS_FOSSILS'] ?? null,
+      dataset: process.env['KEPLER_BEATS_DATASET'] ?? null,
     };
     if (reportFile) await writeFile(reportFile, `${JSON.stringify(payload, null, 2)}\n`).catch(() => undefined);
     console.log(`kepler-beats: ${JSON.stringify(payload)}`);
@@ -165,7 +167,30 @@ async function runBeats(): Promise<void> {
   };
 
   createWindow((view) => {
+    view.webContents.on('console-message', (event) => {
+      const line = `kepler-renderer: ${event.message}`;
+      if (event.level === 'error' || line.includes('demoBeat')) console.log(line);
+    });
     void (async () => {
+      /**
+       * What the two folders answer before any beat is called, so a beat that cannot read
+       * history is reported with the reader's own error instead of a surface's summary of it.
+       */
+      for (const [what, probe] of [
+        ['fossils', process.env['KEPLER_BEATS_FOSSILS']],
+        ['dataset', process.env['KEPLER_BEATS_DATASET']],
+      ] as const) {
+        if (!probe) continue;
+        const outcome = await view.webContents
+          .executeJavaScript(
+            what === 'fossils'
+              ? `window.kepler.fossilIndex(${JSON.stringify(probe)}).then((i) => 'attempts ' + i.attempts.length + ', evaluations ' + i.evaluations.length).catch((e) => 'FAILED ' + e.message)`
+              : `window.kepler.openDataset(${JSON.stringify(probe)}).then((i) => 'episodes ' + i.episodes.length).catch((e) => 'FAILED ' + e.message)`,
+          )
+          .catch((error: unknown) => `probe threw ${String(error)}`);
+        console.log(`kepler-beats: probe ${what}: ${String(outcome)}`);
+      }
+
       for (const beat of BEATS) {
         const calledAtMs = Date.now() - started;
         const supported = await view.webContents
@@ -183,11 +208,27 @@ async function runBeats(): Promise<void> {
           continue;
         }
 
-        await view.webContents
+        /**
+         * The surface's own answer is the evidence: it resolves false with a reason when
+         * the beat could not be put on screen, and the runner keeps that reason rather than
+         * reporting a bare timeout.
+         */
+        const answer = (await view.webContents
           .executeJavaScript(`window.kepler.demoBeat(${JSON.stringify(beat)})`)
-          .catch(() => undefined);
+          .catch((error: unknown) => ({ ok: false, reason: `the channel threw: ${String(error)}` }))) as {
+          ok?: boolean;
+          reason?: string;
+        };
 
-        const ready = await waitReady(view, beat, Date.now() + BEAT_TIMEOUT_MS);
+        const ready =
+          answer?.ok === true ? await waitReady(view, beat, Date.now() + BEAT_TIMEOUT_MS) : false;
+        const after = ready
+          ? ''
+          : ` (root says ${JSON.stringify(
+              await view.webContents
+                .executeJavaScript('JSON.stringify({ ...document.documentElement.dataset })')
+                .catch(() => 'unreadable'),
+            )})`;
         const readyAtMs = ready ? Date.now() - started : null;
         marks.push({
           beat,
@@ -195,7 +236,7 @@ async function runBeats(): Promise<void> {
           readyAtMs,
           ms: readyAtMs === null ? null : readyAtMs - calledAtMs,
           ready,
-          gap: ready ? null : 'timed out',
+          gap: ready ? null : `${answer?.reason ?? 'timed out'}${after}`,
         });
         console.log(`kepler-beats: ${beat} ${ready ? `ready in ${readyAtMs! - calledAtMs} ms` : 'did not become ready'}`);
       }
@@ -267,11 +308,23 @@ function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow 
     });
   }
 
+  /**
+   * The folder and the dataset a run opens. A beat whose surface reads history or a
+   * dataset refuses by name without them, so the runner names them and the window starts
+   * with them open — through the same hash the application reads, not a special path.
+   */
+  const params = new URLSearchParams();
+  const fossils = process.env['KEPLER_BEATS_FOSSILS'];
+  const dataset = process.env['KEPLER_BEATS_DATASET'];
+  if (fossils) params.set('fossils', fossils);
+  if (dataset) params.set('dataset', dataset);
+  const hash = params.toString();
+
   const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
   if (rendererUrl) {
-    void window.loadURL(rendererUrl);
+    void window.loadURL(hash === '' ? rendererUrl : `${rendererUrl}#${hash}`);
   } else {
-    void window.loadFile(join(__dirname, '../renderer/index.html'));
+    void window.loadFile(join(__dirname, '../renderer/index.html'), hash === '' ? {} : { hash });
   }
 
   return window;

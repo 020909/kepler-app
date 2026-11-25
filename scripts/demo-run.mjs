@@ -13,7 +13,7 @@
  * one that fails on somebody else's machine.
  */
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -22,6 +22,37 @@ const run = promisify(execFile);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const budgetMs = 5 * 60 * 1000;
 const deadAirMs = 4000;
+
+/**
+ * The two folders the run opens: the lab history the brief and the comparison read, and the
+ * dataset the audit reads. They are arguments rather than constants because a fresh clone
+ * has neither, and a run that quietly showed empty stations would be the stitched demo this
+ * script exists to prevent.
+ */
+function flag(name, fallback) {
+  const at = process.argv.indexOf(`--${name}`);
+  return at === -1 ? fallback : path.resolve(process.argv[at + 1] ?? '');
+}
+
+const home = process.env['HOME'] ?? '';
+const fossils = flag('fossils', path.join(home, '.capy/work/kepler-fossils/lab'));
+const dataset = flag('dataset', path.join(home, '.capy/work/kepler-datasets/pusht'));
+
+const exists = (target) =>
+  access(target).then(
+    () => true,
+    () => false,
+  );
+
+for (const [name, folder] of [
+  ['--fossils', fossils],
+  ['--dataset', dataset],
+]) {
+  if (!(await exists(folder))) {
+    console.error(`demo-run: ${name} ${folder} does not exist; the run would have no history or no data to show`);
+    process.exit(1);
+  }
+}
 
 const clean = await mkdtemp(path.join(tmpdir(), 'kepler-demo-run-'));
 const reportFile = path.join(clean, 'beats.json');
@@ -39,6 +70,8 @@ try {
         KEPLER_HIDDEN: '1',
         KEPLER_AI: 'off',
         KEPLER_DEMO_FIXTURE: path.join(root, 'fixtures/demo'),
+        KEPLER_BEATS_FOSSILS: fossils,
+        KEPLER_BEATS_DATASET: dataset,
         ELECTRON_DISABLE_SECURITY_WARNINGS: '1',
       },
       timeout: budgetMs + 30_000,
@@ -48,6 +81,7 @@ try {
   const report = JSON.parse(await readFile(reportFile, 'utf8'));
   const unreached = report.marks.filter((mark) => !mark.ready).map((mark) => mark.beat);
 
+  console.log(`demo-run: reading ${report.fossils} and ${report.dataset}`);
   console.log(
     `demo-run: ${report.ready} of ${report.beats} beats ready in ${(report.totalMs / 1000).toFixed(1)} s · longest gap ${report.longestGapMs} ms · ${report.egressRows} egress rows · operator typed nothing`,
   );
