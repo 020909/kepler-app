@@ -8,11 +8,16 @@ import { meanDifference, meanEstimate } from '../src/shared/stats.ts';
 import { compareRuns, summarise } from '../src/main/rollout/compare.ts';
 import type { Take } from '../src/main/rollout/index.ts';
 
-const take = (episode: number, coverage: number, params: Record<string, number> = { contact: 65, torque_gain: 40 }): Take => ({
+const take = (
+  episode: number,
+  coverage: number,
+  params: Record<string, number> = { contact: 65, torque_gain: 40 },
+  policy = 'expert',
+): Take => ({
   episode,
   seed: 1000 + episode,
   env: 'gym_pusht/PushT-v0',
-  policy: 'expert',
+  policy,
   params,
   success: coverage > 0.95,
   coverage,
@@ -74,6 +79,14 @@ describe('the comparison', () => {
     const comparison = compareRuns(left, right);
     expect(comparison.differing).toEqual([]);
     expect(comparison.sentence).toContain('no parameter differs');
+  });
+
+  it('names the policy when a fit is compared with a hand written controller', () => {
+    const expert = summarise('run-a', [0, 1, 2].map((episode) => take(episode, 0.14, { contact: 65 }, 'expert')));
+    const learned = summarise('run-b', [0, 1, 2].map((episode) => take(episode, 0.06, { contact: 65 }, 'checkpoint')));
+    const comparison = compareRuns(expert, learned);
+    expect(comparison.differing).toEqual(['policy']);
+    expect(comparison.sentence).toContain('policy differs');
   });
 
   it('reports noise as noise', () => {

@@ -11,6 +11,8 @@ import type { Take } from './index.ts';
 
 export interface RunSummary {
   readonly attemptId: string;
+  /** Which policy produced these takes: a fit and a hand written controller are different runs. */
+  readonly policy: string;
   /** The parameters the takes recorded, which is what the run actually used. */
   readonly config: Readonly<Record<string, number>>;
   readonly episodes: number;
@@ -45,6 +47,7 @@ export function summarise(attemptId: string, takes: readonly Take[]): RunSummary
   const ordered = [...takes].sort((left, right) => left.episode - right.episode);
   return {
     attemptId,
+    policy: ordered[0]?.policy ?? '',
     config: configOf(ordered),
     episodes: ordered.length,
     meanCoverage: meanEstimate(ordered.map((take) => take.coverage)),
@@ -65,6 +68,8 @@ const percent = (value: number): string => `${(value * 100).toFixed(1)} points`;
 export function compareRuns(left: RunSummary, right: RunSummary): RunComparison {
   const keys = new Set([...Object.keys(left.config), ...Object.keys(right.config)]);
   const differing = [...keys].filter((key) => left.config[key] !== right.config[key]).sort();
+  /** The policy is part of what a run is, so a fit compared with a controller names that first. */
+  if (left.policy !== right.policy) differing.unshift('policy');
   const delta = meanDifference(left.coverages, right.coverages);
   const resolved = delta !== null && (delta.low > 0 || delta.high < 0);
 
