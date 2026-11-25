@@ -1,14 +1,18 @@
 import type { IpcMain } from 'electron';
+import type { ComposeRequest } from '../shared/bridge.ts';
+import type { ComposedConfig } from '../shared/config.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import { ingestFossils } from './fossil/index.ts';
+import { composeConfig } from './config/index.ts';
 import { allocate } from './governor/index.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
 export const FOSSIL_INDEX = 'kepler:fossil:index';
+export const CONFIG_COMPOSE = 'kepler:config:compose';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -55,8 +59,26 @@ export async function fossilIndex(root: string): Promise<FossilIndexView> {
   };
 }
 
+/**
+ * The Code station's one call. The renderer supplies the file, the arguments the
+ * launch will use and the environment, and gets back every leaf with its provenance
+ * plus every `_target_` with its definition site. It derives none of it itself.
+ */
+export async function composeRequest(request: ComposeRequest): Promise<ComposedConfig> {
+  if (typeof request?.file !== 'string' || request.file.trim() === '') {
+    throw new Error('Kepler needs a config file to compose');
+  }
+  return composeConfig({
+    file: request.file,
+    ...(request.cli ? { cli: request.cli } : {}),
+    ...(request.env ? { env: request.env } : {}),
+    ...(request.roots ? { roots: request.roots } : {}),
+  });
+}
+
 export function registerDatasetIpc(ipcMain: IpcMain): void {
   ipcMain.handle(DATASET_OPEN, (_event, root: unknown) => openDataset(String(root)));
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
   ipcMain.handle(FOSSIL_INDEX, (_event, root: unknown) => fossilIndex(String(root)));
+  ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
 }

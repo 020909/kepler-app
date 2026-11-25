@@ -4,11 +4,19 @@
  */
 import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { FossilIndexView } from './fossil.ts';
+import type { ComposedConfig } from './config.ts';
 import type { DatasetIndex } from './lerobot.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
 export type Platform = (typeof PLATFORMS)[number];
+
+export interface ComposeRequest {
+  readonly file: string;
+  readonly cli?: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+  readonly roots?: readonly string[];
+}
 
 export interface KeplerBridge {
   readonly version: string;
@@ -19,4 +27,9 @@ export interface KeplerBridge {
   allocateBudget(request: AllocateRequest): Promise<BudgetReport>;
   /** Reads a lab's train and eval history and returns the index, parsed. */
   fossilIndex(root: string): Promise<FossilIndexView>;
+  /**
+   * Composes a config the way the launcher would, with every value's provenance and
+   * every `_target_` resolved to the file and line that defines it.
+   */
+  composeConfig(request: ComposeRequest): Promise<ComposedConfig>;
 }

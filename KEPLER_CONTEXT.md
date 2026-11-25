@@ -159,6 +159,14 @@ Two refusals in the writer. An incomplete claim is refused rather than bundled. 
 
 The claim id now hashes every field except itself, status and reason included, so verify recomputes it from the document alone. Measured: 16 tests over the claim and the bundle, including five lines and exit code 0, a flipped byte giving 1, the egress refusal, and `KEPLER_AI=off`. `pnpm test` 134 passed, 3 skipped.
 
+### Step 14, the work surface
+
+`src/main/config/` composes a config the way the launcher would and says where every value came from: the file, the command line, the environment, or an interpolation of another key. `renderChange` prints the line the change panel exists for — `batch_size: 64 → 32 (from --batch_size, not from the file)` — and `changeBands` groups the leaves into the four bands.
+
+Every `_target_` resolves to the file and the line that defines it, through the module path first and a scan of the checkout second. A target whose code is not in reach comes back with `file: null` and a sentence saying so, rather than a line number that would send somebody to the wrong place.
+
+Measured: on the real `diffusion_policy` workspace config, `TrainDiffusionUnetImageWorkspace` resolves to `diffusion_policy/workspace/train_diffusion_unet_image_workspace.py:34` and `DiffusionUnetImagePolicy` to `policy/diffusion_unet_image_policy.py:15`. Nine config tests plus the channel refusal. `yaml` 2.8.1 (ISC) is the one dependency this step adds. `pnpm test` 144 passed, 3 skipped.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.
