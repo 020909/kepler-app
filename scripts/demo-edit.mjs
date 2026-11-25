@@ -12,7 +12,7 @@
  */
 import { execFile } from 'node:child_process';
 import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { homedir, loadavg, tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
@@ -79,6 +79,13 @@ try {
     report.escapedClean === true &&
     typeof report.confirmedMs === 'number' &&
     report.confirmedMs < 1000;
+  /**
+   * The load the run happened at, printed with the verdict before it.
+   *
+   * A harness that fails on a contended machine and only says "not ok" is a harness whose
+   * failures are unattributable. The frames test learned this first; this is the same rule.
+   */
+  console.log(`demo-edit: load ${loadavg().map((value) => value.toFixed(2)).join(' ')} (1, 5, 15 minutes)`);
   console.log(`demo-edit: verdict  ${verdict ? 'ok' : 'not ok'}`);
   process.exitCode = verdict ? 0 : 1;
 } finally {

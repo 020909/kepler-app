@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAttemptIpc, registerDatasetIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAttemptIpc, registerDatasetIpc, registerDesignIpc } from '../src/main/ipc.ts';
+import { DesignBook } from '../src/main/designs/index.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
 
@@ -25,6 +26,7 @@ let workspace: string;
 let ledger: Ledger;
 let registered: string[];
 let attempts: AttemptBook;
+let designs: DesignBook;
 
 beforeEach(async () => {
   workspace = await mkdtemp(path.join(tmpdir(), 'kepler-first-launch-'));
@@ -40,9 +42,12 @@ beforeEach(async () => {
   /** The attempts are their own registration, because they need a book and a launcher. */
   attempts = new AttemptBook({ file: path.join(workspace, 'profile', 'attempts.db') });
   registerAttemptIpc(stub, new Launcher({ book: attempts }));
+  designs = new DesignBook({ file: path.join(workspace, 'profile', 'designs.db') });
+  registerDesignIpc(stub, designs);
 });
 
 afterEach(async () => {
+  designs.close();
   attempts.close();
   ledger.close();
   await rm(workspace, { recursive: true, force: true });

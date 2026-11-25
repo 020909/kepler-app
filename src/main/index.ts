@@ -5,9 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import { runKeystrokes } from './demo/keys.ts';
-import { registerAttemptIpc, registerDatasetIpc } from './ipc.ts';
+import { registerAttemptIpc, registerDatasetIpc, registerDesignIpc } from './ipc.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
+import { DesignBook } from './designs/index.ts';
 import { Ledger } from './ai/ledger.ts';
 
 const WINDOW = {
@@ -426,6 +427,11 @@ app.whenReady().then(() => {
     console.log(`kepler-attempts: ${lost.id} is unknown: ${String(lost.note)}`);
   }
   registerAttemptIpc(ipcMain, launcher);
+
+  /** The designs a number carries, frozen at the write: the card reads this rather than inventing one. */
+  const designs = new DesignBook({ file: join(app.getPath('userData'), 'designs.db') });
+  app.on('will-quit', () => designs.close());
+  registerDesignIpc(ipcMain, designs);
 
   if (REOPEN_MODE) {
     createWindow((view) => {

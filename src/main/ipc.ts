@@ -12,6 +12,8 @@ import type { ActionPreview, ActionReceipt, WorkspaceActionId } from '../shared/
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
+import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
+import type { DesignBook } from './designs/index.ts';
 import type { Launcher } from './launch/index.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
@@ -51,6 +53,8 @@ export const LOOP_RECOMPUTE = 'kepler:loop:recompute';
 export const ATTEMPTS_LIST = 'kepler:attempts:list';
 export const ATTEMPTS_READ = 'kepler:attempts:read';
 export const ATTEMPTS_LAUNCH = 'kepler:attempts:launch';
+export const DESIGN_READ = 'kepler:designs:read';
+export const DESIGN_RECORD = 'kepler:designs:record';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -298,6 +302,15 @@ export function registerAttemptIpc(ipcMain: IpcMain, launcher: Launcher): void {
   ipcMain.handle(ATTEMPTS_LIST, (_event, limit: unknown) => launcher.list(typeof limit === 'number' ? limit : 50));
   ipcMain.handle(ATTEMPTS_READ, (_event, id: unknown) => launcher.read(String(id)));
   ipcMain.handle(ATTEMPTS_LAUNCH, (_event, plan: LaunchPlan) => launcher.submit(plan));
+}
+
+/**
+ * The design channels. A design is written before an evaluation starts and read back after,
+ * so the card composes a sentence from a row rather than from whatever it can reconstruct.
+ */
+export function registerDesignIpc(ipcMain: IpcMain, designs: DesignBook): void {
+  ipcMain.handle(DESIGN_READ, (_event, sample: DesignSampleRef): DesignRecord | null => designs.read(sample));
+  ipcMain.handle(DESIGN_RECORD, (_event, design: EvaluationDesign) => designs.record(design));
 }
 
 export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {

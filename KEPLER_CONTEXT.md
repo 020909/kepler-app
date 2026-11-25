@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **60 test files, 583 passed, 3 skipped**.
+**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **62 test files, 605 passed, 3 skipped**.
 
 ### The first plan, eighteen steps
 
@@ -61,7 +61,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 |---|---|---|
 | 26 | The launch surface, the attempt object, the launcher | done |
 | 27 | The simulation runner, the first real target | not started |
-| 28 | The design card and the sample, read | done |
+| 28 | The design card and the sample, read | done; the design row is kept in the record |
 | A2 | The discriminating query (1.19) | done |
 | A3 | The adoption scan (1.2) | not started |
 
@@ -106,7 +106,7 @@ The wall: `torch` stopped shipping Intel wheels at 2.2.2, so `lerobot>=0.2` is u
 ```
 pnpm install
 pnpm start          # the application
-pnpm test           # 60 files, 583 passed, 3 skipped
+pnpm test           # 62 files, 605 passed, 3 skipped
 pnpm demo:keys      # twelve keystrokes, hidden window, the record read back
 pnpm demo:edit      # eighteen keystrokes, an exclusion performed and the number moving
 pnpm demo:bundle    # write a bundle and verify it with no application and no network
