@@ -7,6 +7,10 @@
  * - **A lab.** The brief and the comparison read a folder of runs, and the comparison
  *   refuses unless two evaluations share their seeds. The two evaluations are one
  *   checkpoint's fifty and five hundred initial states.
+ *
+ * Both live under one root, because that is what a person picks: `Cmd O` opens the chosen
+ * folder as a dataset and as a history at once, so the demo's folder has to be both — its
+ * own v3 export beside its own `outputs/`, which is how a lab directory actually looks.
  * - **A dataset with a defect in it.** The audit beat scans the folder in front of the
  *   room, so the folder has to contain the thing the audit is for. The planted defect is
  *   physical: a controller holds one target through a grasp and the arm does not move for
@@ -16,7 +20,7 @@
  * Everything is written as a v3 export and then read back by the product's own reader, so
  * a folder that no longer validates fails the build rather than the demo.
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { parquetWriteBuffer } from 'hyparquet-writer';
@@ -43,6 +47,16 @@ const HOLD_FROM = 20;
 const HOLD_FRAMES = 11;
 /** Two episodes that begin in the same place, which a duplicate-state check finds. */
 const SAME_START = [8, 9];
+
+/**
+ * The folder is rebuilt, not added to: a run that left yesterday's evaluations beside
+ * today's would show four runs where the lab has two, and the brief would state a history
+ * nobody wrote. Only the four names this script owns are removed.
+ */
+for (const name of ['outputs', 'meta', 'data', 'lab', 'dataset']) {
+  await rm(path.join(root, name), { recursive: true, force: true });
+}
+await rm(path.join(root, 'GENERATED.md'), { force: true });
 
 async function write(relative, contents) {
   const target = path.join(root, relative);
@@ -168,7 +182,7 @@ const TRAIN_CONFIG = `${JSON.stringify(
 
 // --- the lab -------------------------------------------------------------------------
 
-await write('lab/outputs/train/2025-11-25/13-04-11_pusht_1/train_config.json', TRAIN_CONFIG);
+await write('outputs/train/2025-11-25/13-04-11_pusht_1/train_config.json', TRAIN_CONFIG);
 /**
  * The prefix has to be a real prefix: the fifty run scores the first fifty of the same
  * pattern, so the two files are one experiment at two sample sizes rather than two files
@@ -177,8 +191,8 @@ await write('lab/outputs/train/2025-11-25/13-04-11_pusht_1/train_config.json', T
 if (pattern.slice(0, PREFIX_SEEDS).filter(Boolean).length !== PREFIX_SUCCESSES) {
   throw new Error('the fifty run is not the first fifty seeds of the five hundred');
 }
-await write('lab/outputs/eval/2025-11-25/14-02-11_pusht_1/eval_info.json', labFile(TOTAL_SEEDS));
-await write('lab/outputs/eval/2025-11-25/16-30-00_pusht_1/eval_info.json', labFile(PREFIX_SEEDS));
+await write('outputs/eval/2025-11-25/14-02-11_pusht_1/eval_info.json', labFile(TOTAL_SEEDS));
+await write('outputs/eval/2025-11-25/16-30-00_pusht_1/eval_info.json', labFile(PREFIX_SEEDS));
 
 // --- the dataset ---------------------------------------------------------------------
 
@@ -206,7 +220,7 @@ for (let episode = 0; episode < EPISODES; episode += 1) {
 }
 
 await write(
-  'dataset/data/chunk-000/file-000.parquet',
+  'data/chunk-000/file-000.parquet',
   parquet([
     { name: 'episode_index', data: episodeIndex, type: 'INT64' },
     { name: 'frame_index', data: frameIndex, type: 'INT64' },
@@ -219,7 +233,7 @@ await write(
 );
 
 await write(
-  'dataset/meta/episodes/chunk-000/file-000.parquet',
+  'meta/episodes/chunk-000/file-000.parquet',
   parquet([
     { name: 'episode_index', data: Array.from({ length: EPISODES }, (_, at) => BigInt(at)), type: 'INT64' },
     { name: 'length', data: Array.from({ length: EPISODES }, () => BigInt(FRAMES)), type: 'INT64' },
@@ -232,7 +246,7 @@ await write(
 );
 
 await write(
-  'dataset/meta/tasks.parquet',
+  'meta/tasks.parquet',
   parquet([
     { name: 'task_index', data: [BigInt(0)], type: 'INT64' },
     { name: 'task', data: [TASK], type: 'STRING' },
@@ -244,7 +258,7 @@ await write(
  * later learns the folder was manufactured should have been told by the folder first.
  */
 await write(
-  'dataset/meta/info.json',
+  'meta/info.json',
   `${JSON.stringify(
     {
       codebase_version: 'v3.0',
@@ -276,7 +290,7 @@ await write(
 );
 
 await write(
-  'dataset/GENERATED.md',
+  'GENERATED.md',
   `# This folder is manufactured
 
 It is not a recording. \`scripts/demo-workspace.mjs\` writes it so the four minutes has a
@@ -298,6 +312,4 @@ Everything else is a clean reach, grasp and lift.
 `,
 );
 
-console.log(`demo-workspace: ${root}`);
-console.log(`demo-workspace: the lab at ${path.join(root, 'lab')}`);
-console.log(`demo-workspace: the dataset at ${path.join(root, 'dataset')} (manufactured, and it says so)`);
+console.log(`demo-workspace: ${root} (a v3 export and a run history in one folder, manufactured, and it says so)`);

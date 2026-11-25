@@ -23,7 +23,7 @@ let ledger: Ledger;
 
 beforeEach(async () => {
   workspace = await mkdtemp(path.join(tmpdir(), 'kepler-verdict-'));
-  folder = path.join(workspace, 'dataset');
+  folder = workspace;
   await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', workspace], {
     cwd: root,
   });

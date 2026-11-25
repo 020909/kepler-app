@@ -85,7 +85,7 @@ describe('the generated demo workspace', () => {
     await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', workspace], {
       cwd: root,
     });
-    const dataset = path.join(workspace, 'dataset');
+    const dataset = workspace;
 
     const index = await readDatasetIndex(dataset);
     expect(index.episodes).toHaveLength(24);

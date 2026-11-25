@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
+import { runKeystrokes } from './demo/keys.ts';
 import { registerDatasetIpc } from './ipc.ts';
 import { Ledger } from './ai/ledger.ts';
 
@@ -28,13 +29,22 @@ const SMOKE = process.env['KEPLER_SMOKE'] === '1';
 /** `pnpm demo:run` times the four minutes: each beat called, then waited for. */
 const BEATS_MODE = process.env['KEPLER_BEATS'] === '1';
 
+/** `pnpm demo:keys` performs the same four minutes with the keys a person presses. */
+const KEYS_MODE = process.env['KEPLER_KEYS'] === '1';
+
+/**
+ * The same keys, on a profile that already has a record in it: the second launch of a
+ * restart, which is the only way to show a ring that survives one.
+ */
+const REOPEN_MODE = process.env['KEPLER_REOPEN'] === '1';
+
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
  * collided with his own Electron applications before, and a harness that leaves one
  * behind leaves the next run with somebody else's state.
  */
-const THROWAWAY = DEMO || SMOKE || BEATS_MODE || HIDDEN;
-const PROFILE = join(tmpdir(), `kepler-harness-${process.pid}`);
+const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || HIDDEN;
+const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
   app.setPath('userData', PROFILE);
 }
@@ -124,7 +134,7 @@ function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow 
     },
   });
 
-  if (!HIDDEN && !DEMO && !SMOKE && !BEATS_MODE) {
+  if (!HIDDEN && !DEMO && !SMOKE && !BEATS_MODE && !KEYS_MODE && !REOPEN_MODE) {
     window.once('ready-to-show', () => {
       window.show();
     });
@@ -155,6 +165,8 @@ function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow 
    * with them open — through the same hash the application reads, not a special path.
    */
   const params = new URLSearchParams();
+  const proposal = process.env['KEPLER_KEYS_PROPOSAL'];
+  if (proposal) params.set('proposal', proposal);
   const fossils = process.env['KEPLER_BEATS_FOSSILS'];
   const dataset = process.env['KEPLER_BEATS_DATASET'];
   if (fossils) params.set('fossils', fossils);
@@ -384,9 +396,42 @@ app.whenReady().then(() => {
    * The ledger is the application's own record: in the profile, never in the project, and
    * closed on quit so a harness cannot leave a lock behind for the next launch.
    */
-  const ledger = new Ledger(join(app.getPath('userData'), 'kepler.db'));
+  const ledgerFile = join(app.getPath('userData'), 'kepler.db');
+  const ledger = new Ledger(ledgerFile);
+  console.log(`kepler-ledger: ${ledgerFile}`);
   app.on('will-quit', () => ledger.close());
   registerDatasetIpc(ipcMain, ledger);
+
+  if (REOPEN_MODE) {
+    createWindow((view) => {
+      void (async () => {
+        const { runReopen } = await import('./demo/keys.ts');
+        try {
+          const result = await runReopen(view);
+          const file = process.env['KEPLER_KEYS_OUT'];
+          if (file) await writeFile(file, `${JSON.stringify(result, null, 2)}\n`).catch(() => undefined);
+        } finally {
+          app.quit();
+        }
+      })();
+    });
+    return;
+  }
+
+  if (KEYS_MODE) {
+    createWindow((view) => {
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      void runKeystrokes(view)
+        .then(() => app.quit())
+        .catch((error: unknown) => {
+          console.error(`kepler-keys: failed: ${String(error)}`);
+          app.quit();
+        });
+    });
+    return;
+  }
 
   if (BEATS_MODE) {
     void runBeats().catch((error: unknown) => {
@@ -422,7 +467,15 @@ app.whenReady().then(() => {
 });
 
 app.on('will-quit', () => {
-  if (THROWAWAY) rmSync(PROFILE, { recursive: true, force: true });
+  /**
+   * A throwaway profile is deleted on quit so no harness leaves state for the next one —
+   * but a run that named its profile owns that folder, and a restart is exactly a second
+   * launch of the same one. Deleting it there would erase the record the restart exists to
+   * read, which is how the ring test failed while the ledger was working.
+   */
+  if (THROWAWAY && process.env['KEPLER_PROFILE'] === undefined) {
+    rmSync(PROFILE, { recursive: true, force: true });
+  }
 });
 
 app.on('window-all-closed', () => {

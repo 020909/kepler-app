@@ -36,15 +36,17 @@ function flag(name, fallback) {
 
 const home = process.env['HOME'] ?? '';
 const built = path.join(home, '.capy/work/kepler-demo-workspace');
-const fossils = flag('fossils', path.join(built, 'lab'));
-const dataset = flag('dataset', path.join(built, 'dataset'));
+/** One folder, because that is what a person picks: `Cmd O` opens it as both. */
+const chosen = flag('root', built);
+const fossils = chosen;
+const dataset = chosen;
 
 /**
  * Both folders are generated rather than borrowed, so the run does not depend on one
  * machine's scratch folder and on a dataset that happens to be lying around. The dataset
  * is manufactured and says so in its own metadata; what it is not is a prepared result.
  */
-await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', built], {
+await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', chosen], {
   cwd: root,
 });
 
@@ -55,8 +57,8 @@ const exists = (target) =>
   );
 
 for (const [name, folder] of [
-  ['--fossils', fossils],
-  ['--dataset', dataset],
+  ['--root', fossils],
+  ['--root', dataset],
 ]) {
   if (!(await exists(folder))) {
     console.error(`demo-run: ${name} ${folder} does not exist; the run would have no history or no data to show`);
