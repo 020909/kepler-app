@@ -85,7 +85,7 @@ app.whenReady().then(async () => {
     });
     const webContents = window.webContents;
     const bill = process.env.KEPLER_BILL ?? 'priced';
-    const hash = `bill=${bill}`;
+    const hash = `bill=${bill}&adopt=none`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await webContents.executeJavaScript(`document.querySelector('[data-station="code"]')?.click()`);
