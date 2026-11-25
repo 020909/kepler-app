@@ -29,6 +29,16 @@ export interface Iteration {
   readonly id: string;
   readonly attemptId: number;
   readonly referenceSetRoot: string | null;
+  /**
+   * The weights this iteration measured, or null when the record does not say.
+   *
+   * The fossil reader writes this as null for every evaluation, and that is a fact about
+   * LeRobot rather than a gap in the reader: an evaluation's `eval_info.json` carries
+   * episodes, rewards and seeds, and names no checkpoint at all. So an iteration's identity
+   * cannot rest on a digest that is never there — the key falls back to the evaluation
+   * itself, and the id says which one (`#412/7`). When a lab starts writing the digest, the
+   * key tightens on its own and the ids go back to the attempt alone.
+   */
   readonly checkpointId: string | null;
   readonly policy: string | null;
   /** How many rollouts the evaluations over this iteration scored. */
