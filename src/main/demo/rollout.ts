@@ -25,6 +25,7 @@ export interface RolloutRun {
   readonly wallMs: number;
   readonly load: readonly number[];
   readonly successes: number;
+  readonly meanCoverage: number;
   readonly bestCoverage: number;
 }
 
@@ -46,7 +47,7 @@ export async function runRolloutLab(options: {
       repoRoot: options.repoRoot,
       episodes: options.episodes,
       seed: 1000,
-      policy: 'scripted',
+      policy: 'expert',
       out: path.join(workspace, 'takes'),
     };
     const started = Date.now();
@@ -69,7 +70,7 @@ export async function runRolloutLab(options: {
     }
 
     const takes = await readTakes(request.out);
-    const coverage = takes.map((take) => take.reward);
+    const coverage = takes.map((take) => take.coverage);
     return {
       attempts: 1,
       takes,
@@ -80,6 +81,7 @@ export async function runRolloutLab(options: {
       wallMs: Date.now() - started,
       load: os.loadavg(),
       successes: takes.filter((take) => take.success).length,
+      meanCoverage: coverage.length === 0 ? 0 : coverage.reduce((sum, value) => sum + value, 0) / coverage.length,
       bestCoverage: coverage.length === 0 ? 0 : Math.max(...coverage),
     };
   } finally {

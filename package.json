@@ -37,6 +37,7 @@
     "demo:edit": "node scripts/demo-edit.mjs",
     "demo:frame": "node scripts/demo-frame.mjs",
     "demo:rollout": "node scripts/demo-rollout.mjs",
+    "demo:bridge": "node scripts/demo-bridge.mjs",
     "demo:keys": "node scripts/demo-keys.mjs"
   },
   "dependencies": {

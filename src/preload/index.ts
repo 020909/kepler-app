@@ -5,7 +5,7 @@ import type { AuditReport } from '../shared/audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from '../shared/actions.ts';
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../shared/adoption.ts';
-import type { AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
+import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -15,6 +15,9 @@ import type { PairingReport } from '../shared/pairing.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
+
+/** The channel one parsed line from a child crosses on. Named once, used by both sides. */
+const ATTEMPT_EVENT = 'kepler:attempt:event';
 
 const bridge: KeplerBridge = {
   version: __APP_VERSION__,
@@ -125,6 +128,18 @@ const bridge: KeplerBridge = {
 
   launch(plan: LaunchPlan): Promise<AttemptRecord> {
     return ipcRenderer.invoke('kepler:attempts:launch', plan) as Promise<AttemptRecord>;
+  },
+
+  /**
+   * A running child's line as it arrives. The payload is forwarded whole: the surface decides
+   * what a `take` or a `done` means, and the main process does not keep a second vocabulary.
+   */
+  onAttemptEvent(listener: (event: AttemptEventView) => void): () => void {
+    const handler = (_event: unknown, payload: AttemptEventView): void => listener(payload);
+    ipcRenderer.on(ATTEMPT_EVENT, handler);
+    return () => {
+      ipcRenderer.removeListener(ATTEMPT_EVENT, handler);
+    };
   },
 
   design(sample: DesignSampleRef): Promise<DesignRecord | null> {

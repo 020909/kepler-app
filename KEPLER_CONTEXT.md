@@ -1,6 +1,6 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 18:25 UTC
+**Last updated:** 25 November 2026, 18:36 UTC
 **On `main` at:** `bbb583f1`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
@@ -60,7 +60,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | Step | What it is | Status |
 |---|---|---|
 | 26 | The launch surface, the attempt object, the launcher | done |
-| 27 | The simulation runner, the first real target | done; a launch produces takes, no policy solves it yet |
+| 27 | The simulation runner, the first real target | done; a launch produces takes, mean coverage is the outcome |
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |
@@ -99,7 +99,9 @@ The picture beside it is decoded, not drawn: `kepler-media://` answers a video's
 
 PushT through `gym-pusht` 0.1.8 on this laptop: a 300 step episode in 210 ms, one second per episode with a small policy in the loop, and a whole iteration of ten takes plus a training pass plus three evaluations in **38 seconds**. That is the loop, without a robot.
 
-The runner (`sim/rollout.py`) is a separate process like every other job: `pnpm demo:rollout` submits it through the application's own launcher, a real python steps PushT, and three episodes come back as three take files in **1.8 s** with the attempt recorded `exited`. What it does not do is win: the hand written controller reaches 0.384 of the goal zone at best and never crosses the 95 % threshold, so every `success` is false. That is a property of the controller, not of the machinery, and it is written in `KNOWN-DEFECTS.md` rather than smoothed over.
+The runner (`sim/rollout.py`) is a separate process like every other job: `pnpm demo:rollout` submits it through the application's own launcher, a real python steps PushT, and three episodes come back as three take files in **2.5 s** with the attempt recorded `exited`. Its constants live in a JSON config the run composes, so a gain can be changed and the run compared against the last one.
+
+**The outcome it reports is mean coverage, not the success flag.** PushT's threshold is a binary that almost never fires on a controller of this shape, and a record built on a flag that is always false teaches nothing; coverage is continuous and can carry an interval. Over twenty episodes the shipped controller's mean coverage was 0.067 at a torque gain of 40, 0.061 at 80 and 0.000 at 20 — the parameter moves the number, and the number is small. The defect entry says what would fix it: a push-primitive planner over the measured torque map, or a small learned policy.
 
 The wall: `torch` stopped shipping Intel wheels at 2.2.2, so `lerobot>=0.2` is unsatisfiable on this machine. The runner pins `torch 2.2.2`, `numpy<2` and `gym-pusht 0.1.8`, and **the application never imports torch**: simulation and training are separate processes that emit JSON lines the app reads.
 
@@ -123,6 +125,7 @@ pnpm start          # the application
 pnpm test           # 66 files, 628 passed, 3 skipped
 pnpm demo:frame     # four frames off the fixture video, decoded, timed, with the load beside them
 pnpm demo:rollout   # three episodes through the real launcher, takes read back from disk
+pnpm demo:bridge    # a run watched live: the page's own subscription receives every line
 pnpm demo:keys      # twelve keystrokes, hidden window, the record read back
 pnpm demo:edit      # eighteen keystrokes, an exclusion performed and the number moving
 pnpm demo:bundle    # write a bundle and verify it with no application and no network

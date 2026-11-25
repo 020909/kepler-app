@@ -54,7 +54,7 @@ try {
   console.log(`demo-rollout: ${result.takes} of ${episodes} episodes wrote a take, ${result.lines} lines read`);
   console.log(`demo-rollout: attempt ${result.state} exit ${result.exitCode} · ${result.steps} steps · ${result.wallMs} ms`);
   console.log(
-    `demo-rollout: ${result.successes} succeeded · best coverage ${result.bestCoverage} · load ${result.load.join(' ')} on ${os.cpus().length} cores`,
+    `demo-rollout: mean coverage ${result.meanCoverage} · best ${result.bestCoverage} · ${result.successes} crossed the success threshold · load ${result.load.join(' ')} on ${os.cpus().length} cores`,
   );
   const ok = result.state === 'exited' && result.exitCode === 0 && result.takes === episodes && result.lines >= episodes;
   console.log(`demo-rollout: verdict  ${ok ? 'ok' : 'not ok'}`);

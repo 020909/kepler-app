@@ -14,6 +14,8 @@ export interface Take {
   readonly env: string;
   readonly policy: string;
   readonly success: boolean;
+  /** The share of the goal region the episode ended covering. The loop's own number. */
+  readonly coverage: number;
   readonly steps: number;
   readonly reward: number;
   readonly states: readonly (readonly number[])[];
@@ -53,6 +55,7 @@ export function parseTake(text: string, at: string): Take {
     env: typeof fields['env'] === 'string' ? fields['env'] : '',
     policy: typeof fields['policy'] === 'string' ? fields['policy'] : '',
     success: fields['success'] === true,
+    coverage: typeof fields['coverage'] === 'number' ? fields['coverage'] : 0,
     steps: typeof fields['steps'] === 'number' ? fields['steps'] : states.length,
     reward: typeof fields['reward'] === 'number' ? fields['reward'] : 0,
     states,
