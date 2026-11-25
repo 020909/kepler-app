@@ -267,6 +267,12 @@ On the row, the difference is the sentence and then the absence: a claim row use
 
 The network question, answered: the first run and the adoption scan need nothing. The environment build needs PyPI for three pinned packages, and once built, nothing.
 
+**The credential a stranger can actually add.** Tonight's fits ran on `KAGGLE_USERNAME` and `KAGGLE_KEY`, which is a developer's path: nobody who installs the dmg can set an environment variable for it, so the product had a capability with no door. The credential now lives in the **login keychain**, written and read through `security` — a tool Apple signs, which is the whole reason this works from a bundle that is not signed: an unsigned application calling the keychain API is the case that prompts for a grant it cannot receive. The key never travels in an argv — that is readable through `ps` by anything running as the same person — and leaving the value out does not help either: `add-generic-password -w` with no password prompts twice, which makes the call interactive, and the same code that answered in 161 ms from a plain node process blocked indefinitely inside the test runner. So the line goes through `security -i`, the tool's own interpreter, on stdin: no argv and no prompt. `security` keys an item on its service *and* its account, so a save under a different username added a second item rather than replacing the first and `find-generic-password` then answered with whichever it found — replaced credentials kept being used. Saving now clears the service first and forgetting deletes until the service answers nothing.
+
+A surface learns **presence and owner**, never the key: `credentialStatus` returns `present`, `username` and which of the three sources answered, and has no field the key could travel in. The panel — `Kaggle Credentials…` in the application menu, which is the only route a stranger has — says who and where and takes a replacement, and clears the field on save so a screenshot of this window carries nothing. Resolution order is environment, then keychain, then `~/.kaggle/kaggle.json`, and a machine with none of the three refuses **before the first request**: *no Kaggle credential: add yours in Kepler's Kaggle credentials, or set KAGGLE_USERNAME and KAGGLE_KEY, or write …/kaggle.json. None of the three is present, so nothing was sent anywhere* — with a test asserting the fetch was never called, because a refusal after the push is a refusal that already spent the thing it was refusing. A key Kaggle has revoked comes back as the service's own words through `redact`, with the key it quoted replaced rather than repeated.
+
+Thirteen tests in `tests/credentials.test.ts` prove the path with an in-memory `security` that keys items the way the real one does, so the suite never spawns a process and can never write over the credential the person using this machine saved — and the rule that matters is asserted on the recorded arguments: the argv is `-i` alone and the key is inside the stdin line. `pnpm demo:credential` is the other half, against the real login keychain on a throwaway service: **absent at start, saved in 614 ms, read back in 147 ms, one item after a replacement under a new username, forgotten in 125 ms, and not a single process-table sample carried the key.**
+
 ## What is not proven
 
 - Nobody has looked at a pixel. Every visual claim is a DOM read beside a captured frame.
@@ -284,7 +290,7 @@ The network question, answered: the first run and the adoption scan need nothing
 ```
 pnpm install
 pnpm start          # the application
-pnpm test           # 66 files, 628 passed, 3 skipped
+pnpm test           # 96 files, 901 passed, 3 skipped
 pnpm demo:frame     # four frames off the fixture video, decoded, timed, with the load beside them
 pnpm demo:rollout   # two runs of the same environment with one gain moved, compared with intervals
 pnpm demo:bridge    # a run watched live: the page's own subscription receives every line
@@ -293,6 +299,7 @@ pnpm demo:keys      # twelve keystrokes, hidden window, the record read back
 pnpm demo:edit      # eighteen keystrokes, an exclusion performed and the number moving
 pnpm demo:score     # drive a fit's checkpoint against the arm it replaced, through the launcher
 pnpm demo:bundle    # write a bundle and verify it with no application and no network
+pnpm demo:credential # the credential against the real keychain, on a throwaway service
 ```
 
 Every heavy command goes through `~/.capy/work/kepler-mutex.sh <label> <command>`, because two Electron harnesses at once have taken the load average to 22.9 and made the owner's own applications throw.

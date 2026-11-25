@@ -8,6 +8,7 @@ import type { AttemptBook } from './attempts/index.ts';
 import { queue, type QueueRow } from './queue/index.ts';
 import type { FitScore } from './fit/score.ts';
 import type { SweepBook, SweepProgress, SweepRunner } from './sweep/index.ts';
+import { credentialStatus, forgetInKeychain, storeInKeychain, type CredentialStatus } from './credentials/index.ts';
 import { runSweep } from './sweep/index.ts';
 import { comparisonRefusal, type SweepDefinition, type SweepRecord } from '../shared/sweep.ts';
 import { fitAttemptId } from './fit/index.ts';
@@ -93,6 +94,12 @@ export const SWEEP_READ = 'kepler:sweep:read';
 export const SWEEP_RUN = 'kepler:sweep:run';
 export const SWEEP_PROMOTE = 'kepler:sweep:promote';
 export const SWEEP_PROGRESS = 'kepler:sweep:progress';
+
+/** A person's own Kaggle credential: whether one is there, adding one, and forgetting one. */
+export const CRED_STATUS = 'kepler:cred:status';
+export const CRED_SAVE = 'kepler:cred:save';
+export const CRED_FORGET = 'kepler:cred:forget';
+export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
@@ -586,6 +593,30 @@ function requestOf(definition: SweepDefinition, plan: Readonly<Record<string, nu
     episodes: plan['episodes'] ?? definition.base.episodes,
     epochs: plan['epochs'] ?? definition.base.epochs,
   };
+}
+
+/**
+ * The person's own credential, and nothing about its value.
+ *
+ * A surface may learn that a credential is present and whose it is. It cannot read the key, because
+ * a surface that can render a secret will eventually render it into a screenshot, a bug report or a
+ * screen share — and the fix for that is not a warning label, it is not having the value at all.
+ */
+export function registerCredentialIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(CRED_STATUS, async (): Promise<CredentialStatus> => credentialStatus());
+
+  ipcMain.handle(CRED_SAVE, async (_event, request: { readonly username: string; readonly key: string }): Promise<CredentialStatus> => {
+    if (typeof request?.username !== 'string' || typeof request?.key !== 'string') {
+      throw new Error('a Kaggle credential needs a username and a key');
+    }
+    await storeInKeychain({ username: request.username.trim(), key: request.key.trim() });
+    return credentialStatus();
+  });
+
+  ipcMain.handle(CRED_FORGET, async (): Promise<CredentialStatus> => {
+    await forgetInKeychain();
+    return credentialStatus();
+  });
 }
 
 /**

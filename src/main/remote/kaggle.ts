@@ -18,11 +18,10 @@ import path from 'node:path';
 import type { RemoteDriver, RemoteJob, RemoteReport } from '../../shared/remote.ts';
 import { isOutputFile, redact } from '../../shared/remote.ts';
 
-export interface KaggleCredential {
-  readonly username: string;
-  /** Never logged, never stored in a record, redacted out of anything a service says. */
-  readonly key: string;
-}
+export type { KaggleCredential } from '../credentials/index.ts';
+import type { KaggleCredential } from '../credentials/index.ts';
+import { keychainCredential } from '../credentials/index.ts';
+import type { KeychainRun } from '../keychain/index.ts';
 
 export interface KaggleOptions {
   readonly slug: string;
@@ -73,19 +72,28 @@ export const KAGGLE_HOSTS: readonly string[] = ['www.kaggle.com', 'www.kaggleuse
 /**
  * The credential, or a sentence naming what is missing.
  *
- * The refusal never echoes a partial key: a person who pasted the wrong variable needs to know
- * which variable, not which characters survived.
+ * Three paths, in the order a person's own comes before a developer's: the environment (how this
+ * build was tested), the keychain (how a person who installed the dmg adds theirs), and the
+ * `kaggle.json` a command line tool would have left behind. The refusal names all three, because a
+ * refusal that names one is a refusal that sends somebody down the wrong path.
+ *
+ * It never echoes a partial key: a person who pasted the wrong value needs to know which path is
+ * empty, not which characters survived.
  */
-export async function readKaggleCredential(root = homedir()): Promise<KaggleCredential> {
+export async function readKaggleCredential(root = homedir(), run?: KeychainRun): Promise<KaggleCredential> {
   const user = process.env['KAGGLE_USERNAME'];
   const key = process.env['KAGGLE_KEY'];
   if (user !== undefined && key !== undefined && user !== '' && key !== '') {
     return { username: user, key };
   }
+  const stored = await keychainCredential(run);
+  if (stored !== null) return stored;
   const file = path.join(root, '.kaggle', 'kaggle.json');
   const text = await readFile(file, 'utf8').catch(() => null);
   if (text === null) {
-    throw new Error(`no Kaggle credential: set KAGGLE_USERNAME and KAGGLE_KEY, or write ${file}`);
+    throw new Error(
+      `no Kaggle credential: add yours in Kepler's Kaggle credentials, or set KAGGLE_USERNAME and KAGGLE_KEY, or write ${file}. None of the three is present, so nothing was sent anywhere`,
+    );
   }
   const parsed = JSON.parse(text) as { username?: unknown; key?: unknown };
   if (typeof parsed.username !== 'string' || typeof parsed.key !== 'string') {
