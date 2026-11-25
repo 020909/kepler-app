@@ -13,6 +13,7 @@ import type { AttemptEventView, AttemptRecord, LaunchPlan } from './attempt.ts';
 import type { EnvProgress, EnvStatus } from './environment.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
+import type { FitScore } from '../main/fit/score.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -181,6 +182,13 @@ export interface KeplerBridge {
   submitFit(request: FitSubmitRequest): Promise<AttemptRecord>;
   pollFit(attemptId: string): Promise<AttemptRecord>;
   queue(limit?: number): Promise<readonly QueueRow[]>;
+
+  /**
+   * What a finished checkpoint is worth: it drives the environment over the same episodes the arm it
+   * replaced drove, and the answer is the comparison, not the file. This runs two attempts, so it
+   * answers when they have ended.
+   */
+  scoreCheckpoint(attemptId: string): Promise<FitScore>;
 
   /**
    * Whether the simulation environment exists, and the call that builds it. The build reports its

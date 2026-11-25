@@ -66,6 +66,9 @@ beforeEach(async () => {
     }),
     attempts,
     async () => new Map(),
+    async () => {
+      throw new Error('a first launch has no checkpoint to measure');
+    },
   );
 });
 

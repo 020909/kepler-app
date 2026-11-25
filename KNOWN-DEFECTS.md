@@ -146,9 +146,15 @@ choose a folder and a target does not exist yet, so the path from a keystroke to
 proven in two halves that have never met: the kernel body by `scripts/kaggle-train.mjs` against the
 live API, and the wiring by a stub driver in the tests.
 
-What would close it is the submission surface and one real fit through it, with the checkpoint's
-file named in the record. Until then the honest sentence is that a fit works on Kaggle and the
-application cannot yet ask for one.
+The measurement of a checkpoint has the same shape and the same gap. `scoreFit` drives the checkpoint
+and the arm it replaced and compares them with the product's arithmetic; the orchestration is proven
+against a stand-in launcher that writes takes, and the two real arms were run by
+`scripts/compare-policies.mjs` against a real checkpoint — expert 0.1395, learned 0.0570, −8.3 points
+(−19.2 to 2.7). Nobody has pressed a button in the application and read that sentence.
+
+What would close both is the submission surface, one real fit through it, and the checkpoint measured
+by the same press. Until then the honest sentence is that a fit and its measurement work on this
+machine and the application cannot yet ask for either.
 
 ## An old note kept for its lesson: the driver had never talked to Kaggle
 
