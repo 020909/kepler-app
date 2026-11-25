@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
 import { BriefStation } from '@renderer/stations/brief/BriefStation';
+import { CompareStation } from '@renderer/stations/compare/CompareStation';
 import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 
 /**
@@ -21,6 +22,12 @@ export function StationSurface(): JSX.Element {
   // station whose question it is.
   if (station.id === 'evaluate') {
     return <BriefStation />;
+  }
+
+  // Replay is where two evaluations are read together: the same seeds, one axis,
+  // one transport.
+  if (station.id === 'replay') {
+    return <CompareStation />;
   }
 
   return (
