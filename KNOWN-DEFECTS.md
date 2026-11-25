@@ -56,17 +56,49 @@ because pruning is where a bundle silently loses the one module that matters.
 
 ## The shipped rollout controller does not solve PushT
 
-The runner starts, steps, and writes a take per episode, but the hand written controller that
-ships with it reaches **0.384 of the goal zone at best** and has not once crossed the 95 %
-threshold, so `success` reads false for every episode of `pnpm demo:rollout` (0 of 3). The
-success flag itself is the environment's own `is_success`, read from the step's info and carried
-into the take, so the plumbing is real; what is absent is a policy that gets there. A learned
-policy replaces the controller inside `sim/rollout.py` without touching the protocol, the take
-shape, or the launcher.
+The runner starts, steps, and writes a take per episode, but the controller that ships with it
+covers little of the goal and **has never crossed PushT's 95 % success threshold**. Over twenty
+episodes at the shipped constants it **finished covering 0.1395 of the goal and peaked at 0.3012**.
+The success flag stays the environment's own `is_success`, carried into the take, so the plumbing
+is real; the policy is what is missing.
 
-Two things this cost, in case the next person writes another controller: PushT's action space is
-an **absolute position** in arena coordinates (`Box(0, 512, (2,))`), not a normalised velocity, so
-a controller returning values in `[-1, 1]` drives the agent into a corner and the block never
-moves — which reads exactly like a broken environment. And the agent pushes only what is in
-front of it in the direction it is travelling, so a controller that orbits too close shoves the
-block away from the goal instead of toward it.
+**Two coverage numbers, because they answer different questions.** `coverage` is where the episode
+finished; `bestCoverage` is the most of the goal it ever covered. A config that pushes hard and
+loses the block afterwards looks good on the second and bad on the first — an earlier set of
+constants finished on 0.0607 with a *higher* peak of 0.4588. Reporting only the peak flatters the
+wrong controller, which is why both numbers are in the take.
+
+**Why it is hard, measured rather than assumed.** The block is a **T**: one polygon spanning 120 px
+and one spanning 60 px, with the centre of mass about 41 px along the stem. The goal region is the
+same T at π/4, so coverage is an intersection of two T shapes, and translating the T onto the goal
+without matching its rotation caps out near 0.65. A disc carries no torque of its own, so the only
+lever it has on orientation is where it pushes. Probing twelve approach angles, each push inward by
+40 px, gave this map of the turn in radians:
+
+| approach | 0° | 30° | 60° | 90° | 120° | 150° | 180° | 210–300° | 330° |
+|---|---|---|---|---|---|---|---|---|---|
+| turn | +0.02 | +0.12 | +0.17 | +0.04 | +0.24 | **+0.29** | −0.10 | **0.00** | +0.05 |
+
+A quarter of the approach angles produce **no motion at all** — the disc never reaches the body
+there. That asymmetry, not a tuning constant, is what stops a simple pusher from turning the T.
+
+**What was tried and failed.** Gentle pushes at 10–28 px per step, which let the T settle instead
+of turning it (mean coverage 0.14–0.23). A rotation phase that presses at an arm tip with force
+perpendicular to the arm, which left the angle error exactly where it started (0.97 rad in, 0.97
+rad out). Rehearse-and-execute planning, which the deterministic seed makes legitimate: 24 random
+ten-waypoint schedules per episode reached 0.023, because position-space planning without push
+primitives is worthless. Within one family of constants, a torque gain of 20 finished on 0.000, of
+40 on 0.067 and of 80 on 0.061 — a lever that moves the number and then stops.
+
+**What would fix it.** One of two designs, neither a parameter change: a **push-primitive planner**
+built on the measured torque map above, sequenced by pose error, or a **small learned policy** —
+torch 2.2.2 is the last Intel wheel for this machine and costs nothing. Until then the loop's
+honest outcome is coverage with a distribution rather than a pass mark, which is what the product
+argues for anyway.
+
+Two things that cost an afternoon, in case the next person writes another controller. PushT's
+action space is an **absolute position** in arena coordinates (`Box(0, 512, (2,))`), not a
+normalised velocity, so a controller returning values in `[-1, 1]` drives the disc into a corner
+and the block never moves — indistinguishable from a broken environment. And the disc pushes only
+what is in front of it in the direction it travels, so a controller that orbits too close shoves
+the block away from the goal instead of toward it.
