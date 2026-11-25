@@ -6,7 +6,7 @@
  * as incomplete in the ledger. The ledger always gets a row: an attempt that vanished
  * without a trace is how a lab ends up unable to say which numbers were never filed.
  */
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { hashBytes } from '../hashing/blake3.ts';
 import { PIN_NAMES } from '../../shared/claim.ts';
@@ -152,6 +152,43 @@ export async function writeClaim(input: ClaimInput): Promise<ClaimWrite> {
   const file = path.join(directory, `${claim.id.replace(/^blake3-/, '')}.json`);
   await writeFile(file, `${JSON.stringify(claim, null, 2)}\n`);
   return { claim, path: file, ledger, refused: false };
+}
+
+/**
+ * The claims a folder's ledger holds, oldest first, or a refusal naming the line it could not read.
+ *
+ * The ledger is the record of every claim this folder ever had, complete or refused. So a line
+ * that is not a claim is an error naming its number rather than a row quietly left out: a reader
+ * that skips what it cannot parse reports a folder with a missing claim as a folder that never
+ * had one, and the difference between those two sentences is the whole point of the ledger.
+ *
+ * A folder that has never had a claim written into it has no ledger, and that is an empty list.
+ */
+export async function readClaimLedger(into: string): Promise<readonly Claim[]> {
+  const ledger = path.join(path.resolve(into), 'claims.jsonl');
+  let text: string;
+  try {
+    text = await readFile(ledger, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw error;
+  }
+  const claims: Claim[] = [];
+  const lines = text.split('\n');
+  for (const [index, line] of lines.entries()) {
+    if (line.trim() === '') continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(line);
+    } catch {
+      throw new Error(`${ledger} line ${index + 1} is not JSON, so this folder's claims cannot be read until it is fixed`);
+    }
+    if (typeof parsed !== 'object' || parsed === null || typeof (parsed as Claim).id !== 'string') {
+      throw new Error(`${ledger} line ${index + 1} is JSON but not a claim, so the ledger cannot be trusted`);
+    }
+    claims.push(parsed as Claim);
+  }
+  return claims;
 }
 
 export function describeNumber(number: ClaimNumber): string {

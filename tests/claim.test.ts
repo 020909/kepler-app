@@ -1,9 +1,9 @@
 // @vitest-environment node
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { appendFile, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { canonicalJson, describeNumber, writeClaim } from '../src/main/claim/index.ts';
+import { canonicalJson, describeNumber, readClaimLedger, writeClaim } from '../src/main/claim/index.ts';
 import { PIN_NAMES } from '../src/shared/claim.ts';
 import type { ClaimInput, ClaimNumber } from '../src/shared/claim.ts';
 
@@ -132,6 +132,40 @@ describe('a claim that cannot', () => {
     await writeClaim(complete({ evidenceHash: null }));
     const ledger = await readFile(path.join(workspace, 'claims.jsonl'), 'utf8');
     expect(ledger.trim().split('\n')).toHaveLength(2);
+  });
+});
+
+describe('the ledger read back', () => {
+  it('answers every row the folder holds, oldest first, complete and refused alike', async () => {
+    await writeClaim(complete());
+    await writeClaim(complete({ referenceSetRoot: null, into: workspace }));
+    const claims = await readClaimLedger(workspace);
+    expect(claims).toHaveLength(2);
+    // Refused claims are in the ledger too: the record is every attempt, not every success.
+    expect(claims.map((claim) => claim.status)).toEqual(['complete', 'incomplete']);
+    expect(claims[0]!.referenceSetRoot).toBe('blake3-reference');
+  });
+
+  it('is an empty list for a folder that never had a claim written into it', async () => {
+    expect(await readClaimLedger(workspace)).toEqual([]);
+  });
+
+  it('names the line it cannot read rather than skipping it', async () => {
+    await writeClaim(complete());
+    await appendFile(path.join(workspace, 'claims.jsonl'), 'not json at all\n');
+    // A skipped row reads as a folder with one claim when the folder has two, and the one
+    // that vanished is the one nobody can defend.
+    await expect(readClaimLedger(workspace)).rejects.toThrow(/line 2 is not JSON/);
+
+    // JSON that is not a claim is a second refusal, in its own folder so the first bad line
+    // is not what this assertion is reading.
+    const other = await mkdtemp(path.join(tmpdir(), 'kepler-claim-shape-'));
+    try {
+      await appendFile(path.join(other, 'claims.jsonl'), '{"id": 7}\n');
+      await expect(readClaimLedger(other)).rejects.toThrow(/line 1 is JSON but not a claim/);
+    } finally {
+      await rm(other, { recursive: true, force: true });
+    }
   });
 });
 

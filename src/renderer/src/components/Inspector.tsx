@@ -1,9 +1,9 @@
 import { useMemo, type JSX, type ReactNode } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { selectedRow } from '@renderer/state/episodes';
-import { useKeplerStore } from '@renderer/state/store';
+import { iterationsOf, useKeplerStore } from '@renderer/state/store';
 import { formatCount, formatDuration, secondsOf, shortDigest } from '@renderer/stations/episode/source';
-import { buildIterations, rateLine, type Iteration } from '../../../shared/iteration';
+import { rateLine, type Iteration } from '../../../shared/iteration';
 
 /**
  * What the selected iteration does not have yet, in one sentence.
@@ -53,12 +53,11 @@ export function Inspector(): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
 
   const fossils = useKeplerStore((state) => state.fossils);
+  const claims = useKeplerStore((state) => state.claims);
+  const runs = useKeplerStore((state) => state.runs);
   const iterationId = useKeplerStore((state) => state.iterationId);
 
-  const iterations = useMemo(
-    () => (fossils.status === 'ready' ? buildIterations(fossils.index) : []),
-    [fossils],
-  );
+  const iterations = useMemo(() => iterationsOf({ fossils, claims, runs }), [fossils, claims, runs]);
   const iteration = iterations.find((candidate) => candidate.id === iterationId) ?? null;
 
   const row = selectedRow(dataset, selection);
@@ -179,11 +178,19 @@ export function Inspector(): JSX.Element {
                 )}
               </Row>
             </div>
-            {missingFrom(iteration) === null ? null : (
+            {/* A claim that exists and cannot be tied to these weights is a first class
+                outcome rather than an edge case: it is the honest state of most folders
+                until something in the record pins a reference set and a checkpoint. */}
+            {iteration.joinNote === null ? null : (
+              <p className="inspector-note" data-iteration-join>
+                {`${iteration.joinNote}.`}
+              </p>
+            )}
+            {iteration.joinNote === null && missingFrom(iteration) !== null ? (
               <p className="inspector-note" data-iteration-missing>
                 {missingFrom(iteration)}
               </p>
-            )}
+            ) : null}
           </>
         )}
       </section>

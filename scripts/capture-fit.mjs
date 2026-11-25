@@ -51,6 +51,7 @@ function probe(webContents) {
       claim: text('[data-iteration-claim]'),
       run: text('[data-iteration-run]'),
       missing: text('[data-iteration-missing]'),
+      join: text('[data-iteration-join]'),
       playhead: document.querySelector('.compare-playhead')?.style.left ?? null,
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
@@ -146,6 +147,11 @@ app.whenReady().then(async () => {
       }
       if (afterFit.playhead !== beforeFit.playhead) {
         throw new Error(`Fit tempo: the comma moved the playhead ${beforeFit.playhead} to ${afterFit.playhead}`);
+      }
+      // A folder that holds a ledger has to say on screen that its claims cannot be attached
+      // yet, rather than looking like a folder with no claims at all.
+      if (process.env['KEPLER_JOIN'] === 'required' && afterFit.join === null) {
+        throw new Error('the folder holds a claim ledger and the inspector says nothing about it');
       }
 
       for (const state of ['take', 'fit-before', 'fit-after']) {
