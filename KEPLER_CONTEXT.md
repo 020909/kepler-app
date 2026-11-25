@@ -1,7 +1,7 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 17:50 UTC
-**On `main` at:** `3e0ff15f`
+**Last updated:** 25 November 2026, 18:10 UTC
+**On `main` at:** `f9a4051a`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
 **Spec of record:** `handoffs/kepler-build-spec-v3.md`
@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **62 test files, 605 passed, 3 skipped**.
+**Merged on `main`, nothing in a queue.** Gate at this head: typecheck clean, **65 test files, 622 passed, 3 skipped**.
 
 ### The first plan, eighteen steps
 
@@ -61,7 +61,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 |---|---|---|
 | 26 | The launch surface, the attempt object, the launcher | done |
 | 27 | The simulation runner, the first real target | not started |
-| 28 | The design card and the sample, read | done; the design row is kept in the record |
+| 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
 | A2 | The discriminating query (1.19) | done |
 | A3 | The adoption scan (1.2) | not started |
 
@@ -82,6 +82,8 @@ An attempt has four faces and every one renders. `unknown` says: *Kepler cannot 
 Every number carries its design, composed rather than hand typed: `50 per arm · paired on 40 states · Wilson 95 · strata task 4, rig 2 · resolves 11 pp`, with membership as the sentence a person repeats to their manager, `41/50 scored · 4 quarantined · 5 not run`. A number with no design wears a dashed rule and `design unknown` permanently, because a number of unknown provenance must never look like one of ours.
 
 The sample beneath it states the four facts that decide whether the number means anything: the count, whether the states were held out, the candidate revision, and the instructions the states were performed under. Instructions are a field, not a caption.
+
+The picture beside it is decoded, not drawn: `kepler-media://` answers a video's byte ranges with a wildcard origin, because a page on `file://` taints every canvas it draws a video into, and a thumbnail whose pixels cannot be read is not a thumbnail. The first state costs 118 ms and carries the video load; every state after it is 17 to 21 ms at 96 pixels, which is why the sample can show a column of them and not one.
 
 ### What the simulation measured
 
@@ -106,7 +108,8 @@ The wall: `torch` stopped shipping Intel wheels at 2.2.2, so `lerobot>=0.2` is u
 ```
 pnpm install
 pnpm start          # the application
-pnpm test           # 62 files, 605 passed, 3 skipped
+pnpm test           # 65 files, 622 passed, 3 skipped
+pnpm demo:frame     # four frames off the fixture video, decoded, timed, with the load beside them
 pnpm demo:keys      # twelve keystrokes, hidden window, the record read back
 pnpm demo:edit      # eighteen keystrokes, an exclusion performed and the number moving
 pnpm demo:bundle    # write a bundle and verify it with no application and no network

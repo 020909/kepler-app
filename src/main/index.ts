@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, protocol, shell } from 'electron';
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,17 @@ import { registerAttemptIpc, registerDatasetIpc, registerDesignIpc } from './ipc
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
 import { DesignBook } from './designs/index.ts';
+import { MEDIA_SCHEME } from '../shared/media.ts';
+import { answerMedia } from './media/index.ts';
 import { Ledger } from './ai/ledger.ts';
+
+/**
+ * The scheme has to be declared before the application is ready, or the page's first request for
+ * it is refused and a video stays an opaque origin for the rest of the session.
+ */
+protocol.registerSchemesAsPrivileged([
+  { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+]);
 
 const WINDOW = {
   width: 1440,
@@ -44,12 +54,15 @@ const REOPEN_MODE = process.env['KEPLER_REOPEN'] === '1';
 /** `pnpm demo:edit` performs the acting half with keys: judge, exclude, and the number moves. */
 const EDIT_MODE = process.env['KEPLER_EDIT'] === '1';
 
+/** `pnpm demo:frame` measures how long a frame takes to come out of a video in this window. */
+const FRAME_MODE = process.env['KEPLER_FRAME'] === '1';
+
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
  * collided with his own Electron applications before, and a harness that leaves one
  * behind leaves the next run with somebody else's state.
  */
-const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || EDIT_MODE || HIDDEN;
+const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || EDIT_MODE || FRAME_MODE || HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
   /**
@@ -405,6 +418,19 @@ async function runBeats(): Promise<void> {
 
 app.whenReady().then(() => {
   app.setName('Kepler');
+
+  /**
+   * Video and pictures are answered from disk with byte ranges, so a decoder can seek inside a
+   * dataset video and a canvas can still read its pixels afterwards.
+   */
+  protocol.handle(MEDIA_SCHEME, async (request) => {
+    const answer = await answerMedia({ url: request.url, headers: Object.fromEntries(request.headers) }).catch((error: unknown) => {
+      if (FRAME_MODE) console.log(`kepler-media: failed ${String(error)}`);
+      return { status: 500, headers: {}, body: null };
+    });
+    if (FRAME_MODE) console.log(`kepler-media: ${answer.status} ${request.url.slice(0, 80)}`);
+    return new Response(answer.body, { status: answer.status, headers: answer.headers });
+  });
   /**
    * The ledger is the application's own record: in the profile, never in the project, and
    * closed on quit so a harness cannot leave a lock behind for the next launch.
@@ -452,6 +478,25 @@ app.whenReady().then(() => {
           app.quit();
         }
       })();
+    });
+    return;
+  }
+
+  if (FRAME_MODE) {
+    createWindow((view) => {
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      void (async () => {
+        const { runFrames } = await import('./demo/frame.ts');
+        const video = process.env['KEPLER_FRAME_VIDEO'] ?? 'fixtures/video/frame-lab.mp4';
+        await runFrames(view, video);
+      })()
+        .then(() => app.quit())
+        .catch((error: unknown) => {
+          console.error(`kepler-frame: failed: ${String(error)}`);
+          app.quit();
+        });
     });
     return;
   }
