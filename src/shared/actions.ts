@@ -25,7 +25,9 @@ export type WorkspaceActionId =
   /** Re-scan the dataset for flags. */
   | 'rescan-audit'
   /** Take an episode out of the reference set, as a row that can be reversed. */
-  | 'exclude-episode';
+  | 'exclude-episode'
+  /** Pin the content hashes of the episodes a person names, so a second set exists to diff. */
+  | 'pin-episodes';
 
 export const WORKSPACE_ACTION_IDS: readonly WorkspaceActionId[] = [
   'config-repair',
@@ -33,6 +35,7 @@ export const WORKSPACE_ACTION_IDS: readonly WorkspaceActionId[] = [
   'repin-reference',
   'rescan-audit',
   'exclude-episode',
+  'pin-episodes',
 ];
 
 /** A condition the action refuses on, with the sentence a person reads. */

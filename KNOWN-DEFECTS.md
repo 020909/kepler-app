@@ -62,6 +62,33 @@ the interpolation text (or `(unresolved)`), not as the value it would evaluate t
 build never runs Hydra. Two attempts that resolve the same interpolation differently are reported
 as identical at that key when their interpolation text matches.
 
+<<<<<<< HEAD
+## A pin needs the files an episode is made of, and this machine's datasets were pruned
+
+The diff is exact over what it compares and covers less than the spec's sentence suggests.
+
+**A second pin is now an action, and the datasets on this machine cannot all satisfy it.**
+`pin-episodes` hashes the episodes the table is showing and writes the pin, so a person can make
+a second set without leaving the window. What stops it past the first chunk is that every dataset
+in `~/.capy/work/kepler-datasets` was pruned of its camera files: `meta/info.json` declares video
+features, the `videos/` tree was emptied, and one mp4 per camera was left at the dataset root. An
+episode's identity covers those files, so the action refuses the whole pin and names the first
+missing file rather than pinning the rows alone under the same identity.
+
+What was done to get a real pair, and what it means: the capture makes a **working copy** of
+libero under `~/.capy/work`, puts its two surviving camera files at the paths its own info
+declares — which completes episodes 0, 1 and 2 and nothing after them — pins from that copy, and
+deletes it. The two pins in `renders/KEPL-75/pin/` are over those episodes. The tracked fixture was
+not written to: a pin or a `videos/` tree placed in it fails the dataset verification that asserts
+those folders are pruned, which is how I found out that restoring files into shared data is not a
+capture's business. Restoring the rest of the videos is a dataset download — bandwidth and time,
+not money — and is his call rather than this thread's.
+
+**The diff still needs two pins that exist.** A folder with one pin says so —
+`this folder holds one pinned reference set, so there is nothing to compare it with` — rather than
+diffing the pin against itself, and a folder with none says that. Nothing generates a pin from a
+dataset automatically; a person asks for one.
+=======
 ## The data diff compares pins, and a pin exists only where one was taken
 
 The diff is exact over what it compares and covers less than the spec's sentence suggests.
@@ -73,6 +100,7 @@ nothing to compare it with` — rather than diffing the pin against itself, whic
 `both sides are the same pin` and taught a person to distrust the panel. Nothing in this build
 takes a second pin on demand, so reaching a real two-pin diff today means recording a rollout, and
 that is a step of its own.
+>>>>>>> origin/main
 
 **The per-task rows need the index of the folder that is open.** Task names come from
 `meta/tasks.parquet` through the dataset index, and a pin carries only `{episode, hash}` plus the
