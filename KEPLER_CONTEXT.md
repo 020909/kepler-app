@@ -71,6 +71,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A3 | The adoption scan (1.2) | not started |
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
 | D1 | The attempt index (3.1) | the table, its four filters, the two-attempt diff and the rig each launch now records are done; FTS and similarity ranking are not, and a rank over a field only some attempts carry ranks which attempts were recorded |
+| D4 | The data diff (3.4) | two pinned reference sets diffed by content hash, with the per-task table and the strip; a folder holding one pin has nothing to compare, and a pin from another dataset gets no per-task row |
 | D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
@@ -126,6 +127,14 @@ Two rows can be compared. The pane composes both configs through the same call t
 A field one side cannot answer is never drawn as a change. One side missing a checkpoint reads `checkpoint: only one of the two attempts names one, so the difference is an absence rather than a change`, and a rig known on one side only says `rig: only 413 names one, so the difference is an absence rather than a change` rather than being dropped from the pane.
 
 The rig is written where the run happens. Before the launcher starts an attempt, the machine that is about to run it records what it is — hostname, platform and architecture, cores, memory, the interpreter's own version, torch and the GPU with its driver where either exists — into a file beside the attempt's takes, and the corpus reads that file by attempt id rather than asking the reader's machine. So the row carries its hostname, or `rig unknown` with a sentence, and the diff names the fields that differ: `rig.python · 3.11.9 → 3.9.6` is a diff between two runs of one laptop under two interpreters, which is the kind of difference that explains two results. Two captures of one rig say `both attempts ran on the same machine, field for field` rather than drawing an empty diff.
+
+**D4, the data diff.** `Cmd Shift D` answers the question an engineer asks in the second meeting and nothing answers: what is actually different between the dataset this model trained on and the dataset it trained on last month. Two pinned reference sets, added, removed and changed, three counts, a strip of episode ticks, and the per-task table underneath.
+
+The comparison is exact because it is by content hash. An episode with the same index and different bytes reads as `episode 7  a900b708 → b7c1d2e3`; the same bytes under a different index reads as `the same recording sits at episode 0 on the left and 1 on the right` and is counted in `moved` rather than as a removal, and its tick stays `both`. That distinction is the whole reason a diff can be exact rather than by filename: a filename says either thing on either day.
+
+The per-task table is the point of the second half of the spec. A set whose block-stacking task gained two episodes and had one recording replaced while the cube task lost one reads `stack the blocks +2 −0 ~1` and `put the cube in the box +0 −1 ~0` — two movements that a single `24 → 25` would have hidden behind a net one.
+
+Nothing is invented to fill a panel. A folder with no pin says `no reference set is pinned in this folder, so there is nothing to compare`; a folder with one pin says `this folder holds one pinned reference set, so there is nothing to compare it with` rather than diffing the pin against itself; a pin file that does not parse is named (`1 file in the pin folder did not read as a pin: broken.json`) instead of being counted as a folder with fewer pins; and an episode the open index does not cover is counted under `no task recorded` with a sentence saying how many, so the table never covers half the diff and looks like all of it.
 
 **D5, the review queue and the activity feed.** `Cmd Shift R` asks the other question about every station at once: what is waiting for a person, and what happened while nobody was looking. The queue is a 480 pixel column, ordered by the cost of being wrong, and the feed sits beside it.
 

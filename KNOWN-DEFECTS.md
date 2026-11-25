@@ -62,6 +62,36 @@ the interpolation text (or `(unresolved)`), not as the value it would evaluate t
 build never runs Hydra. Two attempts that resolve the same interpolation differently are reported
 as identical at that key when their interpolation text matches.
 
+## The data diff compares pins, and a pin exists only where one was taken
+
+The diff is exact over what it compares and covers less than the spec's sentence suggests.
+
+**Two pins are needed and this machine holds one.** A pin is written when a rollout records its
+reference set, so a folder that has been worked in once has one pin and nothing to compare it
+with. The drawer says exactly that — `this folder holds one pinned reference set, so there is
+nothing to compare it with` — rather than diffing the pin against itself, which would have read as
+`both sides are the same pin` and taught a person to distrust the panel. Nothing in this build
+takes a second pin on demand, so reaching a real two-pin diff today means recording a rollout, and
+that is a step of its own.
+
+**The per-task rows need the index of the folder that is open.** Task names come from
+`meta/tasks.parquet` through the dataset index, and a pin carries only `{episode, hash}` plus the
+repo and revision. So a diff between the open folder's pins splits by task, and a pin taken from
+another dataset cannot: its episodes fall under `no task recorded`, with a sentence counting how
+many. That is honest and it is less than 3.4 asks for — a diff across two checkouts would need the
+task list stored in the pin, which is a schema change to the reference set.
+
+**An episode's hash covers the files it occupies, not its decoded frames.** `hashEpisode` hashes
+the data chunk and the camera files the episode spans, plus a header carrying its row range and
+video spans. Two datasets copied from one source at two roots hash the same, because the leaf
+names are relative. A dataset whose videos were re-encoded from the same recording hashes
+differently, which is reported as a change and is arguably true — the bytes a policy would read are
+not the same bytes.
+
+**Nothing caches an episode hash.** A new pin costs hashing whole parquet chunks and whole camera
+files per episode, so pinning a large dataset is minutes of disk on this laptop, and the drawer
+never does it: it reads the pins that exist.
+
 ## A claim cannot be judged, and the feed cannot list a bundle
 
 The review queue orders every claim and every unjudged episode by the cost of being wrong, and two
