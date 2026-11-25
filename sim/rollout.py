@@ -38,6 +38,8 @@ import random
 import sys
 import time
 
+import numpy as np
+
 ENV_ID = "gym_pusht/PushT-v0"
 
 ARENA = 512.0
@@ -121,9 +123,60 @@ def expert_action(observation: list[float], params: dict) -> list[float]:
     return [min(ARENA, max(0.0, target[0])), min(ARENA, max(0.0, target[1]))]
 
 
-def policy_action(name: str, observation: list[float], rng: random.Random, params: dict) -> list[float]:
+class Checkpoint:
+    """A trained policy, read the way its own checkpoint says it was written.
+
+    The scale travels with the weights and is applied in exactly one place — here, on the way in
+    and on the way out — because a policy fed unscaled observations produces plausible garbage with
+    no error at all: the output is still a pair of numbers in the arena, and the run looks like a
+    bad policy rather than a broken reader.
+    """
+
+    def __init__(self, path: str):
+        with open(path, encoding="utf-8") as handle:
+            record = json.load(handle)
+        if record.get("kind") != "kepler-checkpoint":
+            fail("refused", f"{path} is not a Kepler checkpoint: it says kind {record.get('kind')!r}", 2)
+        shapes = record.get("shapes")
+        weights = record.get("weights")
+        if not isinstance(shapes, list) or not isinstance(weights, list) or len(shapes) != len(weights):
+            fail("refused", f"{path} records {shapes!r} shapes and {weights!r} weight blocks, which cannot be paired", 2)
+        self.scale = float(record.get("scale", 1.0))
+        self.inputs = int(record.get("inputs", 0))
+        self.outputs = int(record.get("outputs", 0))
+        self.shapes = [[int(value) for value in shape] for shape in shapes]
+        self.weights = [np.asarray(block, dtype=np.float64) for block in weights]
+        for block, shape in zip(self.weights, self.shapes):
+            if list(block.shape) != shape:
+                fail("refused", f"{path} records shape {shape} for a block that is {list(block.shape)}", 2)
+        self.backend = record.get("backend")
+        self.device = record.get("device")
+        self.hidden = int(record.get("hidden", 0))
+
+    def act(self, observation: list[float]) -> list[float]:
+        if len(observation) != self.inputs:
+            fail(
+                "refused",
+                f"the checkpoint was trained on {self.inputs} observations and this environment gives {len(observation)}",
+                2,
+            )
+        x = np.asarray(observation, dtype=np.float64) / self.scale
+        if len(self.weights) == 4:
+            w1, b1, w2, b2 = self.weights
+        else:
+            w1, b1, w2, b2 = self.weights[0], self.weights[1], self.weights[2], self.weights[3]
+        hidden = np.maximum(0.0, x @ w1 + b1)
+        out = hidden @ w2 + b2
+        return [float(min(ARENA, max(0.0, value * self.scale))) for value in out]
+
+
+def policy_action(name: str, observation: list[float], rng: random.Random, params: dict, checkpoint: "Checkpoint | None" = None) -> list[float]:
     if name == "expert":
         return expert_action(observation, params)
+    if name == "checkpoint":
+        if checkpoint is None:
+            fail("refused", "the checkpoint policy was asked for with no checkpoint file", 2)
+        return checkpoint.act(observation)
     if name == "random":
         return [rng.uniform(0.0, ARENA), rng.uniform(0.0, ARENA)]
     return [0.0, 0.0]
@@ -142,17 +195,13 @@ def load_env():
 def run(args: argparse.Namespace) -> int:
     env = load_env()
     params = load_params(args.config)
+    checkpoint = Checkpoint(args.checkpoint) if args.checkpoint is not None else None
     os.makedirs(args.out, exist_ok=True)
     rng = random.Random(args.seed)
-    emit(
-        "start",
-        env=ENV_ID,
-        episodes=args.episodes,
-        seed=args.seed,
-        out=args.out,
-        policy=args.policy,
-        params=params,
-    )
+    details: dict = {"env": ENV_ID, "episodes": args.episodes, "seed": args.seed, "out": args.out, "policy": args.policy, "params": params}
+    if checkpoint is not None:
+        details["checkpoint"] = {"backend": checkpoint.backend, "device": checkpoint.device, "scale": checkpoint.scale}
+    emit("start", **details)
 
     successes = 0
     coverage_total = 0.0
@@ -170,7 +219,7 @@ def run(args: argparse.Namespace) -> int:
         terminated = truncated = False
         steps = 0
         while not (terminated or truncated) and steps < args.max_steps:
-            action = policy_action(args.policy, [float(value) for value in observation], rng, params)
+            action = policy_action(args.policy, [float(value) for value in observation], rng, params, checkpoint)
             states.append([float(value) for value in observation])
             actions.append(action)
             observation, reward, terminated, truncated, info = env.step(action)
@@ -235,7 +284,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--seed", type=int, default=1000)
     parser.add_argument("--out", default="takes")
     parser.add_argument("--max-steps", type=int, default=300)
-    parser.add_argument("--policy", choices=("expert", "random", "zero"), default="expert")
+    parser.add_argument("--policy", choices=("expert", "checkpoint", "random", "zero"), default="expert")
+    parser.add_argument("--checkpoint", default=None, help="a checkpoint.json for the checkpoint policy")
     parser.add_argument("--config", default=None, help="JSON file of controller parameters")
     return run(parser.parse_args(argv))
 
