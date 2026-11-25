@@ -414,6 +414,13 @@ app.whenReady().then(() => {
 
   if (REOPEN_MODE) {
     createWindow((view) => {
+      /** A restart that draws nothing is a renderer error until proven otherwise. */
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      view.webContents.on('did-fail-load', (_event, code, description) =>
+        console.log(`kepler-reopen: load failed ${code} ${description}`),
+      );
       void (async () => {
         const { runReopen } = await import('./demo/keys.ts');
         try {

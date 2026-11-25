@@ -223,15 +223,39 @@ export async function runReopen(view: BrowserWindow): Promise<ReopenResult> {
    * page whose keymap has not mounted is discarded, which is what made the first restart
    * read its record and draw nothing.
    */
-  await waitFor(view, `!!document.querySelector('.rail')`, started + 15_000);
+  const readyAt = await waitFor(view, `!!document.querySelector('.rail')`, started + 15_000);
+  /** How warm the launch was: a page that paints in 40 ms is why a key can arrive before the keymap mounts. */
+  console.log(`kepler-reopen: the rail was on screen after ${Date.now() - started} ms${readyAt ? '' : ' (never)'}`);
+  /**
+   * The keymap is installed in an effect, which runs after the first paint that `.rail` is a
+   * part of, so a key sent the instant the rail appears can land before any listener exists.
+   * The wait is for the listener to be installed, and the retry below is what proves which of
+   * the two it was.
+   */
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  /**
+   * Stand on the dataset station before looking for rows. The shell restores the station a
+   * person left, and the first run leaves on the handoff card: a readiness check that asks
+   * for `.audit-row` or `.episode-row` there is asking a station that cannot show either,
+   * which reads as "the folder never opened" when the folder opened fine.
+   */
+  await press(view, [{ key: '4', meta: true }]);
   /** The sheet's order: choose the folder, then stand on the station. */
   await press(view, [{ key: 'o', meta: true }]);
-  const opened = await waitFor(
+  let opened = await waitFor(
     view,
     `document.querySelectorAll('.audit-row, .episode-row').length > 0`,
-    started + 25_000,
+    Date.now() + 3_000,
   );
-  const openedMs = opened ? Date.now() - started : null;
+  let openedMs = opened ? Date.now() - started : null;
+  console.log(`kepler-reopen: first Cmd O ${opened ? `opened in ${openedMs} ms` : 'did nothing'}`);
+  if (!opened) {
+    /** A second press, so "the key was never heard" is distinguishable from "the folder refused". */
+    await press(view, [{ key: 'o', meta: true }]);
+    opened = await waitFor(view, `document.querySelectorAll('.audit-row, .episode-row').length > 0`, Date.now() + 25_000);
+    openedMs = opened ? Date.now() - started : null;
+    console.log(`kepler-reopen: second Cmd O ${opened ? `opened in ${openedMs} ms` : 'did nothing either'}`);
+  }
 
   /**
    * The record itself, before the ring: a missing mark means either the row was never
