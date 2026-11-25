@@ -1,0 +1,309 @@
+/*
+ * The shell. Four fixed regions: the 48 pixel rail, the 32 pixel iteration strip,
+ * the canvas and the 360 pixel inspector. Measurements come from the token
+ * registry; nothing here invents one.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-app);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 1px solid var(--line-strong);
+  outline-offset: 1px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* The four regions, side by side and never rearranged. */
+.shell {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--inspector-width);
+  height: 100%;
+  background: var(--bg-app);
+}
+
+/* Rail ------------------------------------------------------------------- */
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-8) 0;
+  background: var(--bg-panel);
+  border-right: var(--shell-border) solid var(--line);
+}
+
+.rail-stations {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.rail-station {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  color: var(--fg-3);
+  transition: background-color var(--motion-hover) var(--ease-hover),
+    color var(--motion-hover) var(--ease-hover);
+}
+
+.rail-station:hover {
+  background: var(--bg-hover);
+  color: var(--fg-2);
+}
+
+.rail-station[aria-current='true'] {
+  background: var(--bg-active);
+  color: var(--fg);
+}
+
+.rail-station[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: var(--run);
+}
+
+.rail-foot {
+  margin-top: auto;
+  padding-top: var(--space-8);
+  border-top: var(--shell-border) solid var(--line-subtle);
+}
+
+/* Canvas column ---------------------------------------------------------- */
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg-canvas);
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: var(--strip-height);
+  padding: 0 var(--space-12);
+  flex: none;
+  background: var(--bg-app);
+  border-bottom: var(--shell-border) solid var(--line);
+}
+
+.tempo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.tempo-word {
+  color: var(--fg-3);
+  transition: color var(--motion-hover) var(--ease-hover);
+}
+
+.tempo-word:hover {
+  color: var(--fg-2);
+}
+
+.tempo-word[aria-pressed='true'] {
+  color: var(--fg);
+}
+
+.strip-note {
+  color: var(--fg-3);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.station {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-height: 0;
+  padding: var(--space-24) var(--space-32);
+  overflow: hidden;
+}
+
+.station-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.station-title {
+  margin: 0;
+  font-size: var(--type-page);
+  line-height: var(--leading-page);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.station-statement {
+  margin: 0;
+  max-width: 62ch;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--fg-2);
+}
+
+/* An empty station states why it is empty and what would fill it. */
+.standing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 520px;
+  padding: var(--space-16) var(--space-20);
+  border: var(--shell-border) solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg-raised);
+}
+
+.standing-label,
+.inspector-heading {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.standing-reason {
+  margin: 0;
+  color: var(--fg-2);
+}
+
+.standing-action {
+  margin: 0;
+  color: var(--fg-3);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.standing-action .action-name {
+  color: var(--fg-2);
+}
+
+/* Inspector -------------------------------------------------------------- */
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  min-width: 0;
+  padding: var(--space-16) var(--space-12);
+  background: var(--bg-panel);
+  border-left: var(--shell-border) solid var(--line);
+  overflow: hidden;
+}
+
+.inspector-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: var(--row-height);
+  padding: 0 var(--space-4);
+  border-bottom: var(--shell-border) solid var(--line-subtle);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row-key {
+  color: var(--fg-3);
+  flex: none;
+}
+
+.row-value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-value.mono {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.unmeasured {
+  color: var(--unknown);
+}
+
+.inspector-note {
+  margin: 0;
+  color: var(--fg-3);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.inspector-foot {
+  margin-top: auto;
+  padding-top: var(--space-12);
+  border-top: var(--shell-border) solid var(--line-subtle);
+  color: var(--fg-3);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+}
