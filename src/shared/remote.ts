@@ -10,6 +10,14 @@
  * **when it was last seen** instead of implying that silence is progress.
  */
 
+/**
+ * How many identical answers in a row mean a stall rather than a slow job.
+ *
+ * A one episode CPU job that has not changed its status or its log in twenty polls is stuck. The
+ * number lives here so the launcher and a surface cannot disagree about when to stop asking.
+ */
+export const STALL_POLLS = 20;
+
 /** What a service says about a job it holds. */
 export type RemoteState = 'queued' | 'running' | 'complete' | 'failed' | 'lost';
 
@@ -59,6 +67,8 @@ export interface RemoteView {
   readonly state: RemoteState;
   readonly lastSeenAt: string;
   readonly polls: number;
+  /** Consecutive polls that said the same thing, so a caller can see a stall forming. */
+  readonly unchanged: number;
   readonly note: string | null;
 }
 
