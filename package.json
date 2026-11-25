@@ -20,12 +20,14 @@
     "test:watch": "vitest",
     "tokens:emit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/emit-tokens.mjs",
     "tokens:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/emit-tokens.mjs --check",
-    "capture": "electron scripts/capture.mjs"
+    "capture": "electron scripts/capture.mjs",
+    "verify:datasets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-datasets.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
     "dockview": "8.9.1",
+    "hyparquet": "1.33.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zustand": "5.1.0"

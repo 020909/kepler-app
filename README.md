@@ -21,6 +21,7 @@ The status page every agent reads is [KEPLER_CONTEXT.md](KEPLER_CONTEXT.md).
 | `pnpm typecheck` | Typecheck main, preload and renderer in strict mode |
 | `pnpm tokens:emit` | Regenerate `src/renderer/src/design/tokens.generated.css` after editing the registry |
 | `pnpm capture` | Render the built app at 1280x800 and 2560x1440 in dark and light into `renders/` |
+| `pnpm verify:datasets [root]` | Recompute every total each LeRobot v3 dataset under the root states, from its metadata and its chunks |
 
 ## Layout
 
