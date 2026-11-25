@@ -151,6 +151,14 @@ Measured: 5 pure tests plus a real-bytes pin over three row ranges of the publis
 
 Measured: 10 tests. One claim gives one id whatever order the pins arrive in; a reference-set pin missing produces no document, one ledger row, and the sentence naming the pin; nothing pinned names all seven. `pnpm test` 128 passed, 3 skipped.
 
+### Step 13, the bundle and `kepler verify`
+
+`src/main/bundle/` writes the folder that crosses to another person: the claim, its evidence, and a manifest with a merkle root over both. `bin/kepler-verify.mjs` checks one with no application, no network and no Python: five lines, an exit code, and `exit 1` on a flipped byte naming the file, the expected hash and the actual one.
+
+Two refusals in the writer. An incomplete claim is refused rather than bundled. A claim citing a proposal with no egress row is refused, with the sentence that says why: a payload that left the machine without a receipt cannot be part of a claim. And under `KEPLER_AI=off`, a claim carrying a proposal is refused, because a build with the flag on could not have recorded one.
+
+The claim id now hashes every field except itself, status and reason included, so verify recomputes it from the document alone. Measured: 16 tests over the claim and the bundle, including five lines and exit code 0, a flipped byte giving 1, the egress refusal, and `KEPLER_AI=off`. `pnpm test` 134 passed, 3 skipped.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.

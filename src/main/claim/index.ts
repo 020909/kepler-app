@@ -83,30 +83,32 @@ export async function writeClaim(input: ClaimInput): Promise<ClaimWrite> {
   const number = input.number;
   const agrees = number !== null && Math.abs(number.reported - number.recomputed) <= 1e-9;
 
-  const body = {
+  const status: Claim['status'] = missing.length === 0 ? 'complete' : 'incomplete';
+  const incompleteReason =
+    missing.length === 0
+      ? null
+      : `this claim is missing ${missing.length === 1 ? 'one pin' : `${missing.length} pins`}: ${missing
+          .map((name) => `${name} (${REASONS[name]})`)
+          .join('; ')}`;
+
+  /**
+   * The id covers every field except itself, status and reason included, so verify
+   * can recompute it from the document alone without knowing how it was built.
+   */
+  const content = {
     version: 1 as const,
     writtenAt: input.writtenAt ?? new Date().toISOString(),
     pins,
     missing,
+    status,
+    incompleteReason,
     number: number === null ? null : { ...number, agrees },
     design: input.design,
     referenceSetRoot: input.referenceSetRoot,
     assisted_by: input.assistedBy,
     proposals: input.proposals,
   };
-
-  const id = await hashBytes(new TextEncoder().encode(canonicalJson(body)));
-  const claim: Claim = {
-    ...body,
-    id,
-    status: missing.length === 0 ? 'complete' : 'incomplete',
-    incompleteReason:
-      missing.length === 0
-        ? null
-        : `this claim is missing ${missing.length === 1 ? 'one pin' : `${missing.length} pins`}: ${missing
-            .map((name) => `${name} (${REASONS[name]})`)
-            .join('; ')}`,
-  };
+  const claim: Claim = { ...content, id: await hashBytes(new TextEncoder().encode(canonicalJson(content))) };
 
   const directory = path.resolve(input.into);
   await mkdir(directory, { recursive: true });
@@ -117,7 +119,7 @@ export async function writeClaim(input: ClaimInput): Promise<ClaimWrite> {
     return { claim, path: null, ledger, refused: true };
   }
 
-  const file = path.join(directory, `${id.replace(/^blake3-/, '')}.json`);
+  const file = path.join(directory, `${claim.id.replace(/^blake3-/, '')}.json`);
   await writeFile(file, `${JSON.stringify(claim, null, 2)}\n`);
   return { claim, path: file, ledger, refused: false };
 }

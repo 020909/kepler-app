@@ -26,7 +26,8 @@
     "fossil:ingest": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fossil-ingest.mjs",
     "stats:build": "cargo build --release --manifest-path sidecar/Cargo.toml && mkdir -p out/sidecar && cp sidecar/target/release/kepler-stats out/sidecar/kepler-stats",
     "stats:test": "cargo test --release --manifest-path sidecar/Cargo.toml",
-    "pretest": "pnpm stats:build"
+    "pretest": "pnpm stats:build",
+    "verify": "node bin/kepler-verify.mjs"
   },
   "dependencies": {
     "@fontsource/geist": "5.3.0",
