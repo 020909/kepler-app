@@ -1,4 +1,6 @@
 import type { IpcMain } from 'electron';
+import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
+import { BASE_CANDIDATES, buildEnvironment, environmentAt, findBase, usableEnvironment } from './env/index.ts';
 import type { AuditRequest, ComposeRequest, PairRequest } from '../shared/bridge.ts';
 import type { AuditReport } from '../shared/audit.ts';
 import type { ComposedConfig } from '../shared/config.ts';
@@ -54,6 +56,10 @@ export const ACTIONS_PERFORM = 'kepler:actions:perform';
 export const LOOP_RECOMPUTE = 'kepler:loop:recompute';
 export const ADOPTION_SCAN = 'kepler:adoption:scan';
 export const ADOPTION_PROGRESS = 'kepler:adoption:progress';
+/** The simulation environment: whether it exists, the call that builds it, and its own lines. */
+export const ENV_STATUS = 'kepler:env:status';
+export const ENV_BUILD = 'kepler:env:build';
+export const ENV_PROGRESS = 'kepler:env:progress';
 export const ATTEMPTS_LIST = 'kepler:attempts:list';
 export const ATTEMPTS_READ = 'kepler:attempts:read';
 export const ATTEMPTS_LAUNCH = 'kepler:attempts:launch';
@@ -370,5 +376,31 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(DEMO_BEAT, (event, name: unknown) => {
     event.sender.send('kepler:demo:apply', String(name));
     return { ok: true };
+  });
+}
+
+/**
+ * The environment a rollout needs, registered here with every other channel.
+ *
+ * A build is a process, so its steps cross on `kepler:env:progress` the way a run's lines cross on
+ * the attempt channel: a surface that can show one can show the other with no new machinery.
+ */
+export function registerEnvIpc(
+  ipcMain: IpcMain,
+  root: string,
+  configured: () => string | null,
+  report: (progress: EnvProgress) => void,
+): void {
+  ipcMain.handle(ENV_STATUS, async (): Promise<EnvStatus> => ({
+    python: await usableEnvironment(root),
+    folder: environmentAt(root).folder,
+  }));
+
+  ipcMain.handle(ENV_BUILD, async (): Promise<EnvStatus> => {
+    const given = configured();
+    /** A configured interpreter is used as given; otherwise one is chosen by asking its version. */
+    const base = given === null ? (await findBase(BASE_CANDIDATES)).base : given;
+    const python = await buildEnvironment({ root, base }, report);
+    return { python, folder: environmentAt(root).folder };
   });
 }

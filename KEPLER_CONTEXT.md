@@ -1,6 +1,6 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 18:58 UTC
+**Last updated:** 25 November 2026, 19:15 UTC
 **On `main` at:** `bbb583f1`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
@@ -63,6 +63,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | 27 | The simulation runner, the first real target | done; a launch produces takes, mean coverage is the outcome |
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
 | 29 | The remote launcher and the queue | the stub is admitted; a real submission is unverified |
+| 30 | The simulation environment a packaged app builds | done; built from nothing and used by a real run |
 | A2 | The discriminating query (1.19) | done |
 | A2b | The adoption scan (1.2) | done |
 | A6 | The take as an object (A5) | done |
@@ -117,6 +118,8 @@ The runner (`sim/rollout.py`) is a separate process like every other job: `pnpm 
 
 **The outcome it reports is mean coverage, not the success flag.** PushT's threshold is a binary that almost never fires on a controller of this shape, and a record built on a flag that is always false teaches nothing; coverage is continuous and can carry an interval. Over twenty episodes the shipped controller **finished covering 0.1395 of the goal and reached 0.3012 at its best**, and the two numbers are recorded separately because the gap between them is whether the block drifted back out or never arrived. Within one family of constants a torque gain of 20 finished on 0.000, 40 on 0.067 and 80 on 0.061, which is a lever that moves the number and then stops. The defect entry says what would fix it: a push-primitive planner over the measured torque map, or a small learned policy.
 
+**A packaged application can make the interpreter a run needs.** On first use, with no interpreter configured, Kepler builds a virtual environment under its own data directory: it chooses a base by asking each candidate's version rather than guessing (the window is 3.10 to 3.13, because `gym-pusht` needs 3.10 and its `pygame` dependency has no wheel past 3.13 — this machine's own `python3` is 3.15 and fails to compile it, and Apple's `/usr/bin/python3` is 3.9 and finds no distribution at all), installs three pinned packages, marks the environment complete, and moves it into place with one rename. `pnpm demo:environment` builds one from nothing and then runs an episode with it: **180 s to build, 1 take, exit 0**, base `/usr/local/bin/python3.13`.
+
 **A remote run is a real attempt.** `RemoteLauncher` implements the same state machine the local one does — identity before submission, `queued` and `running` mapped onto `starting` and `running`, `unknown` when the service stops answering — and it writes collected takes into the same folder shape, so the reader does not care which backend produced them. Every view carries `lastSeenAt` and a poll count, because the absence of news is not news: a job nobody can see is `unknown` with the time it was last seen, never `running` because nobody asked again. What is proven is the stub; the Kaggle driver's network paths have never run, and that is in the defects.
 
 **Comparing two runs is arithmetic over the takes, not an opinion about two numbers.** `meanEstimate` puts a t-interval on a bounded mean, `meanDifference` puts a Welch interval on the difference so the runs need not be the same length, and `compareRuns` reads the parameters out of the takes themselves so two runs configured alike answer `no parameter differs` instead of reporting noise. Measured on two real six-episode runs that differed only in torque gain: *torque_gain differs but the coverage moves 9.7 points (−27.7 to 47.0), which these episodes cannot separate from noise.*
@@ -144,6 +147,7 @@ pnpm test           # 66 files, 628 passed, 3 skipped
 pnpm demo:frame     # four frames off the fixture video, decoded, timed, with the load beside them
 pnpm demo:rollout   # two runs of the same environment with one gain moved, compared with intervals
 pnpm demo:bridge    # a run watched live: the page's own subscription receives every line
+pnpm demo:environment # build the simulation environment from nothing, then run an episode with it
 pnpm demo:keys      # twelve keystrokes, hidden window, the record read back
 pnpm demo:edit      # eighteen keystrokes, an exclusion performed and the number moving
 pnpm demo:bundle    # write a bundle and verify it with no application and no network

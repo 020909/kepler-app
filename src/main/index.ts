@@ -4,8 +4,9 @@ import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
+import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
-import { registerAdoptionIpc, registerAttemptIpc, registerDatasetIpc, registerDesignIpc } from './ipc.ts';
+import { registerAdoptionIpc, registerAttemptIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc } from './ipc.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
 import { DesignBook } from './designs/index.ts';
@@ -58,6 +59,7 @@ const EDIT_MODE = process.env['KEPLER_EDIT'] === '1';
 const FRAME_MODE = process.env['KEPLER_FRAME'] === '1';
 const ROLLOUT_MODE = process.env['KEPLER_ROLLOUT'] === '1';
 const BRIDGE_MODE = process.env['KEPLER_BRIDGE'] === '1';
+const ENVIRONMENT_MODE = process.env['KEPLER_ENVIRONMENT'] === '1';
 
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
@@ -65,7 +67,17 @@ const BRIDGE_MODE = process.env['KEPLER_BRIDGE'] === '1';
  * behind leaves the next run with somebody else's state.
  */
 const THROWAWAY =
-  DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || EDIT_MODE || FRAME_MODE || ROLLOUT_MODE || BRIDGE_MODE || HIDDEN;
+  DEMO ||
+  SMOKE ||
+  BEATS_MODE ||
+  KEYS_MODE ||
+  REOPEN_MODE ||
+  EDIT_MODE ||
+  FRAME_MODE ||
+  ROLLOUT_MODE ||
+  BRIDGE_MODE ||
+  ENVIRONMENT_MODE ||
+  HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
   /**
@@ -473,6 +485,18 @@ app.whenReady().then(() => {
   }
   registerAttemptIpc(ipcMain, launcher);
 
+  /**
+   * The simulation environment, built on request under the application's own data directory.
+   * The base interpreter is the one this process is running on, which is the only one this
+   * application can honestly claim exists.
+   */
+  registerEnvIpc(ipcMain, app.getPath('userData'), () => process.env['KEPLER_BASE_PYTHON'] ?? null, (progress: EnvProgress) => {
+    console.log(`kepler-env: ${progress.kind} ${progress.kind === 'done' ? progress.python : progress.kind === 'failed' ? progress.reason : progress.text}`);
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.webContents.isDestroyed()) window.webContents.send('kepler:env:progress', progress);
+    }
+  });
+
   /** The designs a number carries, frozen at the write: the card reads this rather than inventing one. */
   const designs = new DesignBook({ file: join(app.getPath('userData'), 'designs.db') });
   app.on('will-quit', () => designs.close());
@@ -498,6 +522,40 @@ app.whenReady().then(() => {
         }
       })();
     });
+    return;
+  }
+
+  if (ENVIRONMENT_MODE) {
+    /** No window: the environment is a process tree, and what it produces is the evidence. */
+    void (async () => {
+      const { runEnvironmentLab } = await import('./demo/environment.ts');
+      const run = await runEnvironmentLab({
+        base: process.env['KEPLER_BASE_PYTHON'] ?? null,
+        repoRoot: process.cwd(),
+        episodes: Number(process.env['KEPLER_ROLLOUT_EPISODES'] ?? '1'),
+      });
+      console.log(
+        `kepler-environment: ${JSON.stringify({
+          builtFromNothing: run.built,
+          steps: run.steps.length,
+          stepTexts: run.steps,
+          takes: run.takes.length,
+          state: run.state,
+          exitCode: run.exitCode,
+          base: run.base,
+          baseVersion: run.baseVersion,
+          tried: run.tried,
+          buildMs: run.buildMs,
+          runMs: run.runMs,
+          load: run.load.map((value) => Math.round(value * 100) / 100),
+        })}`,
+      );
+    })()
+      .then(() => app.quit())
+      .catch((error: unknown) => {
+        console.error(`kepler-environment: failed: ${String(error)}`);
+        app.quit();
+      });
     return;
   }
 

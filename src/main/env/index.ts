@@ -1,0 +1,245 @@
+/**
+ * Building the environment a rollout needs, and refusing honestly when it cannot.
+ *
+ * The rule this file exists for is that a packaged application cannot run a simulation on a
+ * stranger's machine until it can make its own interpreter. It builds a virtual environment under
+ * the application's data directory, from an interpreter that already exists, installs three pinned
+ * packages, and reports each step as a line so a surface shows progress rather than a spinner.
+ *
+ * Four rules from this build, all of them load bearing:
+ *
+ * 1. **Never invent an interpreter.** The base is checked before anything runs and the refusal
+ *    names the path. A guessed `python3` that turns out to be the system's 3.9 is a worse failure
+ *    than no python at all, because it fails later and somewhere else.
+ * 2. **A setup is a process that reports its lines**, the same discipline a run follows.
+ * 3. **Nothing half installed is ever trusted.** The environment is built in a staging folder,
+ *    marked complete by a file, and moved into place by one rename. A failure removes the staging
+ *    folder, so a later run either finds a whole environment or finds none.
+ * 4. **The size is said before the download**, because a metered connection is somebody's money.
+ */
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  PYTHON_BELOW,
+  PYTHON_MIN,
+  ENV_FOLDER,
+  ENV_MARKER,
+  SIM_PACKAGES,
+  type EnvProgress,
+  type EnvironmentMarker,
+  type EnvironmentRequest,
+} from '../../shared/environment.ts';
+
+/** Where the built interpreter is, and where the marker that vouches for it lives. */
+export interface EnvironmentLocation {
+  readonly folder: string;
+  readonly python: string;
+  readonly marker: string;
+}
+
+export function environmentAt(root: string): EnvironmentLocation {
+  const folder = path.join(root, ENV_FOLDER);
+  return { folder, python: path.join(folder, 'bin', 'python'), marker: path.join(folder, ENV_MARKER) };
+}
+
+const exists = async (file: string): Promise<boolean> =>
+  stat(file)
+    .then((info) => info.isFile() || info.isDirectory())
+    .catch(() => false);
+
+/**
+ * The environment a run can use, or null.
+ *
+ * Both halves are required: the interpreter and its marker. A folder with a `bin/python` and no
+ * marker is a build that died between two commands, and running a rollout against it is how a
+ * person gets an import error they cannot explain.
+ */
+export async function usableEnvironment(root: string): Promise<string | null> {
+  const location = environmentAt(root);
+  const [python, marker] = await Promise.all([exists(location.python), exists(location.marker)]);
+  if (!python || !marker) return null;
+  const recorded = await readFile(location.marker, 'utf8').then(
+    (text) => JSON.parse(text) as EnvironmentMarker,
+    () => null,
+  );
+  if (recorded === null) return null;
+  return (await exists(recorded.python)) ? recorded.python : null;
+}
+
+/** Resolves a run's interpreter: what it was told to use, then what it built, then a refusal. */
+export async function resolveInterpreter(root: string, configured?: string): Promise<string> {
+  if (configured !== undefined && configured !== '') {
+    if (!(await exists(configured))) {
+      throw new Error(`no interpreter at ${configured}: this application does not guess one`);
+    }
+    return configured;
+  }
+  const built = await usableEnvironment(root);
+  if (built !== null) return built;
+  throw new Error(
+    `no simulation environment yet: this run needs one, and Kepler has not built it. ${ENV_FOLDER} under the application's data directory is where it would go.`,
+  );
+}
+
+/** How a command is run, injected so a test can watch it without installing anything. */
+export interface CommandRunner {
+  /** Runs one command, calling `onLine` for each line of output. Rejects on a non zero exit. */
+  (command: string, args: readonly string[], onLine: (line: string) => void): Promise<void>;
+}
+
+/** Runs one command and collects its output, for the two things that need an answer, not a log. */
+const collectRunner = (run: CommandRunner): ((command: string, args: readonly string[]) => Promise<string>) => {
+  return async (command, args) => {
+    const lines: string[] = [];
+    await run(command, args, (line) => lines.push(line));
+    return lines.join('\n');
+  };
+};
+
+/** The base interpreter's major and minor version, or null when it cannot even be asked. */
+export async function interpreterVersion(base: string, run: CommandRunner = spawnRunner): Promise<[number, number] | null> {
+  const collect = collectRunner(run);
+  const answer = await collect(base, ['-c', 'import sys; print(sys.version_info[0], sys.version_info[1])']).catch(() => null);
+  if (answer === null) return null;
+  const parts = answer.trim().split(/\s+/).map((part) => Number(part));
+  if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return null;
+  return [parts[0]!, parts[1]!];
+}
+
+export const inWindow = (version: [number, number]): boolean =>
+  (version[0] > PYTHON_MIN[0] || (version[0] === PYTHON_MIN[0] && version[1] >= PYTHON_MIN[1])) &&
+  (version[0] < PYTHON_BELOW[0] || (version[0] === PYTHON_BELOW[0] && version[1] < PYTHON_BELOW[1]));
+
+export interface BaseChoice {
+  readonly base: string;
+  readonly version: string;
+  /** Everything that was tried, so a refusal can say what the machine actually has. */
+  readonly tried: readonly { readonly command: string; readonly version: string | null }[];
+}
+
+/**
+ * The interpreter to build from, chosen by asking rather than by guessing.
+ *
+ * Candidates are the ones a Mac plausibly has, in the order a sensible one appears, and each is
+ * executed to find its version. Every candidate that is missing or out of the window is reported
+ * with what it said, because "no working python" is not actionable and "python3 is 3.15, python3.13
+ * is not installed" is.
+ */
+export async function findBase(
+  candidates: readonly string[],
+  run: CommandRunner = spawnRunner,
+): Promise<BaseChoice> {
+  const tried: { command: string; version: string | null }[] = [];
+  for (const candidate of candidates) {
+    if (!(await exists(candidate))) {
+      tried.push({ command: candidate, version: null });
+      continue;
+    }
+    const version = await interpreterVersion(candidate, run);
+    if (version === null) {
+      tried.push({ command: candidate, version: null });
+      continue;
+    }
+    const label = `${version[0]}.${version[1]}`;
+    tried.push({ command: candidate, version: label });
+    if (inWindow(version)) return { base: candidate, version: label, tried };
+  }
+  throw new Error(
+    `no interpreter between ${PYTHON_MIN[0]}.${PYTHON_MIN[1]} and ${PYTHON_BELOW[0]}.${PYTHON_BELOW[1] - 1} on this machine: ${tried
+      .map((entry) => `${entry.command} ${entry.version === null ? 'is not there or would not answer' : `is ${entry.version}`}`)
+      .join(', ')}`,
+  );
+}
+
+/** The candidates a Mac plausibly has, in the order a wheel-compatible one is likely to appear. */
+export const BASE_CANDIDATES: readonly string[] = [
+  '/usr/local/bin/python3.13',
+  '/usr/local/bin/python3.12',
+  '/usr/local/bin/python3.11',
+  '/opt/homebrew/bin/python3.13',
+  '/opt/homebrew/bin/python3.12',
+  '/opt/homebrew/bin/python3.11',
+  '/usr/local/bin/python3',
+  '/usr/bin/python3',
+];
+
+export const spawnRunner: CommandRunner = (command, args, onLine) =>
+  new Promise((resolve, reject) => {
+    const child = spawn(command, [...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const read = createInterface({ input: child.stdout });
+    read.on('line', (line) => onLine(line.trimEnd()));
+    const problems: string[] = [];
+    const trouble = createInterface({ input: child.stderr });
+    trouble.on('line', (line) => {
+      problems.push(line.trimEnd());
+      onLine(line.trimEnd());
+    });
+    child.on('error', (error) => reject(new Error(`${command} could not be started: ${error.message}`)));
+    child.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`${path.basename(command)} ${args[0] ?? ''} exited ${String(code)}: ${problems.slice(-3).join(' | ')}`));
+    });
+  });
+
+export interface BuildOptions extends EnvironmentRequest {
+  /** Defaults to a real process spawn; a test injects its own. */
+  readonly run?: CommandRunner;
+  readonly now?: () => Date;
+}
+
+/**
+ * Build the environment, reporting every step.
+ *
+ * The staging folder is a sibling of the real one rather than a temp directory, because the rename
+ * at the end has to stay on one filesystem to be atomic. A build that fails removes its staging
+ * folder and leaves a previous environment untouched.
+ */
+export async function buildEnvironment(options: BuildOptions, report: (progress: EnvProgress) => void = () => undefined): Promise<string> {
+  const run = options.run ?? spawnRunner;
+  const now = options.now ?? (() => new Date());
+  const location = environmentAt(options.root);
+
+  if (!(await exists(options.base))) {
+    const reason = `no interpreter at ${options.base}: this application builds from one that exists rather than guessing one`;
+    report({ kind: 'failed', reason });
+    throw new Error(reason);
+  }
+
+  const staging = `${location.folder}.staging-${process.pid}`;
+  await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+  await mkdir(staging, { recursive: true });
+
+  try {
+    report({ kind: 'step', text: `creating a virtual environment in ${location.folder}` });
+    await run(options.base, ['-m', 'venv', staging], (line) => report({ kind: 'line', text: line }));
+
+    const staged = path.join(staging, 'bin', 'python');
+    report({ kind: 'step', text: `installing ${SIM_PACKAGES.map((pin) => `${pin.name}${pin.version}`).join(', ')}` });
+    await run(
+      staged,
+      ['-m', 'pip', 'install', '--no-input', '--disable-pip-version-check', ...SIM_PACKAGES.map((pin) => `${pin.name}${pin.version}`)],
+      (line) => report({ kind: 'line', text: line }),
+    );
+
+    /** The marker is written before the move: an environment is complete or it is not present. */
+    const marker: EnvironmentMarker = {
+      python: path.join(location.folder, 'bin', 'python'),
+      packages: SIM_PACKAGES,
+      builtAt: now().toISOString(),
+      version: '1',
+    };
+    await writeFile(path.join(staging, ENV_MARKER), `${JSON.stringify(marker, null, 2)}\n`, 'utf8');
+
+    await rm(location.folder, { recursive: true, force: true }).catch(() => undefined);
+    await rename(staging, location.folder);
+    report({ kind: 'done', python: location.python });
+    return location.python;
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+    const reason = `the environment was not built: ${String(error)}`;
+    report({ kind: 'failed', reason });
+    throw new Error(reason);
+  }
+}

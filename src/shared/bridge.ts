@@ -10,6 +10,7 @@ import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceAction
 import type { LoopResult, RecomputeRequest } from './loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from './adoption.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from './attempt.ts';
+import type { EnvProgress, EnvStatus } from './environment.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -156,6 +157,14 @@ export interface KeplerBridge {
 
   /** Records the plan and starts it. Resolves with the row, not with the exit. */
   launch(plan: LaunchPlan): Promise<AttemptRecord>;
+
+  /**
+   * Whether the simulation environment exists, and the call that builds it. The build reports its
+   * steps on `onEnvProgress` rather than resolving silently, because an install is a process.
+   */
+  envStatus(): Promise<EnvStatus>;
+  envBuild(): Promise<EnvStatus>;
+  onEnvProgress(listener: (progress: EnvProgress) => void): () => void;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it
