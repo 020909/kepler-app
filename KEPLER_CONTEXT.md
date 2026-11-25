@@ -76,7 +76,7 @@ Everything in the product reads/writes these five:
 
 **Plan of record:** `BUILD-PLAN-steps.md` (eighteen steps, in his drive under `handoffs/`). The twenty day table further down this file is the older v2 plan and is history, not the order. **Spec of record:** `kepler-build-spec-v3.md`, 51,749 words.
 
-**Step:** 2 of 18, *It reads their data*, on `e2/step-1-launch`. Step 1 is green and unmerged; the reader and the episode table are both on that branch and waiting on review.
+**Step:** 4 of 18, *the sample table*, on `e1/step-4-samples`. Steps 1 and 2 are green and unmerged, E2 has the identity work on `e2/step-3-identity`, and the sample table is mine.
 
 ### What exists
 
@@ -87,6 +87,7 @@ Everything in the product reads/writes these five:
 - **CI.** `.github/workflows/ci.yml` runs install, typecheck, the token check, tests and build on every push and pull request.
 - **The capture harness.** `scripts/capture.mjs` renders the built app offscreen at 1280x800 and 2560x1440 in both themes and writes the PNGs, plus the computed measurements of the frame it captured.
 - **The LeRobot v3 reader.** `src/main/lerobot` reads `meta/` and the chunks with `hyparquet`, computes every number it reports rather than trusting the dataset's own summary, and names each episode's task from the data rows. The renderer reaches it through one bridge method, `window.kepler.openDataset(root)`, and never touches the file system. E2's half of step 2.
+- **The sample table.** `src/main/mp4` reads an ISO base media file by its box headers and never from the front: `moov` is located by arithmetic, `mdat` is skipped unread, and every frame gets a presentation time, a byte offset, a size and whether it is a sync sample. A 42 minute capture indexes in 19.5 ms by reading 155,042 bytes of 6,890,970, and a seek lands on the exact frame in 0.045 ms at p95 across a thousand of them. E1's half of step 4.
 - **The episode table.** The Visualise station reads that index and shows it as seven columns: index, task, length, success, cameras, initial state and revision. It is virtualised to a fixed row height, so 1,693 rows cost 35 rows in the DOM at 1280x800 and 55 at 2560x1440. `J` and `K` step a single selection object in the order on screen, the inspector is a view of that same object, and `Esc` clears it. Empty, loading, error and unreadable-dataset states each state a reason. E1's half of step 2.
 
 **Fonts.** Geist and Geist Mono ship inside the application through `@fontsource`, both SIL Open Font License 1.1, because an air gapped lab has no network for a web font. The design system is `DESIGN-raycast.md`: one dark theme and no light one, the surface ladder instead of shadows, and IBM Blue for what is active or selected.
@@ -107,7 +108,7 @@ A directory's root is a BLAKE3 Merkle root over its files: relative path, byte l
 
 ### Red, and not built
 
-- Everything from step 3 onward. No video, no transport, no statistics, no record.
+- Everything from step 5 onward. No video decode, no transport, no statistics, no record.
 - The episode table shows `unknown` in two columns on purpose: nothing has scored an episode yet, so the success flag is absent, and nothing has hashed a decoded initial state yet, so the digest is absent. The revision comes from the snapshot the files were read from and the index does not carry it yet.
 - No open-folder surface. The reader exists and is reachable from the bridge, but nothing in the shell calls it yet.
 - No packaging, no notarisation, no installer.
