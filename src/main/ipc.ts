@@ -6,6 +6,7 @@ import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { PairingReport } from '../shared/pairing.ts';
+import type { Bill } from '../shared/bill.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
@@ -13,6 +14,8 @@ import { auditDataset } from './audit/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
+import type { BillRequest } from './bill/index.ts';
+import { computeBill } from './bill/index.ts';
 import { allocate } from './governor/index.ts';
 import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
@@ -30,6 +33,7 @@ export const DIALOG_OPEN_FOLDER = 'dialog:open-folder';
 export const VERDICT_RECORD = 'kepler:verdict:record';
 export const VERDICT_READ = 'kepler:verdict:read';
 export const CHANGE_COMPOSE = 'kepler:change:compose';
+export const BILL_COMPUTE = 'kepler:bill:compute';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -228,6 +232,14 @@ export async function changeRequest(request: ComposedChangeRequest): Promise<Com
   return composeChange(request);
 }
 
+/**
+ * The bill for knowing: four numbers from this project's own history, or `not enough history`
+ * when there are fewer than three finished attempts to take a median of.
+ */
+export async function billRequest(request: BillRequest): Promise<Bill> {
+  return computeBill(request);
+}
+
 export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(DATASET_OPEN, (_event, root: unknown) => openDataset(String(root)));
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
@@ -238,6 +250,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
   ipcMain.handle(VERDICT_READ, (_event, request: VerdictReadRequest) => verdictRead(request, ledger));
   ipcMain.handle(CHANGE_COMPOSE, (_event, request: ComposedChangeRequest) => changeRequest(request));
+  ipcMain.handle(BILL_COMPUTE, (_event, request: BillRequest) => billRequest(request));
   ipcMain.handle(DIALOG_OPEN_FOLDER, (event) =>
     openFolder(async () => {
       const { dialog, BrowserWindow } = await import('electron');

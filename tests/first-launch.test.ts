@@ -1,0 +1,60 @@
+// @vitest-environment node
+/**
+ * The bridge is complete on a first launch.
+ *
+ * Every channel is registered in one call after the ledger opens, so anything that throws
+ * before it — a profile folder that does not exist yet on a machine, a database that cannot
+ * be created — leaves the window with half a bridge and the renderer reporting "no handler
+ * registered" for whichever call it happened to need first. This test registers the whole
+ * set the way the application does and asserts that the last channel to be registered is
+ * there, on a profile path that does not exist yet.
+ */
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import type { IpcMain } from 'electron';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Ledger } from '../src/main/ai/ledger.ts';
+import { CHANGE_COMPOSE, registerDatasetIpc } from '../src/main/ipc.ts';
+
+const PRELOAD = 'src/preload/index.ts';
+
+let workspace: string;
+let ledger: Ledger;
+let registered: string[];
+
+beforeEach(async () => {
+  workspace = await mkdtemp(path.join(tmpdir(), 'kepler-first-launch-'));
+  /** Deliberately a folder that does not exist: the first launch of a packaged application. */
+  ledger = new Ledger(path.join(workspace, 'profile', 'kepler.db'));
+  registered = [];
+  const stub = {
+    handle: (channel: string) => {
+      registered.push(channel);
+    },
+  } as unknown as IpcMain;
+  registerDatasetIpc(stub, ledger);
+});
+
+afterEach(async () => {
+  ledger.close();
+  await rm(workspace, { recursive: true, force: true });
+});
+
+describe('a first launch', () => {
+  it('creates the profile its ledger lives in rather than throwing on it', async () => {
+    expect(ledger.repairCounts('config-repair').cases).toBe(0);
+  });
+
+  it('registers the last channel, which is the one a half bridge loses first', () => {
+    expect(registered).toContain(CHANGE_COMPOSE);
+  });
+
+  it('registers every channel the preload invokes, so no call is missing a handler', async () => {
+    const preload = await readFile(PRELOAD, 'utf8');
+    const invoked = [...preload.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((match) => match[1]!);
+    expect(invoked.length).toBeGreaterThan(5);
+    const missing = invoked.filter((channel) => !registered.includes(channel));
+    expect(missing, `registered late or not at all: ${missing.join(', ')}`).toEqual([]);
+  });
+});

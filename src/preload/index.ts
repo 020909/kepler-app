@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { AuditRequest, ComposeRequest, KeplerBridge, PairRequest, Platform } from '../shared/bridge.ts';
 import type { ComposedConfig } from '../shared/config.ts';
 import type { AuditReport } from '../shared/audit.ts';
+import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import type { PairingReport } from '../shared/pairing.ts';
@@ -69,6 +70,11 @@ const bridge: KeplerBridge = {
   /** The four bands of a change, computed rather than described. */
   change(request: ComposedChangeRequest): Promise<ComposedChange> {
     return ipcRenderer.invoke('kepler:change:compose', request) as Promise<ComposedChange>;
+  },
+
+  /** What it costs to find out whether a change worked, from this project's own runs. */
+  bill(request: { root: string; key?: BillKey; question: BillQuestion }): Promise<Bill> {
+    return ipcRenderer.invoke('kepler:bill:compute', request) as Promise<Bill>;
   },
 };
 
