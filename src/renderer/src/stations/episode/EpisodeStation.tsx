@@ -1,10 +1,13 @@
-import { useEffect, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import type { BudgetReport } from '../../../../shared/governor';
 import { stationById } from '@renderer/design/shell';
 import { selectedRow, type DatasetState } from '@renderer/state/episodes';
 import { useKeplerStore } from '@renderer/state/store';
 import { EpisodeTable } from './EpisodeTable';
 import { capturedDataset } from './capture';
 import { listKeyOf } from './keyboard';
+import { CameraWall } from '@renderer/stations/cameras/CameraWall';
+import { capturedStreams, streamsForEpisode } from '@renderer/stations/cameras/streams';
 import { formatCount, formatDuration, shortDigest } from './source';
 import type { Viewport } from './virtual';
 
@@ -151,6 +154,75 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
     });
   }, []);
 
+  /**
+   * The cameras of the selected episode, and the governor's answer for them. The
+   * wall renders that answer and computes none of it: the budget is a fact about
+   * the machine and the main process owns the arithmetic.
+   */
+  const streams = useMemo(() => {
+    const captured = capturedStreams(
+      typeof window === 'undefined' ? '' : window.location.hash,
+    );
+    if (captured !== null) {
+      return captured;
+    }
+    if (dataset.status !== 'ready' || selection === null) {
+      return [];
+    }
+    const episode = dataset.index.episodes.find((row) => row.index === selection.episodeIndex);
+    return episode ? streamsForEpisode(dataset.index, episode) : [];
+  }, [dataset, selection]);
+
+  const [budget, setBudget] = useState<BudgetReport | null>(null);
+
+  /**
+   * The camera the reader opened at full size. Opening one is a request the
+   * governor may refuse: it answers with what it demoted and why, and the wall
+   * prints that sentence rather than quietly showing fewer pixels.
+   */
+  const [opened, setOpened] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOpened(null);
+  }, [streams]);
+
+  const openTile = useCallback((id: string) => {
+    setOpened((current) => (current === id ? null : id));
+  }, []);
+
+  useEffect(() => {
+    if (streams.length === 0) {
+      setBudget(null);
+      return;
+    }
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (!bridge || typeof bridge.allocateBudget !== 'function') {
+      return;
+    }
+    let cancelled = false;
+    void bridge
+      .allocateBudget({
+        tiles: streams.map((stream) => ({
+          id: stream.id,
+          name: stream.name,
+          width: stream.width,
+          height: stream.height,
+          fps: stream.fps,
+          lastScrubbed: 0,
+        })),
+        ...(opened === null ? {} : { requestFull: opened }),
+      })
+      .then((report) => {
+        if (!cancelled) {
+          setBudget(report);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [opened, streams]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       const key = listKeyOf(event);
@@ -187,7 +259,19 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
         <p className="station-statement">{STATION.statement}</p>
       </div>
 
-      {dataset.status === 'idle' ? (
+      {streams.length > 0 && dataset.status !== 'ready' ? (
+        <>
+          <p className="episode-facts">
+            <span className="episode-fact mono">{`${streams.length} cameras \u00b7 captured`}</span>
+          </p>
+          <CameraWall
+            streams={streams}
+            budget={budget}
+            opened={opened}
+            onOpen={openTile}
+          />
+        </>
+      ) : dataset.status === 'idle' ? (
         <Nothing />
       ) : dataset.status === 'loading' ? (
         <Reading />
@@ -198,15 +282,39 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
       ) : (
         <>
           <DatasetFacts dataset={dataset} order={order} />
-          <EpisodeTable
-            rows={rows}
-            fps={fps}
-            order={order}
-            selection={selection}
-            onSelect={select}
-            onOrder={setOrder}
-            viewport={viewport}
-          />
+          {streams.length > 0 ? (
+            <div className="station-split">
+              <div className="station-pane is-list">
+                <EpisodeTable
+                  rows={rows}
+                  fps={fps}
+                  order={order}
+                  selection={selection}
+                  onSelect={select}
+                  onOrder={setOrder}
+                  viewport={viewport}
+                />
+              </div>
+              <div className="station-pane">
+                <CameraWall
+                  streams={streams}
+                  budget={budget}
+                  opened={opened}
+                  onOpen={openTile}
+                />
+              </div>
+            </div>
+          ) : (
+            <EpisodeTable
+              rows={rows}
+              fps={fps}
+              order={order}
+              selection={selection}
+              onSelect={select}
+              onOrder={setOrder}
+              viewport={viewport}
+            />
+          )}
           <footer className="station-strip episode-strip">
             <span className="episode-strip-key mono">J</span>
             <span className="episode-strip-what">next episode in the order on screen</span>
