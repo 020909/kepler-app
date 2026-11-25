@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
 import { BriefStation } from '@renderer/stations/brief/BriefStation';
+import { CodeStation } from '@renderer/stations/code/CodeStation';
 import { CompareStation } from '@renderer/stations/compare/CompareStation';
 import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 
@@ -12,6 +13,10 @@ import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
  */
 export function StationSurface(): JSX.Element {
   const station = stationById(useKeplerStore((state) => state.station));
+
+  if (station.id === 'code') {
+    return <CodeStation />;
+  }
 
   if (station.id === 'visualise') {
     return <EpisodeStation />;
