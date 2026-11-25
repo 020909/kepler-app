@@ -16,6 +16,23 @@ share weights. The brief says "the same sample", never "the same checkpoint". Th
 index carries a nullable `checkpoint_id` that is always null for current formats, so the
 next person does not repeat the search.
 
+## The corpus is a table, not yet a ranking
+
+The attempt index reads every attempt the book and the open lab folder hold, and answers filters
+by dataset, config, checkpoint and outcome. The specification's 3.1 asks for more than that: an
+FTS5 index over the defect vocabulary and the expectation text, and a ranking by similarity of
+change, rig and defect vocabulary.
+
+**Unproven here:** the free-text filter is a case-insensitive substring match over six fields, not
+an FTS index, so a person searching for a word that appears in a defect note with different
+spacing gets no answer. There is no change vector, so no row is ranked against another, and the
+drawer says "substring" where it should say nothing.
+
+**Why it is not a gap in the reading:** every field a ranking would need is null in today's record
+— a launched attempt carries no dataset, an evaluation names no checkpoint — so a similarity score
+built on those nulls would rank rows by which fields happen to be missing. The table is the honest
+first slice; the rank waits for the record to carry the fields.
+
 ## The verifier proves integrity, and not sufficiency
 
 `kepler verify` refuses a bundle that lists no evidence, and refuses a claim that contradicts itself: no pins while calling itself complete, or listing what it is missing while calling itself complete. Both happen before a file is hashed.

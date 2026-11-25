@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
-import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc } from './ipc.ts';
+import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc } from './ipc.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
 import { DesignBook } from './designs/index.ts';
@@ -489,6 +489,12 @@ app.whenReady().then(() => {
     console.log(`kepler-attempts: ${lost.id} is unknown: ${String(lost.note)}`);
   }
   registerAttemptIpc(ipcMain, launcher);
+  registerCorpusIpc(
+    ipcMain,
+    attempts,
+    async (attemptId) => (await launcher.takes(attemptId)).length,
+    () => fits.sightings(),
+  );
   registerClaimIpc(ipcMain);
 
   /**

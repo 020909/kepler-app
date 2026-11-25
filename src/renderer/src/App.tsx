@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { Inspector } from './components/Inspector';
+import { CorpusDrawer } from './components/CorpusDrawer';
 import { IterationStrip } from './components/IterationStrip';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
@@ -124,6 +125,8 @@ export function App(): JSX.Element {
           />
         </div>
       ) : null}
+      {/* The corpus sits over every station: it is a question about all of them at once. */}
+      <CorpusDrawer />
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}

@@ -85,6 +85,15 @@ describe('the keys the demo is performed with', () => {
     expect(stepFor('x')).toBeNull();
   });
 
+  it('opens the corpus on Cmd Shift F, and binds nothing to Cmd F alone', () => {
+    for (const station of STATION_IDS) {
+      expect(commandFor({ key: 'f', metaKey: true, shiftKey: true }, at(station))).toEqual({ kind: 'corpus' });
+      // A plain Cmd F belongs to whatever wants to find something inside a surface.
+      expect(commandFor({ key: 'f', metaKey: true }, at(station))).toBeNull();
+      expect(commandFor({ key: 'f' }, at(station))).toBeNull();
+    }
+  });
+
   it('switches tempo on T, and leaves the key alone inside a field', () => {
     for (const station of STATION_IDS) {
       expect(commandFor({ key: 't' }, at(station))).toEqual({ kind: 'tempo' });
@@ -103,7 +112,13 @@ describe('the keys the demo is performed with', () => {
       // of them has to be in the list rather than assumed.
       for (const tempo of ['take', 'fit'] as const) {
         for (const key of 'abcdefghijklmnopqrstuvwxyz0123456789,.<>'.split('')) {
-          for (const stroke of [{ key }, { key, metaKey: true }, { key, ctrlKey: true }]) {
+          for (const stroke of [
+            { key },
+            { key, metaKey: true },
+            { key, ctrlKey: true },
+            // Shift is a key of its own here: Cmd Shift F is the corpus and Cmd F is nothing.
+            { key, metaKey: true, shiftKey: true },
+          ]) {
             const command = commandFor(stroke, { station, tempo, typing: false });
             if (command !== null) {
               kinds.add(command.kind);
@@ -120,6 +135,7 @@ describe('the keys the demo is performed with', () => {
       'open-folder',
       'paired',
       'station',
+      'corpus',
       'step-iteration',
       'step-playhead',
       'tempo',

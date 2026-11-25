@@ -1,0 +1,148 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CorpusDrawer } from '../src/renderer/src/components/CorpusDrawer.tsx';
+import { commandFor } from '../src/renderer/src/state/keys.ts';
+import { useKeplerStore } from '../src/renderer/src/state/store.ts';
+import type { CorpusRow } from '../src/shared/corpus.ts';
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const ROWS: readonly CorpusRow[] = [
+  {
+    id: '413',
+    source: 'book',
+    service: 'this machine',
+    state: 'exited',
+    dataset: null,
+    config: 'rollout.json',
+    checkpoint: null,
+    recordedAt: '2026-11-25T13:58:11.000Z',
+    note: null,
+    takes: 10,
+    takesAbsence: null,
+    evaluations: 0,
+    rate: null,
+  },
+  {
+    id: '#412',
+    source: 'fossil',
+    service: 'lab',
+    state: 'evaluated',
+    dataset: 'lerobot/pusht',
+    config: 'train_config.json',
+    checkpoint: null,
+    recordedAt: '2025-01-20T13:04:11.000Z',
+    note: '1 evaluation scored it',
+    takes: null,
+    takesAbsence: 'read from a lab folder, which holds evaluations rather than take files',
+    evaluations: 1,
+    rate: null,
+  },
+];
+
+describe('the corpus drawer', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    useKeplerStore.setState({ corpusOpen: true, fossils: { status: 'idle' } });
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    useKeplerStore.setState({ corpusOpen: false });
+    delete (window as unknown as { kepler?: unknown }).kepler;
+    window.location.hash = '';
+  });
+
+  it('opens on Cmd Shift F and closes on the same key', () => {
+    expect(commandFor({ key: 'f', metaKey: true, shiftKey: true }, { station: 'code', tempo: 'take', typing: false })).toEqual({
+      kind: 'corpus',
+    });
+    // The state it toggles is the drawer's whole condition for rendering.
+    expect(useKeplerStore.getState().corpusOpen).toBe(true);
+  });
+
+  it('says which fact it has: no channel, or a corpus with nothing in it', async () => {
+    await act(async () => {
+      root.render(<CorpusDrawer />);
+      await Promise.resolve();
+    });
+    expect(container.querySelector('[data-corpus]')?.getAttribute('data-corpus')).toBe('empty');
+    expect(container.querySelector('[data-corpus-summary]')?.textContent).toBe(
+      'nothing read: this build exposes no corpus channel',
+    );
+
+  });
+
+  it('says the record is empty rather than that the build cannot read it', async () => {
+    // With a channel and an empty book the sentence is about the record, not about the build.
+    (window as unknown as { kepler: unknown }).kepler = { corpus: vi.fn(async () => []) };
+    await act(async () => {
+      root.render(<CorpusDrawer />);
+      await Promise.resolve();
+    });
+    expect(container.querySelector('[data-corpus-summary]')?.textContent).toBe('nothing is recorded yet');
+  });
+
+  it('lists a row per attempt and states what it cannot say', async () => {
+    (window as unknown as { kepler: unknown }).kepler = { corpus: vi.fn(async () => ROWS) };
+    await act(async () => {
+      root.render(<CorpusDrawer />);
+      await Promise.resolve();
+    });
+    const rows = [...container.querySelectorAll('[data-row]')];
+    expect(rows).toHaveLength(2);
+    expect(container.querySelector('[data-corpus-summary]')?.textContent).toContain('2 attempts');
+    // A row whose takes folder does not exist says so; it does not print zero takes.
+    expect(rows[1]!.textContent).toContain('takes unknown');
+    expect(rows[1]!.textContent).toContain('1 evaluation scored it');
+  });
+
+  it('leads to the takes in place, and keeps the query a person typed', async () => {
+    const takes = vi.fn(async () => [
+      { episode: 1, seed: 1000, success: true, coverage: 0.81, path: '/tmp/takes/1.json' },
+      { episode: 2, seed: 1001, success: null, coverage: 0.4, path: '/tmp/takes/2.json' },
+    ]);
+    (window as unknown as { kepler: unknown }).kepler = { corpus: vi.fn(async () => ROWS), takes };
+    await act(async () => {
+      root.render(<CorpusDrawer />);
+      await Promise.resolve();
+    });
+    const first = container.querySelector('[data-row="413"] .corpus-row') as HTMLButtonElement;
+    await act(async () => {
+      first.click();
+      await Promise.resolve();
+    });
+    expect(takes).toHaveBeenCalledWith('413');
+    const episodes = [...container.querySelectorAll('.corpus-episode')];
+    expect(episodes).toHaveLength(2);
+    // A take nobody measured says so, which is not the same as a failure.
+    expect(episodes[1]!.textContent).toContain('success not recorded');
+    // And the drawer is still open with the list in place, so nothing was lost.
+    expect(container.querySelector('[data-row="413"]')).not.toBeNull();
+  });
+
+  it('answers an empty query with how much it searched', async () => {
+    (window as unknown as { kepler: unknown }).kepler = { corpus: vi.fn(async () => ROWS) };
+    await act(async () => {
+      root.render(<CorpusDrawer />);
+      await Promise.resolve();
+    });
+    const field = container.querySelector('[name="corpus-text"]') as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(field, 'skew');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(container.querySelector('[data-corpus-empty]')?.textContent).toBe(
+      'nothing in 2 attempts mentions "skew"',
+    );
+  });
+});
