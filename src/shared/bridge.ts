@@ -9,6 +9,7 @@ import type { AuditReport } from './audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from './actions.ts';
 import type { LoopResult, RecomputeRequest } from './loop.ts';
 import type { AttemptRecord, LaunchPlan } from './attempt.ts';
+import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
@@ -147,4 +148,10 @@ export interface KeplerBridge {
 
   /** Records the plan and starts it. Resolves with the row, not with the exit. */
   launch(plan: LaunchPlan): Promise<AttemptRecord>;
+
+  /** The design in force for a sample, or null when nobody wrote one. */
+  design(sample: DesignSampleRef): Promise<DesignRecord | null>;
+
+  /** Writes the design, or returns the one in force when it is the same design. */
+  recordDesign(design: EvaluationDesign): Promise<DesignRecord>;
 }
