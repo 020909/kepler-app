@@ -165,6 +165,33 @@ export async function readOutputs(
   let truncated = false;
   const found: string[] = [];
 
+  /** Every `train_config.json` inside an outputs folder, to a bounded depth. */
+  const collectConfigs = async (directory: string, depth: number): Promise<void> => {
+    if (truncated || depth > 4) return;
+    let entries;
+    try {
+      entries = await readdir(directory, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (truncated) return;
+      if (entry.name.startsWith('.')) continue;
+      const child = path.join(directory, entry.name);
+      if (entry.isFile() && entry.name === 'train_config.json') {
+        found.push(path.dirname(child));
+        continue;
+      }
+      if (!entry.isDirectory()) continue;
+      visited += 1;
+      if (visited > maxEntries) {
+        truncated = true;
+        return;
+      }
+      await collectConfigs(child, depth + 1);
+    }
+  };
+
   const walk = async (directory: string, depth: number): Promise<void> => {
     if (truncated || depth > maxDepth) return;
     let entries;
@@ -183,17 +210,10 @@ export async function readOutputs(
       }
       const child = path.join(directory, entry.name);
       if (entry.name === 'outputs') {
-        try {
-          const inside = await readdir(child, { withFileTypes: true });
-          for (const attempt of inside) {
-            if (!attempt.isDirectory()) continue;
-            if (await exists(path.join(child, attempt.name, 'train_config.json'))) {
-              found.push(path.join(child, attempt.name));
-            }
-          }
-        } catch {
-          // An unreadable outputs folder is not an attempt; it is a folder nobody could read.
-        }
+        // LeRobot writes `outputs/train/<run>/checkpoints/<step>/pretrained_model/train_config.json`,
+        // so an attempt is a config found anywhere inside an outputs folder, not a folder
+        // directly under it. The inner walk is bounded by the same budget as the outer one.
+        await collectConfigs(child, 0);
         continue;
       }
       await walk(child, depth + 1);
@@ -241,7 +261,10 @@ export function formatCount(value: number): string {
 /**
  * The scan. One report, every source bounded, and every bound printed.
  */
-export async function scanAdoption(request: AdoptionRequest): Promise<AdoptionReport> {
+export async function scanAdoption(
+  request: AdoptionRequest,
+  notify?: (progress: readonly SourceProgress[], historyLines: number) => void,
+): Promise<AdoptionReport> {
   const home = request.home;
   const limit = request.historyLines ?? DEFAULT_HISTORY_LINES;
   const maxEntries = request.maxEntries ?? DEFAULT_MAX_ENTRIES;
@@ -259,13 +282,16 @@ export async function scanAdoption(request: AdoptionRequest): Promise<AdoptionRe
     const current = progress[at];
     if (current !== undefined) {
       progress[at] = { ...current, detail, state: skipped === null ? 'done' : 'skipped', skipped };
+      say();
     }
   };
+  const say = (): void => notify?.(progress.map((entry) => ({ ...entry })), 0);
   const markReading = (id: AdoptionSourceId): void => {
     progress[id === 'repository' ? 0 : id === 'shell-history' ? 1 : id === 'model-cache' ? 2 : id === 'outputs' ? 3 : 4] = {
       ...progress[id === 'repository' ? 0 : id === 'shell-history' ? 1 : id === 'model-cache' ? 2 : id === 'outputs' ? 3 : 4]!,
       state: 'reading',
     };
+    say();
   };
 
   const rows: AdoptionRow[] = [];
@@ -274,6 +300,7 @@ export async function scanAdoption(request: AdoptionRequest): Promise<AdoptionRe
   // The shell history, first, because it is the source that carries the most and the
   // number the progress line shows while it runs.
   markReading('shell-history');
+  say();
   const history = await readHistory(home, limit);
   settle('shell-history', `${formatCount(history.lines)} lines`, history.skipped);
   if (history.skipped !== null) skipped.push(history.skipped);

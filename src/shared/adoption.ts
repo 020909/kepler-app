@@ -61,6 +61,16 @@ export interface AdoptionReport {
 export const ADOPTION_VERSION = 1;
 
 /**
+ * What the renderer is allowed to say about a scan. The home folder is resolved by the
+ * main process, because a path from the window would be a path the window chose.
+ */
+export interface AdoptionScanRequest {
+  /** The repository the shell has open, when it has one. */
+  readonly repository?: string | null;
+}
+
+
+/**
  * The rows that survive a person's deletions.
  *
  * A deleted row is a deletion of the inference, not a hidden line: the surface filters the

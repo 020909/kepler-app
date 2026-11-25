@@ -181,3 +181,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The first launch covers the frame it is introducing, and only until the person has
+   seen what was found. It is not a modal: there is nothing behind it worth reaching. */
+.shell-adopt {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: auto;
+  background: var(--canvas);
+}

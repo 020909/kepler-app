@@ -18,6 +18,8 @@ import type { Launcher } from './launch/index.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
 import { auditDataset } from './audit/index.ts';
+import { scanAdoption } from './adoption/index.ts';
+import type { AdoptionScanRequest } from '../shared/adoption.ts';
 import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
@@ -50,6 +52,8 @@ export const ACTIONS_LIST = 'kepler:actions:list';
 export const ACTIONS_PREVIEW = 'kepler:actions:preview';
 export const ACTIONS_PERFORM = 'kepler:actions:perform';
 export const LOOP_RECOMPUTE = 'kepler:loop:recompute';
+export const ADOPTION_SCAN = 'kepler:adoption:scan';
+export const ADOPTION_PROGRESS = 'kepler:adoption:progress';
 export const ATTEMPTS_LIST = 'kepler:attempts:list';
 export const ATTEMPTS_READ = 'kepler:attempts:read';
 export const ATTEMPTS_LAUNCH = 'kepler:attempts:launch';
@@ -311,6 +315,25 @@ export function registerAttemptIpc(ipcMain: IpcMain, launcher: Launcher): void {
 export function registerDesignIpc(ipcMain: IpcMain, designs: DesignBook): void {
   ipcMain.handle(DESIGN_READ, (_event, sample: DesignSampleRef): DesignRecord | null => designs.read(sample));
   ipcMain.handle(DESIGN_RECORD, (_event, design: EvaluationDesign) => designs.record(design));
+}
+
+/**
+ * The adoption scan, on its own registration so a first launch can ask for it before
+ * anything else is wired. It reads the engineer's machine and answers once; the progress
+ * channel carries the sources as they settle so the first launch shows what it is reading
+ * rather than a spinner with no subject.
+ */
+export function registerAdoptionIpc(ipcMain: IpcMain, home: string): void {
+  ipcMain.handle(ADOPTION_SCAN, async (event, request: AdoptionScanRequest | undefined) => {
+    const sender = event.sender as unknown as { isDestroyed?: () => boolean; send?: (channel: string, payload: unknown) => void };
+    return scanAdoption(
+      { home, repository: request?.repository ?? null },
+      (progress) => {
+        if (sender.isDestroyed?.() === true) return;
+        sender.send?.(ADOPTION_PROGRESS, progress);
+      },
+    );
+  });
 }
 
 export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {

@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAttemptIpc, registerDatasetIpc, registerDesignIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerDatasetIpc, registerDesignIpc } from '../src/main/ipc.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
@@ -44,6 +44,8 @@ beforeEach(async () => {
   registerAttemptIpc(stub, new Launcher({ book: attempts }));
   designs = new DesignBook({ file: path.join(workspace, 'profile', 'designs.db') });
   registerDesignIpc(stub, designs);
+  /** The scan is its own registration too: a first launch asks it before anything else. */
+  registerAdoptionIpc(stub, workspace);
 });
 
 afterEach(async () => {
