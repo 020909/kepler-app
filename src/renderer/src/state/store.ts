@@ -21,6 +21,11 @@ import { currentFor } from '@renderer/stations/audit/reasons';
 export interface KeplerState extends EpisodeSlice, FossilSlice {
   station: StationId;
   tempo: Tempo;
+  /**
+   * The iteration every station is a view of, by id. Null until a person picks one, and
+   * changing it changes all six surfaces at once — that is the whole point of the object.
+   */
+  iterationId: string | null;
   /** The audit a station renders, held here so the demo channel sets state rather than props. */
   audit: AuditReport | null;
   /** 'live' when the report came from a scan of this folder, 'recorded' when it did not. */
@@ -36,6 +41,7 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   verdicts: readonly Verdict[];
   setStation(station: StationId): void;
   setTempo(tempo: Tempo): void;
+  setIteration(iterationId: string | null): void;
   setAudit(report: AuditReport | null, source?: AuditSource): void;
   setProposal(outcome: RepairOutcome | null): void;
   setProposalDisposition(disposition: Disposition | null): void;
@@ -73,6 +79,7 @@ export const useKeplerStore = create<KeplerState>()(
       ...createEpisodeSlice(set, get),
       ...createFossilSlice(set as (partial: Partial<FossilSlice>) => void),
       station: 'code',
+      iterationId: null,
       tempo: 'take',
       audit: null,
       auditSource: null,
@@ -80,6 +87,7 @@ export const useKeplerStore = create<KeplerState>()(
       proposalDisposition: null,
       verdicts: [],
       setStation: (station) => set({ station }),
+      setIteration: (iterationId) => set({ iterationId }),
       setTempo: (tempo) => set({ tempo }),
       setAudit: (audit, auditSource = null) => set({ audit, auditSource }),
       setProposal: (proposal) => set({ proposal, proposalDisposition: null }),

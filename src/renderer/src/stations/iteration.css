@@ -1,0 +1,45 @@
+/* The iteration strip's rows: the global selection, one row per iteration. */
+
+.strip-iterations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--space-8);
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.strip-iteration {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The selected iteration is the thing every station is a view of, so it is marked with a
+   rule rather than a fill: a filled chip in a 32 pixel strip reads as a tab. */
+.strip-iteration.is-selected {
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+}
+
+.strip-iteration:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+
+/* What changed since the previous iteration, which is the sentence the object exists for. */
+.strip-change {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
