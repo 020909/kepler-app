@@ -214,7 +214,12 @@ export async function demoBeat(name: unknown): Promise<DemoBeatResult> {
       return { ok: false, beat: name, reason };
     }
     try {
-      const report = await bridge.audit({ root: root.index.root });
+      /**
+       * The scan reports what it has when its budget runs out, and it reads the rows the
+       * first fifty episodes occupy rather than the whole chunk, so the beat shows a live
+       * scan of the folder in front of the room in about the time a person reads a sentence.
+       */
+      const report = await bridge.audit({ root: root.index.root, episodes: 50, budgetMs: 4_000 });
       useKeplerStore.getState().setAudit(report);
     } catch (error) {
       const reason = `the scan failed: ${error instanceof Error ? error.message : String(error)}`;

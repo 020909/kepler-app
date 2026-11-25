@@ -68,7 +68,7 @@ const clean = await mkdtemp(path.join(tmpdir(), 'kepler-demo-run-'));
 const reportFile = path.join(clean, 'beats.json');
 
 try {
-  await run(
+  const launched = await run(
     process.execPath,
     [path.join(root, 'node_modules/electron/cli.js'), path.join(root, 'out/main/index.js')],
     {
@@ -87,6 +87,15 @@ try {
       timeout: budgetMs + 30_000,
     },
   );
+
+  /**
+   * The harness prints what each reader answered before the beats start. That is the line
+   * that turns "not ready" into "the scan took twelve seconds", so it is forwarded rather
+   * than swallowed with the child's stdout.
+   */
+  for (const line of String(launched.stdout ?? '').split('\n')) {
+    if (line.startsWith('kepler-beats: probe') || line.startsWith('kepler-renderer:')) console.log(line);
+  }
 
   const report = JSON.parse(await readFile(reportFile, 'utf8'));
   const unreached = report.marks.filter((mark) => !mark.ready).map((mark) => mark.beat);

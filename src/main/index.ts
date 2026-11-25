@@ -182,7 +182,12 @@ function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow 
  * this process with the canned proposals and `KEPLER_AI=off`, and it is measured like the rest.
  */
 const BEATS = ['brief', 'compare', 'audit', 'code-proposal', 'handoff'] as const;
-const BEAT_TIMEOUT_MS = 5_000;
+/**
+ * How long a beat may take. It is not a guess at the stations: the audit beat scans a real
+ * dataset on the machine, which is seconds of parquet, and a runner that called that a gap
+ * at five seconds would report a working product as broken.
+ */
+const BEAT_TIMEOUT_MS = 20_000;
 
 interface BeatMark {
   readonly beat: string;
@@ -259,6 +264,17 @@ async function runBeats(): Promise<void> {
           )
           .catch((error: unknown) => `probe threw ${String(error)}`);
         console.log(`kepler-beats: probe ${what}: ${String(outcome)}`);
+      }
+
+      if (process.env['KEPLER_BEATS_DATASET']) {
+        const scanned = await view.webContents
+          .executeJavaScript(
+            `(async () => { const t = performance.now(); try { const r = await window.kepler.audit({ root: ${JSON.stringify(
+              process.env['KEPLER_BEATS_DATASET'],
+            )}, budgetMs: 4000 }); return 'flags ' + r.flags.length + ' of ' + r.episodes + ' episodes in ' + Math.round(performance.now() - t) + ' ms'; } catch (e) { return 'FAILED ' + e.message; } })()`,
+          )
+          .catch((error: unknown) => `probe threw ${String(error)}`);
+        console.log(`kepler-beats: probe audit: ${String(scanned)}`);
       }
 
       for (const beat of BEATS) {

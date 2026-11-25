@@ -61,11 +61,13 @@ export async function parquetRowCount(path: string): Promise<number> {
 export async function readParquetRows(
   path: string,
   columns?: readonly string[],
+  window?: { readonly start: number; readonly end: number },
 ): Promise<Record<string, unknown>[]> {
   const file = await openParquet(path);
   const rows = await parquetReadObjects({
     file,
     ...(columns ? { columns: [...columns] } : {}),
+    ...(window ? { rowStart: window.start, rowEnd: window.end } : {}),
   });
   return rows as Record<string, unknown>[];
 }
