@@ -166,3 +166,79 @@
   line-height: var(--leading-micro);
   color: var(--body);
 }
+
+/* Comparing two attempts: a pair, the keys that moved, and what neither side can answer. */
+.corpus-row-acts {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: var(--space-2);
+}
+
+.corpus-compare {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.corpus-compare.is-chosen {
+  color: var(--ink);
+  border-color: var(--brand-blue);
+}
+
+.corpus-diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--hairline-strong);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.corpus-diff-head {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.corpus-diff-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.corpus-diff-line {
+  padding: var(--space-2) 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+/* A key one side added is a different edit from a value that moved, and reads differently. */
+.corpus-diff-line[data-kind='only-right'] {
+  color: var(--ink);
+}
+
+.corpus-diff-sections {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.corpus-diff-section {
+  padding: var(--space-2) var(--space-6);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}

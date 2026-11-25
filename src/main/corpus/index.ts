@@ -56,6 +56,7 @@ export async function readCorpus(sources: CorpusSources): Promise<readonly Corpu
       state: record.state,
       dataset: null,
       config: record.plan.configFile === '' ? null : path.basename(record.plan.configFile),
+      configFile: record.plan.configFile === '' ? null : record.plan.configFile,
       checkpoint: null,
       recordedAt: record.recordedAt,
       note: record.note ?? BOOK_NO_DATASET,
@@ -79,6 +80,7 @@ export async function readCorpus(sources: CorpusSources): Promise<readonly Corpu
         state: scored.length === 0 ? 'unevaluated' : 'evaluated',
         dataset: attempt.config?.datasetRepo ?? null,
         config: attempt.file === '' ? null : path.basename(attempt.file),
+        configFile: attempt.file === '' ? null : attempt.file,
         // The record names no weights for an evaluation; see FossilEvaluation for the search that
         // established it. A null here is the truth, not a gap in this reader.
         checkpoint: null,
