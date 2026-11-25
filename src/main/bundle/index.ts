@@ -48,7 +48,7 @@ export interface WriteBundleOptions {
 }
 
 export class BundleRefusal extends Error {
-  readonly code: 'incomplete-claim' | 'missing-egress' | 'assisted-while-ai-off' | 'no-evidence';
+  readonly code: 'incomplete-claim' | 'missing-egress' | 'assisted-while-ai-off' | 'no-evidence' | 'no-pins';
   constructor(code: BundleRefusal['code'], message: string) {
     super(message);
     this.code = code;
@@ -73,6 +73,20 @@ export async function writeBundle(options: WriteBundleOptions): Promise<{ direct
     throw new BundleRefusal(
       'assisted-while-ai-off',
       'KEPLER_AI=off means no proposal was recorded, so a claim carrying one is not a claim this build could have written',
+    );
+  }
+
+  /**
+   * A complete claim that pins nothing is contradicting itself.
+   *
+   * `writeClaim` refuses to build one — seven pins or the claim is incomplete — so this can only
+   * arrive from a hand written claim object. That is exactly who a bundle has to survive: the
+   * writer's own guarantees are not evidence about a stranger's bundle.
+   */
+  if (claim.status === 'complete' && (claim.pins === undefined || claim.pins.length === 0)) {
+    throw new BundleRefusal(
+      'no-pins',
+      'a complete claim that names no pins is contradicting itself: nothing pinned is nothing claimed, and a bundle carrying it would carry the contradiction',
     );
   }
 

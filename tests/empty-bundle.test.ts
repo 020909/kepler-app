@@ -28,10 +28,11 @@ afterEach(async () => {
   await rm(workspace, { recursive: true, force: true });
 });
 
+/** One pin, so this claim is not also self-contradicting: emptiness is what these tests assert. */
 const claim = {
   id: 'blake3-0000000000000000000000000000000000000000000000000000000000000000',
   status: 'complete' as const,
-  pins: [],
+  pins: [{ name: 'policy' as const, value: 'act', why: 'the policy this claim is about' }],
   assisted_by: [],
 };
 

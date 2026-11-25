@@ -18,9 +18,9 @@ next person does not repeat the search.
 
 ## The verifier proves integrity, and not sufficiency
 
-`kepler verify` refuses a bundle that lists no evidence now, and still passes a bundle that lists one file. It proves that what a claim carries is the thing that was hashed, the same program it was hashed by, and that its egress rows account for every proposal it cites. It cannot prove that what it carries is enough to support the claim: a manifest holding one trace, beside a claim that names no pins, verifies `ok`.
+`kepler verify` refuses a bundle that lists no evidence, and refuses a claim that contradicts itself: no pins while calling itself complete, or listing what it is missing while calling itself complete. Both happen before a file is hashed.
 
-The pin count is printed rather than judged — `0 of 7 pins` — which is the honest half of the fix and not the whole of it. What would close it is a minimum-evidence rule keyed to the claim's own pins, refused by name the way an empty bundle is now. It is not written yet, because the number has to come from what a claim can prove rather than from what makes a check pass.
+What it still cannot prove is that the evidence is *enough*. A claim with all seven pins, beside a bundle holding one trace that hashes correctly, verifies `ok`. Integrity is a property of files and sufficiency is a property of an argument, and no hash decides the second. The pin count and the file count are printed so a reader can see how thin a bundle is — `1 of 1 match the manifest · 7 of 7 pins` — which is the honest half. What would close it is a rule about which files a kind of claim must carry, and that has to come from what a claim can prove rather than from a number chosen to make a check pass.
 
 ## The video half of episode identity is unproven
 

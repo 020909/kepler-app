@@ -99,6 +99,24 @@ async function main() {
   const failures = [];
 
   /**
+   * A complete claim that pins nothing, or that says what it is missing while claiming to be
+   * complete, is contradicting itself. Both are checked before the files, because a bundle whose
+   * claim makes no sense is refused for that reason rather than for a hash that disagrees with it.
+   */
+  if (claim.status === 'complete' && (!Array.isArray(claim.pins) || claim.pins.length === 0)) {
+    console.log(line('bundle', path.basename(path.resolve(directory))));
+    console.log(line('claim', `${claim.id} · ${claim.status}`));
+    console.log(line('verdict', 'refused: this claim is complete and names no pins, so there is nothing it pinned and nothing to have verified'));
+    process.exit(EXIT_REFUSED);
+  }
+  if (claim.status === 'complete' && Array.isArray(claim.missing) && claim.missing.length > 0) {
+    console.log(line('bundle', path.basename(path.resolve(directory))));
+    console.log(line('claim', `${claim.id} · ${claim.status} · missing ${claim.missing.join(', ')}`));
+    console.log(line('verdict', 'refused: this claim says it is complete and lists what it is missing, and one of those two statements is false'));
+    process.exit(EXIT_REFUSED);
+  }
+
+  /**
    * Nothing to check is a refusal, not a pass.
    *
    * Every check below compares the manifest against the files, and an empty manifest matches an
