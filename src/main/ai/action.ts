@@ -29,6 +29,7 @@ export interface ProposeOptions {
   readonly validators?: (output: string) => readonly ProposalVerdict[];
   readonly ai?: AiMode;
   readonly proposalId?: string;
+  readonly readSecret?: (account: string) => Promise<string>;
 }
 
 export interface ProposeAnswer {
@@ -71,6 +72,7 @@ export async function propose(options: ProposeOptions): Promise<ProposeAnswer> {
         dailyTokens: 0,
       },
       proposalId: options.proposalId ?? null,
+      ...(options.readSecret ? { readSecret: options.readSecret } : {}),
     },
     options.ledger,
   ).catch((error: unknown) => {

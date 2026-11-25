@@ -24,6 +24,12 @@ export interface EgressRequest {
   readonly body: string;
   readonly policy: ProjectPolicy;
   readonly proposalId?: string | null;
+  /**
+   * Where the secret comes from. The default is the OS keychain, and it is injected
+   * only so a test can prove the key never reaches an artefact on a machine that has
+   * no keychain, which is every CI runner we have.
+   */
+  readonly readSecret?: (account: string) => Promise<string>;
 }
 
 export interface EgressAnswer {
@@ -88,7 +94,7 @@ export async function send(request: EgressRequest, ledger: Ledger): Promise<Egre
   const url = `${(request.baseUrl ?? `https://api.${request.provider}.com`).replace(/\/$/, '')}/v1/chat/completions`;
   let key: string;
   try {
-    key = await readKey(request.account);
+    key = await (request.readSecret ?? readKey)(request.account);
   } catch (error) {
     const row = ledger.recordEgress({
       proposalId: request.proposalId ?? null,
