@@ -175,6 +175,27 @@ export class AttemptBook {
     return this.read(id);
   }
 
+  /**
+   * What a service said about a job that is not a process.
+   *
+   * A remote attempt has no pid to watch, so its state comes from asking: queued and running are
+   * reported as starting and running, and a job nobody can see any more becomes `unknown` with the
+   * reason rather than staying `running` because nobody asked again.
+   */
+  observed(id: string, state: AttemptState, note: string | null): AttemptRecord {
+    const ended = state === 'unknown' || state === 'exited' || state === 'refused';
+    this.db
+      .prepare('UPDATE attempt SET state = ?, note = ?, ended_at = ? WHERE id = ?')
+      .run(state, note, ended ? this.clock().toISOString() : null, id);
+    return this.read(id);
+  }
+
+  /** How much a remote job said, counted the same way a child's lines are. */
+  seen(id: string, lines: number): AttemptRecord {
+    this.db.prepare('UPDATE attempt SET lines = ? WHERE id = ?').run(lines, id);
+    return this.read(id);
+  }
+
   /** The bill's key and the expectations, attached to one attempt by its identity. */
   attach(id: string, attachments: AttemptAttachments): AttemptRecord {
     if (!this.has(id)) throw new Error(`${id} is not an attempt in this book`);

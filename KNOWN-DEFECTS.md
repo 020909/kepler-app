@@ -102,3 +102,17 @@ normalised velocity, so a controller returning values in `[-1, 1]` drives the di
 and the block never moves — indistinguishable from a broken environment. And the disc pushes only
 what is in front of it in the direction it travels, so a controller that orbits too close shoves
 the block away from the goal instead of toward it.
+
+## The Kaggle driver has never talked to Kaggle
+
+`src/main/remote/kaggle.ts` is written against the documented API and shaped to the same interface
+the stub proves, but **no submission has been made with a real credential**, so every network path
+in it is unverified: the push endpoint, the status shape (`status` as a string, mapped through a
+table), and the output listing that `takeFiles` reads. Code that has never run is not evidence, and
+this note goes when the first real submission passes.
+
+What is not deferred is the credential's rule: it is read from `KAGGLE_USERNAME` and `KAGGLE_KEY`
+or from the user's own `~/.kaggle/kaggle.json`, it is sent only as a basic-auth header, it never
+enters an argv (the job travels as kernel source text), and everything a service says is redacted
+through `redact` before it reaches a note, a take or the record. A test writes a canary key into a
+take body and asserts the string does not appear anywhere the run wrote.
