@@ -1,11 +1,11 @@
 import { app, BrowserWindow, ipcMain, protocol, shell } from 'electron';
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import { runKeystrokes } from './demo/keys.ts';
-import { registerAttemptIpc, registerDatasetIpc, registerDesignIpc } from './ipc.ts';
+import { registerAdoptionIpc, registerAttemptIpc, registerDatasetIpc, registerDesignIpc } from './ipc.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
 import { DesignBook } from './designs/index.ts';
@@ -442,6 +442,8 @@ app.whenReady().then(() => {
   console.log(`kepler-ledger: ${ledgerFile}`);
   app.on('will-quit', () => ledger.close());
   registerDatasetIpc(ipcMain, ledger);
+  // The first launch asks this before it asks anything else: what does this machine already have.
+  registerAdoptionIpc(ipcMain, homedir());
 
   /**
    * The attempt book, beside the ledger in the profile. Rows that claim to be running and

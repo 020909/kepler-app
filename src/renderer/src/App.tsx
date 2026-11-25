@@ -12,6 +12,8 @@ import type { FactId } from '../../shared/loop';
 import type { ActionRunContext } from '../../shared/bridge';
 import { useDemoChannel } from './state/beats';
 import { useKeymap } from './state/keys';
+import { useAdoption } from './state/adoption';
+import { FirstLaunch } from './stations/adopt/FirstLaunch';
 
 /**
  * What each action invalidates, read from the registry when the surface loads it. Kept
@@ -96,6 +98,10 @@ async function recomputeLoop(facts: readonly FactId[]) {
 export function App(): JSX.Element {
   useDemoChannel();
   useKeymap();
+  // The first launch reads the machine before it shows the brief. A person sees what was
+  // found, can remove any line and the inference with it, and only then the product opens.
+  const adoption = useAdoption();
+  const adopting = adoption.phase === 'reading' || adoption.phase === 'found' || adoption.phase === 'empty';
 
   return (
     <div className="shell">
@@ -105,6 +111,19 @@ export function App(): JSX.Element {
         <StationSurface />
       </div>
       <Inspector />
+      {adopting ? (
+        <div className="shell-adopt">
+          <FirstLaunch
+            report={adoption.report}
+            progress={adoption.progress}
+            onDone={adoption.dismiss}
+            onOpenFolder={() => {
+              adoption.dismiss();
+              void openRoot(useKeplerStore.getState());
+            }}
+          />
+        </div>
+      ) : null}
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}

@@ -4,6 +4,7 @@ import type { ComposedConfig } from '../shared/config.ts';
 import type { AuditReport } from '../shared/audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from '../shared/actions.ts';
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
+import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../shared/adoption.ts';
 import type { AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
@@ -100,6 +101,16 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:actions:perform', id, context) as Promise<ActionReceipt>;
   },
 
+  adoption(request?: AdoptionScanRequest): Promise<AdoptionReport> {
+    return ipcRenderer.invoke('kepler:adoption:scan', request) as Promise<AdoptionReport>;
+  },
+  onAdoptionProgress(listener: (progress: readonly SourceProgress[]) => void): () => void {
+    const handler = (_event: unknown, progress: readonly SourceProgress[]): void => listener(progress);
+    ipcRenderer.on('kepler:adoption:progress', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:adoption:progress', handler);
+    };
+  },
   recompute(request: RecomputeRequest): Promise<LoopResult> {
     return ipcRenderer.invoke('kepler:loop:recompute', request) as Promise<LoopResult>;
   },

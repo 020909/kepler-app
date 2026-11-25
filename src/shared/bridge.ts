@@ -8,6 +8,7 @@ import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from './actions.ts';
 import type { LoopResult, RecomputeRequest } from './loop.ts';
+import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from './adoption.ts';
 import type { AttemptRecord, LaunchPlan } from './attempt.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
@@ -138,6 +139,13 @@ export interface KeplerBridge {
    * after an action reports what it wrote, with the facts that action declares.
    */
   recompute(request: RecomputeRequest): Promise<LoopResult>;
+  /**
+   * Reads what this machine already has, and reports progress while it reads. The scan
+   * never asks for a path, a key or an account: it reads the engineer's own disk.
+   */
+  adoption(request?: AdoptionScanRequest): Promise<AdoptionReport>;
+  /** The sources as they settle, so the first launch shows what it is reading. */
+  onAdoptionProgress(listener: (progress: readonly SourceProgress[]) => void): () => void;
 
   /**
    * The attempts the book holds, newest first, and one by id. Reading is how a caller learns

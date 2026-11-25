@@ -63,9 +63,14 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | 27 | The simulation runner, the first real target | not started |
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
 | A2 | The discriminating query (1.19) | done |
+| A2b | The adoption scan (1.2) | done |
 | A3 | The adoption scan (1.2) | not started |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
+
+**A3, the adoption scan.** On a first launch Kepler reads what the machine already has before it shows anything: the shell history with each launcher's own grammar, the model cache, any `outputs/` folder holding a `train_config.json`, the repository, and the keybindings. A forty pixel line across an otherwise empty window names the source it is on and the number it has read, fed by per-source progress events from the main process rather than by a fixture.
+
+The findings come back as rows, each with what it would be used for, and each with a `remove` control that deletes the inference as well as the line. Nothing is used before it is shown, and the surface says in its own footer that nothing leaves the machine. A bounded read says what it left out — `stopped after 2,000 folders; deeper folders were not read` — and a machine with nothing to adopt says so and offers the folder picker instead of an empty reconstruction.
 
 **A2, the discriminating query.** A 560 pixel bar above the corpus takes a condition rather than a number — `fails when gripper closes before contact` — and answers with counts: `18 of 23 · 4 of 27 · +63 points [37, 78]`, Newcombe's hybrid score interval built from the two Wilson intervals. Fifty ticks of four pixels show whether the failures are together or scattered. Its refusal is the feature: `needs 140 to separate 10 points · you have 23 · 6 unmeasured`, where 140 is computed from the complement's own failure rate through the two proportion form that also lives in `src/shared/stats.ts`, so this bar and the Replay station's power sentence read one arithmetic.
 
