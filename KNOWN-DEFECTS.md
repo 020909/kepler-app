@@ -139,15 +139,23 @@ not the same bytes.
 files per episode, so pinning a large dataset is minutes of disk on this laptop, and the drawer
 never does it: it reads the pins that exist.
 
-## A judged claim stays in the queue, and the feed cannot list a bundle
+## A claim is judged from a row, and the feed cannot list a bundle
 
 The review queue orders every claim and every unjudged episode by the cost of being wrong, and one of
 the spec's four feed kinds is short of what 3.8 asks for.
 
 **A claim is judged on its own target kind now**, with its own closed list of reasons and the evidence
-it rested on recorded in the row, and the judgement survives a restart the way an episode's does. A
-judged claim leaves the queue and the feed carries it, with the count of what left in the queue's own
-sentence.
+it rested on recorded in the row, and the judgement survives a restart the way an episode's does. The
+control is on the row in the review panel: `judge this claim` opens the five reasons in a person's
+words, pressing one records the judgement, and the row leaves the queue for the feed with the count of
+what left in the queue's own sentence.
+
+**What the control deliberately cannot record.** The value follows from the reason rather than being
+a second choice: `claim-holds` is the one reason that means the claim stands and is recorded as a
+pass, and the other four name ways a claim is wrong and are recorded as failures. So `warn` and
+`unknown` are unreachable for a claim from this surface — a person who is unsure has no way to record
+that, and inventing a reason to carry it would put a judgement in the record that the closed list does
+not mean. The reason list is E2's and is not restated here.
 
 What is still a limit rather than a defect: a claim's cost band is read from the record before any
 judgement, so a claim whose number agrees and whose pins are whole is band 4 whether or not a person

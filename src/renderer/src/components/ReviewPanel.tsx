@@ -14,7 +14,13 @@ import {
   type ReviewItem,
 } from '../../../shared/review';
 import type { Claim } from '../../../shared/claim';
-import type { Verdict } from '../../../shared/verdict';
+import {
+  CLAIM_REASON_SENTENCES,
+  CLAIM_VERDICT_REASONS,
+  type ClaimVerdictReason,
+  type Verdict,
+} from '../../../shared/verdict';
+import { refusalSentence } from '../../../shared/refusal';
 import { reviewFromHash } from './review-fixtures';
 
 /**
@@ -25,9 +31,13 @@ import { reviewFromHash } from './review-fixtures';
  * names the field that placed it there. A row that cannot be placed says so and sits after the
  * ones that can, because a queue ordered by a guess is worse than a list that admits it.
  *
- * `not reviewed` is the sentence this surface exists for. An episode nobody judged says it in
- * neutral ink at the weight of a heading, and a claim says why it can never say anything else in
- * this build, because the verdict schema has one target and it is not a claim.
+ * `not reviewed` is the sentence this surface exists for, and it is set at the weight of a heading.
+ *
+ * A claim is judged from the row: the reason list is the record's own closed list for claims, and
+ * the value follows from the reason — `claim-holds` is the one reason that means the claim stands,
+ * and the other four are ways a claim is wrong. Recording it is one call to the channel the
+ * product already has, and then the row leaves the queue and appears in the feed, because that is
+ * what the record now says. Nothing here reorders by what was clicked.
  */
 export function ReviewPanel(): JSX.Element | null {
   const open = useKeplerStore((state) => state.reviewOpen);
@@ -41,6 +51,10 @@ export function ReviewPanel(): JSX.Element | null {
   const [verdicts, setVerdicts] = useState<readonly Verdict[]>([]);
   const [attempts, setAttempts] = useState<readonly FeedAttempt[]>([]);
   const [episodes, setEpisodes] = useState<readonly ReviewEpisode[]>([]);
+  /** The claim whose reason list is open, by row id, or null. */
+  const [judging, setJudging] = useState<string | null>(null);
+  /** Why a judgement could not be recorded, in the channel's own words. */
+  const [refusal, setRefusal] = useState<string | null>(null);
   /** The folder the queue is about, when a fixture stands in for one. */
   const [fixtureRoot, setFixtureRoot] = useState<string | null>(null);
   const [absence, setAbsence] = useState<string | null>(null);
@@ -117,6 +131,36 @@ export function ReviewPanel(): JSX.Element | null {
   );
   const feed = useMemo(() => activityFeed({ attempts, claims, verdicts }), [attempts, claims, verdicts]);
 
+  /**
+   * One claim, judged.
+   *
+   * The value is not a second choice the person makes: `claim-holds` is the reason that says the
+   * claim stands, and every other reason on the list names a way it does not. Asking for both would
+   * let a row record "the number disagrees" as a pass.
+   */
+  const judge = (item: ReviewItem, reason: ClaimVerdictReason): void => {
+    setRefusal(null);
+    const id = item.id.startsWith('claim:') ? item.id.slice('claim:'.length) : item.id;
+    void useKeplerStore
+      .getState()
+      .recordVerdict({
+        // The evidence pin is attached by the main process from the claim the folder holds, so a
+        // surface cannot assert what a judgement rested on.
+        target: { kind: 'claim', id, evidence: null },
+        value: reason === 'claim-holds' ? 'pass' : 'fail',
+        reason,
+        actor: 'operator',
+      })
+      .then((recorded) => {
+        setVerdicts((current) => [...current, recorded]);
+        setJudging(null);
+      })
+      .catch((error: unknown) => {
+        setJudging(null);
+        setRefusal(refusalSentence(error));
+      });
+  };
+
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: KeyboardEvent): void => {
@@ -141,6 +185,12 @@ export function ReviewPanel(): JSX.Element | null {
           </button>
         </div>
 
+        {refusal === null ? null : (
+          <p className="review-refusal mono" data-review-refusal>
+            {refusal}
+          </p>
+        )}
+
         <div className="review-body">
           <ol className="review-column" data-review-column aria-label="Waiting for a judgement">
             {items.map((item) => (
@@ -160,6 +210,45 @@ export function ReviewPanel(): JSX.Element | null {
                   {item.verdictAbsence ?? item.verdict}
                 </span>
                 <span className="review-where mono">{item.subject}</span>
+                {item.kind !== 'claim' ? null : (
+                  <div className="review-judge">
+                    {judging === item.id ? null : (
+                      <button
+                        type="button"
+                        className="review-judge-open mono"
+                        data-judge={item.id}
+                        onClick={() => {
+                          setRefusal(null);
+                          setJudging(item.id);
+                        }}
+                      >
+                        judge this claim
+                      </button>
+                    )}
+                    {judging === item.id ? (
+                      <div className="review-reasons" data-reasons={item.id}>
+                        {CLAIM_VERDICT_REASONS.map((reason) => (
+                          <button
+                            key={reason}
+                            type="button"
+                            className="review-reason"
+                            data-reason={reason}
+                            onClick={() => judge(item, reason)}
+                          >
+                            {CLAIM_REASON_SENTENCES[reason]}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className="review-reason-cancel mono"
+                          onClick={() => setJudging(null)}
+                        >
+                          cancel
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                )}
               </li>
             ))}
             {items.length === 0 && absence === null ? (
