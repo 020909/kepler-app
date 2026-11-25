@@ -95,6 +95,11 @@ async function main() {
   await rm(resources, { recursive: true, force: true });
   await mkdir(resources, { recursive: true });
   await cp(path.join(root, 'out'), path.join(resources, 'out'), { recursive: true });
+  /**
+   * The runner travels with the application. A dmg without `sim/` opens a window and can start
+   * nothing, and the person holding it has no way to know why.
+   */
+  await cp(path.join(root, 'sim'), path.join(resources, 'sim'), { recursive: true });
   await copyRuntimeModules(path.join(root, 'node_modules'), path.join(resources, 'node_modules'));
   await writeFile(
     path.join(resources, 'package.json'),

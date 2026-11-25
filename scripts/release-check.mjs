@@ -56,6 +56,22 @@ if (missingCsp.length > 0) {
   process.exit(1);
 }
 
+/**
+ * The runner ships inside the bundle, and this is the assertion that stops a dmg which cannot start
+ * a run from being handed to anybody. Checked as a file the packaged application would launch, from
+ * the packaged resources rather than the checkout, because the two are different trees.
+ */
+for (const script of ['sim/rollout.py', 'sim/train.py']) {
+  const packed = await stat(path.join(root, 'dist/Kepler.app/Contents/Resources/app', script)).catch(() => null);
+  if (packed === null || !packed.isFile()) {
+    console.error(
+      `release: the bundle is missing ${script}, so a packaged Kepler cannot start a run. dist/Kepler.app/Contents/Resources/app/${script} is where it should be.`,
+    );
+    process.exit(1);
+  }
+  console.log(`release: ${script} is in the bundle (${packed.size} bytes)`);
+}
+
 const clean = await mkdtemp(path.join(tmpdir(), 'kepler-release-'));
 const reportFile = path.join(clean, 'smoke.jsonl');
 

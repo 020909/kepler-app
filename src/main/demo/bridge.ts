@@ -12,6 +12,7 @@ import path from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../../shared/attempt.ts';
 import { rolloutArgv, type RolloutRequest } from '../../shared/rollout.ts';
+import { simScripts, simRoots } from '../sim/index.ts';
 
 export interface BridgeRun {
   readonly received: number;
@@ -47,7 +48,7 @@ export async function runBridgeLab(options: {
       attemptId: 'bridge-lab',
       argv: rolloutArgv(request),
       cwd: options.repoRoot,
-      configFile: path.join(options.repoRoot, 'sim/rollout.py'),
+      configFile: simScripts(simRoots({ packaged: false, resourcesPath: '', cwd: options.repoRoot })).rollout,
     };
 
     /**
