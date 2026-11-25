@@ -16,6 +16,7 @@ import { writeFile } from 'node:fs/promises';
 import { readTakes, type Take } from '../rollout/index.ts';
 import { compareRuns, summarise, type RunComparison } from '../rollout/compare.ts';
 import { rolloutArgv, type RolloutRequest } from '../../shared/rollout.ts';
+import { simScripts, simRoots } from '../sim/index.ts';
 
 export interface RolloutRun {
   /** Two runs of the same environment that differ by one parameter, and what can be said. */
@@ -59,7 +60,7 @@ export async function runRolloutLab(options: {
       attemptId: 'rollout-lab',
       argv: rolloutArgv(request),
       cwd: options.repoRoot,
-      configFile: path.join(options.repoRoot, 'sim/rollout.py'),
+      configFile: simScripts(simRoots({ packaged: false, resourcesPath: '', cwd: options.repoRoot })).rollout,
     };
     launcher.submit(plan);
 

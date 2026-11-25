@@ -41,6 +41,15 @@ export interface KaggleOptions {
 const ENDPOINT = 'https://www.kaggle.com/api/v1';
 
 /**
+ * Every host this driver is allowed to reach.
+ *
+ * Exported because a test asserts it, rather than a test retyping it: a third host added tomorrow
+ * has to be added here, and the assertion that the driver contacts nothing else then fails on the
+ * code that changed instead of quietly joining a list nobody re-read.
+ */
+export const KAGGLE_HOSTS: readonly string[] = ['www.kaggle.com', 'www.kaggleusercontent.com'];
+
+/**
  * The credential, or a sentence naming what is missing.
  *
  * The refusal never echoes a partial key: a person who pasted the wrong variable needs to know
