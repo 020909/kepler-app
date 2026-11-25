@@ -4,9 +4,11 @@ import { IterationStrip } from './components/IterationStrip';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
 import { useDemoChannel } from './state/beats';
+import { useKeymap } from './state/keys';
 
 export function App(): JSX.Element {
   useDemoChannel();
+  useKeymap();
 
   return (
     <div className="shell">

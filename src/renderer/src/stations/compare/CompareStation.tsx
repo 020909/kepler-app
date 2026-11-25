@@ -5,6 +5,7 @@ import { stationById } from '@renderer/design/shell';
 import { findPrefixPair, intervalOf, seedRange } from '@renderer/stations/brief/brief';
 import { useKeplerStore } from '@renderer/state/store';
 import { useBeatReady } from '@renderer/state/beats';
+import { PAIRED_EVENT } from '@renderer/state/keys';
 import {
   axisFor,
   barFor,
@@ -101,13 +102,20 @@ export function CompareStation(): JSX.Element {
   const onKey = useCallback((event: KeyboardEvent) => {
     if (event.key === ',' || event.key === '<') setPlayhead((at) => stepPlayhead(at, -PLAYHEAD_STEP));
     else if (event.key === '.' || event.key === '>') setPlayhead((at) => stepPlayhead(at, PLAYHEAD_STEP));
-    else if (event.key === 'p' || event.key === 'P') setAnswered((was) => !was);
   }, []);
 
   useEffect(() => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onKey]);
+
+  // `P` is the shell's key, not this surface's: it reaches here from the keymap so
+  // it means the same thing from any station, and it toggles this verdict.
+  useEffect(() => {
+    const onPaired = (): void => setAnswered((was) => !was);
+    window.addEventListener(PAIRED_EVENT, onPaired);
+    return () => window.removeEventListener(PAIRED_EVENT, onPaired);
+  }, []);
 
   const bars: { candidate: Bar | null; baseline: Bar | null; axis: ReturnType<typeof axisFor> | null } =
     useMemo(() => {

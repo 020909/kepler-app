@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { useBeatReady } from '@renderer/state/beats';
+import { COPY_CARD_EVENT } from '@renderer/state/keys';
 import { handoffMarkdown, intervalLine, type HandoffInput } from './handoff';
 
 export interface HandoffCardProps {
@@ -44,6 +45,14 @@ export function HandoffCard({ input, onCopy }: HandoffCardProps): JSX.Element {
     setCopied(true);
     onCopy?.(markdown);
   }, [markdown, onCopy]);
+
+  // `Cmd C` arrives from the keymap and copies the card rather than whatever text
+  // is under the cursor: the card is the thing the demo hands a person to paste.
+  useEffect(() => {
+    const onCopyKey = (): void => void copy();
+    window.addEventListener(COPY_CARD_EVENT, onCopyKey);
+    return () => window.removeEventListener(COPY_CARD_EVENT, onCopyKey);
+  }, [copy]);
 
   return (
     <section className="handoff" data-handoff="card" aria-label="Handoff">
