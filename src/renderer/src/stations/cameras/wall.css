@@ -1,0 +1,166 @@
+/*
+ * The camera wall. Tokens only: every colour, size, space and radius comes from
+ * the registry, and the picture is never cropped, tinted or smoothed.
+ */
+
+.wall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.wall-grid {
+  display: grid;
+  gap: var(--space-8);
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.wall-tile {
+  position: relative;
+  display: flex;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  background: var(--canvas);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+/* The picture is evidence: it is never cropped to fill, so it is contained. */
+.wall-frame {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--canvas);
+}
+
+/* Name and measured offset, as the design system's badge rather than a scrim. */
+.wall-badge {
+  position: absolute;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 var(--space-8);
+  height: var(--row-height);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+}
+
+.wall-name {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  color: var(--body);
+  white-space: nowrap;
+}
+
+/* The name is the control that opens a camera, so it is a button that reads as
+   a label: no box, no fill, and a focus ring that is the only thing it adds. */
+.wall-open {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wall-open:hover {
+  color: var(--ink);
+}
+
+.wall-open:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.wall-tile.is-opened {
+  outline: 1px solid var(--hairline-strong);
+  outline-offset: -1px;
+}
+
+.wall-rung {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.wall-offset {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+}
+
+/* Past one frame period the tile is not showing the right picture. */
+.wall-offset.is-late {
+  color: var(--warn);
+}
+
+/* A refusal is not an error: no colour, no icon, one line and a reason. */
+.wall-sentence,
+.wall-refusal {
+  margin: 0;
+  flex: none;
+  height: var(--row-height);
+  display: flex;
+  align-items: center;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+.wall-budget {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex: none;
+  height: var(--row-height);
+}
+
+.wall-budget-bar {
+  flex: 1 1 auto;
+  height: var(--space-2);
+  background: var(--hairline);
+  border-radius: var(--space-2);
+  overflow: hidden;
+}
+
+.wall-budget-fill {
+  height: 100%;
+  background: var(--brand-blue);
+}
+
+.wall-budget-read {
+  flex: none;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+/* The episode list and the wall, side by side. The list keeps the picker and the
+   wall keeps the eye; both read the one selection object. */
+.station-split {
+  display: grid;
+  grid-template-columns: minmax(220px, 26%) minmax(0, 1fr);
+  gap: var(--space-16);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.station-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}

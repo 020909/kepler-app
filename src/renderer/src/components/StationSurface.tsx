@@ -1,14 +1,39 @@
 import type { JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
+import { BriefStation } from '@renderer/stations/brief/BriefStation';
+import { CodeStation } from '@renderer/stations/code/CodeStation';
+import { CompareStation } from '@renderer/stations/compare/CompareStation';
+import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 
 /**
- * The canvas belongs to the selected station. Every station in this build is
- * empty, and an empty station states why it is empty and what would fill it
- * instead of showing a blank plane.
+ * The canvas belongs to the selected station. A station with a body of its own
+ * renders it; every other station is empty in this build, and an empty station
+ * states why it is empty and what would fill it instead of showing a blank plane.
  */
 export function StationSurface(): JSX.Element {
   const station = stationById(useKeplerStore((state) => state.station));
+
+  if (station.id === 'code') {
+    return <CodeStation />;
+  }
+
+  if (station.id === 'visualise') {
+    return <EpisodeStation />;
+  }
+
+  // The brief is the morning state: what finished, what changed because of it,
+  // and which rows need a person. It lives on Evaluate because that is the
+  // station whose question it is.
+  if (station.id === 'evaluate') {
+    return <BriefStation />;
+  }
+
+  // Replay is where two evaluations are read together: the same seeds, one axis,
+  // one transport.
+  if (station.id === 'replay') {
+    return <CompareStation />;
+  }
 
   return (
     <section className="station" aria-labelledby="station-title" data-station-body={station.id}>
