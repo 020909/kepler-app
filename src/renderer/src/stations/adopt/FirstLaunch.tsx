@@ -21,6 +21,8 @@ export interface FirstLaunchProps {
   readonly onDone?: () => void;
   /** The picker, offered when a scan finds nothing at all. */
   readonly onOpenFolder?: () => void;
+  /** Opens a folder the scan found and the product can read, which is the first useful screen. */
+  readonly onOpenDataset?: (root: string) => void;
 }
 
 /**
@@ -46,10 +48,13 @@ export function FirstLaunch({
   onRemove,
   onDone,
   onOpenFolder,
+  onOpenDataset,
 }: FirstLaunchProps): JSX.Element {
   const [removed, setRemoved] = useState<readonly string[]>(deleted);
   const rows = useMemo(() => (report === null ? [] : visibleRows(report, removed)), [report, removed]);
   const empty = report === null ? false : foundNothing(report, removed);
+  /** Whether a row already carries the one useful action, so the footer does not repeat it. */
+  const openable = rows.some((row) => row.openRoot !== undefined);
 
   const remove = (id: string): void => {
     setRemoved((current) => (current.includes(id) ? current : [...current, id]));
@@ -92,9 +97,21 @@ export function FirstLaunch({
               <p className="adopt-row-label mono">{row.label}</p>
               <p className="adopt-row-detail mono">{row.detail}</p>
               <p className="adopt-row-inference">{row.inference}</p>
-              <button type="button" className="adopt-row-remove mono" onClick={() => remove(row.id)}>
-                {`remove ${row.source}`}
-              </button>
+              <div className="adopt-row-acts">
+                {row.openRoot === undefined || onOpenDataset === undefined ? null : (
+                  <button
+                    type="button"
+                    className="adopt-row-open mono"
+                    data-open={row.openRoot}
+                    onClick={() => onOpenDataset(row.openRoot!)}
+                  >
+                    {`open ${row.label.split(' · ').slice(-1)[0]}`}
+                  </button>
+                )}
+                <button type="button" className="adopt-row-remove mono" onClick={() => remove(row.id)}>
+                  {`remove ${row.source}`}
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -113,9 +130,22 @@ export function FirstLaunch({
       <footer className="adopt-foot">
         <p className="adopt-local">{STAYS_LOCAL}</p>
         {report === null ? null : (
-          <button type="button" className="adopt-done mono" onClick={() => onDone?.()}>
-            {empty ? 'continue without it' : `keep ${rows.length} and carry on`}
-          </button>
+          <div className="adopt-acts">
+            {/*
+              One obvious next action, always. When the scan found a dataset it is that dataset's
+              own button on its row; when it did not, pointing Kepler at a folder is the only useful
+              thing a first launch can offer, and offering nothing would leave the two minutes
+              ending on a screen that says "found 2 things" and no way to use either.
+            */}
+            {openable ? null : (
+              <button type="button" className="adopt-open mono" onClick={() => onOpenFolder?.()}>
+                open a folder
+              </button>
+            )}
+            <button type="button" className="adopt-done mono" onClick={() => onDone?.()}>
+              {empty ? 'continue without it' : `keep ${rows.length} and carry on`}
+            </button>
+          </div>
         )}
       </footer>
     </section>

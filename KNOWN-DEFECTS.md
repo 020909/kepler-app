@@ -1,5 +1,38 @@
 # Known defects
 
+## The two-minute claim has never been measured on an idle machine
+
+The first launch reaches its first useful screen in about two seconds here — first paint 1.62 s,
+the adoption report 1.72 s, the episode table 1.94 s after pressing the one action — and every one
+of those numbers was taken at a load average of 67 on 8 cores, because this build's other threads
+run their own gates on the same laptop. The harness prints the load beside the number and marks
+them *not judged* rather than letting a busy machine look like a fast one, and no run has yet
+happened on a quiet machine. What the numbers do establish is the shape: five bounded directory
+reads and one folder open, in seconds.
+
+**What the measurement excludes:** Electron's own bundle load before the window exists, the
+installer, the macOS first-run security prompt, and any machine whose home is large enough that the
+bounded walks stop early. On a home with more than 2,000 directories under the walk's roots the
+scan reports that it stopped, so the number it reports is about the folders it reached.
+
+## The scan finds no dataset on this machine, and the frames that show one are from a built home
+
+Every dataset on this laptop lives under `~/.capy/work`, and the adoption walk skips dot
+directories the way any scan of a stranger's home must. The Hugging Face cache holds text corpora,
+not robot data. So the honest report here is `looking for datasets · no LeRobot dataset found`, and
+the first useful screen falls back to `open a folder`.
+
+The `first-launch-arrived` frames come from a temporary home with one LeRobot dataset copied into
+`datasets/pusht`; that is the case the slice is designed for, and it has been measured and rendered,
+but a stranger's real layout is unverified beyond that one shape.
+
+## A row that opens requires the folder to still be readable at press time
+
+The scan's dataset rows carry a path, and pressing one asks the reader to read it. A folder deleted
+between the scan and the press fails on the reader's own refusal sentence rather than the surface's,
+and no test covers that race because it needs a person and a deletion at the same moment.
+
+
 Every line here is something I could not measure, not something I did not get to. Where
 a number is missing, the reason is given instead of a guess.
 

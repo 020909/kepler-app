@@ -94,11 +94,36 @@
   cursor: pointer;
 }
 
+.adopt-row-acts {
+  display: flex;
+  gap: var(--space-8);
+  align-items: baseline;
+}
+
+/* The one obvious next action: a dataset the scan found, that the product can open.
+   It is the first button on a row and it reads as the primary act, because it is. */
+.adopt-row-open {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--void);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.adopt-row-open:hover {
+  background: var(--body);
+  border-color: var(--body);
+}
+
 .adopt-row-remove:hover {
   color: var(--warn);
   border-color: var(--hairline-strong);
 }
 
+.adopt-row-open:focus-visible,
 .adopt-row-remove:focus-visible,
 .adopt-done:focus-visible,
 .adopt-open:focus-visible {
