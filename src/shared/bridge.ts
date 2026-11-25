@@ -6,7 +6,7 @@ import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
-import type { Verdict, VerdictRequest } from './verdict.ts';
+import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
 import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
 
@@ -85,4 +85,10 @@ export interface KeplerBridge {
    * verdict naming the row it supersedes, never an edit.
    */
   verdict(request: VerdictRequest): Promise<Verdict>;
+
+  /**
+   * The judgements a folder carries, one row per episode with the judgement in force. The
+   * ring is drawn from this, so it survives a restart rather than a session.
+   */
+  verdicts(request: VerdictReadRequest): Promise<VerdictState[]>;
 }

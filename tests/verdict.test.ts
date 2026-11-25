@@ -11,7 +11,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { verdictRequest } from '../src/main/ipc.ts';
+import { verdictRead, verdictRequest } from '../src/main/ipc.ts';
 import { VERDICT_REASONS } from '../src/shared/verdict.ts';
 
 const run = promisify(execFile);
@@ -31,7 +31,11 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  ledger.close();
+  try {
+    ledger.close();
+  } catch {
+    /* the restart test closes and reopens the same file, and closes it again here. */
+  }
   await rm(workspace, { recursive: true, force: true });
 });
 
@@ -82,6 +86,30 @@ describe('a verdict', () => {
     await expect(
       verdictRequest(request({ supersedes: 'v-not-a-verdict' }), ledger),
     ).rejects.toThrow(/no verdict v-not-a-verdict/);
+  });
+
+  /**
+   * The ring is drawn from what the record says, not from what this session did. A restart is
+   * modelled by closing the database and opening the same file, which is exactly what a restart
+   * does, and the judgement in force has to be the one the person last made — not the row it
+   * superseded, and not nothing.
+   */
+  it('reads back the judgement in force after a restart, not the one it superseded', async () => {
+    const first = await verdictRequest(request(), ledger);
+    await verdictRequest(request({ value: 'warn', supersedes: first.id }), ledger);
+    ledger.close();
+
+    ledger = new Ledger(path.join(workspace, 'ledger.db'));
+    const states = await verdictRead({ root: folder }, ledger);
+    expect(states).toHaveLength(1);
+    expect(states[0]?.target).toEqual({ kind: 'episode', id: 4 });
+    expect(states[0]?.current?.value).toBe('warn');
+    expect(states[0]?.history).toHaveLength(2);
+  });
+
+  it('answers an unjudged folder with nothing rather than an error', async () => {
+    expect(await verdictRead({ root: folder }, ledger)).toEqual([]);
+    expect(await verdictRead({ root: path.join(workspace, 'nowhere') }, ledger)).toEqual([]);
   });
 
   it('keeps the reason list closed and short enough to use with arrows', () => {

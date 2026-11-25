@@ -59,8 +59,22 @@ export interface Verdict {
   readonly supersedes: string | null;
 }
 
+/** One episode's judgement as it stands: the row in force, and how it got there. */
+export interface VerdictState {
+  readonly target: VerdictTarget;
+  /** The judgement in force — the newest row that nothing supersedes. Null only if the history is empty. */
+  readonly current: Verdict | null;
+  /** Every row for this episode, oldest first, so a supersession reads as one. */
+  readonly history: readonly Verdict[];
+}
+
+export interface VerdictReadRequest {
+  /** The folder whose verdicts are being read. A folder nobody judged returns nothing. */
+  readonly root: string;
+}
+
 export interface VerdictRequest {
-  /** The folder the target lives in, so a verdict on an episode that is not there is refused. */
+  /** The folder the target lives in and the folder the row belongs to: refused if it is not there. */
   readonly root: string;
   readonly target: VerdictTarget;
   readonly value: VerdictValue;

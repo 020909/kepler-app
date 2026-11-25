@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { AuditRequest, ComposeRequest, KeplerBridge, PairRequest, Platform } from '../shared/bridge.ts';
 import type { ComposedConfig } from '../shared/config.ts';
 import type { AuditReport } from '../shared/audit.ts';
-import type { Verdict, VerdictRequest } from '../shared/verdict.ts';
+import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import type { PairingReport } from '../shared/pairing.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
@@ -58,6 +58,11 @@ const bridge: KeplerBridge = {
   /** One person's judgement, recorded once and never edited. */
   verdict(request: VerdictRequest): Promise<Verdict> {
     return ipcRenderer.invoke('kepler:verdict:record', request) as Promise<Verdict>;
+  },
+
+  /** What this folder's record already says, which is what the ring is drawn from. */
+  verdicts(request: VerdictReadRequest): Promise<VerdictState[]> {
+    return ipcRenderer.invoke('kepler:verdict:read', request) as Promise<VerdictState[]>;
   },
 };
 

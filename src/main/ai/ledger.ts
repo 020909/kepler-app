@@ -11,6 +11,7 @@
  * project, and nothing is copied anywhere.
  */
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 import Database from 'better-sqlite3';
 import type {
   ActionId,
@@ -23,7 +24,7 @@ import type {
   Receipt,
 } from '../../shared/ai.ts';
 import type { RepairCounts } from '../../shared/repair.ts';
-import type { Verdict, VerdictRequest, VerdictTarget } from '../../shared/verdict.ts';
+import type { Verdict, VerdictRequest, VerdictState, VerdictTarget } from '../../shared/verdict.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS proposal (
@@ -59,6 +60,7 @@ CREATE TABLE IF NOT EXISTS egress (
 );
 CREATE TABLE IF NOT EXISTS verdict (
   id TEXT PRIMARY KEY,
+  root TEXT NOT NULL,
   target_kind TEXT NOT NULL,
   target_id INTEGER NOT NULL,
   value TEXT NOT NULL,
@@ -81,6 +83,14 @@ export class Ledger {
   constructor(file: string) {
     this.#db = new Database(file);
     this.#db.exec(SCHEMA);
+    /**
+     * A profile written before a column existed keeps working: the table is created with
+     * every column above, and a database from an earlier build gains the ones it lacks.
+     */
+    const columns = this.#db.prepare('PRAGMA table_info(verdict)').all() as { name: string }[];
+    if (!columns.some((column) => column.name === 'root')) {
+      this.#db.exec("ALTER TABLE verdict ADD COLUMN root TEXT NOT NULL DEFAULT ''");
+    }
   }
 
   close(): void {
@@ -150,10 +160,20 @@ export class Ledger {
     }
     this.#db
       .prepare(
-        `INSERT INTO verdict (id, target_kind, target_id, value, reason, actor, at, supersedes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO verdict (id, root, target_kind, target_id, value, reason, actor, at, supersedes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(id, input.target.kind, input.target.id, input.value, input.reason, input.actor, at, supersedes);
+      .run(
+        id,
+        path.resolve(input.root),
+        input.target.kind,
+        input.target.id,
+        input.value,
+        input.reason,
+        input.actor,
+        at,
+        supersedes,
+      );
     return {
       id,
       target: input.target,
@@ -163,6 +183,58 @@ export class Ledger {
       at,
       supersedes,
     };
+  }
+
+  /**
+   * Every judgement on one folder, resolved: one row per episode, carrying the judgement in
+   * force and the history that got there. A root nobody judged returns nothing, which is an
+   * answer and not an error.
+   */
+  verdictsFor(root: string): VerdictState[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT id, target_kind, target_id, value, reason, actor, at, supersedes FROM verdict
+         WHERE root = ? ORDER BY at ASC, rowid ASC`,
+      )
+      .all(path.resolve(root)) as {
+      id: string;
+      target_kind: string;
+      target_id: number;
+      value: string;
+      reason: string;
+      actor: string;
+      at: string;
+      supersedes: string | null;
+    }[];
+
+    const byTarget = new Map<number, Verdict[]>();
+    for (const row of rows) {
+      const verdict: Verdict = {
+        id: row.id,
+        target: { kind: row.target_kind as 'episode', id: row.target_id },
+        value: row.value as Verdict['value'],
+        reason: row.reason as Verdict['reason'],
+        actor: row.actor,
+        at: row.at,
+        supersedes: row.supersedes,
+      };
+      const list = byTarget.get(row.target_id);
+      if (list) list.push(verdict);
+      else byTarget.set(row.target_id, [verdict]);
+    }
+
+    return [...byTarget.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([id, history]) => {
+        /** The row in force is the newest one that no later row names. */
+        const superseded = new Set(history.map((row) => row.supersedes).filter((value) => value !== null));
+        const standing = history.filter((row) => !superseded.has(row.id));
+        return {
+          target: { kind: 'episode' as const, id },
+          current: standing.length === 0 ? null : standing[standing.length - 1]!,
+          history,
+        };
+      });
   }
 
   /** Every judgement on one target, oldest first, so a supersession chain reads in order. */

@@ -6,7 +6,7 @@ import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { PairingReport } from '../shared/pairing.ts';
-import type { Verdict, VerdictRequest } from '../shared/verdict.ts';
+import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
 import { auditDataset } from './audit/index.ts';
 import { ingestFossils } from './fossil/index.ts';
@@ -26,6 +26,7 @@ export const PAIRING_PAIR = 'kepler:pairing:pair';
 export const AUDIT_SCAN = 'kepler:audit:scan';
 export const DIALOG_OPEN_FOLDER = 'dialog:open-folder';
 export const VERDICT_RECORD = 'kepler:verdict:record';
+export const VERDICT_READ = 'kepler:verdict:read';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -174,6 +175,17 @@ export async function verdictRequest(request: VerdictRequest, ledger: Ledger): P
   return ledger.recordVerdict(request);
 }
 
+/**
+ * The judgements a folder carries, resolved. Nothing here asks the dataset to exist: a folder
+ * nobody judged answers with no rows, which is what a ring reading "no verdict" needs.
+ */
+export async function verdictRead(request: VerdictReadRequest, ledger: Ledger): Promise<VerdictState[]> {
+  if (typeof request?.root !== 'string' || request.root.trim() === '') {
+    throw new Error('Kepler needs a folder to read verdicts for');
+  }
+  return ledger.verdictsFor(request.root);
+}
+
 /** What the picker is allowed to be asked: the platform's own folder dialog, or nothing. */
 export type FolderDialog = () => Promise<string | null>;
 
@@ -207,6 +219,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
+  ipcMain.handle(VERDICT_READ, (_event, request: VerdictReadRequest) => verdictRead(request, ledger));
   ipcMain.handle(DIALOG_OPEN_FOLDER, (event) =>
     openFolder(async () => {
       const { dialog, BrowserWindow } = await import('electron');
