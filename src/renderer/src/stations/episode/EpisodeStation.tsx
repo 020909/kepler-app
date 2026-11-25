@@ -186,7 +186,12 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
    */
   const audit = useKeplerStore((state) => state.audit);
   const setAudit = useKeplerStore((state) => state.setAudit);
-  const [arrival, setArrival] = useState<{ episode: number; frame: number | null } | null>(null);
+  /**
+   * Where inside the selected episode a reader arrived from the audit. Only the
+   * frame is kept: the episode is the selection object's, and a second copy of it
+   * here would be a second answer to which episode is open.
+   */
+  const [arrivalFrame, setArrivalFrame] = useState<number | null>(null);
 
   useEffect(() => {
     // The capture harness names a folder on the command line, the same way the
@@ -299,15 +304,18 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
       if (position >= 0) {
         select(position);
       }
-      setArrival({ episode, frame });
+      setArrivalFrame(frame === null ? 0 : frame);
     },
     [rows, select],
   );
 
-  const arrivalOffset =
-    arrival !== null && selection !== null && arrival.episode === selection.episodeIndex && fps > 0
-      ? (arrival.frame ?? 0) / fps
-      : 0;
+  // A new selection ends the arrival: the frame belonged to the episode the audit
+  // named, not to whichever episode is open now.
+  useEffect(() => {
+    setArrivalFrame(null);
+  }, [selection]);
+
+  const arrivalOffset = arrivalFrame !== null && fps > 0 ? arrivalFrame / fps : 0;
 
   return (
     <section

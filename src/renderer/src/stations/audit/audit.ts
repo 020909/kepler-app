@@ -6,7 +6,7 @@
  * episode, and the frame the defect is visible at, and the cluster line counts the
  * episodes a person can arrive at rather than the flags a machine counted.
  */
-import type { AuditFlag, AuditKind, AuditReport } from '../../../../shared/audit';
+import { episodeDigests, type AuditFlag, type AuditKind, type AuditReport } from '../../../../shared/audit';
 
 /** What each check is called in the interface, in words that say what it measures. */
 export const CHECK_NAMES: Readonly<Record<AuditKind, string>> = {
@@ -34,32 +34,26 @@ export interface FlaggedEpisode {
   readonly flags: number;
 }
 
-/** One row per episode, carrying the check that flagged it by name. */
+/**
+ * One row per episode, carrying the check that flagged it by name.
+ *
+ * The grouping itself is `episodeDigests` in the shared audit module and is not
+ * repeated here: a station may decide how a flag is worded, never which flags
+ * belong to which episode.
+ */
 export function flaggedEpisodes(report: AuditReport): FlaggedEpisode[] {
-  const byEpisode = new Map<number, AuditFlag[]>();
-  for (const flag of report.flags) {
-    if (flag.episode === null) continue;
-    const list = byEpisode.get(flag.episode);
-    if (list) list.push(flag);
-    else byEpisode.set(flag.episode, [flag]);
-  }
-  return [...byEpisode.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([episode, flags]) => {
-      const first = flags[0] as AuditFlag;
-      return {
-        episode,
-        frame: first.frame,
-        kind: first.kind,
-        check: checkName(first.kind),
-        detail: first.detail,
-        where:
-          first.frame === null
-            ? `episode ${episode}`
-            : `episode ${episode} \u00b7 frame ${first.frame}`,
-        flags: flags.length,
-      };
-    });
+  return episodeDigests(report).map(({ episode, flags, first }) => ({
+    episode,
+    frame: first?.frame ?? null,
+    kind: first?.kind ?? 'cadence',
+    check: first === null ? 'no check named' : checkName(first.kind),
+    detail: first?.detail ?? '',
+    where:
+      first?.frame === null || first?.frame === undefined
+        ? `episode ${episode}`
+        : `episode ${episode} \u00b7 frame ${first.frame}`,
+    flags: flags.length,
+  }));
 }
 
 export interface Cluster {
