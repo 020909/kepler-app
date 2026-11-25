@@ -1,0 +1,246 @@
+/**
+ * The attempt book: what was launched, and what is still knowable about it.
+ *
+ * The row is written before the child starts, so an attempt that never recorded itself is an
+ * attempt that never ran. The state is the one thing that can be wrong after a crash, which is
+ * why `reconcile` exists: a row that says `running` whose process is gone becomes `unknown`
+ * with its identity intact, because a lost process is not a lost attempt.
+ *
+ * The bill and the expectations attach here, by attempt id and never by shape: two attempts of
+ * the same config are two attempts, and a row that could be found by what it looks like would
+ * give a price to the wrong run.
+ */
+import Database from 'better-sqlite3';
+import { commandLine } from '../../shared/attempt.ts';
+import type { BillKey } from '../../shared/bill.ts';
+import type {
+  AttemptAttachments,
+  AttemptRecord,
+  AttemptState,
+  LaunchPlan,
+  TakeOutcome,
+} from '../../shared/attempt.ts';
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS attempt (
+  id TEXT PRIMARY KEY,
+  state TEXT NOT NULL,
+  argv TEXT NOT NULL,
+  cwd TEXT NOT NULL,
+  config_file TEXT NOT NULL,
+  command_line TEXT NOT NULL,
+  pid INTEGER,
+  recorded_at TEXT NOT NULL,
+  started_at INTEGER,
+  ended_at TEXT,
+  exit_code INTEGER,
+  lines INTEGER NOT NULL DEFAULT 0,
+  take TEXT,
+  bill_key TEXT,
+  expectation_ids TEXT,
+  note TEXT
+);
+CREATE INDEX IF NOT EXISTS attempt_recorded ON attempt(recorded_at);
+`;
+
+interface Row {
+  id: string;
+  state: AttemptState;
+  argv: string;
+  cwd: string;
+  config_file: string;
+  command_line: string;
+  pid: number | null;
+  recorded_at: string;
+  started_at: number | null;
+  ended_at: string | null;
+  exit_code: number | null;
+  lines: number;
+  take: string | null;
+  bill_key: string | null;
+  expectation_ids: string | null;
+  note: string | null;
+}
+
+const record = (row: Row): AttemptRecord => ({
+  id: row.id,
+  state: row.state,
+  plan: {
+    attemptId: row.id,
+    argv: JSON.parse(row.argv) as string[],
+    cwd: row.cwd,
+    configFile: row.config_file,
+  },
+  startedAt: row.started_at,
+  exitCode: row.exit_code,
+  refusal: row.state === 'refused' ? row.note : null,
+  lines: row.lines,
+  take: row.take === null ? null : (JSON.parse(row.take) as TakeOutcome),
+  attachments: {
+    billKey: row.bill_key === null ? null : (JSON.parse(row.bill_key) as BillKey),
+    expectationIds: row.expectation_ids === null ? null : (JSON.parse(row.expectation_ids) as readonly string[]),
+  },
+  note: row.note,
+  recordedAt: row.recorded_at,
+  endedAt: row.ended_at,
+});
+
+/** Whether a pid is still somebody. Signal 0 asks the kernel without touching the process. */
+export function alive(pid: number | null): boolean {
+  if (pid === null) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface AttemptBookOptions {
+  /** The database file. The application keeps one, in its own profile. */
+  readonly file: string;
+  /** Defaults to the real clock, so a test can pin it. */
+  readonly clock?: () => Date;
+}
+
+export class AttemptBook {
+  private readonly db: Database.Database;
+  private readonly clock: () => Date;
+
+  constructor(options: AttemptBookOptions) {
+    this.db = new Database(options.file);
+    this.db.pragma('journal_mode = WAL');
+    this.db.exec(SCHEMA);
+    this.clock = options.clock ?? (() => new Date());
+  }
+
+  /**
+   * The row, written before anything is spawned.
+   *
+   * The id comes from the plan, so the surface names the attempt before the start is confirmed
+   * and the record says the same name afterwards. A second row under the same name is refused
+   * by the primary key rather than quietly replacing the first.
+   */
+  plan(plan: LaunchPlan): AttemptRecord {
+    const at = this.clock().toISOString();
+    if (this.has(plan.attemptId)) {
+      throw new Error(`${plan.attemptId} is already an attempt in this book`);
+    }
+    this.db
+      .prepare(
+        `INSERT INTO attempt (id, state, argv, cwd, config_file, command_line, pid, recorded_at, started_at,
+           ended_at, exit_code, lines, take, bill_key, expectation_ids, note)
+         VALUES (@id, @state, @argv, @cwd, @config_file, @command_line, NULL, @recorded_at, NULL, NULL, NULL, 0,
+           NULL, NULL, NULL, NULL)`,
+      )
+      .run({
+        id: plan.attemptId,
+        state: 'starting' satisfies AttemptState,
+        argv: JSON.stringify(plan.argv),
+        cwd: plan.cwd,
+        config_file: plan.configFile,
+        command_line: commandLine(plan),
+        recorded_at: at,
+      });
+    return this.read(plan.attemptId);
+  }
+
+  /** The child exists now: the pid is part of the record, so a crash can be diagnosed. */
+  started(id: string, pid: number): AttemptRecord {
+    this.db
+      .prepare("UPDATE attempt SET state = 'running', pid = ?, started_at = ? WHERE id = ?")
+      .run(pid, this.clock().getTime(), id);
+    return this.read(id);
+  }
+
+  /** A line the child wrote. Counted rather than kept: the record holds outcomes, not logs. */
+  counted(id: string): AttemptRecord {
+    this.db.prepare('UPDATE attempt SET lines = lines + 1 WHERE id = ?').run(id);
+    return this.read(id);
+  }
+
+  /** How it ended, which is the only state a watched process can leave behind. */
+  exited(id: string, exitCode: number | null, take: TakeOutcome | null = null): AttemptRecord {
+    this.db
+      .prepare("UPDATE attempt SET state = 'exited', exit_code = ?, ended_at = ?, take = ? WHERE id = ?")
+      .run(exitCode, this.clock().toISOString(), take === null ? null : JSON.stringify(take), id);
+    return this.read(id);
+  }
+
+  /** A child that could not be started at all still leaves a row that says so. */
+  refused(id: string, note: string): AttemptRecord {
+    this.db
+      .prepare("UPDATE attempt SET state = 'refused', ended_at = ?, note = ? WHERE id = ?")
+      .run(this.clock().toISOString(), note, id);
+    return this.read(id);
+  }
+
+  /** The bill's key and the expectations, attached to one attempt by its identity. */
+  attach(id: string, attachments: AttemptAttachments): AttemptRecord {
+    if (!this.has(id)) throw new Error(`${id} is not an attempt in this book`);
+    this.db
+      .prepare('UPDATE attempt SET bill_key = ?, expectation_ids = ? WHERE id = ?')
+      .run(
+        attachments.billKey === undefined || attachments.billKey === null ? null : JSON.stringify(attachments.billKey),
+        attachments.expectationIds === undefined || attachments.expectationIds === null
+          ? null
+          : JSON.stringify(attachments.expectationIds),
+        id,
+      );
+    return this.read(id);
+  }
+
+  /**
+   * Rows that claim to be running whose process is gone.
+   *
+   * Called when the application starts. A row whose pid is still alive is left alone: another
+   * window may own it, and a harness may have launched a child that outlives this one.
+   */
+  reconcile(): AttemptRecord[] {
+    const running = this.db
+      .prepare("SELECT * FROM attempt WHERE state IN ('starting', 'running')")
+      .all() as Row[];
+    const lost: AttemptRecord[] = [];
+    for (const row of running) {
+      if (alive(row.pid)) continue;
+      this.db
+        .prepare("UPDATE attempt SET state = 'unknown', ended_at = ?, note = ? WHERE id = ?")
+        .run(
+          this.clock().toISOString(),
+          row.pid === null
+            ? 'the attempt was recorded but no process was ever attached to it'
+            : `the process ${row.pid} is gone and nothing recorded how it ended`,
+          row.id,
+        );
+      lost.push(this.read(row.id));
+    }
+    return lost;
+  }
+
+  read(id: string): AttemptRecord {
+    const row = this.db.prepare('SELECT * FROM attempt WHERE id = ?').get(id) as Row | undefined;
+    if (row === undefined) throw new Error(`${id} is not an attempt in this book`);
+    return record(row);
+  }
+
+  has(id: string): boolean {
+    return this.db.prepare('SELECT 1 FROM attempt WHERE id = ?').get(id) !== undefined;
+  }
+
+  /** Newest first: a board lists what happened last. */
+  list(limit = 50): AttemptRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM attempt ORDER BY recorded_at DESC, rowid DESC LIMIT ?')
+      .all(limit) as Row[];
+    return rows.map(record);
+  }
+
+  count(): number {
+    const row = this.db.prepare('SELECT COUNT(*) AS n FROM attempt').get() as { n: number };
+    return row.n;
+  }
+
+  close(): void {
+    this.db.close();
+  }
+}

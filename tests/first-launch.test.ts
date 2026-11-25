@@ -15,13 +15,16 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerDatasetIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAttemptIpc, registerDatasetIpc } from '../src/main/ipc.ts';
+import { AttemptBook } from '../src/main/attempts/index.ts';
+import { Launcher } from '../src/main/launch/index.ts';
 
 const PRELOAD = 'src/preload/index.ts';
 
 let workspace: string;
 let ledger: Ledger;
 let registered: string[];
+let attempts: AttemptBook;
 
 beforeEach(async () => {
   workspace = await mkdtemp(path.join(tmpdir(), 'kepler-first-launch-'));
@@ -34,9 +37,13 @@ beforeEach(async () => {
     },
   } as unknown as IpcMain;
   registerDatasetIpc(stub, ledger);
+  /** The attempts are their own registration, because they need a book and a launcher. */
+  attempts = new AttemptBook({ file: path.join(workspace, 'profile', 'attempts.db') });
+  registerAttemptIpc(stub, new Launcher({ book: attempts }));
 });
 
 afterEach(async () => {
+  attempts.close();
   ledger.close();
   await rm(workspace, { recursive: true, force: true });
 });
