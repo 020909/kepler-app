@@ -16,6 +16,7 @@ import { readTakes, type Take } from '../rollout/index.ts';
 import { rolloutArgv } from '../../shared/rollout.ts';
 import { BASE_CANDIDATES, buildEnvironment, environmentAt, findBase, resolveInterpreter, usableEnvironment } from '../env/index.ts';
 import type { EnvProgress } from '../../shared/environment.ts';
+import { simScripts, type SimRoots } from '../sim/index.ts';
 
 export interface EnvironmentRun {
   readonly built: boolean;
@@ -35,7 +36,15 @@ export interface EnvironmentRun {
 export async function runEnvironmentLab(options: {
   /** A configured interpreter, or null to find the first one this machine has that fits. */
   readonly base: string | null;
-  readonly repoRoot: string;
+  /**
+   * Where the runner lives, resolved by the caller the way the application resolves it.
+   *
+   * This used to be `process.cwd()`, which is the repository while a developer runs the harness and
+   * is whatever folder a stranger launched the installed app from — so the lab could only ever pass
+   * from a checkout. A packaged Kepler ships its own `sim/` inside the bundle, and a harness that
+   * cannot find it cannot say whether an installed app can run anything.
+   */
+  readonly roots: SimRoots;
   readonly episodes: number;
 }): Promise<EnvironmentRun> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'kepler-env-lab-'));
@@ -63,14 +72,14 @@ export async function runEnvironmentLab(options: {
       attemptId: 'env-lab',
       argv: rolloutArgv({
         python: resolved,
-        repoRoot: options.repoRoot,
+        repoRoot: options.roots.root,
         episodes: options.episodes,
         seed: 1000,
         policy: 'expert',
         out,
       }),
-      cwd: options.repoRoot,
-      configFile: path.join(options.repoRoot, 'sim/rollout.py'),
+      cwd: options.roots.root,
+      configFile: simScripts(options.roots).rollout,
     };
     const runStarted = Date.now();
     launcher.submit(plan);
