@@ -87,7 +87,13 @@ Everything in the product reads/writes these five:
 - **CI.** `.github/workflows/ci.yml` runs install, typecheck, the token check, tests and build on every push and pull request.
 - **The capture harness.** `scripts/capture.mjs` renders the built app offscreen at 1280x800 and 2560x1440 in both themes and writes the PNGs, plus the computed measurements of the frame it captured.
 
-**Fonts.** Inter and JetBrains Mono ship inside the application through `@fontsource`, both SIL Open Font License 1.1, because an air gapped lab has no network for a web font.
+**Fonts.** Geist and Geist Mono ship inside the application through `@fontsource`, both SIL Open Font License 1.1, because an air gapped lab has no network for a web font. The design system is `DESIGN-raycast.md`: one dark theme and no light one, the surface ladder instead of shadows, and IBM Blue for what is active or selected.
+
+### Step 3, identity
+
+A directory's root is a BLAKE3 Merkle root over its files: relative path, byte length and content hash per leaf, ordered by path, combined pairwise with domain separation. No absolute path and no timestamp enters it, so two copies at two paths hash equal. An episode is hashed over the files that carry it plus a header naming its row range and camera spans. Paths that cannot be read are named and make the tree incomplete rather than being dropped.
+
+**The rate, in the words the captain asked for:** 4 GiB over about 15,300 files hashed at 6.6 s best on 25 November, 8.2 and 9.0 s with two build threads contending, within 15 percent of the disk's own read rate, and re-measured at step 13 on a quiet machine. Never a bare 8 seconds. `pnpm measure:hash <dir>` prints the tree, its file and byte counts and the machine's load beside the rate, so the step 13 run is comparable.
 
 ### Green
 

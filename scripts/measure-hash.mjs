@@ -3,9 +3,14 @@
  * Hashes a real directory and prints the rate, plus the moment the run passes
  * four gibibytes, which is the number step 3 is accepted on.
  *
+ * It also prints the tree's name, its file and byte counts and the machine's load,
+ * because a rate without the state of the machine is an anecdote and the step 13
+ * run has to be comparable to this one.
+ *
  * Usage: pnpm measure:hash <directory>
  */
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -35,10 +40,19 @@ const result = await hashTree(path.resolve(target), {
 });
 
 const elapsed = Date.now() - started;
+const [load1, load5, load15] = os.loadavg();
 console.log(
   JSON.stringify(
     {
+      tree: path.basename(path.resolve(target)),
       directory: path.resolve(target),
+      machine: {
+        cpu: os.cpus()[0]?.model ?? 'unknown',
+        cores: os.cpus().length,
+        load1: Number(load1?.toFixed(2)),
+        load5: Number(load5?.toFixed(2)),
+        load15: Number(load15?.toFixed(2)),
+      },
       workers: workerCount(),
       files: result.files,
       bytes: result.bytes,
