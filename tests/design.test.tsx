@@ -78,10 +78,10 @@ describe('the three things that make a sample valid', () => {
 describe('the state list is read by failure, not by index', () => {
   it('sorts descending by how often the candidate failed, and by index on a tie', () => {
     const states: SampleState[] = [
-      { id: 'c', index: 2, failures: 1, trials: 12, thumbnail: null },
-      { id: 'a', index: 0, failures: 5, trials: 12, thumbnail: null },
-      { id: 'd', index: 3, failures: 1, trials: 12, thumbnail: null },
-      { id: 'b', index: 1, failures: 5, trials: 12, thumbnail: null },
+      { id: 'c', index: 2, failures: 1, trials: 12, thumbnail: null, frame: null },
+      { id: 'a', index: 0, failures: 5, trials: 12, thumbnail: null, frame: null },
+      { id: 'd', index: 3, failures: 1, trials: 12, thumbnail: null, frame: null },
+      { id: 'b', index: 1, failures: 5, trials: 12, thumbnail: null, frame: null },
     ];
     expect(statesByFailure(states).map((state) => state.id)).toEqual(['a', 'b', 'c', 'd']);
     // The fixture itself is generated with distinct counts, so a wrong order shows.
