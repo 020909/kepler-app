@@ -128,7 +128,7 @@ app.whenReady().then(async () => {
       await sleep(SETTLE_MS);
       const image = await webContents.capturePage();
       const png = image.toPNG();
-      const file = path.join(outputDir, `brief-${size.name}.png`);
+      const file = path.join(outputDir, `compare-${size.name}.png`);
       writeFileSync(file, png);
       const { width, height } = image.getSize();
       written.push({ file, width, height, bytes: png.length, compare: await probe(webContents) });
