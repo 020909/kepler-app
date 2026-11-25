@@ -120,3 +120,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A provisional line looks provisional: "so far" and the count are in the sentence, and
+   the line is in the ink for what is still moving rather than the ink for a result. */
+.takes-line[data-live='yes'] {
+  color: var(--body);
+}
+
+/* A run that came back short, in the colour the product uses when something is wrong. */
+.takes-short {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}

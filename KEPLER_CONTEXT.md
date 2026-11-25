@@ -69,6 +69,10 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
+**A5b, takes as they land.** The takes panel is wired to the running attempt: each line the child writes reaches the window as `{ attemptId, at, event }` with the runner's JSON untouched, and the hook appends in arrival order and never sorts, because a list that reorders under a cursor loses the reader their place. While a run is in flight the line is provisional and looks it — `coverage 0.41 so far, 4 of 10 takes`, with no interval, because a moving mean printed as a result is indistinguishable from a finished one. A run that ends short says so with its exit code: `7 of 10 takes came back, and the runner exited 0`.
+
+Two guards that came out of building it: a line that is not a take is never offered to the take reader, so the runner's own traceback does not paint the record red; and a panel that mounted after the run started will not claim the run came back short, because it never saw the start line.
+
 **A5, the take as an object.** A take is the atom the record is built from, so it carries provenance or it is refused: a line that cannot name its attempt is not stored, and the surface prints the refusal rather than dropping it, because a dropped take makes the count quietly low. A take nobody measured (`success` absent) is counted separately and never as a failure.
 
 The number the roll-up leads with is **coverage**, because success is a threshold that almost never fires: `10 takes · coverage 0.39 [0.35, 0.43] · 1 of 9 crossed the success threshold · 1 unrecorded · slowest 41.2 s`. The interval comes from the spread of the takes, and with one take the line says `one take, so no interval` rather than drawing a fabricated one.
