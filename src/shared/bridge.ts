@@ -6,6 +6,7 @@ import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
+import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
 import type { PairingReport } from './pairing.ts';
@@ -99,4 +100,10 @@ export interface KeplerBridge {
    * sentences, and a verdict. A model edit with no reference is refused.
    */
   change(request: ComposedChangeRequest): Promise<ComposedChange>;
+
+  /**
+   * The bill for knowing: what the fit, the evaluation, a rerecord and a decisive reference
+   * set would cost, from this project's own finished attempts.
+   */
+  bill(request: { root: string; key?: BillKey; question: BillQuestion }): Promise<Bill>;
 }

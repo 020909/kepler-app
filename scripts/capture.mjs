@@ -77,7 +77,13 @@ async function captureAll() {
     await sleep(SETTLE_MS);
     const image = await webContents.capturePage();
     const png = image.toPNG();
-    const file = path.join(outputDir, `${size.name}.png`);
+    /**
+     * The name carries the state it was captured in, so a frame of a refused or empty
+     * surface can never overwrite the frame of a working one and leave a set that looks
+     * complete and lies.
+     */
+    const state = process.env['KEPLER_STATE'] ?? 'shell';
+    const file = path.join(outputDir, `${state}-${size.name}.png`);
     await writeFile(file, png);
     const { width, height } = image.getSize();
     written.push({

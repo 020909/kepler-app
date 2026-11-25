@@ -11,6 +11,7 @@
  * project, and nothing is copied anywhere.
  */
 import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import type {
@@ -81,6 +82,8 @@ export class Ledger {
   readonly #db: Database.Database;
 
   constructor(file: string) {
+    /** A ledger opens anywhere, including a profile folder that a first launch has not made yet. */
+    mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
     this.#db = new Database(file);
     this.#db.exec(SCHEMA);
     /**

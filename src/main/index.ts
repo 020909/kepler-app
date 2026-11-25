@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
-import { appendFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,6 +46,13 @@ const REOPEN_MODE = process.env['KEPLER_REOPEN'] === '1';
 const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
+  /**
+   * The profile directory is created before anything points at it. Electron will make a
+   * `userData` path of its own, but a profile a caller named does not exist yet, and a
+   * SQLite open inside `app.whenReady` throws on it — which took every channel registered
+   * after the ledger with it, so the window opened with half a bridge.
+   */
+  mkdirSync(PROFILE, { recursive: true });
   app.setPath('userData', PROFILE);
 }
 
