@@ -6,11 +6,13 @@ import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { PairingReport } from '../shared/pairing.ts';
+import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
 import { auditDataset } from './audit/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
+import { composeChange } from './config/change.ts';
 import { allocate } from './governor/index.ts';
 import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
@@ -27,6 +29,7 @@ export const AUDIT_SCAN = 'kepler:audit:scan';
 export const DIALOG_OPEN_FOLDER = 'dialog:open-folder';
 export const VERDICT_RECORD = 'kepler:verdict:record';
 export const VERDICT_READ = 'kepler:verdict:read';
+export const CHANGE_COMPOSE = 'kepler:change:compose';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -211,6 +214,20 @@ export async function openFolder(dialog: FolderDialog | null): Promise<string | 
   return picked !== null && picked.trim() !== '' ? picked : null;
 }
 
+/**
+ * The composed change: one call, four bands. It is the gate a model edit has to pass, so the
+ * renderer never assembles a consequence of its own.
+ */
+export async function changeRequest(request: ComposedChangeRequest): Promise<ComposedChange> {
+  if (typeof request?.file !== 'string' || request.file.trim() === '') {
+    throw new Error('Kepler needs a config file to compose a change over');
+  }
+  if (typeof request.after !== 'string') {
+    throw new Error('Kepler needs the file as the change would leave it');
+  }
+  return composeChange(request);
+}
+
 export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(DATASET_OPEN, (_event, root: unknown) => openDataset(String(root)));
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
@@ -220,6 +237,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
   ipcMain.handle(VERDICT_READ, (_event, request: VerdictReadRequest) => verdictRead(request, ledger));
+  ipcMain.handle(CHANGE_COMPOSE, (_event, request: ComposedChangeRequest) => changeRequest(request));
   ipcMain.handle(DIALOG_OPEN_FOLDER, (event) =>
     openFolder(async () => {
       const { dialog, BrowserWindow } = await import('electron');

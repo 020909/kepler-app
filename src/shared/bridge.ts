@@ -6,6 +6,7 @@ import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
+import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
 import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
@@ -91,4 +92,11 @@ export interface KeplerBridge {
    * ring is drawn from this, so it survives a restart rather than a session.
    */
   verdicts(request: VerdictReadRequest): Promise<VerdictState[]>;
+
+  /**
+   * The composed change: four bands over one call — the text that moved, what the config
+   * composes to once flags and interpolation are applied, the vocabulary consequences in
+   * sentences, and a verdict. A model edit with no reference is refused.
+   */
+  change(request: ComposedChangeRequest): Promise<ComposedChange>;
 }
