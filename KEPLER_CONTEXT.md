@@ -98,6 +98,18 @@ A directory's root is a BLAKE3 Merkle root over its files: relative path, byte l
 
 **The rate, in the words the captain asked for:** 4 GiB over about 15,300 files hashed at 6.6 s best on 25 November, 8.2 and 9.0 s with two build threads contending, within 15 percent of the disk's own read rate, and re-measured at step 13 on a quiet machine. Never a bare 8 seconds. `pnpm measure:hash <dir>` prints the tree, its file and byte counts and the machine's load beside the rate, so the step 13 run is comparable.
 
+### Phase 2, steps 19 to 23
+
+`phase2` is the integration branch for this phase, and every step above merges into it rather than into `main`. Five surfaces landed on it, each with the gate it had to pass.
+
+- **Step 19, the composed change.** One change from a config's before and after text reads as four bands: what the value was, what it becomes, what the task it names loses or gains, and the verdict the run would carry at launch. `composeChange` composes the config after the edit and prints the four bands; nothing is written, because a change lands as an edit by a person.
+- **Step 20, the bill.** Before a question is asked, the app prices what knowing would cost — wall time and GPU time, from this project's own finished attempts rather than a library's estimate. Three recorded attempts on the same `{ target, datasetRepo }` is the floor; below it the answer is `not enough history`, and it says so instead of guessing.
+- **Step 21, the expectation.** A run carries three typed columns stated before launch, checked against the dataset the run will read at entry, and compared against the result on return. Unconfirmed becomes overdue after seven days and is never auto-abandoned: only a person closes it, with a reason from the closed list.
+- **Step 22, one verb.** The layer asks the anchor rule before it asks the model, so a refusal is a sentence from the app rather than a guess from a model that was never called, and the card prints the final strings the propose verb produced.
+- **Step 23, the action surface.** Four actions exist over the open folder and nothing else can be reached through the registry: `composed-change`, `rescan-audit`, `repin-reference`, `config-repair`. A preview is the action with its writes suppressed, not a description of it, so it returns the same value the real call returns — the same function runs either way, and `wrote` is the record of what actually landed. Preconditions are evaluated before both paths, so a refusal shows before the run and a perform with an unmet precondition runs nothing. The pin preview computes the pin and writes nothing, which is what the first version got wrong: it wrote on the dry path and the perform that followed reported the pin already there.
+
+**The gate at step 23:** `pnpm build` and `pnpm typecheck` clean, `pnpm test` 53 files, 496 passed, 3 skipped.
+
 ### Green
 
 - `pnpm build` and `pnpm typecheck` clean.

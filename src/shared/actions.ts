@@ -14,7 +14,7 @@
  */
 
 export type WorkspaceActionId =
-  /** Propose a repair for a diagnostic, writing the proposal row. */
+  /** Compose the repair a diagnostic asks for, and report what it would anchor. */
   | 'config-repair'
   /** Compose a change into its four bands before anything lands. */
   | 'composed-change'
