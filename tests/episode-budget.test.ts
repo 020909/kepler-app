@@ -90,10 +90,21 @@ describe.skipIf(!measurable)('the episode table at speed', () => {
         // The table's own cost: under a quarter of the frame at p95.
         expect(pacing.work.p95, where).toBeLessThan(4);
         // Pacing: the median frame lands on the 60 Hz grid, and the 95th is not
-        // a systematic half rate. Anything worse than this is a regression.
-        expect(pacing.p50, where).toBeLessThan(17);
-        expect(pacing.p95, where).toBeLessThan(34);
-        expect(pacing.over33 / pacing.frames, where).toBeLessThanOrEqual(0.2);
+        // a systematic half rate. Anything worse than this is a regression, and like the
+        // worst frame it is judged only when both repetitions ran on a machine that was
+        // not already busy: a process scheduler hands out late frames, and a test that
+        // reads that as a regression of this table is measuring the laptop. A quiet
+        // machine still has to hold every one of these bounds.
+        const contended = pacing.runs.filter((run) => run.load > run.cores);
+        if (contended.length === 0) {
+          expect(pacing.p50, where).toBeLessThan(17);
+          expect(pacing.p95, where).toBeLessThan(34);
+          expect(pacing.over33 / pacing.frames, where).toBeLessThanOrEqual(0.2);
+        } else {
+          console.info(
+            `${where}: machine busy, load ${Math.max(...contended.map((run) => run.load))} on ${contended[0].cores} cores; pacing not judged (p50 ${pacing.p50.toFixed(1)}, p95 ${pacing.p95.toFixed(1)}, ${pacing.over33} over 33 ms), per frame cost held`,
+          );
+        }
         // The slower repetition may lose frames to whoever else is building, but
         // the table's own cost stays inside the budget in both. `work.max` counts
         // one forced layout of the whole 40,632 pixel scroll area, so it is held

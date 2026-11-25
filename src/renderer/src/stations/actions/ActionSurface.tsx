@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import type { ActionReceipt } from '../../../../shared/actions';
 import type { FactId, LoopResult } from '../../../../shared/loop';
 import { refusalSentence } from '../../../../shared/refusal';
@@ -58,6 +58,19 @@ export function ActionSurface({
   startOpen = false,
 }: ActionSurfaceProps): JSX.Element | null {
   const [state, setState] = useState<ActionState>(startOpen ? { phase: 'list', cursor: 0, chosen: null } : CLOSED);
+  /**
+   * The phase, readable synchronously at the moment a key arrives.
+   *
+   * Two keys can land inside one render: `Enter` opens the confirm step and `Escape` steps
+   * back about twenty five milliseconds later, on a busy machine before React has
+   * committed the first. A listener registered from an effect holds the closure it was
+   * registered with, so it would read `list` for that second key, close the whole surface
+   * instead of stepping back, and the next `Enter` would reopen the palette at its first
+   * entry. The ref is written the instant a key is handled, so the listener never depends
+   * on a render having happened.
+   */
+  const stateRef = useRef<ActionState>(state);
+  stateRef.current = state;
   const [live, setLive] = useState<readonly ActionEntry[] | null>(null);
   // The receipt is read back from the record rather than assumed: an action that
   // reports its intention is the same class of lie as a staged report.
@@ -70,10 +83,17 @@ export function ActionSurface({
   const markInvalidated = useInvalidation((state) => state.mark);
   const rows = live ?? entries;
 
+  const commit = useCallback((next: ActionState): void => {
+    stateRef.current = next;
+    setState(next);
+  }, []);
+
   const apply = useCallback(
     (key: ActionKey) => {
-      setState((was) => {
+      {
+        const was = stateRef.current;
         const next = step(was, key, rows);
+        commit(next);
         if (key === 'confirm' && was.phase === 'confirm') {
           const row = entryInFocus(was, rows);
           if (row !== null && row.refusal === null) {
@@ -101,10 +121,9 @@ export function ActionSurface({
               });
           }
         }
-        return next;
-      });
+      }
     },
-    [markInvalidated, recompute, rows, onRun],
+    [commit, markInvalidated, recompute, rows, onRun],
   );
 
   /**
@@ -133,32 +152,39 @@ export function ActionSurface({
     };
   }, [loadEntries, state.phase]);
 
+  // One listener for the life of the surface. It asks the ref what phase it is in at the
+  // instant the key arrives, and calls the current `apply` through a second ref, so a key
+  // can never be judged against a render that has not happened yet.
+  const applyRef = useRef(apply);
+  applyRef.current = apply;
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
+      const phase = stateRef.current.phase;
       if (event.metaKey || event.ctrlKey) {
         if (event.key.toLowerCase() === 'k') {
           event.preventDefault();
-          apply(state.phase === 'closed' ? 'open' : 'close');
+          applyRef.current(phase === 'closed' ? 'open' : 'close');
         }
         return;
       }
       const key = keyFor(event);
-      if (key === null || state.phase === 'closed') {
+      if (key === null || phase === 'closed') {
         return;
       }
       // Once the action has run, the surface only listens for Escape: a further Enter
       // must never run it again.
-      if (state.phase === 'done' && key !== 'close') {
+      if (phase === 'done' && key !== 'close') {
         return;
       }
       event.preventDefault();
       // A held Enter in the confirm step must not run the action twice, and the
       // surface has nowhere else to go once it is confirmed.
-      apply(key === 'choose' && state.phase === 'confirm' ? 'confirm' : key);
+      applyRef.current(key === 'choose' && phase === 'confirm' ? 'confirm' : key);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [apply, state.phase]);
+  }, []);
 
   if (state.phase === 'closed') {
     return null;
