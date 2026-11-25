@@ -151,6 +151,39 @@ describe('a bundle and its verifier', () => {
     ).rejects.toThrow(/KEPLER_AI=off/);
   });
 
+  /**
+   * The sentence the architecture rests on, in one test: the same claim, bundled twice,
+   * verifies when the receipt for its proposal travelled with it and is refused when it did
+   * not. One claim, two bundles, one difference.
+   */
+  it('bundles one claim twice and only the one carrying the receipt verifies', async () => {
+    const claim = await completeClaim({
+      assistedBy: [{ proposal: 'p-1', model: 'ollama/llama3.2', acceptedAt: '2026-11-25T16:41:00.000Z' }],
+      proposals: ['p-1'],
+    });
+    const evidence = await evidenceFile('eval_info.json', '{"per_episode":[]}');
+    const receipt = {
+      proposal: 'p-1',
+      bytes: 812,
+      destination: 'api.example',
+      classification: 'numeric' as const,
+      at: '2026-11-25T16:40:00.000Z',
+    };
+
+    const carried = await writeBundle({
+      claim,
+      evidence: [evidence],
+      egress: [receipt],
+      into: path.join(workspace, 'bundle-with-receipt'),
+    });
+    expect((await verify(carried.directory)).code).toBe(0);
+    expect(carried.manifest.egress).toHaveLength(1);
+
+    await expect(
+      writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'bundle-without-receipt') }),
+    ).rejects.toThrow(/no egress row/);
+  });
+
   it('verifies the same bundle twice with the same root', async () => {
     const claim = await completeClaim();
     const evidence = await evidenceFile('eval_info.json', '{"per_episode":[]}');

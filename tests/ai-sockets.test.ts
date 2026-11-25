@@ -33,6 +33,26 @@ async function files(root: string): Promise<string[]> {
 }
 
 describe('the measurement harness', () => {
+  /**
+   * The socket test allows `model-pass.ts` because it is never packaged. That reason holds
+   * only while nothing imports it, so this is the assertion that keeps it true: one import
+   * from the application would put a second inference path inside the bundle, and no other
+   * test would notice.
+   */
+  it('is imported by nothing under src, which is what makes it unpackageable', async () => {
+    const importers: string[] = [];
+    for (const root of ROOTS) {
+      for (const file of await files(root)) {
+        if (path.basename(file) === 'model-pass.ts') continue;
+        const text = await readFile(file, 'utf8');
+        if (/from\s+['"][^'"]*model-pass(\.ts)?['"]/.test(text) || /import\(['"][^'"]*model-pass/.test(text)) {
+          importers.push(file);
+        }
+      }
+    }
+    expect(importers, `model-pass is imported by ${importers.join(', ')}`).toEqual([]);
+  });
+
   it('can reach the loopback address and nothing else', async () => {
     const text = await readFile('src/main/ai/model-pass.ts', 'utf8');
     const hosts = [...text.matchAll(/https?:\/\/([a-z0-9.\-:]+)/gi)].map((match) => match[1]);
