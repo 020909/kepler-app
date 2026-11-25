@@ -34,10 +34,13 @@ export interface AuditOptions {
   readonly root: string;
   /** How many episodes to read. Defaults to every one in the first data chunk. */
   readonly episodes?: number;
+  /** How long the scan may take before it reports what it has. Defaults to ten seconds. */
+  readonly budgetMs?: number;
 }
 
 export async function auditDataset(options: AuditOptions): Promise<AuditReport> {
   const started = Date.now();
+  const budget = options.budgetMs ?? 10_000;
   const index = await readDatasetIndex(options.root);
   const info = JSON.parse(await readFile(path.join(options.root, 'meta/info.json'), 'utf8')) as {
     fps?: number;
@@ -62,7 +65,7 @@ export async function auditDataset(options: AuditOptions): Promise<AuditReport> 
       else byEpisode.set(episode, [row]);
     }
     for (const [episode, episodeRows] of [...byEpisode.entries()].sort((a, b) => a[0] - b[0])) {
-      if (episodes.length >= wanted) break;
+      if (episodes.length >= wanted || Date.now() - started > budget) break;
       episodes.push({
         episode,
         fps,

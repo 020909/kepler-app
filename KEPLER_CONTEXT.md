@@ -131,6 +131,12 @@ Found by E1 and fixed here: `shell.css` read `var(--shell-border)` seven times a
 
 Measured: five planted defects each found, and nothing at all on the clean recording. An eleven frame stall is located at frame 20 in 2 ms of the 50 allowed. The published `pusht` dataset runs through the real reader: 3 episodes, every flag with its evidence, `byKind` summing to the flag count. `pnpm test` 110 passed, 2 skipped.
 
+### Step 10, the scan
+
+The audit groups into a flagged list: `episodeDigests(report)` hands E1 one row per episode with its flags and the first flag ready to open. The scan takes a budget so a huge folder reports what it has rather than running unbounded.
+
+Measured on the published `pusht`: 200 episodes, 24,892 frames, 113 ms, no flags — inside the ten second budget by a factor of ninety, and no false positives on real data either. `pnpm test` 112 passed, 2 skipped.
+
 ### Next
 
 Step 2, *It reads their data*. E2 builds the LeRobot v3 reader over `meta/` and the chunks; E1 builds the episode table. Acceptance is `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproducing `info.json` exactly, and 1,693 rows at 60fps.

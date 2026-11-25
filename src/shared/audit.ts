@@ -42,3 +42,24 @@ export interface EpisodeFrames {
   /** The size `info.json` declares. */
   readonly declaredImageSize?: { readonly width: number; readonly height: number } | null | undefined;
 }
+
+/** One row for the flagged list: an episode, how many frames it has, and what is wrong with it. */
+export interface EpisodeDigest {
+  readonly episode: number;
+  readonly flags: readonly AuditFlag[];
+  /** The first flag, which is the one a person should look at first. */
+  readonly first: AuditFlag | null;
+}
+
+export function episodeDigests(report: AuditReport): EpisodeDigest[] {
+  const byEpisode = new Map<number, AuditFlag[]>();
+  for (const flag of report.flags) {
+    if (flag.episode === null) continue;
+    const list = byEpisode.get(flag.episode);
+    if (list) list.push(flag);
+    else byEpisode.set(flag.episode, [flag]);
+  }
+  return [...byEpisode.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([episode, flags]) => ({ episode, flags, first: flags[0] ?? null }));
+}
