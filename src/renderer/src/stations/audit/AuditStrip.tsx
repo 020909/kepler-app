@@ -6,6 +6,7 @@ import { VERDICT_REASONS, type VerdictReason } from '../../../../shared/verdict'
 import { judgedEpisodes, sentenceFor } from './reasons';
 import type { AuditSource } from './source';
 import { auditLine, flaggedEpisodes, largestCluster, type FlaggedEpisode } from './audit';
+import { refusalSentence } from '../../../../shared/refusal';
 
 export interface AuditStripProps {
   readonly report: AuditReport | null;
@@ -70,7 +71,7 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
         // about them; a name it invented would be a worse record than this.
         actor: 'operator',
       }).catch((error: unknown) => {
-        setRefusal(error instanceof Error ? error.message : String(error));
+        setRefusal(refusalSentence(error));
       });
     },
     [recordVerdict],

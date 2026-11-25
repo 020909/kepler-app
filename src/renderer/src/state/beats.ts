@@ -5,6 +5,7 @@ import { useKeplerStore } from '@renderer/state/store';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { cannedFor } from '@renderer/stations/code/canned';
 import { fossilRootFromHash } from '@renderer/state/fossils';
+import { refusalSentence } from '../../../shared/refusal';
 
 /**
  * The demo channel.
@@ -222,7 +223,7 @@ export async function demoBeat(name: unknown): Promise<DemoBeatResult> {
       const report = await bridge.audit({ root: root.index.root, episodes: 50, budgetMs: 4_000 });
       useKeplerStore.getState().setAudit(report, 'live');
     } catch (error) {
-      const reason = `the scan failed: ${error instanceof Error ? error.message : String(error)}`;
+      const reason = `the scan failed: ${refusalSentence(error)}`;
       useBeatStore.getState().fail(reason);
       return { ok: false, beat: name, reason };
     }
@@ -260,7 +261,7 @@ export function installDemoChannel(): void {
         markBeatFailure(String(name), result.missing ?? result.reason ?? 'the beat did not render');
       })
       .catch((error: unknown) => {
-        markBeatFailure(String(name), error instanceof Error ? error.message : String(error));
+        markBeatFailure(String(name), refusalSentence(error));
       });
   });
 

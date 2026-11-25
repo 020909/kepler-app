@@ -7,6 +7,7 @@ import {
   type EpisodeRow,
 } from '@renderer/stations/episode/source';
 import { stepped } from '@renderer/stations/episode/virtual';
+import { refusalSentence } from '../../../shared/refusal';
 
 /**
  * What the episode table reads, and what every other surface reads about it.
@@ -145,7 +146,7 @@ export function createEpisodeSlice(set: EpisodeSet, get: EpisodeGet): EpisodeSli
         const index = await bridge.openDataset(root);
         get().loadDataset(index);
       } catch (error) {
-        get().failDataset(error instanceof Error ? error.message : String(error));
+        get().failDataset(refusalSentence(error));
       }
     },
 
