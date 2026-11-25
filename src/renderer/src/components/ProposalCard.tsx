@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from 'react';
+import { REFUSAL_SENTENCES, type ProposeOutcome } from '../../../shared/propose';
 
 /**
  * The one proposal card, wherever a proposal is shown.
@@ -96,5 +97,50 @@ export function ProposalCard({
 
       {actions === undefined ? null : <div className="proposal-card-actions">{actions}</div>}
     </section>
+  );
+}
+
+/**
+ * The card for one propose outcome, whatever surface asked for it.
+ *
+ * Both halves of the answer are final strings by the time they arrive: `output` is what
+ * the model said and `anchor` is the key it means, or `code` names a refusal whose
+ * sentence is written once in `REFUSAL_SENTENCES`. So this mapping is the whole of what
+ * a surface has to know about the propose verb, and two surfaces cannot word the same
+ * refusal differently because neither of them words it at all.
+ */
+export function ProposalOutcomeCard({
+  outcome,
+  kind,
+  target,
+  actions,
+}: {
+  readonly outcome: ProposeOutcome;
+  /** The verb that was asked for. The refusal does not carry it, and the card says it. */
+  readonly kind: string;
+  readonly target: string;
+  readonly actions?: ReactNode;
+}): JSX.Element {
+  if (!outcome.ok) {
+    return (
+      <ProposalCard
+        kind={kind}
+        subject={target}
+        anchor={null}
+        refusal={{ code: outcome.code, sentence: REFUSAL_SENTENCES[outcome.code] ?? outcome.sentence }}
+        actions={actions}
+      />
+    );
+  }
+
+  return (
+    <ProposalCard
+      kind={kind}
+      subject={outcome.proposal.target}
+      anchor={{ what: 'the key this proposal means', reference: outcome.proposal.anchor }}
+      actions={actions}
+    >
+      <pre className="proposal-card-output mono">{outcome.proposal.output}</pre>
+    </ProposalCard>
   );
 }

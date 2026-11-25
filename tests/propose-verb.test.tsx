@@ -1,7 +1,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProposalCard, anchorLine } from '../src/renderer/src/components/ProposalCard.tsx';
+import { ProposalCard, ProposalOutcomeCard, anchorLine } from '../src/renderer/src/components/ProposalCard.tsx';
+import { REFUSAL_SENTENCES } from '../src/shared/propose.ts';
 import { ProposalSlot } from '../src/renderer/src/stations/code/ProposalSlot.tsx';
 import { ChangePanel } from '../src/renderer/src/stations/code/ChangePanel.tsx';
 import { DEMO_ROUTE, REFUSED, cannedFor } from '../src/renderer/src/stations/code/canned.ts';
@@ -98,5 +99,56 @@ describe('one verb, one card', () => {
       'anchored on a paper: arXiv:2406.01234 §4',
     );
     expect(anchorLine({ what: 'a frame', reference: '  ' })).toBe('no anchor: a frame is not named');
+  });
+});
+
+describe('the propose verb reaches the card as final strings', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('renders the model\'s output verbatim with the anchor beside it', () => {
+    act(() =>
+      root.render(
+        <ProposalOutcomeCard
+          kind="config-repair"
+          target="training.device"
+          outcome={{ ok: true, proposal: { kind: 'config-repair', target: 'training.device', output: 'training.device: unset → cuda', anchor: 'training.device' } }}
+        />,
+      ),
+    );
+    expect(container.querySelector('.proposal-card-output')?.textContent).toBe('training.device: unset → cuda');
+    expect(container.querySelector('.proposal-card-anchor')?.textContent).toBe(
+      'anchored on the key this proposal means: training.device',
+    );
+  });
+
+  it('prints the refusal sentence from the one place, with its code beside it', () => {
+    act(() =>
+      root.render(
+        <ProposalOutcomeCard
+          kind="claim-note"
+          target="claim-77"
+          outcome={{ ok: false, code: 'supplies-number', sentence: 'something else entirely' }}
+        />,
+      ),
+    );
+    const printed = container.querySelector('.proposal-card-refusal-sentence')?.textContent ?? '';
+    // The card prints REFUSAL_SENTENCES, not whatever the outcome happened to carry.
+    expect(printed).toBe(REFUSAL_SENTENCES['supplies-number']);
+    expect(printed).not.toBe('something else entirely');
+    expect(container.querySelector('.proposal-card-refusal')?.getAttribute('data-refusal-code')).toBe(
+      'supplies-number',
+    );
   });
 });

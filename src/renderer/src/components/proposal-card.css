@@ -75,3 +75,14 @@
   display: flex;
   gap: var(--space-8);
 }
+
+/* What the model said, verbatim: mono, wrapped, and never re-flowed into prose. */
+.proposal-card-output {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
