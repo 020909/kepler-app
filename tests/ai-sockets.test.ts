@@ -7,7 +7,14 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const ALLOWED = new Set(['src/main/ai/egress.ts']);
+/**
+ * Two files may open a socket, and both are named with the reason.
+ *
+ * `egress.ts` is the product's only inference path. `model-pass.ts` is the measurement
+ * harness: it runs with the application closed, is never packaged, and the test below
+ * asserts that its only host is the loopback one.
+ */
+const ALLOWED = new Set(['src/main/ai/egress.ts', 'src/main/ai/model-pass.ts']);
 const ROOTS = ['src/main', 'src/preload', 'src/renderer/src', 'src/shared'];
 
 const SOCKET = /\b(?:fetch\(|https?\.request|https?\.get|net\.connect|new WebSocket|createConnection|ipcRenderer\.sendTo)\b/;
@@ -24,6 +31,17 @@ async function files(root: string): Promise<string[]> {
   await walk(root);
   return found;
 }
+
+describe('the measurement harness', () => {
+  it('can reach the loopback address and nothing else', async () => {
+    const text = await readFile('src/main/ai/model-pass.ts', 'utf8');
+    const hosts = [...text.matchAll(/https?:\/\/([a-z0-9.\-:]+)/gi)].map((match) => match[1]);
+    expect(hosts.length).toBeGreaterThan(0);
+    for (const host of hosts) {
+      expect(host, 'the model pass may only talk to this machine').toMatch(/^127\.0\.0\.1/);
+    }
+  });
+});
 
 describe('the socket rule', () => {
   it('is broken by nothing outside the egress gate', async () => {

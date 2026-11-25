@@ -5,11 +5,25 @@
 import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
+import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
 export type Platform = (typeof PLATFORMS)[number];
+
+/**
+ * Two evaluations to compare, named by the index they live in. `indexFile` comes from the
+ * fossil index view; `root` is accepted too, and resolves through the same ingest, so a
+ * station holding one and not the other does not fail silently.
+ */
+export interface PairRequest {
+  readonly candidateId: number;
+  readonly baselineId: number;
+  readonly indexFile?: string;
+  readonly root?: string;
+  readonly confidence?: number;
+}
 
 export interface ComposeRequest {
   readonly file: string;
@@ -38,4 +52,10 @@ export interface KeplerBridge {
    * surface puts `data-beat-ready` on the root once its own content exists.
    */
   demoBeat(name: string): Promise<{ ok: boolean }>;
+
+  /**
+   * The paired audit of two evaluations: the seeds they share, the three outcomes, and a
+   * refusal with its reason when they cannot be compared.
+   */
+  pair(request: PairRequest): Promise<PairingReport>;
 }

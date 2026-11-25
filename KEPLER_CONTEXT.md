@@ -203,6 +203,24 @@ Also from E1's report: the governor now has a test for a tile demoted by budget 
 
 Not done, and waiting on E1: the proposal slot's rendering and the four minutes timed. The script exists and the fixture is real; what it does not yet prove is the wall.
 
+### Step 18, the packaging half
+
+`pnpm run package` makes an unsigned `Kepler.app` and a 379 MB dmg from the Electron runtime, the built output and the runtime dependencies: no certificate, no build service, no download. `pnpm release:check` then opens the packaged binary from a clean temporary directory in a throwaway profile and asserts both that the window loads and that the database module opens.
+
+That check earned its keep three times. It found a ready listener attached after the load had begun (the app hung forever with no output), a CSP of `font-src 'self'` that blocked every vendored Geist face on a packaged `file://` load, and a bundle that shipped `node_modules` **without `.pnpm`** — pnpm links every package name into `.pnpm`, so the app hung on its first native require with a dialog nobody could see. Final measurement: packaged app opened in 532 ms, database opens, artefact size and mtime printed before launch so a stale bundle cannot pass, packaged CSP asserted rather than inferred from a render.
+
+`INSTALL.md` says the dmg is unsigned and walks the one extra step; `KNOWN-DEFECTS.md` lists eight things I could not measure, each with the reason instead of a guess.
+
+### The checkpoint question, answered in twenty minutes
+
+Nothing in a real LeRobot evaluation identifies the weights it scored. `eval_info.json` holds `per_episode`, `aggregated` and `video_paths` and nothing else; `config.json` beside it is the policy's constructor config; `train_config.json` names the training output directory, not the checkpoint inside it. The only step number in the record is inside a video path's directory name, which is a launcher convention and not an identity. So `FossilEvaluation.checkpointId` exists, is nullable, and is always null for current formats, with the search written down where the next person will find it.
+
+### The model-pass harness, unrun, and the pairing channel
+
+`src/main/ai/model-pass.ts` and `pnpm model-pass` are the harness for the one model pass: it refuses to start below **4 GB free**, refuses beside a resident ollama runner or a running Kepler, pins `num_ctx` 4096 with temperature 0 and seed 42, calls one model at a time, and writes one file with the same breakdown the fixture uses — refused-by-rule with class, offered, accepted, closed, and a wall clock per call. **Anything that stops it running is `unrun`, not `failed`**, with the reason, and the script exits zero: a machine below the floor is not a broken model and reporting it as one is how a harness teaches people to distrust it. Tested with `--dry-run` only; the dry run on this machine read 8.2 GB free and loaded nothing.
+
+`window.kepler.pair({ candidateId, baselineId, indexFile | root })` is now on the bridge, registered as `kepler:pairing:pair`, so E1's comparison view has the paired audit instead of *this build exposes no paired audit*. `tests/channels.test.ts` now guards the whole class of that bug: every channel the preload invokes must have a handler, no handler may exist that nothing invokes, and every bridge method must be implemented in the preload. `pnpm test` 196 passed, 3 skipped.
+
 ### Next
 
 Step 3, *Identity survives*: our own ISO BMFF sample table and the BLAKE3 tree hash. Step 2's own acceptance waits on review: `pusht` (206), `aloha_sim_insertion_human` (50) and `libero` (1,693) reproduce `info.json` exactly, and 1,693 rows hold 60fps.

@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
-import { appendFileSync, rmSync } from 'node:fs';
+import { appendFileSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,8 +29,8 @@ const BEATS_MODE = process.env['KEPLER_BEATS'] === '1';
 
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
- * collided with his own Electron applications before, and a harness that leaves one behind
- * leaves the next run with somebody else's state.
+ * collided with his own Electron applications before, and a harness that leaves one
+ * behind leaves the next run with somebody else's state.
  */
 const THROWAWAY = DEMO || SMOKE || BEATS_MODE || HIDDEN;
 const PROFILE = join(tmpdir(), `kepler-harness-${process.pid}`);
@@ -99,6 +99,76 @@ async function runSmoke(): Promise<void> {
     })();
   });
 }
+
+/**
+ * The one window this process makes. The ready callback goes on **before** the load starts,
+ * because a small local page finishes loading in the same tick the load begins and a harness
+ * that attaches late waits for an event that already happened. That defect has now cost three
+ * runs and the fix belongs in one place.
+ */
+function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow {
+  const window = new BrowserWindow({
+    width: WINDOW.width,
+    height: WINDOW.height,
+    minWidth: WINDOW.minWidth,
+    minHeight: WINDOW.minHeight,
+    show: false,
+    backgroundColor: WINDOW.background,
+    title: 'Kepler',
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  if (!HIDDEN && !DEMO && !SMOKE && !BEATS_MODE) {
+    window.once('ready-to-show', () => {
+      window.show();
+    });
+  }
+
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  /**
+   * The listener goes on before the load starts, not after: a small local page can finish
+   * loading in the same tick the load begins, and a harness that attaches late waits for
+   * an event that already happened.
+   */
+  if (onReady) {
+    window.webContents.once('did-finish-load', () => onReady(window));
+    window.webContents.once('did-fail-load', (_event, code, description) => {
+      const file = process.env['KEPLER_SMOKE_OUT'];
+      if (file) writeFileSync(file, `${JSON.stringify({ stage: 'load-failed', code, description })}\n`);
+      onReady(window);
+    });
+  }
+
+  /**
+   * The folder and the dataset a run opens. A beat whose surface reads history or a
+   * dataset refuses by name without them, so the runner names them and the window starts
+   * with them open — through the same hash the application reads, not a special path.
+   */
+  const params = new URLSearchParams();
+  const fossils = process.env['KEPLER_BEATS_FOSSILS'];
+  const dataset = process.env['KEPLER_BEATS_DATASET'];
+  if (fossils) params.set('fossils', fossils);
+  if (dataset) params.set('dataset', dataset);
+  const hash = params.toString();
+  const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
+  if (rendererUrl) {
+    void window.loadURL(hash === '' ? rendererUrl : `${rendererUrl}#${hash}`);
+  } else {
+    void window.loadFile(join(__dirname, '../renderer/index.html'), hash === '' ? {} : { hash });
+  }
+
+  return window;
+}
+
 
 /**
  * The beats, in the order the four minutes run them.
@@ -265,70 +335,6 @@ async function runBeats(): Promise<void> {
   });
 }
 
-/**
- * The one window this process makes. The ready callback goes on **before** the load starts,
- * because a small local page finishes loading in the same tick the load begins and a harness
- * that attaches late waits for an event that already happened. That defect has now cost three
- * runs and the fix belongs in one place.
- */
-function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow {
-  const window = new BrowserWindow({
-    width: WINDOW.width,
-    height: WINDOW.height,
-    minWidth: WINDOW.minWidth,
-    minHeight: WINDOW.minHeight,
-    show: false,
-    backgroundColor: WINDOW.background,
-    title: 'Kepler',
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-      contextIsolation: true,
-      nodeIntegration: false,
-    },
-  });
-
-  if (!HIDDEN && !DEMO && !SMOKE && !BEATS_MODE) {
-    window.once('ready-to-show', () => {
-      window.show();
-    });
-  }
-
-  window.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url);
-    return { action: 'deny' };
-  });
-
-  if (onReady) {
-    window.webContents.once('did-finish-load', () => onReady(window));
-    window.webContents.once('did-fail-load', (_event, code, description) => {
-      const file = process.env['KEPLER_SMOKE_OUT'];
-      if (file) appendFileSync(file, `${JSON.stringify({ stage: 'load-failed', code, description })}\n`);
-      onReady(window);
-    });
-  }
-
-  /**
-   * The folder and the dataset a run opens. A beat whose surface reads history or a
-   * dataset refuses by name without them, so the runner names them and the window starts
-   * with them open — through the same hash the application reads, not a special path.
-   */
-  const params = new URLSearchParams();
-  const fossils = process.env['KEPLER_BEATS_FOSSILS'];
-  const dataset = process.env['KEPLER_BEATS_DATASET'];
-  if (fossils) params.set('fossils', fossils);
-  if (dataset) params.set('dataset', dataset);
-  const hash = params.toString();
-
-  const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
-  if (rendererUrl) {
-    void window.loadURL(hash === '' ? rendererUrl : `${rendererUrl}#${hash}`);
-  } else {
-    void window.loadFile(join(__dirname, '../renderer/index.html'), hash === '' ? {} : { hash });
-  }
-
-  return window;
-}
 
 app.whenReady().then(() => {
   app.setName('Kepler');

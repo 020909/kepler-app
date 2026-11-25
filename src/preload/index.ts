@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { ComposeRequest, KeplerBridge, Platform } from '../shared/bridge.ts';
+import type { ComposeRequest, KeplerBridge, PairRequest, Platform } from '../shared/bridge.ts';
 import type { ComposedConfig } from '../shared/config.ts';
+import type { PairingReport } from '../shared/pairing.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -29,6 +30,14 @@ const bridge: KeplerBridge = {
    */
   demoBeat(name: string): Promise<{ ok: boolean }> {
     return ipcRenderer.invoke('kepler:demo:beat', name) as Promise<{ ok: boolean }>;
+  },
+
+  /**
+   * The comparison view's one call: the paired audit of two evaluations over the seeds
+   * they actually share, or a refusal that carries its reason.
+   */
+  pair(request: PairRequest): Promise<PairingReport> {
+    return ipcRenderer.invoke('kepler:pairing:pair', request) as Promise<PairingReport>;
   },
 };
 

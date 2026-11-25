@@ -54,6 +54,21 @@ export interface FossilAttempt {
   readonly file: string;
 }
 
+/**
+ * The checkpoint an evaluation scored, when the run recorded one.
+ *
+ * It never does. A LeRobot evaluation directory holds exactly three things —
+ * `per_episode`, `aggregated` and `video_paths` — and nothing in them names weights:
+ * `lerobot_eval.py` writes that dict and no other, `config.json` beside it is the
+ * **policy's** constructor config, and `train_config.json` names the training output
+ * directory rather than the checkpoint inside it. The one step number in the record sits
+ * in a video path's directory name, which is a launcher convention and not an identity,
+ * and inferring weights from a directory name or a matching metric is exactly what this
+ * product refuses to do.
+ *
+ * So the field is nullable and always null for current formats, and it exists so the next
+ * person does not repeat the search. It fills the day a run records its own weights.
+ */
 export interface FossilEvaluation {
   readonly id: number;
   readonly attemptId: number;
@@ -65,6 +80,8 @@ export interface FossilEvaluation {
   readonly seedMin: number | null;
   readonly seedMax: number | null;
   readonly seedsContiguous: boolean;
+  /** Null until an evaluation records the weights it scored; see the type above. */
+  readonly checkpointId: string | null;
   readonly evalSeconds: number | null;
   /** What the file itself claims, when it claims anything. */
   readonly statedRate: number | null;

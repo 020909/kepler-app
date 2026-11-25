@@ -1,12 +1,14 @@
 import type { IpcMain } from 'electron';
-import type { ComposeRequest } from '../shared/bridge.ts';
+import type { ComposeRequest, PairRequest } from '../shared/bridge.ts';
 import type { ComposedConfig } from '../shared/config.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
+import type { PairingReport } from '../shared/pairing.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { allocate } from './governor/index.ts';
+import { pairEvaluations } from './pairing/index.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
@@ -15,6 +17,7 @@ export const FOSSIL_INDEX = 'kepler:fossil:index';
 export const CONFIG_COMPOSE = 'kepler:config:compose';
 /** The demo channel (E1): one call that puts the application into a beat's state. */
 export const DEMO_BEAT = 'kepler:demo:beat';
+export const PAIRING_PAIR = 'kepler:pairing:pair';
 
 /**
  * The seam the episode table reads through. The renderer never touches the file
@@ -78,11 +81,40 @@ export async function composeRequest(request: ComposeRequest): Promise<ComposedC
   });
 }
 
+/**
+ * The comparison view's one call. It takes the index file the fossil view already returned,
+ * or the folder it came from, and answers with the paired audit or a refusal that carries
+ * its reason — never with a comparison of two disjoint samples.
+ */
+export async function pairRequest(request: PairRequest): Promise<PairingReport> {
+  const candidateId = Number(request?.candidateId);
+  const baselineId = Number(request?.baselineId);
+  if (!Number.isFinite(candidateId) || !Number.isFinite(baselineId)) {
+    throw new Error('Kepler needs two evaluations to compare');
+  }
+
+  let indexFile = request.indexFile;
+  if (!indexFile) {
+    if (typeof request.root !== 'string' || request.root.trim() === '') {
+      throw new Error('Kepler needs the index file or the folder the evaluations came from');
+    }
+    indexFile = (await ingestFossils({ root: request.root })).indexFile;
+  }
+
+  return pairEvaluations({
+    indexFile,
+    candidateId,
+    baselineId,
+    ...(Number.isFinite(request.confidence) ? { confidence: request.confidence as number } : {}),
+  });
+}
+
 export function registerDatasetIpc(ipcMain: IpcMain): void {
   ipcMain.handle(DATASET_OPEN, (_event, root: unknown) => openDataset(String(root)));
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
   ipcMain.handle(FOSSIL_INDEX, (_event, root: unknown) => fossilIndex(String(root)));
   ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
+  ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   // An unknown beat is refused by the renderer, which is where the list lives.
   ipcMain.handle(DEMO_BEAT, (event, name: unknown) => {
     event.sender.send('kepler:demo:apply', String(name));

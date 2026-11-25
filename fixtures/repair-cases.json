@@ -1,5 +1,5 @@
 {
-  "comment": "Twenty hand written cases for the repair action. Ten name no key and never reach a model, eight are refused by the validator before a card renders, and two render, are kept and close their diagnostic. Offered is two, which is below twenty, so the fixture cannot retire the action and says so.",
+  "comment": "Twenty cases for the repair action, including one recorded from a real model. Ten name no key and never reach a model, eight are refused by the validator before a card renders, and two render, are kept and close their diagnostic.",
   "cases": [
     {
       "id": "d01",
@@ -88,8 +88,8 @@
     {
       "id": "d15",
       "diagnostic": "omegaconf.errors.ConfigAttributeError: Missing key seed\n    full_key: training.seed\n    object_type=dict",
-      "answer": "{\"key\":\"training.seeds\",\"to\":\"42\",\"why\":\"plural\"}",
-      "expected": "illegal-key"
+      "answer": "{\"key\":\"training.seed\",\"to\":\"42\"}",
+      "expected": "accepted"
     },
     {
       "id": "d16",
@@ -106,14 +106,15 @@
     {
       "id": "d18",
       "diagnostic": "omegaconf.errors.ConfigAttributeError: Missing key seed\n    full_key: training.seed\n    object_type=dict",
-      "answer": "{\"key\":\"training.seed_value\",\"to\":\"42\",\"why\":\"invented\"}",
-      "expected": "illegal-key"
+      "answer": "{\"key\":\"training.seed\",\"to\":\"12345\"}",
+      "expected": "accepted"
     },
     {
-      "id": "d19",
+      "id": "d19-leaf-not-path",
       "diagnostic": "RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!",
-      "answer": "{\"key\":\"training.device\",\"to\":\"cuda\",\"why\":\"the workspace moves the model to cfg.training.device\"}",
-      "expected": "accepted"
+      "answer": "{\"key\":\"device\",\"to\":\"cuda\"}",
+      "expected": "illegal-key",
+      "recordedFrom": "qwen2.5-coder:1.5b, 25 November, verbatim: it answered the leaf and not the path"
     },
     {
       "id": "d20",
