@@ -94,6 +94,11 @@ export class RemoteLauncher {
     return this.apply(attemptId, view.foreignId, report);
   }
 
+  /** Every sighting this process holds, for a queue that has to show one list. */
+  sightings(): ReadonlyMap<string, RemoteView> {
+    return this.views;
+  }
+
   /** What a surface shows, which is the state plus when it was last seen. */
   view(attemptId: string): RemoteView {
     const view = this.views.get(attemptId);

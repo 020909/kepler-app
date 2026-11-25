@@ -1,5 +1,17 @@
 import type { IpcMain } from 'electron';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
+import type { AttemptRecord } from '../shared/attempt.ts';
+import type { RemoteView } from '../shared/remote.ts';
+import type { FitRequest } from './fit/index.ts';
+import type { FitRunner } from './fit/index.ts';
+import type { AttemptBook } from './attempts/index.ts';
+import { queue, type QueueRow } from './queue/index.ts';
+
+/** A fit request as the surface sends it: the identity it minted, and what it wants run. */
+export interface FitSubmitRequest {
+  readonly attemptId: string;
+  readonly fit: FitRequest;
+}
 import { BASE_CANDIDATES, buildEnvironment, environmentAt, findBase, usableEnvironment } from './env/index.ts';
 import type { AuditRequest, ComposeRequest, PairRequest } from '../shared/bridge.ts';
 import type { AuditReport } from '../shared/audit.ts';
@@ -58,6 +70,11 @@ export const ACTIONS_PERFORM = 'kepler:actions:perform';
 export const LOOP_RECOMPUTE = 'kepler:loop:recompute';
 export const ADOPTION_SCAN = 'kepler:adoption:scan';
 export const ADOPTION_PROGRESS = 'kepler:adoption:progress';
+/** A fit, and the queue that shows every job in flight. */
+export const FIT_SUBMIT = 'kepler:fit:submit';
+export const FIT_POLL = 'kepler:fit:poll';
+export const QUEUE_LIST = 'kepler:queue:list';
+
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
 export const ENV_BUILD = 'kepler:env:build';
@@ -432,4 +449,32 @@ export function registerEnvIpc(
     const python = await buildEnvironment({ root, base }, report);
     return { python, folder: environmentAt(root).folder };
   });
+}
+
+/**
+ * A fit, and the queue.
+ *
+ * `submit` records the attempt before it sends anything and answers with the row, so a surface
+ * renders the same states a local run has; `poll` asks the service once and let the caller decide
+ * how often; `list` is a read over everything the book holds with each remote sighting folded in.
+ */
+export function registerFitIpc(
+  ipcMain: IpcMain,
+  runner: FitRunner,
+  book: AttemptBook,
+  sightings: () => ReadonlyMap<string, RemoteView>,
+): void {
+  ipcMain.handle(FIT_SUBMIT, async (_event, request: FitSubmitRequest): Promise<AttemptRecord> => {
+    if (!request.attemptId.startsWith('fit-')) {
+      throw new Error(`${request.attemptId} is not a fit identity: a fit is named fit-<kernel>-<stamp>`);
+    }
+    return runner.submit(request.attemptId, request.fit);
+  });
+
+  ipcMain.handle(FIT_POLL, async (_event, attemptId: string): Promise<AttemptRecord> => runner.poll(attemptId));
+
+  ipcMain.handle(
+    QUEUE_LIST,
+    async (_event, limit?: number): Promise<readonly QueueRow[]> => queue(book, sightings(), limit ?? 50),
+  );
 }
