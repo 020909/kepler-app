@@ -1,0 +1,238 @@
+/* The design of a number, and the sample it was measured over. */
+
+/* The block is ruled away from the number it belongs to, not boxed beside it: it is
+   part of the number, and a box would read as a second, smaller number. */
+.design {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-left: var(--space-12);
+  border-left: 2px solid var(--hairline-strong);
+}
+
+/* A number with no design wears a dashed rule for as long as it exists. Nothing about
+   it is temporary, so nothing about it is styled as a loading state. */
+.design[data-design='unknown'] {
+  border-left-style: dashed;
+}
+
+.design-line {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.design[data-design='unknown'] .design-line {
+  color: var(--warn);
+}
+
+.design-note {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.design-membership {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+.sample {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
+.sample-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.sample-line {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.sample-worst {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sample-validity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+/* The one colour the product uses for trouble. A sample the candidate trained on is
+   not a warning about a number; it is the reason the number is not one. */
+.sample-validity-row.is-trouble {
+  color: var(--warn);
+}
+
+.sample-states {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-8);
+}
+
+.sample-state {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: var(--space-2) var(--space-8);
+  align-items: center;
+  padding: var(--space-4);
+  background: var(--elevated);
+  border-radius: var(--radius-sm);
+}
+
+.sample-thumb {
+  grid-row: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 20px;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.sample-thumb-image {
+  width: 28px;
+  height: 20px;
+  object-fit: cover;
+}
+
+/* A frame nobody could read says so in its own slot, because a blank slot at this size
+   is indistinguishable from a picture of a dark room. */
+.sample-thumb-missing {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ash);
+}
+
+.sample-state-id {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sample-state-count {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sample-out {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-8);
+}
+
+.sample-out-head {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sample-exclusions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sample-exclusion {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  gap: var(--space-12);
+  align-items: baseline;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+.sample-exclusion-id {
+  color: var(--ink);
+}
+
+.sample-exclusion-reason {
+  min-width: 0;
+}
+
+.sample-exclusion-actor {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sample-exclusion-open {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.sample-exclusion-open:disabled {
+  color: var(--ash);
+  border-color: var(--hairline);
+  cursor: default;
+}
+
+.sample-exclusion-open:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+
+@media (max-width: 900px) {
+  .sample-exclusion {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+}
+
+/* A click that could not go anywhere says why, in the one colour used for trouble. */
+.sample-arrival {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--warn);
+}

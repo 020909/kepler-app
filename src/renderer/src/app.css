@@ -12,6 +12,7 @@
 @import './stations/cameras/wall.css';
 @import './stations/brief/brief.css';
 @import './stations/compare/compare.css';
+@import './stations/compare/design.css';
 @import './stations/code/proposal.css';
 @import './stations/code/change.css';
 @import './stations/code/bill.css';
