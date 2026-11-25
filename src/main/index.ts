@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
 import { join } from 'node:path';
 import type { ThemeName } from '../shared/theme';
+import { registerDatasetIpc } from './ipc.ts';
 
 const WINDOW = {
   width: 1440,
@@ -11,6 +12,9 @@ const WINDOW = {
 } as const;
 
 const THEME_CHANNEL = 'kepler:theme';
+
+/** Automated renders load the real application without putting it on screen. */
+const HIDDEN = process.env['KEPLER_HIDDEN'] === '1';
 
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
@@ -29,9 +33,11 @@ function createWindow(): BrowserWindow {
     },
   });
 
-  window.once('ready-to-show', () => {
-    window.show();
-  });
+  if (!HIDDEN) {
+    window.once('ready-to-show', () => {
+      window.show();
+    });
+  }
 
   window.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url);
@@ -58,6 +64,8 @@ function applyTheme(theme: ThemeName): void {
 app.whenReady().then(() => {
   app.setName('Kepler');
   applyTheme('dark');
+
+  registerDatasetIpc(ipcMain);
 
   ipcMain.on(THEME_CHANNEL, (_event, theme: ThemeName) => {
     if (theme === 'dark' || theme === 'light') {
