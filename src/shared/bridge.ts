@@ -7,6 +7,7 @@ import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
+import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
 import type { PairingReport } from './pairing.ts';
@@ -106,4 +107,10 @@ export interface KeplerBridge {
    * set would cost, from this project's own finished attempts.
    */
   bill(request: { root: string; key?: BillKey; question: BillQuestion }): Promise<Bill>;
+
+  /**
+   * The expectation: three typed columns, checked against the dataset the run will read at
+   * entry, and compared against the result on return.
+   */
+  expectation(request: ExpectationRequest): Promise<ExpectationAnswer>;
 }

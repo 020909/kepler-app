@@ -3,6 +3,7 @@ import type { AuditRequest, ComposeRequest, KeplerBridge, PairRequest, Platform 
 import type { ComposedConfig } from '../shared/config.ts';
 import type { AuditReport } from '../shared/audit.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
+import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import type { PairingReport } from '../shared/pairing.ts';
@@ -75,6 +76,11 @@ const bridge: KeplerBridge = {
   /** What it costs to find out whether a change worked, from this project's own runs. */
   bill(request: { root: string; key?: BillKey; question: BillQuestion }): Promise<Bill> {
     return ipcRenderer.invoke('kepler:bill:compute', request) as Promise<Bill>;
+  },
+
+  /** The expectation at entry and on return: three typed columns, never free text. */
+  expectation(request: ExpectationRequest): Promise<ExpectationAnswer> {
+    return ipcRenderer.invoke('kepler:expectation:check', request) as Promise<ExpectationAnswer>;
   },
 };
 
