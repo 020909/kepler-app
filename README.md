@@ -22,6 +22,8 @@ The status page every agent reads is [KEPLER_CONTEXT.md](KEPLER_CONTEXT.md).
 | `pnpm tokens:emit` | Regenerate `src/renderer/src/design/tokens.generated.css` after editing the registry |
 | `pnpm capture` | Render the built app at 1280x800 and 2560x1440 into `renders/`, from a hidden window |
 | `pnpm verify:datasets [root]` | Recompute every total each LeRobot v3 dataset under the root states, from its metadata and its chunks |
+| `pnpm fossil:ingest <dir>` | Read a lab's `outputs/train` and `outputs/eval` history into one SQLite index |
+| `pnpm measure:hash <dir>` | Hash a real directory and print the rate beside the machine's load |
 
 ## Layout
 

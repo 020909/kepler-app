@@ -1,0 +1,100 @@
+/**
+ * The fossils: what a lab's own training and evaluation directories say happened.
+ *
+ * A lab does not keep a record of its work. It keeps `outputs/train/<date>/<time>_<job>`
+ * and `outputs/eval/<date>/<time>_<job>`, written by whatever launcher was in use at
+ * the time, and the ordering of an iteration is whatever those directory names and
+ * file times imply. Kepler reads them without being told what to expect, and says
+ * plainly which files it could not read rather than inferring around them.
+ */
+
+export type FossilKind = 'train' | 'eval';
+
+export type FileStatus = 'read' | 'partial' | 'unreadable';
+
+export interface FossilFile {
+  /** Relative to the ingest root, forward slashes. */
+  readonly path: string;
+  readonly kind: FossilKind;
+  readonly size: number;
+  readonly mtimeMs: number;
+  readonly hash: string;
+  readonly status: FileStatus;
+  /** A sentence when the file was not read cleanly. */
+  readonly note: string | null;
+}
+
+export type ClockSource = 'directory-name' | 'file-time' | 'none';
+
+export interface TrainConfigSummary {
+  readonly datasetRepo: string | null;
+  readonly datasetRevision: string | null;
+  readonly policyType: string | null;
+  readonly batchSize: number | null;
+  readonly steps: number | null;
+  readonly seed: number | null;
+  readonly resume: boolean | null;
+  readonly evalFreq: number | null;
+  readonly outputDir: string | null;
+  readonly jobName: string | null;
+}
+
+export interface FossilAttempt {
+  readonly id: number;
+  readonly kind: FossilKind;
+  readonly job: string;
+  readonly path: string;
+  /** The date and time the directory claims: `2025-01-20/13-04-11`. */
+  readonly stamp: string | null;
+  readonly startedAtMs: number | null;
+  readonly clockSource: ClockSource;
+  /** Position in the iteration, derived from the directory name and never from the clock alone. */
+  readonly order: number;
+  readonly config: TrainConfigSummary | null;
+  readonly file: string;
+}
+
+export interface FossilEvaluation {
+  readonly id: number;
+  readonly attemptId: number;
+  readonly file: string;
+  readonly rollouts: number;
+  readonly successes: number;
+  /** Percent, to one decimal, as the lab's own files state it. */
+  readonly rate: number;
+  readonly seedMin: number | null;
+  readonly seedMax: number | null;
+  readonly seedsContiguous: boolean;
+  readonly evalSeconds: number | null;
+  /** What the file itself claims, when it claims anything. */
+  readonly statedRate: number | null;
+}
+
+export interface FossilNote {
+  readonly severity: 'info' | 'warn' | 'refused';
+  readonly subject: string;
+  readonly message: string;
+}
+
+export interface FossilIngest {
+  readonly root: string;
+  readonly indexFile: string;
+  readonly files: readonly FossilFile[];
+  readonly attempts: readonly FossilAttempt[];
+  readonly evaluations: readonly FossilEvaluation[];
+  readonly notes: readonly FossilNote[];
+  readonly totals: {
+    readonly attempts: number;
+    readonly evaluations: number;
+    readonly rollouts: number;
+  };
+  readonly ms: number;
+}
+
+export interface Rollout {
+  readonly episodeIx: number;
+  readonly seed: number;
+  readonly success: boolean;
+  readonly sumReward: number;
+  readonly maxReward: number;
+}

@@ -22,11 +22,13 @@
     "tokens:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/emit-tokens.mjs --check",
     "capture": "electron scripts/capture.mjs",
     "verify:datasets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-datasets.mjs",
-    "measure:hash": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-hash.mjs"
+    "measure:hash": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-hash.mjs",
+    "fossil:ingest": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fossil-ingest.mjs"
   },
   "dependencies": {
     "@fontsource/geist": "5.3.0",
     "@fontsource/geist-mono": "5.3.0",
+    "better-sqlite3": "13.2.0",
     "dockview": "8.9.1",
     "hash-wasm": "4.13.0",
     "hyparquet": "1.33.2",
@@ -36,6 +38,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "24.19.2",
     "@types/react": "19.3.1",
     "@types/react-dom": "19.3.0",
