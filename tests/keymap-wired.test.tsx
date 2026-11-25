@@ -94,6 +94,17 @@ describe('the keymap, wired into a running shell', () => {
     expect(useKeplerStore.getState().station).toBe('replay');
   });
 
+  it('presses A and puts the recorded proposal on screen', async () => {
+    press('a');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const { useBeatStore } = await import('../src/renderer/src/state/beats.ts');
+    expect(useBeatStore.getState().beat).toBe('code-proposal');
+    expect(useKeplerStore.getState().station).toBe('code');
+    expect(useKeplerStore.getState().proposal).not.toBeNull();
+  });
+
   it('types into a field instead of firing a command from it', () => {
     const field = document.createElement('textarea');
     document.body.append(field);

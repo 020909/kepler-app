@@ -41,6 +41,14 @@ describe('the keys the demo is performed with', () => {
     }
   });
 
+  it('puts the recorded proposal on screen with A, since nothing proposes one offline', () => {
+    for (const station of STATION_IDS) {
+      expect(commandFor({ key: 'a' }, at(station))).toEqual({ kind: 'code-proposal' });
+      expect(commandFor({ key: 'A' }, at(station))).toEqual({ kind: 'code-proposal' });
+    }
+    expect(commandFor({ key: 'a' }, { station: 'code', typing: true })).toBeNull();
+  });
+
   it('opens the handoff on H and copies the card on Cmd C', () => {
     expect(commandFor({ key: 'h' }, at('visualise'))).toEqual({ kind: 'handoff' });
     expect(commandFor({ key: 'H' }, at('evaluate'))).toEqual({ kind: 'handoff' });
@@ -60,7 +68,14 @@ describe('the keys the demo is performed with', () => {
         }
       }
     }
-    expect([...kinds].sort()).toEqual(['copy-card', 'handoff', 'open-folder', 'paired', 'station']);
+    expect([...kinds].sort()).toEqual([
+      'code-proposal',
+      'copy-card',
+      'handoff',
+      'open-folder',
+      'paired',
+      'station',
+    ]);
   });
 
   it('surrenders every key while a person is typing in a field', () => {

@@ -21,6 +21,7 @@ export type Command =
   | { readonly kind: 'compare' }
   | { readonly kind: 'paired' }
   | { readonly kind: 'handoff' }
+  | { readonly kind: 'code-proposal' }
   | { readonly kind: 'copy-card' };
 
 export interface Keystroke {
@@ -75,6 +76,13 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
 
   if (letter === 'h') {
     return { kind: 'handoff' };
+  }
+
+  if (letter === 'a') {
+    // The proposal is a recorded model run: with the model off, nothing in the
+    // build proposes one, so this is the only way a person performing the demo
+    // reaches the card at all.
+    return { kind: 'code-proposal' };
   }
 
   return null;
@@ -141,6 +149,10 @@ export function useKeymap(): void {
         }
         case 'handoff': {
           void import('@renderer/state/beats').then(({ demoBeat }) => demoBeat('handoff'));
+          return;
+        }
+        case 'code-proposal': {
+          void import('@renderer/state/beats').then(({ demoBeat }) => demoBeat('code-proposal'));
           return;
         }
         case 'copy-card': {
