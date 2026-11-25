@@ -124,9 +124,25 @@ Four shapes were learned the hard way and are now in the code, not in this list 
   with `newTitle: false` it created a kernel literally named `false`. `hasError` decides, not the
   status code.
 
-Still unverified: a GPU submission and a training run. Also unknown: there is no working delete route
+A GPU training run is now proven too, by `scripts/kaggle-train.mjs` rather than by the application:
+torch on `cuda`, 1440 training and 360 validation samples, loss 1.9939 → 0.0212, and the
+`checkpoint.json` it wrote collected back through the output endpoint. What is still unverified is a
+fit submitted **from the application**, and that is its own entry below. Also unknown: there is no working delete route
 from the API (`DELETE /kernels/delete/{user}/{slug}` answers an empty `400` for every body tried), so
 the stray kernel has to be removed in the Kaggle UI.
+
+## No fit has been submitted from the application
+
+The application now builds the kernel a fit needs — both scripts from its own `sim/`, the episodes it
+was asked for generated on the GPU, training on those, `checkpoint.json` out — and registers the three
+channels it takes to ask for one. Nothing has been sent through them. The surface that lets a person
+choose a folder and a target does not exist yet, so the path from a keystroke to a Kaggle push is
+proven in two halves that have never met: the kernel body by `scripts/kaggle-train.mjs` against the
+live API, and the wiring by a stub driver in the tests.
+
+What would close it is the submission surface and one real fit through it, with the checkpoint's
+file named in the record. Until then the honest sentence is that a fit works on Kaggle and the
+application cannot yet ask for one.
 
 ## An old note kept for its lesson: the driver had never talked to Kaggle
 

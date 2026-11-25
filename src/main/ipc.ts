@@ -462,7 +462,7 @@ export function registerFitIpc(
   ipcMain: IpcMain,
   runner: FitRunner,
   book: AttemptBook,
-  sightings: () => ReadonlyMap<string, RemoteView>,
+  sightings: () => Promise<ReadonlyMap<string, RemoteView>>,
 ): void {
   ipcMain.handle(FIT_SUBMIT, async (_event, request: FitSubmitRequest): Promise<AttemptRecord> => {
     if (!request.attemptId.startsWith('fit-')) {
@@ -473,8 +473,5 @@ export function registerFitIpc(
 
   ipcMain.handle(FIT_POLL, async (_event, attemptId: string): Promise<AttemptRecord> => runner.poll(attemptId));
 
-  ipcMain.handle(
-    QUEUE_LIST,
-    async (_event, limit?: number): Promise<readonly QueueRow[]> => queue(book, sightings(), limit ?? 50),
-  );
+  ipcMain.handle(QUEUE_LIST, async (_event, limit?: number): Promise<readonly QueueRow[]> => queue(book, await sightings(), limit ?? 50));
 }

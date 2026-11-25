@@ -28,6 +28,12 @@ export interface KaggleOptions {
   readonly slug: string;
   /** The runner's own source, embedded in the kernel so both sides run the same protocol. */
   readonly runner: string;
+  /**
+   * The trainer's source. When it is here the kernel is a fit rather than a rollout: it generates
+   * its own episodes with the same runner and then trains on them, so a GPU job needs no dataset
+   * upload and hands back a checkpoint.
+   */
+  readonly trainer?: string | undefined;
   readonly title?: string | undefined;
   readonly private?: boolean | undefined;
   readonly gpu?: boolean | undefined;
@@ -97,6 +103,27 @@ export function kernelSource(job: RemoteJob, runnerText: string): string {
 }
 
 /**
+ * The kernel a fit becomes: the same two scripts, in the order a loop runs them.
+ *
+ * A fit needs takes, and the takes are not on the service — pushing a person's folder as a dataset
+ * is a second upload path, so the kernel generates its own episodes on the GPU it was given and
+ * trains on those. Both scripts travel as source, so neither side has a second implementation of
+ * what an episode or a fit is, and the checkpoint comes back as an output file like any other.
+ */
+export function fitKernelSource(job: RemoteJob, sources: { readonly rollout: string; readonly trainer: string }): string {
+  const epochs = job.params['epochs'] ?? 5;
+  return [
+    'import subprocess, sys, pathlib',
+    'subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gymnasium==1.0.0", "numpy<2", "gym-pusht==0.1.8"], check=True)',
+    `pathlib.Path("rollout.py").write_text(${JSON.stringify(sources.rollout)})`,
+    `pathlib.Path("train.py").write_text(${JSON.stringify(sources.trainer)})`,
+    `roll = subprocess.run([sys.executable, "rollout.py", "--episodes", "${job.episodes}", "--seed", "${job.seed}", "--policy", "${job.policy}", "--out", "."])`,
+    'if roll.returncode != 0: raise SystemExit(roll.returncode)',
+    `raise SystemExit(subprocess.run([sys.executable, "train.py", "--takes", ".", "--epochs", "${epochs}", "--out", "checkpoint.json"]).returncode)`,
+  ].join('\n');
+}
+
+/**
  * The status words this build knows. Anything else is reported, not classified.
  *
  * `complete` and `error` were read off the live API. The queued and running words are the ones the
@@ -162,7 +189,10 @@ export class KaggleDriver implements RemoteDriver {
     const body = JSON.stringify({
       slug: this.options.slug,
       new_title: this.options.title ?? `Kepler rollout ${job.episodes} episodes`,
-      text: kernelSource(job, this.options.runner),
+      text:
+        this.options.trainer === undefined
+          ? kernelSource(job, this.options.runner)
+          : fitKernelSource(job, { rollout: this.options.runner, trainer: this.options.trainer }),
       language: 'python',
       kernel_type: 'script',
       is_private: this.options.private ?? true,

@@ -11,7 +11,7 @@
  */
 import path from 'node:path';
 import type { AttemptRecord } from '../../shared/attempt.ts';
-import type { RemoteDriver } from '../../shared/remote.ts';
+import type { RemoteDriver, RemoteView } from '../../shared/remote.ts';
 import type { AttemptBook } from '../attempts/index.ts';
 import { RemoteLauncher } from '../remote/index.ts';
 
@@ -43,25 +43,49 @@ export function fitAttemptId(request: FitRequest, minted: string): string {
 
 export class FitRunner {
   private readonly book: AttemptBook;
-  private readonly driver: () => Promise<RemoteDriver>;
-  private readonly ready: Promise<RemoteLauncher>;
+  private readonly driverFor: (request: FitRequest) => Promise<RemoteDriver>;
+  private readonly secrets: () => Promise<readonly string[]>;
+  /**
+   * One launcher per target, built the first time somebody fits to it.
+   *
+   * The driver used to be fixed when the runner was constructed, which quietly took the choice away
+   * from the person making it: the slug they typed decided the attempt's name and nothing else. A
+   * driver per request is what makes "choose your target" mean what it says.
+   */
+  private readonly launchers = new Map<string, Promise<RemoteLauncher>>();
 
   constructor(options: {
     readonly book: AttemptBook;
-    readonly driver: () => Promise<RemoteDriver>;
+    readonly driverFor: (request: FitRequest) => Promise<RemoteDriver>;
     readonly secrets?: () => Promise<readonly string[]>;
   }) {
     this.book = options.book;
-    this.driver = options.driver;
-    /** The secrets are read once, before the first submission, and never stored in a record. */
-    this.ready = Promise.all([this.driver(), (options.secrets ?? (async () => []))()]).then(
+    this.driverFor = options.driverFor;
+    this.secrets = options.secrets ?? (async () => []);
+  }
+
+  private launcher(request: FitRequest): Promise<RemoteLauncher> {
+    const existing = this.launchers.get(request.slug);
+    if (existing !== undefined) return existing;
+    const built = Promise.all([this.driverFor(request), this.secrets()]).then(
       ([driver, secrets]) => new RemoteLauncher({ book: this.book, driver, secrets }),
     );
+    this.launchers.set(request.slug, built);
+    return built;
+  }
+
+  /** Every sighting this process holds, for a queue that shows one list across targets. */
+  async sightings(): Promise<ReadonlyMap<string, RemoteView>> {
+    const views = new Map<string, RemoteView>();
+    for (const pending of this.launchers.values()) {
+      for (const [attemptId, view] of (await pending).sightings()) views.set(attemptId, view);
+    }
+    return views;
   }
 
   /** Record, submit, return what is known. Nothing waits for the GPU. */
   async submit(attemptId: string, request: FitRequest): Promise<AttemptRecord> {
-    const launcher = await this.ready;
+    const launcher = await this.launcher(request);
     return launcher.submit(
       attemptId,
       {
@@ -76,8 +100,18 @@ export class FitRunner {
     );
   }
 
+  /**
+   * One poll, against the target the attempt was submitted to.
+   *
+   * A poll is asked of every launcher this runner holds rather than of one of them, because a
+   * person can be waiting on two fits to two kernels and the identity is what decides.
+   */
   async poll(attemptId: string): Promise<AttemptRecord> {
-    return (await this.ready).poll(attemptId);
+    for (const pending of this.launchers.values()) {
+      const launcher = await pending;
+      if (launcher.sightings().has(attemptId)) return launcher.poll(attemptId);
+    }
+    throw new Error(`${attemptId} is not a fit this application submitted, so there is nothing to ask about it`);
   }
 
   /** The checkpoint a finished fit collected, or null while it has not produced one. */

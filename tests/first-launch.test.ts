@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc } from '../src/main/ipc.ts';
+import { FitRunner } from '../src/main/fit/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
@@ -51,6 +52,21 @@ beforeEach(async () => {
   registerEnvIpc(stub, workspace, () => null, () => undefined);
   /** The claim ledger, which an iteration reads to see whether a claim can be attached. */
   registerClaimIpc(stub);
+  /**
+   * Fits and the queue. The driver is built when somebody submits, so this registration touches no
+   * network: a first launch that has never heard of Kaggle still has a queue to show.
+   */
+  registerFitIpc(
+    stub,
+    new FitRunner({
+      book: attempts,
+      driverFor: async () => {
+        throw new Error('a first launch registers the fit channels without submitting anything');
+      },
+    }),
+    attempts,
+    async () => new Map(),
+  );
 });
 
 afterEach(async () => {
