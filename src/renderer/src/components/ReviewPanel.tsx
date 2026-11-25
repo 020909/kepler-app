@@ -104,6 +104,17 @@ export function ReviewPanel(): JSX.Element | null {
 
   const root = fixtureRoot ?? fossilRoot;
   const items = useMemo(() => reviewQueue({ claims, episodes, verdicts, root }), [claims, episodes, verdicts, root]);
+  /**
+   * The claims a person has already decided, counted for the footer rather than shown as rows: a
+   * claim that leaves the queue has to be findable, or the queue looks like it lost one.
+   */
+  const judgedClaims = useMemo(
+    () =>
+      claims.filter((claim) =>
+        verdicts.some((verdict) => verdict.target.kind === 'claim' && verdict.target.id === claim.id),
+      ).length,
+    [claims, verdicts],
+  );
   const feed = useMemo(() => activityFeed({ attempts, claims, verdicts }), [attempts, claims, verdicts]);
 
   useEffect(() => {
@@ -123,7 +134,7 @@ export function ReviewPanel(): JSX.Element | null {
         <div className="review-head">
           <p className="review-title">What needs a person</p>
           <p className="review-count mono" data-review-summary>
-            {absence ?? queueSentence(items)}
+            {absence ?? queueSentence(items, judgedClaims)}
           </p>
           <button type="button" className="review-close" onClick={() => close(false)} aria-label="Close the review queue">
             Esc

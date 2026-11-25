@@ -35,7 +35,7 @@ import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/
 import type { DesignBook } from './designs/index.ts';
 import type { Launcher } from './launch/index.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
-import { isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
+import { CLAIM_VERDICT_REASONS, isClaimVerdictReason, isVerdictReason, isVerdictValue } from '../shared/verdict.ts';
 import { auditDataset } from './audit/index.ts';
 import { scanAdoption } from './adoption/index.ts';
 import type { AdoptionScanRequest } from '../shared/adoption.ts';
@@ -232,14 +232,41 @@ export async function verdictRequest(request: VerdictRequest, ledger: Ledger): P
   if (!isVerdictValue(request?.value)) {
     throw new Error(`"${String(request?.value)}" is not a verdict; the four are pass, fail, warn and unknown`);
   }
-  if (!isVerdictReason(request?.reason)) {
-    throw new Error(`"${String(request?.reason)}" is not on the reason list, and a reason that is not on the list cannot be counted`);
-  }
   if (typeof request.actor !== 'string' || request.actor.trim() === '') {
     throw new Error('a verdict names the person who recorded it');
   }
+  if (typeof request.root !== 'string' || request.root.trim() === '') {
+    throw new Error('a verdict names the folder it was recorded against');
+  }
+
+  /**
+   * A claim is judged by the same four values and its own closed list of reasons. The evidence is
+   * attached here rather than accepted from the caller: what a judgement rested on is a fact about
+   * the claim, and a surface that could assert it could assert the wrong one.
+   */
+  if (request.target?.kind === 'claim') {
+    if (typeof request.target.id !== 'string' || request.target.id.trim() === '') {
+      throw new Error('a claim verdict names the claim, by its identity');
+    }
+    if (!isClaimVerdictReason(request.reason)) {
+      throw new Error(
+        `"${String(request.reason)}" is not on the claim reason list (${CLAIM_VERDICT_REASONS.join(', ')}), and a claim is not judged by what went wrong in an episode`,
+      );
+    }
+    const claims = await readClaimLedger(request.root);
+    const claim = claims.find((entry) => entry.id === request.target.id);
+    if (claim === undefined) {
+      throw new Error(`this folder holds no claim ${request.target.id}, so there is nothing to judge`);
+    }
+    const evidence = claim.pins.find((pin) => pin.name === 'evidence')?.value ?? null;
+    return ledger.recordVerdict({ ...request, target: { kind: 'claim', id: claim.id, evidence } });
+  }
+
   if (request.target?.kind !== 'episode' || !Number.isInteger(request.target.id)) {
-    throw new Error('a verdict is about one episode');
+    throw new Error('a verdict is about one episode or one claim');
+  }
+  if (!isVerdictReason(request.reason)) {
+    throw new Error(`"${String(request.reason)}" is not on the reason list, and a reason that is not on the list cannot be counted`);
   }
   const index = await openDataset(String(request.root));
   if (!index.episodes.some((episode) => episode.index === request.target.id)) {

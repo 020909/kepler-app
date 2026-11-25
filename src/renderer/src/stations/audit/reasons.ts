@@ -1,4 +1,11 @@
-import type { Verdict, VerdictReason, VerdictTarget } from '../../../../shared/verdict';
+import {
+  CLAIM_REASON_SENTENCES,
+  isClaimVerdictReason,
+  isVerdictReason,
+  type Verdict,
+  type VerdictReason,
+  type VerdictTarget,
+} from '../../../../shared/verdict';
 
 /**
  * The reason list, as a person reads it.
@@ -48,7 +55,15 @@ export function judgedEpisodes(verdicts: readonly Verdict[]): ReadonlyMap<number
   return current;
 }
 
+/** One reason in a person's words: a claim's reasons read differently from an episode's. */
+export function reasonSentence(verdict: Verdict): string {
+  if (verdict.target.kind === 'claim') {
+    return isClaimVerdictReason(verdict.reason) ? CLAIM_REASON_SENTENCES[verdict.reason] : String(verdict.reason);
+  }
+  return isVerdictReason(verdict.reason) ? sentenceFor(verdict.reason) : String(verdict.reason);
+}
+
 /** The judgement in the words a person reads, for the row's mark and its title. */
 export function judgementLine(verdict: Verdict): string {
-  return `${verdict.value} \u00b7 ${sentenceFor(verdict.reason)} \u00b7 ${verdict.actor}`;
+  return `${verdict.value} \u00b7 ${reasonSentence(verdict)} \u00b7 ${verdict.actor}`;
 }

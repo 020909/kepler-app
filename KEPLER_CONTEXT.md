@@ -72,10 +72,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 | A3 | The adoption scan (1.2) | not started |
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
 | D1 | The attempt index (3.1) | the table, its four filters, the two-attempt diff and the rig each launch now records are done; FTS and similarity ranking are not, and a rank over a field only some attempts carry ranks which attempts were recorded |
-<<<<<<< HEAD
 | D4b | A second reference set on demand | the `pin-episodes` action hashes the episodes the table shows and pins them; every dataset on this machine was pruned of camera files, so a pin over anything past the first chunk refuses by name |
-=======
->>>>>>> origin/main
 | D4 | The data diff (3.4) | two pinned reference sets diffed by content hash, with the per-task table and the strip; a folder holding one pin has nothing to compare, and a pin from another dataset gets no per-task row |
 | D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
 
@@ -141,7 +138,6 @@ The per-task table is the point of the second half of the spec. A set whose bloc
 
 Nothing is invented to fill a panel. A folder with no pin says `no reference set is pinned in this folder, so there is nothing to compare`; a folder with one pin says `this folder holds one pinned reference set, so there is nothing to compare it with` rather than diffing the pin against itself; a pin file that does not parse is named (`1 file in the pin folder did not read as a pin: broken.json`) instead of being counted as a folder with fewer pins; and an episode the open index does not cover is counted under `no task recorded` with a sentence saying how many, so the table never covers half the diff and looks like all of it.
 
-<<<<<<< HEAD
 **F1, onboarding.** The first launch reads the machine, shows what it found, and now has somewhere to go. Two things were missing and both are fixed here.
 
 **The scan could not see a dataset.** It looked for `meta/info.json` four directories deep, which is one level short of `repo/datasets/name/meta`, and it never looked in the Hugging Face cache at all — the folder a dataset is actually downloaded into. It now reads the cache and the home, one level deeper, with the entry count as the real bound: a bound that cannot see where the thing lives is not a bound but a blindfold, and a walk that stops says so beside the findings.
@@ -160,8 +156,6 @@ The reference set that landed is real. Two pins were taken through the window's 
 
 The copy exists because every dataset here was pruned of its camera files, and a pin placed in the tracked fixture would break the dataset verification that asserts those folders are pruned. So the capture copies libero into `~/.capy/work`, puts its two surviving mp4s where its info says they belong — which makes episodes 0, 1 and 2 whole and nothing after them — pins from the copy, and removes it. The machine's fixtures are exactly as they were found.
 
-=======
->>>>>>> origin/main
 **D5, the review queue and the activity feed.** `Cmd Shift R` asks the other question about every station at once: what is waiting for a person, and what happened while nobody was looking. The queue is a 480 pixel column, ordered by the cost of being wrong, and the feed sits beside it.
 
 `not reviewed` is the sentence the surface exists for, and it is set at the weight of a heading rather than in the mono micro line, because it is the only sentence in this product a competitor cannot print: nobody else knows what a review would be of.
@@ -245,6 +239,12 @@ The wall: `torch` stopped shipping Intel wheels at 2.2.2, so `lerobot>=0.2` is u
 **The verifier refused to say "ok" to an empty folder, which it had been doing.** `kepler verify` compares the manifest against the files it lists, folds their leaves into a root, recomputes the claim's id from its own content, checks an egress row beside every assisted proposal and refuses a claim that is not complete — five lines and an exit code, with no application, no network and no Python. Every one of those comparisons is between the manifest and something the bundle carries, so an empty manifest compared equal to an empty folder: a directory holding nothing printed `0 of 0 match the manifest`, `verdict  ok`, and exited zero. A stranger who ran it there was told the strongest claim the product makes had held. The writer now refuses to produce such a bundle (`no-evidence`, before it copies anything) and the verifier refuses to approve one by name, each with a test that fails on the old code — because a verifier that approves silence has taught a stranger that silence is approval.
 
 **And the claim cannot contradict itself either.** A claim that says it is complete while pinning nothing, or while listing what it is missing, is refused before a single file is hashed: *this claim is complete and names no pins, so there is nothing it pinned and nothing to have verified*. `writeClaim` would never build one — seven pins or incomplete — which is the point: a verifier that trusts the writer's guarantees is not verifying a stranger's bundle, it is verifying its own homework.
+
+**A claim is judged by a person, and the queue says which person.** The verdict system was built with one target — an episode — and its own comment said a second kind was additive. It is: `VerdictTarget` is now an episode or a claim, and a claim's target carries the **evidence pin the claim rested on when it was judged**, so a claim re-pinned tomorrow is not silently judged by today's verdict. The reasons are a second closed list, because a recording is wrong in ways a frame shows and a claim is wrong in ways only the record shows: `claim-holds`, `number-disagrees`, `evidence-missing`, `pins-incomplete`, `reference-set-moved`. An episode reason on a claim is refused rather than stored, the way an unknown code always has been.
+
+The evidence is attached in the main process from the claim the folder holds, never from what the surface sent: what a judgement rested on is a fact about the claim, and a surface that could assert it could assert the wrong one. A judgement is a row that names the row it supersedes, it survives a restart because it is a row in the profile's own ledger, and a profile written before this landed keeps its episode verdicts and gains the column it needs on open.
+
+On the row, the difference is the sentence and then the absence: a claim row used to say *no verdict kind exists for a claim in this build, so this claim waits for a judgement this build cannot record*, and now it says `not reviewed` until somebody decides — and then it leaves the queue, which is *who needs a person* and cannot keep rows nobody needs. The judgement is not lost with the row: the feed carries it, naming the claim it was about (`verdict fail · claim aaa111 · number-disagrees · aly`), and the queue's own sentence counts what left — `3 claims judged, in the feed` — because a queue that quietly shrank would be indistinguishable from one that lost something.
 
 ## What is not proven
 
