@@ -107,6 +107,8 @@ export async function auditDataset(options: AuditOptions): Promise<AuditReport> 
 
   return {
     episodes: episodes.length,
+    totalEpisodes: index.episodes.length,
+    complete: episodes.length >= index.episodes.length,
     frames: episodes.reduce((total, frames) => total + frames.timestamps.length, 0),
     flags,
     byKind,

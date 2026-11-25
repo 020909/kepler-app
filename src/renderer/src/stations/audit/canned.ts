@@ -7,6 +7,8 @@ import type { AuditReport } from '../../../../shared/audit';
  */
 export const DEMO_AUDIT: AuditReport = {
   episodes: 1693,
+  totalEpisodes: 1693,
+  complete: true,
   frames: 96_501,
   elapsedMs: 8_400,
   flags: [

@@ -20,7 +20,12 @@ export interface AuditFlag {
 }
 
 export interface AuditReport {
+  /** How many episodes were read, not how many the dataset holds. */
   readonly episodes: number;
+  /** How many episodes the dataset declares, so a sample can be named as one. */
+  readonly totalEpisodes: number;
+  /** True when every episode the dataset declares was read. */
+  readonly complete: boolean;
   readonly frames: number;
   readonly flags: readonly AuditFlag[];
   readonly byKind: Readonly<Record<AuditKind, number>>;

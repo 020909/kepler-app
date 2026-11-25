@@ -55,6 +55,7 @@
     "@vitejs/plugin-react": "5.2.0",
     "electron": "45.4.1",
     "electron-vite": "6.0.0",
+    "hyparquet-writer": "0.18.0",
     "jsdom": "31.0.1",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",

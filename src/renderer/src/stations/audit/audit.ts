@@ -136,5 +136,13 @@ export function pairFlags(report: AuditReport): AuditFlag[] {
 export function auditLine(report: AuditReport): string {
   const flagged = flaggedEpisodes(report).length;
   const format = new Intl.NumberFormat('en-US');
-  return `${format.format(flagged)} flagged of ${format.format(report.episodes)} episodes \u00b7 scanned in ${(report.elapsedMs / 1000).toFixed(1)} s`;
+  /**
+   * A scan that read part of a dataset says so in the same sentence as its result. A
+   * number that reads as coverage it does not have is the defect this line exists to
+   * avoid: "3 flagged of 3 episodes" is a lie when the dataset holds 1,693.
+   */
+  const read = report.complete
+    ? `${format.format(report.episodes)} episodes`
+    : `${format.format(report.episodes)} episodes, a sample of ${format.format(report.totalEpisodes)}`;
+  return `${format.format(flagged)} flagged of ${read} \u00b7 scanned in ${(report.elapsedMs / 1000).toFixed(1)} s`;
 }

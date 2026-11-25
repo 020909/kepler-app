@@ -1,21 +1,27 @@
 #!/usr/bin/env node
 /**
- * Build the lab the four minutes read.
+ * Build the folder the demo reads, and say out loud that it is built.
  *
- * The brief and the comparison both read a folder of runs, and the comparison refuses
- * unless two evaluations share their seeds — that is the whole point of the beat. So the
- * demo needs a workspace where the files state that fact, and it has to be built from
- * nothing on a stranger's machine rather than copied from one developer's scratch folder.
+ * Two things live here because the four minutes needs both and neither may be faked:
  *
- * The two evaluations are the same checkpoint's fifty and five hundred initial states:
- * the second run's seeds are exactly the first run's fifty seeds plus four hundred and
- * fifty more. No video, no network, no claims beyond what the files say.
+ * - **A lab.** The brief and the comparison read a folder of runs, and the comparison
+ *   refuses unless two evaluations share their seeds. The two evaluations are one
+ *   checkpoint's fifty and five hundred initial states.
+ * - **A dataset with a defect in it.** The audit beat scans the folder in front of the
+ *   room, so the folder has to contain the thing the audit is for. The planted defect is
+ *   physical: a controller holds one target through a grasp and the arm does not move for
+ *   eleven frames. It is not a hole in the data, a missing file or a zeroed column, and a
+ *   reader of the frames cannot tell it from a real hold — which is the point.
+ *
+ * Everything is written as a v3 export and then read back by the product's own reader, so
+ * a folder that no longer validates fails the build rather than the demo.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { parquetWriteBuffer } from 'hyparquet-writer';
 
-const DEFAULT_ROOT = path.join(homedir(), '.capy/work/kepler-demo-workspace/lab');
+const DEFAULT_ROOT = path.join(homedir(), '.capy/work/kepler-demo-workspace');
 
 function flag(name, fallback) {
   const at = process.argv.indexOf(`--${name}`);
@@ -25,7 +31,82 @@ function flag(name, fallback) {
 const root = flag('out', DEFAULT_ROOT);
 const FIRST_SEED = 1000;
 
-function evaluation(rollouts, successes) {
+const FPS = 10;
+const EPISODES = 24;
+const FRAMES = 60;
+const JOINTS = 6;
+const TASK = 'push the T block onto the target';
+/** The episodes whose controller holds its target through the grasp. */
+const HELD = [4, 5];
+/** The frames the hold occupies: eleven frames long, well past a coincidence. */
+const HOLD_FROM = 20;
+const HOLD_FRAMES = 11;
+/** Two episodes that begin in the same place, which a duplicate-state check finds. */
+const SAME_START = [8, 9];
+
+async function write(relative, contents) {
+  const target = path.join(root, relative);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, contents);
+  return target;
+}
+
+/** The parquet primitive behind a column's name, which the schema wants spelled out. */
+function element(type) {
+  return type === 'STRING' ? { type: 'BYTE_ARRAY', converted_type: 'UTF8' } : { type };
+}
+
+/** A list-of-double column, which is how LeRobot writes a joint vector. */
+function listColumn(name, rows, elementType = 'DOUBLE') {
+  return {
+    name,
+    data: rows,
+    schema: [
+      { name, repetition_type: 'REQUIRED', num_children: 1, converted_type: 'LIST' },
+      { name: 'list', repetition_type: 'REPEATED', num_children: 1 },
+      { name: 'element', ...element(elementType), repetition_type: 'REQUIRED' },
+    ],
+  };
+}
+
+function parquet(columns) {
+  const flat = columns.map(({ name, data }) => ({ name, data }));
+  const schema = [{ name: 'root', num_children: columns.length }];
+  for (const column of columns) {
+    if (column.schema) schema.push(...column.schema);
+    else schema.push({ name: column.name, ...element(column.type ?? 'DOUBLE'), repetition_type: 'REQUIRED' });
+  }
+  const buffer = parquetWriteBuffer({ columnData: flat, schema });
+  return Buffer.from(buffer instanceof ArrayBuffer ? buffer : buffer.buffer);
+}
+
+/**
+ * One trajectory: a reach, a grasp, a lift. The joint that does the grasping stops moving
+ * during the held frames while its command stops with it — a controller repeating the same
+ * target, which is what a stall looks like in a recording.
+ */
+function trajectory(episode) {
+  const held = HELD.includes(episode);
+  const start = SAME_START.includes(episode) ? 0.25 : 0.25 + episode * 0.01;
+  const states = [];
+  const actions = [];
+  let pose = Array.from({ length: JOINTS }, (_, joint) => start + joint * 0.05);
+  for (let frame = 0; frame < FRAMES; frame += 1) {
+    const inHold = held && frame >= HOLD_FROM && frame < HOLD_FROM + HOLD_FRAMES;
+    const target = Array.from(
+      { length: JOINTS },
+      (_, joint) => start + joint * 0.05 + Math.sin((frame / FRAMES) * Math.PI) * (0.4 + joint * 0.05),
+    );
+    if (!inHold) {
+      pose = pose.map((value, joint) => value + (target[joint] - value) * 0.35);
+    }
+    actions.push(inHold ? [...pose] : target);
+    states.push([...pose]);
+  }
+  return { states, actions };
+}
+
+function labFile(rollouts, successes) {
   const perEpisode = Array.from({ length: rollouts }, (_, index) => ({
     episode_ix: index,
     sum_reward: index < successes ? 1 : 0,
@@ -34,14 +115,7 @@ function evaluation(rollouts, successes) {
     seed: FIRST_SEED + index,
   }));
   return `${JSON.stringify(
-    {
-      per_episode: perEpisode,
-      aggregated: {
-        pc_success: Number(((successes / rollouts) * 100).toFixed(1)),
-        eval_s: rollouts * 0.25,
-      },
-      video_paths: [],
-    },
+    { per_episode: perEpisode, aggregated: { pc_success: Number(((successes / rollouts) * 100).toFixed(1)), eval_s: rollouts * 0.25 }, video_paths: [] },
     null,
     2,
   )}\n`;
@@ -62,23 +136,130 @@ const TRAIN_CONFIG = `${JSON.stringify(
   2,
 )}\n`;
 
-async function write(relative, contents) {
-  const target = path.join(root, relative);
-  await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, contents);
-  return target;
+// --- the lab -------------------------------------------------------------------------
+
+await write('lab/outputs/train/2025-11-25/13-04-11_pusht_1/train_config.json', TRAIN_CONFIG);
+await write('lab/outputs/eval/2025-11-25/14-02-11_pusht_1/eval_info.json', labFile(500, 300));
+await write('lab/outputs/eval/2025-11-25/16-30-00_pusht_1/eval_info.json', labFile(50, 33));
+
+// --- the dataset ---------------------------------------------------------------------
+
+const episodeIndex = [];
+const frameIndex = [];
+const rowIndex = [];
+const timestamp = [];
+const states = [];
+const actions = [];
+const taskIndex = [];
+
+let row = 0;
+for (let episode = 0; episode < EPISODES; episode += 1) {
+  const { states: episodeStates, actions: episodeActions } = trajectory(episode);
+  for (let frame = 0; frame < FRAMES; frame += 1) {
+    episodeIndex.push(BigInt(episode));
+    frameIndex.push(BigInt(frame));
+    rowIndex.push(BigInt(row));
+    timestamp.push(frame / FPS);
+    states.push(episodeStates[frame]);
+    actions.push(episodeActions[frame]);
+    taskIndex.push(BigInt(0));
+    row += 1;
+  }
 }
 
-await write('outputs/train/2025-11-25/13-04-11_pusht_1/train_config.json', TRAIN_CONFIG);
-const five = await write(
-  'outputs/eval/2025-11-25/14-02-11_pusht_1/eval_info.json',
-  evaluation(500, 300),
+await write(
+  'dataset/data/chunk-000/file-000.parquet',
+  parquet([
+    { name: 'episode_index', data: episodeIndex, type: 'INT64' },
+    { name: 'frame_index', data: frameIndex, type: 'INT64' },
+    { name: 'index', data: rowIndex, type: 'INT64' },
+    { name: 'task_index', data: taskIndex, type: 'INT64' },
+    { name: 'timestamp', data: timestamp },
+    listColumn('observation.state', states),
+    listColumn('action', actions),
+  ]),
 );
-const fifty = await write(
-  'outputs/eval/2025-11-25/16-30-00_pusht_1/eval_info.json',
-  evaluation(50, 33),
+
+await write(
+  'dataset/meta/episodes/chunk-000/file-000.parquet',
+  parquet([
+    { name: 'episode_index', data: Array.from({ length: EPISODES }, (_, at) => BigInt(at)), type: 'INT64' },
+    { name: 'length', data: Array.from({ length: EPISODES }, () => BigInt(FRAMES)), type: 'INT64' },
+    { name: 'dataset_from_index', data: Array.from({ length: EPISODES }, (_, at) => BigInt(at * FRAMES)), type: 'INT64' },
+    { name: 'dataset_to_index', data: Array.from({ length: EPISODES }, (_, at) => BigInt((at + 1) * FRAMES)), type: 'INT64' },
+    { name: 'data/chunk_index', data: Array.from({ length: EPISODES }, () => BigInt(0)), type: 'INT64' },
+    { name: 'data/file_index', data: Array.from({ length: EPISODES }, () => BigInt(0)), type: 'INT64' },
+    listColumn('tasks', Array.from({ length: EPISODES }, () => [TASK]), 'STRING'),
+  ]),
+);
+
+await write(
+  'dataset/meta/tasks.parquet',
+  parquet([
+    { name: 'task_index', data: [BigInt(0)], type: 'INT64' },
+    { name: 'task', data: [TASK], type: 'STRING' },
+  ]),
+);
+
+/**
+ * The folder states what it is in its own metadata as well as beside it. An audience that
+ * later learns the folder was manufactured should have been told by the folder first.
+ */
+await write(
+  'dataset/meta/info.json',
+  `${JSON.stringify(
+    {
+      codebase_version: 'v3.0',
+      robot_type: 'kepler-demo',
+      total_episodes: EPISODES,
+      total_frames: EPISODES * FRAMES,
+      total_tasks: 1,
+      chunks_size: 1000,
+      fps: FPS,
+      data_path: 'data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet',
+      video_path: null,
+      splits: { train: `0:${EPISODES}` },
+      generated: true,
+      generated_by: 'kepler scripts/demo-workspace.mjs',
+      generated_note: 'manufactured for the demo: twenty four sixty-frame episodes at ten frames a second, with a held target across the grasp in episodes 4 and 5',
+      features: {
+        'observation.state': { dtype: 'float64', shape: [JOINTS], names: null },
+        action: { dtype: 'float64', shape: [JOINTS], names: null },
+        timestamp: { dtype: 'float64', shape: [1], names: null },
+        frame_index: { dtype: 'int64', shape: [1], names: null },
+        episode_index: { dtype: 'int64', shape: [1], names: null },
+        index: { dtype: 'int64', shape: [1], names: null },
+        task_index: { dtype: 'int64', shape: [1], names: null },
+      },
+    },
+    null,
+    2,
+  )}\n`,
+);
+
+await write(
+  'dataset/GENERATED.md',
+  `# This folder is manufactured
+
+It is not a recording. \`scripts/demo-workspace.mjs\` writes it so the four minutes has a
+dataset to scan, and it says so here and in \`meta/info.json\` (\`generated: true\`) because a
+demo that presents a built folder as a lab's data is the kind of lie that outlives the demo.
+
+What is inside is a v3 export: ${EPISODES} episodes of ${FRAMES} frames at ${FPS} fps, six
+joints, one task. Two things in it are deliberately wrong, and both are the kind of wrong a
+real lab produces:
+
+- **Episodes ${HELD.join(' and ')} hold a target through the grasp.** The controller repeats one
+  command for ${HOLD_FRAMES} frames and the arm does not move. The camera keeps recording and the
+  timestamps stay on cadence, so nothing in the file looks broken — that is what makes it a
+  defect rather than a hole.
+- **Episodes ${SAME_START.join(' and ')} begin in the same place**, which the duplicate-initial-state
+  check reports because two runs that start identically cannot be treated as independent.
+
+Everything else is a clean reach, grasp and lift.
+`,
 );
 
 console.log(`demo-workspace: ${root}`);
-console.log(`demo-workspace: the five hundred at ${five}`);
-console.log(`demo-workspace: the fifty at ${fifty}`);
+console.log(`demo-workspace: the lab at ${path.join(root, 'lab')}`);
+console.log(`demo-workspace: the dataset at ${path.join(root, 'dataset')} (manufactured, and it says so)`);
