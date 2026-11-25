@@ -3,5 +3,8 @@ out/
 dist/
 .DS_Store
 *.log
+# The demo fixture's traceback is not a build artefact: it is the input the refusal
+# exists to demonstrate, so it ships with the repository.
+!fixtures/demo/log/**
 renders/
 sidecar/target/
