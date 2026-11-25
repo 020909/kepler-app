@@ -52,6 +52,15 @@ export function DataDiffDrawer(): JSX.Element | null {
   useEffect(() => {
     if (!open) return undefined;
 
+    // Every open starts from nothing. A panel that kept the previous folder's sets would draw one
+    // folder's pins under another folder's name while the new read is in flight, which is the
+    // failure this drawer exists to catch rather than commit.
+    setSets([]);
+    setChosen([null, null]);
+    setUnreadable([]);
+    setFixtureTasks(null);
+    setAbsence(null);
+
     const fromHash = dataDiffFromHash(window.location.hash);
     if (fromHash !== null) {
       setFixtureTasks({ left: fromHash.leftTasks, right: fromHash.rightTasks });

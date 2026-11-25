@@ -10,6 +10,7 @@ import { ActionSurface } from './stations/actions/ActionSurface';
 import { ACTION_ENTRIES } from './stations/actions/action-fixtures';
 import { entryFromPreview, type ActionEntry } from './stations/actions/actions';
 import { openRoot } from './state/store';
+import { pinParams } from './state/pin-params';
 import { useKeplerStore } from './state/store';
 import type { FactId } from '../../shared/loop';
 import type { ActionRunContext } from '../../shared/bridge';
@@ -31,9 +32,17 @@ const INVALIDATES = new Map<string, readonly FactId[]>();
  * folder, because a reason the surface invented would be a decision with no author.
  */
 function contextFor(id: string, root: string): ActionRunContext {
-  if (id !== 'exclude-episode') return { root };
-  const episode = useKeplerStore.getState().selection?.episodeIndex;
-  return episode === undefined ? { root } : { root, params: { episode } };
+  if (id === 'exclude-episode') {
+    const episode = useKeplerStore.getState().selection?.episodeIndex;
+    return episode === undefined ? { root } : { root, params: { episode } };
+  }
+  if (id === 'pin-episodes') {
+    // The episodes the table is showing, in the order it shows them: a pin names what a person
+    // chose to look at, and two different views of one folder are the two sets a data diff exists
+    // to compare. An empty table pins nothing, which the action refuses with a sentence.
+    return { root, params: { episodes: pinParams(useKeplerStore.getState().dataset) } };
+  }
+  return { root };
 }
 
 /**
