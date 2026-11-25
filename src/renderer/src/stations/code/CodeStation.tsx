@@ -4,6 +4,8 @@ import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
 import { ChangePanel } from './ChangePanel';
+import { BillStrip } from './BillStrip';
+import { billFromHash } from './bill-fixtures';
 import { requestFromHash } from './change-fixtures';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 import { refusalSentence } from '../../../../shared/refusal';
@@ -34,6 +36,10 @@ export function CodeStation(): JSX.Element {
   // the resolver's refusal when it refused to compose one at all.
   const [change, setChange] = useState<ComposedChange | null>(null);
   const [changeRefusal, setChangeRefusal] = useState<string | null>(null);
+  // The bill this station shows, priced by the shared arithmetic from the attempts a
+  // run names. Until an editor hands the resolver a draft, a named bill comes from
+  // the hash the same way a change does.
+  const [bill, setBill] = useState<ReturnType<typeof billFromHash>>(null);
   const [demoted, setDemoted] = useState(false);
   const setOutcome = setProposalStore;
   const setDisposition = setDispositionStore;
@@ -60,6 +66,10 @@ export function CodeStation(): JSX.Element {
   // file and the text the change would leave, and the four bands are computed from
   // them. A refused edit is a rejected promise rather than a band with a verdict,
   // so its sentence is the refusal and no band renders beside it.
+  useEffect(() => {
+    setBill(billFromHash(window.location.hash));
+  }, []);
+
   useEffect(() => {
     const request = requestFromHash(window.location.hash);
     const resolver = window.kepler?.change;
@@ -120,6 +130,7 @@ export function CodeStation(): JSX.Element {
           acceptance here is a preview and the panel says so rather than reporting
           a file it did not touch. */}
       <ChangePanel change={change} refusal={changeRefusal} />
+      <BillStrip bill={bill} />
 
       {outcome === null && change === null ? (
         <div className="standing">
