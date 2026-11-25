@@ -1,8 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { isStationId, isTempo, type StationId, type Tempo } from '@renderer/design/shell';
+import { createEpisodeSlice, type EpisodeSlice } from '@renderer/state/episodes';
 
-export interface KeplerState {
+/**
+ * One store, one selection, one playhead (spec 4.1). The episode slice lives in
+ * its own file because the table owns it; the shell owns the frame around it.
+ */
+export interface KeplerState extends EpisodeSlice {
   station: StationId;
   tempo: Tempo;
   setStation(station: StationId): void;
@@ -13,7 +18,8 @@ export const STORAGE_KEY = 'kepler.shell';
 
 export const useKeplerStore = create<KeplerState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
+      ...createEpisodeSlice(set, get),
       station: 'code',
       tempo: 'take',
       setStation: (station) => set({ station }),
