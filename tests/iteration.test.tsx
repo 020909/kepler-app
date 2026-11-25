@@ -84,10 +84,18 @@ describe('the iteration joins what the index keeps apart', () => {
     expect(iterations).toHaveLength(2);
   });
 
-  it('reads as the row a person scans', () => {
+  it('reads as the row a person scans, with a date that does not depend on the machine', () => {
     const iteration = buildIterations(index())[0];
-    expect(iterationLine(iteration)).toBe('#412 \u00b7 50 rollouts \u00b7 act \u00b7 68% [54, 79] \u00b7 11 Nov');
+    // The date is asserted against what `shortDate` produces from the same instant rather
+    // than a literal retyped here, so the test cannot pass in one timezone and fail in
+    // another: the row and the expectation come from one function.
+    expect(shortDate(iteration.at)).toBe('12 Nov');
+    expect(iterationLine(iteration)).toBe(
+      `#412 \u00b7 50 rollouts \u00b7 act \u00b7 68% [54, 79] \u00b7 ${shortDate(iteration.at)}`,
+    );
     expect(shortDate(null)).toBe('date unknown');
+    // One instant, two zones, one date: the parts are taken in UTC.
+    expect(shortDate('2026-11-12T00:30:00Z')).toBe(shortDate('2026-11-12T23:30:00Z'));
   });
 
   it('says what changed since the previous iteration, and nothing when nothing moved', () => {

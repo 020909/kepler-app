@@ -108,12 +108,24 @@ function dateOf(index: FossilIndexView, attemptId: number): string | null {
   return file === null ? null : new Date(file.mtimeMs).toISOString();
 }
 
-/** `12 Nov`, the date a person reads, or `date unknown`. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/**
+ * `12 Nov`, the date a person reads, or `date unknown`.
+ *
+ * Built from UTC parts rather than from `toLocaleDateString`, because a locale and a
+ * timezone are properties of the machine that renders it: the same index read on a laptop in
+ * New York and on a CI runner in UTC produced 11 Nov and 12 Nov from one timestamp, which is
+ * indistinguishable from a bug in the row. A date derived from parts is the same date
+ * everywhere, and the surface says which day the record claims rather than which day it is
+ * where you happen to be reading it.
+ */
 export function shortDate(at: string | null): string {
   if (at === null) return 'date unknown';
   const parsed = new Date(at);
   if (Number.isNaN(parsed.getTime())) return 'date unknown';
-  return parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const month = MONTHS[parsed.getUTCMonth()] ?? 'unknown';
+  return `${parsed.getUTCDate()} ${month}`;
 }
 
 /**
