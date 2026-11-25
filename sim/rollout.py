@@ -20,6 +20,11 @@ crossed it, so the number the loop compares is **mean coverage**, with the flag 
 the environment's fact rather than the product's pass mark. A number with a distribution beats a
 pass mark, which is the argument for the station rather than a concession about the controller.
 
+Two coverage numbers are recorded, not one. `coverage` is where the episode finished and
+`bestCoverage` is the most of the goal it ever covered; the gap between them is whether the block
+drifted back out or never arrived, and reporting only the peak would flatter every config that
+pushes hard and loses the block afterwards.
+
 The controller's constants come from a JSON config, out of `--config`, because a loop in which a
 gain cannot be changed is a loop with nothing to iterate on.
 """
@@ -45,15 +50,15 @@ GOAL_ANGLE = math.pi / 4
 DEFAULTS = {
     # How far from the block's centre the disc aims. The T reaches 120 px along its stem and
     # 60 px along its bar, so this sits inside the stem's reach and beside the bar.
-    "contact": 55.0,
+    "contact": 65.0,
     # Pixels of lateral offset per radian of angle error: pushing off centre is the only way a
     # disc can turn a T, because the disc carries no torque of its own.
-    "torque_gain": 80.0,
-    "torque_max": 60.0,
+    "torque_gain": 40.0,
+    "torque_max": 50.0,
     # How far past the contact point the disc drives, which is what applies the push.
-    "press": 60.0,
+    "press": 25.0,
     # How aligned the disc must be before it presses instead of circling.
-    "align": 0.85,
+    "align": 0.8,
 }
 
 
@@ -151,6 +156,7 @@ def run(args: argparse.Namespace) -> int:
 
     successes = 0
     coverage_total = 0.0
+    best_total = 0.0
     started_all = time.perf_counter()
     for episode in range(args.episodes):
         started = time.perf_counter()
@@ -159,6 +165,7 @@ def run(args: argparse.Namespace) -> int:
         actions: list[list[float]] = []
         reward = 0.0
         coverage = 0.0
+        best_coverage = 0.0
         success = False
         terminated = truncated = False
         steps = 0
@@ -169,11 +176,13 @@ def run(args: argparse.Namespace) -> int:
             observation, reward, terminated, truncated, info = env.step(action)
             steps += 1
             coverage = float(info.get("coverage", coverage))
+            best_coverage = max(best_coverage, coverage)
             if bool(info.get("is_success", False)):
                 success = True
         if success:
             successes += 1
         coverage_total += coverage
+        best_total += best_coverage
 
         take = {
             "episode": episode,
@@ -183,6 +192,7 @@ def run(args: argparse.Namespace) -> int:
             "params": params,
             "success": success,
             "coverage": coverage,
+            "bestCoverage": best_coverage,
             "steps": steps,
             "reward": float(reward),
             "states": states,
@@ -200,6 +210,7 @@ def run(args: argparse.Namespace) -> int:
             episode=episode,
             success=success,
             coverage=round(coverage, 4),
+            bestCoverage=round(best_coverage, 4),
             reward=float(reward),
             ms=round((time.perf_counter() - started) * 1000.0, 1),
             steps=steps,
@@ -211,6 +222,7 @@ def run(args: argparse.Namespace) -> int:
         episodes=args.episodes,
         successes=successes,
         meanCoverage=round(coverage_total / max(1, args.episodes), 4),
+        meanBestCoverage=round(best_total / max(1, args.episodes), 4),
         wallMs=round((time.perf_counter() - started_all) * 1000.0, 1),
     )
     env.close()
