@@ -136,6 +136,8 @@ describe('the keys the demo is performed with', () => {
       'paired',
       // Cmd Shift R: the review queue, which is a surface of its own (spec 3.8).
       'review',
+      // Cmd Shift D: the data diff, two pinned reference sets compared (spec 3.4).
+      'data-diff',
       'station',
       'corpus',
       'step-iteration',

@@ -1,0 +1,195 @@
+/* The data diff: three columns of what moved, the strip, and the per-task table under it. */
+
+.data-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-32) var(--space-16);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
+}
+
+.data {
+  width: min(1080px, 100%);
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  overflow-y: auto;
+}
+
+.data-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.data-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.data-count {
+  flex: 1;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-close {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.data-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.data-select {
+  flex: 1;
+  min-width: 240px;
+  padding: 4px 6px;
+  background: var(--void);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-micro);
+}
+
+.data-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+.data-column {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--space-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.data-column-head {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.data-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.data-line,
+.data-blank {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.data-blank {
+  color: var(--mute);
+}
+
+/* The strip: one tick per episode in the union, coloured by what the two sets say about it. */
+.data-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: var(--space-8) 0;
+}
+
+.data-tick {
+  width: 6px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--hairline-strong);
+}
+
+.data-tick[data-tick='both'] {
+  background: var(--mute);
+}
+
+.data-tick[data-tick='added'],
+.data-tick[data-tick='right-only'] {
+  background: var(--ink);
+}
+
+.data-tick[data-tick='removed'],
+.data-tick[data-tick='left-only'] {
+  background: transparent;
+  border: 1px solid var(--hairline-strong);
+}
+
+.data-tick[data-tick='changed'] {
+  background: linear-gradient(180deg, var(--ink) 50%, transparent 50%);
+  border: 1px solid var(--hairline-strong);
+}
+
+.data-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.data-task-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.data-task {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.data-task-name {
+  color: var(--ink);
+}
+
+.data-task-counts {
+  color: var(--mute);
+}
+
+.data-absence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}

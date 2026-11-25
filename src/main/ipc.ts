@@ -44,6 +44,7 @@ import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
 import { readClaimLedger } from './claim/index.ts';
+import { listReferenceSets, type ReferenceSetListing } from './data/index.ts';
 import type { BillRequest } from './bill/index.ts';
 import { computeBill } from './bill/index.ts';
 import { checkExpectation } from './expectation/index.ts';
@@ -84,6 +85,7 @@ export const FIT_SCORE = 'kepler:fit:score';
 export const CORPUS_READ = 'kepler:corpus:read';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
+export const DATA_SETS_READ = 'kepler:data:sets';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -368,6 +370,20 @@ export function registerAttemptIpc(ipcMain: IpcMain, launcher: Launcher): void {
  */
 export function registerClaimIpc(ipcMain: IpcMain): void {
   ipcMain.handle(CLAIMS_READ, (_event, into: unknown) => readClaimLedger(String(into)));
+}
+
+/**
+ * The reference sets a folder has pinned, for the data diff.
+ *
+ * A read of the folder's own pin files: the sets are the record, so nothing here computes one.
+ */
+export function registerDataIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(DATA_SETS_READ, (_event, root: unknown): Promise<ReferenceSetListing> => {
+    if (typeof root !== 'string' || root.trim() === '') {
+      throw new Error('Kepler needs a dataset folder to list reference sets for');
+    }
+    return listReferenceSets(root);
+  });
 }
 
 /**

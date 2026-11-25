@@ -25,6 +25,7 @@ import type { TakeSummary } from './take.ts';
 import type { Claim } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { RigRecord } from './rig.ts';
+import type { ReferenceSetListing } from '../main/data/index.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -182,6 +183,13 @@ export interface KeplerBridge {
    * one. Rows carry what the record can say and a sentence where it cannot.
    */
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
+
+  /**
+   * The reference sets a dataset folder has pinned, newest first, for the data diff.
+   *
+   * A read: the pins are write-once files beside the dataset, so nothing here makes one.
+   */
+  referenceSets(root: string): Promise<ReferenceSetListing>;
 
   /**
    * The machine this run is about to happen on, written beside the attempt before it starts.

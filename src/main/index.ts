@@ -9,7 +9,7 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc } from './ipc.ts';
+import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc } from './ipc.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
 import { DesignBook } from './designs/index.ts';
@@ -520,6 +520,8 @@ app.whenReady().then(() => {
     },
   );
   registerClaimIpc(ipcMain);
+  // The pins a folder holds, read for the data diff: nothing here writes one.
+  registerDataIpc(ipcMain);
 
   /**
    * The simulation environment, built on request under the application's own data directory.
