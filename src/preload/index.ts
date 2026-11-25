@@ -5,6 +5,7 @@ import type { AuditReport } from '../shared/audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from '../shared/actions.ts';
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
+import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
@@ -113,6 +114,14 @@ const bridge: KeplerBridge = {
 
   launch(plan: LaunchPlan): Promise<AttemptRecord> {
     return ipcRenderer.invoke('kepler:attempts:launch', plan) as Promise<AttemptRecord>;
+  },
+
+  design(sample: DesignSampleRef): Promise<DesignRecord | null> {
+    return ipcRenderer.invoke('kepler:designs:read', sample) as Promise<DesignRecord | null>;
+  },
+
+  recordDesign(design: EvaluationDesign): Promise<DesignRecord> {
+    return ipcRenderer.invoke('kepler:designs:record', design) as Promise<DesignRecord>;
   },
 };
 
