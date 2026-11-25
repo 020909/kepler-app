@@ -1,0 +1,196 @@
+import { useCallback, useEffect, useState, type JSX } from 'react';
+import type { ActionReceipt } from '../../../../shared/actions';
+import { refusalSentence } from '../../../../shared/refusal';
+import {
+  CLOSED,
+  confirmLine,
+  entryInFocus,
+  listed,
+  receiptLine,
+  step,
+  type ActionEntry,
+  type ActionKey,
+  type ActionState,
+} from './actions';
+
+export interface ActionSurfaceProps {
+  readonly entries: readonly ActionEntry[];
+  /** Runs the chosen action once it has been confirmed, and resolves with what it did. */
+  readonly onRun?: (entry: ActionEntry) => Promise<ActionReceipt | undefined> | void;
+  /** Reads the registry and its previews when the surface opens. */
+  readonly loadEntries?: () => Promise<ActionEntry[]>;
+  /** Starts open, for a capture that renders the surface rather than opening it. */
+  readonly startOpen?: boolean;
+}
+
+function keyFor(event: KeyboardEvent): ActionKey | null {
+  if (event.key === 'ArrowDown' || event.key === 'j' || event.key === 'J') return 'down';
+  if (event.key === 'ArrowUp' || event.key === 'k' || event.key === 'K') return 'up';
+  if (event.key === 'Enter') return 'choose';
+  if (event.key === 'Escape') return 'close';
+  return null;
+}
+
+/**
+ * The action surface: one list, each entry carrying its own preview.
+ *
+ * `Cmd K` opens it. Arrows move, `Enter` chooses the entry under the cursor and the
+ * preview panel stays on screen, and only a second `Enter` in the confirm step runs it.
+ * The two acts are deliberately two keystrokes: the destructive actions are coming, and
+ * a single keystroke that changes data is not a gesture this product should have.
+ *
+ * A refused action is in the list with its refusal on it, because a person learns more
+ * from being told before they choose than from being told after they committed.
+ */
+export function ActionSurface({
+  entries,
+  onRun,
+  loadEntries,
+  startOpen = false,
+}: ActionSurfaceProps): JSX.Element | null {
+  const [state, setState] = useState<ActionState>(startOpen ? { phase: 'list', cursor: 0, chosen: null } : CLOSED);
+  const [live, setLive] = useState<readonly ActionEntry[] | null>(null);
+  // The receipt is read back from the record rather than assumed: an action that
+  // reports its intention is the same class of lie as a staged report.
+  const [receipt, setReceipt] = useState<ActionReceipt | null>(null);
+  const rows = live ?? entries;
+
+  const apply = useCallback(
+    (key: ActionKey) => {
+      setState((was) => {
+        const next = step(was, key, rows);
+        if (key === 'confirm' && was.phase === 'confirm') {
+          const row = entryInFocus(was, rows);
+          if (row !== null && row.refusal === null) {
+            setReceipt(null);
+            void Promise.resolve(onRun?.(row))
+              .then((answer) => {
+                if (answer !== undefined) setReceipt(answer);
+              })
+              .catch((error: unknown) => {
+                setReceipt({ id: row.id, ok: false, wrote: [], summary: refusalSentence(error), refusal: { code: 'runtime', sentence: refusalSentence(error) } } as ActionReceipt);
+              });
+          }
+        }
+        return next;
+      });
+    },
+    [rows, onRun],
+  );
+
+  // Opening the surface asks the registry, so the list is what the product has
+  // rather than what a surface wishes it had.
+  useEffect(() => {
+    if (state.phase === 'closed' || loadEntries === undefined || live !== null) return;
+    let cancelled = false;
+    void loadEntries()
+      .then((loaded) => {
+        if (!cancelled) setLive(loaded);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [live, loadEntries, state.phase]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.metaKey || event.ctrlKey) {
+        if (event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          apply(state.phase === 'closed' ? 'open' : 'close');
+        }
+        return;
+      }
+      const key = keyFor(event);
+      if (key === null || state.phase === 'closed') {
+        return;
+      }
+      event.preventDefault();
+      // A held Enter in the confirm step must not run the action twice, and the
+      // surface has nowhere else to go once it is confirmed.
+      apply(key === 'choose' && state.phase === 'confirm' ? 'confirm' : key);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [apply, state.phase]);
+
+  if (state.phase === 'closed') {
+    return null;
+  }
+
+  const shown = listed(rows);
+  const focus = entryInFocus(state, rows);
+
+  return (
+    <section className="actions" data-actions-phase={state.phase} aria-label="Actions over the open folder">
+      <header className="actions-head">
+        <p className="actions-title mono">actions over the open folder</p>
+        <p className="actions-key mono">Cmd K</p>
+      </header>
+
+      <div className="actions-body">
+        <ol className="actions-list" role="listbox" aria-label="Actions">
+          {shown.map((row, at) => (
+            <li
+              key={row.id}
+              role="option"
+              aria-selected={state.phase === 'list' ? at === state.cursor : row.id === state.chosen}
+              className={
+                (state.phase === 'list' ? at === state.cursor : row.id === state.chosen)
+                  ? 'actions-entry is-current'
+                  : 'actions-entry'
+              }
+              data-action={row.id}
+              data-refused={row.refusal === null ? undefined : 'yes'}
+              onClick={() => setState((was) => ({ ...was, phase: 'confirm', chosen: row.id }))}
+            >
+              <span className="actions-label mono">{row.label}</span>
+              {row.refusal === null ? null : (
+                <span className="actions-entry-refusal" data-refusal-code={row.refusal.code}>
+                  {row.refusal.sentence}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+
+        <div className="actions-preview" data-preview={focus === null ? 'none' : focus.id}>
+          <p className="actions-preview-label mono">preview</p>
+          {focus === null ? (
+            <p className="actions-preview-empty">nothing is chosen</p>
+          ) : focus.preview === null ? (
+            <p className="actions-preview-empty">this action cannot be previewed, so it is not offered</p>
+          ) : (
+            <pre className="actions-preview-text mono">{focus.preview.text}</pre>
+          )}
+        </div>
+      </div>
+
+      <footer className="actions-foot">
+        {receipt === null ? null : (
+          <p className="actions-receipt mono" data-receipt={receipt.ok ? 'ok' : 'failed'}>
+            {receiptLine(receipt)}
+          </p>
+        )}
+        {state.phase === 'confirm' ? (
+          <>
+            <p className="actions-confirm" data-confirm={focus?.refusal === null ? 'ready' : 'refused'}>
+              {focus?.refusal === null ? confirmLine(focus) : 'this action refuses, so there is nothing to confirm'}
+            </p>
+            <button
+              type="button"
+              className="actions-run mono"
+              disabled={focus === null || focus.refusal !== null}
+              onClick={() => apply('confirm')}
+            >
+              confirm
+            </button>
+          </>
+        ) : (
+          <p className="actions-hint mono">arrows choose · Enter shows the confirm step · Escape closes</p>
+        )}
+      </footer>
+    </section>
+  );
+}

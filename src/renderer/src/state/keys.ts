@@ -22,6 +22,7 @@ export type Command =
   | { readonly kind: 'paired' }
   | { readonly kind: 'handoff' }
   | { readonly kind: 'code-proposal' }
+  | { readonly kind: 'actions' }
   | { readonly kind: 'copy-card' };
 
 export interface Keystroke {
@@ -60,6 +61,9 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     if (letter === 'c') {
       return { kind: 'copy-card' };
     }
+    if (letter === 'k') {
+      return { kind: 'actions' };
+    }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
   }
@@ -92,6 +96,8 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
 export const PAIRED_EVENT = 'kepler:paired-verdict';
 /** The mounted handoff card hears this and copies itself as Markdown. */
 export const COPY_CARD_EVENT = 'kepler:copy-card';
+/** The action surface hears this and opens. */
+export const ACTIONS_EVENT = 'kepler:actions';
 
 function typingIn(target: EventTarget | null): boolean {
   if (target === null || !(target instanceof HTMLElement)) {
@@ -149,6 +155,10 @@ export function useKeymap(): void {
         }
         case 'handoff': {
           void import('@renderer/state/beats').then(({ demoBeat }) => demoBeat('handoff'));
+          return;
+        }
+        case 'actions': {
+          window.dispatchEvent(new CustomEvent(ACTIONS_EVENT));
           return;
         }
         case 'code-proposal': {
