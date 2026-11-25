@@ -9,8 +9,28 @@ import { entryFromPreview, type ActionEntry } from './stations/actions/actions';
 import type { FactId } from '../../shared/loop';
 import { openRoot } from './state/store';
 import { useKeplerStore } from './state/store';
+import type { FactId } from '../../shared/loop';
+import type { ActionRunContext } from '../../shared/bridge';
 import { useDemoChannel } from './state/beats';
 import { useKeymap } from './state/keys';
+
+/**
+ * What each action invalidates, read from the registry when the surface loads it. Kept
+ * beside the entries rather than on them because the surface's entry type is the station's
+ * to shape; the shell owns the write side and the loop it triggers.
+ */
+const INVALIDATES = new Map<string, readonly FactId[]>();
+
+/**
+ * The one parameter the shell supplies and main cannot: the episode a person is looking at.
+ * Everything else about an exclusion — which set, which reason, who — main resolves from the
+ * folder, because a reason the surface invented would be a decision with no author.
+ */
+function contextFor(id: string, root: string): ActionRunContext {
+  if (id !== 'exclude-episode') return { root };
+  const episode = useKeplerStore.getState().selection?.episodeIndex;
+  return episode === undefined ? { root } : { root, params: { episode } };
+}
 
 /**
  * The registry, as the surface needs it: every action the product holds, each with the
@@ -24,22 +44,40 @@ async function loadActions(): Promise<ActionEntry[]> {
     return [...ACTION_ENTRIES];
   }
   const registry = await bridge.actions();
+  for (const entry of registry) INVALIDATES.set(entry.id, entry.invalidates);
   const previews = await Promise.all(
-    registry.map((entry) => bridge.preview(entry.id, { root }).catch(() => null)),
+    registry.map((entry) => bridge.preview(entry.id, contextFor(entry.id, root)).catch(() => null)),
   );
   return previews
     .filter((preview): preview is NonNullable<typeof preview> => preview !== null)
     .map((preview) => entryFromPreview(preview));
 }
 
-/** Runs a confirmed action and reports what it did, not what it was meant to do. */
+/**
+ * Runs a confirmed action, then recomputes everything that action declared it invalidates,
+ * so the receipt reports the change and the values that followed from it in one line. The
+ * loop is the reason a person can act twice; a receipt that leaves the number stale is the
+ * same lie as a preview that describes an action instead of being one.
+ */
 async function runAction(entry: ActionEntry) {
   const bridge = window.kepler;
   const root = openRoot(useKeplerStore.getState());
   if (bridge?.perform === undefined || root === null) {
     return;
   }
-  return bridge.perform(entry.id as never, { root });
+  const receipt = await bridge.perform(entry.id as never, contextFor(entry.id, root));
+  const facts = INVALIDATES.get(entry.id) ?? [];
+  if (!receipt.ok || facts.length === 0 || bridge.recompute === undefined) {
+    return receipt;
+  }
+  const sentences: string[] = [];
+  for (const changed of facts) {
+    const loop = await bridge.recompute({ root, changed });
+    for (const value of loop.recomputed) {
+      if (value.sentence.length > 0 && !receipt.summary.includes(value.sentence)) sentences.push(value.sentence);
+    }
+  }
+  return sentences.length === 0 ? receipt : { ...receipt, summary: `${receipt.summary} · ${sentences.join(' · ')}` };
 }
 
 /** Refreshes everything the changed facts made stale, in dependency order. */

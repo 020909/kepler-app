@@ -5,7 +5,7 @@
  * get the same root and the same file, and neither overwrites the other, because a
  * pin that can be rewritten is not a pin.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { hashBytes } from '../hashing/blake3.ts';
 import { merkleRoot } from '../hashing/manifest.ts';
@@ -80,6 +80,26 @@ export async function pinReferenceSet(options: PinOptions): Promise<ReferenceSet
     const existing = JSON.parse(await readFile(file, 'utf8')) as ReferenceSet;
     return { set: existing, path: file, reused: true };
   }
+}
+
+/**
+ * The set a folder is looking at: the newest pin it holds.
+ *
+ * An action that needs a reference set and is given none uses this rather than inventing
+ * one, because "the set you were last working over" is a fact about the folder while a
+ * default constructed from the dataset now would be a set nobody pinned.
+ */
+export async function newestPin(datasetRoot: string): Promise<ReferenceSet | null> {
+  const directory = pinDirectory(datasetRoot);
+  const files = await readdir(directory).catch(() => [] as string[]);
+  let newest: ReferenceSet | null = null;
+  for (const file of files) {
+    if (!file.endsWith('.json')) continue;
+    const set = await readReferenceSet(path.join(directory, file)).catch(() => null);
+    if (set === null) continue;
+    if (newest === null || set.createdAt > newest.createdAt) newest = set;
+  }
+  return newest;
 }
 
 export async function readReferenceSet(file: string): Promise<ReferenceSet> {

@@ -104,6 +104,13 @@ describe('the loop', () => {
     expect(await readdir(path.join(lab, '.kepler'))).toEqual(before);
   });
 
+  it('resolves the folder\'s newest pin when the surface names no set', async () => {
+    await exclude(7);
+    const result = await recompute({ root: lab, changed: 'exclusion' });
+    expect(result.setRoot).toBe(setRoot);
+    expect(sentenceOf(result, 'claim-number')).toBe('49 of 50 episodes: 1 episode excluded (#7 camera-stall)');
+  });
+
   it('follows the ledger on the second click rather than a value computed the first time', async () => {
     await exclude(7);
     const first = await recompute({ root: lab, setRoot, changed: 'exclusion' });

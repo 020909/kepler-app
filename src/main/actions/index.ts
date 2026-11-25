@@ -20,11 +20,11 @@ import type { Ledger } from '../ai/ledger.ts';
 import { auditDataset } from '../audit/index.ts';
 import { composeChange } from '../config/change.ts';
 import { composeConfig } from '../config/index.ts';
-import { pinReferenceSet } from '../pinning/index.ts';
+import { newestPin, pinReferenceSet } from '../pinning/index.ts';
 import { readExclusions, readView, recordExclusion } from '../exclusions/index.ts';
-import { describeExclusions, exclusionConditions, isExclusionReason } from '../../shared/exclusion.ts';
+import { describeExclusions, exclusionConditions, isExclusionReason, viewOfSet } from '../../shared/exclusion.ts';
 import type { ExclusionKind } from '../../shared/exclusion.ts';
-import type { ReferenceEntry } from '../../shared/pinning.ts';
+import type { ReferenceEntry, ReferenceSet } from '../../shared/pinning.ts';
 
 export interface ActionContext {
   /** The folder every action works over. */
@@ -47,6 +47,44 @@ const present = async (file: string): Promise<boolean> =>
     () => true,
     () => false,
   );
+
+/**
+ * What the exclusion is about, with the three things a caller may leave out filled from the
+ * folder rather than from the caller's imagination: the newest pin is the set a person is
+ * working over, and the reason is the judgement they already recorded, because excluding an
+ * episode they never judged would be a decision with no author.
+ */
+async function exclusionTarget(context: ActionContext): Promise<{
+  readonly pinned: ReferenceSet | null;
+  readonly setRoot: string | null;
+  readonly episode: number | null;
+  readonly kind: ExclusionKind;
+  readonly reason: string | null;
+  readonly actor: string;
+  readonly at: string | null;
+}> {
+  const params = context.params ?? {};
+  const episode = typeof params['episode'] === 'number' ? params['episode'] : null;
+  const named = typeof params['setRoot'] === 'string' ? params['setRoot'] : null;
+  const newest = named === null ? await newestPin(context.root) : null;
+  const setRoot = named ?? newest?.root ?? null;
+  const read = setRoot === null ? null : await readView({ datasetRoot: context.root, setRoot });
+
+  const judged =
+    context.ledger === undefined || episode === null
+      ? null
+      : ((await context.ledger.verdictsFor(context.root)).find((state) => state.target.id === episode)?.current ?? null);
+
+  return {
+    pinned: read?.pinned ?? null,
+    setRoot,
+    episode,
+    kind: (params['kind'] === 'restore' ? 'restore' : 'exclude') as ExclusionKind,
+    reason: typeof params['reason'] === 'string' ? params['reason'] : (judged?.reason ?? null),
+    actor: typeof params['actor'] === 'string' ? params['actor'] : (judged?.actor ?? 'operator'),
+    at: typeof params['at'] === 'string' ? params['at'] : null,
+  };
+}
 
 const ENTRIES: readonly Entry[] = [
   {
@@ -194,42 +232,33 @@ const ENTRIES: readonly Entry[] = [
     confirms: true,
     title: 'Exclude an episode from the set',
     preconditions: async (context) => {
-      const params = context.params ?? {};
-      const setRoot = typeof params['setRoot'] === 'string' ? params['setRoot'] : null;
-      const read = setRoot === null ? null : await readView({ datasetRoot: context.root, setRoot });
+      const target = await exclusionTarget(context);
       const rows = await readExclusions(context.root);
-      return exclusionConditions(read?.pinned ?? null, rows, {
-        episode: typeof params['episode'] === 'number' ? params['episode'] : null,
-        kind: (params['kind'] === 'restore' ? 'restore' : 'exclude') as ExclusionKind,
-        reason: typeof params['reason'] === 'string' ? params['reason'] : null,
-        actor: typeof params['actor'] === 'string' ? params['actor'] : null,
-      });
+      return exclusionConditions(target.pinned, rows, target);
     },
     run: async (context) => {
-      const params = context.params ?? {};
-      const read = await readView({ datasetRoot: context.root, setRoot: String(params['setRoot']) });
-      const reason = String(params['reason']);
-      const kind = (params['kind'] === 'restore' ? 'restore' : 'exclude') as ExclusionKind;
-      if (!isExclusionReason(reason)) throw new Error(`${reason} is not a reason this product has`);
-      const restored = read?.view.excluded.find((entry) => entry.episode === params['episode']);
+      const target = await exclusionTarget(context);
+      if (!isExclusionReason(target.reason)) throw new Error(`${String(target.reason)} is not a reason this product has`);
+      const rows = await readExclusions(context.root);
+      const read = target.pinned === null ? null : { view: viewOfSet(target.pinned, rows) };
+      const restored = read?.view.excluded.find((entry) => entry.episode === target.episode);
       const recorded = await recordExclusion({
         datasetRoot: context.root,
-        setRoot: String(params['setRoot']),
-        episode: Number(params['episode']),
-        kind,
-        reason,
-        actor: String(params['actor'] ?? 'unknown'),
-        reverses: kind === 'restore' ? (restored?.row ?? null) : null,
+        setRoot: String(target.setRoot),
+        episode: Number(target.episode),
+        kind: target.kind,
+        reason: target.reason,
+        actor: target.actor,
+        reverses: target.kind === 'restore' ? (restored?.row ?? null) : null,
         /** A caller stamps the intent so the preview shows the row the perform will write. */
-        ...(typeof params['at'] === 'string' ? { at: params['at'] } : {}),
+        ...(target.at === null ? {} : { at: target.at }),
         write: !context.dryRun,
       });
       const view = recorded.view;
-      const sentence = describeExclusions(view.excluded, view.pinnedCount);
       return {
-        summary: `${context.dryRun ? 'would' : 'did'}: episode ${params['episode']} ${
-          kind === 'exclude' ? 'out of' : 'back in'
-        } the set, ${view.entries.length} of ${view.pinnedCount} left${sentence === '' ? '' : ` (${sentence})`}`,
+        summary: `${context.dryRun ? 'would' : 'did'}: episode ${target.episode} ${
+          target.kind === 'exclude' ? 'out of' : 'back in'
+        } the set — ${describeExclusions(view.excluded, view.pinnedCount) || `${view.entries.length} of ${view.pinnedCount} left`}`,
         value: view,
         wrote: context.dryRun ? [] : [recorded.path],
       };

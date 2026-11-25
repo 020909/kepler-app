@@ -15,6 +15,7 @@ import type { DerivedId, FactId, LoopResult, LoopNode, RecomputeRequest, Recompu
 import type { AuditReport } from '../../shared/audit.ts';
 import type { ReferenceView } from '../../shared/exclusion.ts';
 import { readView } from '../exclusions/index.ts';
+import { newestPin } from '../pinning/index.ts';
 
 export const AUDIT_REPORT = path.join('.kepler', 'audit.json');
 
@@ -98,7 +99,13 @@ const COMPUTE: Record<DerivedId, (inputs: Inputs, computed: Computed) => Promise
 export async function recompute(request: RecomputeRequest): Promise<LoopResult> {
   const started = performance.now();
   const stale = affectedBy(request.changed as LoopNode);
-  const inputs: Inputs = { root: request.root, setRoot: request.setRoot ?? null };
+  /**
+   * The set a person is working over is the folder's newest pin, the same resolution the
+   * exclusion action uses. A surface that names no set and a surface that names one get the
+   * same answer, so the receipt after a write cannot describe a different set than the write.
+   */
+  const named = request.setRoot ?? (await newestPin(request.root))?.root ?? null;
+  const inputs: Inputs = { root: request.root, setRoot: named };
   const computed = new Map<DerivedId, Derived>();
   const recomputed: Recomputed[] = [];
 

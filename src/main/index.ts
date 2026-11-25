@@ -38,12 +38,15 @@ const KEYS_MODE = process.env['KEPLER_KEYS'] === '1';
  */
 const REOPEN_MODE = process.env['KEPLER_REOPEN'] === '1';
 
+/** `pnpm demo:edit` performs the acting half with keys: judge, exclude, and the number moves. */
+const EDIT_MODE = process.env['KEPLER_EDIT'] === '1';
+
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
  * collided with his own Electron applications before, and a harness that leaves one
  * behind leaves the next run with somebody else's state.
  */
-const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || HIDDEN;
+const THROWAWAY = DEMO || SMOKE || BEATS_MODE || KEYS_MODE || REOPEN_MODE || EDIT_MODE || HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
   /**
@@ -421,6 +424,26 @@ app.whenReady().then(() => {
           app.quit();
         }
       })();
+    });
+    return;
+  }
+
+  if (EDIT_MODE) {
+    createWindow((view) => {
+      view.webContents.on('console-message', (event) => {
+        if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
+      });
+      void (async () => {
+        const { runEdit, seedPin } = await import('./demo/edit.ts');
+        const folder = process.env['KEPLER_PICK_FOLDER'];
+        if (folder !== undefined) await seedPin(folder).catch((error: unknown) => console.log(`kepler-edit: seed failed ${String(error)}`));
+        await runEdit(view);
+      })()
+        .then(() => app.quit())
+        .catch((error: unknown) => {
+          console.error(`kepler-edit: failed: ${String(error)}`);
+          app.quit();
+        });
     });
     return;
   }
