@@ -101,6 +101,26 @@ export interface Acceptance {
 export const ACCEPT_FLOOR = 0.15;
 export const ACCEPT_MINIMUM_OFFERED = 20;
 
+/** Whether the action is offering, or whether the floor turned it off. */
+export type ActionState = 'on' | 'demoted';
+
+function underFloor(judged: boolean, acceptRate: number | null): boolean {
+  return judged && acceptRate !== null && acceptRate < ACCEPT_FLOOR;
+}
+
+/**
+ * What the sentence promises, as a thing the code does.
+ *
+ * The line says an action "demotes itself" under the floor. For a while nothing acted on
+ * that: the slot kept offering and the chrome claimed a demotion that never happened, which
+ * is the defect this product exists to catch. This is the state the sentence is allowed to
+ * describe, and `repairAcceptance` and the proposal path both read it rather than each
+ * deciding for themselves.
+ */
+export function actionState(acceptance: Acceptance): ActionState {
+  return underFloor(acceptance.judged, acceptance.acceptRate) ? 'demoted' : 'on';
+}
+
 export function repairAcceptance(action: string, counts: RepairCounts): Acceptance {
   const refused = Object.values(counts.refusedByRule).reduce((sum, value) => sum + (value ?? 0), 0);
   const judged = counts.offered >= ACCEPT_MINIMUM_OFFERED;
@@ -109,9 +129,9 @@ export function repairAcceptance(action: string, counts: RepairCounts): Acceptan
 
   const line = !judged
     ? `${action}: offered ${counts.offered} of ${counts.cases}, too few to judge`
-    : acceptRate !== null && acceptRate < ACCEPT_FLOOR
+    : underFloor(judged, acceptRate)
       ? `${action}: ${counts.accepted} of ${counts.offered} offered accepted (${Math.round(
-          acceptRate * 100,
+          (acceptRate ?? 0) * 100,
         )}%), under the ${Math.round(ACCEPT_FLOOR * 100)}% floor, so it demotes itself`
       : `${action}: ${counts.accepted} of ${counts.offered} offered accepted (${Math.round(
           (acceptRate ?? 0) * 100,

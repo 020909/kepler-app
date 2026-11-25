@@ -60,7 +60,11 @@ export interface ProposalVerdict {
  * the ledger has to be able to tell them apart: the first measures the interface, the
  * second measures the proposal.
  */
-export type DispositionKind = 'accepted' | 'rejected' | 'not-shown';
+/**
+ * What became of a proposal. `accepted` is a person keeping it; `closed` is that acceptance
+ * making the failing validator pass, which is a separate fact and a separate disposition.
+ */
+export type DispositionKind = 'accepted' | 'rejected' | 'not-shown' | 'closed';
 
 export interface Disposition {
   readonly proposalId: string;

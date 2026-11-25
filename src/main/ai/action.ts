@@ -10,6 +10,7 @@
 import type { ActionId, AiMode, Proposal, ProposalVerdict, RouteLine } from '../../shared/ai.ts';
 import { renderRoute } from '../../shared/ai.ts';
 import { hashBytes } from '../hashing/blake3.ts';
+import { actionState, repairAcceptance } from '../../shared/repair.ts';
 import { send, EgressRefusal } from './egress.ts';
 import type { Ledger } from './ledger.ts';
 
@@ -39,7 +40,7 @@ export interface ProposeAnswer {
 }
 
 export class ActionRefusal extends Error {
-  readonly code: 'ai-off' | 'above-ceiling' | 'budget' | 'no-key' | 'provider-failed';
+  readonly code: 'ai-off' | 'above-ceiling' | 'budget' | 'no-key' | 'provider-failed' | 'demoted';
   constructor(code: ActionRefusal['code'], message: string) {
     super(message);
     this.code = code;
@@ -53,6 +54,17 @@ export async function propose(options: ProposeOptions): Promise<ProposeAnswer> {
       'ai-off',
       'KEPLER_AI=off means this build makes no model call, so there is no proposal to record and nothing to mark',
     );
+  }
+
+  /**
+   * The floor, acted on rather than described. An action under the acceptance floor stops
+   * offering: no payload is assembled, no proposal row is written, and the slot prints the
+   * acceptance line instead of a card. The counts come from the ledger, so a restart does
+   * not quietly put a demoted action back on.
+   */
+  const acceptance = repairAcceptance(options.action, options.ledger.repairCounts(options.action));
+  if (actionState(acceptance) === 'demoted') {
+    throw new ActionRefusal('demoted', acceptance.line);
   }
 
   const month = new Date().toISOString().slice(0, 7);

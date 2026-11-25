@@ -22,6 +22,7 @@ import type {
   ProposalVerdict,
   Receipt,
 } from '../../shared/ai.ts';
+import type { RepairCounts } from '../../shared/repair.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS proposal (
@@ -118,6 +119,35 @@ export class Ledger {
       verdicts: input.verdicts,
       payloadClass: input.payloadClass,
       createdAt,
+    };
+  }
+
+  /**
+   * The counts `repairAcceptance` judges, read from what the ledger already holds.
+   *
+   * Offered is what actually rendered: a proposal somebody kept or turned down. A proposal
+   * recorded with no disposition never reached a person, so counting it would make every
+   * action look worse than it is. Closure is recorded as its own disposition because the
+   * demotion and the closure rate answer different questions.
+   */
+  repairCounts(action: ActionId): RepairCounts {
+    const cases = (
+      this.#db.prepare('SELECT COUNT(*) AS n FROM proposal WHERE action = ?').get(action) as { n: number }
+    ).n;
+    const kinds = this.#db
+      .prepare(
+        `SELECT d.kind AS kind, COUNT(*) AS n FROM disposition d
+         JOIN proposal p ON p.id = d.proposal_id
+         WHERE p.action = ? GROUP BY d.kind`,
+      )
+      .all(action) as { kind: string; n: number }[];
+    const count = (kind: string): number => kinds.find((row) => row.kind === kind)?.n ?? 0;
+    return {
+      cases,
+      refusedByRule: {},
+      offered: count('accepted') + count('rejected'),
+      accepted: count('accepted'),
+      closed: count('closed'),
     };
   }
 

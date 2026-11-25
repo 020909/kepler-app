@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { anchorFor, closesDiagnostic, parseDiagnostic } from '../src/main/ai/diagnostic.ts';
 import { judgeChange, parseChange, repair } from '../src/main/ai/repair.ts';
 import { checkKey, keysReadFrom } from '../src/main/ai/schema.ts';
-import { repairAcceptance } from '../src/shared/repair.ts';
+import { actionState, repairAcceptance } from '../src/shared/repair.ts';
+import { propose, ActionRefusal } from '../src/main/ai/action.ts';
+import { Ledger } from '../src/main/ai/ledger.ts';
 import type { RefusalClass, RepairCounts } from '../src/shared/repair.ts';
 
 const HOME = process.env['HOME'] ?? '';
@@ -199,6 +201,81 @@ describe('the twenty hand written cases', () => {
     expect(acceptance.closureLine).toBe(
       'config-repair: 1 of 2 accepted proposals closed the diagnostic (50%)',
     );
+  });
+
+  /**
+   * The sentence may only claim what the code did. For a while it claimed a demotion that
+   * nothing acted on, and this is the assertion that would have caught it: whenever the line
+   * says "it demotes itself", the state the proposal path reads says `demoted` too.
+   */
+  it('says it demotes itself exactly when the action is demoted', () => {
+    const cases: { offered: number; accepted: number }[] = [];
+    for (const offered of [0, 1, 19, 20, 40, 100]) {
+      for (const accepted of [0, 1, 2, 3, 5, 10, 20, 40, 100]) {
+        if (accepted <= offered) cases.push({ offered, accepted });
+      }
+    }
+    for (const { offered, accepted } of cases) {
+      const acceptance = repairAcceptance('config-repair', {
+        cases: offered + 5,
+        refusedByRule: {},
+        offered,
+        accepted,
+        closed: accepted,
+      });
+      const claims = acceptance.line.includes('demotes itself');
+      expect(claims, `offered ${offered}, accepted ${accepted}: ${acceptance.line}`).toBe(
+        actionState(acceptance) === 'demoted',
+      );
+    }
+  });
+
+  it('stops offering once the floor is crossed, and does not re-enable on a restart', async () => {
+    const file = path.join(workspace, 'ledger.db');
+    const ledger = new Ledger(file);
+    for (let at = 0; at < 20; at += 1) {
+      const proposal = ledger.recordProposal({
+        action: 'config-repair',
+        provider: 'ollama',
+        model: 'qwen2.5-coder:1.5b',
+        selection: 'fixture',
+        inputHash: `hash-${at}`,
+        output: 'training.device',
+        verdicts: [],
+        payloadClass: 'numeric',
+      });
+      ledger.recordDisposition({
+        proposalId: proposal.id,
+        kind: at === 0 ? 'accepted' : 'rejected',
+      });
+    }
+    expect(ledger.repairCounts('config-repair')).toMatchObject({ cases: 20, offered: 20, accepted: 1 });
+    ledger.close();
+
+    const reopened = new Ledger(file);
+    const acceptance = repairAcceptance('config-repair', reopened.repairCounts('config-repair'));
+    expect(actionState(acceptance)).toBe('demoted');
+
+    /**
+     * The mechanism, not the sentence: a demoted action refuses before it assembles a
+     * payload, writes a row or opens a socket, and it refuses with the acceptance line so
+     * the slot has something true to print where the card would have been.
+     */
+    const refusal = await propose({
+      ledger: reopened,
+      action: 'config-repair',
+      provider: 'ollama',
+      model: 'qwen2.5-coder:1.5b',
+      baseUrl: null,
+      account: 'ollama',
+      policy: { ceiling: 'numeric' },
+      selection: 'fixture',
+      body: 'the diagnostic',
+    }).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(ActionRefusal);
+    expect((refusal as ActionRefusal).code).toBe('demoted');
+    expect((refusal as ActionRefusal).message).toBe(acceptance.line);
+    reopened.close();
   });
 
   it('keeps an action above the floor, and separates kept from closed', () => {
