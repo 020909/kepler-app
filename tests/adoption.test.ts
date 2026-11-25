@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readCache, readHistory, readOutputs, scanAdoption } from '../src/main/adoption/index.ts';
+import { readCache, readDatasets, readHistory, readOutputs, scanAdoption } from '../src/main/adoption/index.ts';
 import {
   STAYS_LOCAL,
   foundNothing,
@@ -102,6 +102,54 @@ describe('the cache is counted, never opened', () => {
   });
 });
 
+describe('the datasets a first launch can open', () => {
+  it('finds a folder by the one file that makes it a dataset, and reads what is in it', async () => {
+    await put(
+      'work/kepler-datasets/pusht/meta/info.json',
+      JSON.stringify({ total_episodes: 206, total_tasks: 1 }),
+    );
+    await put('work/kepler-datasets/pusht/data/chunk-000/file-000.parquet', '');
+    // A folder that looks like a dataset and is not one: no info, so it is not found.
+    await put('work/not-a-dataset/meta/other.json', '{}');
+
+    const found = await readDatasets([home]);
+    expect(found.datasets).toHaveLength(1);
+    expect(found.datasets[0]).toMatchObject({ name: 'pusht', episodes: 206, tasks: 1 });
+    expect(found.datasets[0]!.root).toBe(path.join(home, 'work/kepler-datasets/pusht'));
+    expect(found.skipped).toBeNull();
+  });
+
+  it('lists three and counts the rest rather than turning a first launch into an inventory', async () => {
+    for (const name of ['one', 'two', 'three', 'four']) {
+      await put(`d/${name}/meta/info.json`, JSON.stringify({ total_episodes: 10, total_tasks: 2 }));
+    }
+    const found = await readDatasets([home]);
+    expect(found.datasets).toHaveLength(3);
+    expect(found.total).toBe(4);
+    expect(found.skipped).toBe('listed 3 of 4 datasets found');
+  });
+
+  it('says when the walk stopped, because a bound is coverage and not silence', async () => {
+    for (const name of ['a', 'b', 'c', 'd', 'e']) await mkdir(path.join(home, `x/${name}/y`), { recursive: true });
+    const found = await readDatasets([home], 2, 4);
+    expect(found.skipped).toContain('stopped after 2 folders');
+  });
+
+  it('carries the folder on the row, so the surface can offer the one useful thing to do', async () => {
+    await put('lab/pusht/meta/info.json', JSON.stringify({ total_episodes: 206, total_tasks: 1 }));
+    const report = await scanAdoption({ home, repository: null, now: '2026-11-25T00:00:00Z' });
+    const row = report.rows.find((candidate) => candidate.source === 'datasets');
+    expect(row).toBeDefined();
+    expect(row!.openRoot).toBe(path.join(home, 'lab/pusht'));
+    expect(row!.label).toBe('206 episodes · 1 task · pusht');
+    expect(row!.inference).toContain('read from your own disk');
+    // The progress line names this source like every other, so a scan that found a dataset says so
+    // before it hands over rather than presenting a finished list with no account of the read.
+    expect(report.progress.map((entry) => entry.id)).toContain('datasets');
+    expect(report.progress.find((entry) => entry.id === 'datasets')!.detail).toBe('1 datasets');
+  });
+});
+
 describe('the whole scan', () => {
   it('settles every source, and reports the skips beside the findings', async () => {
     await put('.zsh_history', 'lerobot-train --a\nlerobot-train --b');
@@ -143,10 +191,10 @@ describe('a person removes a row and the inference with it', () => {
   });
 
   it('counts what is left in the line the surface prints', () => {
-    expect(summaryLine(visibleRows(report, []))).toBe('5 things found, and none of them used yet');
-    expect(summaryLine(visibleRows(report, ['model-cache/datasets', 'repository/project', 'outputs/attempts']))).toBe(
-      '2 things found, and none of them used yet',
-    );
+    expect(summaryLine(visibleRows(report, []))).toBe('6 things found, and none of them used yet');
+    expect(
+      summaryLine(visibleRows(report, ['model-cache/datasets', 'repository/project', 'outputs/attempts'])),
+    ).toBe('3 things found, and none of them used yet');
   });
 });
 

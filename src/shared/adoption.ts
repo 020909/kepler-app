@@ -13,13 +13,20 @@
  * looks exactly like a project with no history, and those are different facts.
  */
 
-export type AdoptionSourceId = 'repository' | 'shell-history' | 'model-cache' | 'outputs' | 'keybindings';
+export type AdoptionSourceId =
+  | 'repository'
+  | 'shell-history'
+  | 'model-cache'
+  | 'outputs'
+  | 'datasets'
+  | 'keybindings';
 
 export const ADOPTION_SOURCES: readonly AdoptionSourceId[] = [
   'repository',
   'shell-history',
   'model-cache',
   'outputs',
+  'datasets',
   'keybindings',
 ];
 
@@ -45,6 +52,15 @@ export interface AdoptionRow {
   readonly detail: string;
   /** What the product would use it for, in one sentence. */
   readonly inference: string;
+  /**
+   * A folder this row can open, when it is one the product can actually read.
+   *
+   * A row that says "3 datasets in the cache" and cannot take a person to any of them is a tour of
+   * features; a row that opens the dataset is the first useful screen. Absent rather than null on
+   * the rows that open nothing, because these rows are written by the scan and the absence is the
+   * scan's own statement that there is nowhere to go.
+   */
+  readonly openRoot?: string;
 }
 
 export interface AdoptionReport {

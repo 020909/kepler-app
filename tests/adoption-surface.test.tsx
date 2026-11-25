@@ -36,7 +36,44 @@ describe('the first launch', () => {
     expect(container.querySelectorAll('.adopt-row').length).toBe(ADOPTION_FIXTURES.found.rows.length);
     expect(container.querySelector('.adopt-row-label')?.textContent).toBe('137 invocations of lerobot-train');
     expect(container.querySelector('.adopt-local')?.textContent).toContain('nothing here leaves this machine');
-    expect(container.querySelector('[data-progress]')?.textContent).toBe('5 things found, and none of them used yet');
+    expect(container.querySelector('[data-progress]')?.textContent).toBe('6 things found, and none of them used yet');
+  });
+
+  it('offers the one useful thing on a row it can open, and opens that folder', () => {
+    const onOpenDataset = vi.fn();
+    const report = {
+      version: 1 as const,
+      scannedAt: '2026-11-25T00:00:00Z',
+      rows: [
+        {
+          id: 'datasets//lab/pusht',
+          source: 'datasets' as const,
+          label: '206 episodes · 1 task · pusht',
+          detail: '/lab/pusht',
+          inference: 'open it here and the episodes, the tasks and the config are read from your own disk',
+          openRoot: '/lab/pusht',
+        },
+        {
+          id: 'keybindings/keymap',
+          source: 'keybindings' as const,
+          label: 'your own keymap',
+          detail: '/home/.config/kepler/keymap.json',
+          inference: 'the keys you already use',
+        },
+      ],
+      progress: [],
+      skipped: [],
+      historyLines: 0,
+    };
+    act(() => root.render(<FirstLaunch report={report} progress={[]} onOpenDataset={onOpenDataset} />));
+
+    const open = container.querySelector('[data-open]') as HTMLButtonElement;
+    expect(open.textContent).toBe('open pusht');
+    // A row with nowhere to go carries no action: the surface never offers what it cannot do.
+    expect(container.querySelectorAll('[data-open]')).toHaveLength(1);
+
+    act(() => open.click());
+    expect(onOpenDataset).toHaveBeenCalledWith('/lab/pusht');
   });
 
   it('removes a row and the inference with it, and says what is left', () => {
@@ -80,6 +117,6 @@ describe('the first launch', () => {
     act(() => root.render(<FirstLaunch report={ADOPTION_FIXTURES.found} progress={ADOPTION_FIXTURES.found.progress} onDone={onDone} />));
     act(() => (container.querySelector('.adopt-done') as HTMLButtonElement).click());
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(container.querySelector('.adopt-done')?.textContent).toContain('keep 5 and carry on');
+    expect(container.querySelector('.adopt-done')?.textContent).toContain('keep 6 and carry on');
   });
 });
