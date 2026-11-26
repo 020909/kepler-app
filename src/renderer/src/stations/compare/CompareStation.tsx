@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import type { FossilEvaluation } from '../../../../shared/fossil';
 import type { PairingReport } from '../../../../shared/pairing';
 import { stationById } from '@renderer/design/shell';
-import { findPrefixPair, intervalOf, seedRange } from '@renderer/stations/brief/brief';
+import { intervalOf, pairFor, seedRange } from '@renderer/stations/brief/brief';
 import { useKeplerStore } from '@renderer/state/store';
+import { scopeLine, useSelection } from '@renderer/state/selection';
 import { useBeatReady } from '@renderer/state/beats';
 import { PAIRED_EVENT, PLAYHEAD_EVENT } from '@renderer/state/keys';
 import { refusalSentence } from '../../../../shared/refusal';
@@ -55,12 +56,18 @@ export function CompareStation(): JSX.Element {
   const [report, setReport] = useState<PairingReport | null>(null);
   const [unavailable, setUnavailable] = useState<string | null>(null);
 
-  const pair: Pair | null = useMemo(() => {
-    if (fossils.status !== 'ready') return null;
-    const found = findPrefixPair(fossils.index.evaluations);
-    if (found === null) return null;
-    return { candidate: found.slice, baseline: found.whole };
-  }, [fossils]);
+  // The pair is anchored on the iteration in view: the candidate arm is one of its own
+  // evaluations when that forms a prefix pair, and the folder's pair otherwise, with the
+  // difference printed rather than implied.
+  const { selected } = useSelection();
+  const anchored = useMemo(() => {
+    if (fossils.status !== 'ready') return { pair: null, scoped: false };
+    return pairFor(fossils.index.evaluations, selected);
+  }, [fossils, selected]);
+  const pair: Pair | null =
+    anchored.pair === null
+      ? null
+      : { candidate: anchored.pair.slice, baseline: anchored.pair.whole };
 
   const refusal: PairRefusal | null = pair === null ? null : refusalFor(pair.candidate, pair.baseline);
 
@@ -235,6 +242,9 @@ export function CompareStation(): JSX.Element {
           {STATION.title}
         </h1>
         <p className="station-statement">{STATION.statement}</p>
+        <p className="station-scope mono" data-compare-iteration={selected?.id ?? 'none'}>
+          {`two evaluations of ${scopeLine(selected ?? null)}`}
+        </p>
       </div>
 
       {debug ? (
