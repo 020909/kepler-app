@@ -124,6 +124,12 @@ export interface KeplerBridge {
   change(request: ComposedChangeRequest): Promise<ComposedChange>;
 
   /**
+   * The text of a config file inside the folder this window has open, so a person edits the file
+   * rather than retyping it. A path outside that folder, or a file past a config's size, refuses.
+   */
+  readConfig(request: { root: string; file: string }): Promise<string>;
+
+  /**
    * The bill for knowing: what the fit, the evaluation, a rerecord and a decisive reference
    * set would cost, from this project's own finished attempts.
    */

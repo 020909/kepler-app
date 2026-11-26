@@ -146,6 +146,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:attempts:takes', id) as Promise<readonly TakeSummary[]>;
   },
 
+  readConfig(request: { root: string; file: string }): Promise<string> {
+    return ipcRenderer.invoke('kepler:config:read', request) as Promise<string>;
+  },
+
   claims(into: string): Promise<readonly Claim[]> {
     return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
   },

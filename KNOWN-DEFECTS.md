@@ -13,6 +13,24 @@ still be wrong — an API renamed under it, a selector that no longer matches, a
 The only thing that runs them is a person holding the machine lock, and a capture that throws is
 discovered by whoever tries to take the picture.
 
+## Composing, pricing and designing all need a folder, and a capture has none
+
+The four surfaces now read and write real state, and the frames in `renders/KEPL-75/surfaces/` are
+their **default state with no folder open**: fields, buttons and the sentences saying what each one
+needs. Nothing in those frames is typed for the picture, and none of them shows a filled bill, a
+composed band or a written design, because a hidden window has no folder to fill them from.
+
+What each surface needs, so a person is not surprised:
+
+- **The bill** prices from the finished attempts in the folder's own book, so a folder with no
+  history gets the strip's `no finished attempt carries a duration` sentence rather than a figure.
+- **The composer** reads a config through `kepler:config:read`, which refuses a path outside the
+  open folder and a file past 512 kB.
+- **The expectation** checks against the open dataset's index; with no dataset open it says so and
+  the local preview still answers, which is the same arithmetic over the same reference episodes.
+- **The design form** writes to the design book, which freezes the first design forever. A second,
+  different design for the same sample is refused by the book, and the form prints the refusal.
+
 ## A claim can be filed, and most folders cannot prove five of its seven pins
 
 The window can now file the claim a folder holds — `kepler:claim:file`, one button in the handoff
