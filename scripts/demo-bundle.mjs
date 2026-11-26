@@ -67,6 +67,7 @@ const bundle = await writeBundle({
   into,
   ai: 'off',
   key: signing.key,
+  human: { present: true, how: 'a person ran the demo fixture script at this machine' },
 });
 
 console.log(`demo-bundle: ${written.claim.id} · ${written.claim.status} · ${bundle.directory}`);

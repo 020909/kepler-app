@@ -10,6 +10,7 @@ import { PAIRED_EVENT, PLAYHEAD_EVENT } from '@renderer/state/keys';
 import { refusalSentence } from '../../../../shared/refusal';
 import { rowsOf } from '@renderer/state/episodes';
 import { DesignBlock } from './DesignBlock';
+import { membershipOf, type Membership } from '../../../../shared/design';
 import { SamplePanel } from './SamplePanel';
 import { BisectPanel, useBisectMembers } from './BisectPanel';
 import { DivergencePanel } from './DivergencePanel';
@@ -255,6 +256,15 @@ export function CompareStation(): JSX.Element {
   });
   const [corpus, setCorpus] = useState<SampleRead | null>(null);
   const [sampleNote, setSampleNote] = useState<string | null>(null);
+  /**
+   * Which of the sample's states the evaluation actually covered, joined by the state's episode.
+   *
+   * The membership sentence used to come from the URL hash, which is a fixture wearing a record's
+   * clothes. This reads the evaluation's own per-episode list and the sample's own states, and when
+   * either is missing it says which one rather than printing a count nothing computed.
+   */
+  const [membership, setMembership] = useState<Membership | null>(null);
+  const [membershipNote, setMembershipNote] = useState<string | null>(null);
   useEffect(() => {
     if (designRoot === null) {
       setCorpus(null);
@@ -284,6 +294,43 @@ export function CompareStation(): JSX.Element {
       live = false;
     };
   }, [designRoot, evaluationFile]);
+
+  useEffect(() => {
+    setMembership(null);
+    setMembershipNote(null);
+    if (corpus?.sample === null || corpus?.sample === undefined) return;
+    if (fossils.status !== 'ready') {
+      setMembershipNote('no lab folder is open, so no evaluation names the episodes in this number');
+      return;
+    }
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge === undefined || typeof bridge.outcomes !== 'function') {
+      setMembershipNote('this build exposes no channel to read an evaluation\u2019s episodes');
+      return;
+    }
+    let live = true;
+    void bridge
+      .outcomes(fossils.index.root)
+      .then((read) => {
+        if (!live) return;
+        const evaluation = read.evaluations.find((one) => one.file === evaluationFile);
+        if (evaluation === undefined) {
+          setMembershipNote('no evaluation on this folder names the episodes this number was scored over');
+          return;
+        }
+        if (evaluation.failed.length === 0) {
+          setMembershipNote(evaluation.refusal ?? 'the evaluation names no episodes, so the sample covers nothing it measured');
+          return;
+        }
+        setMembership(membershipOf(corpus.sample!, evaluation.failed.map(([episode]) => episode)));
+      })
+      .catch((error: unknown) => {
+        if (live) setMembershipNote(refusalSentence(error));
+      });
+    return () => {
+      live = false;
+    };
+  }, [corpus, evaluationFile, fossils]);
 
   useEffect(() => {
     if (designRoot === null) {
@@ -455,8 +502,9 @@ export function CompareStation(): JSX.Element {
 
       <DesignBlock
         design={recorded?.design ?? written?.design ?? null}
-        sampleCount={recorded === null ? null : recorded.sample.validity.count}
-        membership={recorded?.membership ?? null}
+        sampleCount={written?.sampleCount ?? (recorded === null ? null : recorded.sample.validity.count)}
+        membership={membership ?? recorded?.membership ?? null}
+        membershipNote={membershipNote}
         {...(recorded !== null || written !== null
           ? {}
           : {
@@ -493,7 +541,11 @@ export function CompareStation(): JSX.Element {
       {/* `X`: the paired trial, one row per state per arm, blind until the row is scored. */}
       <TrialPanel request={trialRequest} />
 
-      <DesignForm root={designRoot} onWritten={setWritten} />
+      <DesignForm
+        root={designRoot}
+        sampleCount={corpus?.sample?.validity.count ?? null}
+        onWritten={setWritten}
+      />
 
       {arrival === null ? null : (
         <p className="sample-arrival mono" data-arrival>

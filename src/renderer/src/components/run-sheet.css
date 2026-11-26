@@ -50,3 +50,11 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
 }
+
+/* The sheet's scope, said on the surface: the keys describe the run, not one of its episodes. */
+.run-sheet-scope {
+  padding: 0 var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}

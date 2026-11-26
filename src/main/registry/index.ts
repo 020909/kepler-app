@@ -21,6 +21,8 @@ import type { BundleManifest } from '../bundle/index.ts';
 import { canonicalJson, describeNumber } from '../claim/index.ts';
 import { hashBytes } from '../hashing/blake3.ts';
 import { ENVELOPE_FILE, fingerprint, verifyEnvelope, type EnvelopeSignature } from '../envelope/index.ts';
+import { ATTESTATION_FILE, attestationRefusal, keyId as keyIdOf } from '../attestation/index.ts';
+import { pinKey, pinOf, sayIdentity } from '../attestation/pins.ts';
 import { leafHash, merkleRoot } from '../hashing/manifest.ts';
 import { referenceRoot } from '../pinning/index.ts';
 import { PIN_NAMES } from '../../shared/claim.ts';
@@ -33,7 +35,7 @@ import {
   type RigRecord,
 } from '../../shared/rig.ts';
 import type { ReferenceSet } from '../../shared/pinning.ts';
-import type { Admission, Conformance, RegistryEntry, RegistryListing, StaleMark } from '../../shared/registry.ts';
+import type { Admission, Conformance, PinAnswer, RegistryEntry, RegistryListing, StaleMark } from '../../shared/registry.ts';
 
 /** Where the registry lives inside the profile, beside the ledger and the books. */
 export function registryDirectory(userData: string): string {
@@ -59,7 +61,7 @@ function line(label: string, value: string): string {
   return `${label.padEnd(9)}${value}`;
 }
 
-type FailureCode = 'bundle' | 'pins' | 'files' | 'root' | 'claim' | 'egress' | 'envelope' | 'reference-set';
+type FailureCode = 'bundle' | 'pins' | 'files' | 'root' | 'claim' | 'egress' | 'envelope' | 'attestation' | 'reference-set';
 
 interface Failure {
   readonly code: FailureCode;
@@ -117,7 +119,7 @@ function asRig(parsed: unknown): RigRecord | null {
  * The six lines are the verifier's, reproduced in its order and its words so a person reading
  * the report in the drawer and a person running `kepler verify` are reading one document.
  */
-export async function inspectBundle(directory: string): Promise<Inspection> {
+export async function inspectBundle(directory: string, options: { readonly profile?: string } = {}): Promise<Inspection> {
   const name = path.basename(path.resolve(directory));
   let manifest: BundleManifest;
   let claim: Claim;
@@ -274,6 +276,30 @@ export async function inspectBundle(directory: string): Promise<Inspection> {
     if (!check.ok && check.reason !== null) failures.push({ code: 'envelope', sentence: check.reason });
     else {
       signed = `ed25519 · ${envelope.signer} · fingerprint ${fingerprint(envelope.publicKey)} · signed ${envelope.signedAt} · signed, not notarized`;
+      /**
+       * And the attestation over it, in the verifier's own sentences. A manifest signature says the
+       * files agree with each other; the statement says what was asserted about them and that a person
+       * was at the machine to assert it. Without this check the drawer would print `verdict ok` over
+       * bytes `kepler verify` refuses, which is the one thing this registry must never do.
+       */
+      const attestation = await readFile(path.join(directory, ATTESTATION_FILE), 'utf8')
+        .then((text) => JSON.parse(text) as unknown)
+        .catch(() => null);
+      const refusal = attestationRefusal({
+        attestation,
+        publicKey: envelope.publicKey,
+        facts: { root: manifest.root, claimId },
+      });
+      if (refusal !== null) failures.push({ code: 'attestation', sentence: refusal });
+      /**
+       * The identity sentence, appended to the signed line exactly as `kepler verify` appends it. It
+       * comes from the same function both paths call, so the drawer cannot print a stronger claim
+       * about a key than the program a stranger runs for the same bytes.
+       */
+      const signature = (attestation as { signatures?: readonly { keyid?: string }[] } | null)?.signatures?.[0];
+      const attestationKey = signature?.keyid ?? keyIdOf(envelope.publicKey);
+      const pin = options.profile === undefined ? null : pinOf(options.profile, attestationKey);
+      signed = `${signed} · ${sayIdentity({ keyId: attestationKey, pin })}`;
     }
   }
 
@@ -291,8 +317,8 @@ export async function inspectBundle(directory: string): Promise<Inspection> {
 }
 
 /** The report alone, which is what the surface shows and what the entry stores. */
-export async function conformance(directory: string): Promise<Conformance> {
-  const inspection = await inspectBundle(directory);
+export async function conformance(directory: string, options: { readonly profile?: string } = {}): Promise<Conformance> {
+  const inspection = await inspectBundle(directory, options);
   return { lines: inspection.lines, ok: inspection.ok };
 }
 
@@ -314,7 +340,7 @@ const UNREADABLE_RIG = 'the rig record in this entry does not read as a rig, so 
 
 /** The four pins that decide whether the number can be checked at all, in the order they are read. */
 function refusalOf(inspection: Inspection): string {
-  const order: readonly FailureCode[] = ['pins', 'reference-set', 'bundle', 'files', 'root', 'claim', 'egress', 'envelope'];
+  const order: readonly FailureCode[] = ['pins', 'reference-set', 'bundle', 'files', 'root', 'claim', 'egress', 'envelope', 'attestation'];
   const ordered = [...inspection.failures].sort((left, right) => order.indexOf(left.code) - order.indexOf(right.code));
   return ordered.map((failure) => failure.sentence).join('; ');
 }
@@ -324,8 +350,49 @@ export interface AdmitOptions {
   readonly into: string;
   /** The bundle folder a person chose. */
   readonly bundle: string;
+  /** The profile beside the store, where the pinned-key list lives. */
+  readonly profile: string;
   /** Defaults to now; a test passes one so the mark's date is not the machine's. */
   readonly at?: string;
+}
+
+/**
+ * Records the key that signed an admitted bundle, so the entry can say `pinned by you on <date>`
+ * rather than `identity unverified`.
+ *
+ * The key id, the fingerprint and the label all come from the stored envelope and the stored entry,
+ * never from the surface that pressed the button: a drawer that could name its own key would be able
+ * to print an identity line `kepler verify` would not print for the same bytes.
+ */
+export async function pinAdmittedKey(options: {
+  readonly into: string;
+  readonly userData: string;
+  readonly address: string;
+  readonly at?: string;
+}): Promise<PinAnswer> {
+  if (!/^[0-9a-f]{8,}$/.test(options.address)) {
+    return { pinned: null, reason: 'that is not an address in this registry' };
+  }
+  const folder = path.join(path.resolve(options.into), options.address);
+  const stored = await readFile(path.join(folder, 'entry.json'), 'utf8')
+    .then((text) => JSON.parse(text) as StoredEntry)
+    .catch(() => null);
+  if (stored === null) return { pinned: null, reason: 'no admitted policy lives at that address' };
+  const envelope = await readFile(path.join(folder, 'bundle', ENVELOPE_FILE), 'utf8')
+    .then((text) => JSON.parse(text) as { publicKey?: string })
+    .catch(() => null);
+  if (envelope === null || typeof envelope.publicKey !== 'string') {
+    return { pinned: null, reason: 'these bytes are unsigned: there is no key to record' };
+  }
+  return {
+    pinned: pinKey(options.userData, {
+      keyId: keyIdOf(envelope.publicKey),
+      label: `the key that signed claim ${stored.claimId}`,
+      fingerprint: fingerprint(envelope.publicKey),
+      ...(options.at === undefined ? {} : { at: options.at }),
+    }),
+    reason: null,
+  };
 }
 
 /**
@@ -340,7 +407,7 @@ export interface AdmitOptions {
 export async function admitBundle(options: AdmitOptions): Promise<Admission> {
   const at = options.at ?? new Date().toISOString();
   const source = path.resolve(options.bundle);
-  const inspection = await inspectBundle(source);
+  const inspection = await inspectBundle(source, { profile: options.profile });
   if (!inspection.ok || inspection.manifest === null || inspection.claim === null || inspection.set === null) {
     return {
       admitted: false,
@@ -355,7 +422,7 @@ export async function admitBundle(options: AdmitOptions): Promise<Admission> {
   const into = path.resolve(options.into);
   const address = bareHex(manifest.root);
   const folder = path.join(into, address);
-  const existing = await readEntry(folder, at).catch(() => null);
+  const existing = await readEntry(folder, at, options.profile).catch(() => null);
   if (existing !== null) {
     return { admitted: true, entry: existing, reason: null, report: inspection.lines, reused: true };
   }
@@ -377,7 +444,7 @@ export async function admitBundle(options: AdmitOptions): Promise<Admission> {
     await cp(source, path.join(staging, 'bundle'), { recursive: true });
     if (rig !== null) await writeFile(path.join(staging, 'rig.json'), `${JSON.stringify(rig, null, 2)}\n`);
 
-    const stored = await inspectBundle(path.join(staging, 'bundle'));
+    const stored = await inspectBundle(path.join(staging, 'bundle'), { profile: options.profile });
     if (!stored.ok) {
       await rm(staging, { recursive: true, force: true });
       return {
@@ -408,7 +475,7 @@ export async function admitBundle(options: AdmitOptions): Promise<Admission> {
     throw error;
   }
 
-  const stored = await readEntry(folder, at);
+  const stored = await readEntry(folder, at, options.profile);
   return { admitted: true, entry: stored, reason: null, report: stored.report, reused: false };
 }
 
@@ -434,14 +501,30 @@ interface StoredEntry {
  * mismatch is marked stale with the date it was first seen and the entry stays where it is:
  * deleting it would make a tampered entry indistinguishable from one that never existed.
  */
-async function readEntry(folder: string, now: string): Promise<RegistryEntry> {
+async function readEntry(folder: string, now: string, profile: string): Promise<RegistryEntry> {
   const stored = JSON.parse(await readFile(path.join(folder, 'entry.json'), 'utf8')) as StoredEntry;
   const stale = await readFile(path.join(folder, 'stale.json'), 'utf8')
     .then((text) => JSON.parse(text) as StaleMark)
     .catch(() => null);
 
-  const inspection = await inspectBundle(path.join(folder, 'bundle'));
+  const inspection = await inspectBundle(path.join(folder, 'bundle'), { profile });
   const claim = inspection.claim;
+  /**
+   * Who signed it, in the only words this build has for that.
+   *
+   * The key id comes from the bundle's own envelope; whether anyone here trusts it comes from the
+   * profile's pinned-key list. Both sentences come from one function, so the drawer cannot print a
+   * stronger claim than `kepler verify` does for the same bytes.
+   */
+  const envelope = await readFile(path.join(folder, 'bundle', ENVELOPE_FILE), 'utf8')
+    .then((text) => JSON.parse(text) as { publicKey?: string })
+    .catch(() => null);
+  const signingKeyId = envelope === null || typeof envelope.publicKey !== 'string' ? null : keyIdOf(envelope.publicKey);
+  const pin = signingKeyId === null ? null : pinOf(profile, signingKeyId);
+  const identity =
+    signingKeyId === null
+      ? 'unsigned: no key signed these bytes, so there is nobody to name'
+      : sayIdentity({ keyId: signingKeyId, pin });
   const number = claim === null ? null : claim.number;
   const rigText = await readFile(path.join(folder, 'rig.json'), 'utf8').catch(() => null);
   const rig = rigText === null ? null : rigFrom(rigText);
@@ -465,6 +548,9 @@ async function readEntry(folder: string, now: string): Promise<RegistryEntry> {
     admittedAt: stored.admittedAt,
     checkedAt: stored.checkedAt,
     method: stored.method,
+    identity,
+    keyId: signingKeyId,
+    pinnedAt: pin?.pinnedAt ?? null,
     report: stored.report,
     files: (inspection.manifest?.files ?? []).map((file) => ({ path: file.path, hash: file.hash, size: file.size })),
     pins: claim?.pins ?? [],
@@ -480,7 +566,10 @@ async function readEntry(folder: string, now: string): Promise<RegistryEntry> {
  * registry that quietly lists fewer policies than it holds is the same defect as a claim
  * ledger that skips the line it could not parse.
  */
-export async function readRegistry(into: string, options: { readonly now?: string } = {}): Promise<RegistryListing> {
+export async function readRegistry(
+  into: string,
+  options: { readonly now?: string; readonly profile: string },
+): Promise<RegistryListing> {
   const now = options.now ?? new Date().toISOString();
   const directory = path.resolve(into);
   const entries: RegistryEntry[] = [];
@@ -488,7 +577,7 @@ export async function readRegistry(into: string, options: { readonly now?: strin
   for (const name of await readdir(directory).catch(() => [] as string[])) {
     if (name.startsWith('.')) continue;
     const folder = path.join(directory, name);
-    const entry = await readEntry(folder, now).catch(() => null);
+    const entry = await readEntry(folder, now, options.profile).catch(() => null);
     if (entry === null) {
       unreadable.push(name);
       continue;

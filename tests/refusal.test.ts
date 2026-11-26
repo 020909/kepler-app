@@ -31,6 +31,16 @@ describe('a refusal reaches a person as the sentence that was thrown', () => {
     expect(refusalSentence(undefined)).toBe('undefined');
     // A sentence that merely starts with a word ending in 'Refusal' keeps its words.
     expect(refusalSentence(new Error('Refusal: kept'))).toBe('kept');
+
+    // A book that refuses in plain words: the class is Electron's, the sentence is not the word
+    // `Error`, and the design card read `Error: sample/... already has a design` before this.
+    expect(
+      refusalSentence(
+        new Error(
+          "Error invoking remote method 'kepler:designs:record': Error: sample/v1@v1 already has a design written at 2026-11-26T17:29:41.872Z, and this one changes the number per arm",
+        ),
+      ),
+    ).toBe('sample/v1@v1 already has a design written at 2026-11-26T17:29:41.872Z, and this one changes the number per arm');
   });
 
   it('is the only place the renderer turns an error into a sentence', () => {

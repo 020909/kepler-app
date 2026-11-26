@@ -32,7 +32,7 @@ import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
-import type { Admission, RegistryListing } from '../shared/registry.ts';
+import type { Admission, PinAnswer, RegistryListing } from '../shared/registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
@@ -45,7 +45,7 @@ import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/confi
 import type { SyncContract } from '../shared/sync.ts';
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
 import type { VocabularyJoinRequest, VocabularyReading } from '../main/vocabulary/index.ts';
-import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
+import type { DesignWriteRequest, DesignRecord, DesignSampleRef } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
@@ -397,6 +397,11 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:registry:admit', bundle) as Promise<Admission>;
   },
 
+  /** Records the key that signed one admitted entry, so its identity line names a person's pin. */
+  pinRegistryKey(address: string): Promise<PinAnswer> {
+    return ipcRenderer.invoke('kepler:registry:pin', address) as Promise<PinAnswer>;
+  },
+
   /** The versioned task suites this profile holds, read from their files. */
   suiteList(): Promise<{ readonly suites: readonly SuiteView[]; readonly unreadable: readonly string[] }> {
     return ipcRenderer.invoke('kepler:suites:list') as Promise<{
@@ -565,8 +570,8 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:designs:read', sample) as Promise<DesignRecord | null>;
   },
 
-  recordDesign(design: EvaluationDesign): Promise<DesignRecord> {
-    return ipcRenderer.invoke('kepler:designs:record', design) as Promise<DesignRecord>;
+  recordDesign(request: DesignWriteRequest): Promise<DesignRecord> {
+    return ipcRenderer.invoke('kepler:designs:record', request) as Promise<DesignRecord>;
   },
 };
 

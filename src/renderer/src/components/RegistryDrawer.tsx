@@ -201,8 +201,54 @@ export function RegistryDrawer(): JSX.Element | null {
 
 /** The bundle and the claim behind one policy, with the report underneath: the whole entry. */
 function Opened({ entry }: { readonly entry: RegistryEntry }): JSX.Element {
+  const [pin, setPin] = useState<{ readonly at: string | null; readonly reason: string | null }>({
+    at: entry.pinnedAt,
+    reason: null,
+  });
+
+  const recordKey = async (): Promise<void> => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge === undefined || typeof bridge.pinRegistryKey !== 'function') {
+      setPin({ at: pin.at, reason: 'this build exposes no pin channel, so no key can be recorded' });
+      return;
+    }
+    const answer = await bridge.pinRegistryKey(entry.address).catch((reason: unknown) => {
+      setPin({ at: pin.at, reason: refusalSentence(reason) });
+      return null;
+    });
+    if (answer === null) return;
+    setPin({ at: answer.pinned?.pinnedAt ?? null, reason: answer.reason });
+  };
+
+  /**
+   * The identity line, in the words this machine is entitled to: the entry's own sentence from the
+   * store, or the pin this press just recorded. There is no third sentence and no stronger word.
+   */
+  const identity =
+    entry.keyId === null
+      ? entry.identity
+      : pin.at === null
+        ? entry.identity
+        : `signed by ${entry.keyId} · pinned by you on ${pin.at.slice(0, 10)}`;
+
   return (
     <div className="reg-opened" data-registry-opened={entry.address}>
+      <p
+        className="reg-label mono"
+        data-registry-identity={entry.keyId === null ? 'unsigned' : pin.at === null ? 'unverified' : 'pinned'}
+      >
+        {identity}
+      </p>
+      {entry.keyId === null || pin.at !== null ? null : (
+        <button type="button" className="reg-pin-key mono" data-registry-pin-key onClick={() => void recordKey()}>
+          pin this key
+        </button>
+      )}
+      {pin.reason === null ? null : (
+        <p className="reg-absence mono" data-registry-pin-refusal>
+          {pin.reason}
+        </p>
+      )}
       <p className="reg-label mono">{`claim ${entry.claimId} · written ${dayOf(entry.writtenAt)}`}</p>
       <p className="reg-label mono" data-registry-interval>
         {entry.interval ?? 'no interval: this claim carries no number, so there is nothing to place on a ladder'}

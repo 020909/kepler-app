@@ -21,7 +21,7 @@ import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/confi
 import type { SyncContract } from './sync.ts';
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
 import type { VocabularyJoinRequest, VocabularyReading } from '../main/vocabulary/index.ts';
-import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
+import type { DesignRecord, DesignSampleRef, DesignWriteRequest } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { QueryDraft } from './query.ts';
 import type { QueryScore } from '../main/query/index.ts';
@@ -54,7 +54,7 @@ import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
-import type { Admission, RegistryListing } from './registry.ts';
+import type { Admission, PinAnswer, RegistryListing } from './registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from './suite.ts';
 import type {
   ProjectReadRequest,
@@ -427,6 +427,12 @@ export interface KeplerBridge {
   admitBundle(bundle: string): Promise<Admission>;
 
   /**
+   * Records the key that signed one admitted entry, so its identity line can say `pinned by you on
+   * <date>`. The key comes from the stored envelope, not from this call.
+   */
+  pinRegistryKey(address: string): Promise<PinAnswer>;
+
+  /**
    * The task suites this profile holds: a versioned set of initial states with the reference set
    * root it pins, read from its file rather than remembered from whoever wrote it.
    */
@@ -545,5 +551,5 @@ export interface KeplerBridge {
   design(sample: DesignSampleRef): Promise<DesignRecord | null>;
 
   /** Writes the design, or returns the one in force when it is the same design. */
-  recordDesign(design: EvaluationDesign): Promise<DesignRecord>;
+  recordDesign(request: DesignWriteRequest): Promise<DesignRecord>;
 }

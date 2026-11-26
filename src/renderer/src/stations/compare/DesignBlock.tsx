@@ -12,6 +12,8 @@ export interface DesignBlockProps {
    */
   readonly sampleCount: number | null;
   readonly membership: Membership | null;
+  /** Why the membership line is not there, when the join could not be made. */
+  readonly membershipNote?: string | null;
   /** Why there is no design, when there is none. Defaults to the imported-number sentence. */
   readonly absentNote?: string | undefined;
 }
@@ -31,7 +33,13 @@ export interface DesignBlockProps {
 const IMPORTED =
   'this number came from outside Kepler. Nothing here records how it was designed, so it cannot be read beside one that was';
 
-export function DesignBlock({ design, sampleCount, membership, absentNote }: DesignBlockProps): JSX.Element {
+export function DesignBlock({
+  design,
+  sampleCount,
+  membership,
+  membershipNote = null,
+  absentNote,
+}: DesignBlockProps): JSX.Element {
   return (
     <div className="design" data-design={design === null ? 'unknown' : 'known'}>
       {design === null ? (
@@ -43,8 +51,14 @@ export function DesignBlock({ design, sampleCount, membership, absentNote }: Des
         <p className="design-line mono">{designLine(design, sampleCount ?? design.perArm)}</p>
       )}
 
-      {membership === null ? null : (
-        <p className="design-membership mono" data-membership>
+      {membership === null ? (
+        membershipNote === null ? null : (
+          <p className="design-membership mono" data-membership="unjoined">
+            {membershipNote}
+          </p>
+        )
+      ) : (
+        <p className="design-membership mono" data-membership="joined">
           {membershipLine(membership)}
         </p>
       )}
