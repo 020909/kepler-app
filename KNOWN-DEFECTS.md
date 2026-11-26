@@ -228,6 +228,25 @@ number's consequence in the world — a claim a customer already quoted costs mo
 than a claim on somebody's laptop — because nothing in the record says who read what. The order is
 within one folder's record, and the panel shows one folder at a time.
 
+## The envelope proves a key, not an identity, and it is still not notarized
+
+A signature over the manifest answers *which key signed this*, and nothing more: it does not say the
+person behind the key is who the bundle claims, and it does not say the key is one a stranger should
+trust. Verification here is honest about that — it prints the signer's machine user, a fingerprint and
+`signed, not notarized`, and it never says Apple, certified or trusted — but the missing layer is real:
+there is no registry of known keys, no way to check a key against a person, and no signature chain from
+a previous bundle to this one.
+
+On a machine with no login keychain the key is a file at `~/.kepler/envelope-key` with `0600`
+permissions, which the printed sentence names. That is weaker than a keychain — the filesystem enforces
+it, not an OS that asks before handing a key over — and it is what lets the verifier and the rehearsal
+run honestly on a Linux runner without pretending the two stores are the same. A key file readable by
+others is refused rather than used.
+
+`notarized: false` and the Apple certificate both stay deferred; that is Aly's decision and it costs
+money. What exists is a self-signed envelope, which is enough to make authorship checkable and to stop
+a bundle being edited by anyone who does not hold the key.
+
 ## The verifier proves integrity, and not sufficiency
 
 `kepler verify` refuses a bundle that lists no evidence, and refuses a claim that contradicts itself: no pins while calling itself complete, or listing what it is missing while calling itself complete. Both happen before a file is hashed.

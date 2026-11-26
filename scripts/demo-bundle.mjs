@@ -15,6 +15,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { signingKey } from '../src/main/envelope/index.ts';
 import { writeBundle } from '../src/main/bundle/index.ts';
 import { writeClaim } from '../src/main/claim/index.ts';
 
@@ -53,12 +54,19 @@ const written = await writeClaim({
 await rm(into, { recursive: true, force: true });
 await mkdir(into, { recursive: true });
 
+/**
+ * The key this machine signs with, from the login keychain — created the first time a bundle is
+ * written. The bundle carries the public half; the private half never leaves the keychain.
+ */
+const signing = await signingKey();
+if (signing.note !== null) console.log(`demo-bundle: ${signing.note}`);
 const bundle = await writeBundle({
   claim: written.claim,
   evidence: [path.join(root, 'fixtures/demo/log/2025-11-25/14-02-11_pusht_image.log')],
   egress: [],
   into,
   ai: 'off',
+  key: signing.key,
 });
 
 console.log(`demo-bundle: ${written.claim.id} · ${written.claim.status} · ${bundle.directory}`);

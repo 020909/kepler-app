@@ -22,6 +22,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { signingKey } from '../src/main/envelope/index.ts';
 import { writeBundle } from '../src/main/bundle/index.ts';
 import { writeClaim } from '../src/main/claim/index.ts';
 import { hashBytes } from '../src/main/hashing/blake3.ts';
@@ -264,6 +265,8 @@ async function main() {
     egress: [],
     into: bundleDirectory,
     ai: 'off',
+    /** The key this machine holds, so the bundle the rehearsal writes is one a stranger can attribute. */
+    key: (await signingKey()).key,
   });
 
   const target = givenBundle ?? bundle.directory;
