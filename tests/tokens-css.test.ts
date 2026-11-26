@@ -1,6 +1,7 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { emitTokensCss } from '../src/renderer/src/design/emit.ts';
+import { emitTokensCss, unemittedReads } from '../src/renderer/src/design/emit.ts';
 import { colorTokens } from '../src/renderer/src/design/tokens.ts';
 
 const STYLESHEET = 'src/renderer/src/design/tokens.generated.css';
@@ -43,24 +44,40 @@ describe('the token stylesheet', () => {
  * A variable the registry does not emit is not a style: the browser drops the whole
  * declaration, so a pane keeps a border it never draws. This test exists because
  * that failure is invisible — the shell just looks calmer than the design says.
+ *
+ * It walks every stylesheet in the renderer rather than a list, because the list is
+ * what let this through: `shell.css` and `app.css` were checked while eleven station
+ * and drawer sheets read `var(--void)` and the five drawer scrims painted nothing.
  */
-describe('every variable a stylesheet reads', () => {
-  const SHEETS = ['src/renderer/src/shell.css', 'src/renderer/src/app.css'];
+async function stylesheets(): Promise<{ path: string; text: string }[]> {
+  const sheets: { path: string; text: string }[] = [];
+  const root = 'src/renderer/src';
+  for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.css')) continue;
+    const file = path.posix.join(entry.parentPath ?? entry.path, entry.name);
+    if (file.endsWith('tokens.generated.css')) continue;
+    sheets.push({ path: file, text: await readFile(file, 'utf8') });
+  }
+  return sheets.sort((a, b) => a.path.localeCompare(b.path));
+}
 
-  it('is one the registry emits, or a Tailwind theme variable it declares', async () => {
-    const declared = new Set(
-      [...emitTokensCss().matchAll(/^\s+(--[a-z0-9-]+):/gm)].map((match) => match[1]!),
-    );
-    const missing: string[] = [];
-    for (const sheet of SHEETS) {
-      const text = await readFile(sheet, 'utf8');
-      for (const match of text.matchAll(/var\((--[a-z0-9-]+)/g)) {
-        const name = match[1]!;
-        if (declared.has(name)) continue;
-        if (/^--(color|font|text|leading|radius|spacing|breakpoint)/.test(name)) continue;
-        missing.push(`${sheet}: ${name}`);
-      }
-    }
+describe('every variable a stylesheet reads', () => {
+  it('is one the registry emits, or one the sheet declares itself', async () => {
+    expect(unemittedReads(await stylesheets())).toEqual([]);
+  });
+
+  it('catches a read nothing defines, which is the failure that shipped five unpainted scrims', () => {
+    const missing = unemittedReads([
+      { path: 'a.css', text: '.scrim { background: color-mix(in srgb, var(--void) 72%, transparent); }' },
+    ]);
     expect(missing).toEqual([]);
+    expect(unemittedReads([{ path: 'b.css', text: '.scrim { color: var(--not-a-token); }' }])).toEqual([
+      'b.css: --not-a-token',
+    ]);
+  });
+
+  it('lets a sheet define a variable of its own and read it back', () => {
+    const sheets = [{ path: 'c.css', text: '.a { --local: 4px; padding: var(--local); }' }];
+    expect(unemittedReads(sheets)).toEqual([]);
   });
 });

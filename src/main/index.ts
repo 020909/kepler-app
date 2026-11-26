@@ -10,7 +10,7 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, INTAKE_PROGRESS, SWEEP_PROGRESS, TERMINAL_OUTPUT, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerIntakeIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSuiteIpc, registerSweepIpc, registerTakesIpc, registerTerminalIpc } from './ipc.ts';
+import { CRED_OPEN, INTAKE_PROGRESS, SWEEP_PROGRESS, TERMINAL_OUTPUT, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerIntakeIpc, registerProjectIpc, registerRegistryIpc, registerRehearsalIpc, registerRigIpc, registerSearchIpc, registerSuiteIpc, registerSweepIpc, registerTakesIpc, registerTerminalIpc } from './ipc.ts';
 import { TakeQueryBook } from './takes/index.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
 import { readCorpus } from './corpus/index.ts';
@@ -667,6 +667,7 @@ app.whenReady().then(() => {
   registerTakesIpc(ipcMain, ledger, new TakeQueryBook(join(app.getPath('userData'), 'take-queries.json')));
   // The registry lives in the profile, and its address is the bytes of what it admits.
   registerRegistryIpc(ipcMain, app.getPath('userData'));
+  registerRehearsalIpc(ipcMain, app.getPath('userData'));
   // And the suites and the release gate, which read that registry back from the same profile.
   registerSuiteIpc(ipcMain, app.getPath('userData'));
 

@@ -1,17 +1,23 @@
 #!/usr/bin/env node
 /**
  * Writes src/renderer/src/design/tokens.generated.css from the registry, or with
- * --check, exits 1 when the file on disk has drifted from it.
+ * --check, exits 1 when the file on disk has drifted from it, or when a stylesheet
+ * in the renderer reads a variable the registry does not emit.
+ *
+ * The second check exists because the first one cannot see it: a generated
+ * stylesheet can match the registry exactly while eleven sheets read `var(--void)`
+ * and the browser drops every declaration that mentions it.
  */
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const target = path.join(root, 'src/renderer/src/design/tokens.generated.css');
+const renderer = path.join(root, 'src/renderer/src');
 
-const { emitTokensCss } = await import(
+const { emitTokensCss, unemittedReads } = await import(
   path.join(root, 'src/renderer/src/design/emit.ts').replace(/\\/g, '/')
 );
 
@@ -32,8 +38,28 @@ if (check) {
     );
     process.exit(1);
   }
-  console.log('tokens: stylesheet matches the registry.');
+  const unreadable = unemittedReads(await stylesheets());
+  if (unreadable.length > 0) {
+    console.error(
+      `tokens: ${unreadable.length} declaration${unreadable.length === 1 ? '' : 's'} read${unreadable.length === 1 ? 's' : ''} a variable the registry does not emit, so the browser drops the whole declaration:`,
+    );
+    for (const line of unreadable) console.error(`  ${line}`);
+    process.exit(1);
+  }
+  console.log('tokens: stylesheet matches the registry, and every variable a stylesheet reads is emitted.');
 } else {
   await writeFile(target, expected);
   console.log(`tokens: wrote ${path.relative(root, target)}`);
+}
+
+/** Every stylesheet under the renderer except the generated one, which is the registry's own voice. */
+async function stylesheets() {
+  const sheets = [];
+  for (const entry of await readdir(renderer, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.css')) continue;
+    const file = path.join(entry.parentPath ?? entry.path, entry.name);
+    if (file === target) continue;
+    sheets.push({ path: path.relative(root, file), text: await readFile(file, 'utf8') });
+  }
+  return sheets.sort((a, b) => a.path.localeCompare(b.path));
 }
