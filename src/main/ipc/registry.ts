@@ -30,6 +30,7 @@ import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
 import { registerDatasetIpc } from './dataset.ts';
+import { usableEnvironment } from '../env/index.ts';
 import { registerAdoptionIpc } from './adoption.ts';
 import { registerAttemptIpc } from './attempt.ts';
 import { registerClaimIpc } from './claim.ts';
@@ -40,6 +41,7 @@ import { registerDesignIpc } from './designs.ts';
 import { registerEnvIpc } from './env.ts';
 import { registerFitIpc } from './fit.ts';
 import { registerHypothesisIpc } from './hypothesis.ts';
+import { registerPreflightIpc } from './preflight.ts';
 import { registerProjectIpc } from './project.ts';
 import { registerRehearsalIpc } from './rehearsal.ts';
 import { registerRegistryIpc } from './bundle-registry.ts';
@@ -119,6 +121,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },
     { name: 'suite', register: (ipcMain) => registerSuiteIpc(ipcMain, deps.userData) },
+    {
+      name: 'preflight',
+      register: (ipcMain) =>
+        registerPreflightIpc(ipcMain, () => usableEnvironment(deps.userData)),
+    },
     { name: 'env', register: (ipcMain) => registerEnvIpc(ipcMain, deps.userData, deps.basePython, deps.envProgress) },
     { name: 'fit', register: (ipcMain) => registerFitIpc(ipcMain, deps.fits, deps.attempts, deps.sightings, deps.score) },
     { name: 'sweep', register: (ipcMain) => registerSweepIpc(ipcMain, deps.sweeps, deps.sweepRunner, deps.sweepProgress) },
