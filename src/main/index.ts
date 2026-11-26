@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, protocol, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, protocol, shell } from 'electron';
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerSweepIpc, SWEEP_PROGRESS } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSweepIpc, SWEEP_PROGRESS } from './ipc.ts';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
@@ -176,6 +176,53 @@ async function runSmoke(): Promise<void> {
  * that attaches late waits for an event that already happened. That defect has now cost three
  * runs and the fix belongs in one place.
  */
+/**
+ * The application menu, which is where a person on macOS looks for a setting.
+ *
+ * Without this the application carries Electron's default menu, whose "Settings" item does nothing
+ * because this build has no settings channel to point it at. The item here opens the one setting the
+ * product has: the Kaggle credential a submitted fit runs on. It is also the only path a stranger
+ * who installed the dmg has to that credential, since the environment variables it can also read are
+ * something no application menu can set.
+ */
+function installMenu(): void {
+  const openCredentials = (): void => {
+    const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+    if (window !== undefined && !window.webContents.isDestroyed()) window.webContents.send(CRED_OPEN);
+  };
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      {
+        label: app.name,
+        submenu: [
+          { role: 'about' },
+          { type: 'separator' },
+          { label: 'Kaggle Credentials…', accelerator: 'CommandOrControl+,', click: openCredentials },
+          { type: 'separator' },
+          { role: 'hide' },
+          { role: 'hideOthers' },
+          { type: 'separator' },
+          { role: 'quit' },
+        ],
+      },
+      {
+        label: 'Edit',
+        submenu: [
+          { role: 'undo' },
+          { role: 'redo' },
+          { type: 'separator' },
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' },
+          { role: 'selectAll' },
+        ],
+      },
+      { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
+      { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'front' }] },
+    ]),
+  );
+}
+
 function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow {
   const window = new BrowserWindow({
     width: WINDOW.width,
@@ -475,6 +522,15 @@ app.whenReady().then(() => {
   console.log(`kepler-ledger: ${ledgerFile}`);
   app.on('will-quit', () => ledger.close());
   registerDatasetIpc(ipcMain, ledger);
+  // The workbench reads a folder a person opened, not a fixture: the tree and the text.
+  registerProjectIpc(ipcMain);
+  /**
+   * The credential: the login keychain, reached through `security` so an unsigned application never
+   * has to ask for keychain access it cannot be granted. Registered with every other channel so the
+   * first surface that needs it finds it, rather than a panel that works only in one launch mode.
+   */
+  registerCredentialIpc(ipcMain);
+  installMenu();
   // The first launch asks this before it asks anything else: what does this machine already have.
   registerAdoptionIpc(ipcMain, homedir());
 

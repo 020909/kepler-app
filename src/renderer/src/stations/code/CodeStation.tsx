@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { ComposedChange } from '../../../../shared/change';
 import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
@@ -11,6 +11,8 @@ import { ChangeComposer } from './ChangeComposer';
 import { EMPTY_COMPOSE, effectPointsOf, type ComposeDraft } from './compose';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 import { refusalSentence } from '../../../../shared/refusal';
+import { Workbench } from './Workbench';
+import type { RepairOutcome } from './proposal';
 
 const STATION = stationById('code');
 
@@ -52,6 +54,24 @@ export function CodeStation(): JSX.Element {
   // A model's edit carries the reference that justifies it, and the card prints it.
   const [changeReference, setChangeReference] = useState<string | null>(null);
   const [demoted, setDemoted] = useState(false);
+  /**
+   * The two things a person does at this station: read and edit the project's files, or
+   * read what a run would change. The workbench is the default because a person who opened
+   * a project came here to look at it; a proposal, a hash or the demo channel turns the
+   * station to the change panel, which is the surface that answers a repair.
+   */
+  const [view, setView] = useState<'workbench' | 'change'>(() => {
+    const hash = typeof window === 'undefined' ? '' : window.location.hash;
+    const params = new URLSearchParams(hash.replace(/^#/, ''));
+    return params.get('proposal') === null && params.get('change') === null ? 'workbench' : 'change';
+  });
+  const wasOutcome = useRef<RepairOutcome | null>(outcome);
+  useEffect(() => {
+    // A proposal arriving is the one thing that may move a person from the editor to the
+    // change panel; switching back is theirs to do.
+    if (wasOutcome.current === null && outcome !== null) setView('change');
+    wasOutcome.current = outcome;
+  }, [outcome]);
   const setOutcome = setProposalStore;
   const setDisposition = setDispositionStore;
 
@@ -193,39 +213,91 @@ export function CodeStation(): JSX.Element {
         <p className="station-statement">{STATION.statement}</p>
       </div>
 
-      <ChangeComposer root={root} onCompose={onCompose} initial={captured} />
-      {/* No apply path yet: the resolver's write is the next half, so an
-          acceptance here is a preview and the panel says so rather than reporting
-          a file it did not touch. */}
-      <ChangePanel change={change} refusal={changeRefusal} reference={changeReference} />
-      <BillStrip bill={bill} />
+      <div className="code-views" role="tablist" aria-label="Code views">
+        <button
+          type="button"
+          role="tab"
+          className="code-view"
+          aria-selected={view === 'workbench'}
+          data-code-view="workbench"
+          onClick={() => setView('workbench')}
+        >
+          Workbench
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="code-view"
+          aria-selected={view === 'change'}
+          data-code-view="change"
+          onClick={() => setView('change')}
+        >
+          Change
+        </button>
+      </div>
+      <div className="code-views" role="tablist" aria-label="Code views">
+        <button
+          type="button"
+          role="tab"
+          className="code-view"
+          aria-selected={view === 'workbench'}
+          data-code-view="workbench"
+          onClick={() => setView('workbench')}
+        >
+          Workbench
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="code-view"
+          aria-selected={view === 'change'}
+          data-code-view="change"
+          onClick={() => setView('change')}
+        >
+          Change
+        </button>
+      </div>
 
-      {outcome === null && change === null ? (
-        <div className="standing">
-          <p className="standing-label">Nothing here yet</p>
-          <p className="standing-reason">
-            A repair card appears where a diagnostic has a value to change. Nothing has been opened,
-            so nothing has been proposed.
-          </p>
-        </div>
+      {view === 'workbench' ? (
+        <Workbench />
       ) : (
-        <>
-          <p className="code-diagnostic mono">
-            {anchored ? 'training.device: cuda:0 \u00b7 no CUDA device on this machine' : DEMO_DIAGNOSTIC}
-          </p>
-          <ProposalSlot
-            outcome={outcome}
-            route={DEMO_ROUTE}
-            disposition={disposition}
-            onAccept={onAccept}
-            onReject={onReject}
-            onAnchor={onAnchor}
-            citedBy={citedBy}
-            actionState={demoted ? 'demoted' : 'on'}
-            acceptanceLine={DEMOTED_LINE}
-          />
-          {name === null ? null : <span className="code-source" data-canned={name} hidden />}
-        </>
+        <div className="code-change" data-code-view-body="change">
+          {/* The way in: a change composed from a real file, priced from the folder's history. */}
+          <ChangeComposer root={root} onCompose={onCompose} initial={captured} />
+          {/* No apply path yet: the resolver's write is the next half, so an
+              acceptance here is a preview and the panel says so rather than reporting
+              a file it did not touch. */}
+          <ChangePanel change={change} refusal={changeRefusal} reference={changeReference} />
+          <BillStrip bill={bill} />
+
+          {outcome === null && change === null ? (
+            <div className="standing">
+              <p className="standing-label">Nothing here yet</p>
+              <p className="standing-reason">
+                A repair card appears where a diagnostic has a value to change. Nothing has been opened,
+                so nothing has been proposed.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="code-diagnostic mono">
+                {anchored ? 'training.device: cuda:0 \u00b7 no CUDA device on this machine' : DEMO_DIAGNOSTIC}
+              </p>
+              <ProposalSlot
+                outcome={outcome}
+                route={DEMO_ROUTE}
+                disposition={disposition}
+                onAccept={onAccept}
+                onReject={onReject}
+                onAnchor={onAnchor}
+                citedBy={citedBy}
+                actionState={demoted ? 'demoted' : 'on'}
+                acceptanceLine={DEMOTED_LINE}
+              />
+              {name === null ? null : <span className="code-source" data-canned={name} hidden />}
+            </>
+          )}
+        </div>
       )}
     </section>
   );

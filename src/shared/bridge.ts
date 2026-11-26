@@ -15,6 +15,7 @@ import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from './sweep.ts';
+import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -27,6 +28,7 @@ import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
+import type { ProjectReadRequest, ProjectText, ProjectTree, ProjectWriteRequest } from './project.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -78,6 +80,16 @@ export interface KeplerBridge {
    * every `_target_` resolved to the file and line that defines it.
    */
   composeConfig(request: ComposeRequest): Promise<ComposedConfig>;
+  /**
+   * The workbench over the folder this window opened: its tree, one file's text, and the
+   * symbol calls behind a `_target_` row. The renderer never touches the file system; a
+   * save and a rename are two calls that name what a person asked for, and the main
+   * process decides whether the path is inside the folder before it writes.
+   */
+  projectTree(root: string): Promise<ProjectTree>;
+  readProjectFile(request: ProjectReadRequest): Promise<ProjectText>;
+  writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText>;
+
   /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
    * `code-proposal` or `handoff`; the application enters that beat's state and the
@@ -241,6 +253,16 @@ export interface KeplerBridge {
    * when the last one has ended — which is minutes, not a keystroke. The progress stream is how a
    * surface shows a sweep happening rather than a spinner.
    */
+  /**
+   * The person's own Kaggle credential: whether one is there and whose it is, adding one, forgetting
+   * one. The key goes in and never comes back out — a surface that can render a secret will render
+   * it into a screenshot eventually, and the only reliable fix is not having it.
+   */
+  credentialStatus(): Promise<CredentialStatus>;
+  saveCredential(credential: { readonly username: string; readonly key: string }): Promise<CredentialStatus>;
+  forgetCredential(): Promise<CredentialStatus>;
+  onOpenCredentials(listener: () => void): () => void;
+
   saveSweep(definition: SweepDefinition): Promise<SweepDefinition>;
   sweeps(): Promise<readonly SweepDefinition[]>;
   sweep(id: string): Promise<SweepRecord | null>;
