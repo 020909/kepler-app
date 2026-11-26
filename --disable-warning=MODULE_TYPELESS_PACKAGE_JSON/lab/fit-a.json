@@ -1,0 +1,13 @@
+{
+  "training": {
+    "device": "cpu",
+    "steps": 1000
+  },
+  "seed": 1,
+  "policy": {
+    "type": "act"
+  },
+  "dataset": {
+    "repo_id": "me/pusht"
+  }
+}
