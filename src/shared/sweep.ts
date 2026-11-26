@@ -15,6 +15,16 @@
  *   failures reports the best of the survivors as if it were the best of the attempts.
  * - A sweep states the **GPU sessions it spent**, because it is the one object in this product that
  *   spends a person's quota N times without being asked N times.
+ *
+ * Two more rules arrived with the polish, and both are here rather than in the panel:
+ *
+ * - The metric a sweep ranks by is one of a **catalog**, and its direction is the catalog's, not a
+ *   choice made per sweep. `coverage` is measured by driving the checkpoint and is better high;
+ *   `loss` is reported by the fit's own training history and is better low. Coverage is not special
+ *   and nothing here assumes it.
+ * - A trial is **pruned** only from a probe it reported itself, at the step the definition names and
+ *   against the incumbent that was winning when it was asked. A trial with no probe is undecided,
+ *   never pruned, because a prune is a claim about a measurement and not a hope about a trend.
  */
 import type { FitRequest } from '../main/fit/index.ts';
 
@@ -25,6 +35,42 @@ export interface SweepMetric {
   /** The field a run reports, in the words the record uses: `coverage`. */
   readonly name: string;
   readonly direction: MetricDirection;
+}
+
+/** Where a metric's number comes from, which decides whether it has intermediate probes at all. */
+export type MetricSource = 'measured' | 'reported';
+
+export interface MetricChoice extends SweepMetric {
+  readonly source: MetricSource;
+  /** What reading the number means, in the words a person reads beside the choice. */
+  readonly note: string;
+}
+
+/**
+ * The metrics this build can rank a sweep by.
+ *
+ * A catalog rather than a free text field, because the direction belongs to the quantity: a sweep
+ * that let a person type `loss` and choose "higher is better" would compare runs by whichever arrow
+ * was on screen. Anything not listed is refused by name.
+ */
+export const SWEEP_METRICS: readonly MetricChoice[] = [
+  {
+    name: 'coverage',
+    direction: 'higher',
+    source: 'measured',
+    note: 'the mean coverage the checkpoint scored over the episodes it drove',
+  },
+  {
+    name: 'loss',
+    direction: 'lower',
+    source: 'reported',
+    note: 'the last training loss the fit recorded in its own checkpoint history',
+  },
+];
+
+/** The catalog entry for a name, or null when this build cannot read that metric. */
+export function metricChoice(name: string): MetricChoice | null {
+  return SWEEP_METRICS.find((choice) => choice.name === name) ?? null;
 }
 
 /** A knob and the values to try. Values are numbers, because a sweep compares runs, not shapes. */
@@ -44,6 +90,19 @@ export type SweepStop =
   | { readonly kind: 'max-runs'; readonly runs: number }
   | { readonly kind: 'until-worse-than-best'; readonly by: number };
 
+/**
+ * When a trial is abandoned because it already lost.
+ *
+ * `at` is the step of the trial's own report the rule reads, and `below-incumbent` means the probe
+ * at that step is already worse than the run it was trying to beat. The rule is stated as a step and
+ * an incumbent rather than as a patience counter because those are the two facts a reader needs to
+ * check the call afterwards.
+ */
+export interface SweepPrune {
+  readonly kind: 'below-incumbent';
+  readonly at: number;
+}
+
 export interface SweepDefinition {
   readonly id: string;
   readonly name: string;
@@ -52,10 +111,18 @@ export interface SweepDefinition {
   readonly knobs: readonly SweepKnob[];
   readonly metric: SweepMetric;
   readonly stop: SweepStop;
+  /** The pruning rule, or null when this sweep lets every trial run to the end. */
+  readonly prune?: SweepPrune | null;
   readonly createdAt: string;
 }
 
 /** One run of a sweep: an ordinary attempt, with the values it was given and what came back. */
+/** One intermediate measurement the trial reported about itself, at the step it reported it at. */
+export interface SweepProbe {
+  readonly step: number;
+  readonly value: number;
+}
+
 export interface SweepRun {
   readonly attemptId: string;
   /** The knob values this run was asked for, so the row says what it was without the definition. */
@@ -68,6 +135,11 @@ export interface SweepRun {
   readonly recordedAt: string;
   /** True when this run was submitted to a GPU, so the count in the record is the quota spent. */
   readonly gpu: boolean;
+  /**
+   * The intermediate measurements the run reported about itself, in the order it reported them.
+   * Null when it reported none — a run whose result is one number at the end has nothing to prune on.
+   */
+  readonly probes: readonly SweepProbe[] | null;
 }
 
 export interface SweepRecord {
@@ -140,13 +212,85 @@ export function beats(direction: MetricDirection, candidate: number, best: numbe
   return direction === 'higher' ? candidate > best : candidate < best;
 }
 
-/** The best run that produced a metric, or null when nothing did. */
+/** The probe a pruning rule reads, or null when the trial never reported that step. */
+export function probeAt(run: SweepRun, at: number): SweepProbe | null {
+  return run.probes?.find((probe) => probe.step === at) ?? null;
+}
+
+/** A trial the record proves had already lost, and the three facts that prove it. */
+export interface SweepPruned {
+  readonly step: number;
+  readonly value: number;
+  readonly incumbent: string;
+  readonly incumbentValue: number;
+}
+
+/**
+ * Whether this trial was already lost by the step the definition names.
+ *
+ * Only a probe the trial reported can prune it, and only against a metric the trial reports while it
+ * fits: a number measured once at the end has no intermediate step, so a coverage sweep is
+ * undecided by construction rather than pruned by a guess. Null is "no claim", which is the answer
+ * for a trial that reported nothing, a sweep with no rule, and a run that is tied with the incumbent.
+ */
+export function prunedOf(
+  definition: SweepDefinition,
+  run: SweepRun,
+  incumbent: SweepRun | null,
+): SweepPruned | null {
+  const rule = definition.prune ?? null;
+  if (rule === null || incumbent === null || incumbent.metric === null) return null;
+  if (metricChoice(definition.metric.name)?.source !== 'reported') return null;
+  const probe = probeAt(run, rule.at);
+  if (probe === null) return null;
+  const direction = definition.metric.direction;
+  if (beats(direction, probe.value, incumbent.metric) || probe.value === incumbent.metric) return null;
+  return { step: probe.step, value: probe.value, incumbent: incumbent.attemptId, incumbentValue: incumbent.metric };
+}
+
+/**
+ * Every trial's prune state, each read against the run that was winning when it was asked.
+ *
+ * The order of the rows is the order of the sweep, so an incumbent is always a run that finished
+ * earlier: a trial cannot be pruned by a run that came after it.
+ */
+export function pruneStates(
+  definition: SweepDefinition,
+  runs: readonly SweepRun[],
+): ReadonlyMap<string, SweepPruned> {
+  const states = new Map<string, SweepPruned>();
+  let incumbent: (SweepRun & { metric: number }) | null = null;
+  for (const run of runs) {
+    const pruned = prunedOf(definition, run, incumbent);
+    if (pruned !== null) {
+      states.set(run.attemptId, pruned);
+      continue;
+    }
+    if (run.metric === null || definition.metric.direction === 'none') continue;
+    if (incumbent === null || beats(definition.metric.direction, run.metric, incumbent.metric)) {
+      incumbent = run as SweepRun & { metric: number };
+    }
+  }
+  return states;
+}
+
+/**
+ * The best run that produced a metric, or null when nothing did.
+ *
+ * A pruned trial is not the winner and is not compared: its own report already said it had lost, and
+ * ranking it would be the sweep promoting a run it had abandoned.
+ */
 export function winnerOf(definition: SweepDefinition, runs: readonly SweepRun[]): SweepRun | null {
-  const measured = runs.filter((run): run is SweepRun & { metric: number } => run.metric !== null);
-  if (measured.length === 0 || definition.metric.direction === 'none') return null;
-  return measured.reduce((best, run) =>
-    beats(definition.metric.direction, run.metric, best.metric) ? run : best,
-  );
+  if (definition.metric.direction === 'none') return null;
+  const pruned = pruneStates(definition, runs);
+  let best: (SweepRun & { metric: number }) | null = null;
+  for (const run of runs) {
+    if (run.metric === null || pruned.has(run.attemptId)) continue;
+    if (best === null || beats(definition.metric.direction, run.metric, best.metric)) {
+      best = run as SweepRun & { metric: number };
+    }
+  }
+  return best;
 }
 
 /** How many runs a sweep may make, from its stop rule and its plans. */

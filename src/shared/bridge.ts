@@ -24,6 +24,7 @@ import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.t
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { QueryDraft } from './query.ts';
 import type { QueryScore } from '../main/query/index.ts';
+import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -32,6 +33,8 @@ import type { DatasetIndex } from './lerobot.ts';
 import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
+import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
+import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
@@ -49,6 +52,7 @@ import type {
   SymbolRenameRequest,
 } from './project.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
+import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -128,6 +132,12 @@ export interface KeplerBridge {
   onTerminalOutput(listener: (id: string, data: string) => void): () => void;
 
   /**
+   * Every hypothesis in a folder, rerun against the corpus its own scope names. The window
+   * renders what this returns rather than deciding a verdict of its own.
+   */
+  hypotheses(folder: string): Promise<HypothesisFolder>;
+
+  /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
    * `code-proposal` or `handoff`; the application enters that beat's state and the
    * surface puts `data-beat-ready` on the root once its own content exists.
@@ -178,6 +188,13 @@ export interface KeplerBridge {
    * whose column or outcome could not be read carries `null` rather than `false`.
    */
   scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore>;
+
+  /**
+   * Every evaluation's per-episode outcome in the folder, which is what the episode table orders by
+   * and what its header counts: the failures of the evaluation in view, and whether another run
+   * failed the same episode.
+   */
+  outcomes(root: string): Promise<OutcomesRead>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
@@ -263,6 +280,29 @@ export interface KeplerBridge {
    * one. Rows carry what the record can say and a sentence where it cannot.
    */
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
+
+  /**
+   * The take table over the open dataset (spec 2.7): one row per episode, computed from the
+   * dataset's own parquet and joined to the folder's verdicts. A folder that cannot be read
+   * answers with the sentence rather than throwing, because a query surface that dies on a bad
+   * folder is a query surface nobody can ask about a bad folder.
+   */
+  takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable>;
+
+  /** The questions a person saved, in the order they were saved. */
+  takeChips(): Promise<readonly TakeChip[]>;
+  /** Saves a question under a name, replacing the chip with that name. */
+  saveTakeChip(request: TakeChipRequest): Promise<TakeChip>;
+  removeTakeChip(id: string): Promise<readonly TakeChip[]>;
+
+  /**
+   * The index over those attempts: the three questions a person asks their memory — what has been
+   * tried for this symptom, what is like the attempt I am looking at, and who ran this policy on
+   * this rig — answered from an FTS5 index and a change vector, with the rig named.
+   */
+  searchIndex(
+    request: IndexQuery & { readonly root?: string; readonly limit?: number },
+  ): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }>;
 
   /**
    * The reference sets a dataset folder has pinned, newest first, for the data diff.

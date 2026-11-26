@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import type { BudgetReport } from '../../../../shared/governor';
 import { stationById } from '@renderer/design/shell';
-import { selectedRow, type DatasetState } from '@renderer/state/episodes';
+import { rowsOf, selectedRow, type DatasetState } from '@renderer/state/episodes';
 import { useKeplerStore } from '@renderer/state/store';
 import { EpisodeTable } from './EpisodeTable';
 import { capturedDataset } from './capture';
@@ -14,10 +14,11 @@ import { DiscriminateBar } from './DiscriminateBar';
 import { DiscriminateBuilder } from './DiscriminateBuilder';
 import { DEMO_CONDITION, corpusFromHash } from './query-fixtures';
 import { capturedStreams, streamsForEpisode } from '@renderer/stations/cameras/streams';
-import { formatCount, formatDuration, shortDigest } from './source';
+import { formatCount, formatDuration, shortDigest, type EpisodeRow } from './source';
 import type { Viewport } from './virtual';
 
 import { scopeLine, useSelection } from '@renderer/state/selection';
+import { evidenceOf, headerFacts, successOf, type Evidence } from './evidence';
 
 const STATION = stationById('visualise');
 
@@ -25,7 +26,15 @@ const STATION = stationById('visualise');
  * The dataset line above the table: what the reader found, before any click, and
  * where a fact does not exist it says so rather than leaving the space blank.
  */
-function DatasetFacts({ dataset, order }: { dataset: DatasetState; order: string }): JSX.Element {
+function DatasetFacts({
+  dataset,
+  order,
+  evidence,
+}: {
+  dataset: DatasetState;
+  order: string;
+  evidence: Evidence;
+}): JSX.Element {
   if (dataset.status !== 'ready') {
     return <p className="episode-facts" />;
   }
@@ -40,8 +49,19 @@ function DatasetFacts({ dataset, order }: { dataset: DatasetState; order: string
     { text: `${info.videoKeys.length} cameras \u00b7 ${formatCount(info.totalEpisodes)} episodes` },
     { text: `${formatCount(info.totalFrames)} frames \u00b7 ${formatDuration(seconds)}` },
     { text: `${info.totalTasks} tasks` },
-    { text: `order: ${order === 'index' ? 'index' : 'length, longest first'}` },
-    { text: 'no evaluation on this dataset yet', unknown: true },
+    {
+      text:
+        order === 'index'
+          ? 'order: index'
+          : order === 'length'
+            ? 'order: length, longest first'
+            : `order: evidence, ${evidence.failed.size} failed first`,
+    },
+    evidence.evaluation === null
+      ? { text: 'no evaluation on this dataset yet', unknown: true as const }
+      : {
+          text: `${evidence.failed.size} failed of ${evidence.evaluation.rollouts} rollouts in ${evidence.evaluation.file.split('/').slice(-2).join('/')}`,
+        },
   ];
 
   return (
@@ -150,6 +170,11 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   const order = useKeplerStore((state) => state.order);
   const selection = useKeplerStore((state) => state.selection);
   const iterationSelection = useSelection();
+  const outcomes = useKeplerStore((state) => state.outcomes);
+  const loadOutcomes = useKeplerStore((state) => state.loadOutcomes);
+  const folder = useKeplerStore((state) =>
+    state.fossils.status === 'ready' ? state.fossils.root : null,
+  );
   const setOrder = useKeplerStore((state) => state.setOrder);
   const select = useKeplerStore((state) => state.select);
   const step = useKeplerStore((state) => state.step);
@@ -163,6 +188,32 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
       }
     });
   }, []);
+
+  /**
+   * The evidence order and the header's facts, read from the folder's own evaluations. It is
+   * loaded when the folder is, so a sort or a step never waits on a read.
+   */
+  useEffect(() => {
+    if (folder !== null) void loadOutcomes(folder);
+  }, [folder, loadOutcomes]);
+
+  const evidence: Evidence = useMemo(
+    () => evidenceOf(outcomes.status === 'ready' ? outcomes.read : null, iterationSelection.selected),
+    [outcomes, iterationSelection.selected],
+  );
+
+  /**
+   * The rows with the evaluation's verdict joined on, which is what the table's Success column reads
+   * and what the evidence order sorts by. A row the evaluation never scored keeps `null` rather than
+   * being called a pass.
+   */
+  const scoredRows = useMemo(() => {
+    if (dataset.status !== 'ready' || evidence.evaluation === null) return rowsOf(dataset);
+    const verdict = successOf(evidence);
+    return dataset.rows.map((one: EpisodeRow) =>
+      verdict.has(one.index) ? { ...one, success: verdict.get(one.index) ?? null } : one,
+    );
+  }, [dataset, evidence]);
 
   /**
    * The cameras of the selected episode, and the governor's answer for them. The
@@ -300,7 +351,9 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
     return () => window.removeEventListener('keydown', onKey);
   }, [clearSelection, step]);
 
-  const rows = dataset.status === 'ready' ? dataset.rows : [];
+  // The rows on screen carry the evaluation's verdict, so the table's Success column is what the
+  // evaluation said rather than a column of unknowns, and the order can sort by it.
+  const rows = dataset.status === 'ready' ? scoredRows : [];
   const row = selectedRow(dataset, selection);
   const fps = dataset.status === 'ready' ? dataset.index.info.fps : 0;
 
@@ -378,7 +431,14 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
         <EmptyDataset />
       ) : (
         <>
-          <DatasetFacts dataset={dataset} order={order} />
+          <DatasetFacts dataset={dataset} order={order} evidence={evidence} />
+          {/* The four facts before any click: where this episode is, what the evaluation said,
+              how rare that is, and whether another run agreed. */}
+          {row === null ? null : (
+            <p className="episode-arrival mono" data-episode-arrival={evidence.evaluation === null ? 'unscored' : evidence.failed.has(row.index) ? 'failed' : 'scored'}>
+              {headerFacts(row, rows, fps, evidence)}
+            </p>
+          )}
           <AuditStrip report={audit} source={auditSource} onArrive={arrive} />
           {/* The pose at the playhead and the sweep it would produce. It sits above the
               table because it is the station's object; the table is the evidence list. */}
@@ -396,7 +456,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
                   order={order}
                   selection={selection}
                   onSelect={select}
-                  onOrder={setOrder}
+                  onOrder={(next) => setOrder(next, evidence.failed)}
                   viewport={viewport}
                 />
               </div>
@@ -417,7 +477,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
               order={order}
               selection={selection}
               onSelect={select}
-              onOrder={setOrder}
+              onOrder={(next) => setOrder(next, evidence.failed)}
               viewport={viewport}
             />
           )}
