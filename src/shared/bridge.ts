@@ -16,6 +16,7 @@ import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from './sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
+import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -30,7 +31,17 @@ import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, RegistryListing } from './registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from './suite.ts';
-import type { ProjectReadRequest, ProjectText, ProjectTree, ProjectWriteRequest } from './project.ts';
+import type {
+  ProjectReadRequest,
+  ProjectText,
+  ProjectTree,
+  ProjectWriteRequest,
+  SymbolReferenceReport,
+  SymbolReferenceRequest,
+  SymbolRenameReport,
+  SymbolRenameRequest,
+} from './project.ts';
+import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -91,6 +102,23 @@ export interface KeplerBridge {
   projectTree(root: string): Promise<ProjectTree>;
   readProjectFile(request: ProjectReadRequest): Promise<ProjectText>;
   writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText>;
+  /** Every place one symbol is named: its definition and the `_target_` values that name it. */
+  symbolReferences(request: SymbolReferenceRequest): Promise<SymbolReferenceReport>;
+  /** Renames the definition and every `_target_` that names it, and reports the lines written. */
+  renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport>;
+
+  /**
+   * The glue pane: a shell in the folder this window opened, the keys that go into it, the
+   * line a person submitted, and the record of the session so far. The renderer never sees
+   * the pty; it names a session and the main process decides what the record keeps.
+   */
+  terminalOpen(request: TerminalOpenRequest): Promise<TerminalSession>;
+  terminalWrite(id: string, data: string): Promise<void>;
+  terminalCommand(id: string, line: string): Promise<TerminalSession>;
+  terminalResize(id: string, size: TerminalSize): Promise<void>;
+  terminalClose(id: string): Promise<TerminalSession>;
+  terminalSessions(limit?: number): Promise<readonly TerminalSession[]>;
+  onTerminalOutput(listener: (id: string, data: string) => void): () => void;
 
   /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
@@ -136,6 +164,12 @@ export interface KeplerBridge {
    * sentences, and a verdict. A model edit with no reference is refused.
    */
   change(request: ComposedChangeRequest): Promise<ComposedChange>;
+  /**
+   * The way in for a change: the text of a config file a person picked, and the same change priced in
+   * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
+   */
+  changeDraft(request: { readonly file: string }): Promise<ChangeDraft>;
+  changePrice(request: ChangePriceRequest): Promise<ChangePrice>;
 
   /**
    * The bill for knowing: what the fit, the evaluation, a rerecord and a decisive reference
@@ -221,7 +255,7 @@ export interface KeplerBridge {
 
   /**
    * The registry this profile holds: every admitted policy under the address its own bytes hash
-   * to, with the five lines the conformance suite printed when it admitted it.
+   * to, with the six lines the conformance suite printed when it admitted it.
    */
   registry(): Promise<RegistryListing>;
 

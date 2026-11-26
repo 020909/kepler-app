@@ -19,16 +19,27 @@ import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from '../shared/sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
+import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import type { PairingReport } from '../shared/pairing.ts';
+import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shared/terminal.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
-import type { ProjectReadRequest, ProjectText, ProjectTree, ProjectWriteRequest } from '../shared/project.ts';
+import type {
+  ProjectReadRequest,
+  ProjectText,
+  ProjectTree,
+  ProjectWriteRequest,
+  SymbolReferenceReport,
+  SymbolReferenceRequest,
+  SymbolRenameReport,
+  SymbolRenameRequest,
+} from '../shared/project.ts';
 
 /** The channel one parsed line from a child crosses on. Named once, used by both sides. */
 const ATTEMPT_EVENT = 'kepler:attempt:event';
@@ -62,6 +73,44 @@ const bridge: KeplerBridge = {
 
   writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText> {
     return ipcRenderer.invoke('kepler:project:write', request) as Promise<ProjectText>;
+  },
+
+  /** Every place one symbol is named: its definition and the `_target_` values that name it. */
+  symbolReferences(request: SymbolReferenceRequest): Promise<SymbolReferenceReport> {
+    return ipcRenderer.invoke('kepler:symbol:references', request) as Promise<SymbolReferenceReport>;
+  },
+
+  /** Renames the definition and every `_target_` that names it, and reports the lines written. */
+  renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport> {
+    return ipcRenderer.invoke('kepler:symbol:rename', request) as Promise<SymbolRenameReport>;
+  },
+
+  /** The glue pane: open a shell, type into it, and read back the session it writes. */
+  terminalOpen(request: TerminalOpenRequest): Promise<TerminalSession> {
+    return ipcRenderer.invoke('kepler:terminal:open', request) as Promise<TerminalSession>;
+  },
+  terminalWrite(id: string, data: string): Promise<void> {
+    return ipcRenderer.invoke('kepler:terminal:write', id, data) as Promise<void>;
+  },
+  terminalCommand(id: string, line: string): Promise<TerminalSession> {
+    return ipcRenderer.invoke('kepler:terminal:command', id, line) as Promise<TerminalSession>;
+  },
+  terminalResize(id: string, size: TerminalSize): Promise<void> {
+    return ipcRenderer.invoke('kepler:terminal:resize', id, size) as Promise<void>;
+  },
+  terminalClose(id: string): Promise<TerminalSession> {
+    return ipcRenderer.invoke('kepler:terminal:close', id) as Promise<TerminalSession>;
+  },
+  terminalSessions(limit?: number): Promise<readonly TerminalSession[]> {
+    return ipcRenderer.invoke('kepler:terminal:sessions', limit) as Promise<readonly TerminalSession[]>;
+  },
+  onTerminalOutput(listener: (id: string, data: string) => void): () => void {
+    const handler = (_event: unknown, payload: { readonly id: string; readonly data: string }): void =>
+      listener(payload.id, payload.data);
+    ipcRenderer.on('kepler:terminal:output', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:terminal:output', handler);
+    };
   },
 
   /**
@@ -236,6 +285,14 @@ const bridge: KeplerBridge = {
 
   scoreCheckpoint(attemptId: string): Promise<FitScore> {
     return ipcRenderer.invoke('kepler:fit:score', attemptId) as Promise<FitScore>;
+  },
+
+  changeDraft(request: { readonly file: string }): Promise<ChangeDraft> {
+    return ipcRenderer.invoke('kepler:change:draft', request) as Promise<ChangeDraft>;
+  },
+
+  changePrice(request: ChangePriceRequest): Promise<ChangePrice> {
+    return ipcRenderer.invoke('kepler:change:price', request) as Promise<ChangePrice>;
   },
 
   credentialStatus(): Promise<CredentialStatus> {

@@ -1,0 +1,153 @@
+/*
+ * The spatial view: the arm at the playhead, the sweep it would produce, and the
+ * count in the corner.
+ *
+ * Every colour, size, space and radius here is a token from the registry. The
+ * only literal lengths are the band's own height, which is a property of this
+ * surface, and nothing else in the file is a colour.
+ *
+ * Overlays are badges on the card surface, the same object the camera wall uses
+ * over a frame, because a scrim over a picture is a tint and the picture here is
+ * evidence.
+ */
+
+.spatial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.spatial-frame {
+  position: relative;
+  height: clamp(168px, 26vh, 300px);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  overflow: hidden;
+}
+
+.spatial-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.spatial-canvas:active {
+  cursor: grabbing;
+}
+
+/* The count, top right, in every state -------------------------------------- */
+
+.spatial-readout {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  pointer-events: none;
+}
+
+.spatial-count {
+  font-size: var(--type-section);
+  line-height: var(--leading-section);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.spatial-caption {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+/* What that count means, bottom left ---------------------------------------- */
+
+.spatial-words {
+  position: absolute;
+  left: var(--space-8);
+  bottom: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: min(62ch, 58%);
+  pointer-events: none;
+}
+
+.spatial-synthetic {
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.spatial-mark {
+  color: var(--warn);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.spatial-budget {
+  margin: 0;
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+/* A machine with no WebGL is a fact about the machine, not a failure of the
+   data, so it is stated in the same object the budget is stated in. */
+.spatial-nodraw {
+  color: var(--warn);
+}
+
+/* The playhead ------------------------------------------------------------- */
+
+.spatial-transport {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.spatial-scrub {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--leading-micro);
+  margin: 0;
+  accent-color: var(--brand-blue);
+}
+
+.spatial-time,
+.spatial-pose {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spatial-pose {
+  color: var(--ash);
+}

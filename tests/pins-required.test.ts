@@ -14,6 +14,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BundleRefusal, writeBundle } from '../src/main/bundle/index.ts';
+import { newEnvelopeKey } from '../src/main/envelope/index.ts';
 
 const run = promisify(execFile);
 let workspace: string;
@@ -36,7 +37,7 @@ const bare = {
 
 describe('the writer', () => {
   it('refuses a claim that is complete and pins nothing', async () => {
-    const error = await writeBundle({ claim: bare, evidence: [], into: path.join(workspace, 'bundle') }).catch(
+    const error = await writeBundle({ claim: bare, evidence: [], into: path.join(workspace, 'bundle'), key: newEnvelopeKey('somebody') }).catch(
       (thrown: unknown) => thrown,
     );
     expect(error).toBeInstanceOf(BundleRefusal);

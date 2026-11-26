@@ -16,3 +16,6 @@ sidecar/target/
 __pycache__/
 *.pyc
 .venv/
+
+# The fossil index a folder read writes when nobody names one: a cache, never an input.
+kepler-fossils.db

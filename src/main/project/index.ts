@@ -9,7 +9,14 @@
  */
 import { readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ProjectFile, ProjectText, ProjectTree } from '../../shared/project.ts';
+import type {
+  ProjectFile,
+  ProjectText,
+  ProjectTree,
+  SymbolReference,
+  SymbolReferenceReport,
+  SymbolRenameReport,
+} from '../../shared/project.ts';
 
 export type { ProjectText, ProjectTree } from '../../shared/project.ts';
 
@@ -33,6 +40,7 @@ const SKIP = new Set([
 
 const MAX_FILES = 4000;
 const MAX_DEPTH = 8;
+const CONFIG_EXTENSIONS = ['.yaml', '.yml', '.json'];
 const MAX_BYTES = 2 * 1024 * 1024;
 
 export class ProjectRefusal extends Error {
@@ -178,4 +186,160 @@ export async function writeProjectFile(root: string, file: string, text: string)
   }
   await writeFile(resolved, text, 'utf8');
   return { path: resolved, text, bytes };
+}
+
+/** Every config file in the folder, for the reference and rename walks. */
+export async function readConfigs(root: string): Promise<{ file: string; text: string }[]> {
+  const tree = await readProjectTree(root);
+  const found: { file: string; text: string }[] = [];
+  for (const entry of tree.files) {
+    if (entry.kind !== 'file') continue;
+    if (!CONFIG_EXTENSIONS.some((extension) => entry.name.endsWith(extension))) continue;
+    try {
+      const text = await readFile(entry.path, 'utf8');
+      if (text.includes('_target_')) found.push({ file: entry.path, text });
+    } catch {
+      continue;
+    }
+  }
+  return found;
+}
+
+/** The `_target_` values a config line writes, so a rename touches a value and not prose. */
+export function targetsIn(text: string): { line: number; target: string }[] {
+  const found: { line: number; target: string }[] = [];
+  const lines = text.split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]!;
+    const match = /_target_["']?\s*:\s*['"]?([A-Za-z_][\w.]*)['"]?/.exec(line);
+    if (match?.[1] !== undefined) found.push({ line: index + 1, target: match[1] });
+  }
+  return found;
+}
+
+/** A Python identifier, which a class or a function symbol has to be. */
+export function isIdentifier(value: string): boolean {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
+}
+
+/** The definition line of `symbol` in one file, or null. Module level only, as a target names. */
+export function definitionLineIn(source: string, symbol: string): number | null {
+  const lines = source.split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]!;
+    if (new RegExp(`^class\\s+${symbol}\\b`).test(line)) return index + 1;
+    if (new RegExp(`^(async\\s+)?def\\s+${symbol}\\b`).test(line)) return index + 1;
+  }
+  return null;
+}
+
+/**
+ * Every place a symbol is named: its definition and every `_target_` that ends in it.
+ *
+ * The walk is over the configs, not over the string index: a `_target_` string is the only
+ * place a YAML file can name a Python symbol, and a `class X` at column zero is the only
+ * place a module defines one. Everything else is prose, and renaming prose is not a rename.
+ */
+export async function findSymbolReferences(
+  root: string,
+  symbol: string,
+  definitionFile: string | null,
+): Promise<SymbolReferenceReport> {
+  if (!isIdentifier(symbol)) {
+    throw new ProjectRefusal('symbol', `\`${symbol}\` is not a symbol a config can name`);
+  }
+  const references: SymbolReference[] = [];
+  let definition: { file: string; line: number } | null = null;
+
+  if (definitionFile !== null) {
+    const resolved = await resolveFile(root, definitionFile, false).catch(() => null);
+    if (resolved !== null) {
+      const source = await readFile(resolved, 'utf8');
+      const line = definitionLineIn(source, symbol);
+      if (line !== null) {
+        definition = { file: resolved, line };
+        references.push({
+          file: resolved,
+          line,
+          text: source.split('\n')[line - 1] ?? symbol,
+          kind: 'definition',
+        });
+      }
+    }
+  }
+
+  for (const config of await readConfigs(root)) {
+    for (const target of targetsIn(config.text)) {
+      if (target.target.split('.').at(-1) !== symbol) continue;
+      references.push({
+        file: config.file,
+        line: target.line,
+        text: config.text.split('\n')[target.line - 1] ?? target.target,
+        kind: 'config',
+      });
+    }
+  }
+
+  return { symbol, definition, references };
+}
+
+/**
+ * Rename the definition and every `_target_` that names it, and say exactly which lines moved.
+ *
+ * A symbol that is not there is a refusal rather than a no-op: a rename that silently did
+ * nothing would leave a person believing the tree had changed. Import lines that name the
+ * class are not rewritten yet, so the report says so instead of pretending otherwise.
+ */
+export async function renameSymbol(
+  root: string,
+  from: string,
+  to: string,
+  definitionFile: string | null,
+): Promise<SymbolRenameReport> {
+  if (!isIdentifier(to)) {
+    throw new ProjectRefusal('symbol', `\`${to}\` is not a name Python or a config can carry`);
+  }
+  if (from === to) {
+    throw new ProjectRefusal('symbol', 'a rename to the same name changes nothing, so nothing was written');
+  }
+  const report = await findSymbolReferences(root, from, definitionFile);
+  if (report.references.length === 0) {
+    throw new ProjectRefusal('symbol', `nothing in this folder names \`${from}\`, so there is nothing to rename`);
+  }
+
+  const byFile = new Map<string, number[]>();
+  for (const reference of report.references) {
+    const lines = byFile.get(reference.file) ?? [];
+    lines.push(reference.line);
+    byFile.set(reference.file, lines);
+  }
+
+  const files: { file: string; lines: number[] }[] = [];
+  const skipped: { file: string; reason: string }[] = [];
+  for (const [file, lines] of byFile) {
+    const before = await readFile(file, 'utf8');
+    const text = before.split('\n');
+    let changed = false;
+    const python = file.endsWith('.py');
+    for (const line of lines) {
+      const index = line - 1;
+      const source = text[index];
+      if (source === undefined) continue;
+      const next = python
+        ? source.replace(new RegExp(`((?:class|def)\\s+)${from}\\b`), `$1${to}`)
+        : source.replace(new RegExp(`\\.${from}\\b`), `.${to}`);
+      if (next !== source) {
+        text[index] = next;
+        changed = true;
+      }
+    }
+    if (!changed) {
+      skipped.push({ file, reason: 'the line names the symbol in a form this rename does not rewrite' });
+      continue;
+    }
+    await writeFile(file, text.join('\n'), 'utf8');
+    files.push({ file, lines: [...lines] });
+  }
+
+  return { from, to, files, skipped };
 }

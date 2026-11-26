@@ -69,7 +69,7 @@ describe('the generated demo workspace', () => {
    * verifier existed and had no producer in the product, so this asserts the script that
    * produces one runs, and that the bundle it writes comes back `ok`.
    */
-  it('writes a bundle with the application’s own writer and verifies in five lines', async () => {
+  it('writes a bundle with the application’s own writer and verifies it in six lines', async () => {
     const { stdout } = await run(process.execPath, [
       '--experimental-strip-types',
       '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON',
@@ -78,7 +78,8 @@ describe('the generated demo workspace', () => {
     const lines = stdout.trim().split('\n').map((line) => line.replace(/^demo-bundle: /, ''));
     const verdict = lines.find((line) => line.startsWith('verdict'));
     expect(verdict).toBe('verdict  ok');
-    expect(lines.filter((line) => /^(bundle|files|root|claim|verdict)/.test(line))).toHaveLength(5);
+    expect(lines.filter((line) => /^(bundle|files|root|claim|signed|verdict)/.test(line))).toHaveLength(6);
+    expect(lines.find((line) => line.startsWith('signed'))).toContain('signed, not notarized');
   });
 
   it('writes a dataset the product reads as a v3 export and the audit finds the defect in', async () => {

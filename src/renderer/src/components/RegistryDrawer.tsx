@@ -10,7 +10,7 @@ import type { Admission, RegistryEntry, RegistryListing } from '../../../shared/
  * The surface is a read plus one action. The read is the store's own listing, so a policy is on
  * screen because its bytes are in the profile rather than because a file named it. The action is
  * a folder picker and an admit press: the conformance suite runs in the main process over the
- * bytes a person chose, and the five lines it prints are shown here exactly as `kepler verify`
+ * bytes a person chose, and the six lines it prints are shown here exactly as `kepler verify`
  * prints them, refusal included. There is deliberately no form: a bundle assembled from typed
  * fields would be a bundle this build invented, which is the one thing a registry must never do.
  */
@@ -249,7 +249,7 @@ function Opened({ entry }: { readonly entry: RegistryEntry }): JSX.Element {
   );
 }
 
-/** The five lines, in a monospace block, unaltered: this is the document `kepler verify` prints. */
+/** The six lines, in a monospace block, unaltered: this is the document `kepler verify` prints. */
 function Report({ lines, kind }: { readonly lines: readonly string[]; readonly kind: 'entry' | 'admission' }): JSX.Element {
   return (
     <ol className="reg-report" data-registry-report={kind}>

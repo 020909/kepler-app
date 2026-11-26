@@ -35,6 +35,11 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
    * changing it changes all six surfaces at once — that is the whole point of the object.
    */
   iterationId: string | null;
+  /**
+   * Whether the glue pane is open under the Code station: a shell in the project folder, and
+   * the session it is writing into. Closed every launch, like the other drawers.
+   */
+  terminalOpen: boolean;
   /** Whether the corpus drawer is over the stations. A read, so it starts closed every launch. */
   corpusOpen: boolean;
   /** Whether the review queue is over the stations. A read, and it starts closed every launch. */
@@ -70,6 +75,7 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   setStation(station: StationId): void;
   setTempo(tempo: Tempo): void;
   setIteration(iterationId: string | null): void;
+  setTerminalOpen(terminalOpen: boolean): void;
   setCorpusOpen(corpusOpen: boolean): void;
   setReviewOpen(reviewOpen: boolean): void;
   setDataDiffOpen(dataDiffOpen: boolean): void;
@@ -138,6 +144,7 @@ export const useKeplerStore = create<KeplerState>()(
       ...createFossilSlice(set as (partial: Partial<FossilSlice>) => void),
       station: 'code',
       iterationId: null,
+      terminalOpen: false,
       corpusOpen: false,
       reviewOpen: false,
       dataDiffOpen: false,
@@ -154,6 +161,7 @@ export const useKeplerStore = create<KeplerState>()(
       verdicts: [],
       setStation: (station) => set({ station }),
       setIteration: (iterationId) => set({ iterationId }),
+      setTerminalOpen: (terminalOpen) => set({ terminalOpen }),
       setCorpusOpen: (corpusOpen) => set({ corpusOpen }),
       setReviewOpen: (reviewOpen) => set({ reviewOpen }),
       setDataDiffOpen: (dataDiffOpen) => set({ dataDiffOpen }),

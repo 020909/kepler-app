@@ -10,7 +10,7 @@
 import type { Pin } from './claim.ts';
 import type { RigRecord } from './rig.ts';
 
-/** The five lines `kepler verify` prints, in its order, and whether they add up to `ok`. */
+/** The six lines `kepler verify` prints, in its order, and whether they add up to `ok`. */
 export interface Conformance {
   readonly lines: readonly string[];
   readonly ok: boolean;
@@ -71,7 +71,7 @@ export interface Admission {
   readonly admitted: boolean;
   readonly entry: RegistryEntry | null;
   readonly reason: string | null;
-  /** The five lines, when the check ran far enough to print them. */
+  /** The six lines, when the check ran far enough to print them. */
   readonly report: readonly string[] | null;
   /** True when these exact bytes were already admitted and nothing was written. */
   readonly reused: boolean;
