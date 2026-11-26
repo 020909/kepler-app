@@ -6,6 +6,13 @@ import { EMPTY_DESIGN, designDraftLine, designFrom, designRefusal, sampleRefFor,
 export interface DesignFormProps {
   /** The folder whose initial states this design is about. Null when no dataset is open. */
   readonly root: string | null;
+  /**
+   * How many states the sample holds, which becomes `paired on N states` on the card.
+   *
+   * Null when nothing has read the sample: a design written without it would print a line about a
+   * sample it was never written against, so the form refuses instead.
+   */
+  readonly sampleCount: number | null;
   /** Called with the record the book returned, so the block beside it reads the frozen design. */
   readonly onWritten: (record: DesignRecord) => void;
 }
@@ -17,7 +24,7 @@ export interface DesignFormProps {
  * the same sample — that refusal is the feature, so this form prints it rather than working around
  * it — and a design written here is what the card above the number reads back.
  */
-export function DesignForm({ root, onWritten }: DesignFormProps): JSX.Element {
+export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): JSX.Element {
   const [draft, setDraft] = useState<DesignDraft>(EMPTY_DESIGN);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);
@@ -37,6 +44,10 @@ export function DesignForm({ root, onWritten }: DesignFormProps): JSX.Element {
       setRefusal('no dataset is open, so there are no initial states for a design to be about');
       return;
     }
+    if (sampleCount === null) {
+      setRefusal('this design would be written over a sample nothing has read, and `paired on N states` is one of its six fields');
+      return;
+    }
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
     if (bridge === undefined || typeof bridge.recordDesign !== 'function') {
       setRefusal('this build exposes no channel to write a design');
@@ -49,7 +60,7 @@ export function DesignForm({ root, onWritten }: DesignFormProps): JSX.Element {
     }
     setWriting(true);
     void bridge
-      .recordDesign(design)
+      .recordDesign({ design, sampleCount })
       .then((record) => {
         setWriting(false);
         onWritten(record);

@@ -119,6 +119,28 @@ describe('the two surfaces', () => {
     expect(container.querySelector('[data-membership]')?.textContent).toContain('41/50 scored');
   });
 
+  it('prints why the membership is not there, instead of an empty line', () => {
+    act(() =>
+      root.render(
+        <DesignBlock
+          design={DESIGN}
+          sampleCount={40}
+          membership={null}
+          membershipNote="no evaluation on this folder names the episodes this number was scored over"
+        />,
+      ),
+    );
+    const note = container.querySelector('[data-membership="unjoined"]');
+    expect(note?.textContent).toBe('no evaluation on this folder names the episodes this number was scored over');
+    // The block still says the number had a design: the two facts are separate.
+    expect(container.querySelector('.design')?.getAttribute('data-design')).toBe('known');
+  });
+
+  it('reads the count it is given rather than one it invents', () => {
+    act(() => root.render(<DesignBlock design={DESIGN} sampleCount={12} membership={null} />));
+    expect(container.querySelector('.design-line')?.textContent).toContain('paired on 12 states');
+  });
+
   it('asks the sample panel for the reason each episode is out, and offers the recording', () => {
     const open = vi.fn();
     act(() => root.render(<SamplePanel sample={SAMPLE} onOpenRecording={open} />));

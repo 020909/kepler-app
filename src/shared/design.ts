@@ -105,9 +105,54 @@ export interface DesignRecord {
   readonly id: string;
   readonly design: EvaluationDesign;
   readonly recordedAt: string;
+  /**
+   * How many states the design was written over, kept with it rather than read off the surface.
+   *
+   * `paired on 40 states` is a field of the design, not a decoration: a reader checking whether the
+   * number had a design needs the count the design was written against, and a surface that supplies
+   * its own count from whatever corpus happens to be open prints a line the record never claimed.
+   */
+  readonly sampleCount: number;
+}
+
+/** Writing a design, with the count of states it was written over. */
+export interface DesignWriteRequest {
+  readonly design: EvaluationDesign;
+  readonly sampleCount: number;
 }
 
 export const DESIGN_UNKNOWN = 'design unknown';
+
+/**
+ * Which of a sample's states the number actually covers, joined by the state's own episode.
+ *
+ * Membership is the sentence an engineer repeats to their manager — `41/50 scored · 4 quarantined ·
+ * 5 not run` — so it cannot come from the window's address or from a count the surface keeps. It is
+ * computed here from two things the record holds: the sample's states, each carrying the episode it
+ * came from, and the episodes the evaluation named in its own `per_episode` list. A state whose
+ * episode the evaluation never named is `not run`, not a zero and not a failure.
+ */
+export function membershipOf(
+  sample: {
+    readonly states: readonly { readonly index: number }[];
+    readonly excluded: readonly { readonly episode: number }[];
+  },
+  scoredEpisodes: readonly number[],
+): Membership {
+  const scored = new Set(scoredEpisodes);
+  const quarantined = new Set(sample.excluded.map((entry) => entry.episode));
+  let inNumber = 0;
+  let held = 0;
+  for (const state of sample.states) {
+    if (quarantined.has(state.index)) {
+      held += 1;
+      continue;
+    }
+    if (scored.has(state.index)) inNumber += 1;
+  }
+  const total = sample.states.length;
+  return { scored: inNumber, total, quarantined: held, notRun: total - inNumber - held };
+}
 
 /** `50 per arm · paired on 40 states · Wilson 95 · strata task 4, rig 2 · resolves 11 pp` */
 export function designLine(design: EvaluationDesign, sampleCount: number): string {
