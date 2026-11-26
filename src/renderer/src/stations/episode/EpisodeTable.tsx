@@ -196,7 +196,15 @@ export function EpisodeTable({
         >
           {`Length${order === 'length' ? ' \u25be' : ''}`}
         </button>
-        <span className="episode-th">Success</span>
+        <button
+          type="button"
+          className="episode-th episode-th-sort"
+          aria-pressed={order === 'evidence'}
+          data-order="evidence"
+          onClick={() => onOrder('evidence')}
+        >
+          {`Success${order === 'evidence' ? ' \u25be' : ''}`}
+        </button>
         <span className="episode-th">Cameras</span>
         <span className="episode-th">Initial state</span>
         <span className="episode-th">Revision</span>

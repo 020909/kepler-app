@@ -10,7 +10,9 @@ import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { QueryDraft } from '../shared/query.ts';
 import type { QueryScore } from '../main/query/index.ts';
+import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -228,6 +230,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:query:score', request) as Promise<QueryScore>;
   },
 
+  outcomes(root: string): Promise<OutcomesRead> {
+    return ipcRenderer.invoke('kepler:outcomes:read', root) as Promise<OutcomesRead>;
+  },
+
   claims(into: string): Promise<readonly Claim[]> {
     return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
   },
@@ -238,6 +244,19 @@ const bridge: KeplerBridge = {
 
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]> {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
+  },
+
+  takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable> {
+    return ipcRenderer.invoke('kepler:takes:table', request) as Promise<TakeTable>;
+  },
+  takeChips(): Promise<readonly TakeChip[]> {
+    return ipcRenderer.invoke('kepler:takes:chips') as Promise<readonly TakeChip[]>;
+  },
+  saveTakeChip(request: TakeChipRequest): Promise<TakeChip> {
+    return ipcRenderer.invoke('kepler:takes:save-chip', request) as Promise<TakeChip>;
+  },
+  removeTakeChip(id: string): Promise<readonly TakeChip[]> {
+    return ipcRenderer.invoke('kepler:takes:remove-chip', id) as Promise<readonly TakeChip[]>;
   },
 
   /** The index over those attempts: text, a similar attempt, or a rig, ranked by all three. */

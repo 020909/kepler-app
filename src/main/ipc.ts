@@ -34,6 +34,8 @@ import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import { readTakeTable, type TakeQueryBook } from './takes/index.ts';
+import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigSession } from './rig/session.ts';
 import type { RigAnswer, RigCapture, RigFrameRef, RigReset, RigState } from './rig/agent.ts';
@@ -50,6 +52,7 @@ import { scanAdoption } from './adoption/index.ts';
 import type { AdoptionScanRequest } from '../shared/adoption.ts';
 import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
+import { readOutcomes } from './fossil/outcomes.ts';
 import { composeConfig } from './config/index.ts';
 import { scoreQuery, type ScoreRequest } from './query/index.ts';
 import { composeChange } from './config/change.ts';
@@ -101,6 +104,14 @@ export const CHANGE_COMPOSE = 'kepler:change:compose';
 
 /** Scoring a discriminating query: the dataset's own frames, and an evaluation's own outcomes. */
 export const QUERY_SCORE = 'kepler:query:score';
+
+/**
+ * Every evaluation's per-episode outcome, for the episode table's evidence order and its header.
+ *
+ * One additive read: a station that orders episodes by what an evaluation found needs the failed
+ * episodes themselves, not the count a rate was computed from.
+ */
+export const OUTCOMES_READ = 'kepler:outcomes:read';
 /**
  * The way in for a change: a config file a person picked, and the same change priced in one call.
  *
@@ -144,6 +155,11 @@ export const CRED_FORGET = 'kepler:cred:forget';
 export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
+/** The take table over the open dataset: the rows, and the questions a person saved about them. */
+export const TAKES_TABLE = 'kepler:takes:table';
+export const TAKES_CHIPS = 'kepler:takes:chips';
+export const TAKES_SAVE_CHIP = 'kepler:takes:save-chip';
+export const TAKES_REMOVE_CHIP = 'kepler:takes:remove-chip';
 /** The index over them: the defect vocabulary, the change vector, and the rig (spec 3.1). */
 export const INDEX_SEARCH = 'kepler:index:search';
 /** The workbench: the project's tree, one file's text, and the symbols a config names. */
@@ -722,6 +738,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(FOSSIL_INDEX, (_event, root: unknown) => fossilIndex(String(root)));
   ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
   ipcMain.handle(QUERY_SCORE, (_event, request: ScoreRequest) => scoreQuery(request));
+  ipcMain.handle(OUTCOMES_READ, (_event, root: unknown) => readOutcomes(String(root)));
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
@@ -899,4 +916,45 @@ export function registerFitIpc(
 
   /** Driving the checkpoint is a real run, so this answers when the run has ended rather than before. */
   ipcMain.handle(FIT_SCORE, async (_event, attemptId: string): Promise<FitScore> => score(attemptId));
+}
+
+/**
+ * The take table and its saved questions (spec 2.7).
+ *
+ * The table is read from the folder a person has open, joined to that folder's own verdicts, so
+ * a query about `verdict = pass` is a question about the judgements this person recorded rather
+ * than about a column nobody wrote. A chip is a question, not a result: saving one saves the
+ * filters, and running it reads the table again.
+ */
+export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQueryBook): void {
+  ipcMain.handle(TAKES_TABLE, async (_event, request?: { root?: string; limit?: number }): Promise<TakeTable> => {
+    const root = typeof request?.root === 'string' ? request.root : '';
+    if (root.trim() === '') {
+      return {
+        root: '',
+        rows: [],
+        read: 0,
+        total: 0,
+        complete: false,
+        frames: 0,
+        elapsedMs: 0,
+        absence: 'no dataset is open, so there is no take table to query',
+        keptRate: null,
+      };
+    }
+    /** The folder's judgements, by episode. A ledger that cannot be read leaves every verdict `none`. */
+    const verdicts = new Map<number, string>();
+    for (const state of ledger.verdictsFor(root)) {
+      if (state.target.kind === 'episode' && state.current !== null) verdicts.set(state.target.id, state.current.value);
+    }
+    return readTakeTable(root, request?.limit === undefined ? { verdicts } : { limit: request.limit, verdicts });
+  });
+  ipcMain.handle(TAKES_CHIPS, (): readonly TakeChip[] => book.list());
+  ipcMain.handle(TAKES_SAVE_CHIP, (_event, request: TakeChipRequest): TakeChip => {
+    if (request === null || typeof request !== 'object') {
+      throw new Error('a saved question needs a name and the query it stands for');
+    }
+    return book.save({ name: String(request.name ?? ''), query: request.query });
+  });
+  ipcMain.handle(TAKES_REMOVE_CHIP, (_event, id: unknown): readonly TakeChip[] => book.remove(String(id)));
 }

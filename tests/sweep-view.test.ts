@@ -49,6 +49,7 @@ function run(patch: Partial<SweepRun> = {}): SweepRun {
     reason: null,
     recordedAt: AT,
     gpu: true,
+    probes: null,
     ...patch,
   };
 }
@@ -56,10 +57,11 @@ function run(patch: Partial<SweepRun> = {}): SweepRun {
 describe('a sweep definition reads back as the form a person edits', () => {
   it('spells every field, so a saved sweep is editable rather than re-typed', () => {
     const saving = definition({
+      metric: 'loss',
       epochValues: '3, 6',
-      direction: 'lower',
       stop: 'until-worse-than-best',
       stopValue: '0.02',
+      pruneAt: '2',
     });
     expect(editorFrom(saving)).toEqual({
       id: saving.id,
@@ -71,8 +73,9 @@ describe('a sweep definition reads back as the form a person edits', () => {
       gpu: true,
       episodeValues: '10, 20, 40',
       epochValues: '3, 6',
-      metric: 'coverage',
+      metric: 'loss',
       direction: 'lower',
+      pruneAt: '2',
       stop: 'until-worse-than-best',
       stopValue: '0.02',
     });
@@ -199,7 +202,7 @@ describe('the surface states the questions and the quota before anything runs', 
   });
 
   it('refuses to compare runs of a metric with no direction', () => {
-    const directionless = definition({ direction: 'none' });
+    const directionless: SweepDefinition = { ...definition(), metric: { name: 'coverage', direction: 'none' } };
     expect(runRefusal(directionless)).toBe(
       'the metric coverage has no direction, so no run of this sweep can be called better than another: say whether coverage is better higher or lower',
     );
@@ -233,7 +236,7 @@ describe('each run carries its own value, or its own sentence', () => {
     const sweep = definition();
     const runs = [run({ metric: 0.421 }), run({ attemptId: 'fit-act-b', values: { episodes: 20 }, metric: 0.577 })];
     expect(winnerLine(sweep, runs)).toBe('the best of these runs is episodes 20 at 0.5770');
-    const lower = definition({ direction: 'lower' });
+    const lower: SweepDefinition = { ...definition(), metric: { name: 'loss', direction: 'lower' } };
     expect(winnerLine(lower, runs)).toBe('the best of these runs is episodes 10 at 0.4210');
   });
 
