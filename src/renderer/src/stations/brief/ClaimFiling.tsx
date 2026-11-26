@@ -1,5 +1,6 @@
 import { useEffect, useState, type JSX } from 'react';
 import { useKeplerStore } from '@renderer/state/store';
+import { useReports } from '@renderer/state/reports';
 import { refusalSentence } from '../../../../shared/refusal';
 import { claimFilingSentence, type ClaimWrite } from '../../../../shared/claim';
 
@@ -67,6 +68,15 @@ export function ClaimFiling(): JSX.Element | null {
   }
 
   const missing = written?.claim.missing ?? [];
+
+  // An incomplete claim is the rail's "claim unsigned": the record holds the row and the document
+  // was not written, so there is something here a person has to finish. Reported from the surface
+  // that knows, and cleared when the claim is either written or the folder changes under it.
+  const report = useReports((state) => state.report);
+  useEffect(() => {
+    report('evaluate', missing.length > 0 ? 'claim' : null);
+    return () => report('evaluate', null);
+  }, [report, missing.length]);
 
   return (
     <section

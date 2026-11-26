@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "attemptId": "901",
+  "hostname": "laptop-a",
+  "platform": "darwin 25.0.0",
+  "arch": "x64",
+  "cpu": "Intel(R) Core(TM) i5-1038NG7 CPU @ 2.00GHz",
+  "cores": 8,
+  "memoryGb": 16,
+  "python": "3.11.9",
+  "pythonPath": "/env/bin/python",
+  "torch": null,
+  "gpu": null,
+  "recordedAt": "2026-11-21T09:00:00.000Z"
+}

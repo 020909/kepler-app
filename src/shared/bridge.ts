@@ -32,6 +32,8 @@ import type { DatasetIndex } from './lerobot.ts';
 import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
+import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
+import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
@@ -270,6 +272,29 @@ export interface KeplerBridge {
    * one. Rows carry what the record can say and a sentence where it cannot.
    */
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
+
+  /**
+   * The take table over the open dataset (spec 2.7): one row per episode, computed from the
+   * dataset's own parquet and joined to the folder's verdicts. A folder that cannot be read
+   * answers with the sentence rather than throwing, because a query surface that dies on a bad
+   * folder is a query surface nobody can ask about a bad folder.
+   */
+  takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable>;
+
+  /** The questions a person saved, in the order they were saved. */
+  takeChips(): Promise<readonly TakeChip[]>;
+  /** Saves a question under a name, replacing the chip with that name. */
+  saveTakeChip(request: TakeChipRequest): Promise<TakeChip>;
+  removeTakeChip(id: string): Promise<readonly TakeChip[]>;
+
+  /**
+   * The index over those attempts: the three questions a person asks their memory — what has been
+   * tried for this symptom, what is like the attempt I am looking at, and who ran this policy on
+   * this rig — answered from an FTS5 index and a change vector, with the rig named.
+   */
+  searchIndex(
+    request: IndexQuery & { readonly root?: string; readonly limit?: number },
+  ): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }>;
 
   /**
    * The reference sets a dataset folder has pinned, newest first, for the data diff.
