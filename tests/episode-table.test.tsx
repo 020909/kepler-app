@@ -121,7 +121,7 @@ describe('the episode table', () => {
     expect(renderedIndices()).toContain(1692);
   });
 
-  it('carries the seven columns the station reads', () => {
+  it('carries the eight columns the station reads', () => {
     render(table());
     const headers = [...container.querySelectorAll('.episode-th')].map((cell) =>
       (cell.textContent ?? '').replace(/\s*▾$/, ''),
@@ -134,6 +134,7 @@ describe('the episode table', () => {
       'Cameras',
       'Initial state',
       'Revision',
+      'Ledger',
     ]);
   });
 

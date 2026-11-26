@@ -13,6 +13,7 @@ import { DesignBlock } from './DesignBlock';
 import { membershipOf, type Membership } from '../../../../shared/design';
 import { SamplePanel } from './SamplePanel';
 import { BisectPanel, useBisectMembers } from './BisectPanel';
+import { DivergencePanel } from './DivergencePanel';
 import { designFromHash } from './design-fixtures';
 import { selectionOf } from '@renderer/state/selection';
 import { sampleRefusalSentence } from '../../../../shared/design.ts';
@@ -58,6 +59,19 @@ function armLabel(evaluation: FossilEvaluation): string {
 export function CompareStation(): JSX.Element {
   /** `B` opens the bisect over these, in the order the record holds them. */
   const bisectRequest = useBisectMembers();
+  /**
+   * The two artefacts the divergence ledger holds: the open folder, and the first two episodes its
+   * index lists. Named from the record rather than from a picker, so the column always has a pair
+   * the folder itself can prove, and it says so when the folder holds fewer than two.
+   */
+  const datasetIndex = useKeplerStore((state) => (state.dataset.status === 'ready' ? state.dataset.index : null));
+  const divergenceRequest = useMemo(
+    () => ({
+      root: datasetIndex?.root ?? null,
+      episodes: (datasetIndex?.episodes ?? []).slice(0, 2).map((episode) => episode.index),
+    }),
+    [datasetIndex],
+  );
   const fossils = useKeplerStore((state) => state.fossils);
   const [playhead, setPlayhead] = useState(0.5);
   const [answered, setAnswered] = useState(false);
@@ -506,6 +520,9 @@ export function CompareStation(): JSX.Element {
 
       {/* `B`: the bisect, over the attempts the record holds in the order they happened. */}
       <BisectPanel request={bisectRequest} />
+
+      {/* `V`: two episodes of the open folder held as one and stepped by event. */}
+      <DivergencePanel request={divergenceRequest} />
 
       <DesignForm
         root={designRoot}

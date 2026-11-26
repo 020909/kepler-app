@@ -7,6 +7,7 @@ import { EpisodeTable } from './EpisodeTable';
 import { capturedDataset } from './capture';
 import { listKeyOf } from './keyboard';
 import { AuditStrip } from '@renderer/stations/audit/AuditStrip';
+import { judgementOf } from '../../../../shared/take-ledger';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
 import { SpatialViewport } from '@renderer/stations/spatial/SpatialViewport';
@@ -216,6 +217,42 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   }, [dataset, evidence]);
 
   /**
+   * The ledger's judgement on each take, joined onto the rows the table shows.
+   *
+   * The counts the brief prints and the judgement on a row come from the same channel, so a take
+   * the brief calls rejected reads as rejected here rather than as an absence with no reason. A
+   * dataset the ledger cannot read leaves every row unjudged instead of quietly blank.
+   */
+  const [ledger, setLedger] = useState<ReadonlyMap<number, string> | null>(null);
+  useEffect(() => {
+    const root = dataset.status === 'ready' ? dataset.index.root : null;
+    const read = window.kepler?.takeLedger;
+    if (root === null || typeof read !== 'function') {
+      setLedger(null);
+      return undefined;
+    }
+    let live = true;
+    void read(root)
+      .then((view) => {
+        if (live) setLedger(new Map(view.takes.map((take) => [take.take, judgementOf(take)])));
+      })
+      .catch(() => {
+        if (live) setLedger(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [dataset]);
+
+  const ledgerRows = useMemo(() => {
+    if (ledger === null) return scoredRows;
+    return scoredRows.map((one: EpisodeRow) => ({
+      ...one,
+      judgement: ledger.get(one.index) ?? null,
+    }));
+  }, [scoredRows, ledger]);
+
+  /**
    * The cameras of the selected episode, and the governor's answer for them. The
    * wall renders that answer and computes none of it: the budget is a fact about
    * the machine and the main process owns the arithmetic.
@@ -353,7 +390,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
 
   // The rows on screen carry the evaluation's verdict, so the table's Success column is what the
   // evaluation said rather than a column of unknowns, and the order can sort by it.
-  const rows = dataset.status === 'ready' ? scoredRows : [];
+  const rows = dataset.status === 'ready' ? ledgerRows : [];
   const row = selectedRow(dataset, selection);
   const fps = dataset.status === 'ready' ? dataset.index.info.fps : 0;
 

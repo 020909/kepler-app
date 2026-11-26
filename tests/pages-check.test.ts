@@ -18,8 +18,13 @@ import { droppedNames, itemNames } from '../scripts/check-page-keys.mjs';
 const HEADER = '| Step | What it is | Status |\n|---|---|---|\n';
 
 describe('item names', () => {
-  it('reads numbered spec items with a letter suffix and single-letter keys', () => {
-    expect([...itemNames('**2.11:** a probe, 2.15 the bench, 1.18b the run sheet, R3 and D5')].sort()).toEqual(['1.18b', '2.11', '2.15', 'D5', 'R3']);
+  it('reads the bolded markers a row asserts, and not the names in its title', () => {
+    const row = '| RB | The robot interface (2.1, 2.2, 2.11, 2.15, 3.9) | **2.11:** a probe. **2.15:** the bench. **3.9:** equivalence |';
+    expect([...itemNames(row)].sort()).toEqual(['2.11', '2.15', '3.9']);
+  });
+
+  it('falls back to plain names in prose that carries no markers', () => {
+    expect([...itemNames('the same arm model has produced 98 percent on one unit and 18 percent on another; 1.18b and R3')].sort()).toEqual(['1.18b', 'R3']);
   });
 
   it('reads nothing from prose that names no item', () => {
@@ -28,8 +33,11 @@ describe('item names', () => {
 });
 
 describe('a page that dropped a name', () => {
-  const older = `${HEADER}| RB | The robot interface | **2.11:** a probe. **2.15:** the bench |\n`;
-  const newerWithoutProbe = `${HEADER}| RB | The robot interface | **2.15:** the bench, and the rest is open |\n`;
+  // The row's title names every item and survives any sentence being deleted, so the reproduction
+  // keeps it: this is the shape that defeated a check counting plain names.
+  const TITLE = '| RB | The robot interface (2.1, 2.2, 2.11, 2.15, 3.9) |';
+  const older = `${HEADER}${TITLE} **2.11:** a probe. **2.15:** the bench |\n`;
+  const newerWithoutProbe = `${HEADER}${TITLE} **2.15:** the bench, and the rest is open |\n`;
 
   it('fails on the name the surviving row lost, and names both lines', () => {
     const report = droppedNames({ base: { context: older, defects: '' }, branch: { context: newerWithoutProbe, defects: '' } });

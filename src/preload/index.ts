@@ -25,6 +25,7 @@ import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
 import type { ShelfReport } from '../shared/shelf.ts';
 import type { BisectReport } from '../shared/bisect.ts';
 import type { LaneReport } from '../shared/lanes.ts';
+import type { ArtefactPairRequest, DivergenceReport } from '../shared/events.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -52,6 +53,7 @@ import type { PairingReport } from '../shared/pairing.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shared/terminal.ts';
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
+import type { TakeLedgerView } from '../main/take-ledger/index.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -136,6 +138,9 @@ const bridge: KeplerBridge = {
   },
   runSheet(attemptId: string): Promise<RunSheet> {
     return ipcRenderer.invoke('kepler:run-sheet:read', attemptId) as Promise<RunSheet>;
+  },
+  takeLedger(root: string): Promise<TakeLedgerView> {
+    return ipcRenderer.invoke('kepler:take-ledger:read', root) as Promise<TakeLedgerView>;
   },
   onTerminalOutput(listener: (id: string, data: string) => void): () => void {
     const handler = (_event: unknown, payload: { readonly id: string; readonly data: string }): void =>
@@ -304,6 +309,9 @@ const bridge: KeplerBridge = {
   },
   lanes(request: { readonly attemptRoot: string; readonly live?: boolean }): Promise<LaneReport> {
     return ipcRenderer.invoke('kepler:lanes:read', request) as Promise<LaneReport>;
+  },
+  events(request: ArtefactPairRequest): Promise<DivergenceReport> {
+    return ipcRenderer.invoke('kepler:events:read', request) as Promise<DivergenceReport>;
   },
   takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable> {
     return ipcRenderer.invoke('kepler:takes:table', request) as Promise<TakeTable>;

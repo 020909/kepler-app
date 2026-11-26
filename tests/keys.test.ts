@@ -140,6 +140,8 @@ describe('the keys the demo is performed with', () => {
       'review',
       // Cmd Shift D: the data diff, two pinned reference sets compared (spec 3.4).
       'data-diff',
+      // `V`: the divergence ledger, two artefacts held as one and stepped by event (spec 2.14).
+      'divergence',
       // Cmd Shift S: the sweep, one question asked N times with one knob moved (D3).
       'sweep',
       // Cmd Shift G: the registry, the policies this profile admitted (spec 3.10).
