@@ -97,7 +97,7 @@ describe('the board before a take', () => {
     const verdict = boardVerdict(cells);
     expect(verdict.state).toBe('amber');
     expect(verdict.sentence).toContain('calibration');
-    expect(verdict.sentence).toContain('fix');
+    expect(verdict.sentence).toContain('calibrate overhead again');
   });
 
   it('is amber on a full disk, because a take writes a few hundred megabytes', async () => {

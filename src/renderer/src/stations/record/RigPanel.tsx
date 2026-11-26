@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type JSX } from 'react';
-import type { RigConnectReport } from '../../../../../main/rig/session';
-import { factRows, rigLine, type RigRecord } from '../../../../../shared/rig';
+import type { RigConnectReport } from '../../../../main/rig/session';
+import { factRows, rigLine, type RigFactRow, type RigRecord } from '../../../../shared/rig';
 import {
   boardVerdict,
   driftLine,
@@ -120,12 +120,12 @@ export function RigPanel(): JSX.Element {
             {rigLine(record)}
           </p>
           <ol className="rig-facts" data-rig-facts>
-            {factRows(record).map((row) => (
+            {hashedFacts(record).map((row) => (
               <li key={row.key} className="rig-fact" data-fact={row.key} data-fact-state={row.value === null ? 'unknown' : 'known'}>
                 <span className="rig-fact-label mono">{row.label}</span>
                 <span className="rig-fact-value mono">{row.value ?? 'unknown'}</span>
                 {row.reason === null ? null : <span className="rig-fact-reason">{row.reason}</span>}
-                <span className="rig-fact-hash mono">{row.hash.slice(0, 8)}</span>
+                {row.hash === null ? null : <span className="rig-fact-hash mono">{row.hash.slice(0, 8)}</span>}
               </li>
             ))}
           </ol>
@@ -133,6 +133,19 @@ export function RigPanel(): JSX.Element {
       )}
     </section>
   );
+}
+
+/**
+ * The rows as the record holds them, hashes included.
+ *
+ * The record's own rows are the hashed ones, and they are what the panel draws: a row re-derived
+ * here would be the same fact with no commitment on it, which is the difference the panel exists to
+ * show. A record read from an older file may carry no rows, so they are derived then and drawn
+ * without a hash rather than with an invented one.
+ */
+function hashedFacts(record: RigRecord): ReadonlyArray<RigFactRow & { readonly hash: string | null }> {
+  if (record.facts.length > 0) return record.facts;
+  return factRows(record).map((row) => ({ ...row, hash: null }));
 }
 
 function CellMark({ state }: { readonly state: CellState }): JSX.Element {
