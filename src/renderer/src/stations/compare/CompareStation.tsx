@@ -55,7 +55,7 @@ function armLabel(evaluation: FossilEvaluation): string {
  */
 export function CompareStation(): JSX.Element {
   /** `B` opens the bisect over these, in the order the record holds them. */
-  const bisectMembers = useBisectMembers();
+  const bisectRequest = useBisectMembers();
   const fossils = useKeplerStore((state) => state.fossils);
   const [playhead, setPlayhead] = useState(0.5);
   const [answered, setAnswered] = useState(false);
@@ -454,7 +454,7 @@ export function CompareStation(): JSX.Element {
       )}
 
       {/* `B`: the bisect, over the attempts the record holds in the order they happened. */}
-      <BisectPanel members={bisectMembers} />
+      <BisectPanel request={bisectRequest} />
 
       <DesignForm root={designRoot} onWritten={setWritten} />
 

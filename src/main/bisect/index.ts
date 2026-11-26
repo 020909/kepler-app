@@ -10,14 +10,7 @@
  * property of an episode and not of a number.
  */
 import { readRolloutOutcomes } from '../fossil/rollouts.ts';
-import { bisectOf, type BisectMember, type BisectOutcome, type BisectReport } from '../../shared/bisect.ts';
-
-export interface BisectRequest {
-  /** The members to compare, in the order they happened. */
-  readonly members: readonly { readonly label: string; readonly file: string }[];
-  /** The folder the files' relative paths are relative to. */
-  readonly root?: string;
-}
+import { bisectOf, type BisectMember, type BisectOutcome, type BisectReport, type BisectRequest } from '../../shared/bisect.ts';
 
 /** One member's outcomes, read from its own file, or the sentence saying why it has none. */
 export async function readMember(root: string, member: { readonly label: string; readonly file: string }): Promise<{

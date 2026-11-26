@@ -31,6 +31,19 @@ export interface BisectMember {
   readonly episodes: readonly BisectOutcome[];
 }
 
+/**
+ * What a caller asks for: the members in the order they happened, and the root their files are
+ * relative to.
+ *
+ * The root is not optional decoration: a record stores an evaluation's path relative to the folder
+ * it was read from, so a reader without the root opens the relative string against whatever the
+ * process happens to be sitting in and reports an honest-looking absence for a file that is there.
+ */
+export interface BisectRequest {
+  readonly members: readonly { readonly label: string; readonly file: string }[];
+  readonly root?: string;
+}
+
 export interface BisectPairing {
   readonly ok: boolean;
   /** The pinned sequence every member must score: the first member's episodes, in order. */

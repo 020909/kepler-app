@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { bisectLine, boundaryAt, coverageSentence, rowsOf, type BisectReport } from '../../../../shared/bisect';
+import type { BisectRequest } from '../../../../shared/bisect';
+
+/** The record's root is null until something is open, which is a state the panel reports rather than sends. */
+type BisectAsk = Omit<BisectRequest, 'root'> & { readonly root: string | null };
 import { useKeplerStore } from '../../state/store';
 import { BISECT_EVENT } from '../../state/keys';
 import './bisect.css';
@@ -35,26 +39,28 @@ function mark(value: boolean | null): string {
  * The order is the bisect — a caller that sorts these differently has asked a different question —
  * so it is decided once, here, from the record's own ordering rather than from a click.
  */
-export function useBisectMembers(): readonly { label: string; file: string }[] {
+export function useBisectMembers(): BisectAsk {
   const fossils = useKeplerStore((state) => state.fossils);
   return useMemo(() => {
-    if (fossils.status !== 'ready') return [];
+    if (fossils.status !== 'ready') return { root: null, members: [] };
     const evaluations = fossils.index.evaluations;
-    return [...fossils.index.attempts]
+    const members = [...fossils.index.attempts]
       .sort((left, right) => left.order - right.order)
       .map((attempt) => {
         const scored = evaluations
           .filter((evaluation) => evaluation.attemptId === attempt.id)
           .sort((left, right) => right.id - left.id)[0];
         if (scored === undefined) return null;
-        const label = scored.checkpointId === null ? `run ${attempt.order}` : scored.checkpointId.slice(0, 7);
+        const label = scored.checkpointId ?? attempt.stamp ?? `run ${attempt.order}`;
         return { label, file: scored.file };
       })
       .filter((one): one is { label: string; file: string } => one !== null);
+    return { root: fossils.root, members };
   }, [fossils]);
 }
 
-export function BisectPanel({ members }: { readonly members: readonly { label: string; file: string }[] }): JSX.Element | null {
+export function BisectPanel({ request }: { readonly request: BisectAsk }): JSX.Element | null {
+  const members = request.members;
   const [open, setOpen] = useState(false);
   const [report, setReport] = useState<BisectReport | null>(null);
   const [sentence, setSentence] = useState<string | null>(null);
@@ -88,7 +94,7 @@ export function BisectPanel({ members }: { readonly members: readonly { label: s
     let live = true;
     setSentence(null);
     void channel
-      .bisect({ members })
+      .bisect({ members, ...(request.root === null ? {} : { root: request.root }) })
       .then((next) => {
         if (live) setReport(next);
       })
@@ -98,7 +104,7 @@ export function BisectPanel({ members }: { readonly members: readonly { label: s
     return () => {
       live = false;
     };
-  }, [open, members]);
+  }, [open, members, request.root]);
 
   if (!open) return null;
 

@@ -98,8 +98,8 @@ import type {
 import type { TerminalOpenRequest, TerminalSize } from '../shared/terminal.ts';
 import { readShelf } from './shelf/index.ts';
 import type { ShelfReport } from '../shared/shelf.ts';
-import { readBisect, type BisectRequest } from './bisect/index.ts';
-import type { BisectReport } from '../shared/bisect.ts';
+import { readBisect } from './bisect/index.ts';
+import type { BisectReport, BisectRequest } from '../shared/bisect.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';

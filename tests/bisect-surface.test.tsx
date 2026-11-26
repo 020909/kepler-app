@@ -42,17 +42,20 @@ async function settle(): Promise<void> {
 }
 
 /** Mount closed, then press the key the shell binds, which is how a person opens the column. */
-const MEMBERS = [
-  { label: 'r3.1', file: 'before.json' },
-  { label: 'r3.2', file: 'after.json' },
-];
+const REQUEST = {
+  root: '/tmp/run',
+  members: [
+    { label: 'r3.1', file: 'outputs/eval/before.json' },
+    { label: 'r3.2', file: 'outputs/eval/after.json' },
+  ],
+};
 
 async function openWith(report: BisectReport | null): Promise<void> {
   if (report !== null) {
     (window as unknown as { kepler: unknown }).kepler = { bisect: async () => report };
   }
   root = createRoot(host);
-  act(() => root?.render(<BisectPanel members={MEMBERS} />));
+  act(() => root?.render(<BisectPanel request={REQUEST} />));
   await settle();
   expect(host.querySelector('[data-bisect]')).toBeNull();
   act(() => {
@@ -64,7 +67,7 @@ async function openWith(report: BisectReport | null): Promise<void> {
 describe('the bisect column', () => {
   it('stays closed until the key opens it', async () => {
     root = createRoot(host);
-    act(() => root?.render(<BisectPanel members={MEMBERS} />));
+    act(() => root?.render(<BisectPanel request={REQUEST} />));
     expect(host.querySelector('[data-bisect]')).toBeNull();
   });
 
@@ -96,7 +99,7 @@ describe('the bisect column', () => {
 
   it('says there is nothing to bisect when the record holds no scored attempt', async () => {
     root = createRoot(host);
-    act(() => root?.render(<BisectPanel members={[]} />));
+    act(() => root?.render(<BisectPanel request={{ root: null, members: [] }} />));
     await settle();
     act(() => {
       window.dispatchEvent(new CustomEvent(BISECT_EVENT));
@@ -108,7 +111,7 @@ describe('the bisect column', () => {
 
   it('refuses to call one scored attempt a bisect', async () => {
     root = createRoot(host);
-    act(() => root?.render(<BisectPanel members={[MEMBERS[0]!]} />));
+    act(() => root?.render(<BisectPanel request={{ root: '/tmp/run', members: [REQUEST.members[0]!] }} />));
     await settle();
     act(() => {
       window.dispatchEvent(new CustomEvent(BISECT_EVENT));
