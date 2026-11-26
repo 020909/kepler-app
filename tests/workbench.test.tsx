@@ -27,6 +27,8 @@ vi.mock('@renderer/editor/monaco', () => {
   };
   const editor = {
     onDidChangeModelContent: () => ({ dispose: () => undefined }),
+    onMouseDown: () => ({ dispose: () => undefined }),
+    getPosition: () => ({ lineNumber: 1, column: 1 }),
     addAction: (action: { id: string }) => {
       mocked.actions.push(action.id);
       return { dispose: () => undefined };
