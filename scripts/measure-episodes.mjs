@@ -128,6 +128,25 @@ function probe(webContents) {
 }
 
 /**
+ * Waits for the rail, because a fixed settle is a guess about the machine.
+ *
+ * The click below is a no-op if the rail has not rendered yet, and a no-op click means the station
+ * never switches and no rows ever appear — a failure that reads as a rendering bug and is really this
+ * laptop taking longer than four hundred milliseconds to boot the application at a load of two
+ * hundred. So the harness waits for the button it is going to press.
+ */
+async function waitForRail(webContents) {
+  for (let attempt = 0; attempt < 600; attempt += 1) {
+    const ready = await webContents.executeJavaScript(
+      `Boolean(document.querySelector('[data-station="visualise"]'))`,
+    );
+    if (ready) return;
+    await sleep(100);
+  }
+  throw new Error('the rail never rendered in a minute');
+}
+
+/**
  * Waits for the table, for a minute rather than ten seconds.
  *
  * What this program measures is frame pacing once the table is up, so how long the application takes
@@ -172,6 +191,7 @@ async function run() {
 
   await window.loadFile(indexPath, { hash: 'capture=libero' });
   await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
+  await waitForRail(webContents);
   await webContents.executeJavaScript(
     `document.querySelector('[data-station="visualise"]')?.click()`,
   );
