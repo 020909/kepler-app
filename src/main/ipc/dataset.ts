@@ -5,7 +5,8 @@ import type {Ledger} from '../ai/ledger.ts';
 
 import {readOutcomes} from '../fossil/outcomes.ts';
 import {allocateBudget, auditRequest, composeRequest, fossilIndex, openDataset, openFolder, pairRequest} from './helpers.ts';
-import {registerQueryIpc} from './query.ts';
+import { registerQueryIpc } from './query.ts';
+import { registerSampleIpc } from './sample.ts';
 import {registerVerdictIpc} from './verdict.ts';
 import {registerChangeIpc} from './change.ts';
 import {registerLaunchReadIpc} from './launch.ts';
