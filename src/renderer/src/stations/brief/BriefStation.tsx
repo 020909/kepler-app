@@ -13,10 +13,11 @@ import {
   briefRows,
   counterLine,
   countersOf,
-  findPrefixPair,
   noPairSentence,
+  pairFor,
   type BriefRow,
 } from './brief';
+import { scopeLine, useSelection } from '@renderer/state/selection';
 
 const STATION = stationById('evaluate');
 
@@ -67,11 +68,14 @@ export function BriefStation(): JSX.Element {
   const episodes =
     dataset.status === 'ready' ? dataset.episodes.length : null;
 
+  // The selection every station is a view of, resolved in one place.
+  const { selected } = useSelection();
+
   const brief = useMemo(() => {
     if (fossils.status !== 'ready') {
       return null;
     }
-    const pair = findPrefixPair(fossils.index.evaluations);
+    const pair = pairFor(fossils.index.evaluations, selected).pair;
     const rows = briefRows(fossils.index, pair);
     const ordered = SECTIONS.map((kind) => ({
       kind,
@@ -82,7 +86,7 @@ export function BriefStation(): JSX.Element {
       ordered,
       sentence: pair === null ? noPairSentence(fossils.index.evaluations) : null,
     };
-  }, [fossils]);
+  }, [fossils, selected]);
 
   useBeatReady('brief', brief !== null && brief.ordered.length > 0);
 
@@ -113,6 +117,9 @@ export function BriefStation(): JSX.Element {
           {STATION.title}
         </h1>
         <p className="station-statement">{STATION.statement}</p>
+        <p className="station-scope mono" data-brief-iteration={selected?.id ?? 'none'}>
+          {`the brief over ${scopeLine(selected ?? null)}`}
+        </p>
       </div>
 
       {fossils.status === 'idle' ? (
