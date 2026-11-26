@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { STATIONS, type StationId } from '@renderer/design/shell';
-import { availabilityOf, availabilityStateOf, type Availability } from '@renderer/design/availability';
+import { availabilityOf, availabilityStateOf } from '@renderer/design/availability';
 import { useKeplerStore } from '@renderer/state/store';
 import { useReports, type PipKind } from '@renderer/state/reports';
 import { useSelection } from '@renderer/state/selection';

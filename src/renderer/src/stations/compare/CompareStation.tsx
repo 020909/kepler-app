@@ -60,6 +60,10 @@ export function CompareStation(): JSX.Element {
   // evaluations when that forms a prefix pair, and the folder's pair otherwise, with the
   // difference printed rather than implied.
   const { selected } = useSelection();
+  // Replay's second mode: the judgement the record holds, under the pair the bars draw.
+  const debug = useKeplerStore((state) => state.replayDebug);
+  const verdicts = useKeplerStore((state) => state.verdicts);
+  const judgement = verdicts.length === 0 ? null : verdicts[verdicts.length - 1]!;
   const anchored = useMemo(() => {
     if (fossils.status !== 'ready') return { pair: null, scoped: false };
     return pairFor(fossils.index.evaluations, selected);
