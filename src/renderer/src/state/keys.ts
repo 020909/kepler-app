@@ -28,6 +28,7 @@ export type Command =
   | { readonly kind: 'compare' }
   | { readonly kind: 'paired' }
   | { readonly kind: 'bisect' }
+  | { readonly kind: 'divergence' }
   | { readonly kind: 'handoff' }
   | { readonly kind: 'code-proposal' }
   | { readonly kind: 'actions' }
@@ -183,6 +184,14 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
   }
 
   /**
+   * `V` is the divergence ledger: two artefacts held as one and stepped by event. Like `B` it is a
+   * column on the comparison surface rather than a station of its own.
+   */
+  if (letter === 'v') {
+    return { kind: 'divergence' };
+  }
+
+  /**
    * `W` is Replay's second mode, not a seventh station, and it only exists once a judgement has
    * been recorded in this session: it shows the judgement the record holds for that episode under
    * the pair the bars draw. With nothing recorded there is no debug view to open, so the key is
@@ -214,6 +223,8 @@ export const COPY_CARD_EVENT = 'kepler:copy-card';
 export const ACTIONS_EVENT = 'kepler:actions';
 /** The comparison surface hears this and opens the bisect column. */
 export const BISECT_EVENT = 'kepler:bisect';
+/** And this one, the divergence ledger. */
+export const DIVERGENCE_EVENT = 'kepler:divergence';
 /**
  * The transport hears this and moves its handle.
  *
@@ -354,6 +365,11 @@ export function installKeymap(): void {
         }
         case 'intake': {
           useKeplerStore.getState().setIntakeOpen(!useKeplerStore.getState().intakeOpen);
+          return;
+        }
+        case 'divergence': {
+          store.setStation('replay');
+          window.dispatchEvent(new CustomEvent(DIVERGENCE_EVENT));
           return;
         }
         case 'bisect': {

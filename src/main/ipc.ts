@@ -20,6 +20,7 @@ export * from './ipc/data.ts';
 export * from './ipc/dataset.ts';
 export * from './ipc/designs.ts';
 export * from './ipc/env.ts';
+export * from './ipc/events.ts';
 export * from './ipc/fit.ts';
 export * from './ipc/helpers.ts';
 export * from './ipc/hypothesis.ts';
