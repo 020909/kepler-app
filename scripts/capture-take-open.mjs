@@ -68,22 +68,26 @@ app.whenReady().then(async () => {
     await window.loadFile(indexFile, { hash: `dataset=${encodeURIComponent(dataset)}` });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await waitFor(webContents, `document.querySelector('[data-station="visualise"]') !== null`);
-    await webContents.executeJavaScript(`document.querySelector('[data-station="visualise"]').click()`);
+    await webContents.executeJavaScript(`document.querySelector('[data-station="visualise"]')?.click() ?? null`);
 
     // The drawer's own key, because the drawer only opens the way a person opens it.
-    await webContents.executeJavaScript(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F', shiftKey: true, bubbles: true }))`);
+    await webContents.executeJavaScript(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F', shiftKey: true, metaKey: true, bubbles: true }))`);
     const opened = await waitFor(webContents, `document.querySelector('[data-corpus-tab="takes"]') !== null`);
-    await webContents.executeJavaScript(`document.querySelector('[data-corpus-tab="takes"]').click()`);
+    await webContents.executeJavaScript(`document.querySelector('[data-corpus-tab="takes"]')?.click() ?? null`);
     const listed = await waitFor(webContents, `document.querySelectorAll('[data-take-row]').length > 0`);
 
-    const clicked = await webContents.executeJavaScript(`(() => {
+    // The first row whose take table measured a frame: a row with no measured frame is a
+    // legitimate state (the note says so), so the probe walks the rows rather than trusting the
+    // first one to be interesting.
+    const clicked = await webContents.executeJavaScript(`(async () => {
       for (const row of document.querySelectorAll('[data-take-row]')) {
         const button = row.querySelector('.takes-open');
-        if (button !== null) {
-          const id = row.getAttribute('data-take-row');
-          button.click();
-          return id;
-        }
+        if (button === null) continue;
+        const id = row.getAttribute('data-take-row');
+        button.click();
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        const note = document.querySelector('[data-takes-note]')?.textContent ?? '';
+        if (/at frame \\d+/.test(note)) return { id, note };
       }
       return null;
     })()`);
@@ -116,7 +120,13 @@ app.whenReady().then(async () => {
     console.log(JSON.stringify({ probe: probeFile, ...report }, null, 2));
     window.destroy();
 
-    const ok = opened && listed && clicked !== null && /at frame \d+/.test(measured.note ?? '') && measured.station === 'visualise';
+    const ok =
+      opened &&
+      listed &&
+      clicked !== null &&
+      /at frame \d+/.test(clicked.note ?? '') &&
+      /at frame \d+/.test(measured.note ?? '') &&
+      measured.station === 'visualise';
     rmSync(USER_DATA, { recursive: true, force: true });
     if (!ok) {
       console.error('take open capture: the row did not land on a measured frame');
