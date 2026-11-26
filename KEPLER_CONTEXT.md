@@ -1,7 +1,7 @@
 # Kepler: project context
 
-**Last updated:** 25 November 2026, 23:14 UTC
-**On `main` at:** `62dbd9fa`
+**Last updated:** 26 November 2026, 16:55 UTC
+**On `main` at:** `5d315f3a`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
 **Spec of record:** `handoffs/kepler-build-spec-v3.md`
@@ -18,13 +18,13 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at the head the workbench lane's fourth slice landed on: typecheck clean in both zones, **117 test files, 1076 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+**Merged on `main`, nothing in a queue.** The gate is `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `pnpm build` and `pnpm test`, and CI runs the suite twice — `America/New_York` and `UTC` — so the both-zone requirement is a gate rather than a habit. No count of files or tests is kept here: a number edited by six lanes in parallel is stale within the hour, and it has been wrong twice. Read the job's own output, or `pnpm test` on the branch.
 
 ### What is built against the spec
 
-Of the 62 buildable items in `handoffs/kepler-build-spec-v3.md` — the index tables 4.1 (1.1–1.27), 4.2 (2.1–2.23) and 4.3 (3.1–3.12) — **11 are built, 28 are partly built and 23 are not built**, measured against `main` at `62dbd9fa` on 25 November 2026. Phase one is 8 built, 17 partly, 2 not; phase two 1, 9, 13; phase three 2, 2, 8.
+**The measurement of record is `handoffs/GAP-spec-v3-2.md`, not this page.** It reads the same 62 buildable items in `handoffs/kepler-build-spec-v3.md` — index tables 4.1 (1.1–1.27), 4.2 (2.1–2.23) and 4.3 (3.1–3.12) — against `main` at `1a2ba2f0` on 26 November 2026, and it carries the count, the per-phase split and every row's evidence.
 
-The number is low because *partly* is counted strictly: a real module behind a panel that only a capture script can feed is a component a harness drives, not a feature a person has. Every row's evidence, and the split between what needs hardware, what needs a decision and what is simply not done, is in `handoffs/GAP-spec-v3.md`.
+Its rule for **built** is the one to read with: *a person can reach it in the application, and it does what the spec's `Does` says.* A real module behind a panel only a capture script can feed is a component a harness drives, not a feature a person has. The audit names the head it measured at and takes the reading again whenever the tree moves under it, because a number that names a sha it no longer describes is the defect that document exists to prevent. This page deliberately does not restate the count: it points at the measurement.
 
 ### The first plan, eighteen steps
 
@@ -80,7 +80,6 @@ The number is low because *partly* is counted strictly: a real module behind a p
 | 2.10 | The checkpoint shelf, and the budget it is against | a run's `checkpoints/` read off disk as cells rather than file names: step, bytes, age, the parameter count from the safetensors header (the header only, never the weights), the metric at that step and that step's marks, and the three files together deciding whether a cell can resume — a weights-only cell offers an export and refuses a resume in a sentence that names the optimizer and the training state it does not have. `last` is the symlink it is, not a second checkpoint. A resume is a fit that carries the cell's path as `resume_from`, recorded as the request rather than as a claim that the weights loaded; the shelf reports its bytes against a declared budget and says how far over it is. The shelf reads the attempt in view, and says "no run is chosen" rather than showing an empty list |
 | 2.16 | The bisect | one protocol across the checkpoints, revisions or serving settings that bracket a change, with the episode sequence checked at every member before any flip is counted: a member whose pairing does not hold refuses the whole bisect, because two evaluations can agree on a rate and disagree about which episodes they scored and nothing in the rate notices. It reports the first adjacent pair where an outcome flipped and the episodes that flipped with it, as a 480 pixel column of 24 pixel rows with the rollouts behind each side and a two pixel rule at the boundary, over `B` on Replay. An episode nobody measured stays unknown rather than counting as a failure or as a change |
 | A7 | The iteration object (A4) | done for what the record can prove; a claim attaches only when both a pinned root and a checkpoint are named, and the record names neither yet. The selection now reaches the station bodies through one rule (`state/selection.ts`), and Replay's pair, the brief's "what changed" and the episode station's query are all views of it |
-| A3 | The adoption scan (1.2) | not started |
 | 1.21–1.23, 1.27 | The way in: compose, price, expect, design | the Code station composes a change from a real file (`load the file` reads it through `kepler:config:read`) and prices it through `kepler.bill` over the folder's own history; the Train station's expectation is about the selected iteration's attempt and checks through `kepler.expectation` against the open dataset; the Replay station writes a design through `recordDesign` and reads it back with `design`. Every fixture remains as a capture input, and none of them is the default path |
 | 1.24 | The claim writer's way in | one button in the handoff body files the claim the open folder can prove: the number is the newest evaluation's own successes and trials, the pins are read from the folder's files (policy from the nearest training config, evidence from that evaluation, reference set from the newest pin), and a folder that cannot prove a pin gets an incomplete claim recorded in the ledger naming it rather than a document that looks finished |
 | A8 | The refusal rehearsal (1.25) | done, a CI step, and now in the window: `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict, so a build that accepts what it should refuse fails the gate; the six cases now live in `src/main/rehearsal/index.ts` and the script and the app are both thin callers of them, so `kepler:rehearsal:run` prints the same six lines beside the claim card — in the app's own scratch folder, never the one that is open. The demo's folder carries six evaluations and two attempt configs, and the biggest number in it is `lerobot/diffusion_pusht`'s published evaluation copied byte for byte under `fixtures/published/`, with its own first fifty episodes as a real prefix |
