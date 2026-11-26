@@ -383,11 +383,25 @@ in it is unverified: the push endpoint, the status shape (`status` as a string, 
 table), and the output listing that `takeFiles` reads. Code that has never run is not evidence, and
 this note goes when the first real submission passes.
 
-What is not deferred is the credential's rule: it is read from `KAGGLE_USERNAME` and `KAGGLE_KEY`
-or from the user's own `~/.kaggle/kaggle.json`, it is sent only as a basic-auth header, it never
-enters an argv (the job travels as kernel source text), and everything a service says is redacted
-through `redact` before it reaches a note, a take or the record. A test writes a canary key into a
-take body and asserts the string does not appear anywhere the run wrote.
+What is not deferred is the credential's rule: it is read from the keychain, or from
+`KAGGLE_USERNAME` and `KAGGLE_KEY`, or from the user's own `~/.kaggle/kaggle.json`; it is sent only
+as an auth header, it never enters an argv (the job travels as kernel source text), and everything a
+service says is redacted through `redact` before it reaches a note, a take or the record. A test
+writes a canary key into a take body and asserts the string does not appear anywhere the run wrote.
+
+## The credential has not been read from an installed bundle yet
+
+The keychain path is proved on this machine from the development tree, against a keychain service of
+its own so a test cannot overwrite the credential a person saved. What is **not** proved is that
+`Kepler.app` — unsigned, launched from a dmg — reads the item the same way. The design is supposed to
+make that question moot: the keychain is reached through `security`, which is Apple-signed, so the
+application itself never asks for keychain access and never meets the prompt it could not be granted.
+That is an argument, not a measurement, and it is the one thing that could turn C3 into a certificate
+decision rather than a code one.
+
+Also unbuilt: no test drives the panel, so its rendering is unobserved — the shell claims behind it
+(`credentialStatus`, `saveCredential`, `forgetCredential`, `onOpenCredentials`) are all registered and
+tested, and the panel is a form over them.
 
 ## The environment build needs a Python between 3.10 and 3.13
 
