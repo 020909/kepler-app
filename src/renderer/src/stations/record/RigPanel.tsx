@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type JSX } from 'react';
 import type { RigConnectReport } from '../../../../main/rig/session';
 import { factRows, rigLine, type RigRecord } from '../../../../shared/rig';
 import { refusalSentence } from '../../../../shared/refusal';
+import { CaptureStrip } from './CaptureStrip';
 import {
   boardVerdict,
   driftLine,
@@ -134,6 +135,8 @@ export function RigBoard(): JSX.Element {
           <p className="rig-line mono" data-rig-line>
             {rigLine(record)}
           </p>
+          <CaptureStrip record={record} simulation={record.kind === 'simulated'} />
+
           <ol className="rig-facts" data-rig-facts>
             {hashedFacts(record).map((row) => (
               <li key={row.key} className="rig-fact" data-fact={row.key} data-fact-state={row.value === null ? 'unknown' : 'known'}>

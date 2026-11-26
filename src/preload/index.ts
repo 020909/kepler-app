@@ -322,6 +322,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:rig:frame', dir) as Promise<RigAnswer<RigFrameRef>>;
   },
 
+  rigWatch(): Promise<string> {
+    return ipcRenderer.invoke('kepler:rig:watch') as Promise<string>;
+  },
+
   rigClose(): Promise<{ readonly ok: true; readonly value: null }> {
     return ipcRenderer.invoke('kepler:rig:close') as Promise<{ readonly ok: true; readonly value: null }>;
   },
