@@ -15,7 +15,7 @@
  * A rig that will not connect is a refusal with a sentence and no record: writing a record for a
  * machine nothing answered on would be worse than writing none, because it would compare.
  */
-import { statSync } from 'node:fs';
+import { statfsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
   compareRigs,
@@ -83,6 +83,26 @@ export interface RigConnectReport {
   /** Every field that moved since `previous`, with both sides. */
   readonly drift: readonly RigDifference[];
   readonly capabilities: RigCapabilities | null;
+  /**
+   * Free space where the take will be written, which is a question about the machine rather than
+   * about the arm: a panel that cannot answer it would call a board green on a full disk.
+   */
+  readonly storageFreeGb: number | null;
+}
+
+/**
+ * Free space on the volume the record lives on, in gigabytes.
+ *
+ * Null when the machine will not say. A zero would read as a full disk on a machine that merely
+ * failed to answer, which is the one wrong answer a panel must not invent.
+ */
+export function freeGb(directory: string): number | null {
+  try {
+    const stats = statfsSync(directory, { bigint: true });
+    return Math.round((Number(stats.bavail) * Number(stats.bsize)) / 1024 ** 3 * 10) / 10;
+  } catch {
+    return null;
+  }
 }
 
 /** One connection at a time, and the records that outlive it. */
@@ -118,13 +138,29 @@ export class RigSession {
     await this.disconnect();
     const opened = await this.options.open();
     if (!opened.ok) {
-      return { ok: false, refusal: opened.refusal, record: null, previous: null, drift: [], capabilities: null };
+      return {
+        ok: false,
+        refusal: opened.refusal,
+        record: null,
+        previous: null,
+        drift: [],
+        capabilities: null,
+        storageFreeGb: null,
+      };
     }
     const rig = opened.value;
     const answer = await rig.connect();
     if (!answer.ok) {
       await rig.close().catch(() => undefined);
-      return { ok: false, refusal: answer.refusal, record: null, previous: null, drift: [], capabilities: null };
+      return {
+        ok: false,
+        refusal: answer.refusal,
+        record: null,
+        previous: null,
+        drift: [],
+        capabilities: null,
+        storageFreeGb: null,
+      };
     }
     this.rig = rig;
     this.capabilities_ = answer.value.capabilities;
@@ -146,6 +182,7 @@ export class RigSession {
       previous: previous === null ? null : upgradeRig(previous),
       drift: compareRigs(previous, record, { left: 'the last time', right: 'now' }).differences,
       capabilities: answer.value.capabilities,
+      storageFreeGb: freeGb(this.options.userData),
     };
   }
 

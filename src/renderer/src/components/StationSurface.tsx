@@ -6,6 +6,7 @@ import { CodeStation } from '@renderer/stations/code/CodeStation';
 import { CompareStation } from '@renderer/stations/compare/CompareStation';
 import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 import { TrainStation } from '@renderer/stations/train/TrainStation';
+import { RigPanel } from '@renderer/stations/record/RigPanel';
 
 /**
  * The canvas belongs to the selected station. A station with a body of its own
@@ -23,6 +24,11 @@ export function StationSurface(): JSX.Element {
   // belongs to the station that launches.
   if (station.id === 'train') {
     return <TrainStation />;
+  }
+
+  // The Record station is the rig's: a board of cells before a take, and the record behind it.
+  if (station.id === 'record') {
+    return <RigPanel />;
   }
 
   if (station.id === 'visualise') {
