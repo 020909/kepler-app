@@ -68,10 +68,12 @@ describe('a station that is dark says why', () => {
       expect(one.reason).not.toBeNull();
       expect(one.reason).toContain('no ');
     }
-    // The record needs a rig rather than a folder, so it stays dark and names step 18.
+    // The record is live: its board renders, its `connect rig` button works against the simulator,
+    // and `Cmd 2` opens it. It used to be greyed out as waiting for step 18's robot agent, which
+    // greyed out a station that functions. What it needs once it is open belongs in the station.
     const record = availabilityOf('record', state);
-    expect(record.live).toBe(false);
-    expect(record.reason).toContain('step 18');
+    expect(record.live).toBe(true);
+    expect(record.reason).toBeNull();
   });
 
   it('makes Visualise live when a dataset is open, and Evaluate when the folder holds an evaluation', () => {

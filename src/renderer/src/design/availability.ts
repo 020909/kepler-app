@@ -59,10 +59,13 @@ export function availabilityOf(station: StationId, state: AvailabilityState): Av
     case 'code':
       return live(state.folder !== null, `no folder is open, so there is no policy to read \u00b7 ${OPEN}`);
     case 'record':
-      // The take, the rig and the judgement need the robot agent, which is step 18. The station is
-      // in the rail because the order is the product's claim, and it says why it is dark rather
-      // than disappearing from the list until it can run.
-      return live(false, 'no rig is attached, so there is nothing to record against \u00b7 the robot agent arrives at step 18');
+      // Live, because it is: the board renders and its `connect rig` button works against the
+      // simulator, and `Cmd 2` opens it. The rail used to grey it out as waiting for step 18's
+      // robot agent, which greyed out a station that functions — a rail that lies about what is
+      // reachable is the first thing a person learns not to trust. What a station needs once it is
+      // open belongs in the station: the board says whether a rig is attached, and a connect that
+      // cannot find an interpreter refuses in its own words.
+      return live(true, '');
     case 'train':
       return live(state.folder !== null, `no folder is open, so there are no attempts to fit \u00b7 ${OPEN}`);
     case 'visualise':
