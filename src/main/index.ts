@@ -10,7 +10,11 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { TakeQueryBook } from './takes/index.ts';
+import { SearchIndex, searchFile } from './search/index.ts';
+import { readCorpus } from './corpus/index.ts';
+import { fossilIndex } from './ipc.ts';
 import { TerminalHost } from './terminal/index.ts';
 import * as pty from 'node-pty';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
@@ -618,7 +622,47 @@ app.whenReady().then(() => {
   );
   // The pins a folder holds, read for the data diff: nothing here writes one.
   registerDataIpc(ipcMain);
+  /**
+   * The index over the same record, in a file of its own.
+   *
+   * It reads the corpus through the same reader the drawer lists, so a hit and a row cannot disagree:
+   * one call returns the ranked attempts, the rig timeline and how many documents were rewritten.
+   * The verdicts come from the ledger by the folder an attempt ran in, which is the only attribution
+   * the record supports.
+   */
+  const search = new SearchIndex({ file: searchFile(app.getPath('userData')) });
+  app.on('will-quit', () => search.close());
+  registerSearchIpc(ipcMain, {
+    index: search,
+    rows: async (root) => {
+      const views = await fits.sightings();
+      return readCorpus({
+        book: attempts,
+        takesOf: async (attemptId) => (await launcher.takes(attemptId)).length,
+        serviceOf: (record) => views.get(record.id)?.service ?? 'this machine',
+        index: typeof root === 'string' && root.trim() !== '' ? await fossilIndex(root).catch(() => null) : null,
+        rigs: await readRigs(app.getPath('userData')),
+        checkpointOf: async (record) => {
+          const at = record.plan.argv.indexOf('--out');
+          const out = at === -1 ? null : record.plan.argv[at + 1];
+          if (out === undefined || out === null) return null;
+          const file = path.join(out, record.plan.attemptId, 'checkpoint.json');
+          return (await stat(file).catch(() => null))?.isFile() === true ? file : null;
+        },
+      });
+    },
+    verdictsAt: (root) =>
+      ledger
+        .verdictsFor(root)
+        .flatMap((state) => (state.current === null ? [] : [state.current.reason])),
+    cwdOf: (row) => (row.source === 'book' ? attempts.read(row.id)?.plan.cwd ?? null : null),
+  });
   registerClaimIpc(ipcMain);
+  /**
+   * The take table, and the questions saved against it. Chips live in the profile beside the
+   * ledger: a question about a corpus outlives the corpus the question was first asked of.
+   */
+  registerTakesIpc(ipcMain, ledger, new TakeQueryBook(join(app.getPath('userData'), 'take-queries.json')));
   // The registry lives in the profile, and its address is the bytes of what it admits.
   registerRegistryIpc(ipcMain, app.getPath('userData'));
   // And the suites and the release gate, which read that registry back from the same profile.

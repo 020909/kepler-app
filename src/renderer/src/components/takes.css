@@ -1,0 +1,193 @@
+/* The take table: columns, the question, the rows, and the chips. */
+.takes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 14px;
+  min-height: 0;
+  flex: 1;
+}
+
+.takes-summary {
+  color: var(--mute);
+  font-size: 11px;
+}
+
+.takes-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.takes-toggle {
+  border: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.takes-toggle.is-on {
+  border-color: var(--brand-blue);
+  color: var(--ink);
+}
+
+.takes-where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.takes-filter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 3px;
+  padding: 2px 4px;
+}
+
+.takes-filter-name {
+  color: var(--mute);
+  font-size: 11px;
+}
+
+.takes-select,
+.takes-input {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 3px;
+  font-size: 11px;
+  padding: 2px 5px;
+  min-width: 0;
+}
+
+.takes-input {
+  width: 130px;
+}
+
+.takes-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.takes-add-button {
+  border: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.takes-order {
+  display: flex;
+  gap: 4px;
+}
+
+.takes-remove {
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0 3px;
+}
+
+.takes-refusal,
+.takes-absence,
+.takes-no-match {
+  color: var(fail);
+  font-size: 11px;
+}
+
+.takes-no-match {
+  color: var(--mute);
+  padding: 6px 0;
+}
+
+.takes-table-wrap {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+.takes-table {
+  border-collapse: collapse;
+  font-size: 11px;
+  width: 100%;
+}
+
+.takes-table th {
+  text-align: left;
+  color: var(--mute);
+  font-weight: 500;
+  border-bottom: 1px solid var(--hairline-strong);
+  padding: 3px 6px;
+  position: sticky;
+  top: 0;
+  background: var(--card);
+}
+
+.takes-table td {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--hairline-strong);
+  color: var(--ink);
+}
+
+.takes-open {
+  border: 0;
+  background: transparent;
+  color: var(--brand-blue);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.takes-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  border-top: 1px solid var(--hairline-strong);
+  padding-top: 8px;
+}
+
+.takes-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  padding: 1px 4px 1px 8px;
+}
+
+.takes-chip-name {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.takes-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.takes-note {
+  color: var(--mute);
+  font-size: 11px;
+}

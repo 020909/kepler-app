@@ -23,8 +23,26 @@ const DEFINITION: SweepDefinition = {
 const RECORD: SweepRecord = {
   definition: DEFINITION,
   runs: [
-    { attemptId: 'fit-act-a', values: { episodes: 10 }, state: 'ended', metric: 0.421, reason: null, recordedAt: AT, gpu: true },
-    { attemptId: 'fit-act-b', values: { episodes: 20 }, state: 'ended', metric: 0.577, reason: null, recordedAt: AT, gpu: true },
+    {
+      attemptId: 'fit-act-a',
+      values: { episodes: 10 },
+      state: 'ended',
+      metric: 0.421,
+      reason: null,
+      recordedAt: AT,
+      gpu: true,
+      probes: null,
+    },
+    {
+      attemptId: 'fit-act-b',
+      values: { episodes: 20 },
+      state: 'ended',
+      metric: 0.577,
+      reason: null,
+      recordedAt: AT,
+      gpu: true,
+      probes: null,
+    },
     {
       attemptId: 'fit-act-c',
       values: { episodes: 40 },
@@ -33,6 +51,80 @@ const RECORD: SweepRecord = {
       reason: 'the checkpoint never appeared: the job exited 1 after six minutes',
       recordedAt: AT,
       gpu: false,
+      probes: null,
+    },
+  ],
+  stoppedEarly: null,
+};
+
+const POLISH: SweepDefinition = {
+  id: 'sweep-loss-polish',
+  name: 'loss over episodes and epochs',
+  base: { takes: '/lab/libero', episodes: 20, epochs: 10, slug: 'lerobot/act', gpu: false },
+  knobs: [
+    { name: 'episodes', values: [10, 20, 40] },
+    { name: 'epochs', values: [5, 10] },
+  ],
+  metric: { name: 'loss', direction: 'lower' },
+  stop: { kind: 'max-runs', runs: 4 },
+  prune: { kind: 'below-incumbent', at: 2 },
+  createdAt: AT,
+};
+
+const POLISH_RECORD: SweepRecord = {
+  definition: POLISH,
+  runs: [
+    {
+      attemptId: 'polish-a',
+      values: { episodes: 10, epochs: 5 },
+      state: 'exited',
+      metric: 0.0712,
+      reason: null,
+      recordedAt: AT,
+      gpu: false,
+      probes: [
+        { step: 1, value: 0.0982 },
+        { step: 2, value: 0.0811 },
+        { step: 5, value: 0.0712 },
+      ],
+    },
+    {
+      attemptId: 'polish-b',
+      values: { episodes: 20, epochs: 5 },
+      state: 'exited',
+      metric: 0.0604,
+      reason: null,
+      recordedAt: AT,
+      gpu: false,
+      probes: [
+        { step: 1, value: 0.0801 },
+        { step: 2, value: 0.0699 },
+        { step: 5, value: 0.0604 },
+      ],
+    },
+    {
+      attemptId: 'polish-c',
+      values: { episodes: 40, epochs: 5 },
+      state: 'exited',
+      metric: 0.0665,
+      reason: null,
+      recordedAt: AT,
+      gpu: false,
+      probes: [
+        { step: 1, value: 0.0905 },
+        { step: 2, value: 0.07 },
+        { step: 5, value: 0.0665 },
+      ],
+    },
+    {
+      attemptId: 'polish-d',
+      values: { episodes: 10, epochs: 10 },
+      state: 'failed',
+      metric: null,
+      reason: 'the checkpoint never appeared: the job exited 1 after six minutes',
+      recordedAt: AT,
+      gpu: false,
+      probes: null,
     },
   ],
   stoppedEarly: null,
@@ -216,7 +308,7 @@ describe('the sweep surface', () => {
     expect(container.querySelectorAll('[data-sweep-row]')).toHaveLength(1);
   });
 
-  it('refuses to run a metric with no direction, in the definition\u2019s own words', async () => {
+  it('repairs a saved metric with no direction to the direction that metric has, and says so before the run', async () => {
     const directionless: SweepDefinition = {
       ...DEFINITION,
       metric: { name: 'coverage', direction: 'none' },
@@ -226,15 +318,64 @@ describe('the sweep surface', () => {
     act(() => root.render(<SweepPanel />));
     await settle();
 
+    expect(container.querySelector('[data-sweep-metric-line]')?.textContent).toContain(
+      'ranked by coverage, higher is better',
+    );
     await act(async () => {
       (container.querySelector('[data-sweep-run]') as HTMLButtonElement).click();
       await Promise.resolve();
       await Promise.resolve();
     });
     await settle();
-    expect(bridge.runSweep).not.toHaveBeenCalled();
-    expect(container.querySelector('[data-sweep-refusal]')?.textContent).toBe(
-      'the metric coverage has no direction, so no run of this sweep can be called better than another: say whether coverage is better higher or lower',
+    expect(bridge.saveSweep).toHaveBeenCalledWith(
+      expect.objectContaining({ metric: { name: 'coverage', direction: 'higher' } }),
+    );
+    expect(bridge.runSweep).toHaveBeenCalledWith(DEFINITION.id);
+  });
+
+  it('draws the swept knobs as parallel axes, colours each trial by the metric and names the absent one', async () => {
+    const bridge = bridgeFor({ sweeps: vi.fn(async () => [POLISH]), sweep: vi.fn(async () => POLISH_RECORD) });
+    (window as unknown as { kepler: unknown }).kepler = bridge;
+    act(() => root.render(<SweepPanel />));
+    await settle();
+
+    expect(bridge.sweep).toHaveBeenCalledWith(POLISH.id);
+    const strip = container.querySelector('[data-sweep-coordinates]');
+    expect(strip?.getAttribute('data-trials')).toBe('4');
+    const axes = [...container.querySelectorAll('[data-sweep-axis]')].map((axis) =>
+      axis.getAttribute('data-sweep-axis'),
+    );
+    expect(axes).toEqual(['episodes', 'epochs']);
+    expect(container.querySelectorAll('[data-sweep-trial]')).toHaveLength(4);
+    expect(container.querySelector('[data-sweep-coordinates-key]')?.textContent).toContain(
+      'ranked by loss, lower is better',
+    );
+    expect(container.querySelector('[data-sweep-coordinates-absent-trials]')?.textContent).toBe(
+      'no colour for polish-d: it measured no loss, so the line is dashed rather than placed on the scale',
+    );
+    expect(container.querySelector('[data-sweep-metric-line]')?.textContent).toContain('ranked by loss');
+    expect(container.querySelector('[data-sweep-prune-line]')?.textContent).toBe(
+      'prunes a trial at step 2 when its loss there already sits below the incumbent',
+    );
+  });
+
+  it('draws a pruned trial as a cut bar with the step and the incumbent it lost to, never as a zero', async () => {
+    (window as unknown as { kepler: unknown }).kepler = bridgeFor({
+      sweeps: vi.fn(async () => [POLISH]),
+      sweep: vi.fn(async () => POLISH_RECORD),
+    });
+    act(() => root.render(<SweepPanel />));
+    await settle();
+
+    const pruned = container.querySelector('[data-sweep-pruned]');
+    expect(pruned?.getAttribute('data-sweep-pruned')).toBe('polish-c');
+    expect(container.querySelector('[data-sweep-value="polish-c"]')?.textContent).toBe(
+      'pruned at step 2: loss 0.0700 against 0.0604 at polish-b',
+    );
+    expect(container.querySelector('[data-sweep-row="polish-c"]')?.getAttribute('data-best')).toBe('no');
+    expect(container.querySelector('[data-sweep-row="polish-b"]')?.getAttribute('data-best')).toBe('yes');
+    expect(container.querySelector('[data-sweep-winner]')?.textContent).toBe(
+      'the best of these runs is episodes 20, epochs 5 at 0.0604',
     );
   });
 

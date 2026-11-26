@@ -20,11 +20,15 @@
 import type { FitRequest } from '../main/fit/index.ts';
 import {
   SWEEP_KNOBS,
+  SWEEP_METRICS,
+  metricChoice,
+  type MetricDirection,
+  type SweepPruned,
+  type SweepPrune,
   comparisonRefusal,
   expand,
   runLimit,
   winnerOf,
-  type MetricDirection,
   type SweepDefinition,
   type SweepKnob,
   type SweepKnobName,
@@ -37,9 +41,6 @@ import {
 export const SWEEP_STOP_KINDS = ['all', 'max-runs', 'until-worse-than-best'] as const;
 
 export type SweepStopKind = (typeof SWEEP_STOP_KINDS)[number];
-
-/** The directions a metric can have. `none` is a statement, so it stays on the list. */
-export const METRIC_DIRECTIONS: readonly MetricDirection[] = ['higher', 'lower', 'none'];
 
 /**
  * A definition as a person edits it: every number is a string, because a field being half typed is
@@ -59,10 +60,13 @@ export interface SweepEditor {
   /** The values the epochs knob tries, comma separated. Empty leaves epochs alone. */
   readonly epochValues: string;
   readonly metric: string;
+  /** Kept beside the name so a metric this build cannot read keeps the direction it was saved with. */
   readonly direction: MetricDirection;
   readonly stop: SweepStopKind;
   /** The cap in runs, or the distance below the best that stops the sweep. */
   readonly stopValue: string;
+  /** The step a probe is read at, or empty for a sweep that prunes nothing. */
+  readonly pruneAt: string;
 }
 
 export const EMPTY_SWEEP: SweepEditor = {
@@ -79,6 +83,7 @@ export const EMPTY_SWEEP: SweepEditor = {
   direction: 'higher',
   stop: 'all',
   stopValue: '',
+  pruneAt: '',
 };
 
 function list(values: readonly number[]): string {
@@ -102,6 +107,7 @@ export function editorFrom(definition: SweepDefinition): SweepEditor {
     epochValues: knob('epochs'),
     metric: definition.metric.name,
     direction: definition.metric.direction,
+    pruneAt: (definition.prune ?? null) === null ? '' : `${definition.prune?.at}`,
     stop: stop.kind,
     stopValue:
       stop.kind === 'max-runs'
@@ -176,6 +182,24 @@ function stopped(editor: SweepEditor): { stop: SweepStop } | { refusal: string }
 }
 
 /**
+ * The pruning rule this editor describes, or the sentence saying which field is not a step.
+ *
+ * A step is a whole number from one, because step zero is the state before the trial has reported
+ * anything and a rule that reads it would prune every trial on its first breath.
+ */
+function pruned(editor: SweepEditor): { rule: SweepPrune | null } | { refusal: string } {
+  const text = editor.pruneAt.trim();
+  if (text === '') return { rule: null };
+  const at = whole(text);
+  if (at === null) {
+    return {
+      refusal: `the pruning step says ${JSON.stringify(editor.pruneAt)}, and a probe is read at a whole numbered step from one: leave it empty to let every trial run to its metric`,
+    };
+  }
+  return { rule: { kind: 'below-incumbent', at } };
+}
+
+/**
  * The definition this editor describes, or the first sentence saying why it describes none.
  *
  * The order of the checks is the order of the form, so the sentence a person reads is about the
@@ -217,6 +241,14 @@ export function definitionFrom(
       refusal: 'a sweep needs the metric its runs report, and this one names none: without it there is nothing to compare',
     };
   }
+  const choice = metricChoice(metric);
+  if (choice === null && editor.direction === 'none') {
+    return {
+      refusal: `this build reads ${SWEEP_METRICS.map((one) => one.name).join(' and ')} from a run, and ${metric} is not one of them: a sweep cannot rank by a number nobody computes`,
+    };
+  }
+  const prune = pruned(editor);
+  if ('refusal' in prune) return { refusal: prune.refusal };
   const knobs: SweepKnob[] = [];
   for (const name of SWEEP_KNOBS) {
     const text = name === 'episodes' ? editor.episodeValues : editor.epochValues;
@@ -238,8 +270,9 @@ export function definitionFrom(
     name: editor.name.trim(),
     base,
     knobs,
-    metric: { name: metric, direction: editor.direction },
+    metric: choice !== null ? { name: choice.name, direction: choice.direction } : { name: metric, direction: editor.direction },
     stop: stop.stop,
+    prune: prune.rule,
     createdAt,
   };
   return { definition };
@@ -388,6 +421,49 @@ export function winnerLine(definition: SweepDefinition, runs: readonly SweepRun[
 /** The winner of a record, for a surface that has one: the record's own arithmetic, not a re-read. */
 export function winnerOfRecord(record: SweepRecord): SweepRun | null {
   return winnerOf(record.definition, record.runs);
+}
+
+/**
+ * Which metric the sweep ranked by and which way, in the words the surface prints.
+ *
+ * The direction is the metric's own, from the catalog, so the sentence and the ranking cannot
+ * disagree: a person reading "lower is better" beside a loss sweep is reading the same fact the
+ * winner was chosen by.
+ */
+export function metricLine(definition: SweepDefinition): string {
+  const choice = metricChoice(definition.metric.name);
+  if (choice === null) {
+    return `ranked by ${definition.metric.name}, which this build cannot read: this sweep can be saved and cannot be compared`;
+  }
+  const way = choice.direction === 'higher' ? 'higher is better' : 'lower is better';
+  return `ranked by ${choice.name}, ${way} \u00b7 ${choice.note}`;
+}
+
+/**
+ * What the pruning rule does, or why it cannot do anything here.
+ *
+ * A metric measured once at the end has no step to read, and the sentence says so instead of
+ * letting a sweep carry a rule that would silently never fire.
+ */
+export function pruneLine(definition: SweepDefinition): string {
+  const rule = definition.prune ?? null;
+  if (rule === null) return 'prunes nothing: every trial runs to its own metric';
+  const choice = metricChoice(definition.metric.name);
+  const at = `step ${rule.at}`;
+  if (choice === null || choice.source !== 'reported') {
+    return `prunes at ${at}, and ${definition.metric.name} is measured once at the end: no trial has a probe to read there, so nothing will be pruned`;
+  }
+  return `prunes a trial at ${at} when its ${choice.name} there already sits below the incumbent`;
+}
+
+/**
+ * A pruned trial in one sentence: the step, the probe, and the run it had already lost to.
+ *
+ * Every number here came from the record — the probe from the trial's own report and the incumbent's
+ * value from its row — which is what makes the pruning a measurement rather than a suspicion.
+ */
+export function prunedLine(pruned: SweepPruned, metric: string): string {
+  return `pruned at step ${pruned.step}: ${metric} ${pruned.value.toFixed(4)} against ${pruned.incumbentValue.toFixed(4)} at ${pruned.incumbent}`;
 }
 
 /** The GPU sessions a record has spent so far, in words rather than a bare number. */

@@ -15,11 +15,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc } from '../src/main/ipc.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
+import { SearchIndex } from '../src/main/search/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
+import { TakeQueryBook } from '../src/main/takes/index.ts';
 import { TerminalHost } from '../src/main/terminal/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
 import { RigSession } from '../src/main/rig/session.ts';
@@ -70,6 +72,8 @@ beforeEach(async () => {
       },
     }),
   );
+  /** The take table and the questions saved against it, which sit beside the ledger. */
+  registerTakesIpc(stub, ledger, new TakeQueryBook(path.join(workspace, 'profile', 'take-queries.json')));
   // The pins a folder holds, read for the data diff.
   registerDataIpc(stub);
   // The registry, which lives in the profile a first launch is creating right now.
@@ -118,6 +122,18 @@ beforeEach(async () => {
     },
   };
   registerSweepIpc(stub, sweeps, sweepRunner, () => undefined);
+  /**
+   * The index registers like everything else and reads nothing until it is asked: a first launch has
+   * an empty book and still owes the channel a handler.
+   */
+  const search = new SearchIndex({ file: path.join(workspace, 'profile', 'search.db') });
+  registerSearchIpc(stub, {
+    index: search,
+    rows: async () => [],
+    verdictsAt: () => [],
+    cwdOf: () => null,
+  });
+  search.close();
   sweeps.close();
   /**
    * The credential, which a first launch offers because a fit is useless without one. Registering it
