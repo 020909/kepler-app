@@ -80,14 +80,76 @@ describe('the two surfaces', () => {
     vi.restoreAllMocks();
   });
 
-  it('prints the row verbatim and binds accept to acceptable', () => {
+  it('prints the row verbatim, and offers accept only beside a record that can carry it', () => {
+    // A comparison with no record behind it is a number with no prediction: the row prints the
+    // sentence and offers no accept, because there is nothing to accept *against*.
     act(() => root.render(<ExpectationRow answer={EXPECTATION_FIXTURES.consistent} />));
     expect(container.querySelector('.expectation-row-sentence')?.textContent).toBe(
       EXPECTATION_FIXTURES.consistent.comparison?.sentence,
     );
-    expect((container.querySelector('.expectation-row-confirm') as HTMLButtonElement).disabled).toBe(false);
+    expect(container.querySelector('.expectation-row-confirm')).toBeNull();
 
-    act(() => root.render(<ExpectationRow answer={EXPECTATION_FIXTURES.waiting} />));
+    const record = {
+      attemptId: '413',
+      change: 'retargeted the wrist camera',
+      expectedRate: 68,
+      tolerancePoints: 4,
+      episodes: [4, 5],
+      writtenAt: '2026-11-26T09:00:00.000Z',
+      confirmedAt: null,
+      surprise: null,
+    };
+    act(() =>
+      root.render(
+        <ExpectationRow
+          answer={EXPECTATION_FIXTURES.waiting}
+          record={record}
+          gate={{ open: false, confirmed: false, line: 'waiting for the run to return' }}
+        />,
+      ),
+    );
+    expect((container.querySelector('.expectation-row-confirm') as HTMLButtonElement).disabled).toBe(true);
+    expect(container.querySelector('[data-expectation-gate="closed"]')?.textContent).toBe('waiting for the run to return');
+
+    const onAccept = vi.fn();
+    act(() =>
+      root.render(
+        <ExpectationRow
+          answer={EXPECTATION_FIXTURES.consistent}
+          record={record}
+          gate={{ open: true, confirmed: false, line: 'accepting records that you expected this' }}
+          onAccept={onAccept}
+        />,
+      ),
+    );
+    const button = container.querySelector('.expectation-row-confirm') as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    act(() => button.click());
+    expect(onAccept).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the sentence a confident miss requires before it will accept', () => {
+    const record = {
+      attemptId: '413',
+      change: 'retargeted the wrist camera',
+      expectedRate: 68,
+      tolerancePoints: 4,
+      episodes: [4, 5],
+      writtenAt: '2026-11-26T09:00:00.000Z',
+      confirmedAt: null,
+      surprise: null,
+    };
+    act(() =>
+      root.render(
+        <ExpectationRow
+          answer={EXPECTATION_FIXTURES['confident-miss']}
+          record={record}
+          gate={{ open: false, confirmed: false, line: 'say what surprised you first' }}
+          surprise=""
+        />,
+      ),
+    );
+    expect(container.querySelector('[data-expectation-surprise]')).not.toBeNull();
     expect((container.querySelector('.expectation-row-confirm') as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -97,6 +159,32 @@ describe('the two surfaces', () => {
 
     act(() => root.render(<ExpectationRow answer={EXPECTATION_FIXTURES.consistent} />));
     expect(container.querySelector('.expectation-row')?.getAttribute('data-amber')).toBeNull();
+  });
+
+  it('hands the entry over as typed, change line and three columns, for the record to keep', () => {
+    const onEntry = vi.fn();
+    act(() =>
+      root.render(<ExpectationBox attemptId="413" referenceEpisodes={REFERENCE_EPISODES} onEntry={onEntry} />),
+    );
+    const change = container.querySelector('#expectation-change') as HTMLInputElement;
+    const rate = container.querySelector('[aria-label="expected success rate, in points"]') as HTMLInputElement;
+    const band = container.querySelector('[aria-label="the band you would call consistent, in points"]') as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    act(() => {
+      for (const [input, value] of [
+        [change, 'retargeted the wrist camera'],
+        [rate, '68'],
+        [band, '4'],
+      ] as const) {
+        setter?.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    const last = onEntry.mock.calls[onEntry.mock.calls.length - 1]?.[0];
+    expect(last.change).toBe('retargeted the wrist camera');
+    expect(last.expectedRate).toBe(68);
+    expect(last.tolerancePoints).toBe(4);
+    expect(last.attemptId).toBe('413');
   });
 
   it('offers the dataset\'s episodes as chips instead of a typed id', () => {

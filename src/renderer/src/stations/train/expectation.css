@@ -173,3 +173,67 @@
   line-height: var(--leading-micro);
   color: var(--warn);
 }
+
+/* The record's own line: three typed columns and the change, so the row says what was predicted
+   in the shape it was predicted in rather than restating it as a sentence. */
+.expectation-row-record,
+.expectation-row-gate,
+.expectation-row-refusal {
+  margin: 0;
+  grid-column: 1;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.expectation-row-refusal {
+  color: var(--warn);
+}
+
+/* The one place free prose is allowed: a miss cannot be accepted until it is said. */
+.expectation-row-surprise {
+  grid-column: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.expectation-row-surprise-label {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.expectation-row-surprise-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+}
+
+/* The chips are a shortcut, not the whole set: the first twenty are offered and every id the
+   dataset holds is accepted. */
+.expectation-chip-note {
+  align-self: center;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+/* An expectation nobody wrote is a state the brief names, because a row that drew nothing would be
+   indistinguishable from one that failed to load. */
+.expectation-row-absent {
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  background: var(--elevated);
+  border-left: 1px solid var(--hairline-strong);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}

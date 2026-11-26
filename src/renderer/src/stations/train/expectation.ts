@@ -6,6 +6,7 @@ import {
   type ExpectationComparison,
   type ObservedResult,
 } from '../../../../shared/expectation';
+import type { Iteration } from '../../../../shared/iteration';
 
 /**
  * The expectation, as the surface reads it.
@@ -20,10 +21,30 @@ import {
 /** An entry as the box holds it, before the shared arithmetic has seen it. */
 export interface EntryInput {
   readonly attemptId: string;
+  /** What they changed, the box's first line: kept with the three typed columns as the row's reason. */
+  readonly change: string;
   readonly expectedRate: number;
   readonly tolerancePoints: number;
   readonly episodes: readonly number[];
   readonly note?: string;
+}
+
+/**
+ * The number that answered an expectation, in the row's own units.
+ *
+ * An iteration's rate is a fraction with an interval; the expectation is in percent, so this is the
+ * one conversion between the two and it happens here rather than at each call site. A null rate is
+ * not zero: nothing has scored this iteration, and the row says that instead.
+ */
+export function observedFor(iteration: Iteration | null): ObservedResult | null {
+  if (iteration === null || iteration.rate === null) return null;
+  const { value, low, high } = iteration.rate;
+  return {
+    attemptId: String(iteration.attemptId),
+    rate: Number((value * 100).toFixed(1)),
+    low: Number((low * 100).toFixed(1)),
+    high: Number((high * 100).toFixed(1)),
+  };
 }
 
 /** `401, 402, 588` in, episode ids out. An empty field is no episodes, not episode zero. */

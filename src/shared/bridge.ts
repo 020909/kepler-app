@@ -28,6 +28,11 @@ import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { RehearsalReport } from './rehearsal.ts';
 import type { SampleRead } from '../main/sample/index.ts';
+import type {
+  ExpectationConfirmRequest,
+  ExpectationRead,
+  ExpectationWrite,
+} from './expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
@@ -217,6 +222,14 @@ export interface KeplerBridge {
    * open, and it verifies its bundle through the product's own admission path.
    */
   rehearse(): Promise<RehearsalReport>;
+
+  /**
+   * The expectation a person typed before the run (1.23): three typed columns on the attempt, written
+   * once, read back by the brief, and confirmed at the moment they accept the iteration.
+   */
+  expectationWrite(request: ExpectationWrite): Promise<ExpectationRead>;
+  expectationRead(request: { attemptIds: readonly string[] }): Promise<ExpectationRead>;
+  expectationConfirm(request: ExpectationConfirmRequest): Promise<ExpectationRead>;
 
   /**
    * The sample a dataset holds: its episodes' initial states, digested so the same state is the same

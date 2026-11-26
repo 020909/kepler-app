@@ -13,6 +13,11 @@ import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { RehearsalReport } from '../shared/rehearsal.ts';
 import type { SampleRead } from '../main/sample/index.ts';
+import type {
+  ExpectationConfirmRequest,
+  ExpectationRead,
+  ExpectationWrite,
+} from '../shared/expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
@@ -247,6 +252,18 @@ const bridge: KeplerBridge = {
 
   outcomes(root: string): Promise<OutcomesRead> {
     return ipcRenderer.invoke('kepler:outcomes:read', root) as Promise<OutcomesRead>;
+  },
+
+  expectationWrite(request: ExpectationWrite): Promise<ExpectationRead> {
+    return ipcRenderer.invoke('kepler:expectation:write', request) as Promise<ExpectationRead>;
+  },
+
+  expectationRead(request: { attemptIds: readonly string[] }): Promise<ExpectationRead> {
+    return ipcRenderer.invoke('kepler:expectation:read', request) as Promise<ExpectationRead>;
+  },
+
+  expectationConfirm(request: ExpectationConfirmRequest): Promise<ExpectationRead> {
+    return ipcRenderer.invoke('kepler:expectation:confirm', request) as Promise<ExpectationRead>;
   },
 
   sample(request: { root: string; evaluation?: string | null }): Promise<SampleRead> {

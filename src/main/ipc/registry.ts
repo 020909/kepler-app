@@ -31,6 +31,7 @@ import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
 import { usableEnvironment } from '../env/index.ts';
+import { registerExpectationIpc } from '../expectation/register.ts';
 import {
   registerAdoptionIpc,
   registerAttemptIpc,
@@ -165,6 +166,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'fit', register: (ipcMain) => registerFitIpc(ipcMain, deps.fits, deps.attempts, deps.sightings, deps.score) },
     { name: 'sweep', register: (ipcMain) => registerSweepIpc(ipcMain, deps.sweeps, deps.sweepRunner, deps.sweepProgress) },
     { name: 'design', register: (ipcMain) => registerDesignIpc(ipcMain, deps.designs) },
+    /**
+     * The expectation (1.23): three typed columns written before the run, read back by the brief,
+     * and confirmed when a person accepts the iteration beside the number that answered it.
+     */
+    { name: 'expectation', register: (ipcMain) => registerExpectationIpc(ipcMain, deps.userData) },
   ];
 }
 
