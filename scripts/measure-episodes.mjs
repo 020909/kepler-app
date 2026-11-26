@@ -127,15 +127,24 @@ function probe(webContents) {
   })()`);
 }
 
+/**
+ * Waits for the table, for a minute rather than ten seconds.
+ *
+ * What this program measures is frame pacing once the table is up, so how long the application takes
+ * to arrive is not a number the acceptance holds — but a machine shared with five other lanes can take
+ * longer than ten seconds to draw 1,693 rows, and a timeout there fails the file for a reason that
+ * describes the laptop. Waiting is free when the table is quick, and a table that truly never renders
+ * still fails, by name, after a minute.
+ */
 async function waitForTable(webContents) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+  for (let attempt = 0; attempt < 600; attempt += 1) {
     const ready = await webContents.executeJavaScript(
       `document.querySelectorAll('.episode-row').length > 0`,
     );
     if (ready) return;
     await sleep(100);
   }
-  throw new Error('the episode table never rendered');
+  throw new Error('the episode table never rendered in a minute');
 }
 
 async function run() {

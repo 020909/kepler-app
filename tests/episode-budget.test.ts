@@ -155,5 +155,8 @@ describe.skipIf(!measurable)('the episode table at speed', () => {
         }
       }
     }
-  }, 240_000);
+  // Ten minutes: a build and sixteen measured repetitions are inside this one call, and the machine
+  // this runs on is shared with five other lanes. The harness fails by name if the table never draws
+  // its rows, so a longer window buys a slow machine time rather than hiding a hang.
+  }, 600_000);
 });
