@@ -121,26 +121,38 @@ app.whenReady().then(async () => {
     console.log(JSON.stringify({ ready, written, probe: probeFile, measured }, null, 2));
 
     /**
-     * The diagnostic, on the same project: a config with one symbol misspelled. The underline
-     * is Monaco's marker and the panel row says the same thing in words, so the frame and the
-     * probe are evidence about the same surface.
+     * The diagnostic, on the same project: a config with one symbol misspelled. A second window
+     * is used rather than a hash change, because loading the same file with a different hash is
+     * an in-page navigation and the workbench would keep the config it already had.
      */
     if (!existsSync(typo)) throw new Error(`no typo fixture at ${typo}`);
-    await window.loadFile(indexFile, {
+    const typoWindow = new BrowserWindow({
+      width: SIZES[0].width,
+      height: SIZES[0].height,
+      show: false,
+      webPreferences: {
+        preload: path.resolve(import.meta.dirname, '../out/preload/index.js'),
+        sandbox: false,
+        contextIsolation: true,
+        nodeIntegration: false,
+        offscreen: true,
+      },
+    });
+    const typoContents = typoWindow.webContents;
+    await typoWindow.loadFile(indexFile, {
       hash: `project=${encodeURIComponent(project)}&file=${encodeURIComponent(typo)}`,
     });
-    await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
-    const typoReady = await waitFor(webContents, '[data-workbench-ready="workbench"]');
+    await typoContents.executeJavaScript('document.fonts.ready.then(() => true)');
+    const typoReady = await waitFor(typoContents, '[data-workbench-ready="workbench"]');
     await sleep(SETTLE_MS);
-    window.setContentSize(SIZES[0].width, SIZES[0].height);
-    await sleep(SETTLE_MS);
-    const typoImage = await webContents.capturePage();
+    const typoImage = await typoContents.capturePage();
     const typoFile = path.join(outputDir, `workbench-typo-${SIZES[0].name}.png`);
     writeFileSync(typoFile, typoImage.toPNG());
-    const typoMeasured = await probe(webContents);
+    const typoMeasured = await probe(typoContents);
     const typoProbe = path.join(outputDir, 'workbench-typo-probe.json');
     writeFileSync(typoProbe, `${JSON.stringify({ ready: typoReady, ...typoMeasured }, null, 2)}\n`);
     console.log(JSON.stringify({ ready: typoReady, file: typoFile, probe: typoProbe, measured: typoMeasured }, null, 2));
+    typoWindow.destroy();
 
     window.destroy();
     rmSync(USER_DATA, { recursive: true, force: true });
