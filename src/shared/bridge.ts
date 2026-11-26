@@ -24,6 +24,7 @@ import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { QueryDraft } from './query.ts';
 import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
+import type { RehearsalReport } from './rehearsal.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -194,6 +195,13 @@ export interface KeplerBridge {
    * failed the same episode.
    */
   outcomes(root: string): Promise<OutcomesRead>;
+
+  /**
+   * The refusal rehearsal, run by the window: the same six cases CI runs, the same six lines, and
+   * the verdict. It writes into the app's own scratch folder rather than the folder a person has
+   * open, and it verifies its bundle through the product's own admission path.
+   */
+  rehearse(): Promise<RehearsalReport>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.

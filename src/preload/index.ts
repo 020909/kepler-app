@@ -11,6 +11,7 @@ import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { QueryDraft } from '../shared/query.ts';
 import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
+import type { RehearsalReport } from '../shared/rehearsal.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
@@ -232,6 +233,10 @@ const bridge: KeplerBridge = {
 
   outcomes(root: string): Promise<OutcomesRead> {
     return ipcRenderer.invoke('kepler:outcomes:read', root) as Promise<OutcomesRead>;
+  },
+
+  rehearse(): Promise<RehearsalReport> {
+    return ipcRenderer.invoke('kepler:rehearsal:run') as Promise<RehearsalReport>;
   },
 
   claims(into: string): Promise<readonly Claim[]> {
