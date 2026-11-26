@@ -1,5 +1,38 @@
 # Known defects
 
+## Nothing runs a capture script, and a merged one was unparseable for two days
+
+`scripts/capture-data-diff.mjs` reached `main` with four unresolved conflict blocks in it, because a
+capture script is not type-checked, not imported by the build and not run by the suite: every gate was
+green while `node --check` on that file fails with a `SyntaxError` at line 27. `tests/conflict-markers.test.ts`
+now walks `git ls-files` and fails on a marker in any tracked text file, so the family cannot recur.
+
+What remains open is the larger half: the same test now runs `node --check` over every `scripts/*.mjs`,
+so a script that does not parse cannot land, but **no gate executes one**, so a script can parse and
+still be wrong — an API renamed under it, a selector that no longer matches, a probe that would throw.
+The only thing that runs them is a person holding the machine lock, and a capture that throws is
+discovered by whoever tries to take the picture.
+
+## A claim can be filed, and most folders cannot prove five of its seven pins
+
+The window can now file the claim a folder holds — `kepler:claim:file`, one button in the handoff
+body — and on this machine's lab folders the answer is usually an **incomplete** claim: the ledger
+records the row, no document is written, and the sentence names what is missing. That is the writer
+working as designed rather than the surface failing, but the reasons matter and each is its own gap:
+
+- **checkpoint.** A LeRobot evaluation records no weights, so `checkpointId` is null and the pin
+  cannot be proved from the folder. 1.20's attempt object is where a digest would come from.
+- **rig.** The rig is written by this build beside an attempt it launched; a lab folder's
+  evaluations predate it. The claim assembler passes null rather than reaching into `userData` for a
+  record about a different machine.
+- **design.** The design book freezes six fields and says nothing about **stopping** or
+  **preregistration**, and a `ClaimDesign` needs both. Turning the book into the pin would mean
+  inventing two of its four fields, so `design` is passed as null and named as missing.
+- **reference-set.** Only when the folder holds a pin; a folder with no pinned set says so.
+
+What is proven is the number itself: successes over trials with a Wilson interval, the reported value
+from the lab's file when it states one, and `agrees` computed rather than assumed.
+
 ## The two-minute claim has never been measured on an idle machine
 
 The first launch reaches its first useful screen in about two seconds here — first paint 1.62 s,
@@ -48,6 +81,19 @@ Consequence: two evaluations can be proven to share a seed range, and cannot be 
 share weights. The brief says "the same sample", never "the same checkpoint". The fossil
 index carries a nullable `checkpoint_id` that is always null for current formats, so the
 next person does not repeat the search.
+
+## What a run used is read from its command, and the simulation's environment is not on it
+
+The record now names the dataset, the checkpoint and the policy a run used, read from the command the
+run actually ran (`--env`, `--checkpoint`, `--policy`) rather than from what a surface meant to send.
+The gap is that the simulation runner's environment is a **constant inside `sim/rollout.py`**, not a
+flag: `ENV_ID = "gym_pusht/PushT-v0"` is baked in and reported in the runner's own details line. So a
+simulation attempt's record answers null for the dataset, with the sentence *its command names no
+--env, so the record cannot say what this run read*, and the corpus still resolves the dataset from the
+composed config the way it did before.
+
+The fix is a flag on the runner and a field on the rollout request, which touches `sim/rollout.py` and
+the launch surface E1 owns, so it is a slice of its own rather than a quiet edit inside this one.
 
 ## The corpus is a table, not yet a ranking
 
@@ -405,11 +451,25 @@ in it is unverified: the push endpoint, the status shape (`status` as a string, 
 table), and the output listing that `takeFiles` reads. Code that has never run is not evidence, and
 this note goes when the first real submission passes.
 
-What is not deferred is the credential's rule: it is read from `KAGGLE_USERNAME` and `KAGGLE_KEY`
-or from the user's own `~/.kaggle/kaggle.json`, it is sent only as a basic-auth header, it never
-enters an argv (the job travels as kernel source text), and everything a service says is redacted
-through `redact` before it reaches a note, a take or the record. A test writes a canary key into a
-take body and asserts the string does not appear anywhere the run wrote.
+What is not deferred is the credential's rule: it is read from the keychain, or from
+`KAGGLE_USERNAME` and `KAGGLE_KEY`, or from the user's own `~/.kaggle/kaggle.json`; it is sent only
+as an auth header, it never enters an argv (the job travels as kernel source text), and everything a
+service says is redacted through `redact` before it reaches a note, a take or the record. A test
+writes a canary key into a take body and asserts the string does not appear anywhere the run wrote.
+
+## The credential has not been read from an installed bundle yet
+
+The keychain path is proved on this machine from the development tree, against a keychain service of
+its own so a test cannot overwrite the credential a person saved. What is **not** proved is that
+`Kepler.app` — unsigned, launched from a dmg — reads the item the same way. The design is supposed to
+make that question moot: the keychain is reached through `security`, which is Apple-signed, so the
+application itself never asks for keychain access and never meets the prompt it could not be granted.
+That is an argument, not a measurement, and it is the one thing that could turn C3 into a certificate
+decision rather than a code one.
+
+Also unbuilt: no test drives the panel, so its rendering is unobserved — the shell claims behind it
+(`credentialStatus`, `saveCredential`, `forgetCredential`, `onOpenCredentials`) are all registered and
+tested, and the panel is a form over them.
 
 ## The environment build needs a Python between 3.10 and 3.13
 
@@ -420,3 +480,32 @@ chooses a base by **asking each candidate its version** and refusing outside the
 sentence that lists what every candidate said. What it does not yet do is install a Python for a
 machine that has none in the window: that would need a download this build has not budgeted, and a
 stranger's Mac with only the system 3.9 is currently a machine where a rollout cannot start.
+
+## The workbench follows Hydra by name, not by search path
+
+The bindings panel composes a `defaults` chain one named entry at a time: a plain file, a
+`group: name` entry, `_self_` in the position it is written, and a `# @package _global_` header. It
+does not read `hydra.searchpath`, does not follow `override` entries, and resolves a
+`# @package some.group` header (as opposed to `_global_`) as if the header were absent. A config
+whose groups live outside its own folder therefore shows the values it holds and marks the entry it
+could not find, rather than inventing a composition. `${eval:…}` and every other Hydra resolver are
+printed as `run time` on the row and are never guessed; the change panel keeps treating a missing
+key — and only a missing key — as a load failure.
+
+## Monaco highlights Python; nothing in the workbench parses it
+
+Spec 1.14 names tree-sitter for Python, YAML, XML, TOML and Bash. This build ships Monaco's own
+tokenizer and the resolver's symbol table instead: a `class` or `def` at column zero in a `.py` file
+under the project root is the definition a `_target_` resolves to. A symbol defined through an
+alias, a decorator or a re-export is invisible to it, nothing knows a dataclass's fields, and a
+`.toml` file opens as plain text because Monaco 0.58 carries no TOML grammar. The reason is the
+build, not the idea: `web-tree-sitter` needs grammar WASM compiled and vendored per language, and
+the surface — a config composed and navigable — is what the item is for.
+
+## The workbench's editor is a large dependency, loaded when it is first used
+
+Monaco is a 7.6 MB chunk on top of a 1.0 MB renderer entry chunk, and it is imported the first time
+a project file is opened rather than at startup, so the shell does not pay for it. It is still the
+largest thing in the build, and the first file open on a cold disk is where that cost lands. The
+package root would have been 9.8 MB: the import is trimmed to the editor's core contributions and
+the six grammars a config tree holds — YAML, Python, JSON, shell, XML and markdown for a README.

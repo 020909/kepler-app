@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { Inspector } from './components/Inspector';
 import { CorpusDrawer } from './components/CorpusDrawer';
 import { ReviewPanel } from './components/ReviewPanel';
@@ -19,6 +19,7 @@ import { useDemoChannel } from './state/beats';
 import { useKeymap } from './state/keys';
 import { useAdoption } from './state/adoption';
 import { FirstLaunch } from './stations/adopt/FirstLaunch';
+import { CredentialsPanel } from './components/CredentialsPanel';
 
 /**
  * What each action invalidates, read from the registry when the surface loads it. Kept
@@ -113,6 +114,17 @@ export function App(): JSX.Element {
   useKeymap();
   // The first launch reads the machine before it shows the brief. A person sees what was
   // found, can remove any line and the inference with it, and only then the product opens.
+  /**
+   * The credential panel opens from the application menu, which is the one place a person looks for
+   * a setting that has nothing to do with the folder they have open. The listener only flips a flag,
+   * so nothing it captured can go stale.
+   */
+  const [credentials, setCredentials] = useState(false);
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge?.onOpenCredentials === undefined) return;
+    return bridge.onOpenCredentials(() => setCredentials(true));
+  }, []);
   const adoption = useAdoption();
   const adopting = adoption.phase === 'reading' || adoption.phase === 'found' || adoption.phase === 'empty';
 
@@ -155,6 +167,8 @@ export function App(): JSX.Element {
       <DataDiffDrawer />
       {/* And the fourth: a definition a person edits, the spend it states, and its runs' own rows. */}
       <SweepPanel />
+      {/* The one setting this product has: the Kaggle credential a submitted fit runs on. */}
+      {credentials ? <CredentialsPanel onClose={() => setCredentials(false)} /> : null}
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}

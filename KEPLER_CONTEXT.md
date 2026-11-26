@@ -65,7 +65,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 
 | Step | What it is | Status |
 |---|---|---|
-| 26 | The launch surface, the attempt object, the launcher | done |
+| 26 | The launch surface, the attempt object, the launcher | done; the object now names what a run used (dataset, checkpoint, policy) as the command named it |
 | 27 | The simulation runner, the first real target | done; a launch produces takes, mean coverage is the outcome |
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
 | 29 | The remote launcher and the queue | a real submission collected and parsed; a GPU fit trained and its checkpoint collected; the checkpoint driven against the controller and compared, −12.6 points (−32.6 to 7.4) |
@@ -77,6 +77,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 | A6 | The take as an object (A5) | done |
 | A7 | The iteration object (A4) | done for what the record can prove; a claim attaches only when both a pinned root and a checkpoint are named, and the record names neither yet |
 | A3 | The adoption scan (1.2) | not started |
+| 1.24 | The claim writer's way in | one button in the handoff body files the claim the open folder can prove: the number is the newest evaluation's own successes and trials, the pins are read from the folder's files (policy from the nearest training config, evidence from that evaluation, reference set from the newest pin), and a folder that cannot prove a pin gets an incomplete claim recorded in the ledger naming it rather than a document that looks finished |
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
 | D1 | The attempt index (3.1) | the table, its four filters, the two-attempt diff and the rig each launch now records are done; FTS and similarity ranking are not, and a rank over a field only some attempts carry ranks which attempts were recorded |
 | D4b | A second reference set on demand | the `pin-episodes` action hashes the episodes the table shows and pins them; every dataset on this machine was pruned of camera files, so a pin over anything past the first chunk refuses by name |
@@ -150,6 +151,10 @@ Nothing is invented to fill a panel. A folder with no pin says `no reference set
 **F1b, the claim verdict control.** E2 built the target kind, the channel, the second closed reason list and the ledger's migration; the last step from a click to a row was the panel's, because the panel is this thread's. A claim row now carries `judge this claim`, which opens the five reasons in a person's words — `the number and its own evidence disagree`, `the reference set moved after the number was written` — and pressing one records the judgement.
 
 Two decisions, both about not inventing a choice. The value follows from the reason: `claim-holds` is the one reason that means the claim stands and is recorded as a pass, and the other four name ways a claim is wrong and are recorded as failures. Asking for a value as well would let a row record "the number disagrees" as a pass. And the evidence pin is not sent from the surface at all: the main process attaches it from the claim the folder holds, so a window cannot assert what a judgement rested on.
+
+**1.24, the claim writer's way in.** The writer was strict and unreachable: seven pins, or no document and an incomplete row, and nothing in the window called it. The handoff body now carries `file the claim about this folder`, which names the folder and nothing else — every pin is a fact about the folder, so a field asking for a hash would be a field that lets somebody type the wrong one. `kepler:claim:file` assembles what the folder proves: the policy from the nearest training run's config, the evidence from the evaluation file the number was read from, the reference set from the newest pin, and the number from that evaluation's own successes and trials with a Wilson interval (the fossil index prints 74, and a claim carrying 74 would read as a 7,400% success rate).
+
+A folder that cannot prove a pin gets the claim the writer is designed to produce: no document, a ledger row, and a sentence naming the pins — `no claim was written, and the ledger records why: this claim is missing 5 pins: policy (the policy configuration this number is about)`. Complete claims become possible the day a folder holds the rig, the weights and a design that states how it stopped, and nothing here invents one of those to make the button look productive.
 
 The row then follows the record, not the click. A recorded judgement leaves the queue, because the queue is who needs a person, and the feed carries the line: `verdict fail · episode …` becomes `verdict pass · claim …` in the same stream. The footer's sentence gains the count — `4 waiting · … · 1 claim judged, in the feed` — so a row that moved is a record rather than a disappearance. A refusal from the channel keeps the row where it is and prints the channel's own sentence above the queue.
 
@@ -283,6 +288,12 @@ The network question, answered: the first run and the adoption scan need nothing
 
 **The spatial view draws an arm it did not measure, and says so inside the frame.** The Visualise station's viewport is the SO-101's published URDF — committed verbatim from TheRobotStudio's SO-ARM100 with its Apache-2.0 licence, and checked joint for joint against the shipped table by a test that parses the file — with each link drawn *and swept* as one capsule, because a proxy can be intersected two million times and a mesh cannot. The pose at the playhead is scripted, because no recording on this machine carries joint states for an SO-101. The cloud is a simulated revolution: 128 channels by 16,384 azimuth steps, 2,097,152 rays, cast from a sensor this build placed against the arm, a tabletop and a backboard. At the captured pose 912,868 rays returned and distance thinning kept 894,939 — `895k/913k` beside `cap 900k · thinned past 2.40 m` — and mid revolution the same corner reads `279k/2.1M`, because a count that is only shown once the work is finished is not a count a person can see working. It reads in every state, including on a machine with no WebGL, where the surface says the sweep is counted and not drawn.
 
+**The credential a stranger can actually add.** Tonight's fits ran on `KAGGLE_USERNAME` and `KAGGLE_KEY`, which is a developer's path: nobody who installs the dmg can set an environment variable for it, so the product had a capability with no door. The credential now lives in the **login keychain**, written and read through `security` — a tool Apple signs, which is the whole reason this works from a bundle that is not signed: an unsigned application calling the keychain API is the case that prompts for a grant it cannot receive. The key never travels in an argv — that is readable through `ps` by anything running as the same person — and leaving the value out does not help either: `add-generic-password -w` with no password prompts twice, which makes the call interactive, and the same code that answered in 161 ms from a plain node process blocked indefinitely inside the test runner. So the line goes through `security -i`, the tool's own interpreter, on stdin: no argv and no prompt. `security` keys an item on its service *and* its account, so a save under a different username added a second item rather than replacing the first and `find-generic-password` then answered with whichever it found — replaced credentials kept being used. Saving now clears the service first and forgetting deletes until the service answers nothing.
+
+A surface learns **presence and owner**, never the key: `credentialStatus` returns `present`, `username` and which of the three sources answered, and has no field the key could travel in. The panel — `Kaggle Credentials…` in the application menu, which is the only route a stranger has — says who and where and takes a replacement, and clears the field on save so a screenshot of this window carries nothing. Resolution order is environment, then keychain, then `~/.kaggle/kaggle.json`, and a machine with none of the three refuses **before the first request**: *no Kaggle credential: add yours in Kepler's Kaggle credentials, or set KAGGLE_USERNAME and KAGGLE_KEY, or write …/kaggle.json. None of the three is present, so nothing was sent anywhere* — with a test asserting the fetch was never called, because a refusal after the push is a refusal that already spent the thing it was refusing. A key Kaggle has revoked comes back as the service's own words through `redact`, with the key it quoted replaced rather than repeated.
+
+Thirteen tests in `tests/credentials.test.ts` prove the path with an in-memory `security` that keys items the way the real one does, so the suite never spawns a process and can never write over the credential the person using this machine saved — and the rule that matters is asserted on the recorded arguments: the argv is `-i` alone and the key is inside the stdin line. `pnpm demo:credential` is the other half, against the real login keychain on a throwaway service: **absent at start, saved in 614 ms, read back in 147 ms, one item after a replacement under a new username, forgotten in 125 ms, and not a single process-table sample carried the key.**
+
 ## What is not proven
 
 - Nobody has looked at a pixel. Every visual claim is a DOM read beside a captured frame.
@@ -300,7 +311,7 @@ The network question, answered: the first run and the adoption scan need nothing
 ```
 pnpm install
 pnpm start          # the application
-pnpm test           # 66 files, 628 passed, 3 skipped
+pnpm test           # 96 files, 901 passed, 3 skipped
 pnpm demo:frame     # four frames off the fixture video, decoded, timed, with the load beside them
 pnpm demo:rollout   # two runs of the same environment with one gain moved, compared with intervals
 pnpm demo:bridge    # a run watched live: the page's own subscription receives every line
@@ -309,6 +320,7 @@ pnpm demo:keys      # twelve keystrokes, hidden window, the record read back
 pnpm demo:edit      # eighteen keystrokes, an exclusion performed and the number moving
 pnpm demo:score     # drive a fit's checkpoint against the arm it replaced, through the launcher
 pnpm demo:bundle    # write a bundle and verify it with no application and no network
+pnpm demo:credential # the credential against the real keychain, on a throwaway service
 ```
 
 Every heavy command goes through `~/.capy/work/kepler-mutex.sh <label> <command>`, because two Electron harnesses at once have taken the load average to 22.9 and made the owner's own applications throw.

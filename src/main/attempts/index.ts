@@ -11,7 +11,7 @@
  * give a price to the wrong run.
  */
 import Database from 'better-sqlite3';
-import { commandLine } from '../../shared/attempt.ts';
+import { commandLine, runUses } from '../../shared/attempt.ts';
 import type { BillKey } from '../../shared/bill.ts';
 import type {
   AttemptAttachments,
@@ -38,7 +38,10 @@ CREATE TABLE IF NOT EXISTS attempt (
   take TEXT,
   bill_key TEXT,
   expectation_ids TEXT,
-  note TEXT
+  note TEXT,
+  dataset TEXT,
+  checkpoint TEXT,
+  policy TEXT
 );
 CREATE INDEX IF NOT EXISTS attempt_recorded ON attempt(recorded_at);
 `;
@@ -60,30 +63,39 @@ interface Row {
   bill_key: string | null;
   expectation_ids: string | null;
   note: string | null;
+  dataset: string | null;
+  checkpoint: string | null;
+  policy: string | null;
 }
 
-const record = (row: Row): AttemptRecord => ({
-  id: row.id,
-  state: row.state,
-  plan: {
-    attemptId: row.id,
-    argv: JSON.parse(row.argv) as string[],
-    cwd: row.cwd,
-    configFile: row.config_file,
-  },
-  startedAt: row.started_at,
-  exitCode: row.exit_code,
-  refusal: row.state === 'refused' ? row.note : null,
-  lines: row.lines,
-  take: row.take === null ? null : (JSON.parse(row.take) as TakeOutcome),
-  attachments: {
-    billKey: row.bill_key === null ? null : (JSON.parse(row.bill_key) as BillKey),
-    expectationIds: row.expectation_ids === null ? null : (JSON.parse(row.expectation_ids) as readonly string[]),
-  },
-  note: row.note,
-  recordedAt: row.recorded_at,
-  endedAt: row.ended_at,
-});
+const record = (row: Row): AttemptRecord => {
+  /** The command's own words: a stored column and the argv cannot disagree, because the argv decides. */
+  const named = runUses(JSON.parse(row.argv) as string[]);
+  return {
+    id: row.id,
+    state: row.state,
+    plan: {
+      attemptId: row.id,
+      argv: JSON.parse(row.argv) as string[],
+      cwd: row.cwd,
+      configFile: row.config_file,
+    },
+    startedAt: row.started_at,
+    exitCode: row.exit_code,
+    refusal: row.state === 'refused' ? row.note : null,
+    lines: row.lines,
+    take: row.take === null ? null : (JSON.parse(row.take) as TakeOutcome),
+    attachments: {
+      billKey: row.bill_key === null ? null : (JSON.parse(row.bill_key) as BillKey),
+      expectationIds: row.expectation_ids === null ? null : (JSON.parse(row.expectation_ids) as readonly string[]),
+    },
+    note: row.note,
+    /** The same derivation a fresh row gets, so an older profile and a new one read alike. */
+    uses: { dataset: row.dataset, checkpoint: row.checkpoint, policy: row.policy, absence: named.absence },
+    recordedAt: row.recorded_at,
+    endedAt: row.ended_at,
+  };
+};
 
 /** Whether a pid is still somebody. Signal 0 asks the kernel without touching the process. */
 export function alive(pid: number | null): boolean {
@@ -111,6 +123,24 @@ export class AttemptBook {
     this.db = new Database(options.file);
     this.db.pragma('journal_mode = WAL');
     this.db.exec(SCHEMA);
+    /**
+     * A profile written before the record named what a run used keeps working: the columns are added
+     * if they are missing and every existing row is read back from **its own argv**, which is the same
+     * derivation a new row gets. `user_version` marks the migration done so a second open does not
+     * walk the book again.
+     */
+    const columns = this.db.prepare('PRAGMA table_info(attempt)').all() as { name: string }[];
+    if (!columns.some((column) => column.name === 'dataset')) {
+      this.db.exec('ALTER TABLE attempt ADD COLUMN dataset TEXT');
+      this.db.exec('ALTER TABLE attempt ADD COLUMN checkpoint TEXT');
+      this.db.exec('ALTER TABLE attempt ADD COLUMN policy TEXT');
+      const rows = this.db.prepare('SELECT id, argv FROM attempt').all() as { id: string; argv: string }[];
+      const write = this.db.prepare('UPDATE attempt SET dataset = @dataset, checkpoint = @checkpoint, policy = @policy WHERE id = @id');
+      for (const row of rows) {
+        const uses = runUses(JSON.parse(row.argv) as string[]);
+        write.run({ id: row.id, dataset: uses.dataset, checkpoint: uses.checkpoint, policy: uses.policy });
+      }
+    }
     this.clock = options.clock ?? (() => new Date());
   }
 
@@ -126,12 +156,13 @@ export class AttemptBook {
     if (this.has(plan.attemptId)) {
       throw new Error(`${plan.attemptId} is already an attempt in this book`);
     }
+    const uses = runUses(plan.argv);
     this.db
       .prepare(
         `INSERT INTO attempt (id, state, argv, cwd, config_file, command_line, pid, recorded_at, started_at,
-           ended_at, exit_code, lines, take, bill_key, expectation_ids, note)
+           ended_at, exit_code, lines, take, bill_key, expectation_ids, note, dataset, checkpoint, policy)
          VALUES (@id, @state, @argv, @cwd, @config_file, @command_line, NULL, @recorded_at, NULL, NULL, NULL, 0,
-           NULL, NULL, NULL, NULL)`,
+           NULL, NULL, NULL, NULL, @dataset, @checkpoint, @policy)`,
       )
       .run({
         id: plan.attemptId,
@@ -141,6 +172,10 @@ export class AttemptBook {
         config_file: plan.configFile,
         command_line: commandLine(plan),
         recorded_at: at,
+        /** What the command names, written with the row: the record is what a person asks afterwards. */
+        dataset: uses.dataset,
+        checkpoint: uses.checkpoint,
+        policy: uses.policy,
       });
     return this.read(plan.attemptId);
   }

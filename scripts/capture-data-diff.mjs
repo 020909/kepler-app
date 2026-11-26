@@ -3,7 +3,6 @@
  * Renders the data diff: three columns of what moved between two pinned reference sets, the strip,
  * the per-task table, and the sentence a panel with no dataset open gives.
  *
-<<<<<<< HEAD
  * Two of the frames are drawn over two pins the product itself wrote: the capture opens a real
  * dataset, runs the registry's `pin-episodes` action twice through the window's own bridge, over
  * two slices of the table, and then draws the diff of the two pins that landed. Nothing about that
@@ -24,13 +23,6 @@ import { app, BrowserWindow } from 'electron';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cpSync } from 'node:fs';
-=======
- *   ~/.capy/work/kepler-mutex.sh data-render npx electron scripts/capture-data-diff.mjs [outputDir]
- */
-import { app, BrowserWindow } from 'electron';
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
->>>>>>> origin/main
 import os from 'node:os';
 import path from 'node:path';
 
@@ -47,7 +39,6 @@ const SIZES = [
 const SETTLE_MS = 700;
 
 const outputDir = path.resolve(process.argv[2] ?? 'renders/data-diff');
-<<<<<<< HEAD
 const LIBERO = path.join(process.env['HOME'] ?? '', '.capy/work/kepler-datasets/libero');
 const COPY = path.join(process.env['HOME'] ?? '', '.capy/work/kepler-data-diff-copy');
 
@@ -74,8 +65,6 @@ function prepareCopy() {
 }
 
 const REAL_DATASET = prepareCopy();
-=======
->>>>>>> origin/main
 const indexFile = path.resolve(import.meta.dirname, '../out/renderer/index.html');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -180,7 +169,6 @@ app.whenReady().then(async () => {
       written.push({ file, width, height, bytes: png.length, state: 'diff', probe: await probe(webContents) });
     }
 
-<<<<<<< HEAD
     // Two pins the product writes, then the diff of those two: the pair the drawer had never had.
     await open(webContents);
     await sleep(SETTLE_MS);
@@ -243,10 +231,6 @@ app.whenReady().then(async () => {
     console.log(`KEPLER_DATA=${JSON.stringify(written, null, 2)}`);
     rmSync(USER_DATA, { recursive: true, force: true });
     if (process.env['KEPLER_DATA_REAL'] === undefined) rmSync(COPY, { recursive: true, force: true });
-=======
-    console.log(`KEPLER_DATA=${JSON.stringify(written, null, 2)}`);
-    rmSync(USER_DATA, { recursive: true, force: true });
->>>>>>> origin/main
     execFileSync(process.execPath, [path.resolve(import.meta.dirname, 'check-renders.mjs'), outputDir], {
       stdio: 'inherit',
     });
@@ -254,10 +238,7 @@ app.whenReady().then(async () => {
   } catch (error) {
     console.error('capture-data-diff: failed', error);
     rmSync(USER_DATA, { recursive: true, force: true });
-<<<<<<< HEAD
     if (process.env['KEPLER_DATA_REAL'] === undefined) rmSync(COPY, { recursive: true, force: true });
-=======
->>>>>>> origin/main
     app.exit(1);
   }
 });

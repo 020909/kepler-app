@@ -8,6 +8,7 @@ import type { AttemptBook } from './attempts/index.ts';
 import { queue, type QueueRow } from './queue/index.ts';
 import type { FitScore } from './fit/score.ts';
 import type { SweepBook, SweepProgress, SweepRunner } from './sweep/index.ts';
+import { credentialStatus, forgetInKeychain, storeInKeychain, type CredentialStatus } from './credentials/index.ts';
 import { runSweep } from './sweep/index.ts';
 import { comparisonRefusal, type SweepDefinition, type SweepRecord } from '../shared/sweep.ts';
 import { fitAttemptId } from './fit/index.ts';
@@ -48,6 +49,8 @@ import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
 import { readClaimLedger } from './claim/index.ts';
+import type { ClaimWrite } from '../shared/claim.ts';
+import { fileClaim, type FileClaimRequest } from './claim/file.ts';
 import { listReferenceSets, type ReferenceSetListing } from './data/index.ts';
 import type { BillRequest } from './bill/index.ts';
 import { computeBill } from './bill/index.ts';
@@ -58,6 +61,8 @@ import { allocate } from './governor/index.ts';
 import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
+import { readProjectFile, readProjectTree, writeProjectFile } from './project/index.ts';
+import type { ProjectReadRequest, ProjectWriteRequest } from '../shared/project.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
@@ -93,8 +98,18 @@ export const SWEEP_READ = 'kepler:sweep:read';
 export const SWEEP_RUN = 'kepler:sweep:run';
 export const SWEEP_PROMOTE = 'kepler:sweep:promote';
 export const SWEEP_PROGRESS = 'kepler:sweep:progress';
+
+/** A person's own Kaggle credential: whether one is there, adding one, and forgetting one. */
+export const CRED_STATUS = 'kepler:cred:status';
+export const CRED_SAVE = 'kepler:cred:save';
+export const CRED_FORGET = 'kepler:cred:forget';
+export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
+/** The workbench: the project's tree, one file's text, and the symbols a config names. */
+export const PROJECT_TREE = 'kepler:project:tree';
+export const PROJECT_READ = 'kepler:project:read';
+export const PROJECT_WRITE = 'kepler:project:write';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 export const DATA_SETS_READ = 'kepler:data:sets';
@@ -110,6 +125,9 @@ export const ATTEMPTS_LAUNCH = 'kepler:attempts:launch';
 export const ATTEMPTS_TAKES = 'kepler:attempts:takes';
 /** The claims a folder's ledger holds, read back rather than assumed. */
 export const CLAIMS_READ = 'kepler:claims:read';
+
+/** Filing a claim about the number a folder's newest evaluation states. */
+export const CLAIM_FILE = 'kepler:claim:file';
 export const DESIGN_READ = 'kepler:designs:read';
 export const DESIGN_RECORD = 'kepler:designs:record';
 
@@ -379,6 +397,20 @@ export async function loopRecompute(request: RecomputeRequest): Promise<LoopResu
 }
 
 /**
+ * The workbench's own channels. The renderer names a path; the main process decides whether
+ * the path is inside the folder the window opened, and refuses with a sentence when it is not.
+ */
+export function registerProjectIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(PROJECT_TREE, (_event, root: unknown) => readProjectTree(String(root)));
+  ipcMain.handle(PROJECT_READ, (_event, request: ProjectReadRequest) =>
+    readProjectFile(request.root, request.file),
+  );
+  ipcMain.handle(PROJECT_WRITE, (_event, request: ProjectWriteRequest) =>
+    writeProjectFile(request.root, request.file, request.text),
+  );
+}
+
+/**
  * The attempt channels. Reading is how a caller learns how a run ended, because a submit
  * returns the row rather than waiting for the exit.
  */
@@ -409,6 +441,10 @@ export function registerAttemptIpc(ipcMain: IpcMain, launcher: Launcher): void {
  */
 export function registerClaimIpc(ipcMain: IpcMain): void {
   ipcMain.handle(CLAIMS_READ, (_event, into: unknown) => readClaimLedger(String(into)));
+  // The way in: every pin is a fact about the folder, so a surface names the folder and nothing else.
+  ipcMain.handle(CLAIM_FILE, (_event, request: unknown): Promise<ClaimWrite> =>
+    fileClaim({ request: request as FileClaimRequest }),
+  );
 }
 
 /**
@@ -586,6 +622,30 @@ function requestOf(definition: SweepDefinition, plan: Readonly<Record<string, nu
     episodes: plan['episodes'] ?? definition.base.episodes,
     epochs: plan['epochs'] ?? definition.base.epochs,
   };
+}
+
+/**
+ * The person's own credential, and nothing about its value.
+ *
+ * A surface may learn that a credential is present and whose it is. It cannot read the key, because
+ * a surface that can render a secret will eventually render it into a screenshot, a bug report or a
+ * screen share — and the fix for that is not a warning label, it is not having the value at all.
+ */
+export function registerCredentialIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(CRED_STATUS, async (): Promise<CredentialStatus> => credentialStatus());
+
+  ipcMain.handle(CRED_SAVE, async (_event, request: { readonly username: string; readonly key: string }): Promise<CredentialStatus> => {
+    if (typeof request?.username !== 'string' || typeof request?.key !== 'string') {
+      throw new Error('a Kaggle credential needs a username and a key');
+    }
+    await storeInKeychain({ username: request.username.trim(), key: request.key.trim() });
+    return credentialStatus();
+  });
+
+  ipcMain.handle(CRED_FORGET, async (): Promise<CredentialStatus> => {
+    await forgetInKeychain();
+    return credentialStatus();
+  });
 }
 
 /**
