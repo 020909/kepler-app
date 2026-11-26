@@ -23,6 +23,7 @@ import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.t
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { QueryDraft } from './query.ts';
 import type { QueryScore } from '../main/query/index.ts';
+import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -179,6 +180,13 @@ export interface KeplerBridge {
    * whose column or outcome could not be read carries `null` rather than `false`.
    */
   scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore>;
+
+  /**
+   * Every evaluation's per-episode outcome in the folder, which is what the episode table orders by
+   * and what its header counts: the failures of the evaluation in view, and whether another run
+   * failed the same episode.
+   */
+  outcomes(root: string): Promise<OutcomesRead>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
