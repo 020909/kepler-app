@@ -17,6 +17,7 @@ import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from '../shared/sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
+import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -215,6 +216,14 @@ const bridge: KeplerBridge = {
 
   scoreCheckpoint(attemptId: string): Promise<FitScore> {
     return ipcRenderer.invoke('kepler:fit:score', attemptId) as Promise<FitScore>;
+  },
+
+  changeDraft(request: { readonly file: string }): Promise<ChangeDraft> {
+    return ipcRenderer.invoke('kepler:change:draft', request) as Promise<ChangeDraft>;
+  },
+
+  changePrice(request: ChangePriceRequest): Promise<ChangePrice> {
+    return ipcRenderer.invoke('kepler:change:price', request) as Promise<ChangePrice>;
   },
 
   credentialStatus(): Promise<CredentialStatus> {
