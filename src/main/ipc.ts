@@ -59,6 +59,9 @@ import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
 import { admitBundle, readRegistry, registryDirectory } from './registry/index.ts';
 import type { Admission, RegistryListing } from '../shared/registry.ts';
+import { listSuites, suiteFromDataset, writeSuite } from './suites/index.ts';
+import { gateRelease, readLadder } from './releases/index.ts';
+import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
@@ -103,6 +106,12 @@ export const DATA_SETS_READ = 'kepler:data:sets';
 /** The registry: the policies admitted under the address their own bytes hash to. */
 export const REGISTRY_LIST = 'kepler:registry:list';
 export const REGISTRY_ADMIT = 'kepler:registry:admit';
+/** Published tasks: the versioned suites, and the gate a release has to pass (spec 3.11). */
+export const SUITES_LIST = 'kepler:suites:list';
+export const SUITE_FROM_DATASET = 'kepler:suites:from-dataset';
+export const SUITE_SAVE = 'kepler:suites:save';
+export const LADDER_READ = 'kepler:ladder:read';
+export const LADDER_GATE = 'kepler:ladder:gate';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -445,6 +454,29 @@ export function registerRegistryIpc(ipcMain: IpcMain, userData: string): void {
     }
     return admitBundle({ into: registryDirectory(userData), bundle });
   });
+}
+
+/**
+ * Task suites and the release gate, which are files in the profile like the registry they read.
+ *
+ * A suite is written from a folder a person chose or saved back after they edited its release
+ * list; the gate reads the suite file, reads the registry, and writes its verdict beside them.
+ */
+export function registerSuiteIpc(ipcMain: IpcMain, userData: string): void {
+  ipcMain.handle(SUITES_LIST, () => listSuites(userData));
+  ipcMain.handle(SUITE_FROM_DATASET, (_event, root: unknown): Promise<SuiteView> => {
+    if (typeof root !== 'string' || root.trim() === '') {
+      throw new Error('Kepler needs a dataset folder to write a task suite from');
+    }
+    return suiteFromDataset({ userData, root });
+  });
+  ipcMain.handle(SUITE_SAVE, (_event, suite: TaskSuite): Promise<SuiteView> => writeSuite(userData, suite));
+  ipcMain.handle(LADDER_READ, (_event, request: { id: string; suiteVersion: string }): Promise<LadderView> =>
+    readLadder({ userData, id: String(request.id), suiteVersion: String(request.suiteVersion) }),
+  );
+  ipcMain.handle(LADDER_GATE, (_event, request: { id: string; suiteVersion: string }): Promise<ReleaseGate> =>
+    gateRelease({ userData, id: String(request.id), suiteVersion: String(request.suiteVersion) }),
+  );
 }
 
 /**

@@ -28,6 +28,7 @@ import type { CorpusRow } from './corpus.ts';
 import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, RegistryListing } from './registry.ts';
+import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from './suite.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -204,6 +205,30 @@ export interface KeplerBridge {
    * answer carries the entry, or the sentence and the report it refused on.
    */
   admitBundle(bundle: string): Promise<Admission>;
+
+  /**
+   * The task suites this profile holds: a versioned set of initial states with the reference set
+   * root it pins, read from its file rather than remembered from whoever wrote it.
+   */
+  suiteList(): Promise<{ readonly suites: readonly SuiteView[]; readonly unreadable: readonly string[] }>;
+
+  /** Writes a suite from the newest pin of a dataset folder, and reads it back. */
+  suiteFromDataset(root: string): Promise<SuiteView>;
+
+  /** Saves a suite after its release list was edited, and answers with what the disk says. */
+  saveSuite(suite: TaskSuite): Promise<SuiteView>;
+
+  /**
+   * The suite page: the versioned suite, the claims the registry holds over its reference set
+   * with their intervals and machines, and the verdict the gate last wrote for it.
+   */
+  ladder(request: { readonly id: string; readonly suiteVersion: string }): Promise<LadderView>;
+
+  /**
+   * The tag gate: a release goes out only when every policy the suite names has a verified claim
+   * over this suite's set. The answer carries the lines it printed and the refusals it named.
+   */
+  gateRelease(request: { readonly id: string; readonly suiteVersion: string }): Promise<ReleaseGate>;
 
   /**
    * The machine this run is about to happen on, written beside the attempt before it starts.
