@@ -12,6 +12,16 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Both zones, on the runner rather than on a person's laptop. Every date and number this
+    # build prints has to read the same in New York and in UTC, and the laptop never is UTC: the
+    # second entry is what makes that requirement a gate instead of a discipline.
+    strategy:
+      fail-fast: false
+      matrix:
+        tz: [America/New_York, UTC]
+    name: build-and-test (${{ matrix.tz }})
+    env:
+      TZ: ${{ matrix.tz }}
     steps:
       - uses: actions/checkout@v5
 

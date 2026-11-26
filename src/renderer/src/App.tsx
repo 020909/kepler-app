@@ -3,6 +3,7 @@ import { Inspector } from './components/Inspector';
 import { CorpusDrawer } from './components/CorpusDrawer';
 import { ReviewPanel } from './components/ReviewPanel';
 import { DataDiffDrawer } from './components/DataDiffDrawer';
+import { RegistryDrawer } from './components/RegistryDrawer';
 import { SweepPanel } from './components/SweepPanel';
 import { IterationStrip } from './components/IterationStrip';
 import { Rail } from './components/Rail';
@@ -169,6 +170,8 @@ export function App(): JSX.Element {
       <SweepPanel />
       {/* The one setting this product has: the Kaggle credential a submitted fit runs on. */}
       {credentials ? <CredentialsPanel onClose={() => setCredentials(false)} /> : null}
+      {/* And the registry: the policies this profile admitted, and the way in for another bundle. */}
+      <RegistryDrawer />
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}

@@ -11,6 +11,7 @@
 @import './components/review.css';
 @import './components/data-diff.css';
 @import './components/sweep.css';
+@import './components/registry.css';
 @import './stations/actions/actions.css';
 @import './stations/episode/episodes.css';
 @import './stations/episode/discriminate.css';
@@ -25,6 +26,7 @@
 @import './stations/code/workbench.css';
 @import './stations/train/expectation.css';
 @import './stations/train/launch.css';
+@import './stations/train/runbar.css';
 @import './stations/train/takes.css';
 @import './stations/train/fit.css';
 @import './stations/audit/audit.css';

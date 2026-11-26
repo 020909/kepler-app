@@ -37,6 +37,7 @@ export type Command =
   | { readonly kind: 'review' }
   | { readonly kind: 'data-diff' }
   | { readonly kind: 'sweep' }
+  | { readonly kind: 'registry' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 };
 
@@ -120,6 +121,10 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     // Shift S is the sweep: one question asked N times with one knob moved, and its spend.
     if (letter === 's' && event.shiftKey === true) {
       return { kind: 'sweep' };
+    }
+    // Shift G is the registry: the policies this profile admitted, and the way in for another.
+    if (letter === 'g' && event.shiftKey === true) {
+      return { kind: 'registry' };
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
@@ -302,6 +307,10 @@ export function installKeymap(): void {
         }
         case 'sweep': {
           useKeplerStore.getState().setSweepOpen(!useKeplerStore.getState().sweepOpen);
+          return;
+        }
+        case 'registry': {
+          useKeplerStore.getState().setRegistryOpen(!useKeplerStore.getState().registryOpen);
           return;
         }
         case 'tempo': {

@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at `ef0584fa`, the last head this page recorded a run at: typecheck clean, **87 test files, 800 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+**Merged on `main`, nothing in a queue.** Gate at the head the workbench lane's fourth slice landed on: typecheck clean in both zones, **117 test files, 1076 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
 
 ### What is built against the spec
 
@@ -77,6 +77,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 | A6 | The take as an object (A5) | done |
 | A7 | The iteration object (A4) | done for what the record can prove; a claim attaches only when both a pinned root and a checkpoint are named, and the record names neither yet |
 | A3 | The adoption scan (1.2) | not started |
+| 1.21–1.23, 1.27 | The way in: compose, price, expect, design | the Code station composes a change from a real file (`load the file` reads it through `kepler:config:read`) and prices it through `kepler.bill` over the folder's own history; the Train station's expectation is about the selected iteration's attempt and checks through `kepler.expectation` against the open dataset; the Replay station writes a design through `recordDesign` and reads it back with `design`. Every fixture remains as a capture input, and none of them is the default path |
 | 1.24 | The claim writer's way in | one button in the handoff body files the claim the open folder can prove: the number is the newest evaluation's own successes and trials, the pins are read from the folder's files (policy from the nearest training config, evidence from that evaluation, reference set from the newest pin), and a folder that cannot prove a pin gets an incomplete claim recorded in the ledger naming it rather than a document that looks finished |
 | A8 | The refusal rehearsal (1.25) | done; `pnpm rehearse` walks six claims, refuses four by name, and exits on the verdict |
 | D1 | The attempt index (3.1) | the table, its four filters, the two-attempt diff and the rig each launch now records are done; FTS and similarity ranking are not, and a rank over a field only some attempts carry ranks which attempts were recorded |
@@ -84,7 +85,12 @@ The number is low because *partly* is counted strictly: a real module behind a p
 | D3 | The sweep (3.3) | the definition is editable in the window — base fit, knobs and their ranges, metric and direction, stop rule — with the GPU sessions stated before it runs and each run a row carrying its own value or its own failure sentence; the book stores the promoted attempt but does not expose it through the record, so the panel cannot say which run won after a restart |
 | D4 | The data diff (3.4) | two pinned reference sets diffed by content hash, with the per-task table and the strip; a folder holding one pin has nothing to compare, and a pin from another dataset gets no per-task row |
 | D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
+| W1 | The workbench: the tree, the tabs, Monaco and the bindings panel (1.14) | done; the composed config's every leaf carries the file and line that wrote it, a defaults entry's line included, and a click opens it |
+| W2 | `_target_` as a symbol (1.15) | done; `F12` or `Cmd`+click opens the module a target names, a rename writes the definition and every `_target_` that names it, and a target that resolves to nothing is underlined where it is written |
+| W3 | The glue pane (1.13) | done; `Tab` opens a shell in the project folder, a bar names the iteration it is attached to, and every line submitted is kept with it — the record keeps the session, not a per-line exit code |
+| W4 | The run button that shows its argv (1.16) | done; a pasted line is composed into the argv the launcher runs — Hydra `key=value` or draccus `--flag value`, decided from the line itself — and the command and exit code are read back off the attempt |
 | V1 | The spatial view (3.7) | the arm at the playhead from the published SO-101 URDF, a sweep cast against it in this window, and the count in the corner in every state: `895k/913k` beside `cap 900k · thinned past 2.40 m`, and `279k/2.1M` while the revolution is arriving |
+| R1 | The registry and the conformance suite (3.10) | `Cmd Shift G` lists every policy this profile admitted under the hash of its own bytes, each opening its bundle, its claim's seven pins, its rig and the six-line report `kepler verify` prints; a person admits a bundle folder through the platform dialog, the same bytes twice is `already admitted`, a modified bundle is a second entry, and a tampered or unsigned one is refused by name. Local only: hosting it in front of strangers waits for Aly's word |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
@@ -151,6 +157,16 @@ Nothing is invented to fill a panel. A folder with no pin says `no reference set
 **F1b, the claim verdict control.** E2 built the target kind, the channel, the second closed reason list and the ledger's migration; the last step from a click to a row was the panel's, because the panel is this thread's. A claim row now carries `judge this claim`, which opens the five reasons in a person's words — `the number and its own evidence disagree`, `the reference set moved after the number was written` — and pressing one records the judgement.
 
 Two decisions, both about not inventing a choice. The value follows from the reason: `claim-holds` is the one reason that means the claim stands and is recorded as a pass, and the other four name ways a claim is wrong and are recorded as failures. Asking for a value as well would let a row record "the number disagrees" as a pass. And the evidence pin is not sent from the surface at all: the main process attaches it from the claim the folder holds, so a window cannot assert what a judgement rested on.
+
+**1.21–1.23 and 1.27, the way in.** Four surfaces were finished arithmetic behind a hash or a canned beat: the bill, the composed change, the expectation and the design. All four now read and write real state through the bridge, and the hash only fills fields for a capture.
+
+*Compose and price.* The Code station carries a composer — the file, the text the edit would leave, who wrote it, the launch overrides, the effect it is meant to find — and `load the file` reads the config through `kepler:config:read`, bounded to the folder the window has open and to a config's size. The four bands are still the resolver's; the strip beside them is `kepler.bill` over the folder's own finished attempts. A change nobody can price is still a change: band four and the bill are different questions, and the panel asks both.
+
+*Expect.* The expectation used to be about attempt `413`, a number that existed in a fixture. It is about the iteration every station is a view of — or the newest attempt the record holds — and the episodes are chips from the dataset's own index. `check it against the dataset` sends the entry through `kepler.expectation` against the open folder; the live preview above stays local because the arithmetic is the same one and a keystroke should not be a request.
+
+*A design.* The Replay station writes the six fields the record freezes — pairing, episodes per arm, statistic, strata, the smallest difference it could resolve — through `recordDesign`, and reads back the frozen design with `design`. A number with no design still says `design unknown` with the sentence saying why, because a number designed badly and a number with no design at all are different facts.
+
+One bug came out of building it and is worth recording: a selector that builds an array (`iterationsOf(state)`) returns a new array on every store read, so the Train station re-rendered until React refused (#185). The fix is to select the three stable values and join them once in a `useMemo` — which is the rule for every selector in this build that derives rather than reads.
 
 **1.24, the claim writer's way in.** The writer was strict and unreachable: seven pins, or no document and an incomplete row, and nothing in the window called it. The handoff body now carries `file the claim about this folder`, which names the folder and nothing else — every pin is a fact about the folder, so a field asking for a hash would be a field that lets somebody type the wrong one. `kepler:claim:file` assembles what the folder proves: the policy from the nearest training run's config, the evidence from the evaluation file the number was read from, the reference set from the newest pin, and the number from that evaluation's own successes and trials with a Wilson interval (the fossil index prints 74, and a claim carrying 74 would read as a 7,400% success rate).
 
@@ -331,6 +347,18 @@ Thirteen tests in `tests/credentials.test.ts` prove the path with an in-memory `
 - No robot, no rig record, no live capture, and no training run has yet been launched by this application.
 - Three of three accepted model offers is not a rate.
 - The discriminating query has never been scored over a real run sheet: nothing in this build measures a variable per episode, so the bar states that absence and the counts above come from the specification's own example.
+
+## How it is gated
+
+The full suite runs twice on every push — `America/New_York` and `UTC` — as one job with two
+matrix entries in `.github/workflows/ci.yml`, so the both-zone requirement is a gate rather than a
+habit nobody can prove. Locally the gate is `pnpm typecheck`, `pnpm tokens:check`, `pnpm build` and
+the tests that cover what changed; the whole suite on this laptop is a courtesy, not the authority.
+
+Every heavy command takes `~/.capy/work/kepler-mutex.sh` for **itself and gives it back**: one
+acquisition per `pnpm typecheck`, one per `pnpm vitest run`, never one wrapping a sequence of them.
+Under the lock the suite runs with `--maxWorkers=2`, because vitest spawning a worker per core while
+an Electron capture renders took this machine to a load of 109 on eight cores.
 
 ## How to run it
 
