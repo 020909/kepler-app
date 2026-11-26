@@ -247,6 +247,12 @@ describe('the workbench symbols', () => {
       rename.click();
       await settle();
     });
+    // Before the name is typed: what the rename will touch. The read has existed in the main
+    // process since 1.10 and nothing called it, so this is the assertion that keeps it alive.
+    expect(
+      container.querySelector('[data-rename-reference-count]')?.textContent,
+    ).toBe('2 references in 2 files \u00b7 press one to open it');
+    expect(container.querySelectorAll('[data-rename-reference]')).toHaveLength(2);
     const field = container.querySelector('[data-rename-input]') as HTMLInputElement;
     expect(field.value).toBe('PushtPolicy');
     await act(async () => {

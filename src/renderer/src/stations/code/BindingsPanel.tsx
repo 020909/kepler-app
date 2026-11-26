@@ -8,6 +8,7 @@ import {
 } from '../../../../shared/config';
 import { isConfig, useWorkbench } from '@renderer/state/workbench';
 import { refusalSentence } from '../../../../shared/refusal';
+import type { SymbolReferenceReport } from '../../../../shared/project';
 
 /** One band of the panel. The order is the order a person reads a composed file in. */
 export interface BindingGroup {
@@ -85,12 +86,22 @@ export function BindingsPanel(): JSX.Element {
   const openFile = useWorkbench((state) => state.openFile);
   const revealAt = useWorkbench((state) => state.revealAt);
   const renameThroughBridge = useWorkbench((state) => state.renameSymbol);
+  const referencesOf = useWorkbench((state) => state.symbolReferences);
 
   /** The symbol a person is renaming, and the file the config said defined it. */
   const [renaming, setRenaming] = useState<{ symbol: string; definition: string | null } | null>(null);
   const [newName, setNewName] = useState('');
   const [report, setReport] = useState<string | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
+  /**
+   * Where the symbol appears, read when the rename starts.
+   *
+   * A rename a person cannot see the size of is a rename they agree to blind, and the read that
+   * answers it has been in the main process since 1.10 with nothing calling it. It sits here
+   * because this is where a symbol is inspected: the row a person presses to rename it.
+   */
+  const [references, setReferences] = useState<SymbolReferenceReport | null>(null);
+  const [referencesRefusal, setReferencesRefusal] = useState<string | null>(null);
 
   const groups = useMemo(() => (composed === null ? [] : bindingGroups(composed)), [composed]);
 
@@ -108,6 +119,11 @@ export function BindingsPanel(): JSX.Element {
     setNewName(symbol);
     setReport(null);
     setRenameError(null);
+    setReferences(null);
+    setReferencesRefusal(null);
+    void referencesOf(symbol, definition)
+      .then((read) => setReferences(read))
+      .catch((reason: unknown) => setReferencesRefusal(refusalSentence(reason)));
   };
 
   const submitRename = async (): Promise<void> => {
@@ -179,6 +195,34 @@ export function BindingsPanel(): JSX.Element {
               cancel
             </button>
           </div>
+          {references === null ? null : (
+            <div className="wb-references" data-rename-references={references.symbol}>
+              <p className="wb-references-count" data-rename-reference-count>
+                {references.references.length === 0
+                  ? `${references.symbol} appears nowhere else, so renaming it touches only its own line`
+                  : `${references.references.length} ${references.references.length === 1 ? 'reference' : 'references'} in ${new Set(references.references.map((entry) => entry.file)).size} ${new Set(references.references.map((entry) => entry.file)).size === 1 ? 'file' : 'files'} · press one to open it`}
+              </p>
+              <ul className="wb-references-list">
+                {references.references.slice(0, 6).map((entry) => (
+                  <li key={`${entry.file}:${entry.line}`}>
+                    <button type="button" className="wb-references-row mono" data-rename-reference onClick={() => open(entry.file, entry.line)}>
+                      {`${fileNameOf(entry.file)}:${entry.line}`}
+                    </button>
+                  </li>
+                ))}
+                {references.references.length > 6 ? (
+                  <li className="wb-references-more mono" data-rename-reference-more>
+                    {`and ${references.references.length - 6} more`}
+                  </li>
+                ) : null}
+              </ul>
+            </div>
+          )}
+          {referencesRefusal === null ? null : (
+            <p className="wb-refusal" data-rename-references-refusal>
+              {referencesRefusal}
+            </p>
+          )}
           {renameError === null ? null : (
             <p className="wb-refusal" data-rename-error>
               {renameError}
