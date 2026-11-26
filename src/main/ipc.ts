@@ -1048,9 +1048,8 @@ export function registerPreflightIpc(ipcMain: IpcMain, environment: () => Promis
  * and "there is nothing there" is an answer they act on.
  */
 export function registerShelfIpc(ipcMain: IpcMain): void {
-  ipcMain.handle(
-    SHELF_READ,
-    (_event, request?: { attemptRoot?: string; budgetBytes?: number }): Promise<ShelfReport> =>
-      readShelf(String(request?.attemptRoot ?? ''), request?.budgetBytes === undefined ? {} : { budgetBytes: request.budgetBytes }),
-  );
+  ipcMain.handle(SHELF_READ, (_event, request?: { attemptRoot?: string; budgetBytes?: number }): Promise<ShelfReport> => {
+    const budget = request?.budgetBytes === undefined ? {} : { budgetBytes: request.budgetBytes };
+    return readShelf(String(request?.attemptRoot ?? ''), budget);
+  });
 }
