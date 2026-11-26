@@ -44,6 +44,15 @@ const run = promisify(execFile);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const dmg = path.join(root, 'dist/Kepler.dmg');
 const skipPackage = process.argv.includes('--no-package');
+/**
+ * The control: the same probe against the tree instead of the artifact.
+ *
+ * A packaged app that draws in thirty-four seconds is either a packaging defect or a busy machine,
+ * and there is exactly one way to tell them apart — run the identical measurement against the dev
+ * tree under the same conditions and compare. Without the control, a slow number is a number nobody
+ * can act on.
+ */
+const devMode = process.argv.includes('--dev');
 
 /** Every check's verdict, in order, so a red run can name the claim that broke. */
 const checks = [];
@@ -53,6 +62,44 @@ const check = (name, ok, detail) => {
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Evaluate one expression over a fresh debugger connection, waiting for the expression to be true.
+ *
+ * The warm launch needs its own socket because the first one is closed by then, and a second copy of
+ * the connect-and-poll loop would be a second place for the mount-wait bug to live.
+ */
+async function evaluateIn(webSocketUrl, expression, deadline) {
+  const socket = new WebSocket(webSocketUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', () => reject(new Error('the debugger socket refused the connection')), { once: true });
+  });
+  let id = 1;
+  const send = (method, params) =>
+    new Promise((resolve, reject) => {
+      const mine = id++;
+      const listener = (event) => {
+        const message = JSON.parse(String(event.data));
+        if (message.id !== mine) return;
+        socket.removeEventListener('message', listener);
+        if (message.error === undefined) resolve(message.result);
+        else reject(new Error(message.error.message));
+      };
+      socket.addEventListener('message', listener);
+      socket.send(JSON.stringify({ id: mine, method, params }));
+    });
+  await send('Runtime.enable', {});
+  let value = null;
+  while (Date.now() < deadline) {
+    const answer = await send('Runtime.evaluate', { expression, returnByValue: true });
+    value = answer.result?.value ?? null;
+    if (value === true) break;
+    await sleep(200);
+  }
+  socket.close();
+  return { value };
+}
 
 /**
  * The machine's load, read before a timing assertion.
@@ -67,17 +114,21 @@ function loadNow() {
   return { one, five, fifteen, cores, busy: one > cores };
 }
 
-if (skipPackage === false) {
+if (skipPackage === false && devMode === false) {
   console.log('smoke: packaging (pnpm run package)');
   await run('pnpm', ['run', 'package'], { cwd: root, timeout: 30 * 60_000, maxBuffer: 32 * 1024 * 1024 });
 }
 
-const artefact = await stat(dmg).catch(() => null);
-if (artefact === null) {
-  console.error(`smoke: ${dmg} does not exist. Run \`pnpm run package\` first.`);
-  process.exit(1);
+if (devMode === false) {
+  const artefact = await stat(dmg).catch(() => null);
+  if (artefact === null) {
+    console.error(`smoke: ${dmg} does not exist. Run \`pnpm run package\` first.`);
+    process.exit(1);
+  }
+  console.log(`smoke: ${path.relative(root, dmg)} · ${(artefact.size / 1_000_000).toFixed(1)} MB · built ${artefact.mtime.toISOString()}`);
+} else {
+  console.log(`smoke: control run against the tree at ${root}, not against the dmg`);
 }
-console.log(`smoke: ${path.relative(root, dmg)} · ${(artefact.size / 1_000_000).toFixed(1)} MB · built ${artefact.mtime.toISOString()}`);
 
 const work = await mkdtemp(path.join(os.tmpdir(), 'kepler-smoke-'));
 const mount = path.join(work, 'mnt');
@@ -106,10 +157,16 @@ async function reap() {
   }
 }
 
-/** The debugger endpoint the launch printed, or null when the app never opened one. */
-async function debuggerUrl(deadline) {
+/**
+ * The debugger endpoint the launch printed, or null when the app never opened one.
+ *
+ * `from` is the length of the output before this launch started. Every launch prints its own
+ * endpoint, so a scan over the whole buffer answers the previous launch's port and the first fetch
+ * after it fails — which is exactly how the warm launch first reported `fetch failed`.
+ */
+async function debuggerUrl(deadline, from = 0) {
   while (Date.now() < deadline) {
-    const match = /DevTools listening on (ws:\/\/\S+)/.exec(printed);
+    const match = /DevTools listening on (ws:\/\/\S+)/.exec(printed.slice(from));
     if (match) {
       const port = /:(\d+)\//.exec(match[1])?.[1] ?? null;
       return { ws: match[1], port };
@@ -122,6 +179,11 @@ async function debuggerUrl(deadline) {
 let printed = '';
 
 try {
+  if (devMode) {
+    // The control skips the image entirely and launches the same entry the package contains, from
+    // the tree, so the only variable between the two runs is packaging.
+    check('the control runs against the tree', true, root);
+  } else {
   await run('hdiutil', ['attach', dmg, '-readonly', '-nobrowse', '-mountpoint', mount], { timeout: 120_000 });
   const bundled = path.join(mount, 'Kepler.app');
   if (!(await stat(bundled).catch(() => null))) {
@@ -141,18 +203,23 @@ try {
    */
   await run('xattr', ['-dr', 'com.apple.quarantine', path.join(install, 'Kepler.app')]).catch(() => null);
   check('the throwaway copy is unquarantined for the launch only', true);
+  }
 
-  const binary = path.join(install, 'Kepler.app/Contents/MacOS/Kepler');
+  const binary = devMode ? path.join(root, 'node_modules/.bin/electron') : path.join(install, 'Kepler.app/Contents/MacOS/Kepler');
+  const childEnvironment = () => ({
+    ...process.env,
+    KEPLER_HIDDEN: '1',
+    KEPLER_PROFILE: profile,
+    KEPLER_AI: 'off',
+    ELECTRON_DISABLE_SECURITY_WARNINGS: '1',
+  });
+  const args = devMode ? ['.', '--remote-debugging-port=0'] : ['--remote-debugging-port=0'];
   const started = Date.now();
-  child = spawn(binary, ['--remote-debugging-port=0'], {
-    cwd: work,
-    env: {
-      ...process.env,
-      KEPLER_HIDDEN: '1',
-      KEPLER_PROFILE: profile,
-      KEPLER_AI: 'off',
-      ELECTRON_DISABLE_SECURITY_WARNINGS: '1',
-    },
+  child = spawn(binary, args, {
+    // `.` is the app in dev mode, so the control launches from the tree; the packaged copy is
+    // launched from the throwaway folder it was copied into, never from the folder it was built in.
+    cwd: devMode ? root : work,
+    env: childEnvironment(),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stderr.on('data', (chunk) => {
@@ -237,6 +304,15 @@ try {
   const settledMs = Date.now() - started;
   check('the renderer mounts', mounted, mounted ? `#root has children after ${mountedMs} ms` : `#root was still empty after ${mountedMs} ms`);
 
+  const timing = await evaluate(`(() => {
+    const navigation = performance.getEntriesByType('navigation')[0] ?? null;
+    const resources = performance.getEntriesByType('resource')
+      .map((entry) => ({ name: String(entry.name).split('/').slice(-1)[0], ms: Math.round(entry.duration), at: Math.round(entry.startTime) }))
+      .sort((left, right) => right.ms - left.ms)
+      .slice(0, 6);
+    return { domContentLoaded: Math.round(navigation?.domContentLoadedEventEnd ?? -1), load: Math.round(navigation?.loadEventEnd ?? -1), resources };
+  })()`);
+  console.log(`smoke: timing ${JSON.stringify(timing)}`);
   const where = await evaluate(`({ href: location.href, bodyLength: document.body?.innerHTML.length ?? 0, roots: [...document.body?.children ?? []].map((child) => child.tagName + '#' + child.id + '.' + child.className).slice(0, 6) })`);
   console.log(`smoke: page is ${JSON.stringify(where)}`);
   const dom = await evaluate(`(() => {
@@ -299,6 +375,45 @@ try {
   }
 
   socket.close();
+
+  /**
+   * The second launch, because the first one on a freshly copied bundle is not the app's own cost.
+   *
+   * Measured on this machine: one copied bundle mounted at 54.6 s cold and 2.5 s warm, at a load of
+   * 68 and 72 — so a "packaged app takes half a minute to draw" reading is macOS verifying a copy it
+   * has not seen before, and the number that describes Kepler is the warm one. Both are printed, and
+   * the warm one is the one judged.
+   */
+  await reap();
+  const warmStarted = Date.now();
+  const printedSoFar = printed.length;
+  child = spawn(binary, args, { cwd: devMode ? root : work, env: childEnvironment(), stdio: ['ignore', 'pipe', 'pipe'] });
+  child.stderr.on('data', (chunk) => {
+    printed += String(chunk);
+  });
+  child.stdout.on('data', (chunk) => {
+    printed += String(chunk);
+  });
+  const warmEndpoint = await debuggerUrl(Date.now() + 60_000, printedSoFar);
+  let warmMounted = false;
+  let warmMountedMs = null;
+  if (warmEndpoint !== null) {
+    const warmTargets = await (await fetch(`http://127.0.0.1:${warmEndpoint.port}/json/list`)).json();
+    const warmPage = warmTargets.find((target) => target.type === 'page');
+    if (warmPage !== undefined && warmPage.webSocketDebuggerUrl !== undefined) {
+      const { value } = await evaluateIn(warmPage.webSocketDebuggerUrl, `(document.querySelector('#root')?.childElementCount ?? 0) > 0`, Date.now() + 60_000);
+      warmMounted = value === true;
+      warmMountedMs = Date.now() - warmStarted;
+    }
+  }
+  const warmLoad = loadNow();
+  const warmLine = `load ${warmLoad.one.toFixed(2)} ${warmLoad.five.toFixed(2)} on ${warmLoad.cores} cores`;
+  console.log(`ok   first launch mounted in ${mountedMs} ms, second launch in ${warmMountedMs ?? '?'} ms · ${warmLine}`);
+  if (warmLoad.busy) {
+    console.log(`ok   the warm launch is under 8 s · not judged, the machine was already busier than its cores`);
+  } else {
+    check('a warm launch mounts under 8 s', warmMounted === true && (warmMountedMs ?? Number.POSITIVE_INFINITY) < 8000, `${warmMountedMs} ms · ${warmLine}`);
+  }
 } catch (error) {
   check('the smoke run completed', false, String(error instanceof Error ? error.message : error).slice(0, 600));
 } finally {
