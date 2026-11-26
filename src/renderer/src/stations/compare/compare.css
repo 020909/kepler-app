@@ -145,3 +145,112 @@
 .sample-refusal {
   color: var(--warn);
 }
+
+/*
+ * The labelled reconstruction.
+ *
+ * It borrows the sample card's box because it is the same kind of statement — a thing read from
+ * disk, printed with the numbers it was read from — and it earns its own marks: one bar per frame
+ * at the frame's own separation, the divergence as a line, the cursor as a hairline. Nothing here
+ * draws through a frame the recording does not hold.
+ */
+.reconstruct {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
+.reconstruct-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.reconstruct-line {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.reconstruct-kind,
+.reconstruct-note,
+.reconstruct-tick {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.reconstruct-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}
+
+/* A mark per frame, at its own height, on one shared scale. */
+.reconstruct-strip {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  height: 48px;
+  padding: 0;
+  border-bottom: 1px solid var(--hairline-soft);
+  cursor: crosshair;
+}
+
+.reconstruct-mark {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--ash);
+}
+
+.reconstruct-mark.is-past {
+  background: var(--warn);
+}
+
+.reconstruct-diverged {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--fail);
+  pointer-events: none;
+}
+
+.reconstruct-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.reconstruct-readout {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.reconstruct-target {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--brand-blue);
+  cursor: pointer;
+  text-align: left;
+}
