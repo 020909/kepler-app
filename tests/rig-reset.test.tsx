@@ -95,12 +95,28 @@ describe('the key that resets', () => {
       root.render(<RigBoard />);
     });
 
+    /**
+     * Waited for, not slept through: the press starts an async chain of polls, and a fixed sleep is a
+     * bet on how busy the machine is rather than a check on what happened. Every wait below is a
+     * condition with a bound, so a slow laptop makes the test slower instead of making it fail.
+     */
+    const until = async (condition: () => boolean, tries = 400) => {
+      for (let attempt = 0; attempt < tries; attempt += 1) {
+        if (condition()) return true;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      return false;
+    };
+
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await until(() => reset.mock.calls.length > 0);
     });
 
     expect(reset).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await until(() => container.querySelector('[data-rig-reset]')?.getAttribute('data-rig-reset') === 'resting');
+    });
     expect(state.mock.calls.length).toBeGreaterThan(1);
     expect(container.querySelector('[data-rig-reset]')?.getAttribute('data-rig-reset')).toBe('resting');
   });
