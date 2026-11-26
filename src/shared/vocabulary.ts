@@ -172,7 +172,9 @@ export function joinVocabulary(inputs: VocabularyJoinInputs): VocabularyJoin {
   if (divergent.length > 0) {
     const named = divergent.slice(0, 3).map((row) => `position ${row.index} is \`${row.name}\` in the dataset and \`${row.joint}\` in the model`);
     const rest = divergent.length > named.length ? `, and ${count(divergent.length - named.length)} more` : '';
-    sentences.push(`${count(divergent.length)} position${divergent.length === 1 ? '' : 's'} disagree between the model and the dataset: ${named.join('; ')}${rest}`);
+    sentences.push(
+      `${count(divergent.length)} position${divergent.length === 1 ? '' : 's'} ${divergent.length === 1 ? 'disagrees' : 'disagree'} between the model and the dataset: ${named.join('; ')}${rest}`,
+    );
   }
 
   return { rows, width, agrees: sentences.length === 0, sentences };
