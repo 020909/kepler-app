@@ -11,6 +11,7 @@ import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
 import { SpatialViewport } from '@renderer/stations/spatial/SpatialViewport';
 import { DiscriminateBar } from './DiscriminateBar';
+import { DiscriminateBuilder } from './DiscriminateBuilder';
 import { DEMO_CONDITION, corpusFromHash } from './query-fixtures';
 import { capturedStreams, streamsForEpisode } from '@renderer/stations/cameras/streams';
 import { formatCount, formatDuration, shortDigest } from './source';
@@ -320,7 +321,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   const arrivalOffset = arrivalFrame !== null && fps > 0 ? arrivalFrame / fps : 0;
 
   // The corpus the query is scored over. The capture harness names one; the application
-  // has none, because nothing in this build measures a variable per episode yet.
+  // A capture may bring a corpus AND a condition; otherwise the builder below states the condition
+  // and asks the dataset and the evaluation for the rows, which is the path a person uses.
   const corpus = useMemo(
     () => corpusFromHash(typeof window === 'undefined' ? '' : window.location.hash),
     [],
@@ -342,7 +344,11 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
       {/* The query sits above the corpus it asks about, and it is scored from what this
           machine can actually see: nothing, until a run sheet carries a measured variable
           and an outcome per episode. */}
-      <DiscriminateBar corpus={corpus} condition={DEMO_CONDITION} />
+      {corpus === null ? (
+        <DiscriminateBuilder />
+      ) : (
+        <DiscriminateBar corpus={corpus} condition={DEMO_CONDITION} />
+      )}
 
       {streams.length > 0 && dataset.status !== 'ready' ? (
         <>

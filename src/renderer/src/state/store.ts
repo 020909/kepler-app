@@ -50,6 +50,8 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   sweepOpen: boolean;
   /** Whether the registry is over the stations: the policies this profile admitted, and the way in. */
   registryOpen: boolean;
+  /** Whether the release ladder is over the stations: a versioned task suite and the tag gate. */
+  ladderOpen: boolean;
   /**
    * What the record proves about the claims and the runs an iteration could be joined to.
    * Held apart from the iteration itself so the join is a pure function of what was read,
@@ -79,6 +81,7 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   setDataDiffOpen(dataDiffOpen: boolean): void;
   setSweepOpen(sweepOpen: boolean): void;
   setRegistryOpen(registryOpen: boolean): void;
+  setLadderOpen(ladderOpen: boolean): void;
   /**
    * Moves the global selection one iteration earlier or later, which is what comma and
    * period do at Fit tempo. Reading the index here rather than in the listener keeps the
@@ -147,6 +150,7 @@ export const useKeplerStore = create<KeplerState>()(
       dataDiffOpen: false,
       sweepOpen: false,
       registryOpen: false,
+      ladderOpen: false,
       claims: [],
       runs: [],
       tempo: 'take',
@@ -163,6 +167,7 @@ export const useKeplerStore = create<KeplerState>()(
       setDataDiffOpen: (dataDiffOpen) => set({ dataDiffOpen }),
       setSweepOpen: (sweepOpen) => set({ sweepOpen }),
       setRegistryOpen: (registryOpen) => set({ registryOpen }),
+      setLadderOpen: (ladderOpen) => set({ ladderOpen }),
       attachEvidence: async () => {
         const state = get();
         const root = openRoot(state);

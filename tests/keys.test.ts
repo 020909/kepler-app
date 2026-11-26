@@ -142,6 +142,8 @@ describe('the keys the demo is performed with', () => {
       'sweep',
       // Cmd Shift G: the registry, the policies this profile admitted (spec 3.10).
       'registry',
+      // Cmd Shift L: the release ladder, a versioned task suite and its tag gate (spec 3.11).
+      'ladder',
       'station',
       'corpus',
       'step-iteration',
