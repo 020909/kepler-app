@@ -288,6 +288,19 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
    * here would be a second answer to which episode is open.
    */
   const [arrivalFrame, setArrivalFrame] = useState<number | null>(null);
+  /**
+   * A frame another surface asked for — the takes query's row, which names the frame the recording
+   * goes wrong at. The request is consumed here and cleared, so the playhead stays this station's
+   * own state and a second arrive does not re-apply the first.
+   */
+  const arrival = useKeplerStore((state) => state.arrival);
+  const clearArrival = useKeplerStore((state) => state.clearArrival);
+  useEffect(() => {
+    if (arrival === null) return;
+    if (selection === null || selection.episodeIndex !== arrival.episode) return;
+    setArrivalFrame(arrival.frame);
+    clearArrival();
+  }, [arrival, selection, clearArrival]);
 
   useEffect(() => {
     // The capture harness names a folder on the command line, the same way the
