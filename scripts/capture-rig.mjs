@@ -14,7 +14,8 @@
  */
 import { app, BrowserWindow } from 'electron';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -91,6 +92,24 @@ function probe(webContents) {
         frame: document.querySelector('[data-capture-frame]')?.getAttribute('src') ?? null,
         refusal: text('[data-capture-refusal]'),
       },
+      gate: {
+        verdict: document.querySelector('[data-wrist-gate]')?.getAttribute('data-wrist-gate') ?? null,
+        keep: document.querySelector('[data-gate-keep]')?.getAttribute('data-gate-keep') ?? null,
+        cells: [...document.querySelectorAll('[data-gate-cell]')].map((cell) => ({
+          id: cell.getAttribute('data-gate-cell'),
+          state: cell.getAttribute('data-gate-state'),
+          label: cell.querySelector('.gate-cell-label')?.textContent ?? null,
+          reading: cell.querySelector('.gate-cell-reading')?.textContent ?? null,
+        })),
+        sentence: text('[data-gate-sentence]'),
+        fix: text('[data-gate-fix]'),
+        wait: text('[data-gate-wait]'),
+      },
+      gateTop: Math.round(document.querySelector('[data-wrist-gate]')?.getBoundingClientRect().top ?? -1),
+      gateBottom: Math.round(document.querySelector('[data-wrist-gate]')?.getBoundingClientRect().bottom ?? -1),
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      pageHeight: document.documentElement.scrollHeight,
+      frameLoaded: document.querySelector('[data-capture-frame]')?.naturalWidth ?? 0,
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   })()`);
@@ -143,23 +162,73 @@ app.whenReady().then(async () => {
     await sleep(SETTLE_MS);
 
     mkdirSync(outputDir, { recursive: true });
+    /**
+     * The digests a previous run wrote, so a frame cached *between* runs is caught too.
+     *
+     * A within-run comparison is not enough: a shot taken today came back byte for byte identical to
+     * one taken four hours and one build earlier, which no live surface can do. A digest that repeats
+     * across runs is a frame from the compositor's memory, not from this page.
+     */
+    const earlier = new Map();
+    const earlierProbe = path.join(outputDir, 'rig-probe.json');
+    if (existsSync(earlierProbe)) {
+      try {
+        for (const entry of JSON.parse(readFileSync(earlierProbe, 'utf8'))) {
+          if (typeof entry.digest === 'string') earlier.set(entry.digest, entry.file);
+        }
+      } catch {
+        // A probe file this harness cannot read is a probe file from an older harness; nothing to learn.
+      }
+    }
     const written = [];
-    for (const size of SIZES) {
+    /**
+     * One shot, and an honest verdict on whether it is a fresh one.
+     *
+     * A hidden Electron window on this machine does not repaint: `capturePage`, the resize nudge, and
+     * the debugger's `Page.captureScreenshot` all hand back the same bytes even after the page's own
+     * background is changed to red, so four shots of three different surfaces came back as two
+     * hashes and a shot of the page scrolled to a different section came back as a frame from an
+     * hour earlier. That makes the PNG unusable as evidence and it makes a harness that trusts it a
+     * lie detector with the answer written in. So every shot is hashed against the one before it: two
+     * different surfaces with one hash is reported as `stale: true`, in the probe file and on stdout,
+     * and the numbers in the probe — read from the live page — are the evidence instead.
+     */
+    let previous = null;
+    const shot = async (size, name, surface) => {
       window.setContentSize(size.width, size.height);
       await sleep(SETTLE_MS);
       webContents.invalidate();
-      // A resize forces the compositor to produce a frame even where it had decided not to.
+      // A resize forces the compositor to produce a frame where it had decided not to; it does not
+      // always work, which is why the hash below is the check rather than the resize above.
       window.setContentSize(size.width, size.height - 1);
       await sleep(80);
       window.setContentSize(size.width, size.height);
       await sleep(SETTLE_MS);
       const image = await webContents.capturePage();
       const png = image.toPNG();
-      const file = path.join(outputDir, `rig-${size.name}.png`);
+      const file = path.join(outputDir, name);
       writeFileSync(file, png);
       const { width, height } = image.getSize();
-      written.push({ file, width, height, bytes: png.length, frame: await probe(webContents) });
-
+      const digest = createHash('sha256').update(png).digest('hex').slice(0, 12);
+      const repeatedInRun = previous !== null && previous.digest === digest && previous.surface !== surface;
+      const repeatedAcrossRuns = earlier.has(digest);
+      const stale = repeatedInRun || repeatedAcrossRuns;
+      if (stale) {
+        console.warn(
+          `capture-rig: ${name} repeats the frame of ${repeatedInRun ? previous?.file : earlier.get(digest)}, so the PNG is not evidence of what the page is showing`,
+        );
+      }
+      written.push({ file, width, height, bytes: png.length, surface, digest, stale, frame: await probe(webContents) });
+      previous = { digest, surface, file: name };
+    };
+    for (const size of SIZES) {
+      // The board and the strip as the station opens, then the gate with the page scrolled to it:
+      // the gate sits under the strip and a frame of the top of the page would not be evidence of it.
+      await webContents.executeJavaScript('window.scrollTo(0, 0)');
+      await shot(size, `rig-${size.name}.png`, 'top');
+      await webContents.executeJavaScript(`document.querySelector('[data-wrist-gate]')?.scrollIntoView({ block: 'end' })`);
+      await sleep(SETTLE_MS);
+      await shot(size, `gate-${size.name}.png`, 'gate');
     }
     // The probe is written beside the frames, so a reader of the render can see the values the
     // picture was drawn from rather than inferring them from pixels.
