@@ -228,7 +228,8 @@ describe('the session', () => {
     await rm(workspace, { recursive: true, force: true });
   });
 
-  function sessionWith(device: RigDevice): RigSession {
+  function sessionWith(device: RigDevice, options: { readonly untimedFirst?: boolean } = {}): RigSession {
+    let records = 0;
     const rig: Rig = {
       name: 'simulator',
       simulation: true,
@@ -241,7 +242,11 @@ describe('the session', () => {
         },
       }),
       capabilities: async () => ({ ok: true, value: { joints: 2, gripper: false, cameras: ['overhead'], reset: true, capture: true, sendAction: true, simulation: true } }),
-      record: async () => ({ ok: true, value: device }),
+      record: async () => {
+        records += 1;
+        const untimed = options.untimedFirst === true && records === 1;
+        return { ok: true, value: untimed ? { ...device, controlLoopPeriodMs: null, controlLoopTailMs: null } : device };
+      },
       state: async () => ({ ok: false, refusal: 'unused here' }),
       act: async () => ({ ok: false, refusal: 'unused here' }),
       reset: async () => ({ ok: false, refusal: 'unused here' }),
@@ -289,5 +294,39 @@ describe('the session', () => {
     const state = await session.state();
     expect(state.ok).toBe(false);
     if (!state.ok) expect(state.refusal).toBe('no rig is connected');
+  });
+});
+
+describe('a rig that has just started', () => {
+  it('is asked again for its loop period rather than recording that nothing was timed', async () => {
+    const workspace = await mkdtemp(path.join(tmpdir(), 'kepler-rig-start-'));
+    try {
+      const rig: Rig = {
+        name: 'simulator',
+        simulation: true,
+        connect: async () => ({
+          ok: true,
+          value: {
+            capabilities: { joints: 2, gripper: false, cameras: ['overhead'], reset: true, capture: true, sendAction: true, simulation: true },
+            device: { ...DEVICE, controlLoopPeriodMs: null, controlLoopTailMs: null },
+            simulation: true,
+          },
+        }),
+        capabilities: async () => ({ ok: false, refusal: 'unused' }),
+        record: async () => ({ ok: true, value: DEVICE }),
+        state: async () => ({ ok: false, refusal: 'unused' }),
+        act: async () => ({ ok: false, refusal: 'unused' }),
+        reset: async () => ({ ok: false, refusal: 'unused' }),
+        capture: async () => ({ ok: false, refusal: 'unused' }),
+        frame: async () => ({ ok: false, refusal: 'unused' }),
+        close: async () => undefined,
+      };
+      const session = new RigSession({ userData: workspace, open: async () => ({ ok: true, value: rig }) });
+      const connected = await session.connect();
+      expect(connected.record?.device.controlLoopPeriodMs).toBe(50.2);
+      expect(connected.record?.device.controlLoopTailMs).toBe(61.0);
+    } finally {
+      await rm(workspace, { recursive: true, force: true });
+    }
   });
 });
