@@ -16,8 +16,12 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BundleRefusal, writeBundle } from '../src/main/bundle/index.ts';
+import { newEnvelopeKey } from '../src/main/envelope/index.ts';
 
 const run = promisify(execFile);
+/** Every bundle this build writes is signed, so every call names its key. */
+const KEY = newEnvelopeKey('somebody');
+
 let workspace: string;
 
 beforeEach(async () => {
@@ -38,7 +42,7 @@ const claim = {
 
 describe('the writer', () => {
   it('refuses to produce a bundle that carries no evidence', async () => {
-    const error = await writeBundle({ claim, evidence: [], into: path.join(workspace, 'bundle') }).catch(
+    const error = await writeBundle({ claim, evidence: [], into: path.join(workspace, 'bundle'), key: KEY }).catch(
       (thrown: unknown) => thrown,
     );
     expect(error).toBeInstanceOf(BundleRefusal);
@@ -74,7 +78,7 @@ describe('the verifier', () => {
   it('still verifies a bundle that carries one file, so the refusal is about emptiness', async () => {
     const evidence = path.join(workspace, 'trace.json');
     await writeFile(evidence, '{"episode":0}\n');
-    const { directory, manifest } = await writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'real') });
+    const { directory, manifest } = await writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'real'), key: KEY });
     expect(manifest.files.length).toBeGreaterThan(0);
     const answer = await run(process.execPath, ['bin/kepler-verify.mjs', directory], { cwd: process.cwd() }).catch(
       (thrown: { stdout?: string }) => thrown,

@@ -1,0 +1,10 @@
+# The demo's config with one symbol misspelled: the diagnostic the workbench exists to show
+# before a run, not after it.
+defaults:
+  - task: real_pusht_image
+
+name: train_typo
+_target_: diffusion_policy.workspace.train_diffusion_unet_image_workspace.TrainDiffusionUnetImageWorkspacey
+horizon: 16
+policy:
+  _target_: diffusion_policy.policy.diffusion_unet_image_policy.DiffusionUnetImagePolicy

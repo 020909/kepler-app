@@ -33,6 +33,7 @@ export type Command =
   | { readonly kind: 'copy-card' }
   | { readonly kind: 'tempo' }
   | { readonly kind: 'corpus' }
+  | { readonly kind: 'terminal' }
   | { readonly kind: 'review' }
   | { readonly kind: 'data-diff' }
   | { readonly kind: 'sweep' }
@@ -127,6 +128,15 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
+  }
+
+  /**
+   * `Tab` is the glue pane, and only at the station that has the document it belongs to. A
+   * field keeps its own Tab: the check above returns early while a person is typing, and both
+   * Monaco and xterm put a textarea under the cursor, so indentation and completion still win.
+   */
+  if (event.key === 'Tab') {
+    return where.station === 'code' ? { kind: 'terminal' } : null;
   }
 
   if (event.key === 'Enter') {
@@ -276,6 +286,10 @@ export function installKeymap(): void {
         }
         case 'copy-card': {
           window.dispatchEvent(new CustomEvent(COPY_CARD_EVENT));
+          return;
+        }
+        case 'terminal': {
+          useKeplerStore.getState().setTerminalOpen(!useKeplerStore.getState().terminalOpen);
           return;
         }
         case 'corpus': {

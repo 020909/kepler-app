@@ -9,6 +9,7 @@ import { listKeyOf } from './keyboard';
 import { AuditStrip } from '@renderer/stations/audit/AuditStrip';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
+import { SpatialViewport } from '@renderer/stations/spatial/SpatialViewport';
 import { DiscriminateBar } from './DiscriminateBar';
 import { DEMO_CONDITION, corpusFromHash } from './query-fixtures';
 import { capturedStreams, streamsForEpisode } from '@renderer/stations/cameras/streams';
@@ -367,6 +368,13 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
         <>
           <DatasetFacts dataset={dataset} order={order} />
           <AuditStrip report={audit} source={auditSource} onArrive={arrive} />
+          {/* The pose at the playhead and the sweep it would produce. It sits above the
+              table because it is the station's object; the table is the evidence list. */}
+          <SpatialViewport
+            {...(row === null ? {} : { frames: row.length })}
+            fps={fps}
+            {...(arrivalOffset > 0 ? { startSeconds: arrivalOffset } : {})}
+          />
           {streams.length > 0 ? (
             <div className="station-split">
               <div className="station-pane is-list">

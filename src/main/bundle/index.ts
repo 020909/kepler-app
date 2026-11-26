@@ -11,6 +11,7 @@ import path from 'node:path';
 import { hashBytes } from '../hashing/blake3.ts';
 import { leafHash, merkleRoot } from '../hashing/manifest.ts';
 import { canonicalJson } from '../claim/index.ts';
+import { ENVELOPE_FILE, signManifest, type EnvelopeKey, type EnvelopeSignature } from '../envelope/index.ts';
 import type { Claim } from '../../shared/claim.ts';
 
 export interface EgressRow {
@@ -43,6 +44,13 @@ export interface WriteBundleOptions {
   readonly egress?: readonly EgressRow[];
   readonly into: string;
   readonly createdAt?: string;
+  /**
+   * The key the manifest is signed with. Required, because a bundle with no signature is a bundle
+   * that proves its files agree with each other and nothing about who wrote them.
+   */
+  readonly key: EnvelopeKey;
+  /** Pinned by a test, so a signature carries a fixed instant rather than the wall clock. */
+  readonly signedAt?: string;
   /** `KEPLER_AI` from the environment; off refuses to carry an assisted claim. */
   readonly ai?: string | null;
 }
@@ -60,7 +68,9 @@ export function aiEnabled(ai: string | null | undefined): boolean {
   return (ai ?? '').toLowerCase() !== 'off';
 }
 
-export async function writeBundle(options: WriteBundleOptions): Promise<{ directory: string; manifest: BundleManifest }> {
+export async function writeBundle(
+  options: WriteBundleOptions,
+): Promise<{ directory: string; manifest: BundleManifest; envelope: EnvelopeSignature }> {
   const { claim } = options;
   if (claim.status !== 'complete') {
     throw new BundleRefusal(
@@ -147,7 +157,14 @@ export async function writeBundle(options: WriteBundleOptions): Promise<{ direct
     createdAt: options.createdAt ?? new Date().toISOString(),
   };
   await writeFile(path.join(directory, 'bundle.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  return { directory, manifest };
+
+  /**
+   * And the signature, over the manifest: the evidence list, the root, the claim's id and when it was
+   * written all stop being editable by anyone who is not holding this key.
+   */
+  const envelope = signManifest(manifest, options.key, options.signedAt);
+  await writeFile(path.join(directory, ENVELOPE_FILE), `${JSON.stringify(envelope, null, 2)}\n`);
+  return { directory, manifest, envelope };
 }
 
 export { canonicalJson };
