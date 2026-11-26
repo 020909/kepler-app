@@ -195,7 +195,27 @@ function probe(webContents) {
   })()`);
 }
 
+/**
+ * The key toggles the drawer, so pressing it twice closes the thing the frame is about.
+ *
+ * The first attempt at this harness pressed it before each read and the second press shut the
+ * drawer, which left the next `readFolder` typing into a field that was no longer on screen and
+ * failing with "script failed to execute". Opening is now conditional on the drawer being absent,
+ * and closing is its own call, so a capture cannot invert itself.
+ */
 async function openDrawer(webContents) {
+  const open = await webContents.executeJavaScript(
+    `(document.querySelector('[data-intake]') !== null)`,
+  );
+  if (open === true) return;
+  await webContents.executeJavaScript(
+    `(window.dispatchEvent(new KeyboardEvent('keydown', { key: 'I', metaKey: true, shiftKey: true, bubbles: true, cancelable: true })), true)`,
+  );
+  await sleep(SETTLE_MS);
+}
+
+/** The drawer's own close, so the refusal is read on a drawer that mounted fresh. */
+async function closeDrawer(webContents) {
   await webContents.executeJavaScript(
     `(window.dispatchEvent(new KeyboardEvent('keydown', { key: 'I', metaKey: true, shiftKey: true, bubbles: true, cancelable: true })), true)`,
   );
@@ -277,7 +297,8 @@ app.whenReady().then(async () => {
       written.push({ file, width, height, bytes: png.length, state: 'rosbag2', probe: await probe(webContents) });
     }
 
-    // The refusal: the same drawer, a container this build will not fake.
+    // The refusal: a drawer mounted fresh, reading a container this build will not fake.
+    await closeDrawer(webContents);
     await openDrawer(webContents);
     await readFolder(webContents, MCAP);
     let refused = false;
