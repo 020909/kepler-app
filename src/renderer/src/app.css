@@ -32,7 +32,6 @@
 @import './stations/train/fit.css';
 @import './stations/audit/audit.css';
 @import './stations/handoff/handoff.css';
-@import './stations/record/rig.css';
 
 /* The diagnostic a repair card hangs off, kept on screen above it. */
 .code-diagnostic {
