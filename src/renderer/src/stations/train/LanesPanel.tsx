@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
-import { laneText, placeAt, readAt, windowOf, type Lane, type LaneReport, type LaneWindow } from '../../../../shared/lanes';
+import { laneText, placeAt, readAt, type Lane, type LaneReport, type LaneWindow } from '../../../../shared/lanes';
 import './lanes.css';
 
 type LaneBridge = { readonly lanes?: (request: { attemptRoot: string; live: boolean }) => Promise<LaneReport> } | undefined;
@@ -61,7 +61,13 @@ export function LanesPanel({ attemptRoot, at }: { attemptRoot: string | null; at
   }, [attemptRoot]);
 
   const lanes = report?.lanes ?? [];
-  const window = useMemo<LaneWindow>(() => (report === null ? { from: 0, to: 0 } : windowOf(report.lanes)), [report]);
+  /**
+   * The window is the run's own extent, and the machine's later readings sit beyond it without
+   * widening it — otherwise a sampler that has been running for ten seconds past the last step
+   * would stretch the axis and leave every lane of the run reading the em dash of a question
+   * nobody asked.
+   */
+  const window = useMemo<LaneWindow>(() => (report === null ? { from: 0, to: 0 } : report.window), [report]);
   const verdict = report === null ? null : report.verdict;
   const readoutAt = at ?? window.to;
   const above = lanes.filter((lane) => lane.row === 'above');

@@ -86,6 +86,36 @@ describe('the row that explains itself', () => {
     expect(verdict.sentence).toContain('the work grew rather than the box starving');
   });
 
+  it('calls a rising loader wait host bound, because a run waiting on its loader is host bound', () => {
+    const verdict = laneVerdict([lane('step_s', [0.3, 0.4, 0.5, 0.6, 0.7], 1000), lane('dataloader_wait', [0.02, 0.1, 0.2, 0.35, 0.5], 1000)]);
+    expect(verdict.state).toBe('host-bound');
+    expect(verdict.sentence).toBe('host bound, the loader is the bottleneck');
+  });
+
+  it('reads the host when the box has no accelerator, rather than refusing', () => {
+    const verdict = laneVerdict([lane('step_s', [0.3, 0.45, 0.6, 0.8, 1.1], 1000), lane('host_cpu', [90, 80, 65, 50, 40], 1000)]);
+    expect(verdict.state).toBe('host-bound');
+    expect(verdict.sentence).toBe('host bound, kernel launch');
+  });
+
+  it('places the machine\'s readings at the end of the run, not a lifetime to its right', async () => {
+    const dir = await metrics('anchored', Array.from({ length: 6 }, (_, at) => ({ step: at, step_s: 0.5, loss: 1 })));
+    const machine = [
+      { at: 1_700_000_000_000, hostCpu: 40, gpuUtil: null, gpuMemGb: null, gpuSource: null },
+      { at: 1_700_000_002_000, hostCpu: 70, gpuUtil: null, gpuMemGb: null, gpuSource: null },
+      { at: 1_700_000_004_000, hostCpu: 70, gpuUtil: null, gpuMemGb: null, gpuSource: null },
+      { at: 1_700_000_006_000, hostCpu: 70, gpuUtil: null, gpuMemGb: null, gpuSource: null },
+      { at: 1_700_000_008_000, hostCpu: 70, gpuUtil: null, gpuMemGb: null, gpuSource: null },
+      { at: 1_700_000_010_000, hostCpu: 70, gpuUtil: null, gpuMemGb: null, gpuSource: null },
+    ];
+    const report = await readLanes(dir, machine);
+    const host = report.lanes.find((one) => one.id === 'host_cpu');
+    // Six steps of half a second put the run's end at 3000 ms, and the machine's first reading sits there.
+    expect(host?.samples.map((sample) => sample.t)).toEqual([3000, 5000, 7000, 9000, 11_000, 13_000]);
+    // A flat step time and a flat host are readable, and they say the run is not slowing down.
+    expect(report.verdict.state).toBe('quiet');
+  });
+
   it('refuses a verdict from fewer than five samples, because two points make any line', () => {
     const verdict = laneVerdict([lane('step_s', [0.2, 0.9], 1000), lane('gpu_util', [90, 40], 1000)]);
     expect(verdict.state).toBe('unclear');
@@ -126,7 +156,7 @@ describe('reading a run\'s own file', () => {
       gpuMemGb: 8,
       gpuSource: 'nvidia-smi',
     }));
-    const report = await readLanes(dir, machine, 180_000);
+    const report = await readLanes(dir, machine);
     expect(report.absence).toBeNull();
     expect(report.lanes.map((one) => one.id)).toEqual(['loss', 'step_s', 'host_cpu', 'gpu_util', 'gpu_mem_gb']);
     expect(report.verdict.state).toBe('host-bound');

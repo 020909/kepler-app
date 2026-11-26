@@ -125,7 +125,6 @@ export function machineLanes(samples: readonly MachineSample[], zero: number): L
 export async function readLanes(
   attemptRoot: string,
   machine: readonly MachineSample[] = [],
-  now: number = Date.now(),
 ): Promise<LaneReport> {
   const started = Date.now();
   const file = path.join(attemptRoot, METRICS_FILE);
@@ -153,13 +152,25 @@ export async function readLanes(
     };
   }
   const last = rows[rows.length - 1]!;
-  const machineAt = machineLanes(machine, now - last.t);
+  /**
+   * The machine's readings are taken now, which is after every step the file records, so they are
+   * anchored to the end of the run's own timeline rather than to the epoch. Placing them by their
+   * wall clock would put them a lifetime to the right of the run and every lane would read the
+   * honest-looking em dash of a sample that is nowhere near the playhead.
+   */
+  const anchor = machine.length === 0 ? 0 : machine[0]!.at - last.t;
+  const machineAt = machineLanes(machine, anchor);
   const lanes = [...runLanes, ...machineAt.filter((one) => !runLanes.some((lane) => lane.id === one.id))];
   return {
     attemptRoot,
     lanes,
     verdict: laneVerdict(lanes),
-    window: { from: lanes.reduce((low, lane) => Math.min(low, lane.samples[0]?.t ?? low), 0), to: last.t },
+    // The window is the run's own extent: the machine's later readings are drawn where they were
+    // taken, and they do not stretch the axis the run is read against.
+    window: {
+      from: rows[0]?.t ?? 0,
+      to: last.t,
+    },
     absence: null,
     elapsedMs: Date.now() - started,
   };

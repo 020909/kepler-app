@@ -131,10 +131,24 @@ function trend(samples: readonly LaneSample[]): number | null {
 
 export function laneVerdict(lanes: readonly Lane[]): LaneVerdict {
   const stepTime = lanes.find((lane) => lane.id === 'step_s');
-  const utilisation =
-    lanes.find((lane) => lane.id === 'gpu_util') ?? lanes.find((lane) => lane.id === 'host_cpu');
+  /**
+   * The side of the comparison the machine answers from: the accelerator when the box has one, the
+   * host when it does not, and the dataloader's own wait when neither recorded enough to read — a
+   * run waiting on its loader is host bound whatever the GPU is doing, and a laptop with no
+   * accelerator still deserves the sentence when its loader is the bottleneck.
+   */
+  const candidates = ['gpu_util', 'host_cpu', 'dataloader_wait']
+    .map((id) => lanes.find((lane) => lane.id === id))
+    .filter((lane): lane is Lane => lane !== undefined);
+  const utilisation = candidates.find((lane) => lane.samples.length >= FLOOR);
   if (stepTime === undefined || utilisation === undefined) {
-    return { state: 'unclear', sentence: 'no step time and utilisation share this axis, so nothing here says which side is slow' };
+    return {
+      state: 'unclear',
+      sentence:
+        candidates.length === 0
+          ? 'no step time and utilisation share this axis, so nothing here says which side is slow'
+          : `fewer than ${FLOOR} samples of ${stepTime?.id ?? 'step_s'} and ${candidates.map((lane) => lane.id).join(' or ')}, so the shape is not there to read yet`,
+    };
   }
   const stepTrend = trend(stepTime.samples);
   const useTrend = trend(utilisation.samples);
@@ -147,6 +161,11 @@ export function laneVerdict(lanes: readonly Lane[]): LaneVerdict {
   if (stepTrend > 0 && useTrend < 0) {
     return { state: 'host-bound', sentence: 'host bound, kernel launch' };
   }
+  if (stepTrend > 0 && utilisation.id === 'dataloader_wait' && useTrend > 0) {
+    // The loader's wait growing with the step time is the same fact in another place: the box is
+    // feeding the model slower than the model can eat, whatever the accelerator is doing.
+    return { state: 'host-bound', sentence: 'host bound, the loader is the bottleneck' };
+  }
   if (stepTrend > 0 && useTrend >= 0) {
     return {
       state: 'accelerator-bound',
@@ -154,21 +173,6 @@ export function laneVerdict(lanes: readonly Lane[]): LaneVerdict {
     };
   }
   return { state: 'quiet', sentence: `${stepTime.label} is not rising over the last ${FLOOR} samples` };
-}
-
-/**
- * One read of a run's lanes: the signals, the shared window they are drawn in, what the two together
- * say, and why there is nothing when there is nothing.
- */
-export interface LaneReport {
-  readonly attemptRoot: string;
-  readonly lanes: readonly Lane[];
-  readonly verdict: LaneVerdict;
-  /** The shared x window the panel draws in, in milliseconds since the run's first step. */
-  readonly window: LaneWindow;
-  /** Why there are no lanes, when there are none. Null when a run was read. */
-  readonly absence: string | null;
-  readonly elapsedMs: number;
 }
 
 /** The lanes the row that explains itself is about: the ones the verdict read. */
