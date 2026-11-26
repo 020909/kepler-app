@@ -31,6 +31,7 @@ const outputDir = path.resolve(process.argv[2] ?? 'renders/workbench');
 const indexFile = path.resolve(import.meta.dirname, '../out/renderer/index.html');
 const project = path.resolve(import.meta.dirname, '../fixtures/demo');
 const config = path.join(project, 'config/train_diffusion_unet_real_image_workspace.yaml');
+const typo = path.join(project, 'config/train_typo.yaml');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -57,6 +58,9 @@ function probe(webContents) {
       rows,
       monacoEditor: document.querySelectorAll('.monaco-editor').length,
       firstLine: document.querySelector('.view-line')?.textContent ?? null,
+      squiggles: document.querySelectorAll('.squiggly-error').length,
+      definitions: document.querySelectorAll('[data-definition]').length,
+      renames: document.querySelectorAll('[data-rename]').length,
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   })()`);
@@ -115,10 +119,45 @@ app.whenReady().then(async () => {
     const probeFile = path.join(outputDir, 'workbench-probe.json');
     writeFileSync(probeFile, `${JSON.stringify({ ready, ...measured }, null, 2)}\n`);
     console.log(JSON.stringify({ ready, written, probe: probeFile, measured }, null, 2));
+
+    /**
+     * The diagnostic, on the same project: a config with one symbol misspelled. A second window
+     * is used rather than a hash change, because loading the same file with a different hash is
+     * an in-page navigation and the workbench would keep the config it already had.
+     */
+    if (!existsSync(typo)) throw new Error(`no typo fixture at ${typo}`);
+    const typoWindow = new BrowserWindow({
+      width: SIZES[0].width,
+      height: SIZES[0].height,
+      show: false,
+      webPreferences: {
+        preload: path.resolve(import.meta.dirname, '../out/preload/index.js'),
+        sandbox: false,
+        contextIsolation: true,
+        nodeIntegration: false,
+        offscreen: true,
+      },
+    });
+    const typoContents = typoWindow.webContents;
+    await typoWindow.loadFile(indexFile, {
+      hash: `project=${encodeURIComponent(project)}&file=${encodeURIComponent(typo)}`,
+    });
+    await typoContents.executeJavaScript('document.fonts.ready.then(() => true)');
+    const typoReady = await waitFor(typoContents, '[data-workbench-ready="workbench"]');
+    await sleep(SETTLE_MS);
+    const typoImage = await typoContents.capturePage();
+    const typoFile = path.join(outputDir, `workbench-typo-${SIZES[0].name}.png`);
+    writeFileSync(typoFile, typoImage.toPNG());
+    const typoMeasured = await probe(typoContents);
+    const typoProbe = path.join(outputDir, 'workbench-typo-probe.json');
+    writeFileSync(typoProbe, `${JSON.stringify({ ready: typoReady, ...typoMeasured }, null, 2)}\n`);
+    console.log(JSON.stringify({ ready: typoReady, file: typoFile, probe: typoProbe, measured: typoMeasured }, null, 2));
+    typoWindow.destroy();
+
     window.destroy();
     rmSync(USER_DATA, { recursive: true, force: true });
-    if (!ready) {
-      console.error('workbench capture: the surface never announced itself');
+    if (!ready || !typoReady) {
+      console.error('workbench capture: a surface never announced itself');
       app.exit(1);
       return;
     }

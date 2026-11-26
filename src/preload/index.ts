@@ -26,7 +26,16 @@ import type { PairingReport } from '../shared/pairing.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
-import type { ProjectReadRequest, ProjectText, ProjectTree, ProjectWriteRequest } from '../shared/project.ts';
+import type {
+  ProjectReadRequest,
+  ProjectText,
+  ProjectTree,
+  ProjectWriteRequest,
+  SymbolReferenceReport,
+  SymbolReferenceRequest,
+  SymbolRenameReport,
+  SymbolRenameRequest,
+} from '../shared/project.ts';
 
 /** The channel one parsed line from a child crosses on. Named once, used by both sides. */
 const ATTEMPT_EVENT = 'kepler:attempt:event';
@@ -60,6 +69,16 @@ const bridge: KeplerBridge = {
 
   writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText> {
     return ipcRenderer.invoke('kepler:project:write', request) as Promise<ProjectText>;
+  },
+
+  /** Every place one symbol is named: its definition and the `_target_` values that name it. */
+  symbolReferences(request: SymbolReferenceRequest): Promise<SymbolReferenceReport> {
+    return ipcRenderer.invoke('kepler:symbol:references', request) as Promise<SymbolReferenceReport>;
+  },
+
+  /** Renames the definition and every `_target_` that names it, and reports the lines written. */
+  renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport> {
+    return ipcRenderer.invoke('kepler:symbol:rename', request) as Promise<SymbolRenameReport>;
   },
 
   /**

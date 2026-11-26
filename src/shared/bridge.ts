@@ -28,7 +28,16 @@ import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
-import type { ProjectReadRequest, ProjectText, ProjectTree, ProjectWriteRequest } from './project.ts';
+import type {
+  ProjectReadRequest,
+  ProjectText,
+  ProjectTree,
+  ProjectWriteRequest,
+  SymbolReferenceReport,
+  SymbolReferenceRequest,
+  SymbolRenameReport,
+  SymbolRenameRequest,
+} from './project.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -89,6 +98,10 @@ export interface KeplerBridge {
   projectTree(root: string): Promise<ProjectTree>;
   readProjectFile(request: ProjectReadRequest): Promise<ProjectText>;
   writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText>;
+  /** Every place one symbol is named: its definition and the `_target_` values that name it. */
+  symbolReferences(request: SymbolReferenceRequest): Promise<SymbolReferenceReport>;
+  /** Renames the definition and every `_target_` that names it, and reports the lines written. */
+  renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport>;
 
   /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
