@@ -203,6 +203,44 @@ unknown kind rather than evaluated, and nothing resolves `$(dirname)` or `$(env 
 The diagnostics also have no surface: `kepler:launch:read` answers and no panel asks it, so the squiggles
 the specification describes are E1's half of this row.
 
+## Preflight asks the machine, and on this machine two rows can only say they could not look
+
+Spec 2.8 asks the rehearsal to prove the dataset resolves, the checkpoint loads, the interpreter
+answers and the policy's shape matches the observation space. Six of the seven rows are answered by
+looking — the dataset through the episode table's own reader, the config through the composer, the
+checkpoint by a header read of `model.safetensors`, `optimizer.pt` and `training_state.pt`, the
+target by the launcher's slug rule — but two of them cannot answer on a machine with no environment
+built, and they say so rather than passing:
+
+- **interpreter** reads `unknown` with `no environment is built yet, so there is no interpreter to
+  ask`. It reads `pass` only once `kepler:env:build` has produced one, and nobody has run preflight
+  on this machine after a build, so the green reading of that row has never been observed here.
+- **framework** depends on it: with no interpreter there is nothing to import torch in.
+
+So the rehearsal on this laptop reports `7 rows · 2 pass · 3 needs a look · 2 not named` over the
+`libero` export: dataset and target pass, config and checkpoint are not named by this draft, and the
+interpreter, torch and shape rows could not be answered. That is the honest shape of it, and it is
+also the shape a person sees before they have built an environment — which is the moment the
+rehearsal is most useful and the moment it can prove least.
+
+Three thinner facts about the rows:
+
+- **The launcher config is not a tree.** The spec's *Looks like* is a config tree on the left with a
+  diff against the last run on the right and provenance on every field. What this build has is the
+  file itself, opened as text through the workbench's own read and write channels and saved back
+  whole. It edits the launcher's own config rather than only the knobs, which is what *Does* asks
+  for, and it is not a structured editor: a person typing a wrong key gets a file that composes
+  wrong, and the `config` row names it afterwards rather than warning first. The path it opens is
+  inferred as `<takes>/train_config.json`, so a launcher whose config lives elsewhere is not
+  reachable from this button.
+- **The shape row compares only when both sides are numbers.** A config that declares
+  `dataset.state_shape` or `dataset.state_dim` against the dataset's `observation.state` shape gets a
+  real comparison; a config that names a policy type and nothing else gets `pass` with the sentence
+  saying the policy reads the shape at load time, which is a weaker claim than a comparison.
+- **A checkpoint that is a `.json` record is `unknown`, not a resume.** A fit leaves
+  `checkpoint.json`, which is a record of where weights are rather than the weights, so the row says
+  it cannot be resumed from rather than guessing.
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters
