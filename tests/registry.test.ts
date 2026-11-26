@@ -18,9 +18,12 @@ import { newEnvelopeKey } from '../src/main/envelope/index.ts';
 import { canonicalJson, writeClaim } from '../src/main/claim/index.ts';
 import { hashBytes } from '../src/main/hashing/blake3.ts';
 import { pinReferenceSet } from '../src/main/pinning/index.ts';
-import { admitBundle, conformance, readRegistry, registryDirectory } from '../src/main/registry/index.ts';
+import { admitBundle, conformance, pinAdmittedKey, readRegistry, registryDirectory } from '../src/main/registry/index.ts';
 import type { Claim, ClaimNumber } from '../src/shared/claim.ts';
 import type { RigRecord } from '../src/shared/rig.ts';
+
+/** A person at the machine, standing in for the press that writes a bundle in the application. */
+const HUMAN = { present: true, how: 'a person at this machine' } as const;
 
 const run = promisify(execFile);
 
@@ -109,7 +112,7 @@ async function fixture(name: string, options: { readonly rig?: boolean; readonly
     files.push(rigFile);
   }
 
-  const bundle = await writeBundle({
+  const bundle = await writeBundle({ human: HUMAN, 
     claim: written.claim,
     evidence: files,
     into: path.join(workspace, `${name}-bundle`),
@@ -119,8 +122,12 @@ async function fixture(name: string, options: { readonly rig?: boolean; readonly
   return { bundle: bundle.directory, claim: written.claim, setRoot: pinned.set.root };
 }
 
+function profileDir(): string {
+  return path.join(workspace, 'profile');
+}
+
 function registry(): string {
-  return registryDirectory(path.join(workspace, 'profile'));
+  return registryDirectory(profileDir());
 }
 
 /** The claim with one pin lifted and its id recomputed, so the bundle is consistent and only the pin is missing. */
@@ -139,7 +146,7 @@ async function verifierLines(directory: string): Promise<string[]> {
 describe('admitting a bundle', () => {
   it('stores it under the address of its own bytes and reports the same six lines the verifier prints', async () => {
     const built = await fixture('clean', { rig: true });
-    const answer = await admitBundle({ into: registry(), bundle: built.bundle, at: '2026-11-25T10:00:00.000Z' });
+    const answer = await admitBundle({ into: registry(), profile: profileDir(), bundle: built.bundle, at: '2026-11-25T10:00:00.000Z' });
 
     expect(answer.admitted).toBe(true);
     expect(answer.reused).toBe(false);
@@ -154,25 +161,25 @@ describe('admitting a bundle', () => {
 
   it('admits the same bytes twice as one entry, and the second answers that it was already there', async () => {
     const built = await fixture('twice');
-    const first = await admitBundle({ into: registry(), bundle: built.bundle, at: '2026-11-25T10:00:00.000Z' });
-    const second = await admitBundle({ into: registry(), bundle: built.bundle, at: '2026-11-26T10:00:00.000Z' });
+    const first = await admitBundle({ into: registry(), profile: profileDir(), bundle: built.bundle, at: '2026-11-25T10:00:00.000Z' });
+    const second = await admitBundle({ into: registry(), profile: profileDir(), bundle: built.bundle, at: '2026-11-26T10:00:00.000Z' });
 
     expect(first.admitted).toBe(true);
     expect(second.admitted).toBe(true);
     expect(second.reused).toBe(true);
     expect(second.entry?.admittedAt).toBe('2026-11-25T10:00:00.000Z');
-    expect((await readRegistry(registry())).entries).toHaveLength(1);
+    expect((await readRegistry(registry(), { profile: profileDir() })).entries).toHaveLength(1);
   });
 
   it('stores a modified bundle as a different entry rather than editing the first', async () => {
     const original = await fixture('original', { evidence: '{"per_episode":[{"episode":0,"success":true}]}' });
     const changed = await fixture('modified', { evidence: '{"per_episode":[{"episode":0,"success":false}]}' });
-    const first = await admitBundle({ into: registry(), bundle: original.bundle });
-    const second = await admitBundle({ into: registry(), bundle: changed.bundle });
+    const first = await admitBundle({ into: registry(), profile: profileDir(), bundle: original.bundle });
+    const second = await admitBundle({ into: registry(), profile: profileDir(), bundle: changed.bundle });
 
     expect(second.admitted).toBe(true);
     expect(second.entry?.address).not.toBe(first.entry?.address);
-    const listing = await readRegistry(registry());
+    const listing = await readRegistry(registry(), { profile: profileDir() });
     expect(listing.entries).toHaveLength(2);
     expect(listing.entries.map((entry) => entry.status)).toEqual(['verified', 'verified']);
     expect(listing.entries.map((entry) => entry.address).sort()).toEqual(
@@ -183,7 +190,7 @@ describe('admitting a bundle', () => {
   it('refuses a claim whose reference set the bundle does not carry, and names the root it looked for', async () => {
     const built = await fixture('no-set');
     /** The same claim, bundled without the pin file it names: the one thing the suite checks beyond the verifier. */
-    const bare = await writeBundle({
+    const bare = await writeBundle({ human: HUMAN, 
       claim: built.claim,
       evidence: [path.join(workspace, 'no-set-eval_info.json')],
       into: path.join(workspace, 'no-set-bare'),
@@ -192,26 +199,26 @@ describe('admitting a bundle', () => {
     });
     expect((await verifierLines(bare.directory))[5]).toBe('verdict  ok');
 
-    const answer = await admitBundle({ into: registry(), bundle: bare.directory });
+    const answer = await admitBundle({ into: registry(), profile: profileDir(), bundle: bare.directory });
     expect(answer.admitted).toBe(false);
     expect(answer.reason).toContain(`the claim names reference set ${built.setRoot}`);
     expect(answer.reason).toContain('no file in this bundle carries it');
     expect(answer.report).toHaveLength(6);
     expect(answer.report?.[5]).toContain('refused:');
-    expect((await readRegistry(registry())).entries).toEqual([]);
+    expect((await readRegistry(registry(), { profile: profileDir() })).entries).toEqual([]);
   });
 
   it('refuses a claim that pins six of seven things, before anything about its files is believed', async () => {
     const built = await fixture('six-pins');
     const short = await withoutDesignPin(built.claim);
-    const bundle = await writeBundle({
+    const bundle = await writeBundle({ human: HUMAN, 
       claim: short,
       evidence: [path.join(workspace, 'six-pins-eval_info.json')],
       into: path.join(workspace, 'six-pins-bundle'),
       key: KEY,
     });
 
-    const answer = await admitBundle({ into: registry(), bundle: bundle.directory });
+    const answer = await admitBundle({ into: registry(), profile: profileDir(), bundle: bundle.directory });
     expect(answer.admitted).toBe(false);
     expect(answer.reason).toMatch(/^this claim is missing 1 of its seven pins \(design\)/);
     expect(answer.report?.[3]).toContain('6 of 7 pins');
@@ -222,15 +229,15 @@ describe('admitting a bundle', () => {
     const evidence = path.join(built.bundle, 'evidence', 'tampered-eval_info.json');
     await writeFile(evidence, '{"per_episode":[{"episode":0,"success":true}], "tampered":true}');
 
-    const answer = await admitBundle({ into: registry(), bundle: built.bundle });
+    const answer = await admitBundle({ into: registry(), profile: profileDir(), bundle: built.bundle });
     expect(answer.admitted).toBe(false);
     expect(answer.reason).toContain('tampered-eval_info.json hashes');
     expect(answer.report?.[2]).toMatch(/^root {5}does not match the files$/);
-    expect((await readRegistry(registry())).entries).toEqual([]);
+    expect((await readRegistry(registry(), { profile: profileDir() })).entries).toEqual([]);
   });
 
   it('refuses a folder that is not a bundle at all', async () => {
-    const answer = await admitBundle({ into: registry(), bundle: workspace });
+    const answer = await admitBundle({ into: registry(), profile: profileDir(), bundle: workspace });
     expect(answer.admitted).toBe(false);
     expect(answer.reason).toContain('this folder is not a bundle');
     expect(answer.report).toHaveLength(6);
@@ -240,7 +247,7 @@ describe('admitting a bundle', () => {
 describe('the entry a person opens', () => {
   it('carries the rig the number was measured on, and the files and pins behind it', async () => {
     const built = await fixture('with-rig', { rig: true });
-    const answer = await admitBundle({ into: registry(), bundle: built.bundle });
+    const answer = await admitBundle({ into: registry(), profile: profileDir(), bundle: built.bundle });
     const entry = answer.entry;
 
     expect(entry?.rig?.hostname).toBe('lab-desk');
@@ -258,7 +265,7 @@ describe('the entry a person opens', () => {
 
   it('says a rig is absent rather than filling it with the machine reading the entry', async () => {
     const built = await fixture('no-rig');
-    const answer = await admitBundle({ into: registry(), bundle: built.bundle });
+    const answer = await admitBundle({ into: registry(), profile: profileDir(), bundle: built.bundle });
     expect(answer.entry?.rig).toBeNull();
     expect(answer.entry?.rigAbsence).toBe(
       'this entry carries no rig record, so the machine the number was measured on is not part of it',
@@ -267,20 +274,52 @@ describe('the entry a person opens', () => {
 
   it('marks an entry whose bytes changed under it stale with the date it was first seen, and keeps the row', async () => {
     const built = await fixture('stale');
-    const admitted = await admitBundle({ into: registry(), bundle: built.bundle, at: '2026-11-25T10:00:00.000Z' });
+    const admitted = await admitBundle({ into: registry(), profile: profileDir(), bundle: built.bundle, at: '2026-11-25T10:00:00.000Z' });
     const address = String(admitted.entry?.address);
     const stored = path.join(registry(), address, 'bundle', 'evidence', 'stale-eval_info.json');
     await writeFile(stored, '{"per_episode":[]}');
 
-    const first = await readRegistry(registry(), { now: '2026-11-27T08:00:00.000Z' });
+    const first = await readRegistry(registry(), { profile: profileDir(), now: '2026-11-27T08:00:00.000Z' });
     expect(first.entries).toHaveLength(1);
     expect(first.entries[0]?.status).toBe('stale');
     expect(first.entries[0]?.stale?.since).toBe('2026-11-27T08:00:00.000Z');
     expect(first.entries[0]?.stale?.reason).toContain('hashes');
 
-    const later = await readRegistry(registry(), { now: '2026-12-01T08:00:00.000Z' });
+    const later = await readRegistry(registry(), { profile: profileDir(), now: '2026-12-01T08:00:00.000Z' });
     expect(later.entries[0]?.stale?.since).toBe('2026-11-27T08:00:00.000Z');
     expect(await readdir(path.join(registry(), address))).toContain('stale.json');
+  });
+});
+
+describe('the key behind an entry', () => {
+  it('says identity unverified until a person pins the key, and names the pin afterwards', async () => {
+    const built = await fixture('unpinned');
+    const admitted = await admitBundle({ into: registry(), profile: profileDir(), bundle: built.bundle, at: '2026-11-25T10:00:00.000Z' });
+    const address = String(admitted.entry?.address);
+
+    expect(admitted.entry?.keyId).not.toBeNull();
+    expect(admitted.entry?.pinnedAt).toBeNull();
+    expect(admitted.entry?.identity).toBe(
+      `signed by ${admitted.entry?.keyId} · identity unverified · pin this key to say whose it is`,
+    );
+
+    const answer = await pinAdmittedKey({ into: registry(), userData: profileDir(), address, at: '2026-11-26T09:00:00.000Z' });
+    expect(answer.reason).toBeNull();
+    expect(answer.pinned?.keyId).toBe(admitted.entry?.keyId);
+
+    const after = await readRegistry(registry(), { profile: profileDir(), now: '2026-11-26T10:00:00.000Z' });
+    expect(after.entries[0]?.identity).toBe(`signed by ${admitted.entry?.keyId} · pinned by you on 2026-11-26`);
+    expect(after.entries[0]?.pinnedAt).toBe('2026-11-26T09:00:00.000Z');
+
+    const stored = await readFile(path.join(profileDir(), 'pinned-keys.json'), 'utf8');
+    expect(JSON.parse(stored)).toHaveLength(1);
+  });
+
+  it('refuses to pin for an address that is not in this registry, rather than writing a list for nothing', async () => {
+    const answer = await pinAdmittedKey({ into: registry(), userData: profileDir(), address: '../somewhere' });
+    expect(answer.pinned).toBeNull();
+    expect(answer.reason).toBe('that is not an address in this registry');
+    expect(await readdir(profileDir()).catch(() => [])).not.toContain('pinned-keys.json');
   });
 });
 

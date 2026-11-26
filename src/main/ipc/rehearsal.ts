@@ -11,7 +11,7 @@ export function registerRehearsalIpc(ipcMain: IpcMain, userData: string): void {
     const result = await runRehearsal({
       folder,
       verifyBundle: async (directory) => {
-        const admission = await admitBundle({ into: registryDirectory(userData), bundle: directory });
+        const admission = await admitBundle({ into: registryDirectory(userData), bundle: directory, profile: userData });
         return {
           accepted: admission.admitted,
           sentence: admission.reason ?? 'the admission suite refused it with no reason recorded',

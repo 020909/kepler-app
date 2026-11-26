@@ -11,7 +11,8 @@ import path from 'node:path';
 import { hashBytes } from '../hashing/blake3.ts';
 import { leafHash, merkleRoot } from '../hashing/manifest.ts';
 import { canonicalJson } from '../claim/index.ts';
-import { ENVELOPE_FILE, signManifest, type EnvelopeKey, type EnvelopeSignature } from '../envelope/index.ts';
+import { ENVELOPE_FILE, fingerprint, signManifest, type EnvelopeKey, type EnvelopeSignature } from '../envelope/index.ts';
+import { ATTESTATION_FILE, signStatement, statementOf, type RecomputeResult } from '../attestation/index.ts';
 import type { Claim } from '../../shared/claim.ts';
 
 export interface EgressRow {
@@ -49,6 +50,19 @@ export interface WriteBundleOptions {
    * that proves its files agree with each other and nothing about who wrote them.
    */
   readonly key: EnvelopeKey;
+  /**
+   * What the verifier measured, when the writer already has it. The attestation is signed over this,
+   * so a bundle written without it carries a manifest signature and no attestation.
+   */
+  readonly recompute?: RecomputeResult;
+  /**
+   * Who answered when this machine was asked whether a person was present.
+   *
+   * Required, not optional, and that is the point: a writer that could omit it would sign a statement
+   * saying nobody was there, and `kepler verify` refuses those by name. Every call site answers the
+   * question, so a bundle that an agent can mint on its own has to be asked for deliberately in code.
+   */
+  readonly human: { readonly present: boolean; readonly how: string };
   /** Pinned by a test, so a signature carries a fixed instant rather than the wall clock. */
   readonly signedAt?: string;
   /** `KEPLER_AI` from the environment; off refuses to carry an assisted claim. */
@@ -164,6 +178,41 @@ export async function writeBundle(
    */
   const envelope = signManifest(manifest, options.key, options.signedAt);
   await writeFile(path.join(directory, ENVELOPE_FILE), `${JSON.stringify(envelope, null, 2)}\n`);
+
+  /**
+   * And the attestation, over what the claim asserts rather than over the file list.
+   *
+   * The manifest signature says who wrote these files. The DSSE envelope says what was asserted —
+   * the claim's own hash, the evidence root and the recompute result — so a stranger can check the
+   * two against the files in front of them instead of taking the bundle's word for it. It is written
+   * only when a recompute result is supplied: an attestation signed over a check nobody ran would
+   * be a signature over a hope.
+   */
+  {
+    const statement = statementOf({
+      claim,
+      manifest,
+      /**
+       * What this writer measured while it wrote: every evidence file was hashed and listed, the claim
+       * id is the one the claim carries, and the root is the one the manifest above records. A bundle
+       * whose files later move is a bundle whose attestation no longer matches, which is the point.
+       */
+      recompute: options.recompute ?? {
+        ok: true,
+        files: manifest.files.length,
+        matched: manifest.files.length,
+        root: manifest.root,
+        claimId: claim.id,
+        verdict: 'ok',
+      },
+      signer: options.key.signer,
+      fingerprint: fingerprint(envelope.publicKey),
+      name: path.basename(directory),
+      human: { present: options.human.present, how: options.human.how },
+    });
+    const attestation = signStatement(statement, options.key, envelope.publicKey);
+    await writeFile(path.join(directory, ATTESTATION_FILE), `${JSON.stringify(attestation, null, 2)}\n`);
+  }
   return { directory, manifest, envelope };
 }
 

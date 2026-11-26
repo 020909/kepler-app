@@ -23,7 +23,7 @@ import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
-import type { Admission, RegistryListing } from '../shared/registry.ts';
+import type { Admission, PinAnswer, RegistryListing } from '../shared/registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
@@ -355,6 +355,11 @@ const bridge: KeplerBridge = {
   /** Runs the conformance suite over a chosen bundle and stores it, or says why it refused. */
   admitBundle(bundle: string): Promise<Admission> {
     return ipcRenderer.invoke('kepler:registry:admit', bundle) as Promise<Admission>;
+  },
+
+  /** Records the key that signed one admitted entry, so its identity line names a person's pin. */
+  pinRegistryKey(address: string): Promise<PinAnswer> {
+    return ipcRenderer.invoke('kepler:registry:pin', address) as Promise<PinAnswer>;
   },
 
   /** The versioned task suites this profile holds, read from their files. */

@@ -328,6 +328,12 @@ export async function runRehearsal(options: RehearsalOptions): Promise<Rehearsal
     ai: 'off',
     /** The key this machine holds, so the bundle the rehearsal writes is one a stranger can attribute. */
     key: options.key ?? (await signingKey()).key,
+    /**
+     * The rehearsal is a person running it: the six cases are a thing a person watches happen, from
+     * the window or from `pnpm rehearse` at a terminal. The bundle it writes says so, and the case that
+     * signs with nobody present is the last one, written by hand to be refused.
+     */
+    human: { present: true, how: 'a person running the rehearsal at this machine' },
     signedAt: writtenAt,
   });
 

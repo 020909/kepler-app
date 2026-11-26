@@ -33,6 +33,9 @@ import {
 import type { KeychainRun } from '../src/main/keychain/index.ts';
 import type { Claim, ClaimNumber } from '../src/shared/claim.ts';
 
+/** A person at the machine, standing in for the press that writes a bundle in the application. */
+const HUMAN = { present: true, how: 'a person at this machine' } as const;
+
 const run = promisify(execFile);
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -136,7 +139,7 @@ describe('a bundle', () => {
   it('carries its signature, verifies, and says it is signed rather than notarized', async () => {
     const claim = await completeClaim();
     const key = newEnvelopeKey('somebody');
-    const bundle = await writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'signed'), key });
+    const bundle = await writeBundle({ human: HUMAN, claim, evidence: [evidence], into: path.join(workspace, 'signed'), key });
 
     const written = JSON.parse(await readFile(path.join(bundle.directory, ENVELOPE_FILE), 'utf8'));
     expect(written.algorithm).toBe('ed25519');
@@ -153,7 +156,7 @@ describe('a bundle', () => {
 
   it('is refused by name when it carries no signature, rather than passed for being self-consistent', async () => {
     const claim = await completeClaim();
-    const bundle = await writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'unsigned'), key: newEnvelopeKey('somebody') });
+    const bundle = await writeBundle({ human: HUMAN, claim, evidence: [evidence], into: path.join(workspace, 'unsigned'), key: newEnvelopeKey('somebody') });
     await rm(path.join(bundle.directory, ENVELOPE_FILE));
 
     const result = await verify(bundle.directory);
@@ -164,7 +167,7 @@ describe('a bundle', () => {
 
   it('is refused when the manifest was rewritten after it was signed', async () => {
     const claim = await completeClaim();
-    const bundle = await writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'edited'), key: newEnvelopeKey('somebody') });
+    const bundle = await writeBundle({ human: HUMAN, claim, evidence: [evidence], into: path.join(workspace, 'edited'), key: newEnvelopeKey('somebody') });
 
     /** A stranger who recomputes the root to match their own edit still cannot re-sign it. */
     const manifest = JSON.parse(await readFile(path.join(bundle.directory, 'bundle.json'), 'utf8'));
