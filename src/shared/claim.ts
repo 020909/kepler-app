@@ -124,3 +124,26 @@ export interface ClaimWrite {
   readonly ledger: string;
   readonly refused: boolean;
 }
+
+/**
+ * The sentence a surface reads after filing: where the claim landed, or what the folder could not
+ * prove, in the ledger's own words.
+ *
+ * It lives here rather than in the renderer because the writer decides both halves: a surface that
+ * composed its own sentence could describe a claim the ledger does not hold.
+ */
+export function claimFilingSentence(written: ClaimWrite): string {
+  if (written.refused) {
+    return `no claim was written, and the ledger records why: ${written.claim.incompleteReason ?? 'no reason was recorded'}`;
+  }
+  const pins = `${written.claim.pins.length} of 7 pins`;
+  const number = written.claim.number;
+  const measured =
+    number === null ? 'no number' : `${(number.rate * 100).toFixed(1)}% over ${number.trials} trials`;
+  return `claim ${written.claim.id.replace(/^blake3-/, '').slice(0, 12)} written to ${written.path} · ${pins} · ${measured}`;
+}
+
+/** The pins a claim could not prove, in the order the writer names them. */
+export function missingPins(written: ClaimWrite): readonly PinName[] {
+  return written.claim.missing;
+}

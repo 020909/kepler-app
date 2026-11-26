@@ -7,7 +7,7 @@ import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../shared/adoption.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
-import type { Claim } from '../shared/claim.ts';
+import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
@@ -148,6 +148,10 @@ const bridge: KeplerBridge = {
 
   claims(into: string): Promise<readonly Claim[]> {
     return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
+  },
+
+  fileClaim(request: { root: string; into?: string; design?: ClaimDesign | null }): Promise<ClaimWrite> {
+    return ipcRenderer.invoke('kepler:claim:file', request) as Promise<ClaimWrite>;
   },
 
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]> {
