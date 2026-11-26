@@ -204,10 +204,15 @@ export class RigSession {
       previous: previous === null ? null : upgradeRig(previous),
       drift: compareRigs(previous, record, { left: 'the last time', right: 'now' }).differences,
       capabilities: answer.value.capabilities,
-      startDistribution: await rig
-        .startDistribution()
-        .then((read) => (read.ok ? read.value : null))
-        .catch(() => null),
+      // A driver written before this call exists answers nothing rather than throwing: the gate then
+      // reads grey with its sentence, which is the honest state for a rig that cannot say.
+      startDistribution:
+        typeof rig.startDistribution === 'function'
+          ? await rig
+              .startDistribution()
+              .then((read) => (read.ok ? read.value : null))
+              .catch(() => null)
+          : null,
       storageFreeGb: freeGb(this.options.userData),
     };
   }

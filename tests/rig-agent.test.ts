@@ -242,6 +242,7 @@ describe('the session', () => {
         },
       }),
       capabilities: async () => ({ ok: true, value: { joints: 2, gripper: false, cameras: ['overhead'], reset: true, capture: true, sendAction: true, simulation: true } }),
+      startDistribution: async () => ({ ok: true, value: { samples: 24, joints: [{ joint: 'effector.x', mean: 250, sd: 8 }, { joint: 'effector.y', mean: 250, sd: 8 }] } }),
       record: async () => {
         records += 1;
         const untimed = options.untimedFirst === true && records === 1;
