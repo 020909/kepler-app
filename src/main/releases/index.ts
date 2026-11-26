@@ -59,7 +59,10 @@ export async function gateRelease(options: GateOptions): Promise<ReleaseGate> {
   const { suite } = view;
   const root = suite.referenceSetRoot === null || suite.referenceSetRoot === '' ? null : suite.referenceSetRoot;
   /** The registry is read at the gate's own instant, so a stale mark it sets carries that date. */
-  const registry = await readRegistry(registryDirectory(options.userData), options.at === undefined ? {} : { now: options.at });
+  const registry = await readRegistry(registryDirectory(options.userData), {
+    profile: options.userData,
+    ...(options.at === undefined ? {} : { now: options.at }),
+  });
 
   const refusals: ReleaseRefusal[] = [];
   let passing = 0;
@@ -173,7 +176,7 @@ export async function readLadder(options: {
   }
   const verdict = await readGate(options.userData, options.id, options.suiteVersion);
   const root = view.suite.referenceSetRoot;
-  const registry = await readRegistry(registryDirectory(options.userData));
+  const registry = await readRegistry(registryDirectory(options.userData), { profile: options.userData });
   const rungs = root === null || root === '' ? [] : ladderOf(registry.entries, root);
   return { ...view, rungs, gate: verdict.gate, gateAbsence: verdict.absence };
 }

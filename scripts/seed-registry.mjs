@@ -109,6 +109,7 @@ async function claim(name, options) {
     evidence: evidenceFiles,
     into: path.join(work, 'bundles', name),
     createdAt: options.writtenAt,
+    human: { present: true, how: 'a seed a person ran at this machine' },
   });
   return bundle.directory;
 }
@@ -177,7 +178,7 @@ const noSet = await claim('pusht-noset', {
 const into = registryDirectory(profile);
 const seeded = [];
 for (const bundle of [earlier, across]) {
-  const answer = await admitBundle({ into, bundle, at: '2026-11-25T12:30:00.000Z' });
+  const answer = await admitBundle({ into, bundle, profile, at: '2026-11-25T12:30:00.000Z' });
   if (!answer.admitted) throw new Error(`seed-registry: ${bundle} was refused: ${answer.reason}`);
   seeded.push(answer.entry.address);
 }

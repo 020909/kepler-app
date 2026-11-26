@@ -51,6 +51,15 @@ export interface RegistryEntry {
   readonly checkedAt: string;
   /** What the suite checked, in one sentence: a mark that cannot name its method is a badge. */
   readonly method: string;
+  /**
+   * Who signed it, in the words this build is entitled to: `identity unverified` for a key nobody
+   * recorded here, `pinned by you on <date>` when a person wrote the key down.
+   */
+  readonly identity: string;
+  /** The signing key's id, so a person can pin it. Null when the bundle is unsigned. */
+  readonly keyId: string | null;
+  /** When the key was pinned here, or null when nobody has. */
+  readonly pinnedAt: string | null;
   readonly report: readonly string[];
   /** The bundle's files and the claim's pins, read from the store on this read rather than remembered. */
   readonly files: readonly RegistryFile[];
@@ -64,6 +73,12 @@ export interface RegistryListing {
   readonly entries: readonly RegistryEntry[];
   /** Entry folders that did not read as entries, by name. Never silently fewer entries. */
   readonly unreadable: readonly string[];
+}
+
+/** What a pin press answers: the key it recorded, or the sentence saying why it recorded none. */
+export interface PinAnswer {
+  readonly pinned: { readonly keyId: string; readonly label: string; readonly pinnedAt: string } | null;
+  readonly reason: string | null;
 }
 
 /** What an admit press answers: the entry it stored, or the sentence and report it refused on. */
