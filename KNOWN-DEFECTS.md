@@ -684,3 +684,14 @@ The strip's highlighted row and every body's scope line now come from one resolu
 two cannot disagree; the risk that remains is the inverse of the one that was fixed — a body that
 shows the right iteration *label* while its numbers come from somewhere else. Only the episode
 station's query picks a data join from the selection today; Train already did.
+
+## The rail's pip has two producers, not three
+
+The pip is drawn only from what a station reports, and two stations report today: Train while a fit's
+takes are streaming, and Evaluate while the last filed claim is incomplete. **Record never reports a
+capture session**, because a capture session needs the robot agent (step 18) and there is no such
+state in this build to report from. The rail's `capture` kind exists and nothing sets it; it is named
+here rather than silently dropped, and it lights when the record layer has something to attach.
+
+The dimming is honest about Record: it stays dark with the sentence naming step 18, which is the
+truth of the build rather than a placeholder.

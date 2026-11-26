@@ -7,7 +7,7 @@
  * and one whose takes folder is gone — and it is reachable only when the hash asks for it.
  */
 import type { CorpusRow } from '../../../shared/corpus.ts';
-import type { RigRecord } from '../../../shared/rig.ts';
+import { emptyDevice, type RigRecord } from '../../../shared/rig.ts';
 
 /**
  * The machine a row ran on, as the record under the row carries it.
@@ -17,7 +17,9 @@ import type { RigRecord } from '../../../shared/rig.ts';
  */
 function rig(overrides: Partial<RigRecord> = {}): RigRecord {
   return {
-    version: 1,
+    version: 2,
+    rigId: 'sim-Alys-MacBook-Pro-2.local',
+    kind: 'simulated',
     attemptId: '413',
     hostname: 'Alys-MacBook-Pro-2.local',
     platform: 'darwin 25.0.0',
@@ -29,6 +31,9 @@ function rig(overrides: Partial<RigRecord> = {}): RigRecord {
     pythonPath: '/Users/alymaknojiya/.capy/env/bin/python',
     torch: null,
     gpu: null,
+    device: emptyDevice(),
+    facts: [],
+    root: '',
     recordedAt: '2026-11-25T14:01:38.000Z',
     ...overrides,
   };

@@ -37,6 +37,8 @@ import type { CorpusRow } from '../shared/corpus.ts';
 import { readTakeTable, type TakeQueryBook } from './takes/index.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
+import type { RigSession } from './rig/session.ts';
+import type { RigAnswer, RigCapture, RigFrameRef, RigReset, RigState } from './rig/agent.ts';
 import { readCorpus } from './corpus/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { DesignBook } from './designs/index.ts';
@@ -141,17 +143,17 @@ export const CRED_FORGET = 'kepler:cred:forget';
 export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
+/** The take table over the open dataset: the rows, and the questions a person saved about them. */
+export const TAKES_TABLE = 'kepler:takes:table';
+export const TAKES_CHIPS = 'kepler:takes:chips';
+export const TAKES_SAVE_CHIP = 'kepler:takes:save-chip';
+export const TAKES_REMOVE_CHIP = 'kepler:takes:remove-chip';
 /** The workbench: the project's tree, one file's text, and the symbols a config names. */
 export const PROJECT_TREE = 'kepler:project:tree';
 export const PROJECT_READ = 'kepler:project:read';
 export const PROJECT_WRITE = 'kepler:project:write';
 export const SYMBOL_REFERENCES = 'kepler:symbol:references';
 export const SYMBOL_RENAME = 'kepler:symbol:rename';
-/** The take table over the open dataset: the rows, and the questions a person saved about them. */
-export const TAKES_TABLE = 'kepler:takes:table';
-export const TAKES_CHIPS = 'kepler:takes:chips';
-export const TAKES_SAVE_CHIP = 'kepler:takes:save-chip';
-export const TAKES_REMOVE_CHIP = 'kepler:takes:remove-chip';
 /** The glue pane: a shell in the project folder, its keystrokes, and the record it writes. */
 export const TERMINAL_OPEN = 'kepler:terminal:open';
 export const TERMINAL_WRITE = 'kepler:terminal:write';
@@ -163,6 +165,15 @@ export const TERMINAL_SESSIONS = 'kepler:terminal:sessions';
 export const TERMINAL_OUTPUT = 'kepler:terminal:output';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
+/** The rig itself: the connection, what it holds, and the six calls every arm answers. */
+export const RIG_CONNECT = 'kepler:rig:connect';
+export const RIG_STATUS = 'kepler:rig:status';
+export const RIG_STATE = 'kepler:rig:state';
+export const RIG_ACT = 'kepler:rig:act';
+export const RIG_RESET = 'kepler:rig:reset';
+export const RIG_CAPTURE = 'kepler:rig:capture';
+export const RIG_FRAME = 'kepler:rig:frame';
+export const RIG_CLOSE = 'kepler:rig:close';
 export const DATA_SETS_READ = 'kepler:data:sets';
 /** The registry: the policies admitted under the address their own bytes hash to. */
 export const REGISTRY_LIST = 'kepler:registry:list';
@@ -627,44 +638,33 @@ export function registerCorpusIpc(
 }
 
 /**
- * The take table and its saved questions (spec 2.7).
+ * The rig channels: one connection, its six calls, and the news that it is gone.
  *
- * The table is read from the folder a person has open, joined to that folder's own verdicts, so
- * a query about `verdict = pass` is a question about the judgements this person recorded rather
- * than about a column nobody wrote. A chip is a question, not a result: saving one saves the
- * filters, and running it reads the table again.
+ * Every one of these answers with `{ ok, value }` or `{ ok: false, refusal }` rather than throwing,
+ * because a surface that has to catch an exception to learn that the arm is unplugged will draw a
+ * panel that looks connected. Nothing here decides anything: the rig's own answer is the answer.
  */
-export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQueryBook): void {
-  ipcMain.handle(TAKES_TABLE, async (_event, request?: { root?: string; limit?: number }): Promise<TakeTable> => {
-    const root = typeof request?.root === 'string' ? request.root : '';
-    if (root.trim() === '') {
-      return {
-        root: '',
-        rows: [],
-        read: 0,
-        total: 0,
-        complete: false,
-        frames: 0,
-        elapsedMs: 0,
-        absence: 'no dataset is open, so there is no take table to query',
-        keptRate: null,
-      };
-    }
-    /** The folder's judgements, by episode. A ledger that cannot be read leaves every verdict `none`. */
-    const verdicts = new Map<number, string>();
-    for (const state of ledger.verdictsFor(root)) {
-      if (state.target.kind === 'episode' && state.current !== null) verdicts.set(state.target.id, state.current.value);
-    }
-    return readTakeTable(root, request?.limit === undefined ? { verdicts } : { limit: request.limit, verdicts });
+export function registerRigIpc(ipcMain: IpcMain, session: RigSession): void {
+  ipcMain.handle(RIG_CONNECT, () => session.connect());
+  ipcMain.handle(RIG_STATUS, () => ({
+    connected: session.connected,
+    capabilities: session.capabilitiesNow,
+  }));
+  ipcMain.handle(RIG_STATE, (): Promise<RigAnswer<RigState>> => session.state());
+  ipcMain.handle(RIG_ACT, (_event, joints: unknown): Promise<RigAnswer<{ readonly joints: readonly number[] }>> =>
+    session.act(Array.isArray(joints) ? joints.map(Number) : []),
+  );
+  ipcMain.handle(RIG_RESET, (_event, pose: unknown): Promise<RigAnswer<RigReset>> =>
+    session.reset(Array.isArray(pose) ? pose.map(Number) : undefined),
+  );
+  ipcMain.handle(RIG_CAPTURE, (_event, request: { dir?: unknown; frames?: unknown }): Promise<RigAnswer<RigCapture>> =>
+    session.capture(String(request?.dir ?? ''), Number(request?.frames ?? 10)),
+  );
+  ipcMain.handle(RIG_FRAME, (_event, dir: unknown): Promise<RigAnswer<RigFrameRef>> => session.frame(String(dir)));
+  ipcMain.handle(RIG_CLOSE, async () => {
+    await session.disconnect();
+    return { ok: true as const, value: null };
   });
-  ipcMain.handle(TAKES_CHIPS, (): readonly TakeChip[] => book.list());
-  ipcMain.handle(TAKES_SAVE_CHIP, (_event, request: TakeChipRequest): TakeChip => {
-    if (request === null || typeof request !== 'object') {
-      throw new Error('a saved question needs a name and the query it stands for');
-    }
-    return book.save({ name: String(request.name ?? ''), query: request.query });
-  });
-  ipcMain.handle(TAKES_REMOVE_CHIP, (_event, id: unknown): readonly TakeChip[] => book.remove(String(id)));
 }
 
 /**
@@ -878,4 +878,45 @@ export function registerFitIpc(
 
   /** Driving the checkpoint is a real run, so this answers when the run has ended rather than before. */
   ipcMain.handle(FIT_SCORE, async (_event, attemptId: string): Promise<FitScore> => score(attemptId));
+}
+
+/**
+ * The take table and its saved questions (spec 2.7).
+ *
+ * The table is read from the folder a person has open, joined to that folder's own verdicts, so
+ * a query about `verdict = pass` is a question about the judgements this person recorded rather
+ * than about a column nobody wrote. A chip is a question, not a result: saving one saves the
+ * filters, and running it reads the table again.
+ */
+export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQueryBook): void {
+  ipcMain.handle(TAKES_TABLE, async (_event, request?: { root?: string; limit?: number }): Promise<TakeTable> => {
+    const root = typeof request?.root === 'string' ? request.root : '';
+    if (root.trim() === '') {
+      return {
+        root: '',
+        rows: [],
+        read: 0,
+        total: 0,
+        complete: false,
+        frames: 0,
+        elapsedMs: 0,
+        absence: 'no dataset is open, so there is no take table to query',
+        keptRate: null,
+      };
+    }
+    /** The folder's judgements, by episode. A ledger that cannot be read leaves every verdict `none`. */
+    const verdicts = new Map<number, string>();
+    for (const state of ledger.verdictsFor(root)) {
+      if (state.target.kind === 'episode' && state.current !== null) verdicts.set(state.target.id, state.current.value);
+    }
+    return readTakeTable(root, request?.limit === undefined ? { verdicts } : { limit: request.limit, verdicts });
+  });
+  ipcMain.handle(TAKES_CHIPS, (): readonly TakeChip[] => book.list());
+  ipcMain.handle(TAKES_SAVE_CHIP, (_event, request: TakeChipRequest): TakeChip => {
+    if (request === null || typeof request !== 'object') {
+      throw new Error('a saved question needs a name and the query it stands for');
+    }
+    return book.save({ name: String(request.name ?? ''), query: request.query });
+  });
+  ipcMain.handle(TAKES_REMOVE_CHIP, (_event, id: unknown): readonly TakeChip[] => book.remove(String(id)));
 }

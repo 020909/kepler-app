@@ -15,14 +15,15 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc } from '../src/main/ipc.ts';
-import { TakeQueryBook } from '../src/main/takes/index.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerTakesIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc } from '../src/main/ipc.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
+import { TakeQueryBook } from '../src/main/takes/index.ts';
 import { TerminalHost } from '../src/main/terminal/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
+import { RigSession } from '../src/main/rig/session.ts';
 
 
 const PRELOAD = 'src/preload/index.ts';
@@ -70,14 +71,14 @@ beforeEach(async () => {
       },
     }),
   );
+  /** The take table and the questions saved against it, which sit beside the ledger. */
+  registerTakesIpc(stub, ledger, new TakeQueryBook(path.join(workspace, 'profile', 'take-queries.json')));
   // The pins a folder holds, read for the data diff.
   registerDataIpc(stub);
   // The registry, which lives in the profile a first launch is creating right now.
   registerRegistryIpc(stub, workspace);
   // And the task suites and their gate, which read that registry back.
   registerSuiteIpc(stub, workspace);
-  /** The take table and the questions saved against it, which sit beside the ledger. */
-  registerTakesIpc(stub, ledger, new TakeQueryBook(path.join(workspace, 'profile', 'take-queries.json')));
   /** The corpus, which answers what this machine has tried across every record it holds. */
   registerCorpusIpc(
     stub,
@@ -126,6 +127,17 @@ beforeEach(async () => {
    * touches no keychain: the handler reads when it is called, not when it is wired.
    */
   registerCredentialIpc(stub);
+  /**
+   * And the rig, which a first launch has not connected to and does not need to. Registering it
+   * opens no process: the session spawns nothing until a surface asks it to connect.
+   */
+  registerRigIpc(
+    stub,
+    new RigSession({
+      userData: path.join(workspace, 'profile'),
+      open: async () => ({ ok: false, refusal: 'a first launch connects no rig' }),
+    }),
+  );
 });
 
 afterEach(async () => {
