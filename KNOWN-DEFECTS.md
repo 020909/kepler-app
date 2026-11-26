@@ -237,6 +237,12 @@ trust. Verification here is honest about that — it prints the signer's machine
 there is no registry of known keys, no way to check a key against a person, and no signature chain from
 a previous bundle to this one.
 
+On a machine with no login keychain the key is a file at `~/.kepler/envelope-key` with `0600`
+permissions, which the printed sentence names. That is weaker than a keychain — the filesystem enforces
+it, not an OS that asks before handing a key over — and it is what lets the verifier and the rehearsal
+run honestly on a Linux runner without pretending the two stores are the same. A key file readable by
+others is refused rather than used.
+
 `notarized: false` and the Apple certificate both stay deferred; that is Aly's decision and it costs
 money. What exists is a self-signed envelope, which is enough to make authorship checkable and to stop
 a bundle being edited by anyone who does not hold the key.
