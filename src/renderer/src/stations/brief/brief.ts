@@ -144,6 +144,42 @@ export function findPrefixPair(evaluations: readonly FossilEvaluation[]): Prefix
 }
 
 /**
+ * The pair the window is comparing, anchored on the iteration in view.
+ *
+ * The question the brief and the comparison both answer is "did this get worse", and "this" is
+ * the selected iteration: a person who picks `#412` and reads a sentence about two other runs has
+ * been shown arithmetic about an experiment they were not looking at. So the slice is taken from
+ * the selected iteration's own evaluations when one of them forms a prefix pair, and the folder's
+ * pair is used only when it does not, with `scoped` saying which happened so the surface can print
+ * the difference rather than implying the pair is about the iteration.
+ */
+export function pairFor(
+  evaluations: readonly FossilEvaluation[],
+  iteration: { readonly evaluations: readonly number[] } | null,
+): { readonly pair: PrefixPair | null; readonly scoped: boolean } {
+  if (iteration !== null) {
+    const own = new Set(iteration.evaluations);
+    const pairs: PrefixPair[] = [];
+    for (const whole of evaluations) {
+      for (const slice of evaluations) {
+        if (own.has(slice.id) && isPrefixOf(whole, slice)) pairs.push({ whole, slice });
+      }
+    }
+    const best = pairs.sort((left, right) => right.slice.rollouts - left.slice.rollouts)[0];
+    if (best !== undefined) return { pair: best, scoped: true };
+  }
+  return { pair: findPrefixPair(evaluations), scoped: false };
+}
+
+/** Whether `slice` is the opening prefix of `whole`, by the same rule `findPrefixPair` applies. */
+function isPrefixOf(whole: FossilEvaluation, slice: FossilEvaluation): boolean {
+  if (whole.rollouts <= slice.rollouts) return false;
+  if (slice.seedMin === null || whole.seedMin === null || slice.seedMin !== whole.seedMin) return false;
+  if (slice.seedMax === null || whole.seedMax === null || slice.seedMax > whole.seedMax) return false;
+  return slice.seedMax - slice.seedMin + 1 === slice.rollouts;
+}
+
+/**
  * The line that carries the brief, computed from the two evaluations and never
  * templated. It names both prefixes and the count that relates them, and it says
  * what the files do not carry: an evaluation row holds counts and a seed range,
