@@ -37,6 +37,8 @@ import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import { rehearse } from './preflight/index.ts';
+import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
 import { readTakeTable, type TakeQueryBook } from './takes/index.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
@@ -57,6 +59,7 @@ import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { readOutcomes } from './fossil/outcomes.ts';
 import { runRehearsal } from './rehearsal/index.ts';
+import { readDatasetSample, type SampleRequest } from './sample/index.ts';
 import { composeConfig } from './config/index.ts';
 import { scoreQuery, type ScoreRequest } from './query/index.ts';
 import { composeChange } from './config/change.ts';
@@ -153,6 +156,14 @@ export function registerRehearsalIpc(ipcMain: IpcMain, userData: string): void {
 }
 
 /**
+ * The sample a dataset holds: its episodes' own initial states, ordered by an evaluation's failures.
+ *
+ * Additive and one verb: the comparison's panel read a shape from a fixture until now, and a sample
+ * nobody read is the thing this row exists to replace.
+ */
+export const SAMPLE_READ = 'kepler:sample:read';
+
+/**
  * Every evaluation's per-episode outcome, for the episode table's evidence order and its header.
  *
  * One additive read: a station that orders episodes by what an evaluation found needs the failed
@@ -204,6 +215,8 @@ export const CRED_FORGET = 'kepler:cred:forget';
 export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
+/** The rehearsal a queue commits a run on: seven rows, and the sentence that stops a submit. */
+export const PREFLIGHT_REHEARSE = 'kepler:preflight:rehearse';
 /** The take table over the open dataset: the rows, and the questions a person saved about them. */
 export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';
@@ -794,6 +807,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
   ipcMain.handle(QUERY_SCORE, (_event, request: ScoreRequest) => scoreQuery(request));
   ipcMain.handle(OUTCOMES_READ, (_event, root: unknown) => readOutcomes(String(root)));
+  ipcMain.handle(SAMPLE_READ, (_event, request: SampleRequest) => readDatasetSample(request));
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
@@ -1034,4 +1048,17 @@ export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQue
     return book.save({ name: String(request.name ?? ''), query: request.query });
   });
   ipcMain.handle(TAKES_REMOVE_CHIP, (_event, id: unknown): readonly TakeChip[] => book.remove(String(id)));
+}
+
+/**
+ * The rehearsal, on its own registration because it needs nothing but the folder.
+ *
+ * It answers a report and never throws: a folder that will not resolve is a row that fails with
+ * the reader's own sentence, so the surface has seven rows to show rather than an exception.
+ */
+export function registerPreflightIpc(ipcMain: IpcMain, environment: () => Promise<string | null>): void {
+  ipcMain.handle(PREFLIGHT_REHEARSE, async (_event, request: PreflightRequest): Promise<PreflightReport> => {
+    const python = request?.python ?? (await environment().catch(() => null));
+    return rehearse(python === null ? request : { ...request, python });
+  });
 }

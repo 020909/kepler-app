@@ -128,3 +128,25 @@ export function designLine(design: EvaluationDesign, sampleCount: number): strin
   return parts.join(' \u00b7 ');
 }
 
+
+
+/**
+ * The line a surface prints when the corpus has no sample.
+ *
+ * It lives here rather than in the reader because the window shows it: a renderer that imported the
+ * reader's module for this sentence would pull the main process's file system and hashing into the
+ * window's bundle. The read itself stays in the main process; the sentence about a missing sample is
+ * shared, and it names the missing fact rather than offering a fallback.
+ */
+export function sampleRefusalSentence(read: {
+  readonly root: string;
+  readonly refusal: string | null;
+  readonly sample: { readonly validity: { readonly count: number } } | null;
+}): string {
+  if (read.refusal !== null) return read.refusal;
+  if (read.sample === null) {
+    return 'no episode in this dataset yielded an initial state, so there is no sample to read';
+  }
+  const hint = read.root.split('/').filter(Boolean).pop() ?? read.root;
+  return `${read.sample.validity.count} initial states read from ${hint}`;
+}
