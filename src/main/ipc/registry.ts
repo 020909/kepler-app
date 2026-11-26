@@ -58,6 +58,7 @@ import {
   registerShelfIpc,
   registerSuiteIpc,
   registerSweepIpc,
+  registerTakeLedgerIpc,
   registerTakesIpc,
   registerTerminalIpc,
 } from '../ipc.ts';
@@ -136,6 +137,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'search', register: (ipcMain) => registerSearchIpc(ipcMain, deps.search) },
     { name: 'claim', register: (ipcMain) => registerClaimIpc(ipcMain) },
     { name: 'takes', register: (ipcMain) => registerTakesIpc(ipcMain, deps.ledger, deps.takes) },
+    /**
+     * The ledger over one dataset (1.17): the take table's own rows, counted, with the folder's
+     * verdicts joined on. It reads the same rows the table reads, so a summary can never disagree
+     * with the table it summarises.
+     */
+    { name: 'take-ledger', register: (ipcMain) => registerTakeLedgerIpc(ipcMain, deps.ledger) },
     /**
      * The rehearsal before the queue commits (2.8). The interpreter is the environment this
      * application built when it has one, and nothing is guessed when it has not: the row says so.

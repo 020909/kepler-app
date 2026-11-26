@@ -131,6 +131,11 @@ const EpisodeTableRow = memo(function EpisodeTableRow({
       <span className="episode-cell episode-digest mono">
         {revision === null ? <span className="unmeasured">unknown</span> : revision}
       </span>
+      {/* What the ledger says about this take. The row's own click opens it in the wall, so a
+          judgement is never a label with nowhere to go. */}
+      <span className="episode-cell episode-ledger mono" data-episode-ledger={row.judgement ?? 'unjudged'}>
+        {row.judgement === null ? <span className="episode-unjudged">unjudged</span> : row.judgement}
+      </span>
     </div>
   );
 });
@@ -208,6 +213,7 @@ export function EpisodeTable({
         <span className="episode-th">Cameras</span>
         <span className="episode-th">Initial state</span>
         <span className="episode-th">Revision</span>
+        <span className="episode-th">Ledger</span>
       </div>
 
       <div

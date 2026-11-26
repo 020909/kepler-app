@@ -26,6 +26,8 @@ export interface EpisodeRow {
   readonly initialState: string | null;
   /** The dataset revision this row was read from, when the reader knows it. */
   readonly revision: string | null;
+  /** The ledger's judgement on this take — kept, rejected and why — or null when nobody judged it. */
+  readonly judgement: string | null;
 }
 
 /**
@@ -63,6 +65,7 @@ export function rowsFrom(
     cameras: camerasOf(index, episode),
     initialState: null,
     revision,
+    judgement: null,
   }));
 }
 

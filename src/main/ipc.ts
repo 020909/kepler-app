@@ -40,6 +40,7 @@ export * from './ipc/shelf.ts';
 export * from './ipc/search.ts';
 export * from './ipc/suite.ts';
 export * from './ipc/sweep.ts';
+export * from './ipc/take-ledger.ts';
 export * from './ipc/sync.ts';
 export * from './ipc/takes.ts';
 export * from './ipc/terminal.ts';

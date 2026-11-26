@@ -61,7 +61,7 @@
 .episode-thead,
 .episode-row {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 88px 72px 64px 132px 64px;
+  grid-template-columns: 56px minmax(0, 1fr) 88px 72px 64px 132px 64px 148px;
   align-items: center;
   column-gap: var(--space-12);
   padding: 0 var(--space-8);
@@ -376,4 +376,9 @@
 
 .episode-arrival[data-episode-arrival='failed'] {
   border-left-color: var(--fail);
+}
+
+/* A take nobody judged is not a take that failed to measure: it says which of the two it is. */
+.episode-unjudged {
+  color: var(--mute);
 }
