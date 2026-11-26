@@ -13,10 +13,31 @@ import type { ComposedConfig } from '../../../shared/config';
 import { DIFF_LINES, diffComposed, differenceLine, fieldAbsence, sectionLine } from '../../../shared/config-diff';
 import { diffRigs, rigLine } from '../../../shared/rig';
 import type { TerminalSession } from '../../../shared/terminal';
+import type { IndexAnswer, RigLine } from '../../../shared/search';
 import { corpusFromHash } from './corpus-fixtures';
 import { TakesQueryPanel } from './TakesQueryPanel';
 
 type CorpusChannel = ((request?: { root?: string }) => Promise<readonly CorpusRow[]>) | undefined;
+type IndexChannel =
+  | ((
+      request: { readonly root?: string; readonly text?: string; readonly like?: string; readonly rig?: string },
+    ) => Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }>)
+  | undefined;
+
+/** A ranked answer, with the rig timeline that came back in the same read. */
+interface Ranked {
+  readonly answer: IndexAnswer;
+  readonly rigs: readonly RigLine[];
+  /** What was asked, so a row can say why it is here and the empty line can quote it. */
+  readonly asked: { readonly text: string; readonly like: string | null; readonly rig: string };
+}
+
+/** The machines the unranked list is holding, for the rig select to offer before the index answers. */
+function rigsOf(rows: readonly CorpusRow[]): readonly { readonly rig: string }[] {
+  const seen = new Set<string>();
+  for (const row of rows) if (row.rig !== null) seen.add(row.rig.hostname);
+  return [...seen].sort().map((rig) => ({ rig }));
+}
 
 /**
  * The corpus, in a drawer over the stations.
@@ -48,6 +69,19 @@ export function CorpusDrawer(): JSX.Element | null {
   const [query, setQuery] = useState<CorpusQuery>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [takes, setTakes] = useState<{ id: string; rows: readonly TakeSummary[] | null; absence: string | null } | null>(null);
+  /**
+   * The three questions the index answers, and the answer to the one currently asked.
+   *
+   * This is one read of the record rather than a filter applied to the rows already on screen: a
+   * question about a symptom has to reach attempts the list is not showing, and a question about a rig
+   * has to reach the ones that ran on it, or the drawer is answering a smaller question than it says.
+   */
+  const [asked, setAsked] = useState<{ readonly text: string; readonly like: string | null; readonly rig: string }>({
+    text: '',
+    like: null,
+    rig: '',
+  });
+  const [ranked, setRanked] = useState<Ranked | null>(null);
   /** The two rows being compared, by their row keys. At most two, because a diff is a pair. */
   const [compare, setCompare] = useState<readonly string[]>([]);
   const [compared, setCompared] = useState<{
@@ -191,6 +225,45 @@ export function CorpusDrawer(): JSX.Element | null {
     };
   }, [open]);
 
+  /**
+   * Asking the index, once per change, with the answer to the older question discarded.
+   *
+   * A query arrives per keystroke and the record holds hundreds of attempts; ordering the answers by
+   * what asked them is what keeps a slow first query from painting over a fast second one.
+   */
+  useEffect(() => {
+    const live = typeof window === 'undefined' ? undefined : (window.kepler as { searchIndex?: IndexChannel } | undefined);
+    const search = live?.searchIndex;
+    const somethingAsked = asked.text.trim() !== '' || asked.like !== null || asked.rig !== '';
+    if (!open || !somethingAsked) {
+      setRanked(null);
+      return undefined;
+    }
+    if (typeof search !== 'function') {
+      setRanked(null);
+      return undefined;
+    }
+    let current = true;
+    const timer = setTimeout(() => {
+      void search({
+        ...(root === null ? {} : { root }),
+        ...(asked.text.trim() === '' ? {} : { text: asked.text.trim() }),
+        ...(asked.like === null ? {} : { like: asked.like }),
+        ...(asked.rig === '' ? {} : { rig: asked.rig }),
+      })
+        .then((answer) => {
+          if (current) setRanked({ answer, rigs: answer.rigs, asked });
+        })
+        .catch(() => {
+          if (current) setRanked(null);
+        });
+    }, 160);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [open, root, asked]);
+
   if (!open) return null;
 
   return (
@@ -235,13 +308,44 @@ export function CorpusDrawer(): JSX.Element | null {
         {view === 'attempts' ? (
         <>
         <div className="corpus-filters">
+          {/* One box, two behaviours, and the drawer says which: with an index behind it the words are
+              ranked by the defect vocabulary, the change and the rig; without one they are the
+              substring the audit found. */}
           <input
             className="corpus-input mono"
             name="corpus-text"
-            placeholder="a substring of an id, a config, a dataset, a note"
-            value={query.text ?? ''}
-            onChange={(event) => setQuery({ ...query, text: event.target.value })}
+            placeholder="a symptom, a defect, a policy: the index ranks by it"
+            value={asked.text}
+            onChange={(event) => {
+              setAsked({ ...asked, text: event.target.value, like: null });
+              setQuery({ ...query, text: event.target.value });
+            }}
           />
+          <select
+            className="corpus-select mono"
+            name="corpus-rig"
+            value={asked.rig}
+            onChange={(event) => setAsked({ ...asked, rig: event.target.value })}
+          >
+            <option value="">any rig</option>
+            {(ranked?.rigs ?? rigsOf(rows)).map((line) => (
+              <option key={line.rig} value={line.rig}>
+                {line.rig}
+              </option>
+            ))}
+          </select>
+          {asked.text === '' && asked.like === null && asked.rig === '' ? null : (
+            <button
+              type="button"
+              className="corpus-clear mono"
+              onClick={() => {
+                setAsked({ text: '', like: null, rig: '' });
+                setQuery({ ...query, text: '' });
+              }}
+            >
+              clear
+            </button>
+          )}
           {(['dataset', 'config', 'checkpoint', 'state'] as const).map((field) => {
             const options = valuesOf(rows, field);
             const chosen = field === 'state' ? (query.outcome ?? '') : (query[field] ?? '');
@@ -276,6 +380,72 @@ export function CorpusDrawer(): JSX.Element | null {
           </p>
         ) : null}
 
+        {ranked === null ? null : (
+          <div className="corpus-index" data-corpus-index={`${ranked.answer.hits.length}-of-${ranked.answer.searched}`}>
+            <p className="corpus-index-line mono" data-corpus-index-sentence>
+              {ranked.answer.sentence}
+            </p>
+            <p className="corpus-index-method mono" data-corpus-index-method>
+              {`ranked by ${ranked.answer.method}`}
+            </p>
+            <ol className="corpus-rows" aria-label="Ranked attempts">
+              {ranked.answer.hits.map((hit) => (
+                <li key={hit.key} data-hit={hit.key} data-score={hit.score.toFixed(3)}>
+                  <div className="corpus-hit">
+                    <span className="corpus-id mono">{hit.id}</span>
+                    <span className="corpus-state mono">{hit.state}</span>
+                    <span className="corpus-dataset mono">{hit.dataset ?? 'no dataset named'}</span>
+                    <span className="corpus-rig mono">{hit.rig ?? 'rig unknown'}</span>
+                    <span className="corpus-score mono" data-hit-score>
+                      {hit.score.toFixed(2)}
+                    </span>
+                    <button
+                      type="button"
+                      className="corpus-compare"
+                      data-like={hit.key}
+                      onClick={() => setAsked({ ...asked, like: hit.key, text: '' })}
+                    >
+                      like this
+                    </button>
+                  </div>
+                  {hit.change.length === 0 ? (
+                    <p className="corpus-note mono">
+                      the change: this attempt is the first under its config, so the record names nothing it replaced
+                    </p>
+                  ) : (
+                    <p className="corpus-note mono" data-hit-change>
+                      {`the change: ${hit.change.slice(0, 4).join(' · ')}${hit.change.length > 4 ? ` · and ${hit.change.length - 4} more` : ''}`}
+                    </p>
+                  )}
+                  {hit.defects.length === 0 ? null : (
+                    <p className="corpus-note mono" data-hit-defects>
+                      {`judged: ${hit.defects.join(', ')} · from the verdicts on the folder this ran in`}
+                    </p>
+                  )}
+                  <p className="corpus-why mono" data-hit-because>
+                    {hit.because.join(' · ')}
+                  </p>
+                </li>
+              ))}
+            </ol>
+            {ranked.answer.hits.length === 0 ? null : null}
+          </div>
+        )}
+
+        {ranked !== null && ranked.rigs.length > 0 ? (
+          <div className="corpus-timeline" data-corpus-timeline={ranked.rigs.length}>
+            <p className="corpus-index-line mono">the rigs</p>
+            {ranked.rigs.map((line) => (
+              <p key={line.rig} className="corpus-note mono" data-rig-line={line.rig}>
+                {`${line.rig} · ${line.attempts} ${line.attempts === 1 ? 'attempt' : 'attempts'}${
+                  line.last === null ? ' · no date recorded' : ` · last ${line.last.slice(0, 10)}`
+                } · ${line.policies.map((policy) => `${policy.policy} ${policy.attempts}`).join(', ')}`}
+              </p>
+            ))}
+          </div>
+        ) : null}
+
+        {ranked === null ? (
         <ol className="corpus-rows" aria-label="Attempts">
           {shown.map((row) => (
             <li key={`${row.source}-${row.id}`} data-row={row.id} data-source={row.source} data-state={row.state}>
@@ -327,6 +497,7 @@ export function CorpusDrawer(): JSX.Element | null {
             </li>
           ))}
         </ol>
+        ) : null}
 
         {sessions.length === 0 ? null : (
           <section className="corpus-sessions" data-terminal-sessions={sessions.length}>

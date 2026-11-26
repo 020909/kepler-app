@@ -40,6 +40,8 @@ import type { RigRecord } from '../shared/rig.ts';
 import type { RigSession } from './rig/session.ts';
 import type { RigAnswer, RigCapture, RigFrameRef, RigReset, RigState } from './rig/agent.ts';
 import { readCorpus } from './corpus/index.ts';
+import { searchAttempts, type IndexRequest, type IndexSources } from './search/service.ts';
+import type { IndexAnswer, RigLine } from '../shared/search.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { DesignBook } from './designs/index.ts';
 import type { Launcher } from './launch/index.ts';
@@ -148,6 +150,8 @@ export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';
 export const TAKES_SAVE_CHIP = 'kepler:takes:save-chip';
 export const TAKES_REMOVE_CHIP = 'kepler:takes:remove-chip';
+/** The index over them: the defect vocabulary, the change vector, and the rig (spec 3.1). */
+export const INDEX_SEARCH = 'kepler:index:search';
 /** The workbench: the project's tree, one file's text, and the symbols a config names. */
 export const PROJECT_TREE = 'kepler:project:tree';
 export const PROJECT_READ = 'kepler:project:read';
@@ -635,6 +639,19 @@ export function registerCorpusIpc(
    * than reconstructed later from a record that never held it.
    */
   ipcMain.handle(RIG_RECORD, async (_event, attemptId: unknown): Promise<RigRecord> => rigs.write(String(attemptId)));
+}
+
+/**
+ * The index channel.
+ *
+ * One call, because the three questions are one read of the record: what this machine tried, whose
+ * attempts are like this one, and which of them ran on this rig. The rows come from the same corpus
+ * the drawer lists, so a hit and a row can never disagree about what an attempt did.
+ */
+export function registerSearchIpc(ipcMain: IpcMain, sources: IndexSources): void {
+  ipcMain.handle(INDEX_SEARCH, async (_event, request?: IndexRequest): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }> =>
+    searchAttempts(sources, request ?? {}),
+  );
 }
 
 /**

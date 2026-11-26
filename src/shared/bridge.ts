@@ -32,6 +32,7 @@ import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
+import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
@@ -277,6 +278,15 @@ export interface KeplerBridge {
   /** Saves a question under a name, replacing the chip with that name. */
   saveTakeChip(request: TakeChipRequest): Promise<TakeChip>;
   removeTakeChip(id: string): Promise<readonly TakeChip[]>;
+
+  /**
+   * The index over those attempts: the three questions a person asks their memory — what has been
+   * tried for this symptom, what is like the attempt I am looking at, and who ran this policy on
+   * this rig — answered from an FTS5 index and a change vector, with the rig named.
+   */
+  searchIndex(
+    request: IndexQuery & { readonly root?: string; readonly limit?: number },
+  ): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }>;
 
   /**
    * The reference sets a dataset folder has pinned, newest first, for the data diff.
