@@ -18,8 +18,11 @@ import type { SweepDefinition, SweepRecord } from './sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { SyncContract } from './sync.ts';
+import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
+import type { QueryDraft } from './query.ts';
+import type { QueryScore } from '../main/query/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -32,6 +35,7 @@ import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, RegistryListing } from './registry.ts';
+import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from './suite.ts';
 import type {
   ProjectReadRequest,
   ProjectText,
@@ -165,10 +169,19 @@ export interface KeplerBridge {
    * sentences, and a verdict. A model edit with no reference is refused.
    */
   change(request: ComposedChangeRequest): Promise<ComposedChange>;
+
+  /**
+   * Score a discriminating query: this dataset's own per-episode measurements against that
+   * evaluation's own per-episode outcomes. The rows are the corpus a bar counts, and an episode
+   * whose column or outcome could not be read carries `null` rather than `false`.
+   */
+  scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
    */
+  /** A launch file read against its workspace: the arguments, the includes, and what is wrong. */
+  launchRead(request: LaunchReadRequest): Promise<LaunchReading>;
   /** The simultaneity contract for a dataset: measured, assumed, or unknown, in one sentence. */
   syncContract(root: string): Promise<SyncContract>;
   changeDraft(request: { readonly file: string }): Promise<ChangeDraft>;
@@ -276,6 +289,30 @@ export interface KeplerBridge {
    * answer carries the entry, or the sentence and the report it refused on.
    */
   admitBundle(bundle: string): Promise<Admission>;
+
+  /**
+   * The task suites this profile holds: a versioned set of initial states with the reference set
+   * root it pins, read from its file rather than remembered from whoever wrote it.
+   */
+  suiteList(): Promise<{ readonly suites: readonly SuiteView[]; readonly unreadable: readonly string[] }>;
+
+  /** Writes a suite from the newest pin of a dataset folder, and reads it back. */
+  suiteFromDataset(root: string): Promise<SuiteView>;
+
+  /** Saves a suite after its release list was edited, and answers with what the disk says. */
+  saveSuite(suite: TaskSuite): Promise<SuiteView>;
+
+  /**
+   * The suite page: the versioned suite, the claims the registry holds over its reference set
+   * with their intervals and machines, and the verdict the gate last wrote for it.
+   */
+  ladder(request: { readonly id: string; readonly suiteVersion: string }): Promise<LadderView>;
+
+  /**
+   * The tag gate: a release goes out only when every policy the suite names has a verified claim
+   * over this suite's set. The answer carries the lines it printed and the refusals it named.
+   */
+  gateRelease(request: { readonly id: string; readonly suiteVersion: string }): Promise<ReleaseGate>;
 
   /**
    * The machine this run is about to happen on, written beside the attempt before it starts.

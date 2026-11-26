@@ -147,6 +147,17 @@ reachable only when a dataset was captured by something that did, and no rig rec
 between two recording devices.
 
 
+## The launch reader is a scanner, not an XML validator
+
+`src/shared/launch-file.ts` reads `<arg>`, `<include>` and every `$( … )`, which is the subset the checker
+answers for. XML it does not understand — a tag split across lines, an attribute without quotes, a CDATA
+block — is not validated and is not refused either, so a launch file that is malformed in a way the
+scanner does not model reads as clean. `$(if …)` and `$(unless …)` are counted as substitutions of an
+unknown kind rather than evaluated, and nothing resolves `$(dirname)` or `$(env …)` into a value.
+
+The diagnostics also have no surface: `kepler:launch:read` answers and no panel asks it, so the squiggles
+the specification describes are E1's half of this row.
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters
@@ -607,3 +618,40 @@ be worse than none. The pane also does not yet offer "edit and rerun" from an at
 the run button's job (1.16) — and there is no flag parser per framework, so the "you ran this 14
 times with one argument changing" card has nothing to read yet. The shell runs as a login shell,
 so a machine whose rc files print warnings prints them in the pane before the prompt.
+
+## The discriminating query measures one column this machine has never exercised
+
+The condition is real now: `kepler:query:score` measures an episode's length from the dataset index
+and compares it against the number a person typed, and the outcome half is read from the evaluation's
+own `per_episode` list. What has **not** been proved on a real corpus is the second column,
+`action.magnitude`: `measureEpisodes` reads the `action` column of the episode's row window out of its
+data chunk, and no test on this machine has driven that path against a real LeRobot v3 chunk — the
+fixture datasets are pruned of camera files, and whether the action column and the full row windows
+read here is unknown. It is covered by a unit test with a stubbed measurement and by nothing else.
+
+The failure mode is honest rather than wrong: an episode whose column cannot be read comes back
+`null`, the row is `matched: null`, the bar counts it under `unmeasured` and the line says
+`N unmeasured, and counted as unknown rather than as outside the filter`. So the risk is a query that
+answers an age of unknown rather than a wrong percentage — but a person arranging a subset should
+know that `episode_length` is the column with a walked path.
+
+Also true of the surface, and by design: with **no dataset open** the builder is a door — the four
+fields, the condition line and the refusal it would print. There is no bar, because a bar over an
+empty corpus answers `0 of 0 separated` and looks like a measurement.
+
+## Two of the six stations are not yet views of the iteration
+
+The selection reaches Train, Replay, Evaluate and Visualise, and each of them changes what it shows
+when the selection moves. It does not reach:
+
+- **Code.** The composer's subject is a config file a person picks, and an iteration names an
+  attempt, not an editable config, so the station prints the iteration in its scope line and its
+  content stays where it was. Making it move means deciding what a change composed "for" an
+  iteration is, which is a product question rather than a wiring gap.
+- **Record.** It has no body yet; it renders the standing panel that says what would fill it. That is
+  the station rail's remaining work (1.4), not the selection's.
+
+The strip's highlighted row and every body's scope line now come from one resolution rule, so the
+two cannot disagree; the risk that remains is the inverse of the one that was fixed — a body that
+shows the right iteration *label* while its numbers come from somewhere else. Only the episode
+station's query picks a data join from the selection today; Train already did.

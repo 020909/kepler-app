@@ -1,0 +1,223 @@
+/* The release ladder: a versioned task suite, the claims over it, and the gate's verdict. */
+
+.ladder-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-32) var(--space-16);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
+}
+
+.ladder {
+  width: min(1000px, 100%);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  overflow-y: auto;
+}
+
+.ladder-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.ladder-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.ladder-count {
+  flex: 1;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ladder-close,
+.ladder-write,
+.ladder-gate,
+.ladder-add-press {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.ladder-gate:disabled,
+.ladder-add-press:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+
+.ladder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.ladder-select {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 4px 6px;
+  background: var(--void);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-micro);
+}
+
+.ladder-root,
+.ladder-label,
+.ladder-absence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.ladder-root {
+  color: var(--ink);
+}
+
+.ladder-task-list,
+.ladder-policy-list,
+.ladder-rung-list,
+.ladder-gate-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ladder-task {
+  display: grid;
+  grid-template-columns: 88px 88px minmax(0, 1fr);
+  gap: var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.ladder-task-episode {
+  color: var(--ink);
+}
+
+.ladder-task-initial {
+  color: var(--mute);
+}
+
+.ladder-task-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ladder-policies,
+.ladder-rungs,
+.ladder-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ladder-policy {
+  padding: var(--space-2) 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.ladder-add {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.ladder-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  background: var(--well);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+}
+
+/* A rung: the date it was written, the interval, the machine, and whether it still verifies. */
+.ladder-rung {
+  display: grid;
+  grid-template-columns: 104px minmax(200px, 1.2fr) minmax(120px, 1fr) 72px;
+  gap: var(--space-8);
+  padding: var(--space-2) 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  border-top: 1px solid var(--hairline);
+}
+
+.ladder-rung span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ladder-rung-date {
+  color: var(--ink);
+}
+
+.ladder-rung-machine {
+  color: var(--mute);
+}
+
+.ladder-rung-list li[data-rung-status='stale'] .ladder-rung-status {
+  color: var(--warn);
+}
+
+.ladder-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.ladder-verdict[data-gate-ok='no'] {
+  border-color: var(--warn);
+}
+
+.ladder-gate-line {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

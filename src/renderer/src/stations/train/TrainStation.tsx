@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { entryFromHash, expectationFromHash } from './expectation-fixtures';
-import { iterationsOf, useKeplerStore } from '@renderer/state/store';
+import { useKeplerStore } from '@renderer/state/store';
+import { useSelection } from '@renderer/state/selection';
 import { refusalSentence } from '../../../../shared/refusal';
 import type { EntryInput } from './expectation';
 import { ExpectationBox } from './ExpectationBox';
@@ -43,13 +44,9 @@ export function TrainStation(): JSX.Element {
    * attempt the record holds when nobody has picked one. It used to be the literal `413`, which
    * meant the box asked about a run that existed in a fixture and nowhere else.
    */
-  const iterationId = useKeplerStore((state) => state.iterationId);
-  // Selected as three stable values and joined once, because a selector that builds an array
-  // returns a new one on every read and a store that keeps re-rendering is a store on a loop.
-  const fossils = useKeplerStore((state) => state.fossils);
-  const claims = useKeplerStore((state) => state.claims);
-  const runs = useKeplerStore((state) => state.runs);
-  const iterations = useMemo(() => iterationsOf({ fossils, claims, runs }), [fossils, claims, runs]);
+  // The selection is resolved in one place (`state/selection.ts`), so this station and the strip
+  // behind it cannot disagree about which iteration is in view.
+  const { selected } = useSelection();
   const attempts = useKeplerStore((state) =>
     state.fossils.status === 'ready' ? state.fossils.index.attempts : null,
   );
@@ -62,7 +59,6 @@ export function TrainStation(): JSX.Element {
     [dataset],
   );
 
-  const selected = iterations.find((one) => one.id === iterationId) ?? iterations[iterations.length - 1] ?? null;
   const attemptId =
     selected !== null
       ? `${selected.attemptId}`

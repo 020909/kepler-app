@@ -38,6 +38,7 @@ export type Command =
   | { readonly kind: 'data-diff' }
   | { readonly kind: 'sweep' }
   | { readonly kind: 'registry' }
+  | { readonly kind: 'ladder' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 };
 
@@ -125,6 +126,10 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     // Shift G is the registry: the policies this profile admitted, and the way in for another.
     if (letter === 'g' && event.shiftKey === true) {
       return { kind: 'registry' };
+    }
+    // Shift L is the release ladder: a versioned task suite, its claims, and the tag gate.
+    if (letter === 'l' && event.shiftKey === true) {
+      return { kind: 'ladder' };
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
@@ -311,6 +316,10 @@ export function installKeymap(): void {
         }
         case 'registry': {
           useKeplerStore.getState().setRegistryOpen(!useKeplerStore.getState().registryOpen);
+          return;
+        }
+        case 'ladder': {
+          useKeplerStore.getState().setLadderOpen(!useKeplerStore.getState().ladderOpen);
           return;
         }
         case 'tempo': {
