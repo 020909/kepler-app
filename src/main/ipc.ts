@@ -35,6 +35,8 @@ import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { RigRecord } from '../shared/rig.ts';
+import type { RigSession } from './rig/session.ts';
+import type { RigAnswer, RigCapture, RigFrameRef, RigReset, RigState } from './rig/agent.ts';
 import { readCorpus } from './corpus/index.ts';
 import { searchAttempts, type IndexRequest, type IndexSources } from './search/service.ts';
 import type { IndexAnswer, RigLine } from '../shared/search.ts';
@@ -160,6 +162,15 @@ export const TERMINAL_SESSIONS = 'kepler:terminal:sessions';
 export const TERMINAL_OUTPUT = 'kepler:terminal:output';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
+/** The rig itself: the connection, what it holds, and the six calls every arm answers. */
+export const RIG_CONNECT = 'kepler:rig:connect';
+export const RIG_STATUS = 'kepler:rig:status';
+export const RIG_STATE = 'kepler:rig:state';
+export const RIG_ACT = 'kepler:rig:act';
+export const RIG_RESET = 'kepler:rig:reset';
+export const RIG_CAPTURE = 'kepler:rig:capture';
+export const RIG_FRAME = 'kepler:rig:frame';
+export const RIG_CLOSE = 'kepler:rig:close';
 export const DATA_SETS_READ = 'kepler:data:sets';
 /** The registry: the policies admitted under the address their own bytes hash to. */
 export const REGISTRY_LIST = 'kepler:registry:list';
@@ -624,6 +635,7 @@ export function registerCorpusIpc(
 }
 
 /**
+<<<<<<< HEAD
  * The index channel.
  *
  * One call, because the three questions are one read of the record: what this machine tried, whose
@@ -634,6 +646,35 @@ export function registerSearchIpc(ipcMain: IpcMain, sources: IndexSources): void
   ipcMain.handle(INDEX_SEARCH, async (_event, request?: IndexRequest): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }> =>
     searchAttempts(sources, request ?? {}),
   );
+=======
+ * The rig channels: one connection, its six calls, and the news that it is gone.
+ *
+ * Every one of these answers with `{ ok, value }` or `{ ok: false, refusal }` rather than throwing,
+ * because a surface that has to catch an exception to learn that the arm is unplugged will draw a
+ * panel that looks connected. Nothing here decides anything: the rig's own answer is the answer.
+ */
+export function registerRigIpc(ipcMain: IpcMain, session: RigSession): void {
+  ipcMain.handle(RIG_CONNECT, () => session.connect());
+  ipcMain.handle(RIG_STATUS, () => ({
+    connected: session.connected,
+    capabilities: session.capabilitiesNow,
+  }));
+  ipcMain.handle(RIG_STATE, (): Promise<RigAnswer<RigState>> => session.state());
+  ipcMain.handle(RIG_ACT, (_event, joints: unknown): Promise<RigAnswer<{ readonly joints: readonly number[] }>> =>
+    session.act(Array.isArray(joints) ? joints.map(Number) : []),
+  );
+  ipcMain.handle(RIG_RESET, (_event, pose: unknown): Promise<RigAnswer<RigReset>> =>
+    session.reset(Array.isArray(pose) ? pose.map(Number) : undefined),
+  );
+  ipcMain.handle(RIG_CAPTURE, (_event, request: { dir?: unknown; frames?: unknown }): Promise<RigAnswer<RigCapture>> =>
+    session.capture(String(request?.dir ?? ''), Number(request?.frames ?? 10)),
+  );
+  ipcMain.handle(RIG_FRAME, (_event, dir: unknown): Promise<RigAnswer<RigFrameRef>> => session.frame(String(dir)));
+  ipcMain.handle(RIG_CLOSE, async () => {
+    await session.disconnect();
+    return { ok: true as const, value: null };
+  });
+>>>>>>> origin/main
 }
 
 /**
