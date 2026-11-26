@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import type * as MonacoApi from 'monaco-editor';
+import { isLaunchFile, launchMarkers } from './launch-diagnostics.ts';
 import { useWorkbench } from '@renderer/state/workbench';
 
 /** What the editor needs from the Monaco module, loaded the first time a file is opened. */
@@ -197,6 +198,42 @@ export function EditorPane(): JSX.Element {
     }
     module.monaco.editor.setModelMarkers(model, 'kepler-targets', markers);
   }, [active, composed, loaded]);
+
+  /**
+   * The launch reader's verdict, read from disk when a launch file is on screen: a `$(find …)`
+   * naming a package no `package.xml` declares, an `$(arg …)` with no default, an include that
+   * points nowhere. Those are the lines the file fails on, so they get markers; any other file
+   * clears the ones this owner set, and a reader that refuses leaves the buffer unmarked rather
+   * than showing a stale verdict.
+   */
+  useEffect(() => {
+    const module = library.current;
+    if (module === null || active === null) return;
+    const model = models.current.get(active);
+    if (model === undefined) return;
+    if (!isLaunchFile(active)) {
+      module.monaco.editor.setModelMarkers(model, 'kepler-launch', []);
+      return;
+    }
+    const read = window.kepler?.launchRead;
+    if (read === undefined) return;
+    let cancelled = false;
+    void read({ file: active })
+      .then((reading) => {
+        if (cancelled) return;
+        module.monaco.editor.setModelMarkers(
+          model,
+          'kepler-launch',
+          launchMarkers(reading, module.monaco.MarkerSeverity),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) module.monaco.editor.setModelMarkers(model, 'kepler-launch', []);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [active, loaded, tab?.saved]);
 
   // The cursor a bindings row asked for, once the tab it named is on screen.
   useEffect(() => {
