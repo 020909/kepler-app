@@ -131,6 +131,43 @@ describe('the take query surface', () => {
     expect(container.querySelector('[data-takes-summary]')?.textContent).toContain('3 of 3 read');
   });
 
+  it('opens a take at the frame the table measured as its worst, not at frame zero', async () => {
+    useKeplerStore.setState({
+      dataset: {
+        status: 'ready',
+        index: INDEX,
+        revision: null,
+        episodes: [],
+        rows: [
+          { index: 4, task: 'stack the blocks', length: 60, success: null, cameras: 0, initialDigest: null },
+          { index: 7, task: 'fold the cloth', length: 60, success: null, cameras: 0, initialDigest: null },
+        ],
+      } as never,
+      station: 'visualise',
+      arrival: null,
+    });
+    (window as unknown as { kepler?: unknown }).kepler = bridgeFor();
+    await openTakes();
+
+    const first = container.querySelector('[data-take-row="4"] .takes-open');
+    expect(first).not.toBeNull();
+    await act(async () => {
+      (first as HTMLButtonElement).click();
+    });
+    await settle();
+    const state = useKeplerStore.getState();
+    expect(state.station).toBe('visualise');
+    expect(state.arrival).toEqual({ episode: 4, frame: 20 });
+    expect(container.querySelector('[data-takes-note]')?.textContent ?? container.textContent).toContain('frame 20');
+
+    const second = container.querySelector('[data-take-row="7"] .takes-open');
+    await act(async () => {
+      (second as HTMLButtonElement).click();
+    });
+    await settle();
+    expect(useKeplerStore.getState().arrival).toBeNull();
+  });
+
   it('says there is no table when no dataset is open, rather than showing an empty one', async () => {
     useKeplerStore.setState({ dataset: { status: 'idle' } as never });
     const bridge = bridgeFor();
@@ -303,7 +340,7 @@ describe('the take query surface', () => {
     expect(useKeplerStore.getState().station).toBe('visualise');
     expect(useKeplerStore.getState().selection?.episodeIndex).toBe(4);
     expect(container.querySelector('[data-takes-note]')?.textContent).toBe(
-      'episode 4 is selected in the episode table',
+      'episode 4 at frame 20, the frame the take table measured as its worst',
     );
   });
 
