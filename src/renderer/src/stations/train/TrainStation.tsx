@@ -9,6 +9,7 @@ import type { EntryInput } from './expectation';
 import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
 import { FitPanel } from './FitPanel';
+import { ShelfPanel } from './ShelfPanel';
 import { LaunchPanel } from './LaunchPanel';
 import { RunBar } from './RunBar';
 import { TakesPanel } from './TakesPanel';
@@ -37,8 +38,22 @@ const NO_EPISODES: readonly number[] = [];
  * above the brief; this station shows it too, because the person who wrote it is
  * still standing here.
  */
+const NO_SHELF = '';
+
 export function TrainStation(): JSX.Element {
   const [answer, setAnswer] = useState<ExpectationAnswer | null>(null);
+  /**
+   * The run whose checkpoints the shelf reads: the newest attempt the record holds, or the one a
+   * person is looking at. Null until something has run, and the shelf says so rather than showing
+   * an empty list as if the disk were empty.
+   */
+  const [shelfRoot, setShelfRoot] = useState<string | null>(null);
+  /** A resume from the shelf is a fit that carries the checkpoint's own path. */
+  const resumeFrom = (cell: { readonly path: string }): void => {
+    setShelfRoot((current) => current ?? NO_SHELF);
+    setResumed(cell.path);
+  };
+  const [resumed, setResumed] = useState<string | null>(null);
   const [checkRefusal, setCheckRefusal] = useState<string | null>(null);
   /**
    * The attempt an expectation is about: the iteration every station is a view of, and the newest
@@ -206,6 +221,14 @@ export function TrainStation(): JSX.Element {
       {/* A fit and everything in flight are one surface: a person chooses a target, presses
           submit, and the row that appears in the same panel is the job. */}
       <FitPanel />
+      {/* The shelf sits under the fit because it is the same question one step later: what did the
+          run leave on disk, and which of those can be picked up again. */}
+      {resumed === null ? null : (
+        <p className="fit-bill mono" data-resumed-from>
+          {`resuming from ${resumed}`}
+        </p>
+      )}
+      <ShelfPanel attemptRoot={shelfRoot} onResume={resumeFrom} />
     </section>
   );
 }
