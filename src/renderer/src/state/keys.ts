@@ -29,6 +29,7 @@ export type Command =
   | { readonly kind: 'paired' }
   | { readonly kind: 'bisect' }
   | { readonly kind: 'divergence' }
+  | { readonly kind: 'trial' }
   | { readonly kind: 'handoff' }
   | { readonly kind: 'code-proposal' }
   | { readonly kind: 'actions' }
@@ -191,6 +192,11 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     return { kind: 'divergence' };
   }
 
+  /** `X` is the paired trial: two arms over the same states, blind until a row is scored. */
+  if (letter === 'x') {
+    return { kind: 'trial' };
+  }
+
   /**
    * `W` is Replay's second mode, not a seventh station, and it only exists once a judgement has
    * been recorded in this session: it shows the judgement the record holds for that episode under
@@ -225,6 +231,8 @@ export const ACTIONS_EVENT = 'kepler:actions';
 export const BISECT_EVENT = 'kepler:bisect';
 /** And this one, the divergence ledger. */
 export const DIVERGENCE_EVENT = 'kepler:divergence';
+/** And this one, the paired trial. */
+export const TRIAL_EVENT = 'kepler:trial';
 /**
  * The transport hears this and moves its handle.
  *
@@ -365,6 +373,11 @@ export function installKeymap(): void {
         }
         case 'intake': {
           useKeplerStore.getState().setIntakeOpen(!useKeplerStore.getState().intakeOpen);
+          return;
+        }
+        case 'trial': {
+          store.setStation('replay');
+          window.dispatchEvent(new CustomEvent(TRIAL_EVENT));
           return;
         }
         case 'divergence': {
