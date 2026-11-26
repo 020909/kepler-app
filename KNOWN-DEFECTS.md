@@ -128,6 +128,7 @@ than to this thread: nothing writes per-frame capture stamps in a shared clock d
 reachable only when a dataset was captured by something that did, and no rig record carries observed skew
 between two recording devices.
 
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters
