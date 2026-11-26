@@ -8,7 +8,8 @@
  * they share a sample: the pairs it will draw are the pairs it can prove.
  */
 import type { PairingReport } from '../../../../shared/pairing';
-import { twoProportionSampleSize } from '../../../../shared/stats';
+import { pairedSampleSize, twoProportionSampleSize } from '../../../../shared/stats';
+import { specVerdict } from '../../../../shared/verdict-words';
 import type { FossilEvaluation } from '../../../../shared/fossil';
 
 export interface Axis {
@@ -135,40 +136,14 @@ export interface Verdict {
   readonly decided: boolean;
 }
 
-export function verdictFrom(report: PairingReport): Verdict {
-  const refusal = report.refusals[0];
-  if (refusal !== undefined) {
-    return { headline: 'cannot compare', detail: refusal.message, decided: false };
-  }
-  const shared = report.counts.shared;
-  const p = report.mcnemar?.p ?? null;
-  const discordant = report.counts.candidateOnly + report.counts.baselineOnly;
-  const paired = `paired \u00b7 ${shared} shared seeds`;
-  if (p === null) {
-    return {
-      headline: `${paired} \u00b7 no pairs disagree`,
-      detail:
-        discordant === 0
-          ? 'every shared seed came out the same way in both runs, so there is nothing for a paired test to work on'
-          : 'the paired test did not run',
-      decided: false,
-    };
-  }
-  const line = `${paired} \u00b7 McNemar p=${p.toFixed(2)}`;
-  if (report.outcome === 'indistinguishable') {
-    const caveat = report.caveats[0];
-    return {
-      headline: `${line} \u00b7 cannot decide`,
-      detail: caveat?.message ?? 'the difference is inside what these two arms could resolve',
-      decided: false,
-    };
-  }
-  const winner = report.outcome === 'candidate-better' ? 'the candidate' : 'the baseline';
-  return {
-    headline: `${line} \u00b7 ${winner} is ahead`,
-    detail: `${report.rates.difference.toFixed(1)} points on the shared seeds, ${discordant} of ${shared} disagreeing`,
-    decided: true,
-  };
+export function verdictFrom(report: PairingReport, options: { readonly effectPoints?: number | null } = {}): Verdict {
+  /**
+   * The specification's five words, decided in `shared/verdict.ts` so the panel and any other reader
+   * of the same report say the same thing. `headline` keeps this surface's shape: the word, then the
+   * numbers behind it.
+   */
+  const spec = specVerdict(report, options);
+  return { headline: spec.line, detail: spec.detail, decided: spec.decided };
 }
 
 /**
@@ -186,16 +161,10 @@ export function sampleSizeForDifference(points: number, rate = 0.7, discordance 
   readonly unpaired: number;
   readonly paired: number;
 } {
-  const zAlpha = 1.959963984540054;
-  const zBeta = 0.8416212335729143;
   const p1 = Math.min(0.999, Math.max(0.001, rate));
   const p2 = Math.min(0.999, Math.max(0.001, p1 - points / 100));
-  // The unpaired count is the shared two proportion form, not a second copy of it.
-  const unpaired = twoProportionSampleSize(p1, p2);
-  const psi = Math.max(0.02, Math.min(0.9, discordance));
-  const numeratorPaired = zAlpha * Math.sqrt(psi) + zBeta * Math.sqrt(psi - (points / 100) * (points / 100));
-  const paired = Math.ceil((numeratorPaired * numeratorPaired) / Math.pow(points / 100, 2));
-  return { unpaired, paired: Math.max(paired, 1) };
+  /** Both forms live in `shared/stats.ts`: this station reads them, it does not keep a second copy. */
+  return { unpaired: twoProportionSampleSize(p1, p2), paired: pairedSampleSize(points, { discordance }) };
 }
 
 /**
