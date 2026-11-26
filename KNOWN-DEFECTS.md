@@ -556,3 +556,14 @@ no file and is underlined, with the message "no code behind it yet" rather than 
 honest about what the resolver knows and wrong about what a person meant: an underline on a
 correct third-party target is a false alarm, and the fix is to resolve the module through the
 project's own Python environment rather than through its source roots.
+
+## The glue pane records a session, not a command's exit code
+
+The terminal is a pty, and the record keeps the session: the shell's argv, the folder, the
+iteration the bar named, every line a person submitted, the tail of what the shell printed, and
+how the shell ended. It does not keep an exit code per submitted line, because a shell does not
+report one without a `preexec`/`PROMPT_COMMAND` hook, and a number guessed from the output would
+be worse than none. The pane also does not yet offer "edit and rerun" from an attempt — that is
+the run button's job (1.16) — and there is no flag parser per framework, so the "you ran this 14
+times with one argument changing" card has nothing to read yet. The shell runs as a login shell,
+so a machine whose rc files print warnings prints them in the pane before the prompt.

@@ -1,0 +1,17 @@
+{
+  "dataset": {
+    "repo_id": "lerobot/pusht_real",
+    "revision": "v3.0"
+  },
+  "policy": {
+    "type": "diffusion_unet_image"
+  },
+  "batch_size": 64,
+  "steps": 20000,
+  "seed": 1000,
+  "resume": false,
+  "output_dir": "outputs/train",
+  "eval": {
+    "freq": 5000
+  }
+}

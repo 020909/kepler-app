@@ -538,3 +538,124 @@
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
+
+/*
+ * The glue pane: a drawer from the bottom third, and the 28px bar that says what the shell is
+ * attached to. The bar is the point of the surface — a terminal that does not name its
+ * iteration is a terminal.
+ */
+.wb-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.gx-drawer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-top: var(--border) solid var(--brand-blue);
+  z-index: 20;
+}
+
+.gx-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 28px;
+  flex: none;
+  padding-inline: 10px;
+  border-bottom: var(--border) solid var(--hairline);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.gx-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-blue);
+  flex: none;
+}
+
+.gx-attached {
+  color: var(--ink);
+  flex: none;
+}
+
+.gx-session {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mute);
+}
+
+.gx-close {
+  flex: none;
+  height: 20px;
+  padding-inline: 8px;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+}
+
+.gx-close:hover {
+  color: var(--body);
+  border-color: var(--mute);
+}
+
+.gx-pane {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 8px;
+  overflow: hidden;
+}
+
+.gx-pane .xterm {
+  height: 100%;
+}
+
+.gx-refusal,
+.gx-empty {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.gx-refusal {
+  color: var(--fail);
+}
+
+/* One session in the corpus drawer: what it was attached to, how many lines, and how it ended. */
+.corpus-sessions {
+  border-top: var(--border) solid var(--hairline);
+  padding-top: var(--space-8);
+}
+
+.corpus-session {
+  display: flex;
+  gap: var(--space-8);
+  padding-block: 2px;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.corpus-session-iteration {
+  color: var(--ink);
+}
