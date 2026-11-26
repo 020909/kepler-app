@@ -20,6 +20,8 @@ import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/confi
 import type { SyncContract } from './sync.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
+import type { QueryDraft } from './query.ts';
+import type { QueryScore } from '../main/query/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -164,6 +166,13 @@ export interface KeplerBridge {
    * sentences, and a verdict. A model edit with no reference is refused.
    */
   change(request: ComposedChangeRequest): Promise<ComposedChange>;
+
+  /**
+   * Score a discriminating query: this dataset's own per-episode measurements against that
+   * evaluation's own per-episode outcomes. The rows are the corpus a bar counts, and an episode
+   * whose column or outcome could not be read carries `null` rather than `false`.
+   */
+  scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
