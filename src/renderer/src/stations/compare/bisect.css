@@ -1,0 +1,85 @@
+/* The bisect column: 480 pixels wide, 24 pixel rows, a two pixel rule at the boundary. */
+.bisect {
+  width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-12);
+}
+
+.bisect-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bisect-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.bisect-line,
+.bisect-pairing {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.bisect-pairing[data-bisect-pairing='broken'] {
+  color: var(--fail);
+}
+
+.bisect-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bisect-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 1fr 64px;
+  align-items: center;
+  gap: var(--space-8);
+  height: 24px;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* The boundary is ruled, not coloured: the line is where the change happened. */
+.bisect-row.is-boundary {
+  border-bottom: 2px solid var(--ink);
+}
+
+.bisect-episode,
+.bisect-word {
+  color: var(--mute);
+}
+
+.bisect-cell {
+  padding: 0 6px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  border-radius: 2px;
+}
+
+.bisect-pass {
+  background: var(--well);
+  color: var(--mute);
+}
+
+.bisect-fail {
+  background: var(--hairline);
+  color: var(--ink);
+}
+
+.bisect-row[data-flipped='true'] .bisect-word {
+  color: var(--fail);
+}
