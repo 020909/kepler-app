@@ -112,8 +112,26 @@ function substitutionsOf(path: string, text: string): LaunchSubstitution[] {
 export function readLaunchFile(text: string, file: string): LaunchFile {
   const args: LaunchArg[] = [];
   const includes: LaunchInclude[] = [];
+  /**
+   * An `<arg>` inside an `<include>` is that include's argument, never a declaration of this file. Without
+   * this the file's own argument list grows every time it includes something, and the checker then thinks
+   * an argument is declared when nothing declares it.
+   */
+  const insideInclude = (line: number): boolean => {
+    const lines = text.split('\n');
+    let depth = 0;
+    for (let index = 0; index < line - 1 && index < lines.length; index += 1) {
+      const text = lines[index] ?? '';
+      if (/<include\b[^>]*\/?>/.test(text) && !/<\/include>/.test(text)) {
+        const selfClosing = /<include\b[^>]*\/>/.test(text);
+        if (!selfClosing) depth += 1;
+      }
+      if (/<\/include>/.test(text) && depth > 0) depth -= 1;
+    }
+    return depth > 0;
+  };
   for (const tag of tags(text)) {
-    if (tag.name === 'arg') {
+    if (tag.name === 'arg' && !insideInclude(tag.line)) {
       const name = tag.attributes.find((attribute) => attribute.name === 'name');
       const value = tag.attributes.find((attribute) => attribute.name === 'default');
       if (name === undefined) continue;

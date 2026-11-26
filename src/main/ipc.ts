@@ -50,10 +50,7 @@ import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
 import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
 import { readSyncContract } from './sync/index.ts';
-<<<<<<< HEAD
 import { readLaunch, type LaunchReadRequest, type LaunchReading } from './launch-file/index.ts';
-=======
->>>>>>> origin/main
 import type { SyncContract } from '../shared/sync.ts';
 import { readClaimLedger } from './claim/index.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
@@ -99,11 +96,8 @@ export const CHANGE_COMPOSE = 'kepler:change:compose';
  * twice: `kepler:config:read` was this thread's version of `CHANGE_DRAFT`, and it is gone rather
  * than kept beside it, because two channels that read a config are two contracts to keep in step.
  */
-<<<<<<< HEAD
 /** The launch reader: a ROS 2 launch file checked against the workspace it lives in. */
 export const LAUNCH_READ = 'kepler:launch:read';
-=======
->>>>>>> origin/main
 /** The simultaneity contract: whether the playhead's streams are measured, assumed or unknown. */
 export const SYNC_CONTRACT = 'kepler:sync:contract';
 export const CHANGE_DRAFT = 'kepler:change:draft';
@@ -631,14 +625,11 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
    * One channel for the contract, so every surface that draws a playhead prints the same sentence about
    * what that playhead assumes.
    */
-<<<<<<< HEAD
   /**
    * A launch file is a config with a worse dialect, so it gets the same kind of answer: diagnostics with
    * lines, from the main process, so one surface can underline both.
    */
   ipcMain.handle(LAUNCH_READ, (_event, request: LaunchReadRequest): Promise<LaunchReading> => readLaunch(request));
-=======
->>>>>>> origin/main
   ipcMain.handle(SYNC_CONTRACT, (_event, root: unknown): Promise<SyncContract> => readSyncContract(String(root)));
   ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
     readChangeDraft(typeof request?.file === 'string' ? request.file : ''),

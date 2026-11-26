@@ -20,10 +20,7 @@ import type { SweepDefinition, SweepRecord } from '../shared/sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { SyncContract } from '../shared/sync.ts';
-<<<<<<< HEAD
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
-=======
->>>>>>> origin/main
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -263,13 +260,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:fit:score', attemptId) as Promise<FitScore>;
   },
 
-<<<<<<< HEAD
   launchRead(request: LaunchReadRequest): Promise<LaunchReading> {
     return ipcRenderer.invoke('kepler:launch:read', request) as Promise<LaunchReading>;
   },
 
-=======
->>>>>>> origin/main
   syncContract(root: string): Promise<SyncContract> {
     return ipcRenderer.invoke('kepler:sync:contract', root) as Promise<SyncContract>;
   },
