@@ -254,7 +254,7 @@ export interface KeplerBridge {
 
   /**
    * The registry this profile holds: every admitted policy under the address its own bytes hash
-   * to, with the five lines the conformance suite printed when it admitted it.
+   * to, with the six lines the conformance suite printed when it admitted it.
    */
   registry(): Promise<RegistryListing>;
 

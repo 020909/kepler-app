@@ -14,6 +14,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeBundle } from '../src/main/bundle/index.ts';
+import { newEnvelopeKey } from '../src/main/envelope/index.ts';
 import { canonicalJson, writeClaim } from '../src/main/claim/index.ts';
 import { hashBytes } from '../src/main/hashing/blake3.ts';
 import { pinReferenceSet } from '../src/main/pinning/index.ts';
@@ -22,6 +23,9 @@ import type { Claim, ClaimNumber } from '../src/shared/claim.ts';
 import type { RigRecord } from '../src/shared/rig.ts';
 
 const run = promisify(execFile);
+
+/** A key for the fixtures, fresh per run: a bundle is signed by the writer, by #85's rule. */
+const KEY = newEnvelopeKey('somebody');
 
 const number: ClaimNumber = {
   metric: 'success rate',
@@ -109,6 +113,7 @@ async function fixture(name: string, options: { readonly rig?: boolean; readonly
     claim: written.claim,
     evidence: files,
     into: path.join(workspace, `${name}-bundle`),
+    key: KEY,
     createdAt: '2026-11-25T09:31:00.000Z',
   });
   return { bundle: bundle.directory, claim: written.claim, setRoot: pinned.set.root };
@@ -132,7 +137,7 @@ async function verifierLines(directory: string): Promise<string[]> {
 }
 
 describe('admitting a bundle', () => {
-  it('stores it under the address of its own bytes and reports the same five lines the verifier prints', async () => {
+  it('stores it under the address of its own bytes and reports the same six lines the verifier prints', async () => {
     const built = await fixture('clean', { rig: true });
     const answer = await admitBundle({ into: registry(), bundle: built.bundle, at: '2026-11-25T10:00:00.000Z' });
 
@@ -140,8 +145,8 @@ describe('admitting a bundle', () => {
     expect(answer.reused).toBe(false);
     expect(answer.entry?.address).toBe((await conformanceAnswerRoot(built.bundle)));
     expect(await readdir(registry())).toEqual([answer.entry?.address]);
-    expect(answer.report).toHaveLength(5);
-    expect(answer.report?.[4]).toBe('verdict  ok');
+    expect(answer.report).toHaveLength(6);
+    expect(answer.report?.[5]).toBe('verdict  ok');
 
     const stored = path.join(registry(), String(answer.entry?.address), 'bundle');
     expect(await verifierLines(stored)).toEqual(answer.report);
@@ -182,16 +187,17 @@ describe('admitting a bundle', () => {
       claim: built.claim,
       evidence: [path.join(workspace, 'no-set-eval_info.json')],
       into: path.join(workspace, 'no-set-bare'),
+      key: KEY,
       createdAt: '2026-11-25T09:31:00.000Z',
     });
-    expect((await verifierLines(bare.directory))[4]).toBe('verdict  ok');
+    expect((await verifierLines(bare.directory))[5]).toBe('verdict  ok');
 
     const answer = await admitBundle({ into: registry(), bundle: bare.directory });
     expect(answer.admitted).toBe(false);
     expect(answer.reason).toContain(`the claim names reference set ${built.setRoot}`);
     expect(answer.reason).toContain('no file in this bundle carries it');
-    expect(answer.report).toHaveLength(5);
-    expect(answer.report?.[4]).toContain('refused:');
+    expect(answer.report).toHaveLength(6);
+    expect(answer.report?.[5]).toContain('refused:');
     expect((await readRegistry(registry())).entries).toEqual([]);
   });
 
@@ -202,6 +208,7 @@ describe('admitting a bundle', () => {
       claim: short,
       evidence: [path.join(workspace, 'six-pins-eval_info.json')],
       into: path.join(workspace, 'six-pins-bundle'),
+      key: KEY,
     });
 
     const answer = await admitBundle({ into: registry(), bundle: bundle.directory });
@@ -226,7 +233,7 @@ describe('admitting a bundle', () => {
     const answer = await admitBundle({ into: registry(), bundle: workspace });
     expect(answer.admitted).toBe(false);
     expect(answer.reason).toContain('this folder is not a bundle');
-    expect(answer.report).toHaveLength(5);
+    expect(answer.report).toHaveLength(6);
   });
 });
 

@@ -12,7 +12,7 @@
  * The conformance suite is `kepler verify` plus the check that program cannot make: the claim
  * is held against the reference set it names, which has to be among the bundle's own files —
  * a root is not a path, so the set must travel with the claim or the claim cannot be checked
- * against the data it is about. The report is the same five lines the verifier prints, with
+ * against the data it is about. The report is the same six lines the verifier prints, with
  * the set's refusal in the verdict when there is one.
  */
 import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -20,6 +20,7 @@ import path from 'node:path';
 import type { BundleManifest } from '../bundle/index.ts';
 import { canonicalJson, describeNumber } from '../claim/index.ts';
 import { hashBytes } from '../hashing/blake3.ts';
+import { ENVELOPE_FILE, fingerprint, verifyEnvelope, type EnvelopeSignature } from '../envelope/index.ts';
 import { leafHash, merkleRoot } from '../hashing/manifest.ts';
 import { referenceRoot } from '../pinning/index.ts';
 import { PIN_NAMES } from '../../shared/claim.ts';
@@ -52,7 +53,7 @@ function line(label: string, value: string): string {
   return `${label.padEnd(9)}${value}`;
 }
 
-type FailureCode = 'bundle' | 'pins' | 'files' | 'root' | 'claim' | 'egress' | 'reference-set';
+type FailureCode = 'bundle' | 'pins' | 'files' | 'root' | 'claim' | 'egress' | 'envelope' | 'reference-set';
 
 interface Failure {
   readonly code: FailureCode;
@@ -99,7 +100,7 @@ function asRig(parsed: unknown): RigRecord | null {
 /**
  * Everything the conformance suite knows about one bundle folder.
  *
- * The five lines are the verifier's, reproduced in its order and its words so a person reading
+ * The six lines are the verifier's, reproduced in its order and its words so a person reading
  * the report in the drawer and a person running `kepler verify` are reading one document.
  */
 export async function inspectBundle(directory: string): Promise<Inspection> {
@@ -122,6 +123,7 @@ export async function inspectBundle(directory: string): Promise<Inspection> {
         line('files', 'not read: this folder holds no readable bundle.json and claim.json pair'),
         line('root', 'not read'),
         line('claim', 'not read'),
+        line('signed', 'not read'),
         line('verdict', `refused: ${reason}`),
       ],
     };
@@ -238,12 +240,36 @@ export async function inspectBundle(directory: string): Promise<Inspection> {
     }
   }
 
+  /**
+   * The envelope, in the verifier's own words and its own order. An unsigned bundle is refused
+   * rather than passed with a note, because integrity is not authorship: a stranger who rewrote
+   * every file and recomputed the root would otherwise be read as somebody who vouched.
+   */
+  const envelope = await readFile(path.join(directory, ENVELOPE_FILE), 'utf8')
+    .then((text) => JSON.parse(text) as EnvelopeSignature)
+    .catch(() => null);
+  let signed = 'unsigned, or not covered by its own signature';
+  if (envelope === null) {
+    failures.push({
+      code: 'envelope',
+      sentence:
+        'this bundle is unsigned: a manifest hash proves the files agree with each other and nothing about who wrote them',
+    });
+  } else {
+    const check = verifyEnvelope(manifest, envelope);
+    if (!check.ok && check.reason !== null) failures.push({ code: 'envelope', sentence: check.reason });
+    else {
+      signed = `ed25519 · ${envelope.signer} · fingerprint ${fingerprint(envelope.publicKey)} · signed ${envelope.signedAt} · signed, not notarized`;
+    }
+  }
+
   const intact = matched === files.length && root === manifest.root;
   const lines = [
     line('bundle', name),
     line('files', `${matched} of ${files.length} match the manifest`),
     line('root', intact ? `blake3-${manifest.root}` : 'does not match the files'),
     line('claim', `${claimId} · ${claim.status} · ${pins.length} of 7 pins`),
+    line('signed', signed),
     line('verdict', failures.length === 0 ? 'ok' : `refused: ${failures.map((failure) => failure.sentence).join('; ')}`),
   ];
 
@@ -274,7 +300,7 @@ const UNREADABLE_RIG = 'the rig record in this entry does not read as a rig, so 
 
 /** The four pins that decide whether the number can be checked at all, in the order they are read. */
 function refusalOf(inspection: Inspection): string {
-  const order: readonly FailureCode[] = ['pins', 'reference-set', 'bundle', 'files', 'root', 'claim', 'egress'];
+  const order: readonly FailureCode[] = ['pins', 'reference-set', 'bundle', 'files', 'root', 'claim', 'egress', 'envelope'];
   const ordered = [...inspection.failures].sort((left, right) => order.indexOf(left.code) - order.indexOf(right.code));
   return ordered.map((failure) => failure.sentence).join('; ');
 }

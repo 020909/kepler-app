@@ -85,6 +85,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 | D4 | The data diff (3.4) | two pinned reference sets diffed by content hash, with the per-task table and the strip; a folder holding one pin has nothing to compare, and a pin from another dataset gets no per-task row |
 | D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
 | V1 | The spatial view (3.7) | the arm at the playhead from the published SO-101 URDF, a sweep cast against it in this window, and the count in the corner in every state: `895k/913k` beside `cap 900k · thinned past 2.40 m`, and `279k/2.1M` while the revolution is arriving |
+| R1 | The registry and the conformance suite (3.10) | `Cmd Shift G` lists every policy this profile admitted under the hash of its own bytes, each opening its bundle, its claim's seven pins, its rig and the six-line report `kepler verify` prints; a person admits a bundle folder through the platform dialog, the same bytes twice is `already admitted`, a modified bundle is a second entry, and a tampered or unsigned one is refused by name. Local only: hosting it in front of strangers waits for Aly's word |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
