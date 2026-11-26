@@ -24,12 +24,14 @@ function sheet(over: Partial<RunSheet> = {}): RunSheet {
       { kind: 'set', label: 'set', value: 'lerobot/pusht', absence: null },
       { kind: 'rig', label: 'rig', value: null, absence: 'no rig was recorded for this attempt, so the machine that produced these episodes is unknown' },
       { kind: 'serving', label: 'serving', value: 'rtc20', absence: null },
+      { kind: 'protocol', label: 'protocol', value: 'card4f2a', absence: null },
     ],
     siblings: [
       { kind: 'policy', others: [{ attemptId: 'a2bbbbbb', episodes: [2, 7] }], line: '1 attempt share it · episodes 2, 7' },
       { kind: 'set', others: [{ attemptId: 'a2bbbbbb', episodes: [2, 7] }], line: '1 attempt share it · episodes 2, 7' },
       { kind: 'rig', others: [], line: 'no other attempt shares this key' },
       { kind: 'serving', others: [], line: 'no other attempt shares this key' },
+      { kind: 'protocol', others: [], line: 'no other attempt shares this key' },
     ],
     ...over,
   };
@@ -70,8 +72,18 @@ describe('the identity rows', () => {
 
     expect(runSheet).toHaveBeenCalledWith('a1');
     const rows = [...container.querySelectorAll('[data-run-sheet-row]')];
-    expect(rows.map((row) => row.getAttribute('data-run-sheet-row'))).toEqual(['policy', 'set', 'rig', 'serving']);
-    expect(rows.map((row) => row.textContent)).toEqual(['policy act@9f3c', 'set lerobot/pusht', 'rig unknown', 'serving rtc20']);
+    expect(rows.map((row) => row.getAttribute('data-run-sheet-row'))).toEqual(['policy', 'set', 'rig', 'serving', 'protocol']);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'policy act@9f3c',
+      'set lerobot/pusht',
+      'rig unknown',
+      'serving rtc20',
+      'protocol card4f2a',
+    ]);
+    expect(container.querySelector('[data-run-sheet-scope]')?.getAttribute('data-run-sheet-scope')).toBe('attempt');
+    expect(container.querySelector('[data-run-sheet-scope]')?.textContent).toBe(
+      'every key here belongs to the run, not to one episode',
+    );
   });
 
   it('dims a key the record cannot prove and says which fact is missing', async () => {

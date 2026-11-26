@@ -70,6 +70,11 @@ export function RunSheetPanel(): JSX.Element | null {
   return (
     <section className="inspector-section run-sheet" data-run-sheet={sheet === null ? 'reading' : sheet.attemptId}>
       <p className="inspector-heading">Identity</p>
+      {/* The keys are the run's, not one episode's. Said here because a reader who assumed
+          per-episode would read a shared row as that episode's own. */}
+      <p className="run-sheet-scope mono" data-run-sheet-scope="attempt">
+        every key here belongs to the run, not to one episode
+      </p>
       {refusal === null ? null : (
         <p className="run-sheet-refusal mono" data-run-sheet-refusal>
           {refusal}

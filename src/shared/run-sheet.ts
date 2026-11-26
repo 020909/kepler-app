@@ -14,9 +14,9 @@
  * with a plausible default is a row that gets compared against a real one.
  */
 
-export type IdentityKind = 'policy' | 'set' | 'rig' | 'serving';
+export type IdentityKind = 'policy' | 'set' | 'rig' | 'serving' | 'protocol';
 
-export const IDENTITY_KINDS: readonly IdentityKind[] = ['policy', 'set', 'rig', 'serving'];
+export const IDENTITY_KINDS: readonly IdentityKind[] = ['policy', 'set', 'rig', 'serving', 'protocol'];
 
 export interface IdentityRow {
   readonly kind: IdentityKind;
@@ -40,6 +40,12 @@ export interface RunFacts {
   readonly rig: string | null;
   /** A digest of the controller parameters the takes were served with. */
   readonly serving: string | null;
+  /**
+   * A digest of the task card the run recorded against — the protocol that makes two runs
+   * comparable at all. It is the one key that is a property of the folder the run ran in rather
+   * than of the run itself, and the surface says so.
+   */
+  readonly protocol: string | null;
 }
 
 const LABELS: Record<IdentityKind, string> = {
@@ -47,6 +53,7 @@ const LABELS: Record<IdentityKind, string> = {
   set: 'set',
   rig: 'rig',
   serving: 'serving',
+  protocol: 'protocol',
 };
 
 /** `act@9f3c`: the policy and the weights it loaded. A policy with no digest is just the policy. */
@@ -102,6 +109,15 @@ export function identityRows(facts: RunFacts): IdentityRow[] {
         ? 'its takes carry no controller parameters, so the record cannot say how it was served'
         : null,
   });
+  rows.push({
+    kind: 'protocol',
+    label: LABELS.protocol,
+    value: facts.protocol,
+    absence:
+      facts.protocol === null
+        ? 'the folder this run ran in holds no tasks/ card, so the protocol it recorded against cannot be named'
+        : null,
+  });
   return rows;
 }
 
@@ -121,6 +137,8 @@ export function valueOf(facts: RunFacts, kind: IdentityKind): string | null {
       return facts.rig;
     case 'serving':
       return facts.serving;
+    case 'protocol':
+      return facts.protocol;
   }
 }
 
