@@ -821,8 +821,9 @@ dynamics and contact carry it somewhere the recording did not go. What this buil
 kinematics over the published SO-101 model, and a kinematic replay can only ever disagree with a
 recording by the amount the controller had not caught up at that frame. So the sentence is true — the
 model and the recorded joints really do part by more than five millimetres from that frame on — and it
-is not the claim the spec's example makes. On the demo's take it reads `diverged at 0.10s`, because a
-commanded stream leads a recorded one from its first frame.
+is not the claim the spec's example makes. On the demo's take the qualifier reads `first past 5.0 mm at 0.10s`, because a
+commanded stream leads a recorded one from its first frame — which is why the headline leads with
+`widest 25.0 mm at moving_jaw_so101_v1_link` and puts the time second.
 
 The row says `kinematic` and the note beside it says no dynamics, no contact and no slip, so a reader
 cannot take it for a simulation. What is missing is the other half: MuJoCo 4.0.1 through its WASM

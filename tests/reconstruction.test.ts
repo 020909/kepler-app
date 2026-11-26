@@ -33,7 +33,7 @@ function streamsOf(actions: readonly number[][], states: readonly number[][]): R
 }
 
 describe('the labelled reconstruction', () => {
-  it('prints itself as kinematic, with the tick it diverged on and the error per tick', () => {
+  it('leads with the widest separation, qualifies it with the frame it was first passed, and ends on the word kinematic', () => {
     const actions = Array.from({ length: 10 }, () => [0]);
     // A twentieth of a radian is 2.9 degrees, well inside one set of units and past five millimetres.
     const states = actions.map(() => [0.05]);
@@ -42,7 +42,9 @@ describe('the labelled reconstruction', () => {
     const reconstruction = view.reconstruction;
     expect(reconstruction?.kind).toBe('kinematic');
     expect(reconstruction?.diverged?.frame).toBe(0);
-    expect(reconstruction?.sentence).toBe('kinematic reconstruction \u00b7 diverged at 0.00s \u00b7 2.9 degrees per tick');
+    expect(reconstruction?.sentence).toBe(
+      'widest 50.0 mm at tip \u00b7 first past 5.0 mm at 0.00s \u00b7 2.9 degrees per tick \u00b7 kinematic reconstruction',
+    );
     expect(reconstruction?.note).toContain('kinematic only, no dynamics, no contact and no slip');
     expect(reconstruction?.note).toContain('5.0 mm');
   });
@@ -54,7 +56,9 @@ describe('the labelled reconstruction', () => {
       frames: onRail,
     });
     expect(view.reconstruction?.diverged).toBeNull();
-    expect(view.reconstruction?.sentence).toBe('kinematic reconstruction \u00b7 within 5.0 mm for all 12 frames \u00b7 0.0 degrees per tick');
+    expect(view.reconstruction?.sentence).toBe(
+      'widest 0.0 mm \u00b7 nothing past 5.0 mm in 12 frames \u00b7 0.0 degrees per tick \u00b7 kinematic reconstruction',
+    );
   });
 
   it('names the frame the tolerance is crossed, not the first frame that moves', () => {
@@ -65,7 +69,7 @@ describe('the labelled reconstruction', () => {
     expect(view.reconstruction?.diverged?.frame).toBe(4);
     expect(view.reconstruction?.diverged?.t).toBeCloseTo(0.4, 6);
     expect(view.reconstruction?.diverged?.link).toBe('tip');
-    expect(reconstructionSentence(view.reconstruction!)).toContain('diverged at 0.40s');
+    expect(reconstructionSentence(view.reconstruction!)).toContain('first past 5.0 mm at 0.40s');
   });
 
   it('refuses two streams that cannot be one set of joints in one set of units', () => {
@@ -248,7 +252,8 @@ describe('the recording the reconstruction runs on', () => {
     expect(read.streams?.fps).toBe(FPS);
     const view = reconstructionOf(read.streams!);
     expect(view.refusal).toBeNull();
-    expect(view.reconstruction?.sentence.startsWith('kinematic reconstruction \u00b7')).toBe(true);
+    expect(view.reconstruction?.sentence.endsWith('kinematic reconstruction')).toBe(true);
+    expect(view.reconstruction?.sentence).toContain('degrees per tick');
     // A twentieth of a radian on all six joints is 2.9 degrees, and five millimetres is passed at once.
     expect(view.reconstruction?.diverged?.frame).toBe(0);
   });

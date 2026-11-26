@@ -63,7 +63,9 @@ describe('the reconstruction on screen', () => {
     await settle();
 
     const sentence = container.querySelector('[data-reconstruct-sentence]')?.textContent ?? '';
-    expect(sentence.startsWith('kinematic reconstruction \u00b7 diverged at ')).toBe(true);
+    expect(sentence.startsWith('widest ')).toBe(true);
+    expect(sentence.endsWith('kinematic reconstruction')).toBe(true);
+    expect(sentence).toContain('first past 5.0 mm at ');
     expect(sentence).toContain('degrees per tick');
     expect(container.textContent).toContain('playback shows the recorded frames');
     expect(container.textContent).toContain('kinematic');

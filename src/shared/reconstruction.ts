@@ -162,12 +162,28 @@ export function millimetres(metres: number): string {
   return `${(metres * 1000).toFixed(1)} mm`;
 }
 
+/**
+ * The headline, magnitude first and the word kinematic in it.
+ *
+ * A divergence time on its own reads as alarming before anyone knows the separation was a lag of
+ * degrees, and a reader who sees a time first assumes the model and the recording disagreed in kind.
+ * So the widest separation leads, the frame it was first passed qualifies it, and `kinematic` is the
+ * last thing on the line rather than only in the note below: a magnitude without that word is a
+ * stronger claim than a replay of joint angles can support.
+ */
 export function reconstructionSentence(reconstruction: Reconstruction): string {
   const perTick = degreesPhrase(reconstruction.jointErrorPerTick);
-  if (reconstruction.diverged === null) {
-    return `kinematic reconstruction \u00b7 within ${millimetres(reconstruction.tolerance)} for all ${reconstruction.frames} frames \u00b7 ${perTick}`;
-  }
-  return `kinematic reconstruction \u00b7 diverged at ${reconstruction.diverged.t.toFixed(2)}s \u00b7 ${perTick}`;
+  // A separation of zero has no link it happens at: the frames agree everywhere, so naming one of
+  // them would say the model matched at that link and left the others unsaid.
+  const widest =
+    reconstruction.widest.link === ''
+      ? `widest ${millimetres(reconstruction.widest.separation)}`
+      : `widest ${millimetres(reconstruction.widest.separation)} at ${reconstruction.widest.link}`;
+  const when =
+    reconstruction.diverged === null
+      ? `nothing past ${millimetres(reconstruction.tolerance)} in ${reconstruction.frames} frames`
+      : `first past ${millimetres(reconstruction.tolerance)} at ${reconstruction.diverged.t.toFixed(2)}s`;
+  return `${widest} \u00b7 ${when} \u00b7 ${perTick} \u00b7 kinematic reconstruction`;
 }
 
 function noteFor(reconstruction: Omit<Reconstruction, 'sentence' | 'note'>): string {
@@ -177,7 +193,9 @@ function noteFor(reconstruction: Omit<Reconstruction, 'sentence' | 'note'>): str
     'the per-tick number is the mean absolute difference between the commanded and the recorded joints, in degrees',
   ];
   parts.push(
-    `${reconstruction.pastTolerance} of the ${reconstruction.frames} frames sit past that separation, the widest at ${millimetres(reconstruction.widest.separation)} on ${reconstruction.widest.link}`,
+    reconstruction.widest.link === ''
+      ? `no frame separates at all: the commanded pose and the recorded pose place every link in the same spot`
+      : `${reconstruction.pastTolerance} of the ${reconstruction.frames} frames sit past that separation, the widest at ${millimetres(reconstruction.widest.separation)} on ${reconstruction.widest.link}`,
   );
   if (reconstruction.beyondLimits > 0) {
     parts.push(
