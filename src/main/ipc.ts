@@ -64,6 +64,7 @@ import { pairEvaluations } from './pairing/index.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
 import { findSymbolReferences, readProjectFile, readProjectTree, renameSymbol, writeProjectFile } from './project/index.ts';
 import type { TerminalHost } from './terminal/index.ts';
+import { testFolder, type HypothesisFolder } from './hypothesis/index.ts';
 import type {
   ProjectReadRequest,
   ProjectWriteRequest,
@@ -135,6 +136,8 @@ export const TERMINAL_CLOSE = 'kepler:terminal:close';
 export const TERMINAL_SESSIONS = 'kepler:terminal:sessions';
 /** The channel a shell's output crosses on, as it arrives rather than when the shell ends. */
 export const TERMINAL_OUTPUT = 'kepler:terminal:output';
+/** The beliefs a folder holds, rerun against the corpus their own scopes name. */
+export const HYPOTHESIS_TEST = 'kepler:hypothesis:test';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 export const DATA_SETS_READ = 'kepler:data:sets';
@@ -454,6 +457,14 @@ export function registerTerminalIpc(ipcMain: IpcMain, host: TerminalHost): void 
   );
   ipcMain.handle(TERMINAL_CLOSE, (_event, id: unknown) => host.close(String(id)));
   ipcMain.handle(TERMINAL_SESSIONS, (_event, limit: unknown) => host.list(typeof limit === 'number' ? limit : 50));
+}
+
+/**
+ * The hypothesis folder: every file in it, tested now, by the same arithmetic `kepler test`
+ * prints. A read, so the window never decides a verdict on its own.
+ */
+export function registerHypothesisIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(HYPOTHESIS_TEST, (_event, folder: unknown) => testFolder(String(folder)));
 }
 
 /**

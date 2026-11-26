@@ -4,6 +4,7 @@ import { selectedRow } from '@renderer/state/episodes';
 import { iterationsOf, useKeplerStore } from '@renderer/state/store';
 import { formatCount, formatDuration, secondsOf, shortDigest } from '@renderer/stations/episode/source';
 import { rateLine, type Iteration } from '../../../shared/iteration';
+import { HypothesesPanel } from './HypothesesPanel';
 
 /**
  * What the selected iteration does not have yet, in one sentence.
@@ -68,6 +69,9 @@ export function Inspector(): JSX.Element {
 
   return (
     <aside className="inspector" aria-label="Inspector">
+      {/* The beliefs this folder holds: a file each, rerun by the same code path `kepler test` uses. */}
+      <HypothesesPanel />
+
       <section className="inspector-section">
         <p className="inspector-heading">Selection</p>
         <div className="rows">

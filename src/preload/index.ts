@@ -25,6 +25,7 @@ import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts'
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import type { PairingReport } from '../shared/pairing.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shared/terminal.ts';
+import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -101,6 +102,9 @@ const bridge: KeplerBridge = {
   },
   terminalSessions(limit?: number): Promise<readonly TerminalSession[]> {
     return ipcRenderer.invoke('kepler:terminal:sessions', limit) as Promise<readonly TerminalSession[]>;
+  },
+  hypotheses(folder: string): Promise<HypothesisFolder> {
+    return ipcRenderer.invoke('kepler:hypothesis:test', folder) as Promise<HypothesisFolder>;
   },
   onTerminalOutput(listener: (id: string, data: string) => void): () => void {
     const handler = (_event: unknown, payload: { readonly id: string; readonly data: string }): void =>

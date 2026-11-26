@@ -9,7 +9,7 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSweepIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSweepIpc, registerHypothesisIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { TerminalHost } from './terminal/index.ts';
 import * as pty from 'node-pty';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
@@ -526,6 +526,8 @@ app.whenReady().then(() => {
   registerDatasetIpc(ipcMain, ledger);
   // The workbench reads a folder a person opened, not a fixture: the tree and the text.
   registerProjectIpc(ipcMain);
+  // The hypotheses a folder holds, which `kepler test` and the inspector both read.
+  registerHypothesisIpc(ipcMain);
   /**
    * The credential: the login keychain, reached through `security` so an unsigned application never
    * has to ask for keychain access it cannot be granted. Registered with every other channel so the

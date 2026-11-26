@@ -1,0 +1,8 @@
+# A belief the corpus cannot answer: no take records a lamp, so the verdict is `undecidable`
+# with the absence named rather than a quiet zero.
+id: H-15
+claim: the lamp being off predicts failure
+scope: ./takes
+predicate: lamp == "off"
+discriminator: success
+threshold: 0.2
