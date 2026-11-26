@@ -5,6 +5,28 @@ import { useWorkbench } from '@renderer/state/workbench';
 /** What the editor needs from the Monaco module, loaded the first time a file is opened. */
 type EditorModule = typeof import('@renderer/editor/monaco');
 
+/** Where a `_target_` on this line resolves to, if it does. */
+function definitionFor(line: number): { file: string; line: number } | null {
+  const state = useWorkbench.getState();
+  if (state.composed === null || state.active === null) return null;
+  for (const target of state.composed.targets) {
+    if (target.file === null || target.line === null) continue;
+    const entry = state.composed.entries.find((candidate) => candidate.path === target.path);
+    if (entry?.sourceFile === state.active && entry.sourceLine === line) {
+      return { file: target.file, line: target.line };
+    }
+  }
+  return null;
+}
+
+/** Opens a file and puts the cursor on a line, which is what a definition is. */
+function openAt(file: string, line: number): void {
+  void useWorkbench
+    .getState()
+    .openFile(file)
+    .then(() => useWorkbench.getState().revealAt(file, line));
+}
+
 /**
  * The editor, one Monaco model per open tab.
  *
@@ -24,6 +46,7 @@ export function EditorPane(): JSX.Element {
   const active = useWorkbench((state) => state.active);
   const tab = useWorkbench((state) => state.tabs.find((candidate) => candidate.path === state.active) ?? null);
   const reveal = useWorkbench((state) => state.reveal);
+  const composed = useWorkbench((state) => state.composed);
 
   useEffect(() => {
     const container = host.current;
@@ -67,6 +90,30 @@ export function EditorPane(): JSX.Element {
         run: () => {
           void useWorkbench.getState().save();
         },
+      });
+
+      /**
+       * Go to definition, both ways a person tries it: Cmd+F12 on the line, and Cmd+click on
+       * it. Nothing is resolved by the editor itself — the resolver already answered, and the
+       * editor only carries the answer to the tab that names the symbol.
+       */
+      instance.addAction({
+        id: 'kepler.definition',
+        label: 'Go to the _target_ definition',
+        keybindings: [module.monaco.KeyMod.CtrlCmd | module.monaco.KeyCode.F12],
+        run: () => {
+          const position = instance?.getPosition() ?? null;
+          const found = position === null ? null : definitionFor(position.lineNumber);
+          if (found !== null) openAt(found.file, found.line);
+        },
+      });
+
+      instance.onMouseDown((event) => {
+        if (!event.event.metaKey && !event.event.ctrlKey) return;
+        const line = event.target.position?.lineNumber;
+        if (line === undefined) return;
+        const found = definitionFor(line);
+        if (found !== null) openAt(found.file, found.line);
       });
 
       setLoaded((value) => value + 1);
@@ -122,6 +169,34 @@ export function EditorPane(): JSX.Element {
       models.current.delete(path);
     }
   }, [tab, loaded]);
+
+  /**
+   * The diagnostic: a `_target_` that resolves to no file is underlined where it is written.
+   * Only rows written in the tab on screen get a marker; a target in another file is that
+   * file's problem to underline, and it is underlined when that file is opened.
+   */
+  useEffect(() => {
+    const module = library.current;
+    if (module === null || active === null) return;
+    const model = models.current.get(active);
+    if (model === undefined) return;
+    const markers: MonacoApi.editor.IMarkerData[] = [];
+    for (const target of composed?.targets ?? []) {
+      if (target.file !== null) continue;
+      const entry = composed?.entries.find((candidate) => candidate.path === target.path);
+      if (entry === undefined || entry.sourceFile !== active) continue;
+      if (entry.sourceLine === null || entry.sourceLine === undefined) continue;
+      markers.push({
+        severity: module.monaco.MarkerSeverity.Error,
+        message: target.reason ?? `\`${target.target}\` resolves to no file`,
+        startLineNumber: entry.sourceLine,
+        startColumn: 1,
+        endLineNumber: entry.sourceLine,
+        endColumn: 240,
+      });
+    }
+    module.monaco.editor.setModelMarkers(model, 'kepler-targets', markers);
+  }, [active, composed, loaded]);
 
   // The cursor a bindings row asked for, once the tab it named is on screen.
   useEffect(() => {
