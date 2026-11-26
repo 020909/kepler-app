@@ -26,6 +26,7 @@ import type { ShelfReport } from '../shared/shelf.ts';
 import type { BisectReport } from '../shared/bisect.ts';
 import type { LaneReport } from '../shared/lanes.ts';
 import type { ArtefactPairRequest, DivergenceReport } from '../shared/events.ts';
+import type { TrialReport, TrialRequest } from '../shared/trial.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -312,6 +313,9 @@ const bridge: KeplerBridge = {
   },
   events(request: ArtefactPairRequest): Promise<DivergenceReport> {
     return ipcRenderer.invoke('kepler:events:read', request) as Promise<DivergenceReport>;
+  },
+  trial(request: TrialRequest): Promise<TrialReport> {
+    return ipcRenderer.invoke('kepler:trial:read', request) as Promise<TrialReport>;
   },
   takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable> {
     return ipcRenderer.invoke('kepler:takes:table', request) as Promise<TakeTable>;

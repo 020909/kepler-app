@@ -44,5 +44,6 @@ export * from './ipc/take-ledger.ts';
 export * from './ipc/sync.ts';
 export * from './ipc/takes.ts';
 export * from './ipc/terminal.ts';
+export * from './ipc/trial.ts';
 export * from './ipc/verdict.ts';
 export * from './ipc/vocabulary.ts';
