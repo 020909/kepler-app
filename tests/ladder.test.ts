@@ -13,10 +13,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeBundle } from '../src/main/bundle/index.ts';
+import { newEnvelopeKey } from '../src/main/envelope/index.ts';
 import { writeClaim } from '../src/main/claim/index.ts';
 import { pinReferenceSet } from '../src/main/pinning/index.ts';
 import { admitBundle, registryDirectory } from '../src/main/registry/index.ts';
 import { gateRelease, gatePath, readLadder } from '../src/main/releases/index.ts';
+
+/** Every bundle is signed by its writer (#85), so the fixtures carry a key of their own. */
+const KEY = newEnvelopeKey('somebody');
 import { listSuites, readSuite, suiteFromDataset, suitePath, writeSuite } from '../src/main/suites/index.ts';
 import { readDatasetIndex } from '../src/main/lerobot/index.ts';
 import { intervalOf, machineOf, type TaskSuite } from '../src/shared/suite.ts';
@@ -108,6 +112,7 @@ async function admit(
     claim: claim.claim,
     evidence: [pinned.path, evidence, rigFile],
     into: path.join(profile, `${name}-bundle`),
+    key: KEY,
   });
   const admitted = await admitBundle({ into: registryDirectory(profile), bundle: bundle.directory });
   if (!admitted.admitted) throw new Error(`fixture ${name} was refused: ${admitted.reason}`);
