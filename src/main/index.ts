@@ -10,7 +10,7 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, INTAKE_PROGRESS, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { mountIpcRegistrars } from './ipc/registry.ts';
 import { TakeQueryBook } from './takes/index.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
@@ -616,6 +616,12 @@ app.whenReady().then(() => {
    * application can honestly claim exists.
    */
   /**
+   * The intake ladder, which reads a foreign corpus into the same take table. It is registered with
+   * the application's own data directory because the one format it cannot read in TypeScript runs on
+   * the interpreter the environment build provisions there, and no other interpreter is guessed.
+   */
+
+  /**
    * A fit on somebody else's GPU, and the queue that shows every job in flight.
    *
    * The target is the request's, not the process's: the driver is built per submission from the
@@ -759,6 +765,15 @@ app.whenReady().then(() => {
       console.log(`kepler-sweep: ${progress.kind} ${progress.attemptId ?? ''} ${progress.text}`);
       for (const window of BrowserWindow.getAllWindows()) {
         if (!window.webContents.isDestroyed()) window.webContents.send(SWEEP_PROGRESS, progress);
+      }
+    },
+    intakeProgress: (progress) => {
+      const reading = progress.find((step) => step.state === 'reading');
+      if (reading !== undefined) {
+        console.log(`kepler-intake: ${reading.label}${reading.detail === null ? '' : ` ${reading.detail}`}`);
+      }
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.webContents.isDestroyed()) window.webContents.send(INTAKE_PROGRESS, progress);
       }
     },
   });

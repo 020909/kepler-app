@@ -39,6 +39,7 @@ export type Command =
   | { readonly kind: 'sweep' }
   | { readonly kind: 'registry' }
   | { readonly kind: 'ladder' }
+  | { readonly kind: 'intake' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 }
   | { readonly kind: 'replay-debug' };
@@ -133,6 +134,10 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     // Shift L is the release ladder: a versioned task suite, its claims, and the tag gate.
     if (letter === 'l' && event.shiftKey === true) {
       return { kind: 'ladder' };
+    }
+    // Shift I is the intake ladder: a foreign corpus read into the table the gates already read.
+    if (letter === 'i' && event.shiftKey === true) {
+      return { kind: 'intake' };
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
@@ -334,6 +339,10 @@ export function installKeymap(): void {
         }
         case 'ladder': {
           useKeplerStore.getState().setLadderOpen(!useKeplerStore.getState().ladderOpen);
+          return;
+        }
+        case 'intake': {
+          useKeplerStore.getState().setIntakeOpen(!useKeplerStore.getState().intakeOpen);
           return;
         }
         case 'tempo': {

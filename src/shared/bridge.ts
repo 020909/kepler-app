@@ -11,6 +11,7 @@ import type { LoopResult, RecomputeRequest } from './loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from './adoption.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from './attempt.ts';
 import type { EnvProgress, EnvStatus } from './environment.ts';
+import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from './intake.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
@@ -398,6 +399,8 @@ export interface KeplerBridge {
   rigReset(pose?: readonly number[]): Promise<RigAnswer<RigReset>>;
   rigCapture(request: { readonly dir: string; readonly frames: number }): Promise<RigAnswer<RigCapture>>;
   rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>>;
+  /** The folder the rig writes live frames into, so a strip can read them by path. */
+  rigWatch(): Promise<string>;
   rigClose(): Promise<{ readonly ok: true; readonly value: null }>;
 
   /**
@@ -446,6 +449,15 @@ export interface KeplerBridge {
   envStatus(): Promise<EnvStatus>;
   envBuild(): Promise<EnvStatus>;
   onEnvProgress(listener: (progress: EnvProgress) => void): () => void;
+
+  /**
+   * The intake ladder over a foreign corpus (spec 3.2). Detection answers what the folder is and
+   * the evidence for it; a conversion answers with the card a person reads — the takes it produced,
+   * the fields it mapped, the holes it names — and reports each rung on `onIntakeProgress`.
+   */
+  intakeDetect(root: string): Promise<IntakeDetection>;
+  intakeConvert(request: IntakeRequest): Promise<IntakeReport>;
+  onIntakeProgress(listener: (progress: readonly IntakeProgress[]) => void): () => void;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it

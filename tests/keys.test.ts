@@ -144,6 +144,8 @@ describe('the keys the demo is performed with', () => {
       'registry',
       // Cmd Shift L: the release ladder, a versioned task suite and its tag gate (spec 3.11).
       'ladder',
+      // Cmd Shift I: the intake ladder, a foreign corpus read into the table the gates read (spec 3.2).
+      'intake',
       'station',
       'corpus',
       'step-iteration',
