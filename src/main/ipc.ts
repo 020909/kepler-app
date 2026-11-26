@@ -50,6 +50,7 @@ import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
 import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
 import { readSyncContract } from './sync/index.ts';
+import { readLaunch, type LaunchReadRequest, type LaunchReading } from './launch-file/index.ts';
 import type { SyncContract } from '../shared/sync.ts';
 import { readClaimLedger } from './claim/index.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
@@ -90,6 +91,8 @@ export const CHANGE_COMPOSE = 'kepler:change:compose';
  * The way in for a change: a config file a person picked, and the same change priced in one call.
  * Additive, so a surface that cannot yet ask for them loses nothing by their being here.
  */
+/** The launch reader: a ROS 2 launch file checked against the workspace it lives in. */
+export const LAUNCH_READ = 'kepler:launch:read';
 /** The simultaneity contract: whether the playhead's streams are measured, assumed or unknown. */
 export const SYNC_CONTRACT = 'kepler:sync:contract';
 export const CHANGE_DRAFT = 'kepler:change:draft';
@@ -597,6 +600,11 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
    * One channel for the contract, so every surface that draws a playhead prints the same sentence about
    * what that playhead assumes.
    */
+  /**
+   * A launch file is a config with a worse dialect, so it gets the same kind of answer: diagnostics with
+   * lines, from the main process, so one surface can underline both.
+   */
+  ipcMain.handle(LAUNCH_READ, (_event, request: LaunchReadRequest): Promise<LaunchReading> => readLaunch(request));
   ipcMain.handle(SYNC_CONTRACT, (_event, root: unknown): Promise<SyncContract> => readSyncContract(String(root)));
   ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
     readChangeDraft(typeof request?.file === 'string' ? request.file : ''),
