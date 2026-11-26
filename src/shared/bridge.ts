@@ -41,6 +41,7 @@ import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { ShelfReport } from './shelf.ts';
 import type { BisectReport } from './bisect.ts';
+import type { LaneReport } from './lanes.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -342,6 +343,12 @@ export interface KeplerBridge {
     readonly members: readonly { readonly label: string; readonly file: string }[];
     readonly root?: string;
   }): Promise<BisectReport>;
+
+  /**
+   * The lanes (spec 2.9): the run's per-step numbers and the machine's own, on one axis, sampled
+   * while `live` is true and stopped when it is false.
+   */
+  lanes(request: { readonly attemptRoot: string; readonly live?: boolean }): Promise<LaneReport>;
 
   /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the

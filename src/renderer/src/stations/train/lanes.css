@@ -1,0 +1,99 @@
+/* The lanes: one row per signal, 24 pixels, a 2 pixel mark per sample, no line between them. */
+.lanes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-12);
+}
+
+.lanes-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lanes-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.lanes-line,
+.lanes-window,
+.lanes-foot {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.lanes-column {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: 96px 1fr 72px;
+  align-items: center;
+  gap: var(--space-8);
+  height: 24px;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.lane.is-amber {
+  background: var(--well);
+}
+
+.lane.is-amber .lane-label,
+.lane.is-amber .lane-value {
+  color: var(--warn);
+}
+
+.lane-label,
+.lane-value {
+  color: var(--mute);
+}
+
+.lane-track {
+  position: relative;
+  height: 16px;
+}
+
+/* A sample is two pixels wide at the timestamp it was taken. */
+.lane-mark {
+  position: absolute;
+  top: 2px;
+  width: 2px;
+  height: 12px;
+  background: var(--ink);
+  transform: translateX(-1px);
+}
+
+.lane-nearest {
+  position: absolute;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  transform: translate(-50%, 0);
+}
+
+.lane-nearest.is-hollow {
+  background: transparent;
+  border-color: var(--mute);
+}
+
+.lanes-foot {
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-8);
+}

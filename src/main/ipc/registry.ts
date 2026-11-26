@@ -44,6 +44,7 @@ import {
   registerEnvIpc,
   registerFitIpc,
   registerHypothesisIpc,
+  registerLanesIpc,
   registerIntakeIpc,
   registerPreflightIpc,
   registerProjectIpc,
@@ -151,6 +152,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * checked at each, and the first member where an episode's outcome flipped.
      */
     { name: 'bisect', register: (ipcMain) => registerBisectIpc(ipcMain) },
+    /**
+     * The lanes (2.9): a run's own per-step numbers above, the machine's utilisation below, on one
+     * axis, sampled only while a surface is open on them.
+     */
+    { name: 'lanes', register: (ipcMain) => registerLanesIpc(ipcMain) },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },
