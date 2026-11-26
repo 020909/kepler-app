@@ -36,8 +36,6 @@ import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import { rehearse } from './preflight/index.ts';
-import { readShelf } from './shelf/index.ts';
-import type { ShelfReport } from '../shared/shelf.ts';
 import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
 import { readTakeTable, type TakeQueryBook } from './takes/index.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
@@ -96,6 +94,8 @@ import type {
   SymbolRenameRequest,
 } from '../shared/project.ts';
 import type { TerminalOpenRequest, TerminalSize } from '../shared/terminal.ts';
+import { readShelf } from './shelf/index.ts';
+import type { ShelfReport } from '../shared/shelf.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
@@ -215,10 +215,10 @@ export const CRED_FORGET = 'kepler:cred:forget';
 export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
-/** The shelf: what a run left on disk, and what each checkpoint can do. */
-export const SHELF_READ = 'kepler:shelf:read';
 /** The rehearsal a queue commits a run on: seven rows, and the sentence that stops a submit. */
 export const PREFLIGHT_REHEARSE = 'kepler:preflight:rehearse';
+/** The shelf: what a run left on disk, and what each checkpoint can do. */
+export const SHELF_READ = 'kepler:shelf:read';
 /** The take table over the open dataset: the rows, and the questions a person saved about them. */
 export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';

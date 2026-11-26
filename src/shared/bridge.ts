@@ -305,17 +305,17 @@ export interface KeplerBridge {
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
 
   /**
-   * The checkpoint shelf (spec 2.10): every checkpoint a run left on disk with its step, size, age,
-   * parameter count, the metric at that step, and whether it can be resumed.
-   */
-  shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport>;
-
-  /**
    * The rehearsal a queue commits a run on (spec 2.8): the dataset resolves, the config composes,
    * the checkpoint is on disk, the interpreter and torch answer, the policy's shape matches the
    * observation space, and the target is a slug. Seven rows and no verdict word.
    */
   preflight(request: PreflightRequest): Promise<PreflightReport>;
+
+  /**
+   * The checkpoint shelf (spec 2.10): every checkpoint a run left on disk with its step, size, age,
+   * parameter count, the metric at that step, and whether it can be resumed.
+   */
+  shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport>;
 
   /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the

@@ -259,11 +259,11 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
   },
 
-  shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport> {
-    return ipcRenderer.invoke('kepler:shelf:read', request) as Promise<ShelfReport>;
-  },
   preflight(request: PreflightRequest): Promise<PreflightReport> {
     return ipcRenderer.invoke('kepler:preflight:rehearse', request) as Promise<PreflightReport>;
+  },
+  shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport> {
+    return ipcRenderer.invoke('kepler:shelf:read', request) as Promise<ShelfReport>;
   },
   takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable> {
     return ipcRenderer.invoke('kepler:takes:table', request) as Promise<TakeTable>;

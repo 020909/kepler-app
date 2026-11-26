@@ -29,6 +29,7 @@ import type { FitScore } from '../fit/score.ts';
 import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
+import { usableEnvironment } from '../env/index.ts';
 import {
   registerAdoptionIpc,
   registerAttemptIpc,
@@ -41,6 +42,7 @@ import {
   registerEnvIpc,
   registerFitIpc,
   registerHypothesisIpc,
+  registerPreflightIpc,
   registerProjectIpc,
   registerRehearsalIpc,
   registerRegistryIpc,
@@ -119,6 +121,14 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'search', register: (ipcMain) => registerSearchIpc(ipcMain, deps.search) },
     { name: 'claim', register: (ipcMain) => registerClaimIpc(ipcMain) },
     { name: 'takes', register: (ipcMain) => registerTakesIpc(ipcMain, deps.ledger, deps.takes) },
+    /**
+     * The rehearsal before the queue commits (2.8). The interpreter is the environment this
+     * application built when it has one, and nothing is guessed when it has not: the row says so.
+     */
+    {
+      name: 'preflight',
+      register: (ipcMain) => registerPreflightIpc(ipcMain, () => usableEnvironment(deps.userData)),
+    },
     /**
      * The checkpoint shelf (2.10): what an attempt left on disk, and whether any of it can carry a
      * resume. It reads a folder and returns a sentence instead of throwing when the folder is gone.
