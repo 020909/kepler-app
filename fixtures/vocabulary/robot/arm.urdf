@@ -1,0 +1,10 @@
+<robot name="arm">
+  <joint name="shoulder_pan" type="revolute"/>
+  <joint name="shoulder_lift" type="revolute"/>
+  <joint name="elbow" type="revolute"/>
+  <joint name="wrist_rot" type="revolute"/>
+  <joint name="wrist_flex" type="revolute"/>
+  <joint name="gripper" type="prismatic"/>
+  <joint name="aux_rail" type="revolute"/>
+  <joint name="base_mount" type="fixed"/>
+</robot>
