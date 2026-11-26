@@ -592,10 +592,8 @@ export function registerCorpusIpc(
  * the drawer lists, so a hit and a row can never disagree about what an attempt did.
  */
 export function registerSearchIpc(ipcMain: IpcMain, sources: IndexSources): void {
-  ipcMain.handle(
-    INDEX_SEARCH,
-    async (_event, request?: IndexRequest): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }> =>
-      searchAttempts(sources, request ?? {}),
+  ipcMain.handle(INDEX_SEARCH, async (_event, request?: IndexRequest): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }> =>
+    searchAttempts(sources, request ?? {}),
   );
 }
 
