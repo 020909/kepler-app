@@ -47,6 +47,7 @@ const run = (attemptId: string, metric: number | null, extra: Partial<SweepRun> 
   reason: null,
   recordedAt: '2026-11-25T20:10:00.000Z',
   gpu: true,
+  probes: null,
   ...extra,
 });
 
@@ -249,8 +250,8 @@ describe('running one', () => {
   });
 
   it('refuses a metric this build cannot read off a run', () => {
-    expect(() => metricOf({ name: 'loss', direction: 'lower' }, score(0.1))).toThrow(
-      'this build measures coverage from a run\'s takes, and loss is not one of the metrics it can read',
-    );
+    expect(() =>
+      metricOf({ name: 'precision', direction: 'higher' }, score(0.1), { loss: null, probes: null }),
+    ).toThrow('this build reads coverage and loss from a run, and precision is not one of the metrics it can read');
   });
 });

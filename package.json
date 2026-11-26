@@ -29,6 +29,7 @@
     "pretest": "pnpm stats:build",
     "postinstall": "node scripts/fix-node-pty.mjs",
     "verify": "node bin/kepler-verify.mjs",
+    "hypotheses": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON bin/kepler-test.mjs fixtures/hypotheses",
     "demo": "node scripts/demo.mjs",
     "demo:run": "node scripts/demo-run.mjs",
     "release:check": "node scripts/release-check.mjs",

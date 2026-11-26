@@ -28,6 +28,29 @@ import {
  * that fine would be the lie this panel exists to prevent.
  */
 export function RigPanel(): JSX.Element {
+  return (
+    <section className="station" aria-labelledby="station-title">
+      <div className="station-head">
+        <h1 className="station-title" id="station-title">
+          Record
+        </h1>
+        <p className="station-statement">
+          The take, the task card, the rig, and the judgement at the moment of release.
+        </p>
+      </div>
+      <RigBoard />
+    </section>
+  );
+}
+
+/**
+ * The board itself, without a station around it.
+ *
+ * The Record is a layer over whatever the window is showing, and a layer that drew its own station
+ * heading would put a second title on the screen. So the layer's frame comes from the shell and the
+ * board comes from here, which is also what lets the panel be tested without the rail.
+ */
+export function RigBoard(): JSX.Element {
   const [report, setReport] = useState<RigConnectReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -71,16 +94,7 @@ export function RigPanel(): JSX.Element {
   const verdict = boardVerdict(cells);
 
   return (
-    <section className="station" aria-labelledby="station-title" data-rig-panel={verdict.state}>
-      <div className="station-head">
-        <h1 className="station-title" id="station-title">
-          Record
-        </h1>
-        <p className="station-statement">
-          The take, the task card, the rig, and the judgement at the moment of release.
-        </p>
-      </div>
-
+    <div className="rig-board" data-rig-panel={verdict.state}>
       <div className="rig-head">
         <button type="button" className="rig-connect" onClick={() => void connect()} disabled={busy} data-rig-connect>
           {busy ? 'connecting' : report === null ? 'connect rig' : 'connect again'}
@@ -131,7 +145,7 @@ export function RigPanel(): JSX.Element {
           </ol>
         </>
       )}
-    </section>
+    </div>
   );
 }
 

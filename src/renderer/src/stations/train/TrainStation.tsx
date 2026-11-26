@@ -3,6 +3,7 @@ import { stationById } from '@renderer/design/shell';
 import { entryFromHash, expectationFromHash } from './expectation-fixtures';
 import { useKeplerStore } from '@renderer/state/store';
 import { useSelection } from '@renderer/state/selection';
+import { useReports } from '@renderer/state/reports';
 import { refusalSentence } from '../../../../shared/refusal';
 import type { EntryInput } from './expectation';
 import { ExpectationBox } from './ExpectationBox';
@@ -77,6 +78,13 @@ export function TrainStation(): JSX.Element {
   // A running attempt streams its takes; a capture feeds the same panel from a fixture, so
   // the surface being rendered is the surface that runs.
   const streamed = useLiveTakes(attempt.state === 'running' ? attempt.plan.attemptId : null);
+  // The rail's pip for this station: a fit is running, so there is something here to look at. It
+  // is reported by the body that knows and cleared when the run ends or the station unmounts.
+  const report = useReports((state) => state.report);
+  useEffect(() => {
+    report('train', streamed.running ? 'fit' : null);
+    return () => report('train', null);
+  }, [report, streamed.running]);
 
   useEffect(() => {
     setAnswer(expectationFromHash(window.location.hash));

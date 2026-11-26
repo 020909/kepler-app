@@ -29,6 +29,14 @@ import {
  */
 export interface KeplerState extends EpisodeSlice, FossilSlice {
   station: StationId;
+  /**
+   * The station the canvas last showed, which the Record layer draws over.
+   *
+   * The Record is a layer rather than a seventh plane: a rig is recorded *against* whatever the
+   * window is showing, so covering that station with a blank canvas would erase the thing being
+   * recorded. Keeping the last station here is what lets the layer be a layer.
+   */
+  stationBehind: StationId;
   tempo: Tempo;
   /**
    * The iteration every station is a view of, by id. Null until a person picks one, and
@@ -40,6 +48,12 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
    * the session it is writing into. Closed every launch, like the other drawers.
    */
   terminalOpen: boolean;
+  /**
+   * Whether Replay is in its second mode: the judgement the record holds for the episode the
+   * verdict was just recorded against, under the pair the bars draw. `W` opens it, because Debug is
+   * Replay's mode rather than a seventh station, and it starts closed like every other read.
+   */
+  replayDebug: boolean;
   /** Whether the corpus drawer is over the stations. A read, so it starts closed every launch. */
   corpusOpen: boolean;
   /** Whether the review queue is over the stations. A read, and it starts closed every launch. */
@@ -74,6 +88,7 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   verdicts: readonly Verdict[];
   setStation(station: StationId): void;
   setTempo(tempo: Tempo): void;
+  setReplayDebug(replayDebug: boolean): void;
   setIteration(iterationId: string | null): void;
   setTerminalOpen(terminalOpen: boolean): void;
   setCorpusOpen(corpusOpen: boolean): void;
@@ -143,7 +158,9 @@ export const useKeplerStore = create<KeplerState>()(
       ...createEpisodeSlice(set, get),
       ...createFossilSlice(set as (partial: Partial<FossilSlice>) => void),
       station: 'code',
+      stationBehind: 'code',
       iterationId: null,
+      replayDebug: false,
       terminalOpen: false,
       corpusOpen: false,
       reviewOpen: false,
@@ -159,7 +176,8 @@ export const useKeplerStore = create<KeplerState>()(
       proposal: null,
       proposalDisposition: null,
       verdicts: [],
-      setStation: (station) => set({ station }),
+      setStation: (station) =>
+        set((state) => ({ station, stationBehind: station === 'record' ? state.stationBehind : station })),
       setIteration: (iterationId) => set({ iterationId }),
       setTerminalOpen: (terminalOpen) => set({ terminalOpen }),
       setCorpusOpen: (corpusOpen) => set({ corpusOpen }),
@@ -218,6 +236,7 @@ export const useKeplerStore = create<KeplerState>()(
         }
       },
       setTempo: (tempo) => set({ tempo }),
+      setReplayDebug: (replayDebug) => set({ replayDebug }),
       setAudit: (audit, auditSource = null) => set({ audit, auditSource }),
       setProposal: (proposal) => set({ proposal, proposalDisposition: null }),
       setProposalDisposition: (proposalDisposition) => set({ proposalDisposition }),

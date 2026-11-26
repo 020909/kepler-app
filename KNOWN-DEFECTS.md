@@ -125,6 +125,35 @@ So 1.21 and 1.22 are half-closed by this: the last hundred metres now exist on t
 of the wall, and the surface that would walk them is E1's. A person still cannot compose a change from
 their own config by any gesture, and the audit row stays *partly* until one can.
 
+## The take query is a builder, not SQL, and it reads 500 takes of 1,693
+
+Spec 2.7 asks for `select take_id, max_joint_margin from takes where task='fold' and verdict='kept'`
+over the parquet take table, with DuckDB underneath. This build has no SQL engine over parquet —
+`hyparquet` reads rows and nothing else — so the surface is a structured query builder: columns to
+show, filters over eight named columns with the operators each column's kind allows, an order and a
+limit. It answers the same question (`every take where the arm stalled and the task was stack the
+blocks`) and saves it as a chip, and it refuses a clause it cannot run by naming the field rather
+than dropping it. What it cannot do is a join, an aggregate, or a filter on a column this reader
+does not compute; a person asking for `max(coverage)` gets no answer rather than a wrong one.
+
+The read is bounded at 500 episodes and 10 seconds, whichever comes first, because a folder of
+1,693 episodes is 273,465 frames and reading all of them before the first row appears makes the
+query something to wait for. The panel prints what it looked at — `500 of 1693 read in 2136 ms` —
+and `complete` travels with the table, so a query over a sample says it is one.
+
+Two columns are honest and thin. `verdict` is `none` for every take until a person records a
+judgement on that episode in that folder, because the column is joined from the folder's own ledger
+rather than from anything the dataset carries; on this machine no dataset has one judged yet, so the
+column reads `none` throughout. `max_joint_margin` is the largest absolute joint reading, not a
+distance to a hard limit, because LeRobot's episode metadata carries per-episode statistics for some
+exports and not others and a margin against a limit this reader does not have would be invented.
+
+`stalled` is the whole arm frozen — every joint within 1e-4 of the frame before, for three frames or
+more — which is the audit's stall. It was first written over the gripper channel alone, and the real
+data refused it: on libero the gripper is parked for most of every take, so the column was true of
+0 of 500 takes at bitwise equality and of 500 of 500 at a 1e-4 tolerance. As built it finds 2 of the
+first 500, both `turn on the stove and put the moka pot on it`.
+
 ## `underpowered` needs an effect, and no surface offers one yet
 
 The verdict can now say `underpowered`, and it only does when the caller names the effect the run was
@@ -655,3 +684,28 @@ The strip's highlighted row and every body's scope line now come from one resolu
 two cannot disagree; the risk that remains is the inverse of the one that was fixed — a body that
 shows the right iteration *label* while its numbers come from somewhere else. Only the episode
 station's query picks a data join from the selection today; Train already did.
+
+## 1.10's action residual is not built, so the header has three facts and not four
+
+Evidence ordering lands with the evaluation's own per-episode outcomes, and the header states where an
+episode is, what the evaluation found, the rank of that failure among the run's failures, and whether
+another run agreed. What it cannot state is **the step** — `failed at 4.21s` — because nothing
+computes an action residual against the demonstration set. That is the row's second half: a per-step
+comparison of an episode's actions against the demonstrations, a threshold in sigma, a sidecar to keep
+the answer so it is computed once at ingest rather than at open, and a read to serve it. Until then the
+header is honest about the shape it has rather than inventing a step number.
+
+The evidence order is also scoped to one evaluation at a time: the selected iteration's own when the
+record names one, the newest otherwise. A folder whose evaluations disagree about which episodes failed
+orders by the newest, and the header names the file it read so the claim has a scope — but a reader who
+wants the other run's ordering has to change the selection, which is a second, smaller gap.
+## The rail's pip has two producers, not three
+
+The pip is drawn only from what a station reports, and two stations report today: Train while a fit's
+takes are streaming, and Evaluate while the last filed claim is incomplete. **Record never reports a
+capture session**, because a capture session needs the robot agent (step 18) and there is no such
+state in this build to report from. The rail's `capture` kind exists and nothing sets it; it is named
+here rather than silently dropped, and it lights when the record layer has something to attach.
+
+The dimming is honest about Record: it stays dark with the sentence naming step 18, which is the
+truth of the build rather than a placeholder.

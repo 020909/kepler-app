@@ -10,7 +10,10 @@ import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { QueryDraft } from '../shared/query.ts';
 import type { QueryScore } from '../main/query/index.ts';
+import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
+import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
@@ -33,6 +36,7 @@ import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts'
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import type { PairingReport } from '../shared/pairing.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shared/terminal.ts';
+import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -109,6 +113,9 @@ const bridge: KeplerBridge = {
   },
   terminalSessions(limit?: number): Promise<readonly TerminalSession[]> {
     return ipcRenderer.invoke('kepler:terminal:sessions', limit) as Promise<readonly TerminalSession[]>;
+  },
+  hypotheses(folder: string): Promise<HypothesisFolder> {
+    return ipcRenderer.invoke('kepler:hypothesis:test', folder) as Promise<HypothesisFolder>;
   },
   onTerminalOutput(listener: (id: string, data: string) => void): () => void {
     const handler = (_event: unknown, payload: { readonly id: string; readonly data: string }): void =>
@@ -223,6 +230,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:query:score', request) as Promise<QueryScore>;
   },
 
+  outcomes(root: string): Promise<OutcomesRead> {
+    return ipcRenderer.invoke('kepler:outcomes:read', root) as Promise<OutcomesRead>;
+  },
+
   claims(into: string): Promise<readonly Claim[]> {
     return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
   },
@@ -233,6 +244,28 @@ const bridge: KeplerBridge = {
 
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]> {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
+  },
+
+  takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable> {
+    return ipcRenderer.invoke('kepler:takes:table', request) as Promise<TakeTable>;
+  },
+  takeChips(): Promise<readonly TakeChip[]> {
+    return ipcRenderer.invoke('kepler:takes:chips') as Promise<readonly TakeChip[]>;
+  },
+  saveTakeChip(request: TakeChipRequest): Promise<TakeChip> {
+    return ipcRenderer.invoke('kepler:takes:save-chip', request) as Promise<TakeChip>;
+  },
+  removeTakeChip(id: string): Promise<readonly TakeChip[]> {
+    return ipcRenderer.invoke('kepler:takes:remove-chip', id) as Promise<readonly TakeChip[]>;
+  },
+
+  /** The index over those attempts: text, a similar attempt, or a rig, ranked by all three. */
+  searchIndex(
+    request: IndexQuery & { readonly root?: string; readonly limit?: number },
+  ): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }> {
+    return ipcRenderer.invoke('kepler:index:search', request) as Promise<
+      IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }
+    >;
   },
 
   referenceSets(root: string): Promise<ReferenceSetListing> {
