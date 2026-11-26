@@ -65,6 +65,7 @@ export interface IndexHit {
   readonly score: number;
   readonly textScore: number;
   readonly changeScore: number;
+  readonly defectScore: number;
   readonly rigMatch: number;
   /** Short sentences a person reads under the row: why this is an answer. */
   readonly because: readonly string[];
@@ -92,10 +93,17 @@ export interface IndexAnswer {
 
 export const INDEX_METHOD = 'fts5 over the defect vocabulary and the record words · cosine over the change vector · rig equality';
 
-/** The weights, named once. Text dominates a text query; a similar-attempt query is not a text query. */
+/**
+ * The weights, named once.
+ *
+ * A text query is mostly words but never only words — the spec's rule is that ranking is by similarity
+ * of change, rig and defect vocabulary *and* the words — so the other three still move a row. A query
+ * for similar attempts is not a text query at all: it is the change, the machine and the vocabulary,
+ * which is why its words carry no weight.
+ */
 export const WEIGHTS = {
-  text: { text: 0.55, change: 0.3, rig: 0.15 },
-  like: { text: 0, change: 0.7, rig: 0.3 },
+  text: { text: 0.55, change: 0.15, rig: 0.15, defects: 0.15 },
+  like: { text: 0, change: 0.45, rig: 0.25, defects: 0.3 },
 } as const;
 
 /**
@@ -182,9 +190,24 @@ function sharedTerms(left: Vector, right: Vector, limit: number): readonly strin
     .map((entry) => entry.term);
 }
 
-/** A document's change as a vector, and the keys it names for a person to read. */
+/**
+ * A document's change as a vector over the keys it moved, not over their values.
+ *
+ * Two attempts that moved `seed` from 1 to 2 and from 2 to 5 are the same kind of attempt, and a
+ * vector keyed by `seed=1` would call them unrelated. What an engineer compares is which knob moved;
+ * the value is what the row prints, not what the similarity is measured on.
+ */
 export function changeVector(document: IndexDocument, idf: Map<string, number>): Vector {
-  return weighted(document.change, idf, 1);
+  return weighted(
+    document.change.map((entry) => entry.split('=')[0] ?? entry),
+    idf,
+    1,
+  );
+}
+
+/** A document's defect vocabulary as a vector, so two attempts judged the same way are near. */
+export function defectVector(document: IndexDocument, idf: Map<string, number>): Vector {
+  return weighted(document.defects, idf, 1);
 }
 
 /**
@@ -210,7 +233,8 @@ export function rankDocuments(
   const queryVector = weighted(terms, idf);
   const targetVector = target === null ? new Map<string, number>() : changeVector(target, idf);
 
-  const maxima = { text: 1, change: 1 };
+  const targetDefects = target === null ? new Map<string, number>() : defectVector(target, idf);
+  const maxima = { text: 1, change: 1, defects: 1 };
   const scored = filtered
     .filter((document) => document.key !== target?.key)
     .map((document) => {
@@ -222,23 +246,30 @@ export function rankDocuments(
        */
       const text = signals.bm25 === undefined ? cosine(queryVector, words) : signals.bm25.get(document.key) ?? 0;
       const change = target === null ? 0 : cosine(targetVector, changeVector(document, idf));
+      const defects = target === null ? 0 : cosine(targetDefects, defectVector(document, idf));
       const rigMatch = target === null ? (rig === '' ? 0 : 1) : document.rig !== null && document.rig === target.rig ? 1 : 0;
-      return { document, words, text, change, rigMatch };
+      return { document, words, text, change, defects, rigMatch };
     });
   for (const entry of scored) {
     maxima.text = Math.max(maxima.text, entry.text);
     maxima.change = Math.max(maxima.change, entry.change);
+    maxima.defects = Math.max(maxima.defects, entry.defects);
   }
 
   const hits: IndexHit[] = scored
     .map((entry) => {
       const text = entry.text / maxima.text;
       const change = entry.change / maxima.change;
-      const score = weights.text * text + weights.change * change + weights.rig * entry.rigMatch;
+      const defects = entry.defects / maxima.defects;
+      const score = weights.text * text + weights.change * change + weights.rig * entry.rigMatch + weights.defects * defects;
       const because: string[] = [];
       if (target !== null) {
         const keys = sharedTerms(targetVector, changeVector(entry.document, idf), 3);
         if (keys.length > 0) because.push(`shares ${keys.join(', ')} with ${target.id}`);
+      }
+      if (target !== null) {
+        const vocabulary = sharedTerms(targetDefects, defectVector(entry.document, idf), 2);
+        if (vocabulary.length > 0) because.push(`judged ${vocabulary.join(', ')} as ${target.id} was`);
       }
       const matched = terms.length === 0 ? [] : sharedTerms(queryVector, entry.words, 3);
       if (matched.length > 0) because.push(`mentions ${matched.join(', ')}`);
@@ -258,6 +289,7 @@ export function rankDocuments(
         score,
         textScore: text,
         changeScore: change,
+        defectScore: defects,
         rigMatch: entry.rigMatch,
         because,
       };
@@ -387,36 +419,52 @@ function newest(documents: readonly IndexDocument[]): string | null {
 /**
  * The change that distinguished each attempt from its parent: `training.device=cuda`.
  *
- * The parent is the previous attempt with the same config file, because that is the comparison an
- * engineer makes — the same launcher, one knob moved — and a parent chosen by anything else would
- * attribute somebody else's change to this run. An attempt that is the first under its config has no
- * parent and therefore no change to name, which is a fact about the record rather than an empty diff.
+ * The parent is the previous attempt under the same **policy family**, because that is the comparison
+ * an engineer makes — the same policy, one knob moved — and a parent chosen by anything else would
+ * attribute somebody else's change to this run. The family is `policy.type` where the composed config
+ * names one and the config file otherwise, so two runs of `act` under two config files are still a
+ * pair a person compares.
+ *
+ * A family's attempts are ordered by the time the record claims, and an attempt that is the first
+ * under its family has no parent and therefore no change to name: that is a fact about the record
+ * rather than an empty diff, and the surface prints it as one.
  */
 export function changesFor(
   rows: readonly CorpusRow[],
   composed: ReadonlyMap<string, ReadonlyMap<string, string>>,
+  familyOf: ReadonlyMap<string, string | null> = new Map(),
 ): Map<string, readonly string[]> {
-  const byConfig = new Map<string, CorpusRow[]>();
+  const keyOf = (row: CorpusRow): string => `${row.source}:${row.id}`;
+  const family = (row: CorpusRow): string | null => {
+    const named = familyOf.get(keyOf(row));
+    if (named !== null && named !== undefined && named !== '') return `policy ${named}`;
+    return row.configFile;
+  };
+
+  const groups = new Map<string, CorpusRow[]>();
   for (const row of rows) {
-    if (row.configFile === null) continue;
-    const list = byConfig.get(row.configFile) ?? [];
+    const name = family(row);
+    if (name === null) continue;
+    const list = groups.get(name) ?? [];
     list.push(row);
-    byConfig.set(row.configFile, list);
+    groups.set(name, list);
   }
+
   const changes = new Map<string, readonly string[]>();
-  for (const [file, list] of byConfig) {
-    const ordered = [...list].sort((left, right) => (left.recordedAt ?? '') < (right.recordedAt ?? '') ? -1 : 1);
+  for (const list of groups.values()) {
+    const ordered = [...list].sort((left, right) =>
+      (left.recordedAt ?? '') === (right.recordedAt ?? '') ? 0 : (left.recordedAt ?? '') < (right.recordedAt ?? '') ? -1 : 1,
+    );
     for (let index = 1; index < ordered.length; index += 1) {
-      const parent = composed.get(`${ordered[index - 1]!.source}:${ordered[index - 1]!.id}`) ?? null;
-      const child = composed.get(`${ordered[index]!.source}:${ordered[index]!.id}`) ?? null;
+      const parent = composed.get(keyOf(ordered[index - 1]!)) ?? null;
+      const child = composed.get(keyOf(ordered[index]!)) ?? null;
       if (parent === null || child === null) continue;
       const moved: string[] = [];
       for (const [key, value] of child) {
         if (parent.get(key) !== value) moved.push(`${key}=${value}`);
       }
-      changes.set(`${ordered[index]!.source}:${ordered[index]!.id}`, moved);
+      changes.set(keyOf(ordered[index]!), moved);
     }
-    void file;
   }
   return changes;
 }

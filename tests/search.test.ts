@@ -70,7 +70,8 @@ function documents(): readonly IndexDocument[] {
     row({ id: '414', note: 'read me/pusht after the device moved' }),
     row({ id: '415', note: 'a rerun with a different seed' }),
   ];
-  const changes = changesFor(rows, COMPOSED);
+  const family = new Map(rows.map((entry) => [`book:${entry.id}`, 'act']));
+  const changes = changesFor(rows, COMPOSED, family);
   return rows.map((entry) =>
     documentOf(entry, { change: changes.get(`book:${entry.id}`) ?? [], policy: 'act' }),
   );
@@ -86,6 +87,10 @@ describe('the index', () => {
     const changes = changesFor(
       [row({ id: '413' }), row({ id: '414', recordedAt: '2026-11-25T11:00:00.000Z' })],
       COMPOSED,
+      new Map([
+        ['book:413', 'act'],
+        ['book:414', 'act'],
+      ]),
     );
     expect(changes.get('book:413')).toBeUndefined();
     expect(changes.get('book:414')).toEqual(['training.device=cuda']);
@@ -112,6 +117,17 @@ describe('the index', () => {
     const answer = rankDocuments(documents(), { text: 'skew' });
     expect(answer.hits).toEqual([]);
     expect(answer.sentence).toBe('nothing in 3 attempts mentions "skew"');
+  });
+
+  it('rates two attempts that moved the same knob as alike even when the values differ', () => {
+    const moved = documents().map((document) =>
+      document.id === '415' ? { ...document, change: ['seed=9'] } : document,
+    );
+    const target = moved.map((document) => (document.id === '414' ? { ...document, change: ['seed=2'] } : document));
+    const answer = rankDocuments(target, { like: 'book:414' });
+    const hit = answer.hits.find((entry) => entry.id === '415');
+    expect(hit).toBeDefined();
+    expect(hit?.changeScore).toBeGreaterThan(0);
   });
 
   it('names the method every time, because a score without one is a number nobody can check', () => {

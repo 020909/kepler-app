@@ -23,9 +23,17 @@ app.setPath('userData', USER_DATA);
 process.env['KEPLER_PROFILE'] = USER_DATA;
 app.disableHardwareAcceleration();
 
-execFileSync(process.execPath, ['--experimental-strip-types', '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', path.resolve(import.meta.dirname, 'seed-index.mjs'), USER_DATA], {
-  stdio: 'inherit',
-});
+/**
+ * The seed runs on the node binary, not on Electron's: `process.execPath` here is the Electron app,
+ * and handing it a plain script starts a second app that waits for a window that never opens. That
+ * mistake cost one capture fifteen minutes of silence, which is why the binary is named.
+ */
+const NODE = process.env['KEPLER_NODE'] ?? 'node';
+execFileSync(
+  NODE,
+  ['--experimental-strip-types', '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', path.resolve(import.meta.dirname, 'seed-index.mjs'), USER_DATA],
+  { stdio: 'inherit', timeout: 120_000 },
+);
 
 const SIZES = [
   { width: 1280, height: 800, name: '1280x800' },
@@ -129,17 +137,19 @@ app.whenReady().then(async () => {
     await ask(webContents, 'quaternion');
     await shoot('nomatch');
 
-    /** The question the index exists for: which attempts are like the one on screen. */
-    await ask(webContents, '');
+    /**
+     * The question the index exists for: which attempts are like the one on screen. The button lives on
+     * a ranked row, so the frame is reached the way a person reaches it — ask something, then point at
+     * a row in the answer.
+     */
+    await ask(webContents, 'device');
     await webContents.executeJavaScript(`([...document.querySelectorAll('[data-like]')][0]?.click(), true)`);
     await sleep(SETTLE_MS + 400);
     await shoot('like');
 
     console.log(`KEPLER_INDEX=${JSON.stringify(written, null, 2)}`);
     rmSync(USER_DATA, { recursive: true, force: true });
-    execFileSync(process.execPath, [path.resolve(import.meta.dirname, 'check-renders.mjs'), outputDir], {
-      stdio: 'inherit',
-    });
+    execFileSync(NODE, [path.resolve(import.meta.dirname, 'check-renders.mjs'), outputDir], { stdio: 'inherit' });
     app.exit(0);
   } catch (error) {
     console.error('capture-index: failed', error);

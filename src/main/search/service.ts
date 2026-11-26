@@ -76,7 +76,9 @@ export async function searchAttempts(
 ): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }> {
   const rows = await sources.rows(request.root);
   const composed = await composedOf(rows);
-  const changes = changesFor(rows, composed);
+  const family = new Map<string, string | null>();
+  for (const row of rows) family.set(`${row.source}:${row.id}`, policyOf(composed.get(`${row.source}:${row.id}`)));
+  const changes = changesFor(rows, composed, family);
 
   const documents: IndexDocument[] = rows.map((row) => {
     const cwd = sources.cwdOf(row);
