@@ -445,3 +445,32 @@ chooses a base by **asking each candidate its version** and refusing outside the
 sentence that lists what every candidate said. What it does not yet do is install a Python for a
 machine that has none in the window: that would need a download this build has not budgeted, and a
 stranger's Mac with only the system 3.9 is currently a machine where a rollout cannot start.
+
+## The workbench follows Hydra by name, not by search path
+
+The bindings panel composes a `defaults` chain one named entry at a time: a plain file, a
+`group: name` entry, `_self_` in the position it is written, and a `# @package _global_` header. It
+does not read `hydra.searchpath`, does not follow `override` entries, and resolves a
+`# @package some.group` header (as opposed to `_global_`) as if the header were absent. A config
+whose groups live outside its own folder therefore shows the values it holds and marks the entry it
+could not find, rather than inventing a composition. `${eval:…}` and every other Hydra resolver are
+printed as `run time` on the row and are never guessed; the change panel keeps treating a missing
+key — and only a missing key — as a load failure.
+
+## Monaco highlights Python; nothing in the workbench parses it
+
+Spec 1.14 names tree-sitter for Python, YAML, XML, TOML and Bash. This build ships Monaco's own
+tokenizer and the resolver's symbol table instead: a `class` or `def` at column zero in a `.py` file
+under the project root is the definition a `_target_` resolves to. A symbol defined through an
+alias, a decorator or a re-export is invisible to it, nothing knows a dataclass's fields, and a
+`.toml` file opens as plain text because Monaco 0.58 carries no TOML grammar. The reason is the
+build, not the idea: `web-tree-sitter` needs grammar WASM compiled and vendored per language, and
+the surface — a config composed and navigable — is what the item is for.
+
+## The workbench's editor is a large dependency, loaded when it is first used
+
+Monaco is a 7.6 MB chunk on top of a 1.0 MB renderer entry chunk, and it is imported the first time
+a project file is opened rather than at startup, so the shell does not pay for it. It is still the
+largest thing in the build, and the first file open on a cold disk is where that cost lands. The
+package root would have been 9.8 MB: the import is trimmed to the editor's core contributions and
+the six grammars a config tree holds — YAML, Python, JSON, shell, XML and markdown for a README.

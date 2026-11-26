@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerSweepIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSweepIpc } from '../src/main/ipc.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
@@ -53,6 +53,8 @@ beforeEach(async () => {
   registerEnvIpc(stub, workspace, () => null, () => undefined);
   /** The claim ledger, which an iteration reads to see whether a claim can be attached. */
   registerClaimIpc(stub);
+  // The workbench's own three: a tree, a file, and a save.
+  registerProjectIpc(stub);
   // The pins a folder holds, read for the data diff.
   registerDataIpc(stub);
   /** The corpus, which answers what this machine has tried across every record it holds. */
