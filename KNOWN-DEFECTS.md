@@ -740,3 +740,37 @@ because the admission suite and the CLI phrase their refusal differently — the
 the sentence is the caller's. And the window's rehearsal writes into the app's profile, so the lines a
 person reads there come from a bundle written a moment earlier in a scratch folder rather than from
 the folder they have open; the panel says so.
+
+## The sample reads initial states, not the LIBERO suite, and carries no pictures yet
+
+1.26's row asks for two sources and a thumbnail per state. What is on `main` now is the first source,
+complete: `kepler:sample:read` reads each episode's own initial state out of its data chunk, digests
+it, and orders the states by an evaluation's failures. Two things are not there, and neither is
+half-built:
+
+- **The LIBERO fixed-state suite.** The tree holds no suite, no `.npz` reader and no fixture for one;
+  LIBERO's fixed states live in its own repository (`.pruned_init` files) and are read through its
+  Python package. Reaching them at runtime would put a Python dependency back into a build whose whole
+  claim is that it has none, so this half waits for a decision about a provisioned interpreter rather
+  than being approximated from a fixture.
+- **Thumbnails.** Every state comes back with `frame: null` and `thumbnail: null`, which the panel
+  prints as `no frame` in the slot rather than as a blank that reads like a picture of nothing. The
+  frame a state's first row corresponds to is `time 0` of its episode's cameras, and decoding that is
+  the camera wall's work on an episode the window already has open.
+
+Two facts stay unknown in the sample record and are printed as unknown rather than defaulted:
+`heldOut` and the candidate revision. They are claims about training, and nothing in a dataset makes
+them — which is the sentence the panel exists for.
+
+## The chunk path was relative, and one reader swallowed the error it caused
+
+`dataFilePath` expands the dataset's own template, which is relative to the folder it came from. Two
+readers opened it unresolved: the sample reader (which refused every episode and looked like a dataset
+with no states) and 1.19's per-frame measurement (which caught the `ENOENT` and reported the episode as
+`unmeasured`, so a broken read looked like an honest absence). Both now resolve against the dataset
+root. The second was named in this file as "never exercised against a real chunk" and this is what it
+was hiding: not an unreadable column, a relative path.
+
+A parquet reader asked for a column a file does not have refuses the whole read, so the sample reader
+reads the first row whole and picks the state column from it. A single missing column name had made
+every episode unreadable for the same reason.

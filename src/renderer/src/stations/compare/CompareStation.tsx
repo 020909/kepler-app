@@ -12,6 +12,9 @@ import { rowsOf } from '@renderer/state/episodes';
 import { DesignBlock } from './DesignBlock';
 import { SamplePanel } from './SamplePanel';
 import { designFromHash } from './design-fixtures';
+import { selectionOf } from '@renderer/state/selection';
+import { sampleRefusalSentence } from '../../../../shared/design.ts';
+import type { SampleRead } from '../../../../main/sample/index.ts';
 import { DesignForm } from './DesignForm';
 import type { DesignRecord } from '../../../../shared/design';
 import { sampleRefFor } from './design-draft';
@@ -196,6 +199,60 @@ export function CompareStation(): JSX.Element {
     state.dataset.status === 'ready' ? state.dataset.index.root : null,
   );
   const [written, setWritten] = useState<DesignRecord | null>(null);
+
+  /**
+   * The sample the corpus itself holds: this dataset's episodes' initial states, ordered by the
+   * evaluation in view.
+   *
+   * It is read rather than named. A capture may still bring a sample through the hash — the frames
+   * below are reproducible — but the live path reads the folder, and when it cannot, `sampleNote`
+   * says which fact is missing instead of quietly showing the fixture. A fallback nobody can see is
+   * the thing this row exists to prevent.
+   */
+  const evaluationFile = useKeplerStore((state) => {
+    if (state.fossils.status !== 'ready') return null;
+    const { selected } = selectionOf({
+      fossils: state.fossils,
+      claims: state.claims,
+      runs: state.runs,
+      iterationId: state.iterationId,
+    });
+    if (selected === null) return null;
+    const newest = selected.evaluations[selected.evaluations.length - 1];
+    return state.fossils.index.evaluations.find((one) => one.id === newest)?.file ?? null;
+  });
+  const [corpus, setCorpus] = useState<SampleRead | null>(null);
+  const [sampleNote, setSampleNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (designRoot === null) {
+      setCorpus(null);
+      setSampleNote('no dataset is open, so there is no corpus to read a sample from');
+      return;
+    }
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge === undefined || typeof bridge.sample !== 'function') {
+      setCorpus(null);
+      setSampleNote('this build exposes no channel to read a sample from the corpus');
+      return;
+    }
+    let live = true;
+    void bridge
+      .sample({ root: designRoot, evaluation: evaluationFile })
+      .then((read) => {
+        if (!live) return;
+        setCorpus(read);
+        setSampleNote(read.sample === null ? sampleRefusalSentence(read) : null);
+      })
+      .catch((error: unknown) => {
+        if (!live) return;
+        setCorpus(null);
+        setSampleNote(refusalSentence(error));
+      });
+    return () => {
+      live = false;
+    };
+  }, [designRoot, evaluationFile]);
+
   useEffect(() => {
     if (designRoot === null) {
       setWritten(null);
@@ -376,7 +433,22 @@ export function CompareStation(): JSX.Element {
             })}
       />
 
-      {recorded === null ? null : <SamplePanel sample={recorded.sample} onOpenRecording={openRecording} />}
+      {recorded !== null ? (
+        <SamplePanel sample={recorded.sample} onOpenRecording={openRecording} />
+      ) : corpus?.sample ? (
+        <>
+          <SamplePanel sample={corpus.sample} onOpenRecording={openRecording} />
+          <p className="sample-source mono" data-sample-source={corpus.evaluation === null ? 'unordered' : 'ordered'}>
+            {corpus.evaluation === null
+              ? 'read from this dataset’s own episodes, unordered: no evaluation on this folder has scored them'
+              : `read from this dataset’s own episodes, ordered by the failures in ${corpus.evaluation}`}
+          </p>
+        </>
+      ) : (
+        <p className="sample-refusal mono" data-sample-refusal>
+          {sampleNote ?? 'no sample could be read from this corpus'}
+        </p>
+      )}
 
       <DesignForm root={designRoot} onWritten={setWritten} />
 

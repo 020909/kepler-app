@@ -67,7 +67,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 |---|---|---|
 | 26 | The launch surface, the attempt object, the launcher | done; the object now names what a run used (dataset, checkpoint, policy) as the command named it |
 | 27 | The simulation runner, the first real target | done; a launch produces takes, mean coverage is the outcome |
-| 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
+| 28 | The design card and the sample, read | done; the design row is kept in the record, a state's picture decodes in the window, and the sample on screen is now read from the corpus: `kepler:sample:read` returns each episode's own initial state, digested and ordered by an evaluation's failures, and the panel says where it came from or which fact is missing |
 | 29 | The remote launcher and the queue | a real submission collected and parsed; a GPU fit trained and its checkpoint collected; the checkpoint driven against the controller and compared, −12.6 points (−32.6 to 7.4) |
 | 30 | The simulation environment a packaged app builds | done; built from nothing and used by a real run |
 | A2 | The discriminating query (1.19) | the condition is stated in the window as a column, a comparator and a number, scored against every episode through `kepler:query:score`; the outcome half is read from the evaluation's own `per_episode` list (a new read, `src/main/fossil/rollouts.ts`), and an episode nothing measured or nothing scored stays unknown rather than counted as outside the filter or as a pass |
