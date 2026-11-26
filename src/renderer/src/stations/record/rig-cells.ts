@@ -120,12 +120,16 @@ function calibrationCell(record: RigRecord, now: string): RigCell {
     return days > worst.days ? { id: camera.id, days } : worst;
   }, { id: calibrated[0]!.id, days: null });
   const stale = oldest.days === null || oldest.days > CALIBRATION_DAYS;
+  // The serial is what a calibration was measured on, so the cell names it: `calibrate overhead`
+  // does not say which body, and a lab with two of them has two answers.
+  const serial = calibrated.find((camera) => camera.id === oldest.id)?.serial ?? null;
+  const body = serial === null ? oldest.id : `${oldest.id} (serial ${serial})`;
   return {
     key: 'calibration',
     label: 'calibration',
     state: stale ? 'warn' : 'pass',
-    reading: `${oldest.id} ${ageWords(oldest.days)}`,
-    fix: stale ? `calibrate ${oldest.id} again: an intrinsics set older than ${CALIBRATION_DAYS} days is a fact about the number, not about the camera` : null,
+    reading: `${body} ${ageWords(oldest.days)}`,
+    fix: stale ? `calibrate ${body} again: an intrinsics set older than ${CALIBRATION_DAYS} days is a fact about the number, not about the camera` : null,
   };
 }
 
