@@ -25,7 +25,13 @@ import { leafHash, merkleRoot } from '../hashing/manifest.ts';
 import { referenceRoot } from '../pinning/index.ts';
 import { PIN_NAMES } from '../../shared/claim.ts';
 import type { Claim } from '../../shared/claim.ts';
-import type { RigRecord } from '../../shared/rig.ts';
+import {
+  RIG_VERSION,
+  RIG_VERSION_HOST_ONLY,
+  upgradeRig,
+  type AnyRigRecord,
+  type RigRecord,
+} from '../../shared/rig.ts';
 import type { ReferenceSet } from '../../shared/pinning.ts';
 import type { Admission, Conformance, RegistryEntry, RegistryListing, StaleMark } from '../../shared/registry.ts';
 
@@ -88,13 +94,21 @@ function rigFrom(text: string): RigRecord | null {
   }
 }
 
-/** A JSON file in the bundle that reads as a rig, or null. */
+/**
+ * A JSON file in the bundle that reads as a rig, or null.
+ *
+ * Both record versions are a rig. A bundle written before the device shape carries version one,
+ * and one written after carries version two with the device half; reading only the first would
+ * call every current bundle rig-less, and reading only the second would forget the older ones. The
+ * upgrade fills the device half with the nulls it never had, so the drawer draws either.
+ */
 function asRig(parsed: unknown): RigRecord | null {
   if (typeof parsed !== 'object' || parsed === null) return null;
-  const candidate = parsed as Partial<RigRecord>;
-  if (candidate.version !== 1 || typeof candidate.attemptId !== 'string') return null;
+  const candidate = parsed as { version?: unknown; attemptId?: unknown; hostname?: unknown; platform?: unknown };
+  if (candidate.version !== RIG_VERSION_HOST_ONLY && candidate.version !== RIG_VERSION) return null;
+  if (typeof candidate.attemptId !== 'string') return null;
   if (typeof candidate.hostname !== 'string' || typeof candidate.platform !== 'string') return null;
-  return candidate as RigRecord;
+  return upgradeRig(candidate as AnyRigRecord);
 }
 
 /**
