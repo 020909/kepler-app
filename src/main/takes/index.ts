@@ -2,7 +2,7 @@
  * Reading the take table out of a dataset's own parquet (spec 2.7).
  *
  * One row per episode, and the columns are computed from the frames rather than copied from a
- * description: `gripper_stalled` is the last `observation.state` component held at one value for
+ * description: `stalled` is every `observation.state` component held still for
  * three frames or more, `max_joint_margin` is the largest absolute reading in the episode, and
  * `verdict` is the judgement in force on that episode, joined from the folder's own ledger.
  *
@@ -19,8 +19,18 @@ import { readDatasetIndex } from '../lerobot/index.ts';
 import { hasColumn, parquetColumns, readParquetRows, toNumber } from '../lerobot/parquet.ts';
 import { wilson } from '../../shared/stats.ts';
 
-/** The shortest run of identical gripper frames that is a hold rather than a sampling coincidence. */
-export const GRIPPER_HOLD_FRAMES = 3;
+/** The shortest run of frozen frames that is a stall rather than a sampling coincidence. */
+export const STALL_MIN_FRAMES = 3;
+
+/**
+ * How little every joint may move per frame and still count as frozen.
+ *
+ * Bitwise equality is the wrong test on a recorded arm: over libero's first data chunk no joint
+ * repeats a value exactly, while the whole arm holds within 1e-4 for a frame or two in most
+ * takes. The tolerance is stated here so the column can be argued with rather than trusted, and
+ * a take whose longest frozen run is two frames is a take where nothing stalled.
+ */
+export const STALL_TOLERANCE = 1e-4;
 
 export interface TakeTableOptions {
   /** How many episodes to read, at most. Defaults to 500. */
@@ -39,18 +49,33 @@ function vector(value: unknown): number[] {
 }
 
 /**
- * The longest run of one value in the gripper channel.
+ * The longest run in which the arm stood still.
  *
- * Returns the run's length and the frame it starts at. A column with fewer than two frames has
- * no run to measure and answers zero, which reads as "no hold" rather than "the gripper moved".
+ * One frame of a take is frozen when every joint is within `tolerance` of where it was the frame
+ * before, so a recording whose numbers drift by encoder noise is still a recorded stillness.
+ * Returns the run's length and the frame it starts at; a take with fewer than two frames has no
+ * run to measure and answers zero, which reads as "no stall" rather than "the arm moved".
  */
-export function longestHold(values: readonly number[]): { frames: number; from: number } {
+export function longestFreeze(
+  states: readonly (readonly number[])[],
+  tolerance: number = STALL_TOLERANCE,
+): { frames: number; from: number } {
+  const froze = (at: number): boolean => {
+    const now = states[at];
+    const before = states[at - 1];
+    if (now === undefined || before === undefined) return false;
+    const width = Math.min(now.length, before.length);
+    for (let joint = 0; joint < width; joint += 1) {
+      if (Math.abs((now[joint] ?? Number.NaN) - (before[joint] ?? 0)) > tolerance) return false;
+    }
+    return width > 0;
+  };
   let best = 0;
   let from = -1;
   let runStart = 0;
-  for (let at = 1; at <= values.length; at += 1) {
-    const same = at < values.length && values[at] === values[runStart];
-    if (same) continue;
+  for (let at = 1; at <= states.length; at += 1) {
+    const held = at < states.length && froze(at);
+    if (held) continue;
     const run = at - runStart;
     if (run > best) {
       best = run;
@@ -118,7 +143,7 @@ export async function readTakeTable(root: string, options: TakeTableOptions = {}
     const wanted = episodesByFile.get(file);
     if (wanted === undefined || wanted.size === 0) continue;
     const absolute = path.join(root, file);
-    const columns = await parquetColumns(absolute).catch(() => [] as string[]);
+    const columns = await parquetColumns(absolute).catch(() => new Set<string>());
     if (!hasColumn(columns, 'observation.state')) stateAbsence = NO_STATE;
     const wantedColumns = ['episode_index', 'observation.state'].filter((name) => hasColumn(columns, name));
     if (!hasColumn(columns, 'episode_index')) continue;
@@ -140,19 +165,18 @@ export async function readTakeTable(root: string, options: TakeTableOptions = {}
       const declared = meta.get(episode);
       const count = declared !== undefined && declared.length > 0 ? declared.length : states.length;
       frames += states.length;
-      const gripper = states.map((state) => state[state.length - 1]);
-      const answered = gripper.some((value) => Number.isFinite(value));
-      const hold = answered ? longestHold(gripper) : { frames: 0, from: -1 };
+      const answered = states.some((state) => state.some((value) => Number.isFinite(value)));
+      const hold = answered ? longestFreeze(states) : { frames: 0, from: -1 };
       const task = declared?.tasks[0] ?? index.tasks[0] ?? null;
       rows.push({
         take_id: episode,
         task,
         frames: count,
         seconds: fps > 0 ? count / fps : 0,
-        gripper_stalled: answered ? hold.frames >= GRIPPER_HOLD_FRAMES : null,
+        stalled: answered ? hold.frames >= STALL_MIN_FRAMES : null,
         max_joint_margin: answered ? maximum(states.flat()) : null,
         verdict: options.verdicts?.get(episode) ?? 'none',
-        worst_frame: answered && hold.frames >= GRIPPER_HOLD_FRAMES ? hold.from : null,
+        worst_frame: answered && hold.frames >= STALL_MIN_FRAMES ? hold.from : null,
       });
     }
     if (rows.length >= limit || Date.now() - started > budget) break;
@@ -191,8 +215,7 @@ function templatePath(template: string, chunk: number, file: number): string {
  * The saved questions, as a small file the application owns.
  *
  * A chip is a question, not a folder: the same chip is offered for whichever dataset is open,
- * because "every take where the gripper stalled" is a question about any dataset with a gripper
- * channel. The file is rewritten whole on every save: a few hundred bytes of JSON, and a
+ * because "every take that stalled" is a question about any dataset at all. The file is rewritten whole on every save: a few hundred bytes of JSON, and a
  * half-written chip file would be worse than a slow save.
  */
 export class TakeQueryBook {

@@ -12,8 +12,8 @@
  * Two rules decide what a cell says:
  *
  * - **A column the dataset cannot answer is null, never zero.** A folder with no
- *   `observation.state` has no gripper reading, and a false there would be a claim that the
- *   gripper moved.
+ *   `observation.state` has no joint reading, and a false there would be a claim that the arm
+ *   moved.
  * - **A filter that names a column this build does not have is refused with the column's
  *   name.** A query that quietly drops a clause is a different question than the one asked.
  */
@@ -24,7 +24,7 @@ export type TakeColumnName =
   | 'task'
   | 'frames'
   | 'seconds'
-  | 'gripper_stalled'
+  | 'stalled'
   | 'max_joint_margin'
   | 'verdict'
   | 'worst_frame';
@@ -46,8 +46,10 @@ export interface TakeColumn {
  * `max_joint_margin` is the largest absolute joint reading in the episode, not a distance to a
  * limit: LeRobot's `meta/episodes` carries per-episode statistics for some exports and not
  * others, and a margin computed against a limit this reader does not have would be invented.
- * `gripper_stalled` is the last `observation.state` component unchanged for at least
- * `STALL_MIN_FRAMES` frames — on every arm this build has read that component is the gripper.
+ * `stalled` is every joint frozen at once, which is the audit's own stall and the only reading
+ * that means what a person means by it: on libero the gripper alone is parked for most of every
+ * take, so a column over that channel alone is true of the whole folder and tells nobody
+ * anything.
  */
 export const TAKE_COLUMNS: readonly TakeColumn[] = [
   { name: 'take_id', label: 'take', kind: 'number', description: 'the episode index in this dataset' },
@@ -55,10 +57,10 @@ export const TAKE_COLUMNS: readonly TakeColumn[] = [
   { name: 'frames', label: 'frames', kind: 'number', description: 'how many frames the take holds' },
   { name: 'seconds', label: 'seconds', kind: 'number', description: 'frames over the dataset fps' },
   {
-    name: 'gripper_stalled',
-    label: 'gripper stalled',
+    name: 'stalled',
+    label: 'stalled',
     kind: 'boolean',
-    description: 'the gripper channel held the same value for three frames or more',
+    description: 'no joint moved for three frames or more: the arm was frozen while the take went on',
   },
   {
     name: 'max_joint_margin',
@@ -76,7 +78,7 @@ export const TAKE_COLUMNS: readonly TakeColumn[] = [
     name: 'worst_frame',
     label: 'worst frame',
     kind: 'number',
-    description: 'the first frame of the longest gripper hold, when there is one',
+    description: 'the first frame of the longest stall, when there is one',
   },
 ];
 
@@ -90,7 +92,7 @@ export interface TakeRow {
   readonly task: string | null;
   readonly frames: number;
   readonly seconds: number;
-  readonly gripper_stalled: boolean | null;
+  readonly stalled: boolean | null;
   readonly max_joint_margin: number | null;
   readonly verdict: string;
   readonly worst_frame: number | null;
@@ -135,7 +137,7 @@ export interface TakeQuery {
   readonly limit: number;
 }
 
-export const DEFAULT_TAKE_SELECT: readonly TakeColumnName[] = ['take_id', 'task', 'frames', 'gripper_stalled', 'max_joint_margin', 'verdict'];
+export const DEFAULT_TAKE_SELECT: readonly TakeColumnName[] = ['take_id', 'task', 'frames', 'stalled', 'max_joint_margin', 'verdict'];
 
 export const TAKE_LIMIT = 200;
 
@@ -237,7 +239,7 @@ export function runTakeQuery(rows: readonly TakeRow[], query: TakeQuery): TakeQu
   return { rows: ordered.slice(0, Math.max(0, query.limit)), matched: matched.length, refusal: null };
 }
 
-/** The question in words: `gripper stalled is true · task contains "stack"`. */
+/** The question in words: `stalled is true · task contains "stack"`. */
 export function querySentence(query: TakeQuery): string {
   if (query.where.length === 0) return 'every take';
   return query.where

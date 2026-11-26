@@ -107,6 +107,35 @@ So 1.21 and 1.22 are half-closed by this: the last hundred metres now exist on t
 of the wall, and the surface that would walk them is E1's. A person still cannot compose a change from
 their own config by any gesture, and the audit row stays *partly* until one can.
 
+## The take query is a builder, not SQL, and it reads 500 takes of 1,693
+
+Spec 2.7 asks for `select take_id, max_joint_margin from takes where task='fold' and verdict='kept'`
+over the parquet take table, with DuckDB underneath. This build has no SQL engine over parquet —
+`hyparquet` reads rows and nothing else — so the surface is a structured query builder: columns to
+show, filters over eight named columns with the operators each column's kind allows, an order and a
+limit. It answers the same question (`every take where the arm stalled and the task was stack the
+blocks`) and saves it as a chip, and it refuses a clause it cannot run by naming the field rather
+than dropping it. What it cannot do is a join, an aggregate, or a filter on a column this reader
+does not compute; a person asking for `max(coverage)` gets no answer rather than a wrong one.
+
+The read is bounded at 500 episodes and 10 seconds, whichever comes first, because a folder of
+1,693 episodes is 273,465 frames and reading all of them before the first row appears makes the
+query something to wait for. The panel prints what it looked at — `500 of 1693 read in 2136 ms` —
+and `complete` travels with the table, so a query over a sample says it is one.
+
+Two columns are honest and thin. `verdict` is `none` for every take until a person records a
+judgement on that episode in that folder, because the column is joined from the folder's own ledger
+rather than from anything the dataset carries; on this machine no dataset has one judged yet, so the
+column reads `none` throughout. `max_joint_margin` is the largest absolute joint reading, not a
+distance to a hard limit, because LeRobot's episode metadata carries per-episode statistics for some
+exports and not others and a margin against a limit this reader does not have would be invented.
+
+`stalled` is the whole arm frozen — every joint within 1e-4 of the frame before, for three frames or
+more — which is the audit's stall. It was first written over the gripper channel alone, and the real
+data refused it: on libero the gripper is parked for most of every take, so the column was true of
+0 of 500 takes at bitwise equality and of 500 of 500 at a 1e-4 tolerance. As built it finds 2 of the
+first 500, both `turn on the stove and put the moka pot on it`.
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters

@@ -558,10 +558,10 @@ export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQue
     }
     /** The folder's judgements, by episode. A ledger that cannot be read leaves every verdict `none`. */
     const verdicts = new Map<number, string>();
-    for (const state of await ledger.verdictsFor(root).catch(() => [])) {
+    for (const state of ledger.verdictsFor(root)) {
       if (state.target.kind === 'episode' && state.current !== null) verdicts.set(state.target.id, state.current.value);
     }
-    return readTakeTable(root, { limit: request?.limit, verdicts });
+    return readTakeTable(root, request?.limit === undefined ? { verdicts } : { limit: request.limit, verdicts });
   });
   ipcMain.handle(TAKES_CHIPS, (): readonly TakeChip[] => book.list());
   ipcMain.handle(TAKES_SAVE_CHIP, (_event, request: TakeChipRequest): TakeChip => {

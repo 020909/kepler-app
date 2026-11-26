@@ -195,6 +195,19 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
   },
 
+  takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable> {
+    return ipcRenderer.invoke('kepler:takes:table', request) as Promise<TakeTable>;
+  },
+  takeChips(): Promise<readonly TakeChip[]> {
+    return ipcRenderer.invoke('kepler:takes:chips') as Promise<readonly TakeChip[]>;
+  },
+  saveTakeChip(request: TakeChipRequest): Promise<TakeChip> {
+    return ipcRenderer.invoke('kepler:takes:save-chip', request) as Promise<TakeChip>;
+  },
+  removeTakeChip(id: string): Promise<readonly TakeChip[]> {
+    return ipcRenderer.invoke('kepler:takes:remove-chip', id) as Promise<readonly TakeChip[]>;
+  },
+
   referenceSets(root: string): Promise<ReferenceSetListing> {
     return ipcRenderer.invoke('kepler:data:sets', root) as Promise<ReferenceSetListing>;
   },
