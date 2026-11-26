@@ -35,6 +35,11 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
    * changing it changes all six surfaces at once — that is the whole point of the object.
    */
   iterationId: string | null;
+  /**
+   * Whether the glue pane is open under the Code station: a shell in the project folder, and
+   * the session it is writing into. Closed every launch, like the other drawers.
+   */
+  terminalOpen: boolean;
   /** Whether the corpus drawer is over the stations. A read, so it starts closed every launch. */
   corpusOpen: boolean;
   /** Whether the review queue is over the stations. A read, and it starts closed every launch. */
@@ -43,6 +48,10 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   dataDiffOpen: boolean;
   /** Whether the sweep is over the stations: a definition a person edits, and the runs it asked for. */
   sweepOpen: boolean;
+  /** Whether the registry is over the stations: the policies this profile admitted, and the way in. */
+  registryOpen: boolean;
+  /** Whether the release ladder is over the stations: a versioned task suite and the tag gate. */
+  ladderOpen: boolean;
   /**
    * What the record proves about the claims and the runs an iteration could be joined to.
    * Held apart from the iteration itself so the join is a pure function of what was read,
@@ -66,10 +75,13 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   setStation(station: StationId): void;
   setTempo(tempo: Tempo): void;
   setIteration(iterationId: string | null): void;
+  setTerminalOpen(terminalOpen: boolean): void;
   setCorpusOpen(corpusOpen: boolean): void;
   setReviewOpen(reviewOpen: boolean): void;
   setDataDiffOpen(dataDiffOpen: boolean): void;
   setSweepOpen(sweepOpen: boolean): void;
+  setRegistryOpen(registryOpen: boolean): void;
+  setLadderOpen(ladderOpen: boolean): void;
   /**
    * Moves the global selection one iteration earlier or later, which is what comma and
    * period do at Fit tempo. Reading the index here rather than in the listener keeps the
@@ -132,10 +144,13 @@ export const useKeplerStore = create<KeplerState>()(
       ...createFossilSlice(set as (partial: Partial<FossilSlice>) => void),
       station: 'code',
       iterationId: null,
+      terminalOpen: false,
       corpusOpen: false,
       reviewOpen: false,
       dataDiffOpen: false,
       sweepOpen: false,
+      registryOpen: false,
+      ladderOpen: false,
       claims: [],
       runs: [],
       tempo: 'take',
@@ -146,10 +161,13 @@ export const useKeplerStore = create<KeplerState>()(
       verdicts: [],
       setStation: (station) => set({ station }),
       setIteration: (iterationId) => set({ iterationId }),
+      setTerminalOpen: (terminalOpen) => set({ terminalOpen }),
       setCorpusOpen: (corpusOpen) => set({ corpusOpen }),
       setReviewOpen: (reviewOpen) => set({ reviewOpen }),
       setDataDiffOpen: (dataDiffOpen) => set({ dataDiffOpen }),
       setSweepOpen: (sweepOpen) => set({ sweepOpen }),
+      setRegistryOpen: (registryOpen) => set({ registryOpen }),
+      setLadderOpen: (ladderOpen) => set({ ladderOpen }),
       attachEvidence: async () => {
         const state = get();
         const root = openRoot(state);

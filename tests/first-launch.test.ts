@@ -15,12 +15,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSweepIpc, registerTakesIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc } from '../src/main/ipc.ts';
 import { TakeQueryBook } from '../src/main/takes/index.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
+import { TerminalHost } from '../src/main/terminal/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
 
 
@@ -56,8 +57,25 @@ beforeEach(async () => {
   registerClaimIpc(stub);
   // The workbench's own three: a tree, a file, and a save.
   registerProjectIpc(stub);
+  /**
+   * The glue pane. A first launch opens no shell, so the spawn refuses: registering the
+   * channels touches no pty, exactly as the keychain is only read when it is called.
+   */
+  registerTerminalIpc(
+    stub,
+    new TerminalHost({
+      file: path.join(workspace, 'profile', 'terminal.db'),
+      spawn: () => {
+        throw new Error('a first launch opens no shell');
+      },
+    }),
+  );
   // The pins a folder holds, read for the data diff.
   registerDataIpc(stub);
+  // The registry, which lives in the profile a first launch is creating right now.
+  registerRegistryIpc(stub, workspace);
+  // And the task suites and their gate, which read that registry back.
+  registerSuiteIpc(stub, workspace);
   /** The take table and the questions saved against it, which sit beside the ledger. */
   registerTakesIpc(stub, ledger, new TakeQueryBook(path.join(workspace, 'profile', 'take-queries.json')));
   /** The corpus, which answers what this machine has tried across every record it holds. */

@@ -17,8 +17,12 @@ import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from './sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
+import type { SyncContract } from './sync.ts';
+import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
+import type { QueryDraft } from './query.ts';
+import type { QueryScore } from '../main/query/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -30,6 +34,8 @@ import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
+import type { Admission, RegistryListing } from './registry.ts';
+import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from './suite.ts';
 import type {
   ProjectReadRequest,
   ProjectText,
@@ -40,6 +46,7 @@ import type {
   SymbolRenameReport,
   SymbolRenameRequest,
 } from './project.ts';
+import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -106,6 +113,19 @@ export interface KeplerBridge {
   renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport>;
 
   /**
+   * The glue pane: a shell in the folder this window opened, the keys that go into it, the
+   * line a person submitted, and the record of the session so far. The renderer never sees
+   * the pty; it names a session and the main process decides what the record keeps.
+   */
+  terminalOpen(request: TerminalOpenRequest): Promise<TerminalSession>;
+  terminalWrite(id: string, data: string): Promise<void>;
+  terminalCommand(id: string, line: string): Promise<TerminalSession>;
+  terminalResize(id: string, size: TerminalSize): Promise<void>;
+  terminalClose(id: string): Promise<TerminalSession>;
+  terminalSessions(limit?: number): Promise<readonly TerminalSession[]>;
+  onTerminalOutput(listener: (id: string, data: string) => void): () => void;
+
+  /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
    * `code-proposal` or `handoff`; the application enters that beat's state and the
    * surface puts `data-beat-ready` on the root once its own content exists.
@@ -149,10 +169,21 @@ export interface KeplerBridge {
    * sentences, and a verdict. A model edit with no reference is refused.
    */
   change(request: ComposedChangeRequest): Promise<ComposedChange>;
+
+  /**
+   * Score a discriminating query: this dataset's own per-episode measurements against that
+   * evaluation's own per-episode outcomes. The rows are the corpus a bar counts, and an episode
+   * whose column or outcome could not be read carries `null` rather than `false`.
+   */
+  scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
    */
+  /** A launch file read against its workspace: the arguments, the includes, and what is wrong. */
+  launchRead(request: LaunchReadRequest): Promise<LaunchReading>;
+  /** The simultaneity contract for a dataset: measured, assumed, or unknown, in one sentence. */
+  syncContract(root: string): Promise<SyncContract>;
   changeDraft(request: { readonly file: string }): Promise<ChangeDraft>;
   changePrice(request: ChangePriceRequest): Promise<ChangePrice>;
 
@@ -251,6 +282,42 @@ export interface KeplerBridge {
    * A read: the pins are write-once files beside the dataset, so nothing here makes one.
    */
   referenceSets(root: string): Promise<ReferenceSetListing>;
+
+  /**
+   * The registry this profile holds: every admitted policy under the address its own bytes hash
+   * to, with the six lines the conformance suite printed when it admitted it.
+   */
+  registry(): Promise<RegistryListing>;
+
+  /**
+   * Runs the conformance suite over a bundle folder and stores it under its own address. The
+   * answer carries the entry, or the sentence and the report it refused on.
+   */
+  admitBundle(bundle: string): Promise<Admission>;
+
+  /**
+   * The task suites this profile holds: a versioned set of initial states with the reference set
+   * root it pins, read from its file rather than remembered from whoever wrote it.
+   */
+  suiteList(): Promise<{ readonly suites: readonly SuiteView[]; readonly unreadable: readonly string[] }>;
+
+  /** Writes a suite from the newest pin of a dataset folder, and reads it back. */
+  suiteFromDataset(root: string): Promise<SuiteView>;
+
+  /** Saves a suite after its release list was edited, and answers with what the disk says. */
+  saveSuite(suite: TaskSuite): Promise<SuiteView>;
+
+  /**
+   * The suite page: the versioned suite, the claims the registry holds over its reference set
+   * with their intervals and machines, and the verdict the gate last wrote for it.
+   */
+  ladder(request: { readonly id: string; readonly suiteVersion: string }): Promise<LadderView>;
+
+  /**
+   * The tag gate: a release goes out only when every policy the suite names has a verified claim
+   * over this suite's set. The answer carries the lines it printed and the refusals it named.
+   */
+  gateRelease(request: { readonly id: string; readonly suiteVersion: string }): Promise<ReleaseGate>;
 
   /**
    * The machine this run is about to happen on, written beside the attempt before it starts.

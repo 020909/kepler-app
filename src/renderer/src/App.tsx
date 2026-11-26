@@ -3,6 +3,8 @@ import { Inspector } from './components/Inspector';
 import { CorpusDrawer } from './components/CorpusDrawer';
 import { ReviewPanel } from './components/ReviewPanel';
 import { DataDiffDrawer } from './components/DataDiffDrawer';
+import { RegistryDrawer } from './components/RegistryDrawer';
+import { LadderDrawer } from './components/LadderDrawer';
 import { SweepPanel } from './components/SweepPanel';
 import { IterationStrip } from './components/IterationStrip';
 import { Rail } from './components/Rail';
@@ -169,6 +171,10 @@ export function App(): JSX.Element {
       <SweepPanel />
       {/* The one setting this product has: the Kaggle credential a submitted fit runs on. */}
       {credentials ? <CredentialsPanel onClose={() => setCredentials(false)} /> : null}
+      {/* And the registry: the policies this profile admitted, and the way in for another bundle. */}
+      <RegistryDrawer />
+      {/* And the ladder: a versioned task suite, the claims over it, and the gate a tag has to pass. */}
+      <LadderDrawer />
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}

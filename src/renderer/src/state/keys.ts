@@ -33,9 +33,12 @@ export type Command =
   | { readonly kind: 'copy-card' }
   | { readonly kind: 'tempo' }
   | { readonly kind: 'corpus' }
+  | { readonly kind: 'terminal' }
   | { readonly kind: 'review' }
   | { readonly kind: 'data-diff' }
   | { readonly kind: 'sweep' }
+  | { readonly kind: 'registry' }
+  | { readonly kind: 'ladder' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 };
 
@@ -120,8 +123,25 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     if (letter === 's' && event.shiftKey === true) {
       return { kind: 'sweep' };
     }
+    // Shift G is the registry: the policies this profile admitted, and the way in for another.
+    if (letter === 'g' && event.shiftKey === true) {
+      return { kind: 'registry' };
+    }
+    // Shift L is the release ladder: a versioned task suite, its claims, and the tag gate.
+    if (letter === 'l' && event.shiftKey === true) {
+      return { kind: 'ladder' };
+    }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
+  }
+
+  /**
+   * `Tab` is the glue pane, and only at the station that has the document it belongs to. A
+   * field keeps its own Tab: the check above returns early while a person is typing, and both
+   * Monaco and xterm put a textarea under the cursor, so indentation and completion still win.
+   */
+  if (event.key === 'Tab') {
+    return where.station === 'code' ? { kind: 'terminal' } : null;
   }
 
   if (event.key === 'Enter') {
@@ -273,6 +293,10 @@ export function installKeymap(): void {
           window.dispatchEvent(new CustomEvent(COPY_CARD_EVENT));
           return;
         }
+        case 'terminal': {
+          useKeplerStore.getState().setTerminalOpen(!useKeplerStore.getState().terminalOpen);
+          return;
+        }
         case 'corpus': {
           // Toggling rather than opening, so the same key that reaches the drawer leaves it.
           useKeplerStore.getState().setCorpusOpen(!useKeplerStore.getState().corpusOpen);
@@ -288,6 +312,14 @@ export function installKeymap(): void {
         }
         case 'sweep': {
           useKeplerStore.getState().setSweepOpen(!useKeplerStore.getState().sweepOpen);
+          return;
+        }
+        case 'registry': {
+          useKeplerStore.getState().setRegistryOpen(!useKeplerStore.getState().registryOpen);
+          return;
+        }
+        case 'ladder': {
+          useKeplerStore.getState().setLadderOpen(!useKeplerStore.getState().ladderOpen);
           return;
         }
         case 'tempo': {

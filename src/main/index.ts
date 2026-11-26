@@ -9,8 +9,14 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
+<<<<<<< HEAD
 import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSweepIpc, registerTakesIpc, SWEEP_PROGRESS } from './ipc.ts';
 import { TakeQueryBook } from './takes/index.ts';
+=======
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { TerminalHost } from './terminal/index.ts';
+import * as pty from 'node-pty';
+>>>>>>> origin/main
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
@@ -559,6 +565,24 @@ app.whenReady().then(() => {
     console.log(`kepler-attempts: ${lost.id} is unknown: ${String(lost.note)}`);
   }
   registerAttemptIpc(ipcMain, launcher);
+  /**
+   * The glue pane: a shell in the folder a person opened, and the record of what they typed
+   * into it. `node-pty` is required here, in the one module the application builds for
+   * Electron, so the host itself stays loadable by a test without a native module.
+   */
+  const terminal = new TerminalHost({
+    file: join(app.getPath('userData'), 'terminal.db'),
+    spawn: (file, args, options) => pty.spawn(file, [...args], { ...options, name: 'xterm-256color' }),
+    onOutput: (id, data) => {
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.webContents.isDestroyed()) window.webContents.send(TERMINAL_OUTPUT, { id, data });
+      }
+    },
+  });
+  app.on('will-quit', () => {
+    for (const id of terminal.openSessions()) terminal.close(id);
+  });
+  registerTerminalIpc(ipcMain, terminal);
   registerCorpusIpc(
     ipcMain,
     attempts,
@@ -594,6 +618,10 @@ app.whenReady().then(() => {
   // The pins a folder holds, read for the data diff: nothing here writes one.
   registerDataIpc(ipcMain);
   registerClaimIpc(ipcMain);
+  // The registry lives in the profile, and its address is the bytes of what it admits.
+  registerRegistryIpc(ipcMain, app.getPath('userData'));
+  // And the suites and the release gate, which read that registry back from the same profile.
+  registerSuiteIpc(ipcMain, app.getPath('userData'));
 
   /**
    * The simulation environment, built on request under the application's own data directory.

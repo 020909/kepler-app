@@ -8,10 +8,14 @@ import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../sha
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
+import type { QueryDraft } from '../shared/query.ts';
+import type { QueryScore } from '../main/query/index.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
+import type { Admission, RegistryListing } from '../shared/registry.ts';
+import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
@@ -19,12 +23,15 @@ import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from '../shared/sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
+import type { SyncContract } from '../shared/sync.ts';
+import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import type { PairingReport } from '../shared/pairing.ts';
+import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shared/terminal.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -81,6 +88,34 @@ const bridge: KeplerBridge = {
   /** Renames the definition and every `_target_` that names it, and reports the lines written. */
   renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport> {
     return ipcRenderer.invoke('kepler:symbol:rename', request) as Promise<SymbolRenameReport>;
+  },
+
+  /** The glue pane: open a shell, type into it, and read back the session it writes. */
+  terminalOpen(request: TerminalOpenRequest): Promise<TerminalSession> {
+    return ipcRenderer.invoke('kepler:terminal:open', request) as Promise<TerminalSession>;
+  },
+  terminalWrite(id: string, data: string): Promise<void> {
+    return ipcRenderer.invoke('kepler:terminal:write', id, data) as Promise<void>;
+  },
+  terminalCommand(id: string, line: string): Promise<TerminalSession> {
+    return ipcRenderer.invoke('kepler:terminal:command', id, line) as Promise<TerminalSession>;
+  },
+  terminalResize(id: string, size: TerminalSize): Promise<void> {
+    return ipcRenderer.invoke('kepler:terminal:resize', id, size) as Promise<void>;
+  },
+  terminalClose(id: string): Promise<TerminalSession> {
+    return ipcRenderer.invoke('kepler:terminal:close', id) as Promise<TerminalSession>;
+  },
+  terminalSessions(limit?: number): Promise<readonly TerminalSession[]> {
+    return ipcRenderer.invoke('kepler:terminal:sessions', limit) as Promise<readonly TerminalSession[]>;
+  },
+  onTerminalOutput(listener: (id: string, data: string) => void): () => void {
+    const handler = (_event: unknown, payload: { readonly id: string; readonly data: string }): void =>
+      listener(payload.id, payload.data);
+    ipcRenderer.on('kepler:terminal:output', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:terminal:output', handler);
+    };
   },
 
   /**
@@ -183,6 +218,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:attempts:takes', id) as Promise<readonly TakeSummary[]>;
   },
 
+  scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore> {
+    return ipcRenderer.invoke('kepler:query:score', request) as Promise<QueryScore>;
+  },
+
   claims(into: string): Promise<readonly Claim[]> {
     return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
   },
@@ -212,6 +251,44 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:data:sets', root) as Promise<ReferenceSetListing>;
   },
 
+  /** The policies this profile has admitted, each with the report that admitted it. */
+  registry(): Promise<RegistryListing> {
+    return ipcRenderer.invoke('kepler:registry:list') as Promise<RegistryListing>;
+  },
+
+  /** Runs the conformance suite over a chosen bundle and stores it, or says why it refused. */
+  admitBundle(bundle: string): Promise<Admission> {
+    return ipcRenderer.invoke('kepler:registry:admit', bundle) as Promise<Admission>;
+  },
+
+  /** The versioned task suites this profile holds, read from their files. */
+  suiteList(): Promise<{ readonly suites: readonly SuiteView[]; readonly unreadable: readonly string[] }> {
+    return ipcRenderer.invoke('kepler:suites:list') as Promise<{
+      readonly suites: readonly SuiteView[];
+      readonly unreadable: readonly string[];
+    }>;
+  },
+
+  /** Writes a suite from a pinned dataset folder, and answers with the file read back. */
+  suiteFromDataset(root: string): Promise<SuiteView> {
+    return ipcRenderer.invoke('kepler:suites:from-dataset', root) as Promise<SuiteView>;
+  },
+
+  /** Saves a suite back after its release list was edited. */
+  saveSuite(suite: TaskSuite): Promise<SuiteView> {
+    return ipcRenderer.invoke('kepler:suites:save', suite) as Promise<SuiteView>;
+  },
+
+  /** The suite page: its initial states, the claims over its set, and the last verdict. */
+  ladder(request: { readonly id: string; readonly suiteVersion: string }): Promise<LadderView> {
+    return ipcRenderer.invoke('kepler:ladder:read', request) as Promise<LadderView>;
+  },
+
+  /** Runs the tag gate over the suite on disk and answers with the verdict it wrote. */
+  gateRelease(request: { readonly id: string; readonly suiteVersion: string }): Promise<ReleaseGate> {
+    return ipcRenderer.invoke('kepler:ladder:gate', request) as Promise<ReleaseGate>;
+  },
+
   recordRig(attemptId: string): Promise<RigRecord> {
     return ipcRenderer.invoke('kepler:rig:record', attemptId) as Promise<RigRecord>;
   },
@@ -230,6 +307,14 @@ const bridge: KeplerBridge = {
 
   scoreCheckpoint(attemptId: string): Promise<FitScore> {
     return ipcRenderer.invoke('kepler:fit:score', attemptId) as Promise<FitScore>;
+  },
+
+  launchRead(request: LaunchReadRequest): Promise<LaunchReading> {
+    return ipcRenderer.invoke('kepler:launch:read', request) as Promise<LaunchReading>;
+  },
+
+  syncContract(root: string): Promise<SyncContract> {
+    return ipcRenderer.invoke('kepler:sync:contract', root) as Promise<SyncContract>;
   },
 
   changeDraft(request: { readonly file: string }): Promise<ChangeDraft> {

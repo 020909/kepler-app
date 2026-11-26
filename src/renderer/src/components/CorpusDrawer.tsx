@@ -12,6 +12,7 @@ import type { TakeSummary } from '../../../shared/take';
 import type { ComposedConfig } from '../../../shared/config';
 import { DIFF_LINES, diffComposed, differenceLine, fieldAbsence, sectionLine } from '../../../shared/config-diff';
 import { diffRigs, rigLine } from '../../../shared/rig';
+import type { TerminalSession } from '../../../shared/terminal';
 import { corpusFromHash } from './corpus-fixtures';
 import { TakesQueryPanel } from './TakesQueryPanel';
 
@@ -41,6 +42,8 @@ export function CorpusDrawer(): JSX.Element | null {
   /** Which question the drawer is answering: the attempts this machine has tried, or a dataset's takes. */
   const [view, setView] = useState<'attempts' | 'takes'>('attempts');
   const [rows, setRows] = useState<readonly CorpusRow[]>([]);
+  /** The glue pane's sessions: what was typed, where, and against which iteration. */
+  const [sessions, setSessions] = useState<readonly TerminalSession[]>([]);
   const [sentence, setSentence] = useState<string | null>(null);
   const [query, setQuery] = useState<CorpusQuery>({});
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -166,6 +169,27 @@ export function CorpusDrawer(): JSX.Element | null {
       live = false;
     };
   }, [compare, rows]);
+
+  /**
+   * The shell sessions, read beside the attempts because they are the other half of the same
+   * question: a run says what it did, and the session says what a person typed before it.
+   */
+  useEffect(() => {
+    if (!open) return undefined;
+    const list = window.kepler?.terminalSessions;
+    if (typeof list !== 'function') return undefined;
+    let live = true;
+    void list(20)
+      .then((found) => {
+        if (live) setSessions(found);
+      })
+      .catch(() => {
+        if (live) setSessions([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -303,6 +327,27 @@ export function CorpusDrawer(): JSX.Element | null {
             </li>
           ))}
         </ol>
+
+        {sessions.length === 0 ? null : (
+          <section className="corpus-sessions" data-terminal-sessions={sessions.length}>
+            <p className="corpus-count mono">shell sessions, newest first</p>
+            <ul>
+              {sessions.map((session) => (
+                <li key={session.id} className="corpus-session" data-terminal-session-row={session.id}>
+                  <span className="corpus-session-iteration mono">{session.iteration ?? 'unattached'}</span>
+                  <span className="mono">
+                    {session.commands.length} {session.commands.length === 1 ? 'line' : 'lines'}
+                  </span>
+                  <span className="mono">
+                    {session.state}
+                    {session.exitCode === null ? '' : ` ${session.exitCode}`}
+                  </span>
+                  <span className="mono">{session.commands[0] ?? session.argv.join(' ')}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {compared === null ? null : (
           <div className="corpus-diff" data-corpus-diff={`${compared.left}|${compared.right}`}>

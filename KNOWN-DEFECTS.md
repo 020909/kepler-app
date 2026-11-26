@@ -13,6 +13,24 @@ still be wrong — an API renamed under it, a selector that no longer matches, a
 The only thing that runs them is a person holding the machine lock, and a capture that throws is
 discovered by whoever tries to take the picture.
 
+## Composing, pricing and designing all need a folder, and a capture has none
+
+The four surfaces now read and write real state, and the frames in `renders/KEPL-75/surfaces/` are
+their **default state with no folder open**: fields, buttons and the sentences saying what each one
+needs. Nothing in those frames is typed for the picture, and none of them shows a filled bill, a
+composed band or a written design, because a hidden window has no folder to fill them from.
+
+What each surface needs, so a person is not surprised:
+
+- **The bill** prices from the finished attempts in the folder's own book, so a folder with no
+  history gets the strip's `no finished attempt carries a duration` sentence rather than a figure.
+- **The composer** reads a config through `kepler:config:read`, which refuses a path outside the
+  open folder and a file past 512 kB.
+- **The expectation** checks against the open dataset's index; with no dataset open it says so and
+  the local preview still answers, which is the same arithmetic over the same reference episodes.
+- **The design form** writes to the design book, which freezes the first design forever. A second,
+  different design for the same sample is refused by the book, and the form prints the refusal.
+
 ## A claim can be filed, and most folders cannot prove five of its seven pins
 
 The window can now file the claim a folder holds — `kepler:claim:file`, one button in the handoff
@@ -135,6 +153,39 @@ more — which is the audit's stall. It was first written over the gripper chann
 data refused it: on libero the gripper is parked for most of every take, so the column was true of
 0 of 500 takes at bitwise equality and of 500 of 500 at a 1e-4 tolerance. As built it finds 2 of the
 first 500, both `turn on the stove and put the moka pot on it`.
+
+## `underpowered` needs an effect, and no surface offers one yet
+
+The verdict can now say `underpowered`, and it only does when the caller names the effect the run was
+meant to find. The Replay station passes no `effectPoints`, so a person looking at two runs sees
+`inside the noise` with the interval — honest, but the weaker of the two statements. Offering the field
+that would unlock `underpowered` is E1's surface, and until it exists the word is reachable from the
+data layer and from no gesture.
+
+
+## The sync contract is stated and nothing prints it yet
+
+`kepler:sync:contract` answers with the badge and the sentence, and the Visualise station's playhead does
+not ask it: E1's surface still draws one playhead over its streams without saying whether they are
+simultaneous or merely colocated. The data layer's half of 1.12 exists and is tested; the badge on screen
+is E1's.
+
+Two further halves are not built at all, and both belong to the agent the specification describes rather
+than to this thread: nothing writes per-frame capture stamps in a shared clock domain, so `measured` is
+reachable only when a dataset was captured by something that did, and no rig record carries observed skew
+between two recording devices.
+
+
+## The launch reader is a scanner, not an XML validator
+
+`src/shared/launch-file.ts` reads `<arg>`, `<include>` and every `$( … )`, which is the subset the checker
+answers for. XML it does not understand — a tag split across lines, an attribute without quotes, a CDATA
+block — is not validated and is not refused either, so a launch file that is malformed in a way the
+scanner does not model reads as clean. `$(if …)` and `$(unless …)` are counted as substitutions of an
+unknown kind rather than evaluated, and nothing resolves `$(dirname)` or `$(env …)` into a value.
+
+The diagnostics also have no surface: `kepler:launch:read` answers and no panel asks it, so the squiggles
+the specification describes are E1's half of this row.
 
 ## The corpus is a table, not yet a ranking
 
@@ -585,3 +636,34 @@ no file and is underlined, with the message "no code behind it yet" rather than 
 honest about what the resolver knows and wrong about what a person meant: an underline on a
 correct third-party target is a false alarm, and the fix is to resolve the module through the
 project's own Python environment rather than through its source roots.
+
+## The glue pane records a session, not a command's exit code
+
+The terminal is a pty, and the record keeps the session: the shell's argv, the folder, the
+iteration the bar named, every line a person submitted, the tail of what the shell printed, and
+how the shell ended. It does not keep an exit code per submitted line, because a shell does not
+report one without a `preexec`/`PROMPT_COMMAND` hook, and a number guessed from the output would
+be worse than none. The pane also does not yet offer "edit and rerun" from an attempt — that is
+the run button's job (1.16) — and there is no flag parser per framework, so the "you ran this 14
+times with one argument changing" card has nothing to read yet. The shell runs as a login shell,
+so a machine whose rc files print warnings prints them in the pane before the prompt.
+
+## The discriminating query measures one column this machine has never exercised
+
+The condition is real now: `kepler:query:score` measures an episode's length from the dataset index
+and compares it against the number a person typed, and the outcome half is read from the evaluation's
+own `per_episode` list. What has **not** been proved on a real corpus is the second column,
+`action.magnitude`: `measureEpisodes` reads the `action` column of the episode's row window out of its
+data chunk, and no test on this machine has driven that path against a real LeRobot v3 chunk — the
+fixture datasets are pruned of camera files, and whether the action column and the full row windows
+read here is unknown. It is covered by a unit test with a stubbed measurement and by nothing else.
+
+The failure mode is honest rather than wrong: an episode whose column cannot be read comes back
+`null`, the row is `matched: null`, the bar counts it under `unmeasured` and the line says
+`N unmeasured, and counted as unknown rather than as outside the filter`. So the risk is a query that
+answers an age of unknown rather than a wrong percentage — but a person arranging a subset should
+know that `episode_length` is the column with a walked path.
+
+Also true of the surface, and by design: with **no dataset open** the builder is a door — the four
+fields, the condition line and the refusal it would print. There is no bar, because a bar over an
+empty corpus answers `0 of 0 separated` and looks like a measurement.
