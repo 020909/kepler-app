@@ -10,6 +10,7 @@ import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { QueryDraft } from '../shared/query.ts';
 import type { QueryScore } from '../main/query/index.ts';
+import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -221,6 +222,10 @@ const bridge: KeplerBridge = {
 
   scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore> {
     return ipcRenderer.invoke('kepler:query:score', request) as Promise<QueryScore>;
+  },
+
+  outcomes(root: string): Promise<OutcomesRead> {
+    return ipcRenderer.invoke('kepler:outcomes:read', root) as Promise<OutcomesRead>;
   },
 
   claims(into: string): Promise<readonly Claim[]> {

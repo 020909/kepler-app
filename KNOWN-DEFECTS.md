@@ -655,3 +655,18 @@ The strip's highlighted row and every body's scope line now come from one resolu
 two cannot disagree; the risk that remains is the inverse of the one that was fixed — a body that
 shows the right iteration *label* while its numbers come from somewhere else. Only the episode
 station's query picks a data join from the selection today; Train already did.
+
+## 1.10's action residual is not built, so the header has three facts and not four
+
+Evidence ordering lands with the evaluation's own per-episode outcomes, and the header states where an
+episode is, what the evaluation found, the rank of that failure among the run's failures, and whether
+another run agreed. What it cannot state is **the step** — `failed at 4.21s` — because nothing
+computes an action residual against the demonstration set. That is the row's second half: a per-step
+comparison of an episode's actions against the demonstrations, a threshold in sigma, a sidecar to keep
+the answer so it is computed once at ingest rather than at open, and a read to serve it. Until then the
+header is honest about the shape it has rather than inventing a step number.
+
+The evidence order is also scoped to one evaluation at a time: the selected iteration's own when the
+record names one, the newest otherwise. A folder whose evaluations disagree about which episodes failed
+orders by the newest, and the header names the file it read so the claim has a scope — but a reader who
+wants the other run's ordering has to change the selection, which is a second, smaller gap.

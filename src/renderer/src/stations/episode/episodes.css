@@ -362,3 +362,18 @@
   line-height: var(--leading-micro);
   color: var(--warn);
 }
+
+/* The four facts the header states before any click, and the order they were read in. */
+.episode-arrival {
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  background: var(--card);
+  border-left: 2px solid var(--hairline-strong);
+}
+
+.episode-arrival[data-episode-arrival='failed'] {
+  border-left-color: var(--danger);
+}
