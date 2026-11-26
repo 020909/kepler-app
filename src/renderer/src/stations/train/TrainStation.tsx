@@ -19,6 +19,9 @@ import type { ExpectationAnswer } from '../../../../shared/expectation';
 
 const STATION = stationById('train');
 
+/** No dataset open: the box offers no chips, and this is one array rather than one per render. */
+const NO_EPISODES: readonly number[] = [];
+
 /**
  * The launch surface, for the one thing a launch has to ask first.
  *
@@ -155,7 +158,7 @@ export function TrainStation(): JSX.Element {
 
       <ExpectationBox
         attemptId={attemptId}
-        referenceEpisodes={referenceEpisodes ?? []}
+        referenceEpisodes={referenceEpisodes ?? NO_EPISODES}
         value={seed}
         onAnswer={setAnswer}
         onCheck={checkExpectation}

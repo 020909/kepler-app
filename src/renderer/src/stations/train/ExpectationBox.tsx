@@ -65,8 +65,11 @@ export function ExpectationBox({
 
   const answer = useMemo(
     () => answerFor({ entry, referenceEpisodes }),
-    // The entry is rebuilt every render; its fields are what matter.
-    [attemptId, expected, tolerance, episodes, referenceEpisodes],
+    // The entry is rebuilt every render; its fields are what matter. The episodes are keyed by
+    // their contents rather than by the array's identity: a caller that passes a fresh `[]` on
+    // every render would otherwise rebuild the answer, fire the effect below, re-render, and go
+    // round for ever — which is a hang, not a warning, and it took a hanging suite to find.
+    [attemptId, expected, tolerance, episodes, referenceEpisodes.join(',')],
   );
 
   useEffect(() => {
