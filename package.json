@@ -20,6 +20,7 @@
     "test:watch": "vitest",
     "tokens:emit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/emit-tokens.mjs",
     "tokens:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/emit-tokens.mjs --check",
+    "pages:check": "node scripts/check-page-keys.mjs",
     "capture": "electron scripts/capture.mjs",
     "verify:datasets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-datasets.mjs",
     "measure:hash": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-hash.mjs",
