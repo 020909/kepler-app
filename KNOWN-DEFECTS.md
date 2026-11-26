@@ -62,6 +62,19 @@ share weights. The brief says "the same sample", never "the same checkpoint". Th
 index carries a nullable `checkpoint_id` that is always null for current formats, so the
 next person does not repeat the search.
 
+## What a run used is read from its command, and the simulation's environment is not on it
+
+The record now names the dataset, the checkpoint and the policy a run used, read from the command the
+run actually ran (`--env`, `--checkpoint`, `--policy`) rather than from what a surface meant to send.
+The gap is that the simulation runner's environment is a **constant inside `sim/rollout.py`**, not a
+flag: `ENV_ID = "gym_pusht/PushT-v0"` is baked in and reported in the runner's own details line. So a
+simulation attempt's record answers null for the dataset, with the sentence *its command names no
+--env, so the record cannot say what this run read*, and the corpus still resolves the dataset from the
+composed config the way it did before.
+
+The fix is a flag on the runner and a field on the rollout request, which touches `sim/rollout.py` and
+the launch surface E1 owns, so it is a slice of its own rather than a quiet edit inside this one.
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters
@@ -383,25 +396,11 @@ in it is unverified: the push endpoint, the status shape (`status` as a string, 
 table), and the output listing that `takeFiles` reads. Code that has never run is not evidence, and
 this note goes when the first real submission passes.
 
-What is not deferred is the credential's rule: it is read from the keychain, or from
-`KAGGLE_USERNAME` and `KAGGLE_KEY`, or from the user's own `~/.kaggle/kaggle.json`; it is sent only
-as an auth header, it never enters an argv (the job travels as kernel source text), and everything a
-service says is redacted through `redact` before it reaches a note, a take or the record. A test
-writes a canary key into a take body and asserts the string does not appear anywhere the run wrote.
-
-## The credential has not been read from an installed bundle yet
-
-The keychain path is proved on this machine from the development tree, against a keychain service of
-its own so a test cannot overwrite the credential a person saved. What is **not** proved is that
-`Kepler.app` — unsigned, launched from a dmg — reads the item the same way. The design is supposed to
-make that question moot: the keychain is reached through `security`, which is Apple-signed, so the
-application itself never asks for keychain access and never meets the prompt it could not be granted.
-That is an argument, not a measurement, and it is the one thing that could turn C3 into a certificate
-decision rather than a code one.
-
-Also unbuilt: no test drives the panel, so its rendering is unobserved — the shell claims behind it
-(`credentialStatus`, `saveCredential`, `forgetCredential`, `onOpenCredentials`) are all registered and
-tested, and the panel is a form over them.
+What is not deferred is the credential's rule: it is read from `KAGGLE_USERNAME` and `KAGGLE_KEY`
+or from the user's own `~/.kaggle/kaggle.json`, it is sent only as a basic-auth header, it never
+enters an argv (the job travels as kernel source text), and everything a service says is redacted
+through `redact` before it reaches a note, a take or the record. A test writes a canary key into a
+take body and asserts the string does not appear anywhere the run wrote.
 
 ## The environment build needs a Python between 3.10 and 3.13
 
