@@ -485,3 +485,79 @@
   color: var(--body);
   cursor: pointer;
 }
+
+.rig-equivalence {
+  margin-top: var(--space-12);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.equivalence-title {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ash);
+}
+
+.equivalence-verdict {
+  margin: var(--space-4) 0 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.equivalence-columns,
+.equivalence-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-8);
+}
+
+.equivalence-columns {
+  margin-top: var(--space-8);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--hairline-soft);
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.equivalence-rows {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.equivalence-row {
+  padding: 2px 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.equivalence-label {
+  color: var(--mute);
+}
+
+.equivalence-row[data-equivalence-verdict='differs'][data-equivalence-matters='yes'] {
+  color: var(--warn);
+}
+
+.equivalence-row[data-equivalence-verdict='differs'][data-equivalence-matters='yes'] .equivalence-label {
+  color: var(--warn);
+}
+
+.equivalence-row[data-equivalence-verdict='differs'][data-equivalence-matters='no'] {
+  color: var(--ash);
+}
+
+.equivalence-row[data-equivalence-verdict='unknown'] .equivalence-value {
+  color: var(--stone);
+}
+
+.equivalence-drift,
+.equivalence-count {
+  margin: var(--space-8) 0 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ash);
+}

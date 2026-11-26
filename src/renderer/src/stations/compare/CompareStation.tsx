@@ -11,6 +11,7 @@ import { refusalSentence } from '../../../../shared/refusal';
 import { rowsOf } from '@renderer/state/episodes';
 import { DesignBlock } from './DesignBlock';
 import { SamplePanel } from './SamplePanel';
+import { BisectPanel, useBisectMembers } from './BisectPanel';
 import { designFromHash } from './design-fixtures';
 import { selectionOf } from '@renderer/state/selection';
 import { sampleRefusalSentence } from '../../../../shared/design.ts';
@@ -54,6 +55,8 @@ function armLabel(evaluation: FossilEvaluation): string {
  * prints the refusal and draws no bars at all.
  */
 export function CompareStation(): JSX.Element {
+  /** `B` opens the bisect over these, in the order the record holds them. */
+  const bisectRequest = useBisectMembers();
   const fossils = useKeplerStore((state) => state.fossils);
   const [playhead, setPlayhead] = useState(0.5);
   const [answered, setAnswered] = useState(false);
@@ -452,6 +455,9 @@ export function CompareStation(): JSX.Element {
           {sampleNote ?? 'no sample could be read from this corpus'}
         </p>
       )}
+
+      {/* `B`: the bisect, over the attempts the record holds in the order they happened. */}
+      <BisectPanel request={bisectRequest} />
 
       <DesignForm root={designRoot} onWritten={setWritten} />
 
