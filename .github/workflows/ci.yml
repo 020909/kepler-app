@@ -48,6 +48,11 @@ jobs:
       - name: Token stylesheet matches the registry
         run: pnpm tokens:check
 
+      - name: One key per row in the union-merged pages
+        # `.gitattributes` sets merge=union on KEPLER_CONTEXT.md and KNOWN-DEFECTS.md, so a row
+        # written twice is kept twice and nobody is asked. This is the check that asks.
+        run: pnpm pages:check
+
       - name: Test
         run: pnpm test
 
