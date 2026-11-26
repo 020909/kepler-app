@@ -509,3 +509,19 @@ a project file is opened rather than at startup, so the shell does not pay for i
 largest thing in the build, and the first file open on a cold disk is where that cost lands. The
 package root would have been 9.8 MB: the import is trimmed to the editor's core contributions and
 the six grammars a config tree holds — YAML, Python, JSON, shell, XML and markdown for a README.
+
+## A rename moves the definition and the configs, not the imports
+
+`_target_` is a symbol: go to definition opens the module that defines it, and rename writes the
+new name into the definition and into every `_target_` in the folder's configs. What it does not
+rewrite is an `import` line that names the class, or a call site in Python that uses it. A rename
+therefore leaves a module whose imports still name the old symbol, and the report says which lines
+it moved rather than claiming the tree is consistent. The rename walks the folder's configs only,
+so a `_target_` in a config outside the project root is not touched either.
+
+The same boundary shows up in the diagnostic. The resolver searches the project's own source roots,
+so a target that names a third-party class — `torch.optim.AdamW`, `timm.create_model` — resolves to
+no file and is underlined, with the message "no code behind it yet" rather than "typo". That is
+honest about what the resolver knows and wrong about what a person meant: an underline on a
+correct third-party target is a false alarm, and the fix is to resolve the module through the
+project's own Python environment rather than through its source roots.
