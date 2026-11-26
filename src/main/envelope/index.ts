@@ -17,7 +17,9 @@
  * "verified by Apple" in a person's head is worse than no signature at all.
  */
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify, type KeyObject } from 'node:crypto';
-import { userInfo } from 'node:os';
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, userInfo } from 'node:os';
+import path from 'node:path';
 import { readSecret, writeSecret, type KeychainRun } from '../keychain/index.ts';
 import type { BundleManifest } from '../bundle/index.ts';
 
@@ -125,6 +127,62 @@ export function signatureSentence(envelope: EnvelopeSignature): string {
 /** A fresh key that is not in any keychain. For a test, and for a demonstration of what signing is. */
 export function newEnvelopeKey(signer = userInfo().username): EnvelopeKey {
   return { signer, privateKey: generateKeyPairSync('ed25519').privateKey };
+}
+
+/**
+ * Where the key lives on a machine with no login keychain: a file only its owner can read.
+ *
+ * Overridable, because a harness wants its own rather than the person's.
+ */
+export function keyFile(): string {
+  return process.env['KEPLER_ENVELOPE_KEY_FILE'] ?? path.join(homedir(), '.kepler', 'envelope-key');
+}
+
+const KEY_FILE_NOTE = (file: string): string =>
+  `this machine has no login keychain, so the key is the file ${file}, which only its owner can read — weaker than a keychain, and named rather than hidden`;
+
+/**
+ * The key store on a machine with no OS keychain: `0600`, in the person's own folder.
+ *
+ * Weaker than the keychain in exactly one way — file permissions are enforced by the filesystem rather
+ * than by an OS that asks before handing a key over — and the sentence this returns says so instead of
+ * pretending the two are equivalent. A file somebody else can read is **refused**, because a key store
+ * anyone can copy is not a key store and quietly using it would be the worse failure.
+ */
+function fileKey(signer: string): { key: EnvelopeKey; note: string } {
+  const file = keyFile();
+  if (!existsSync(file)) {
+    const { privateKey } = generateKeyPairSync('ed25519');
+    mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    writeFileSync(file, privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64'), { mode: 0o600 });
+    chmodSync(file, 0o600);
+    return { key: { signer, privateKey }, note: KEY_FILE_NOTE(file) };
+  }
+  const mode = statSync(file).mode & 0o777;
+  if ((mode & 0o077) !== 0) {
+    throw new Error(`the key file ${file} is readable by others (mode ${mode.toString(8)}), so it is not a key store: chmod 600 it`);
+  }
+  const encoded = readFileSync(file, 'utf8').trim();
+  if (encoded === '') throw new Error(`the key file ${file} is empty, so there is no key to sign with`);
+  const privateKey = createPrivateKey({ key: Buffer.from(encoded, 'base64'), format: 'der', type: 'pkcs8' });
+  return { key: { signer, privateKey }, note: KEY_FILE_NOTE(file) };
+}
+
+/**
+ * The key this machine can sign with.
+ *
+ * On macOS that is the person's own, from the login keychain, where the OS asks before it hands a key
+ * over. A Linux runner has no keychain, and a rehearsal that could not write its own bundle there would
+ * be a test of the machine rather than of the product, so it falls back to a `0600` key file and **says
+ * so**: the key persists, so authorship is stable across bundles, and the sentence states what protects
+ * it rather than implying it is a keychain.
+ */
+export async function signingKey(
+  options: { readonly signer?: string; readonly run?: KeychainRun; readonly platform?: NodeJS.Platform } = {},
+): Promise<{ key: EnvelopeKey; note: string | null }> {
+  const signer = options.signer ?? userInfo().username;
+  if ((options.platform ?? process.platform) === 'darwin') return { key: await envelopeKey({ ...options, signer }), note: null };
+  return fileKey(signer);
 }
 
 /**

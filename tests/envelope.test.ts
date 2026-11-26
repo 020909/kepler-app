@@ -12,7 +12,7 @@
  * written into the bundle.
  */
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -26,6 +26,7 @@ import {
   fingerprint,
   newEnvelopeKey,
   signManifest,
+  signingKey,
   signatureSentence,
   verifyEnvelope,
 } from '../src/main/envelope/index.ts';
@@ -204,6 +205,44 @@ describe('the key a person holds', () => {
     };
     return { run: runner, items };
   }
+
+  it('falls back to a 0600 key file where there is no login keychain, and keeps the same key', async () => {
+    const folder = path.join(workspace, 'nokeychain');
+    await mkdir(folder, { recursive: true });
+    const file = path.join(folder, 'envelope-key');
+    const saved = process.env['KEPLER_ENVELOPE_KEY_FILE'];
+    process.env['KEPLER_ENVELOPE_KEY_FILE'] = file;
+    try {
+      const first = await signingKey({ signer: 'somebody', platform: 'linux' });
+      const second = await signingKey({ signer: 'somebody', platform: 'linux' });
+
+      /** The sentence names the file and says what protects it, rather than calling it a keychain. */
+      expect(first.note).toContain(file);
+      expect(first.note).toContain('only its owner can read');
+      expect((await stat(file)).mode & 0o777).toBe(0o600);
+      const manifest: BundleManifest = { version: 1, claimId: 'c', root: 'r', files: [], egress: [], createdAt: '2026-11-26T00:00:00.000Z' };
+      expect(signManifest(manifest, second.key).publicKey).toBe(signManifest(manifest, first.key).publicKey);
+    } finally {
+      if (saved === undefined) delete process.env['KEPLER_ENVELOPE_KEY_FILE'];
+      else process.env['KEPLER_ENVELOPE_KEY_FILE'] = saved;
+    }
+  });
+
+  it('refuses a key file anybody can read instead of using it', async () => {
+    const folder = path.join(workspace, 'loose');
+    await mkdir(folder, { recursive: true });
+    const file = path.join(folder, 'envelope-key');
+    await writeFile(file, 'not-a-key', { mode: 0o600 });
+    await chmod(file, 0o644);
+    const saved = process.env['KEPLER_ENVELOPE_KEY_FILE'];
+    process.env['KEPLER_ENVELOPE_KEY_FILE'] = file;
+    try {
+      await expect(signingKey({ signer: 'somebody', platform: 'linux' })).rejects.toThrow(/readable by others .*chmod 600/);
+    } finally {
+      if (saved === undefined) delete process.env['KEPLER_ENVELOPE_KEY_FILE'];
+      else process.env['KEPLER_ENVELOPE_KEY_FILE'] = saved;
+    }
+  });
 
   it('is created once and comes back the same on the second ask', async () => {
     const keychain = fakeKeychain();
