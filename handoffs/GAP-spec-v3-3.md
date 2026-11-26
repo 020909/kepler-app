@@ -1,12 +1,12 @@
 # The spec against the tree, third reading
 
 Audit of `handoffs/kepler-build-spec-v3.md`: the buildable items in the three index tables, 4.1
-(1.1–1.27), 4.2 (2.1–2.23) and 4.3 (3.1–3.12), **62 items in all**, against `main` at `3fb3b128`
+(1.1–1.27), 4.2 (2.1–2.23) and 4.3 (3.1–3.12), **62 items in all**, against `main` at `4d6a15df`
 (26 November 2026), read on 26 November 2026.
 
-It replaces `GAP-spec-v3-2.md`, which measured `main` at `1a2ba2f0`. **Thirty-five commits have
-landed since, one of them the amendment to the second reading; across 251 files, 21,902 insertions
-and 1,347 deletions** — and 1,347 deletions is the number to notice, because the previous interval
+It replaces `GAP-spec-v3-2.md`, which measured `main` at `1a2ba2f0`. **Thirty-six commits have
+landed since, one of them the amendment to the second reading; across 256 files, 21,990 insertions
+and 1,350 deletions** — and 1,347 deletions is the number to notice, because the previous interval
 added 40,480 lines across 286 files and this one added half that while finishing twenty-one rows.
 
 ## What changed since the second reading
@@ -268,9 +268,12 @@ rig; 2.12 wants MuJoCo 4.0.1 through WASM, which is a dependency and a render lo
    sentence is the right sentence; the row is not the row.
 4. **`KEPLER_CONTEXT.md` is five commits behind** — `On main at: 5d315f3a` against a head of
    `3fb3b128` — and its `RB` row's header is older than its contents.
-5. **The record's camera extrinsics are read now.** The second reading's example of a field written
-   and never consumed (`RigCamera.extrinsic`) has a reader at `shared/rig.ts:273` and a record row of
-   its own at `:415`. Closed, and worth saying because the check will be run again.
+5. **The record's camera serial and extrinsic are consumed now — and the last step of it landed while
+   this was being read.** At `3fb3b128` the record row existed (`extrinsicsLine` at
+   `shared/rig.ts:273`, drawn at `:415`) but the panel's camera cell and the drift comparison did not
+   read either field. `#151` landed exactly that: `rig-cells.ts` reads both and `rig-drift.ts`
+   compares them, so the spec's argument about two units of one arm model is now reachable. Closed,
+   and worth saying because the check will be run again.
 6. **A window PNG on this machine is not evidence**, and the tree says so in `CREW.md` and in
    `KNOWN-DEFECTS.md`. Every claim in this document that describes a surface's output comes from a
    probe in the repository or from reading the code, never from a picture.
