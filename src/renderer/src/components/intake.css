@@ -1,0 +1,201 @@
+/* The intake ladder: the folder, the rung it is on, and the card of what was read and what was not.
+   The scrim and the field use `--canvas`, which the registry emits: `--void` is read by five other
+   drawers and by no token in the registry, so those scrims paint nothing. */
+
+.intake-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-32) var(--space-16);
+  background: color-mix(in srgb, var(--canvas) 78%, transparent);
+}
+
+.intake {
+  width: min(880px, 100%);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  overflow-y: auto;
+}
+
+.intake-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.intake-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.intake-summary {
+  flex: 1;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.intake-close {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.intake-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.intake-folder {
+  flex: 1;
+  min-width: 260px;
+  padding: 4px 6px;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-micro);
+}
+
+.intake-button {
+  padding: 3px 8px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  cursor: pointer;
+}
+
+.intake-button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+
+.intake-read {
+  border-color: var(--ink);
+}
+
+.intake-progress {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.intake-step {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.intake-step[data-state='reading'] {
+  color: var(--ink);
+}
+
+.intake-step[data-state='done'] {
+  color: var(--body);
+}
+
+.intake-line {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.intake-refusal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-8);
+  border: 1px solid var(--hairline-strong);
+  border-left: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+}
+
+.intake-env {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 96px;
+  overflow-y: auto;
+}
+
+.intake-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.intake-counts {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.intake-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.intake-head-s {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.intake-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A hole is the card's most important line, so it carries the ink the mapped fields do not. */
+.intake-hole {
+  color: var(--ink);
+  border-left: 2px solid var(--hairline-strong);
+  padding-left: var(--space-8);
+}
+
+.intake-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: center;
+  justify-content: space-between;
+}

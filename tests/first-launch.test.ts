@@ -131,6 +131,7 @@ beforeEach(async () => {
     },
     envProgress: () => undefined,
     sweepProgress: () => undefined,
+    intakeProgress: () => undefined,
   });
   search.close();
   sweeps.close();
