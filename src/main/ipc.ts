@@ -20,6 +20,8 @@ export interface FitSubmitRequest {
   readonly fit: FitRequest;
 }
 import { BASE_CANDIDATES, buildEnvironment, environmentAt, findBase, usableEnvironment } from './env/index.ts';
+import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
+import { convertIntake, detectIntake } from './intake/index.ts';
 import type { AuditRequest, ComposeRequest, PairRequest } from '../shared/bridge.ts';
 import type { AuditReport } from '../shared/audit.ts';
 import type { ComposedConfig } from '../shared/config.ts';
@@ -35,6 +37,8 @@ import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import { rehearse } from './preflight/index.ts';
+import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
 import { readTakeTable, type TakeQueryBook } from './takes/index.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
@@ -220,6 +224,8 @@ export const CRED_FORGET = 'kepler:cred:forget';
 export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
+/** The rehearsal a queue commits a run on: seven rows, and the sentence that stops a submit. */
+export const PREFLIGHT_REHEARSE = 'kepler:preflight:rehearse';
 /** The take table over the open dataset: the rows, and the questions a person saved about them. */
 export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';
@@ -254,6 +260,7 @@ export const RIG_ACT = 'kepler:rig:act';
 export const RIG_RESET = 'kepler:rig:reset';
 export const RIG_CAPTURE = 'kepler:rig:capture';
 export const RIG_FRAME = 'kepler:rig:frame';
+export const RIG_WATCH = 'kepler:rig:watch';
 export const RIG_CLOSE = 'kepler:rig:close';
 export const DATA_SETS_READ = 'kepler:data:sets';
 /** The registry: the policies admitted under the address their own bytes hash to. */
@@ -265,6 +272,12 @@ export const SUITE_FROM_DATASET = 'kepler:suites:from-dataset';
 export const SUITE_SAVE = 'kepler:suites:save';
 export const LADDER_READ = 'kepler:ladder:read';
 export const LADDER_GATE = 'kepler:ladder:gate';
+
+/** The intake ladder: what a foreign folder is, and the take table it becomes (spec 3.2). */
+export const INTAKE_DETECT = 'kepler:intake:detect';
+export const INTAKE_CONVERT = 'kepler:intake:convert';
+/** The ladder's own steps, as each one starts, on the same channel shape a setup's steps use. */
+export const INTAKE_PROGRESS = 'kepler:intake:progress';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -763,6 +776,8 @@ export function registerRigIpc(ipcMain: IpcMain, session: RigSession): void {
     session.capture(String(request?.dir ?? ''), Number(request?.frames ?? 10)),
   );
   ipcMain.handle(RIG_FRAME, (_event, dir: unknown): Promise<RigAnswer<RigFrameRef>> => session.frame(String(dir)));
+  // The folder the live frames land in. A read: nothing is written until the rig writes a frame.
+  ipcMain.handle(RIG_WATCH, () => session.framesDirectory());
   ipcMain.handle(RIG_CLOSE, async () => {
     await session.disconnect();
     return { ok: true as const, value: null };
@@ -960,6 +975,25 @@ export function registerEnvIpc(
 }
 
 /**
+ * The intake ladder, registered with every other channel.
+ *
+ * The detection is its own call because it is the ladder's first rung and the one a person reads
+ * before committing to a conversion: what the folder is, and the files that decided it. The
+ * conversion reports its steps on `kepler:intake:progress` the way a setup build does, so a card
+ * that can show one can show the other.
+ */
+export function registerIntakeIpc(
+  ipcMain: IpcMain,
+  userData: string,
+  report: (progress: readonly IntakeProgress[]) => void,
+): void {
+  ipcMain.handle(INTAKE_DETECT, (_event, root: unknown): Promise<IntakeDetection> => detectIntake(String(root)));
+  ipcMain.handle(INTAKE_CONVERT, (_event, request: IntakeRequest): Promise<IntakeReport> =>
+    convertIntake({ root: String(request?.root), userData, report }),
+  );
+}
+
+/**
  * A fit, and the queue.
  *
  * `submit` records the attempt before it sends anything and answers with the row, so a surface
@@ -1027,4 +1061,17 @@ export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQue
     return book.save({ name: String(request.name ?? ''), query: request.query });
   });
   ipcMain.handle(TAKES_REMOVE_CHIP, (_event, id: unknown): readonly TakeChip[] => book.remove(String(id)));
+}
+
+/**
+ * The rehearsal, on its own registration because it needs nothing but the folder.
+ *
+ * It answers a report and never throws: a folder that will not resolve is a row that fails with
+ * the reader's own sentence, so the surface has seven rows to show rather than an exception.
+ */
+export function registerPreflightIpc(ipcMain: IpcMain, environment: () => Promise<string | null>): void {
+  ipcMain.handle(PREFLIGHT_REHEARSE, async (_event, request: PreflightRequest): Promise<PreflightReport> => {
+    const python = request?.python ?? (await environment().catch(() => null));
+    return rehearse(python === null ? request : { ...request, python });
+  });
 }

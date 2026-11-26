@@ -11,6 +11,7 @@ import type { LoopResult, RecomputeRequest } from './loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from './adoption.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from './attempt.ts';
 import type { EnvProgress, EnvStatus } from './environment.ts';
+import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from './intake.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
@@ -37,6 +38,7 @@ import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
+import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -311,6 +313,13 @@ export interface KeplerBridge {
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
 
   /**
+   * The rehearsal a queue commits a run on (spec 2.8): the dataset resolves, the config composes,
+   * the checkpoint is on disk, the interpreter and torch answer, the policy's shape matches the
+   * observation space, and the target is a slug. Seven rows and no verdict word.
+   */
+  preflight(request: PreflightRequest): Promise<PreflightReport>;
+
+  /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the
    * dataset's own parquet and joined to the folder's verdicts. A folder that cannot be read
    * answers with the sentence rather than throwing, because a query surface that dies on a bad
@@ -398,6 +407,8 @@ export interface KeplerBridge {
   rigReset(pose?: readonly number[]): Promise<RigAnswer<RigReset>>;
   rigCapture(request: { readonly dir: string; readonly frames: number }): Promise<RigAnswer<RigCapture>>;
   rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>>;
+  /** The folder the rig writes live frames into, so a strip can read them by path. */
+  rigWatch(): Promise<string>;
   rigClose(): Promise<{ readonly ok: true; readonly value: null }>;
 
   /**
@@ -446,6 +457,15 @@ export interface KeplerBridge {
   envStatus(): Promise<EnvStatus>;
   envBuild(): Promise<EnvStatus>;
   onEnvProgress(listener: (progress: EnvProgress) => void): () => void;
+
+  /**
+   * The intake ladder over a foreign corpus (spec 3.2). Detection answers what the folder is and
+   * the evidence for it; a conversion answers with the card a person reads — the takes it produced,
+   * the fields it mapped, the holes it names — and reports each rung on `onIntakeProgress`.
+   */
+  intakeDetect(root: string): Promise<IntakeDetection>;
+  intakeConvert(request: IntakeRequest): Promise<IntakeReport>;
+  onIntakeProgress(listener: (progress: readonly IntakeProgress[]) => void): () => void;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it

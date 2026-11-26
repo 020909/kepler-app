@@ -17,6 +17,7 @@
 import type { IpcMain } from 'electron';
 import type { EnvProgress } from '../../shared/environment.ts';
 import type { RemoteView } from '../../shared/remote.ts';
+import type { IntakeProgress } from '../../shared/intake.ts';
 import type { SweepProgress, SweepRunner, SweepBook } from '../sweep/index.ts';
 import type { RigRecord } from '../../shared/rig.ts';
 import type { RigSession } from '../rig/session.ts';
@@ -29,6 +30,7 @@ import type { FitScore } from '../fit/score.ts';
 import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
+import { usableEnvironment } from '../env/index.ts';
 import {
   registerAdoptionIpc,
   registerAttemptIpc,
@@ -41,6 +43,8 @@ import {
   registerEnvIpc,
   registerFitIpc,
   registerHypothesisIpc,
+  registerIntakeIpc,
+  registerPreflightIpc,
   registerProjectIpc,
   registerRehearsalIpc,
   registerRegistryIpc,
@@ -91,6 +95,8 @@ export interface IpcDeps {
   readonly envProgress: (progress: EnvProgress) => void;
   /** Where a sweep's lines go, same window. */
   readonly sweepProgress: (progress: SweepProgress) => void;
+  /** Where an intake's lines go, same window. */
+  readonly intakeProgress: (progress: readonly IntakeProgress[]) => void;
 }
 
 export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
@@ -118,7 +124,16 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'search', register: (ipcMain) => registerSearchIpc(ipcMain, deps.search) },
     { name: 'claim', register: (ipcMain) => registerClaimIpc(ipcMain) },
     { name: 'takes', register: (ipcMain) => registerTakesIpc(ipcMain, deps.ledger, deps.takes) },
+    /**
+     * The rehearsal before the queue commits (2.8). The interpreter is the environment this
+     * application built when it has one, and nothing is guessed when it has not: the row says so.
+     */
+    {
+      name: 'preflight',
+      register: (ipcMain) => registerPreflightIpc(ipcMain, () => usableEnvironment(deps.userData)),
+    },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
+    { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },
     { name: 'suite', register: (ipcMain) => registerSuiteIpc(ipcMain, deps.userData) },
     { name: 'env', register: (ipcMain) => registerEnvIpc(ipcMain, deps.userData, deps.basePython, deps.envProgress) },

@@ -16,6 +16,7 @@ import type { SampleRead } from '../main/sample/index.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
+import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -24,6 +25,7 @@ import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, RegistryListing } from '../shared/registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
+import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
@@ -59,6 +61,8 @@ import type {
 const ATTEMPT_EVENT = 'kepler:attempt:event';
 /** The channel a setup's own lines cross on. */
 const ENV_PROGRESS = 'kepler:env:progress';
+/** The channel the ladder's own steps cross on. */
+const INTAKE_PROGRESS = 'kepler:intake:progress';
 
 const bridge: KeplerBridge = {
   version: __APP_VERSION__,
@@ -262,6 +266,9 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
   },
 
+  preflight(request: PreflightRequest): Promise<PreflightReport> {
+    return ipcRenderer.invoke('kepler:preflight:rehearse', request) as Promise<PreflightReport>;
+  },
   takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable> {
     return ipcRenderer.invoke('kepler:takes:table', request) as Promise<TakeTable>;
   },
@@ -318,6 +325,10 @@ const bridge: KeplerBridge = {
 
   rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>> {
     return ipcRenderer.invoke('kepler:rig:frame', dir) as Promise<RigAnswer<RigFrameRef>>;
+  },
+
+  rigWatch(): Promise<string> {
+    return ipcRenderer.invoke('kepler:rig:watch') as Promise<string>;
   },
 
   rigClose(): Promise<{ readonly ok: true; readonly value: null }> {
@@ -465,6 +476,24 @@ const bridge: KeplerBridge = {
     ipcRenderer.on(ENV_PROGRESS, handler);
     return () => {
       ipcRenderer.removeListener(ENV_PROGRESS, handler);
+    };
+  },
+
+  /** What a folder is, and the take table it becomes. */
+  intakeDetect(root: string): Promise<IntakeDetection> {
+    return ipcRenderer.invoke('kepler:intake:detect', root) as Promise<IntakeDetection>;
+  },
+
+  intakeConvert(request: IntakeRequest): Promise<IntakeReport> {
+    return ipcRenderer.invoke('kepler:intake:convert', request) as Promise<IntakeReport>;
+  },
+
+  /** The ladder's steps, so a card shows the rung it is on rather than a spinner. */
+  onIntakeProgress(listener: (progress: readonly IntakeProgress[]) => void): () => void {
+    const handler = (_event: unknown, progress: readonly IntakeProgress[]): void => listener(progress);
+    ipcRenderer.on(INTAKE_PROGRESS, handler);
+    return () => {
+      ipcRenderer.removeListener(INTAKE_PROGRESS, handler);
     };
   },
 
