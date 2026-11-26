@@ -60,6 +60,10 @@ export function CompareStation(): JSX.Element {
   // evaluations when that forms a prefix pair, and the folder's pair otherwise, with the
   // difference printed rather than implied.
   const { selected } = useSelection();
+  // Replay's second mode: the judgement the record holds, under the pair the bars draw.
+  const debug = useKeplerStore((state) => state.replayDebug);
+  const verdicts = useKeplerStore((state) => state.verdicts);
+  const judgement = verdicts.length === 0 ? null : verdicts[verdicts.length - 1]!;
   const anchored = useMemo(() => {
     if (fossils.status !== 'ready') return { pair: null, scoped: false };
     return pairFor(fossils.index.evaluations, selected);
@@ -246,6 +250,26 @@ export function CompareStation(): JSX.Element {
           {`two evaluations of ${scopeLine(selected ?? null)}`}
         </p>
       </div>
+
+      {debug ? (
+        <section className="compare-debug" data-replay-debug={judgement === null ? 'no-judgement' : 'judged'}>
+          <p className="compare-debug-label mono">Replay · debug</p>
+          {judgement === null ? (
+            <p className="compare-debug-line mono">
+              no judgement has been recorded in this session, so there is nothing to replay against
+            </p>
+          ) : (
+            <>
+              <p className="compare-debug-line mono" data-debug-target={judgement.target.kind}>
+                {`${judgement.target.kind} ${judgement.target.id} · ${judgement.value} · ${judgement.reason}`}
+              </p>
+              <p className="compare-debug-note mono">
+                {`recorded by ${judgement.actor} at ${judgement.at}${judgement.supersedes === null ? '' : ', replacing an earlier judgement'} · W closes this`}
+              </p>
+            </>
+          )}
+        </section>
+      ) : null}
 
       {fossils.status !== 'ready' ? (
         <div className="standing">
