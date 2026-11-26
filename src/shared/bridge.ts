@@ -33,6 +33,8 @@ import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { RigRecord } from './rig.ts';
+import type { RigConnectReport } from '../main/rig/session.ts';
+import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, RegistryListing } from './registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from './suite.ts';
@@ -317,6 +319,22 @@ export interface KeplerBridge {
    * would describe whoever read the record instead.
    */
   recordRig(attemptId: string): Promise<RigRecord>;
+
+  /**
+   * The rig: one connection, six calls, and every one of them answerable with a refusal.
+   *
+   * A surface asks `rigConnect` and gets the record it may draw; the calls after it are what make a
+   * take possible, and each says why it could not happen rather than throwing. A connection that
+   * nobody opened answers `no rig is connected`, which is the truth.
+   */
+  rigConnect(): Promise<RigConnectReport>;
+  rigStatus(): Promise<{ readonly connected: { readonly name: string; readonly simulation: boolean } | null; readonly capabilities: RigCapabilities | null }>;
+  rigState(): Promise<RigAnswer<RigState>>;
+  rigAct(joints: readonly number[]): Promise<RigAnswer<{ readonly joints: readonly number[] }>>;
+  rigReset(pose?: readonly number[]): Promise<RigAnswer<RigReset>>;
+  rigCapture(request: { readonly dir: string; readonly frames: number }): Promise<RigAnswer<RigCapture>>;
+  rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>>;
+  rigClose(): Promise<{ readonly ok: true; readonly value: null }>;
 
   /**
    * A fit: submit records before it sends, poll asks once, and the queue is one read over every

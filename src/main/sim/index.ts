@@ -12,8 +12,8 @@
 import { statSync } from 'node:fs';
 import path from 'node:path';
 
-/** The runner and the fitter, both of which travel with the bundle. */
-export const SIM_SCRIPTS = ['rollout.py', 'train.py'] as const;
+/** The runner, the fitter and the rig, all of which travel with the bundle. */
+export const SIM_SCRIPTS = ['rollout.py', 'train.py', 'rig.py'] as const;
 
 export interface SimRoots {
   /** True when this is the packaged application rather than a checkout. */
@@ -46,6 +46,6 @@ export function simScript(name: (typeof SIM_SCRIPTS)[number], roots: SimRoots): 
 }
 
 /** Every script, or a refusal naming the first one missing. */
-export function simScripts(roots: SimRoots): { readonly rollout: string; readonly train: string } {
-  return { rollout: simScript('rollout.py', roots), train: simScript('train.py', roots) };
+export function simScripts(roots: SimRoots): { readonly rollout: string; readonly train: string; readonly rig: string } {
+  return { rollout: simScript('rollout.py', roots), train: simScript('train.py', roots), rig: simScript('rig.py', roots) };
 }
