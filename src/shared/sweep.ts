@@ -27,6 +27,7 @@
  *   never pruned, because a prune is a claim about a measurement and not a hope about a trend.
  */
 import type { FitRequest } from '../main/fit/index.ts';
+import type { SequenceState } from './seq.ts';
 
 /** Which way is better. `none` is a statement, not a default: it means the metric cannot be compared. */
 export type MetricDirection = 'higher' | 'lower' | 'none';
@@ -116,6 +117,20 @@ export interface SweepDefinition {
   readonly createdAt: string;
 }
 
+/**
+ * The pairs one run contributed: episodes its checkpoint and its baseline arm both finished,
+ * counted by which of the two scored higher.
+ *
+ * These are what the sequential stop reads. A run whose two arms finished no shared episode
+ * answers nothing about a difference between them, and says so with null rather than with three
+ * zeroes, because a zero is a measurement.
+ */
+export interface SweepPairs {
+  readonly wins: number;
+  readonly losses: number;
+  readonly ties: number;
+}
+
 /** One run of a sweep: an ordinary attempt, with the values it was given and what came back. */
 /** One intermediate measurement the trial reported about itself, at the step it reported it at. */
 export interface SweepProbe {
@@ -140,6 +155,9 @@ export interface SweepRun {
    * Null when it reported none — a run whose result is one number at the end has nothing to prune on.
    */
   readonly probes: readonly SweepProbe[] | null;
+
+  /** The paired episodes this run contributed, or null when it measured no shared episode. */
+  readonly paired: SweepPairs | null;
 }
 
 export interface SweepRecord {
@@ -147,6 +165,10 @@ export interface SweepRecord {
   readonly runs: readonly SweepRun[];
   /** Why the sweep stopped before its last plan, when it did. Null when it asked every plan. */
   readonly stoppedEarly: string | null;
+  /** The confidence sequence's reading after the last run, or null when no pair has been counted. */
+  readonly sequence: SequenceState | null;
+  /** Why no boundary was read, when one should have been: a missing sidecar says so here. */
+  readonly sequenceAbsence: string | null;
 }
 
 /** Hard cap on plans, so a definition with three knobs and ten values each stays a sweep. */
@@ -293,6 +315,21 @@ export function winnerOf(definition: SweepDefinition, runs: readonly SweepRun[])
   return best;
 }
 
+/**
+ * The pairs the definition's plans could contribute, which is the denominator a boundary is a
+ * fraction of.
+ *
+ * It is an upper bound and named as one: every plan's episodes are counted, and the pairs that
+ * arrive as ties are dropped as they arrive, so a sweep can end with fewer pairs than this.
+ */
+export function pairBudget(definition: SweepDefinition): number {
+  const plans = expand(definition);
+  const limit = runLimit(definition, plans.length);
+  return plans
+    .slice(0, limit)
+    .reduce((total, plan) => total + requestFor(definition, plan).episodes, 0);
+}
+
 /** How many runs a sweep may make, from its stop rule and its plans. */
 export function runLimit(definition: SweepDefinition, plans: number): number {
   if (definition.stop.kind === 'max-runs') return Math.min(plans, Math.max(1, definition.stop.runs));
@@ -331,18 +368,30 @@ export function sweepSentence(record: SweepRecord): string {
 /**
  * Why a sweep should stop, given what has been measured so far.
  *
+ * The sequence is consulted before the two rules a definition carries, because it is the rule
+ * that makes stopping early safe: it is valid at every pair count, so a sweep stopped by it is a
+ * sweep whose claim survives having been stopped. A definition that asks every question is not
+ * cut short by it — that definition asked for the whole grid — and its boundary is still read
+ * and shown.
+ *
  * The `until-worse-than-best` rule is stated as a distance from the best run rather than as a run
  * count, because "worse than the best by this much" is the reason a person actually has in mind, and
- * a rule that cannot say why it stopped is a rule nobody can audit.
+ * a rule that cannot say why it stopped is a rule nobody can audit. The cap stays as the budget a
+ * definition set, and the sentence names whichever rule fired.
  */
 export function stopReason(
   definition: SweepDefinition,
   runs: readonly SweepRun[],
+  sequence: SequenceState | null,
   asked: number,
   limit: number,
 ): string | null {
   if (asked >= limit) {
     return definition.stop.kind === 'max-runs' ? `the cap of ${limit} runs` : null;
+  }
+  if (sequence !== null && sequence.decided && sequence.crossedAt !== null && definition.stop.kind !== 'all') {
+    const side = sequence.side === 'behind' ? 'below' : 'above';
+    return `the betting confidence sequence crossed at ${sequence.crossedAt} of ${sequence.budget} pairs with the rate ${side} one half`;
   }
   if (definition.stop.kind === 'until-worse-than-best') {
     const best = winnerOf(definition, runs);

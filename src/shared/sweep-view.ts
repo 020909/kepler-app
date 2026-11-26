@@ -347,11 +347,14 @@ export function spendLine(definition: SweepDefinition): string {
   }
   const limit = runLimit(definition, plans);
   const runs = `${limit} ${limit === 1 ? 'run' : 'runs'}`;
+  /** A stopping rule that consults the boundary can end the sweep before the last plan. */
+  const earlier =
+    definition.stop.kind === 'all' ? '' : '; the boundary may stop it earlier and spend less';
   if (!definition.base.gpu) {
     return `${runs} on the CPU, so no GPU sessions: the base fit asks for none`;
   }
   const sessions = `${limit} GPU ${limit === 1 ? 'session' : 'sessions'}`;
-  return `${runs}, each a submit to ${definition.base.slug}: ${sessions} of your quota, spent without being asked again`;
+  return `${runs}, each a submit to ${definition.base.slug}: ${sessions} of your quota, spent without being asked again${earlier}`;
 }
 
 /** Why this definition cannot be compared or run at all, or null when it can. */
@@ -370,7 +373,7 @@ export function runRefusal(definition: SweepDefinition): string | null {
 export function stopLine(definition: SweepDefinition): string {
   const stop = definition.stop;
   if (stop.kind === 'until-worse-than-best') {
-    return `stops when a run comes in ${stop.by} below the best`;
+    return `stops when a run comes in ${stop.by} below the best, or when the paired boundary crosses`;
   }
   let plans: number | null;
   try {
@@ -380,8 +383,8 @@ export function stopLine(definition: SweepDefinition): string {
   }
   if (stop.kind === 'max-runs') {
     return plans !== null && stop.runs < plans
-      ? `stops after ${stop.runs} ${stop.runs === 1 ? 'run' : 'runs'}, and these knobs name ${plans}`
-      : `stops after ${stop.runs} ${stop.runs === 1 ? 'run' : 'runs'}`;
+      ? `stops after ${stop.runs} ${stop.runs === 1 ? 'run' : 'runs'}, and these knobs name ${plans}, or earlier if the paired boundary crosses`
+      : `stops after ${stop.runs} ${stop.runs === 1 ? 'run' : 'runs'} at most, or earlier if the paired boundary crosses`;
   }
   return plans === null
     ? 'asks every question the knobs name'

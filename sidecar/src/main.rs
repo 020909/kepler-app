@@ -7,6 +7,7 @@ mod exact;
 mod intervals;
 mod normal;
 mod power;
+mod seq;
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -148,6 +149,80 @@ fn handle(request: &Value) -> Result<Response, String> {
                     "reason": result.reason,
                     "power": desired,
                     "confidence": confidence,
+                }),
+                ok: true,
+            })
+        }
+        "sequence" => {
+            let wins = number(request, "wins")? as u32;
+            let losses = number(request, "losses")? as u32;
+            let confidence = confidence_of(request)?;
+            let budget = match request.get("budget") {
+                None => wins + losses,
+                Some(value) => value
+                    .as_f64()
+                    .filter(|value| *value >= 0.0)
+                    .ok_or_else(|| "budget must be a count of pairs at or above zero".to_string())?
+                    as u32,
+            };
+            let ties = match request.get("ties") {
+                None => 0,
+                Some(value) => value.as_f64().unwrap_or(0.0) as u32,
+            };
+            let crossed_at = request.get("crossedAt").and_then(Value::as_u64).map(|value| value as u32);
+            let reading = seq::read(wins, losses, confidence, budget, crossed_at);
+            Ok(Response {
+                method: seq::METHOD,
+                values: json!({
+                    "confidence": confidence,
+                    "budget": budget,
+                    "ties": ties,
+                    "pairs": reading.pairs,
+                    "wins": reading.wins,
+                    "losses": reading.losses,
+                    "rate": reading.rate,
+                    "low": reading.low,
+                    "high": reading.high,
+                    "decided": reading.decided,
+                    "side": reading.side,
+                    "crossedAt": reading.crossed_at,
+                    "resolvesAt": reading.resolves_at,
+                }),
+                ok: true,
+            })
+        }
+        "sequenceSimulation" => {
+            let runs = number(request, "runs")? as u32;
+            let max_pairs = number(request, "maxPairs")? as u32;
+            let confidence = confidence_of(request)?;
+            let seed = match request.get("seed") {
+                None => 1,
+                Some(value) => value
+                    .as_u64()
+                    .ok_or_else(|| "seed must be a whole number".to_string())?,
+            };
+            if runs == 0 || max_pairs == 0 {
+                return Err("a simulation needs at least one run of at least one pair".to_string());
+            }
+            let result = seq::simulate(runs, max_pairs, confidence, seed);
+            let rate = |decisions: u32| f64::from(decisions) / f64::from(result.runs);
+            Ok(Response {
+                method: seq::METHOD,
+                values: json!({
+                    "confidence": confidence,
+                    "runs": result.runs,
+                    "maxPairs": result.max_pairs,
+                    "seed": seed,
+                    "sequence": {
+                        "decisions": result.sequence_decisions,
+                        "rate": rate(result.sequence_decisions),
+                        "medianPairs": result.sequence_median_pairs,
+                    },
+                    "naive": {
+                        "decisions": result.naive_decisions,
+                        "rate": rate(result.naive_decisions),
+                        "medianPairs": result.naive_median_pairs,
+                    },
                 }),
                 ok: true,
             })

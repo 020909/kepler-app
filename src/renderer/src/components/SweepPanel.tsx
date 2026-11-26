@@ -12,6 +12,7 @@ import {
   type SweepRecord,
   type SweepRun,
 } from '../../../shared/sweep';
+import type { SequenceState } from '../../../shared/seq';
 import {
   EMPTY_SWEEP,
   SWEEP_STOP_KINDS,
@@ -32,7 +33,90 @@ import {
   winnerLine,
   type SweepEditor,
 } from '../../../shared/sweep-view';
+import { sequenceAbsence, sequenceLine, sequenceReading, sequenceTies } from '../../../shared/seq';
 import { sweepFromHash, type SweepFixture } from './sweep-fixtures';
+
+/** Where a rate sits on the track, as a percentage of its width, from the rate itself. */
+function at(value: number): string {
+  return `${(Math.min(1, Math.max(0, value)) * 100).toFixed(2)}%`;
+}
+
+/**
+ * The boundary, drawn from the record's own reading.
+ *
+ * Three ticks because a paired rate is read against three places: no win at all, an even split, and
+ * every pair a win. The interval the capital has not rejected is the band, the running rate is the
+ * line, and the verdict is the boundary code's sentence rather than one assembled here. When there
+ * is no reading the strip says which absence it is instead of drawing an empty track, because an
+ * empty track reads as a zero and a zero is a measurement.
+ */
+function SweepSequence(options: {
+  readonly state: SequenceState | null;
+  readonly absence: string | null;
+  readonly stopped: string | null;
+}): JSX.Element {
+  const { state } = options;
+  if (state === null) {
+    return (
+      <div className="sweep-sequence" data-sweep-sequence data-decided="none">
+        <p className="sweep-sequence-absent mono" data-sweep-seq-verdict>
+          {sequenceAbsence(options.absence)}
+        </p>
+      </div>
+    );
+  }
+  const ties = sequenceTies(state);
+  return (
+    <div
+      className="sweep-sequence"
+      data-sweep-sequence
+      data-decided={state.decided ? 'yes' : 'no'}
+      data-pairs={state.pairs}
+      data-budget={state.budget}
+      data-side={state.side ?? 'none'}
+    >
+      <div className="sweep-sequence-head">
+        <span className="sweep-sequence-title mono">Where the boundary stands</span>
+        <span className="sweep-sequence-reading mono" data-sweep-seq-reading>
+          {sequenceReading(state)}
+        </span>
+      </div>
+      <div className="sweep-track">
+        {[0, 0.5, 1].map((tick) => (
+          <span
+            key={tick}
+            className="sweep-track-tick"
+            data-sweep-seq-tick={tick === 0.5 ? 'half' : `${tick}`}
+            style={{ left: at(tick) }}
+          >
+            <span className="sweep-track-label mono">
+              {tick === 0 ? 'no pair' : tick === 0.5 ? 'even' : 'every pair'}
+            </span>
+          </span>
+        ))}
+        <span
+          className="sweep-track-band"
+          data-sweep-seq-band
+          style={{ left: at(state.low), width: at(Math.max(0, state.high - state.low)) }}
+        />
+        <span className="sweep-track-rate" data-sweep-seq-rate style={{ left: at(state.rate) }} />
+      </div>
+      <p className="sweep-verdict mono" data-sweep-seq-verdict>
+        {sequenceLine(state)}
+      </p>
+      {ties === null ? null : (
+        <p className="sweep-sequence-ties mono" data-sweep-seq-ties>
+          {ties}
+        </p>
+      )}
+      {options.stopped === null ? null : (
+        <p className="sweep-sequence-stop mono" data-sweep-seq-stop>
+          stopped by: {options.stopped}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /**
  * A sweep, which is one question asked N times with one knob moved (D3).
@@ -53,6 +137,11 @@ import { sweepFromHash, type SweepFixture } from './sweep-fixtures';
  * per knob the definition moves, one line per trial, coloured by the metric so the shape of the
  * answer is visible before anybody reads a number. Values are the axes' own ranges, not zero based,
  * because a sweep about episodes 10 to 40 has nothing to say about episode 0.
+ * Above the rows sits the **sequential stop**: the boundary at the pair count the record reports,
+ * drawn as three ticks and the interval the capital has not rejected, with the verdict the boundary
+ * code computed. A sweep may stop early on that boundary, so the card has to say at which pair count
+ * it stopped and which rule did it — a stopped sweep whose stopping rule is invisible is a number
+ * chosen after the fact.
  *
  * The winner's `promote` calls the channel the sweep book already registers. The book keeps the
  * promoted attempt but does not expose it back through the record, so this panel can say what it
@@ -614,6 +703,7 @@ export function SweepPanel(): JSX.Element | null {
                 <SweepCoordinates definition={coordinates} runs={shown?.runs ?? []} />
               )}
               <p className="sweep-section mono">What the runs reported</p>
+              <SweepSequence state={shown?.sequence ?? null} absence={shown?.sequenceAbsence ?? null} stopped={shown?.stoppedEarly ?? null} />
               <ol className="sweep-run-rows" data-sweep-runs>
                 {(shown?.runs ?? []).map((row) => {
                   const best = winner !== null && winner.attemptId === row.attemptId;
