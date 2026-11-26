@@ -103,8 +103,11 @@ app.whenReady().then(async () => {
     await sleep(2500);
 
     mkdirSync(outputDir, { recursive: true });
+    const PREFIXES = ['sweep-definition', 'sweep-stopped', 'sweep-unrun', 'sweep-refusal'];
     for (const name of readdirSync(outputDir)) {
-      if (name.startsWith('sweep-') && name.endsWith('.png')) rmSync(path.join(outputDir, name));
+      if (PREFIXES.some((prefix) => name.startsWith(`${prefix}-`)) && name.endsWith('.png')) {
+        rmSync(path.join(outputDir, name));
+      }
     }
 
     const written = [];
