@@ -1,0 +1,94 @@
+/* The checkpoint shelf: one row per checkpoint, with what each cell can do. */
+.shelf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-12);
+}
+
+.shelf-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shelf-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.shelf-line,
+.shelf-budget,
+.shelf-total,
+.shelf-absence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.shelf-budget[data-shelf-budget='over'] {
+  color: var(--fail);
+}
+
+.shelf-cells {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shelf-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: 2px var(--space-4);
+  border-radius: var(--radius-xs);
+}
+
+.shelf-cell.is-chosen {
+  background: var(--card);
+}
+
+.shelf-cell-line {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.shelf-cell[data-kind='weights-only'] .shelf-cell-line {
+  color: var(--mute);
+}
+
+.shelf-cell[data-kind='resume'] .shelf-cell-line {
+  color: var(--ink);
+}
+
+.shelf-acts {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.shelf-act {
+  border: 1px solid var(--hairline-strong);
+  background: none;
+  color: var(--body);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  padding: 1px var(--space-4);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.shelf-diff {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}

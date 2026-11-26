@@ -38,6 +38,7 @@ import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { PreflightReport, PreflightRequest } from './preflight.ts';
+import type { ShelfReport } from './shelf.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -310,6 +311,12 @@ export interface KeplerBridge {
    * observation space, and the target is a slug. Seven rows and no verdict word.
    */
   preflight(request: PreflightRequest): Promise<PreflightReport>;
+
+  /**
+   * The checkpoint shelf (spec 2.10): every checkpoint a run left on disk with its step, size, age,
+   * parameter count, the metric at that step, and whether it can be resumed.
+   */
+  shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport>;
 
   /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the

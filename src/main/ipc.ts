@@ -96,6 +96,8 @@ import type {
   SymbolRenameRequest,
 } from '../shared/project.ts';
 import type { TerminalOpenRequest, TerminalSize } from '../shared/terminal.ts';
+import { readShelf } from './shelf/index.ts';
+import type { ShelfReport } from '../shared/shelf.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
@@ -217,6 +219,8 @@ export const CRED_OPEN = 'kepler:cred:open';
 export const CORPUS_READ = 'kepler:corpus:read';
 /** The rehearsal a queue commits a run on: seven rows, and the sentence that stops a submit. */
 export const PREFLIGHT_REHEARSE = 'kepler:preflight:rehearse';
+/** The shelf: what a run left on disk, and what each checkpoint can do. */
+export const SHELF_READ = 'kepler:shelf:read';
 /** The take table over the open dataset: the rows, and the questions a person saved about them. */
 export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';
@@ -1063,5 +1067,19 @@ export function registerPreflightIpc(ipcMain: IpcMain, environment: () => Promis
   ipcMain.handle(PREFLIGHT_REHEARSE, async (_event, request: PreflightRequest): Promise<PreflightReport> => {
     const python = request?.python ?? (await environment().catch(() => null));
     return rehearse(python === null ? request : { ...request, python });
+  });
+}
+
+/**
+ * The shelf, on its own registration: it reads one folder and needs nothing else.
+ *
+ * A folder that is not there answers a report with the sentence rather than throwing, because the
+ * shelf a person wants to see is often the one belonging to a run that has been moved or deleted,
+ * and "there is nothing there" is an answer they act on.
+ */
+export function registerShelfIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(SHELF_READ, (_event, request?: { attemptRoot?: string; budgetBytes?: number }): Promise<ShelfReport> => {
+    const budget = request?.budgetBytes === undefined ? {} : { budgetBytes: request.budgetBytes };
+    return readShelf(String(request?.attemptRoot ?? ''), budget);
   });
 }

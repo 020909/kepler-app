@@ -41,7 +41,13 @@ export interface RemoteJob {
   readonly seed: number;
   readonly policy: string;
   /** The controller constants, which travel as data so the run is reproducible from its record. */
-  readonly params: Readonly<Record<string, number>>;
+  /**
+   * The job's own parameters. Numbers are the knobs a fit turns; a string is an address a job is
+   * told about rather than a quantity it computes with — `resume_from` is the one this build sends
+   * (spec 2.10), and widening the value type is what lets the request carry it without a second
+   * field that every caller would then have to know about.
+   */
+  readonly params: Readonly<Record<string, number | string>>;
 }
 
 /** One answer from a service, with the files it produced when it is done. */
