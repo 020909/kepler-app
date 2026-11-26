@@ -20,6 +20,8 @@ export const RIG_FRAME = 'kepler:rig:frame';
 
 export const RIG_WATCH = 'kepler:rig:watch';
 export const RIG_CLOSE = 'kepler:rig:close';
+/** The task card on disk, read rather than invented: the protocol a take is recorded against. */
+export const RIG_CARD = 'kepler:rig:card';
 
 export function registerRigIpc(ipcMain: IpcMain, session: RigSession): void {
   ipcMain.handle(RIG_CONNECT, () => session.connect());
@@ -40,6 +42,13 @@ export function registerRigIpc(ipcMain: IpcMain, session: RigSession): void {
   ipcMain.handle(RIG_FRAME, (_event, dir: unknown): Promise<RigAnswer<RigFrameRef>> => session.frame(String(dir)));
   // The folder the live frames land in. A read: nothing is written until the rig writes a frame.
   ipcMain.handle(RIG_WATCH, () => session.framesDirectory());
+  ipcMain.handle(RIG_CARD, async (): Promise<RigAnswer<{ readonly path: string; readonly text: string }>> => {
+    try {
+      return { ok: true, value: await readTaskCard() };
+    } catch (error) {
+      return { ok: false, refusal: error instanceof Error ? error.message : 'the card could not be read' };
+    }
+  });
   ipcMain.handle(RIG_CLOSE, async () => {
     await session.disconnect();
     return { ok: true as const, value: null };

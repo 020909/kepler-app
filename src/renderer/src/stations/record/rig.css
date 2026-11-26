@@ -412,3 +412,76 @@
 .gate-kept {
   color: var(--ash);
 }
+
+.teleprompter {
+  margin-bottom: var(--space-12);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.teleprompter-goal {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.teleprompter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teleprompter-chip {
+  padding: 2px var(--space-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.teleprompter-chip[data-teleprompter-active='yes'] {
+  border-color: var(--warn);
+  color: var(--warn);
+  background: var(--elevated);
+}
+
+.teleprompter-counter,
+.teleprompter-objects,
+.teleprompter-source {
+  margin: var(--space-8) 0 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.teleprompter-counter {
+  color: var(--body);
+}
+
+.teleprompter-objects,
+.teleprompter-source {
+  color: var(--ash);
+}
+
+.teleprompter-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}
+
+.teleprompter-retry {
+  font: inherit;
+  font-size: var(--type-micro);
+  margin-top: var(--space-8);
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
+  color: var(--body);
+  cursor: pointer;
+}
