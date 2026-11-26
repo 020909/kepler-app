@@ -401,6 +401,8 @@ export interface KeplerBridge {
   rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>>;
   /** The folder the rig writes live frames into, so a strip can read them by path. */
   rigWatch(): Promise<string>;
+  /** The task card as the campaign wrote it, and where it was read from. */
+  rigCard(): Promise<RigAnswer<{ readonly path: string; readonly text: string }>>;
   rigClose(): Promise<{ readonly ok: true; readonly value: null }>;
 
   /**
