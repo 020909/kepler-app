@@ -147,6 +147,17 @@ reachable only when a dataset was captured by something that did, and no rig rec
 between two recording devices.
 
 
+## The launch reader is a scanner, not an XML validator
+
+`src/shared/launch-file.ts` reads `<arg>`, `<include>` and every `$( … )`, which is the subset the checker
+answers for. XML it does not understand — a tag split across lines, an attribute without quotes, a CDATA
+block — is not validated and is not refused either, so a launch file that is malformed in a way the
+scanner does not model reads as clean. `$(if …)` and `$(unless …)` are counted as substitutions of an
+unknown kind rather than evaluated, and nothing resolves `$(dirname)` or `$(env …)` into a value.
+
+The diagnostics also have no surface: `kepler:launch:read` answers and no panel asks it, so the squiggles
+the specification describes are E1's half of this row.
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters
