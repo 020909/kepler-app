@@ -17,6 +17,7 @@ import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from './sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
+import type { SyncContract } from './sync.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -30,6 +31,7 @@ import type { CorpusRow } from './corpus.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
+import type { Admission, RegistryListing } from './registry.ts';
 import type {
   ProjectReadRequest,
   ProjectText,
@@ -167,6 +169,8 @@ export interface KeplerBridge {
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
    */
+  /** The simultaneity contract for a dataset: measured, assumed, or unknown, in one sentence. */
+  syncContract(root: string): Promise<SyncContract>;
   changeDraft(request: { readonly file: string }): Promise<ChangeDraft>;
   changePrice(request: ChangePriceRequest): Promise<ChangePrice>;
 
@@ -260,6 +264,18 @@ export interface KeplerBridge {
    * A read: the pins are write-once files beside the dataset, so nothing here makes one.
    */
   referenceSets(root: string): Promise<ReferenceSetListing>;
+
+  /**
+   * The registry this profile holds: every admitted policy under the address its own bytes hash
+   * to, with the six lines the conformance suite printed when it admitted it.
+   */
+  registry(): Promise<RegistryListing>;
+
+  /**
+   * Runs the conformance suite over a bundle folder and stores it under its own address. The
+   * answer carries the entry, or the sentence and the report it refused on.
+   */
+  admitBundle(bundle: string): Promise<Admission>;
 
   /**
    * The machine this run is about to happen on, written beside the attempt before it starts.

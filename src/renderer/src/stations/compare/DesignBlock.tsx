@@ -3,8 +3,14 @@ import { DESIGN_UNKNOWN, designLine, membershipLine, type EvaluationDesign, type
 
 export interface DesignBlockProps {
   readonly design: EvaluationDesign | null;
-  /** How many states the number was scored over, which is what `paired on` refers to. */
-  readonly sampleCount: number;
+  /**
+   * How many states the number was scored over, which is what `paired on` refers to.
+   *
+   * Null when the surface holds the design but not the sample it was written over — a design
+   * written in this window before anybody read the episodes. The line then says what the design
+   * itself states, rather than printing a count of zero the record never claimed.
+   */
+  readonly sampleCount: number | null;
   readonly membership: Membership | null;
   /** Why there is no design, when there is none. Defaults to the imported-number sentence. */
   readonly absentNote?: string | undefined;
@@ -34,7 +40,7 @@ export function DesignBlock({ design, sampleCount, membership, absentNote }: Des
           <p className="design-note">{absentNote ?? IMPORTED}</p>
         </>
       ) : (
-        <p className="design-line mono">{designLine(design, sampleCount)}</p>
+        <p className="design-line mono">{designLine(design, sampleCount ?? design.perArm)}</p>
       )}
 
       {membership === null ? null : (

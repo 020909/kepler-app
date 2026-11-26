@@ -51,6 +51,8 @@ import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
 import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
+import { readSyncContract } from './sync/index.ts';
+import type { SyncContract } from '../shared/sync.ts';
 import { readClaimLedger } from './claim/index.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
 import { fileClaim, type FileClaimRequest } from './claim/file.ts';
@@ -63,6 +65,8 @@ import type { ActionContext } from './actions/index.ts';
 import { allocate } from './governor/index.ts';
 import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
+import { admitBundle, readRegistry, registryDirectory } from './registry/index.ts';
+import type { Admission, RegistryListing } from '../shared/registry.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
 import { findSymbolReferences, readProjectFile, readProjectTree, renameSymbol, writeProjectFile } from './project/index.ts';
 import type { TerminalHost } from './terminal/index.ts';
@@ -88,8 +92,13 @@ export const VERDICT_READ = 'kepler:verdict:read';
 export const CHANGE_COMPOSE = 'kepler:change:compose';
 /**
  * The way in for a change: a config file a person picked, and the same change priced in one call.
- * Additive, so a surface that cannot yet ask for them loses nothing by their being here.
+ *
+ * Another lane built these while the surface was being written here, which is the same way in
+ * twice: `kepler:config:read` was this thread's version of `CHANGE_DRAFT`, and it is gone rather
+ * than kept beside it, because two channels that read a config are two contracts to keep in step.
  */
+/** The simultaneity contract: whether the playhead's streams are measured, assumed or unknown. */
+export const SYNC_CONTRACT = 'kepler:sync:contract';
 export const CHANGE_DRAFT = 'kepler:change:draft';
 export const CHANGE_PRICE = 'kepler:change:price';
 export const BILL_COMPUTE = 'kepler:bill:compute';
@@ -142,6 +151,9 @@ export const TERMINAL_OUTPUT = 'kepler:terminal:output';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 export const DATA_SETS_READ = 'kepler:data:sets';
+/** The registry: the policies admitted under the address their own bytes hash to. */
+export const REGISTRY_LIST = 'kepler:registry:list';
+export const REGISTRY_ADMIT = 'kepler:registry:admit';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -512,6 +524,23 @@ export function registerDataIpc(ipcMain: IpcMain): void {
 }
 
 /**
+ * The registry, which reads and admits from the profile rather than from the open folder.
+ *
+ * Its folder is inside the application's own profile, so no surface passes a path in: the
+ * store is where the application keeps it, and the only path a person supplies is the bundle
+ * they chose to admit.
+ */
+export function registerRegistryIpc(ipcMain: IpcMain, userData: string): void {
+  ipcMain.handle(REGISTRY_LIST, (): Promise<RegistryListing> => readRegistry(registryDirectory(userData)));
+  ipcMain.handle(REGISTRY_ADMIT, (_event, bundle: unknown): Promise<Admission> => {
+    if (typeof bundle !== 'string' || bundle.trim() === '') {
+      throw new Error('Kepler needs a bundle folder to admit');
+    }
+    return admitBundle({ into: registryDirectory(userData), bundle });
+  });
+}
+
+/**
  * The corpus: every attempt the book holds, and the lab folder's attempts when one is open.
  *
  * The read is a merge of two different records rather than two views of one, so the folder is
@@ -608,6 +637,11 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
   ipcMain.handle(VERDICT_READ, (_event, request: VerdictReadRequest) => verdictRead(request, ledger));
   ipcMain.handle(CHANGE_COMPOSE, (_event, request: ComposedChangeRequest) => changeRequest(request));
+  /**
+   * One channel for the contract, so every surface that draws a playhead prints the same sentence about
+   * what that playhead assumes.
+   */
+  ipcMain.handle(SYNC_CONTRACT, (_event, root: unknown): Promise<SyncContract> => readSyncContract(String(root)));
   ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
     readChangeDraft(typeof request?.file === 'string' ? request.file : ''),
   );

@@ -9,7 +9,7 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSearchIpc, registerSweepIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerSearchIpc, registerSweepIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
 import { readCorpus } from './corpus/index.ts';
 import { fossilIndex } from './ipc.ts';
@@ -646,6 +646,8 @@ app.whenReady().then(() => {
     cwdOf: (row) => (row.source === 'book' ? attempts.read(row.id)?.plan.cwd ?? null : null),
   });
   registerClaimIpc(ipcMain);
+  // The registry lives in the profile, and its address is the bytes of what it admits.
+  registerRegistryIpc(ipcMain, app.getPath('userData'));
 
   /**
    * The simulation environment, built on request under the application's own data directory.

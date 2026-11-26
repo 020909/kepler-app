@@ -12,6 +12,7 @@ import type { CorpusRow } from '../shared/corpus.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
+import type { Admission, RegistryListing } from '../shared/registry.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
@@ -19,6 +20,7 @@ import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from '../shared/sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
+import type { SyncContract } from '../shared/sync.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -237,6 +239,16 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:data:sets', root) as Promise<ReferenceSetListing>;
   },
 
+  /** The policies this profile has admitted, each with the report that admitted it. */
+  registry(): Promise<RegistryListing> {
+    return ipcRenderer.invoke('kepler:registry:list') as Promise<RegistryListing>;
+  },
+
+  /** Runs the conformance suite over a chosen bundle and stores it, or says why it refused. */
+  admitBundle(bundle: string): Promise<Admission> {
+    return ipcRenderer.invoke('kepler:registry:admit', bundle) as Promise<Admission>;
+  },
+
   recordRig(attemptId: string): Promise<RigRecord> {
     return ipcRenderer.invoke('kepler:rig:record', attemptId) as Promise<RigRecord>;
   },
@@ -255,6 +267,10 @@ const bridge: KeplerBridge = {
 
   scoreCheckpoint(attemptId: string): Promise<FitScore> {
     return ipcRenderer.invoke('kepler:fit:score', attemptId) as Promise<FitScore>;
+  },
+
+  syncContract(root: string): Promise<SyncContract> {
+    return ipcRenderer.invoke('kepler:sync:contract', root) as Promise<SyncContract>;
   },
 
   changeDraft(request: { readonly file: string }): Promise<ChangeDraft> {
