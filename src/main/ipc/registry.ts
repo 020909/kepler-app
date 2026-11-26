@@ -29,28 +29,26 @@ import type { FitScore } from '../fit/score.ts';
 import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
-import {
-  registerAdoptionIpc,
-  registerAttemptIpc,
-  registerClaimIpc,
-  registerCorpusIpc,
-  registerCredentialIpc,
-  registerDataIpc,
-  registerDatasetIpc,
-  registerDesignIpc,
-  registerEnvIpc,
-  registerFitIpc,
-  registerHypothesisIpc,
-  registerProjectIpc,
-  registerRehearsalIpc,
-  registerRegistryIpc,
-  registerRigIpc,
-  registerSearchIpc,
-  registerSuiteIpc,
-  registerSweepIpc,
-  registerTakesIpc,
-  registerTerminalIpc,
-} from '../ipc.ts';
+import { registerDatasetIpc } from './dataset.ts';
+import { registerAdoptionIpc } from './adoption.ts';
+import { registerAttemptIpc } from './attempt.ts';
+import { registerClaimIpc } from './claim.ts';
+import { registerCorpusIpc } from './corpus.ts';
+import { registerCredentialIpc } from './credential.ts';
+import { registerDataIpc } from './data.ts';
+import { registerDesignIpc } from './designs.ts';
+import { registerEnvIpc } from './env.ts';
+import { registerFitIpc } from './fit.ts';
+import { registerHypothesisIpc } from './hypothesis.ts';
+import { registerProjectIpc } from './project.ts';
+import { registerRehearsalIpc } from './rehearsal.ts';
+import { registerRegistryIpc } from './bundle-registry.ts';
+import { registerRigIpc } from './rig.ts';
+import { registerSearchIpc } from './search.ts';
+import { registerSuiteIpc } from './suite.ts';
+import { registerSweepIpc } from './sweep.ts';
+import { registerTakesIpc } from './takes.ts';
+import { registerTerminalIpc } from './terminal.ts';
 
 export interface IpcRegistrar {
   /** The group's name, so a failure names the lane it belongs to rather than a channel number. */
