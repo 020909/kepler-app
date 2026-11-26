@@ -2,22 +2,23 @@
 
 Audit of `handoffs/kepler-build-spec-v3.md`: the buildable items in the three index tables,
 4.1 (1.1–1.27), 4.2 (2.1–2.23) and 4.3 (3.1–3.12), **62 items in all**, against `main` at
-`6b0e131c` (26 November 2026), read on 26 November 2026.
+`d660a250` (26 November 2026), read on 26 November 2026.
 
 It replaces `GAP-spec-v3.md`, which measured `main` at `62dbd9fa` (25 November 2026, 23:06 UTC).
-**34 commits have landed since, across 281 files, 39,526 insertions and 929 deletions.** The tree
-moved once while this was being read — `#114`, the sample reader, landed at 04:25 local — and the
-reading was taken again at the new head rather than reported against a tree that no longer exists.
+**35 commits have landed since, across 286 files, 40,480 insertions and 931 deletions.** The tree
+moved twice while this was being read — `#114` (the sample reader) and `#111` (preflight) both
+landed mid-reading — and each time the reading was taken again at the new head, because a number
+that names a sha it no longer describes is the defect this document is about.
 
 ## What changed since the first audit
 
-**Twenty rows moved up, none moved down, forty-two are exactly where they were.**
+**Twenty-one rows moved up, none moved down, forty-one are exactly where they were.**
 
-Up to **built** (15): 1.4 (rail: a context predicate, a sentence per dimming, a pip from the
+Up to **built** (16): 1.4 (rail: a context predicate, a sentence per dimming, a pip from the
 station's own report, `W`, the Record as a layer), 1.14 (the workbench), 1.15 (`_target_` as a
 symbol), 1.16 (the Run bar and its argv), 1.19 (the discriminating query, scored), 1.21 (the bill,
 priced from the folder's own history), 1.22 (a change composed from a real file), 1.24 (the claim's
-way in), 1.25 (the rehearsal in the gate), 1.26 (the sample, read from the corpus), 3.1 (the attempt index: FTS5, a change vector, rig
+way in), 1.25 (the rehearsal in the gate), 1.26 (the sample, read from the corpus), 2.8 (the rehearsal before the queue), 3.1 (the attempt index: FTS5, a change vector, rig
 equality), 3.3 (the sweep: coordinates, a pruned bar, a metric with a direction), 3.7 (the spatial
 view and its budget), 3.10 (the registry and its conformance report), 3.11 (published tasks and the
 tag gate).
@@ -29,7 +30,7 @@ the sentences, no surface), 3.6 (the launch reader — find, arg, include, no su
 
 **Moved down: none.** Nothing regressed by deletion or by a surface losing its caller.
 
-**Untouched (42):** 1.1, 1.2, 1.3, 1.5–1.11, 1.17, 1.18, 1.20, 1.23, 1.27, 2.1, 2.3–2.23
+**Untouched (41):** 1.1, 1.2, 1.3, 1.5–1.11, 1.17, 1.18, 1.20, 1.23, 1.27, 2.1, 2.4–2.23
 (2.22 among them, built before and after), 3.2, 3.4, 3.8, 3.9, 3.12. Most of these are unchanged
 because the work went elsewhere. Seven moved *inside* their verdict without changing it — 1.3 (the
 selection now reaches four bodies), 1.10 (the evidence ordering landed), 1.20 (the record names what
@@ -73,19 +74,19 @@ Two limits on this reading, stated before the rows.
 | Phase | Items | Built | Partly | Not built |
 |---|---|---|---|---|
 | One (4.1) | 27 | **18** | 9 | 0 |
-| Two (4.2) | 23 | **1** | 10 | 12 |
+| Two (4.2) | 23 | **2** | 9 | 12 |
 | Three (4.3) | 12 | **7** | 2 | 3 |
-| **Total** | **62** | **26** | **21** | **15** |
+| **Total** | **62** | **27** | **20** | **15** |
 
-Twenty-six of 62 is the honest answer to "is the full spec built": **no**, and 41.9 percent of it
+Twenty-seven of 62 is the honest answer to "is the full spec built": **no**, and 43.5 percent of it
 is. It was 11 of 62 ten hours ago.
 
 The shape is what matters, and it changed. The first reading's finding was that the computation was
 far ahead of the surface. That is no longer the headline: **phase one is done as a surface** — every
 one of its 27 rows is reachable, and the nine that are short are short by a field, a join, a key
-or a band of sentences rather than by a station with nothing behind it. What remains is phase two, where the row needs a
-robot, a training surface that owns work rather than reading it, and a ledger over a session that
-has ended; and phase three, where three rows are left and one of them is a merge.
+or a band of sentences rather than by a station with nothing behind it. What remains is phase two, where most rows need a
+robot, and a ledger over a session that has ended; and phase three, where three rows are left and
+one of them is a merge.
 
 ## Phase one: four weeks on history
 
@@ -130,7 +131,7 @@ has ended; and phase three, where three rows are left and one of them is a merge
 | 2.5 | The teleprompter and the task card | **Not built** | `teleprompt` and `task card` appear only as station prose (`design/shell.ts:36`, `RigPanel.tsx:39`). No protocol surface, no variation counter. |
 | 2.6 | Reset in one key | **Not built** | The interface has `reset`, and `rigReset` is named zero times in the renderer. No key reaches it, and nothing drives the follower to a take's recorded initial state. |
 | 2.7 | The corpus query over takes | **Partly** | `components/TakesQueryPanel.tsx`, mounted from the corpus drawer, reads `kepler:takesTable` and `kepler:takeChips` (`:98`): a structured builder over the dataset's own parquet — eight columns, the operators each kind allows, an order, a limit, a saved chip — bounded and honest about what it read (`500 of 1693 read`). Missing: SQL and an engine over parquet (there is none; `duckdb` is not a dependency), a join or an aggregate, and **clicking a row does not open the take at its worst frame**. |
-| 2.8 | The Launch Form and preflight | **Partly** | The form is live — `stations/train/FitPanel.tsx` over `submitFit`/`pollFit`/`queue`, two acts, the bill confirmed rather than the form, the queue re-read. Missing: the preflight. Nothing rehearses the command with a step cap before the queue commits; `preflight` appears in `src/` only inside `main/sweep/`. |
+| 2.8 | The Launch Form and preflight | **Built** | Up from *partly* at `d660a250`. The form is live (`stations/train/FitPanel.tsx` over `submitFit`/`pollFit`/`queue`, two acts, the bill confirmed rather than the form), and the rehearsal landed: `src/main/preflight/index.ts` answers seven rows in a forty-second budget — dataset, config, checkpoint, interpreter, torch, shape, target — from the same readers the episode table and the composer use, with a row nobody reached reading `unknown` rather than pass and a row nobody named reading `absent` rather than fail. `kepler:preflight` on the bridge, `tests/preflight.test.ts`. Two caveats worth stating: the config is opened as text and saved back whole rather than rendered from what the target program accepts, and the rehearsal asks the machine rather than running the command with a step cap — on this laptop two rows can only say they could not look. |
 | 2.9 | Live lanes with the machine on the same axis | **Not built** | No lane chart (`uplot` is not a dependency) and no machine sampler. |
 | 2.10 | The checkpoint shelf and resume | **Not built** | No shelf. `resume` is named only by the fossil reader and the spatial view; nothing lists what is on disk and no resume exists. |
 | 2.11 | Probe | **Not built** | No probe. `probe` appears as a ray probe in the spatial view and as a sweep word, never as a twenty-episode run against the newest `last` checkpoint. |
@@ -221,15 +222,14 @@ its **worst frame**, which needs the per-frame evidence the audit already comput
 missing card (`you ran this 14 times with one argument changing` needs the flag parser that turns a
 history into an argument diff).
 
-### 7. The training surface (2.8, 2.9, 2.10, 2.11, 2.13, 2.14, 2.15, 2.16, 2.23) — nine rows, one station
+### 7. The training surface (2.9, 2.10, 2.11, 2.13, 2.14, 2.15, 2.16, 2.23) — eight rows, one station
 
-Train is the surface the build owns least. Preflight (2.8) is the one that unblocks the others,
-because it is what makes a two-day run safe to queue and it needs only `--help`, `--cfg job` and a
-filesystem probe. Then the shelf and resume (2.10), live lanes with the machine on the same axis
-(2.9) and sample lanes (2.13), probe (2.11), the bisect (2.16), event alignment and the divergence
-ledger (2.14), the probe bench (2.15), and the strata verdict with its Holm correction and its gate
-(2.23). `uplot` for the lanes and the shelf's direct directory reads are the only new dependencies;
-neither is paid.
+Train is the surface the build owns least, and preflight (2.8) landed while this was being read, so
+the queue can now commit a two-day run on evidence. What is left is the shelf and resume (2.10),
+live lanes with the machine on the same axis (2.9) and sample lanes (2.13), probe (2.11), the bisect
+(2.16), event alignment and the divergence ledger (2.14), the probe bench (2.15), and the strata
+verdict with its Holm correction and its gate (2.23). `uplot` for the lanes and the shelf's direct
+directory reads are the only new dependencies; neither is paid.
 
 ### 8. The arm (2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.12, 2.20) — eight rows, none of them a pull request
 
@@ -275,7 +275,7 @@ The brief was reads and a document. Each of these is left where it is.
    the live path (`#114`), but `membership` still comes only from `designFromHash`, and the design
    record carries no count, so the design card beside a live number says `design unknown` where the
    spec asks which episodes are in the number and which are out.
-6. **`KEPLER_CONTEXT.md` is 34 commits behind** — its header still says `On main at: 62dbd9fa` — and
+6. **`KEPLER_CONTEXT.md` is 35 commits behind** — its header still says `On main at: 62dbd9fa` — and
    it still lists the adoption scan twice (`A2b … done` and `A3 … not started`). Both were findings
    of the first audit; both are still on the page that says a false claim on it is a defect in it.
 7. **The demo fixture is not what the row describes.** Six evaluations, of which two are byte-for-byte
@@ -293,8 +293,8 @@ the tables, as the first one did. Nothing was built or unbuilt by the discrepanc
 
 ## The bottom line
 
-At `6b0e131c`: **26 built, 21 partly built, 15 not built, of 62.** Phase one is 18/9/0, phase two is
-1/10/12, phase three is 7/2/3.
+At `d660a250`: **27 built, 20 partly built, 15 not built, of 62.** Phase one is 18/9/0, phase two is
+2/9/12, phase three is 7/2/3.
 
 Phase one is finished as a surface. Every one of its 27 rows is reachable, and the nine that are short
 are short by a field, a join, a key or a band of sentences — not by a station with nothing behind it. That is the change
