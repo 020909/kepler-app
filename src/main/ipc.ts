@@ -44,6 +44,7 @@ import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigSession } from './rig/session.ts';
 import type { RigAnswer, RigCapture, RigFrameRef, RigReset, RigState } from './rig/agent.ts';
+import { readTaskCard } from './rig/card.ts';
 import { readCorpus } from './corpus/index.ts';
 import { searchAttempts, type IndexRequest, type IndexSources } from './search/service.ts';
 import type { IndexAnswer, RigLine } from '../shared/search.ts';
@@ -266,6 +267,8 @@ export const RIG_CAPTURE = 'kepler:rig:capture';
 export const RIG_FRAME = 'kepler:rig:frame';
 export const RIG_WATCH = 'kepler:rig:watch';
 export const RIG_CLOSE = 'kepler:rig:close';
+/** The task card on disk, read rather than invented: the protocol a take is recorded against. */
+export const RIG_CARD = 'kepler:rig:card';
 export const DATA_SETS_READ = 'kepler:data:sets';
 /** The registry: the policies admitted under the address their own bytes hash to. */
 export const REGISTRY_LIST = 'kepler:registry:list';
@@ -782,6 +785,13 @@ export function registerRigIpc(ipcMain: IpcMain, session: RigSession): void {
   ipcMain.handle(RIG_FRAME, (_event, dir: unknown): Promise<RigAnswer<RigFrameRef>> => session.frame(String(dir)));
   // The folder the live frames land in. A read: nothing is written until the rig writes a frame.
   ipcMain.handle(RIG_WATCH, () => session.framesDirectory());
+  ipcMain.handle(RIG_CARD, async (): Promise<RigAnswer<{ readonly path: string; readonly text: string }>> => {
+    try {
+      return { ok: true, value: await readTaskCard() };
+    } catch (error) {
+      return { ok: false, refusal: error instanceof Error ? error.message : 'the card could not be read' };
+    }
+  });
   ipcMain.handle(RIG_CLOSE, async () => {
     await session.disconnect();
     return { ok: true as const, value: null };
