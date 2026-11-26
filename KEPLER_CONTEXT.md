@@ -362,6 +362,12 @@ Thirteen tests in `tests/credentials.test.ts` prove the path with an in-memory `
 - Three of three accepted model offers is not a rate.
 - The discriminating query has never been scored over a real run sheet: nothing in this build measures a variable per episode, so the bar states that absence and the counts above come from the specification's own example.
 
+## The token layer emits what the stylesheets read
+
+Two names the station and drawer sheets had been reading for weeks were never in the registry: `--void`, which eleven declarations use as the scrim under an overlay and the ink on a filled accent, and `--well`, a recessed fill inside a card. A declaration whose variable resolves to nothing is dropped by the browser whole, so five drawer backdrops were painted without their dim and nothing failed — `pnpm tokens:check` compared the generated stylesheet against the registry and never asked what the stylesheets read.
+
+Both names are tokens now (`void` beside the on-dark inks, `well` beside the canvas as a recess rather than a rung), and the check walks **every** stylesheet under `src/renderer/src` and fails, naming the file and the variable, when one reads something nothing defines. A sheet may still declare a variable of its own. Nine declarations read `--space-6` or `--space-10`, which the spacing scale does not carry, and they round up to the emitted step — `--space-8` and `--space-12` — rather than adding two steps the design document does not have.
+
 ## How it is gated
 
 The full suite runs twice on every push — `America/New_York` and `UTC` — as one job with two

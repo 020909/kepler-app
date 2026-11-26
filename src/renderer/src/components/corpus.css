@@ -60,13 +60,13 @@
 .corpus-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
 
 .corpus-input,
 .corpus-select {
   min-width: 0;
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-8);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--ink);
@@ -232,11 +232,11 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
 
 .corpus-diff-section {
-  padding: var(--space-2) var(--space-6);
+  padding: var(--space-2) var(--space-8);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--body);

@@ -77,6 +77,36 @@ function camelToKebab(value: string): string {
   return value.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 }
 
+/**
+ * The variables a stylesheet reads that nothing defines, as `file: --name` lines.
+ *
+ * A declaration whose variable resolves to nothing is dropped by the browser whole, so
+ * the failure is invisible: an overlay keeps a scrim it never paints and the surface just
+ * looks calmer than the design says. Comparing the emitted stylesheet against the registry
+ * proves the registry is written down; only this proves the sheets are reading what it wrote.
+ *
+ * A variable a sheet declares itself counts as defined — a component is allowed a local one
+ * — and the generated stylesheet is the registry's own voice, so pass the other sheets.
+ */
+export function unemittedReads(
+  sheets: readonly { readonly path: string; readonly text: string }[],
+): string[] {
+  const declared = new Set(
+    [...emitTokensCss().matchAll(/^\s+(--[a-z0-9-]+):/gm)].map((match) => match[1]!),
+  );
+  for (const sheet of sheets) {
+    for (const match of sheet.text.matchAll(/(--[a-z0-9-]+)\s*:/g)) declared.add(match[1]!);
+  }
+  const missing: string[] = [];
+  for (const sheet of sheets) {
+    for (const match of sheet.text.matchAll(/var\((--[a-z0-9-]+)/g)) {
+      const name = match[1]!;
+      if (!declared.has(name)) missing.push(`${sheet.path}: ${name}`);
+    }
+  }
+  return missing;
+}
+
 export function emitTokensCss(): string {
   return [
     HEADER,

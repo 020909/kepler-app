@@ -32,6 +32,10 @@ export const surfaceTokens = {
     value: '#07080A',
     role: 'Window and page background, the dominant surface',
   },
+  well: {
+    value: '#0A0B0C',
+    role: 'A recess, not a rung: an inset strip or code well inside a card, darker than the surface it sits in',
+  },
   surface: {
     value: '#0D0D0D',
     role: 'Panels and rails, one notch above the canvas',
@@ -91,6 +95,10 @@ export const textTokens = {
   'on-dark-mute': {
     value: 'rgba(255, 255, 255, 0.72)',
     role: 'Translucent secondary text on dark',
+  },
+  void: {
+    value: '#000000',
+    role: 'The scrim under an overlay, and the ink on a filled accent. Never a surface',
   },
 } as const satisfies Record<string, ColorToken>;
 
