@@ -10,6 +10,7 @@ import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
 import { FitPanel } from './FitPanel';
 import { ShelfPanel } from './ShelfPanel';
+import { shelfRootFromHash } from '../../../../shared/shelf';
 import { LaunchPanel } from './LaunchPanel';
 import { RunBar } from './RunBar';
 import { TakesPanel } from './TakesPanel';
@@ -38,19 +39,10 @@ const NO_EPISODES: readonly number[] = [];
  * above the brief; this station shows it too, because the person who wrote it is
  * still standing here.
  */
-const NO_SHELF = '';
-
 export function TrainStation(): JSX.Element {
   const [answer, setAnswer] = useState<ExpectationAnswer | null>(null);
-  /**
-   * The run whose checkpoints the shelf reads: the newest attempt the record holds, or the one a
-   * person is looking at. Null until something has run, and the shelf says so rather than showing
-   * an empty list as if the disk were empty.
-   */
-  const [shelfRoot, setShelfRoot] = useState<string | null>(null);
   /** A resume from the shelf is a fit that carries the checkpoint's own path. */
   const resumeFrom = (cell: { readonly path: string }): void => {
-    setShelfRoot((current) => current ?? NO_SHELF);
     setResumed(cell.path);
   };
   const [resumed, setResumed] = useState<string | null>(null);
@@ -81,6 +73,19 @@ export function TrainStation(): JSX.Element {
       : attempts !== null && attempts.length > 0
         ? `${attempts[attempts.length - 1]!.id}`
         : '';
+  /**
+   * The run whose checkpoints the shelf reads: the attempt in view, which is the iteration's own
+   * folder, or the newest attempt the record holds when nobody has picked one. It is derived
+   * rather than stored, because a stored root survives a folder being re-read and then points the
+   * shelf at a run that is no longer in the record.
+   */
+  const shelfRoot = useMemo(() => {
+    const named = shelfRootFromHash(window.location.hash);
+    if (named !== null) return named;
+    if (attempts === null || attempts.length === 0) return null;
+    const chosen = attempts.find((one) => `${one.id}` === attemptId) ?? attempts[attempts.length - 1];
+    return chosen?.path ?? null;
+  }, [attempts, attemptId]);
   // A run can name what a person typed as well as what came back, so the refused state
   // is lookable too: an expectation that rests on an absent episode has a face.
   const [seed, setSeed] = useState<ReturnType<typeof entryFromHash>>(null);

@@ -250,7 +250,7 @@
 .compose-input {
   width: 100%;
   min-width: 0;
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-8);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--ink);
@@ -261,7 +261,7 @@
 
 .compose-after {
   width: 100%;
-  padding: var(--space-6);
+  padding: var(--space-8);
   font-size: var(--type-micro);
   line-height: 1.45;
   color: var(--ink);

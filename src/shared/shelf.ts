@@ -146,3 +146,13 @@ export function diffCells(left: ShelfCell, right: ShelfCell): ShelfDifference {
   }
   return { same: lines.length === 0, lines };
 }
+
+/**
+ * The run folder a capture names in the hash, so a shelf can be rendered against a real attempt
+ * rather than a fixture. The station uses it only when it is present; otherwise the shelf reads
+ * the attempt in view.
+ */
+export function shelfRootFromHash(hash: string): string | null {
+  const named = new URLSearchParams(hash.replace(/^#/, '')).get('shelf');
+  return named === null || named === '' ? null : named;
+}

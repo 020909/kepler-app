@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerPreflightIpc, registerProjectIpc, registerShelfIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE } from '../src/main/ipc.ts';
+import { mountIpcRegistrars } from '../src/main/ipc/registry.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { SearchIndex } from '../src/main/search/index.ts';
@@ -26,15 +27,24 @@ import { TerminalHost } from '../src/main/terminal/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
 import { RigSession } from '../src/main/rig/session.ts';
 
-
 const PRELOAD = 'src/preload/index.ts';
 
 let workspace: string;
 let ledger: Ledger;
 let registered: string[];
+let groups: readonly string[];
 let attempts: AttemptBook;
 let designs: DesignBook;
 
+/**
+ * The whole bridge, mounted the way the application mounts it: one list of registrars from
+ * `src/main/ipc/registry.ts` and one bag of collaborators. The test supplies its own collaborators
+ * (a temporary profile, a launcher that never launches, a rig that never connects) and mounts the
+ * same list, so a channel added to the application is covered here without anyone editing this file.
+ *
+ * The assertion that matters is the last one: every channel the preload invokes has a handler. That
+ * is the contract between the two processes, and it is written once, in the preload.
+ */
 beforeEach(async () => {
   workspace = await mkdtemp(path.join(tmpdir(), 'kepler-first-launch-'));
   /** Deliberately a folder that does not exist: the first launch of a packaged application. */
@@ -45,76 +55,42 @@ beforeEach(async () => {
       registered.push(channel);
     },
   } as unknown as IpcMain;
-  registerDatasetIpc(stub, ledger);
-  /** The attempts are their own registration, because they need a book and a launcher. */
+
   attempts = new AttemptBook({ file: path.join(workspace, 'profile', 'attempts.db') });
-  registerAttemptIpc(stub, new Launcher({ book: attempts }));
   designs = new DesignBook({ file: path.join(workspace, 'profile', 'designs.db') });
-  registerDesignIpc(stub, designs);
-  /** The scan is its own registration too: a first launch asks it before anything else. */
-  registerAdoptionIpc(stub, workspace);
-  /** And the environment, which a first launch may have to build before it can run anything. */
-  registerEnvIpc(stub, workspace, () => null, () => undefined);
-  /** The claim ledger, which an iteration reads to see whether a claim can be attached. */
-  registerClaimIpc(stub);
-  // The workbench's own three: a tree, a file, and a save.
-  registerProjectIpc(stub);
-  /** The hypotheses: a folder is read only when a surface asks for one. */
-  registerHypothesisIpc(stub);
+  const launcher = new Launcher({ book: attempts });
+  const takes = new TakeQueryBook(path.join(workspace, 'profile', 'take-queries.json'));
+  const sweeps = new SweepBook(path.join(workspace, 'profile', 'sweeps.db'));
+  const search = new SearchIndex({ file: path.join(workspace, 'profile', 'search.db') });
+
   /**
-   * The glue pane. A first launch opens no shell, so the spawn refuses: registering the
-   * channels touches no pty, exactly as the keychain is only read when it is called.
+   * The glue pane. A first launch opens no shell, so the spawn refuses: registering the channels
+   * touches no pty, exactly as the keychain is only read when it is called.
    */
-  registerTerminalIpc(
-    stub,
-    new TerminalHost({
-      file: path.join(workspace, 'profile', 'terminal.db'),
-      spawn: () => {
-        throw new Error('a first launch opens no shell');
-      },
-    }),
-  );
-  /** The rehearsal, which needs nothing but a folder and the environment's own answer. */
-  registerPreflightIpc(stub, async () => null);
-  registerShelfIpc(stub);
-  /** The take table and the questions saved against it, which sit beside the ledger. */
-  registerTakesIpc(stub, ledger, new TakeQueryBook(path.join(workspace, 'profile', 'take-queries.json')));
-  // The pins a folder holds, read for the data diff.
-  registerDataIpc(stub);
-  // The registry, which lives in the profile a first launch is creating right now.
-  registerRegistryIpc(stub, workspace);
-  // And the task suites and their gate, which read that registry back.
-  registerSuiteIpc(stub, workspace);
-  /** The corpus, which answers what this machine has tried across every record it holds. */
-  registerCorpusIpc(
-    stub,
-    attempts,
-    async () => 0,
-    async () => new Map(),
-  );
+  const terminal = new TerminalHost({
+    file: path.join(workspace, 'profile', 'terminal.db'),
+    spawn: () => {
+      throw new Error('a first launch opens no shell');
+    },
+  });
+  /**
+   * The rig, which a first launch has not connected to: registering it opens no process, because the
+   * session spawns nothing until a surface asks it to connect.
+   */
+  const rigs = new RigSession({
+    userData: path.join(workspace, 'profile'),
+    open: async () => ({ ok: false, refusal: 'a first launch connects no rig' }),
+  });
   /**
    * Fits and the queue. The driver is built when somebody submits, so this registration touches no
    * network: a first launch that has never heard of Kaggle still has a queue to show.
    */
-  registerFitIpc(
-    stub,
-    new FitRunner({
-      book: attempts,
-      driverFor: async () => {
-        throw new Error('a first launch registers the fit channels without submitting anything');
-      },
-    }),
-    attempts,
-    async () => new Map(),
-    async () => {
-      throw new Error('a first launch has no checkpoint to measure');
+  const fits = new FitRunner({
+    book: attempts,
+    driverFor: async () => {
+      throw new Error('a first launch registers the fit channels without submitting anything');
     },
-  );
-  /**
-   * Sweeps register here too, and touch nothing until somebody runs one: a first launch has a
-   * definition list to show and no planning to do.
-   */
-  const sweeps = new SweepBook(path.join(workspace, 'profile', 'sweeps.db'));
+  });
   const sweepRunner: SweepRunner = {
     submit: async () => {
       throw new Error('a first launch runs no sweep');
@@ -126,36 +102,38 @@ beforeEach(async () => {
       throw new Error('a first launch measures nothing');
     },
   };
-  registerSweepIpc(stub, sweeps, sweepRunner, () => undefined);
-  /**
-   * The index registers like everything else and reads nothing until it is asked: a first launch has
-   * an empty book and still owes the channel a handler.
-   */
-  const search = new SearchIndex({ file: path.join(workspace, 'profile', 'search.db') });
-  registerSearchIpc(stub, {
-    index: search,
-    rows: async () => [],
-    verdictsAt: () => [],
-    cwdOf: () => null,
+
+  groups = mountIpcRegistrars(stub, {
+    userData: workspace,
+    home: workspace,
+    ledger,
+    launcher,
+    attempts,
+    terminal,
+    rigs,
+    designs,
+    sweeps,
+    sweepRunner,
+    fits,
+    search: { index: search, rows: async () => [], verdictsAt: () => [], cwdOf: () => null },
+    takes,
+    sightings: async () => new Map(),
+    score: async () => {
+      throw new Error('a first launch has no checkpoint to measure');
+    },
+    basePython: () => null,
+    corpusRigs: {
+      read: async () => new Map(),
+      write: async () => {
+        throw new Error('a first launch records no rig');
+      },
+      checkpointOf: async () => null,
+    },
+    envProgress: () => undefined,
+    sweepProgress: () => undefined,
   });
   search.close();
   sweeps.close();
-  /**
-   * The credential, which a first launch offers because a fit is useless without one. Registering it
-   * touches no keychain: the handler reads when it is called, not when it is wired.
-   */
-  registerCredentialIpc(stub);
-  /**
-   * And the rig, which a first launch has not connected to and does not need to. Registering it
-   * opens no process: the session spawns nothing until a surface asks it to connect.
-   */
-  registerRigIpc(
-    stub,
-    new RigSession({
-      userData: path.join(workspace, 'profile'),
-      open: async () => ({ ok: false, refusal: 'a first launch connects no rig' }),
-    }),
-  );
 });
 
 afterEach(async () => {
@@ -170,8 +148,16 @@ describe('a first launch', () => {
     expect(ledger.repairCounts('config-repair').cases).toBe(0);
   });
 
-  it('registers the last channel, which is the one a half bridge loses first', () => {
+  it('mounts every registrar the application mounts, and names them', () => {
+    expect(groups).toContain('dataset');
+    expect(groups).toContain('sweep');
     expect(registered).toContain(CHANGE_COMPOSE);
+  });
+
+  it('registers no channel twice, so one handler cannot shadow another', () => {
+    const seen = new Set<string>();
+    const doubled = registered.filter((channel) => (seen.has(channel) ? true : (seen.add(channel), false)));
+    expect(doubled).toEqual([]);
   });
 
   it('registers every channel the preload invokes, so no call is missing a handler', async () => {

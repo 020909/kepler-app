@@ -19,11 +19,14 @@ import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { SyncContract } from './sync.ts';
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
+import type { VocabularyJoinRequest, VocabularyReading } from '../main/vocabulary/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { QueryDraft } from './query.ts';
 import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
+import type { RehearsalReport } from './rehearsal.ts';
+import type { SampleRead } from '../main/sample/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -196,12 +199,31 @@ export interface KeplerBridge {
    * failed the same episode.
    */
   outcomes(root: string): Promise<OutcomesRead>;
+
+  /**
+   * The refusal rehearsal, run by the window: the same six cases CI runs, the same six lines, and
+   * the verdict. It writes into the app's own scratch folder rather than the folder a person has
+   * open, and it verifies its bundle through the product's own admission path.
+   */
+  rehearse(): Promise<RehearsalReport>;
+
+  /**
+   * The sample a dataset holds: its episodes' initial states, digested so the same state is the same
+   * state twice, ordered by an evaluation's own failures. It refuses in words rather than answering
+   * an empty sample, because a sample nobody could read is not a sample of nothing.
+   */
+  sample(request: { root: string; evaluation?: string | null }): Promise<SampleRead>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
    */
   /** A launch file read against its workspace: the arguments, the includes, and what is wrong. */
   launchRead(request: LaunchReadRequest): Promise<LaunchReading>;
+  /**
+   * The vocabulary join: the model's joints, the dataset's names, the modality slices and the
+   * policy's width, held against each other, with the position where they stop agreeing.
+   */
+  joinVocabulary(request: VocabularyJoinRequest): Promise<VocabularyReading>;
   /** The simultaneity contract for a dataset: measured, assumed, or unknown, in one sentence. */
   syncContract(root: string): Promise<SyncContract>;
   changeDraft(request: { readonly file: string }): Promise<ChangeDraft>;

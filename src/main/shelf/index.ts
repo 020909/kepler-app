@@ -10,7 +10,7 @@
  * that many bytes of JSON — so a shelf of thirty checkpoints costs thirty header reads rather than
  * thirty loads of a model.
  */
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { open, readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { ShelfCell, ShelfReport } from '../../shared/shelf.ts';
 import { hashBytes } from '../hashing/blake3.ts';
@@ -28,18 +28,17 @@ const CONFIG = 'train_config.json';
  * null rather than a guess.
  */
 export async function parameterCount(file: string): Promise<number | null> {
-  let handle: Buffer;
+  const handle = await open(file, 'r').catch(() => null);
+  if (handle === null) return null;
   try {
-    const head = await readFile(file);
-    handle = head;
-  } catch {
-    return null;
-  }
-  if (handle.length < 9) return null;
-  const length = Number(handle.readBigUInt64LE(0));
-  if (!Number.isFinite(length) || length <= 0 || length > handle.length - 8) return null;
-  try {
-    const header = JSON.parse(handle.subarray(8, 8 + length).toString('utf8')) as Record<string, unknown>;
+    const size = (await handle.stat()).size;
+    const prefix = Buffer.alloc(8);
+    if ((await handle.read(prefix, 0, 8, 0)).bytesRead < 8) return null;
+    const length = Number(prefix.readBigUInt64LE(0));
+    if (!Number.isFinite(length) || length <= 0 || length > size - 8) return null;
+    const headerBytes = Buffer.alloc(length);
+    if ((await handle.read(headerBytes, 0, length, 8)).bytesRead < length) return null;
+    const header = JSON.parse(headerBytes.toString('utf8')) as Record<string, unknown>;
     let total = 0;
     for (const [name, value] of Object.entries(header)) {
       if (name === '__metadata__') continue;
@@ -50,6 +49,8 @@ export async function parameterCount(file: string): Promise<number | null> {
     return total;
   } catch {
     return null;
+  } finally {
+    await handle.close();
   }
 }
 
