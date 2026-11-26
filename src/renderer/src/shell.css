@@ -397,7 +397,7 @@ button {
   margin-bottom: var(--space-12);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-sm);
-  background: var(--well);
+  background: var(--card);
 }
 
 .compare-debug-label {
