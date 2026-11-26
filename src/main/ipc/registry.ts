@@ -43,6 +43,7 @@ import {
   registerDatasetIpc,
   registerDesignIpc,
   registerEnvIpc,
+  registerEventsIpc,
   registerFitIpc,
   registerHypothesisIpc,
   registerLanesIpc,
@@ -158,6 +159,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * axis, sampled only while a surface is open on them.
      */
     { name: 'lanes', register: (ipcMain) => registerLanesIpc(ipcMain) },
+    /**
+     * The divergence ledger (2.14): two episodes of the open folder aligned on event, with the joints
+     * that left the pair's own three sigma band.
+     */
+    { name: 'events', register: (ipcMain) => registerEventsIpc(ipcMain) },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },
