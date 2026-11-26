@@ -485,3 +485,21 @@
   color: var(--body);
   cursor: pointer;
 }
+
+.rig-reset {
+  font: inherit;
+  font-size: var(--type-micro);
+  margin-left: auto;
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
+  color: var(--body);
+  cursor: pointer;
+}
+
+.rig-reset[data-rig-reset='resetting'] {
+  border-color: var(--warn);
+  color: var(--warn);
+  cursor: default;
+}

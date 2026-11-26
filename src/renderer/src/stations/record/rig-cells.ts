@@ -198,8 +198,14 @@ export function rigCells(options: {
   readonly storageFreeGb: number | null;
   /** The clock the calibration age is measured against, named by the caller so a test can fix it. */
   readonly now: string;
+  /**
+   * The reset in flight, when the person has pressed the key. A cell that read `pass` during a reset
+   * would say the arm is home while it is still moving, so the reading carries the progress and the
+   * state waits for it to finish.
+   */
+  readonly reset?: { readonly progress: number; readonly stage: string; readonly steps: number } | null;
 }): readonly RigCell[] {
-  const { record, storageFreeGb, now } = options;
+  const { record, storageFreeGb, now, reset = null } = options;
   if (record === null) {
     return [
       'cameras present',
@@ -240,14 +246,35 @@ export function rigCells(options: {
       : absentCell('gripper', 'gripper current', record.kind, 'gripper'),
     storageCell(storageFreeGb),
     loopCell(record),
-    {
+    resetCell(reset),
+  ] satisfies RigCell[];
+}
+
+/**
+ * The reset cell: home, on its way home, or never moved.
+ *
+ * A reset is a move and it takes as long as the arm takes, so the cell reports the percentage rather
+ * than a spinner. A reset whose percentage stops climbing is the thing this cell exists to make
+ * visible: a hang and a slow arm read the same on any surface that only says `resetting`.
+ */
+function resetCell(reset: { readonly progress: number; readonly stage: string; readonly steps: number } | null): RigCell {
+  if (reset === null) {
+    return {
       key: 'reset',
       label: 'time since last reset',
       state: 'pass',
       reading: 'reset with the rig, before the first take',
       fix: null,
-    },
-  ] satisfies RigCell[];
+    };
+  }
+  const percent = Math.round(reset.progress * 100);
+  return {
+    key: 'reset',
+    label: 'time since last reset',
+    state: 'wait',
+    reading: `returning to the take's first pose: ${percent}% after ${reset.steps} steps`,
+    fix: percent === 0 && reset.steps > 20 ? 'the arm has not moved in twenty steps, so the reset is stuck rather than slow' : null,
+  };
 }
 
 /** What the whole board says: ready, what is amber, or nothing has answered. */
