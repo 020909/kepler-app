@@ -60,6 +60,7 @@ import type {
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
+import type { TakeLedgerView } from '../main/take-ledger/index.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -149,6 +150,12 @@ export interface KeplerBridge {
    * book that shares each key, with the episodes its takes folder names.
    */
   runSheet(attemptId: string): Promise<RunSheet>;
+
+  /**
+   * The ledger over one dataset (1.17): what its takes add up to, what the rejected ones were
+   * rejected for, and the rate each channel recorded at.
+   */
+  takeLedger(root: string): Promise<TakeLedgerView>;
 
   /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,

@@ -8,6 +8,7 @@ import { expectationFromHash } from '@renderer/stations/train/expectation-fixtur
 import { useBeatReady, useBeatStore } from '@renderer/state/beats';
 import { HandoffCard } from '@renderer/stations/handoff/HandoffCard';
 import { ClaimFiling } from './ClaimFiling';
+import { TakeLedgerRow } from './TakeLedgerRow';
 import { RehearsalCheck } from './RehearsalCheck';
 import { DEMO_HANDOFF } from '@renderer/stations/handoff/canned';
 import {
@@ -152,6 +153,10 @@ export function BriefStation(): JSX.Element {
           <ExpectationRow answer={expectationFromHash(window.location.hash)} />
 
           <p className="brief-counts mono">{counterLine(brief.counters, episodes)}</p>
+
+          {/* What the takes behind those numbers add up to, and what the refused ones were
+              refused for: a rate with no ledger under it is a number nobody can argue with. */}
+          <TakeLedgerRow />
 
           {brief.counters.claims === 0 && brief.counters.evaluations === 0 ? (
             <p className="brief-claimless">

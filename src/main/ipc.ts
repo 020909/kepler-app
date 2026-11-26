@@ -92,6 +92,7 @@ import { findSymbolReferences, readProjectFile, readProjectTree, renameSymbol, w
 import type { TerminalHost } from './terminal/index.ts';
 import { testFolder } from './hypothesis/index.ts';
 import { readRunSheet } from './run-sheet/index.ts';
+import { readTakeLedger } from './take-ledger/index.ts';
 import { readRigs } from './rig/index.ts';
 import type {
   ProjectReadRequest,
@@ -259,6 +260,8 @@ export const TERMINAL_OUTPUT = 'kepler:terminal:output';
 export const HYPOTHESIS_TEST = 'kepler:hypothesis:test';
 /** The run sheet: the four keys one attempt carries, and every other attempt that shares each. */
 export const RUN_SHEET_READ = 'kepler:run-sheet:read';
+/** What one dataset's takes add up to, with the folder's judgments joined on. */
+export const TAKE_LEDGER_READ = 'kepler:take-ledger:read';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 /** The rig itself: the connection, what it holds, and the six calls every arm answers. */
@@ -1064,6 +1067,27 @@ export function registerFitIpc(
  * than about a column nobody wrote. A chip is a question, not a result: saving one saves the
  * filters, and running it reads the table again.
  */
+/**
+ * The ledger over one dataset: how many takes it holds, how many a person kept, what the rest were
+ * rejected for, and the rate each channel actually recorded at.
+ *
+ * The counts come from the dataset's metadata and the judgements from the folder's own verdict
+ * ledger, so a take nobody judged is unjudged rather than counted as kept.
+ */
+export function registerTakeLedgerIpc(ipcMain: IpcMain, ledger: Ledger): void {
+  ipcMain.handle(TAKE_LEDGER_READ, async (_event, root: unknown) => {
+    const into = typeof root === 'string' ? root : '';
+    const verdicts = new Map<number, { readonly value: string; readonly reason: string | null }>();
+    if (into.trim() !== '') {
+      for (const state of ledger.verdictsFor(into)) {
+        if (state.target.kind !== 'episode' || state.current === null) continue;
+        verdicts.set(state.target.id, { value: state.current.value, reason: state.current.reason });
+      }
+    }
+    return readTakeLedger({ root: into, verdicts });
+  });
+}
+
 export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQueryBook): void {
   ipcMain.handle(TAKES_TABLE, async (_event, request?: { root?: string; limit?: number }): Promise<TakeTable> => {
     const root = typeof request?.root === 'string' ? request.root : '';
