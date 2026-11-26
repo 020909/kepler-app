@@ -49,6 +49,7 @@ import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '
 import type { PairingReport } from '../shared/pairing.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shared/terminal.ts';
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
+import type { RunSheet } from '../main/run-sheet/index.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -130,6 +131,9 @@ const bridge: KeplerBridge = {
   },
   hypotheses(folder: string): Promise<HypothesisFolder> {
     return ipcRenderer.invoke('kepler:hypothesis:test', folder) as Promise<HypothesisFolder>;
+  },
+  runSheet(attemptId: string): Promise<RunSheet> {
+    return ipcRenderer.invoke('kepler:run-sheet:read', attemptId) as Promise<RunSheet>;
   },
   onTerminalOutput(listener: (id: string, data: string) => void): () => void {
     const handler = (_event: unknown, payload: { readonly id: string; readonly data: string }): void =>
@@ -350,6 +354,10 @@ const bridge: KeplerBridge = {
 
   rigWatch(): Promise<string> {
     return ipcRenderer.invoke('kepler:rig:watch') as Promise<string>;
+  },
+
+  rigCard(): Promise<RigAnswer<{ readonly path: string; readonly text: string }>> {
+    return ipcRenderer.invoke('kepler:rig:card') as Promise<RigAnswer<{ readonly path: string; readonly text: string }>>;
   },
 
   rigClose(): Promise<{ readonly ok: true; readonly value: null }> {

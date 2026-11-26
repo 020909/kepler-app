@@ -1,0 +1,23 @@
+# The card this campaign records against. One file, edited by the person at the arm.
+#
+# `variations` is the reason this exists: a take's frames are labelled with the one variation it was
+# recorded under, so eight takes of one block are eight different rows rather than eight copies.
+task: push the T block to the target
+goal: Push the T block from where it starts into the target zone before the episode ends.
+objects:
+  - the T block
+  - the target zone
+
+variations:
+  - vary: block position
+    next: change the block position
+  - vary: block rotation
+    next: rotate the block thirty degrees from the last take
+  - vary: starting pose
+    next: move the arm's start pose outward
+
+takes: 8
+
+success:
+  key: coverage
+  at_least: 0.95

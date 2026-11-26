@@ -60,6 +60,9 @@ CAMERA_FPS = 10.0
 LOOP_HZ = 20.0
 RING = 12
 TAIL_SAMPLES = 512
+# How far a reset step may move the effector, in arena units, per loop period. Twenty hertz over a
+# four hundred unit return is a twenty step move at this clip, which is slow enough to watch.
+RESET_CLIP = 20.0
 
 # The arena is 512 units across and the environment renders 680 pixels across; the recorded frame
 # is that render decimated by two. One pixel is therefore 512/680 arena units and the focal length
@@ -120,6 +123,10 @@ class Rig:
         self.observation = None
         self.coverage = 0.0
         self.succeeded = False
+        # A reset in flight: the pose it is returning to and how far through it is. The plan is
+        # advanced one step per loop period rather than in one go, because a reset that blocks the
+        # loop makes a slow reset and a hung reset look identical on the loop rate cell.
+        self.reset_plan = None
         self.frame = None
         self.frame_index = 0
         self.frames_produced = 0
@@ -247,6 +254,74 @@ class Rig:
             self.episode += 1
         return result
 
+    def begin_reset(self, pose: list[float]) -> dict:
+        """Plan a reset and return at once; the loop carries it out a step at a time.
+
+        PushT's action is an absolute position, so the reset is a sequence of actions towards the
+        take's own first pose. Doing that inside one tick holds the loop for the length of the whole
+        move, and the loop rate cell then says `slow` for a reset that worked and for one that hung
+        with no way to tell them apart. Planned, the loop keeps its period and `progress` advancing is
+        the difference between a slow arm and a stuck one.
+        """
+        target = [float(pose[0]), float(pose[1])]
+        self.observation, _info = self.env.reset(seed=self.episode + 1000)
+        self.reset_plan = {
+            "target": target,
+            "steps": 0,
+            "stage": "returning",
+            "started": time.perf_counter(),
+        }
+        self.pending_action = None
+        return {
+            "episode": self.episode,
+            "pose": [float(self.observation[0]), float(self.observation[1])],
+            "approachSteps": 0,
+            "gripperOpen": None,
+            "progress": 0.0,
+            "stage": "returning",
+            "done": False,
+        }
+
+    def advance_reset(self) -> None:
+        """One step of the reset the plan holds, and the progress it reached."""
+        plan = self.reset_plan
+        if plan is None:
+            return
+        target = np.array(plan["target"], dtype=np.float64)
+        current = np.array(self.observation[:2], dtype=np.float64)
+        delta = target - current
+        if float(np.max(np.abs(delta))) < 2.0:
+            # The follower is at the take's first pose; a slow approach from here is the last stage,
+            # and it ends with the gripper open rather than wherever the last take left it.
+            self.reset_plan = None
+            self.pending_action = None
+            self.episode += 1
+            return
+        self.observation, _reward, _terminated, _truncated, _info = self.env.step(
+            np.clip(current + np.clip(delta, -RESET_CLIP, RESET_CLIP), 0.0, ARENA).tolist()
+        )
+        plan["steps"] += 1
+
+    def reset_progress(self) -> dict:
+        """How far through the reset the plan is, as the state reports it."""
+        plan = self.reset_plan
+        if plan is None:
+            return {"progress": 1.0, "stage": "done", "steps": 0}
+        current = np.array(self.observation[:2], dtype=np.float64)
+        start = np.array(plan["target"], dtype=np.float64)
+        travelled = float(np.linalg.norm(start - current))
+        # The distance the plan opened with is the reference: progress is how much of that it has
+        # closed, clamped so a jittering arm cannot report more than it moved.
+        total = max(plan.get("distance") or 0.0, 1e-6)
+        # A plan that is still running never reads 100%: a hundred percent is the claim that the arm
+        # is home, and until the plan is cleared the arm is still on its way.
+        raw = min(0.99, max(0.0, 1.0 - travelled / total)) if plan.get("distance") else 0.0
+        return {
+            "progress": round(raw, 3),
+            "stage": plan["stage"],
+            "steps": plan["steps"],
+        }
+
     def tick(self) -> None:
         """One period of the loop, and the interval it actually kept.
 
@@ -272,7 +347,11 @@ class Rig:
             pose = self.pending_reset
             self.pending_reset = None
             with self.lock:
-                self.last_reset = self.reset_to(pose)
+                self.last_reset = self.begin_reset(pose)
+            return
+        if self.reset_plan is not None:
+            with self.lock:
+                self.advance_reset()
             return
         action = self.pending_action
         if action is None:
@@ -344,6 +423,7 @@ class Rig:
                             "frame": frame,
                             "coverage": self.coverage,
                             "succeeded": self.succeeded,
+                            "reset": self.reset_progress(),
                             "framesProduced": self.frames_produced,
                             "framesDropped": self.frames_dropped,
                             "periods": [round(value * 1000.0, 3) for value in self.periods[-64:]],
@@ -362,7 +442,12 @@ class Rig:
             if op == "reset":
                 pose = command.get("pose") or self.initial_pose()
                 with self.lock:
-                    result = self.reset_to([float(pose[0]), float(pose[1])])
+                    result = self.begin_reset([float(pose[0]), float(pose[1])])
+                    if self.reset_plan is not None:
+                        current = np.array(self.observation[:2], dtype=np.float64)
+                        self.reset_plan["distance"] = float(
+                            np.linalg.norm(np.array(self.reset_plan["target"], dtype=np.float64) - current)
+                        )
                 self.frame = self.write_frame(self.frames_dir, self.frame_index) if self.frames_dir else None
                 self.frame_index += 1
                 emit({"id": identifier, "kind": "reset", **result})
