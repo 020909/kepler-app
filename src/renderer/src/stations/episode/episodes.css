@@ -319,7 +319,7 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--ink);
-  background: var(--well);
+  background: var(--card);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-sm);
 }
@@ -339,7 +339,7 @@
   padding: var(--space-4) var(--space-12);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--void);
+  color: var(--surface);
   background: var(--brand-blue);
   border: 1px solid var(--brand-blue);
   border-radius: var(--radius-sm);

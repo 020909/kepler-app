@@ -30,7 +30,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 
 | Step | What it is | Status |
 |---|---|---|
-| 1 | The shell, the token layer, the rail | done |
+| 1 | The shell, the token layer, the rail | done; the rail now dims a station whose context is missing and answers the dimming with a sentence (`design/availability.ts`), draws a pip only from what a station reports, `W` opens Replay's debug mode once a judgement exists, and the Record draws as a layer over the station behind it |
 | 2 | The LeRobot v3 reader and the episode table | done |
 | 3 | Identity: BLAKE3 tree hash and manifest root | done |
 | 4 | The ISO BMFF sample table | done |
