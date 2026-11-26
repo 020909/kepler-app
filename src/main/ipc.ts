@@ -61,6 +61,7 @@ import { composeChange } from './config/change.ts';
 import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
 import { readSyncContract } from './sync/index.ts';
 import { readLaunch, type LaunchReadRequest, type LaunchReading } from './launch-file/index.ts';
+import { joinProjectVocabulary, type VocabularyJoinRequest, type VocabularyReading } from './vocabulary/index.ts';
 import type { SyncContract } from '../shared/sync.ts';
 import { readClaimLedger } from './claim/index.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
@@ -165,6 +166,8 @@ export const OUTCOMES_READ = 'kepler:outcomes:read';
  */
 /** The launch reader: a ROS 2 launch file checked against the workspace it lives in. */
 export const LAUNCH_READ = 'kepler:launch:read';
+/** The vocabulary join: a robot's joints, a dataset's names, the modality slices and a policy's width. */
+export const VOCABULARY_JOIN = 'kepler:vocabulary:join';
 /** The simultaneity contract: whether the playhead's streams are measured, assumed or unknown. */
 export const SYNC_CONTRACT = 'kepler:sync:contract';
 export const CHANGE_DRAFT = 'kepler:change:draft';
@@ -797,6 +800,9 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
    * lines, from the main process, so one surface can underline both.
    */
   ipcMain.handle(LAUNCH_READ, (_event, request: LaunchReadRequest): Promise<LaunchReading> => readLaunch(request));
+  ipcMain.handle(VOCABULARY_JOIN, (_event, request: VocabularyJoinRequest): Promise<VocabularyReading> =>
+    joinProjectVocabulary(request ?? {}),
+  );
   ipcMain.handle(SYNC_CONTRACT, (_event, root: unknown): Promise<SyncContract> => readSyncContract(String(root)));
   ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
     readChangeDraft(typeof request?.file === 'string' ? request.file : ''),

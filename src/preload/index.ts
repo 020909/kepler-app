@@ -30,6 +30,7 @@ import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { SyncContract } from '../shared/sync.ts';
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
+import type { VocabularyJoinRequest, VocabularyReading } from '../main/vocabulary/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -373,6 +374,10 @@ const bridge: KeplerBridge = {
 
   launchRead(request: LaunchReadRequest): Promise<LaunchReading> {
     return ipcRenderer.invoke('kepler:launch:read', request) as Promise<LaunchReading>;
+  },
+
+  joinVocabulary(request: VocabularyJoinRequest): Promise<VocabularyReading> {
+    return ipcRenderer.invoke('kepler:vocabulary:join', request) as Promise<VocabularyReading>;
   },
 
   syncContract(root: string): Promise<SyncContract> {

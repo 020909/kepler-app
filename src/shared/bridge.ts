@@ -19,6 +19,7 @@ import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { SyncContract } from './sync.ts';
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
+import type { VocabularyJoinRequest, VocabularyReading } from '../main/vocabulary/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { QueryDraft } from './query.ts';
@@ -208,6 +209,11 @@ export interface KeplerBridge {
    */
   /** A launch file read against its workspace: the arguments, the includes, and what is wrong. */
   launchRead(request: LaunchReadRequest): Promise<LaunchReading>;
+  /**
+   * The vocabulary join: the model's joints, the dataset's names, the modality slices and the
+   * policy's width, held against each other, with the position where they stop agreeing.
+   */
+  joinVocabulary(request: VocabularyJoinRequest): Promise<VocabularyReading>;
   /** The simultaneity contract for a dataset: measured, assumed, or unknown, in one sentence. */
   syncContract(root: string): Promise<SyncContract>;
   changeDraft(request: { readonly file: string }): Promise<ChangeDraft>;

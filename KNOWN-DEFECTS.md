@@ -176,6 +176,22 @@ reachable only when a dataset was captured by something that did, and no rig rec
 between two recording devices.
 
 
+## The vocabulary join reads names, not kinematics
+
+`src/shared/vocabulary.ts` reads joint names out of a URDF or an MJCF and holds them against a dataset's
+names and slices. It is not yourdfpy and it is not MuJoCo's compiler, which is what the specification names
+for the two formats: an MJCF whose joints are defined through `<include>` files or a `<default>` class
+contributes only the names written in the file itself, a URDF whose joints are named through Xacro macros
+reads as having none, and neither format is validated. The join is also positional — position 4 of the
+dataset against position 4 of the model — so a dataset that orders its columns differently from the model's
+joint order is reported as names diverging rather than as an ordering, which is the same defect wearing a
+different label.
+
+The policy width is read from one shape only, `input_features["observation.state"].shape` as LeRobot policy
+configs write it; a training config that states its width in some other dialect is refused by name rather
+than guessed at. Nothing draws the join yet: `kepler:vocabulary:join` answers and no station asks it, so the
+band of sentences the specification describes is E1's half of this row.
+
 ## The launch reader is a scanner, not an XML validator
 
 `src/shared/launch-file.ts` reads `<arg>`, `<include>` and every `$( … )`, which is the subset the checker

@@ -218,7 +218,7 @@
 
 /* The report is the document the verifier prints, so it reads as one block rather than as prose. */
 .reg-report {
-  padding: var(--space-6) var(--space-8);
+  padding: var(--space-8) var(--space-8);
   background: var(--well);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
