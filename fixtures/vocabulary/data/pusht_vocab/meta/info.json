@@ -1,0 +1,17 @@
+{
+  "codebase_version": "v3.0",
+  "robot_type": "arm",
+  "total_episodes": 4,
+  "total_frames": 480,
+  "total_tasks": 1,
+  "chunks_size": 1000,
+  "fps": 30,
+  "splits": { "train": "0:4" },
+  "features": {
+    "observation.state": {
+      "dtype": "float32",
+      "shape": [6],
+      "names": ["shoulder_pan", "shoulder_pitch", "elbow", "wrist_rot", "wrist_flex", "gripper"]
+    }
+  }
+}
