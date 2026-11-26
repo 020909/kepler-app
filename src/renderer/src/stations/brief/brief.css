@@ -231,3 +231,25 @@
   line-height: var(--leading-micro);
   color: var(--warn);
 }
+
+/* The TAKES row: the counts the brief's rates rest on, and the codes behind the refused takes. */
+
+.brief-takes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.brief-takes-line {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.brief-takes-detail {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}

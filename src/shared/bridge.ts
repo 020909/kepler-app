@@ -28,6 +28,11 @@ import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { RehearsalReport } from './rehearsal.ts';
 import type { SampleRead } from '../main/sample/index.ts';
+import type {
+  ExpectationConfirmRequest,
+  ExpectationRead,
+  ExpectationWrite,
+} from './expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
@@ -42,6 +47,7 @@ import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { ShelfReport } from './shelf.ts';
 import type { BisectReport } from './bisect.ts';
 import type { LaneReport } from './lanes.ts';
+import type { ArtefactPairRequest, DivergenceReport } from './events.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -62,6 +68,7 @@ import type {
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
+import type { TakeLedgerView } from '../main/take-ledger/index.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -153,6 +160,12 @@ export interface KeplerBridge {
   runSheet(attemptId: string): Promise<RunSheet>;
 
   /**
+   * The ledger over one dataset (1.17): what its takes add up to, what the rejected ones were
+   * rejected for, and the rate each channel recorded at.
+   */
+  takeLedger(root: string): Promise<TakeLedgerView>;
+
+  /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
    * `code-proposal` or `handoff`; the application enters that beat's state and the
    * surface puts `data-beat-ready` on the root once its own content exists.
@@ -217,6 +230,14 @@ export interface KeplerBridge {
    * open, and it verifies its bundle through the product's own admission path.
    */
   rehearse(): Promise<RehearsalReport>;
+
+  /**
+   * The expectation a person typed before the run (1.23): three typed columns on the attempt, written
+   * once, read back by the brief, and confirmed at the moment they accept the iteration.
+   */
+  expectationWrite(request: ExpectationWrite): Promise<ExpectationRead>;
+  expectationRead(request: { attemptIds: readonly string[] }): Promise<ExpectationRead>;
+  expectationConfirm(request: ExpectationConfirmRequest): Promise<ExpectationRead>;
 
   /**
    * The sample a dataset holds: its episodes' initial states, digested so the same state is the same
@@ -349,6 +370,12 @@ export interface KeplerBridge {
    * while `live` is true and stopped when it is false.
    */
   lanes(request: { readonly attemptRoot: string; readonly live?: boolean }): Promise<LaneReport>;
+
+  /**
+   * The divergence ledger (spec 2.14): two artefacts of the open folder held as one and aligned on
+   * event rather than on the clock.
+   */
+  events(request: ArtefactPairRequest): Promise<DivergenceReport>;
 
   /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the

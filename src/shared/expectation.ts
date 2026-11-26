@@ -65,7 +65,14 @@ export interface ExpectationComparison {
   readonly acceptable: boolean;
 }
 
-export type AttemptState = 'running' | 'finished' | 'abandoned';
+/**
+ * Where the run is, which decides which sentence the row gets.
+ *
+ * `unscored` is its own state rather than a flavour of running or finished: a run that exited and
+ * has no evaluation is not "still going" and has not "returned a number", and telling a person it
+ * has not returned yet would be a wait that never ends.
+ */
+export type AttemptState = 'running' | 'finished' | 'unscored' | 'abandoned';
 
 /**
  * How long an attempt may sit without an outcome before the brief calls it stale.
@@ -175,6 +182,14 @@ export function compareExpectation(
       acceptable: false,
     };
   }
+  if (observed === null && state === 'unscored') {
+    return {
+      kind: 'unconfirmed',
+      sentence: `#${expectation.attemptId} exited and no evaluation has scored it, so the expectation has no answer yet`,
+      deltaPoints: null,
+      acceptable: false,
+    };
+  }
   if (observed === null || state !== 'finished') {
     const written = Date.parse(expectation.writtenAt);
     const days = Number.isFinite(written) ? Math.floor((nowMs - written) / 86_400_000) : 0;
@@ -213,4 +228,110 @@ export function compareExpectation(
     deltaPoints: delta,
     acceptable: true,
   };
+}
+
+/**
+ * The expectation as the record keeps it: three typed columns and the line that explains them.
+ *
+ * The box on the launch form is a form, and a form is not a record. This is what survives the run —
+ * the rate, the band and the episodes as numbers and ids rather than as one sentence — so the brief
+ * can compute a delta instead of restating a memory. `confirmedAt` is the moment a person accepted
+ * the iteration beside the number that answered the expectation, and `surprise` is the one sentence
+ * of free prose the product allows, written only when they are accepting a miss.
+ */
+export interface ExpectationRecord {
+  readonly attemptId: string;
+  /** What they changed, typed on the box's first line. */
+  readonly change: string;
+  readonly expectedRate: number;
+  readonly tolerancePoints: number;
+  readonly episodes: readonly number[];
+  readonly writtenAt: string;
+  readonly confirmedAt: string | null;
+  readonly surprise: string | null;
+}
+
+/** What a surface hands over: the three columns and the change, with nothing the record decides. */
+export interface ExpectationWrite {
+  readonly attemptId: string;
+  readonly change: string;
+  readonly expectedRate: number;
+  readonly tolerancePoints: number;
+  readonly episodes: readonly number[];
+}
+
+export interface AcceptGate {
+  /** Whether pressing accept records a confirmation. Closed means the press is impossible. */
+  readonly open: boolean;
+  /** Whether this expectation has already been accepted, which is not a wait. */
+  readonly confirmed: boolean;
+  /** The one line under the button: what it waits for, or why there is nothing to wait for. */
+  readonly line: string;
+}
+
+/**
+ * Whether an iteration may be accepted, and what the row is waiting for when it may not.
+ *
+ * The gate is the feature. A person may close an iteration only by confirming the expectation they
+ * wrote or by saying what surprised them, so the two closed reasons are different sentences: no
+ * expectation on the record is an absence, and a run that has not returned is a wait. A confident
+ * miss is the row this product exists for, and it cannot be accepted silently: the prose has to
+ * exist first, which is why it is checked here rather than trusted to the surface.
+ */
+export function acceptGate(
+  record: ExpectationRecord | null,
+  comparison: ExpectationComparison | null,
+  surprise: string,
+): AcceptGate {
+  if (record === null) {
+    return {
+      open: false,
+      confirmed: false,
+      line: 'no expectation is on this attempt\u2019s record, and an iteration is not accepted without one',
+    };
+  }
+  if (record.confirmedAt !== null) {
+    return { open: false, confirmed: true, line: `accepted and recorded at ${record.confirmedAt}` };
+  }
+  if (comparison === null) {
+    return { open: false, confirmed: false, line: 'this expectation has not been compared with a result yet' };
+  }
+  if (comparison.kind === 'unconfirmed' || comparison.kind === 'abandoned') {
+    return {
+      open: false,
+      confirmed: false,
+      line:
+        comparison.kind === 'abandoned'
+          ? 'the run was closed without a result, so there is nothing to accept'
+          : 'waiting for the run to return: an expectation with no answer is not a verdict',
+    };
+  }
+  if (comparison.kind === 'consistent') {
+    return {
+      open: true,
+      confirmed: false,
+      line: 'accepting records that you expected this and it is what happened',
+    };
+  }
+  const said = surprise.trim();
+  if (said === '') {
+    return {
+      open: false,
+      confirmed: false,
+      line: `say what surprised you first: ${comparison.kind === 'above' ? 'above' : 'below'} what you expected is the row worth keeping`,
+    };
+  }
+  return { open: true, confirmed: false, line: 'accepting records the miss and the sentence beside it' };
+}
+
+/** What the expectation channels answer: one row, or the rows a caller asked for. */
+export interface ExpectationRead {
+  readonly record: ExpectationRecord | null;
+  readonly records?: readonly ExpectationRecord[];
+}
+
+/** Accepting an iteration beside its expectation, with the sentence a miss requires. */
+export interface ExpectationConfirmRequest {
+  readonly attemptId: string;
+  readonly surprise?: string | null;
 }

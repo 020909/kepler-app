@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process';
+import { readdir } from 'node:fs/promises';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -157,5 +158,43 @@ describe('the numbers a stranger can check', () => {
     // Two configs with the same policy are still two attempts: the seed and batch size differ, so
     // the brief has a second row to compare rather than a duplicate of the first.
     expect(published).not.toEqual(generated);
+  });
+});
+describe('the fixture, counted rather than described', () => {
+  it('states in FIXTURE.md the counts the folder actually holds, including the one mp4 the spec asks two of', async () => {
+    await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', workspace], {
+      cwd: root,
+    });
+    const evaluations: string[] = [];
+    const configs: string[] = [];
+    const videos: string[] = [];
+    const walk = async (relative: string): Promise<void> => {
+      for (const entry of await readdir(path.join(workspace, relative), { withFileTypes: true })) {
+        const next = relative === '' ? entry.name : `${relative}/${entry.name}`;
+        if (entry.isDirectory()) {
+          await walk(next);
+          continue;
+        }
+        if (entry.name === 'eval_info.json') evaluations.push(next);
+        if (entry.name === 'train_config.json') configs.push(next);
+        if (entry.name.endsWith('.mp4')) videos.push(next);
+      }
+    };
+    await walk('');
+
+    const videoFixtures = await readdir(path.join(root, 'fixtures/video')).then((names) =>
+      names.filter((name) => name.endsWith('.mp4')),
+    );
+    const note = await readFile(path.join(workspace, 'FIXTURE.md'), 'utf8');
+    expect(note).toContain(`**${evaluations.length} evaluations.**`);
+    expect(note).toContain(`**${configs.length} training configs.**`);
+    expect(note).toContain(videos.length === 0 ? 'No mp4 in this folder' : `**${videos.length} mp4.**`);
+    // The specification's 1.24 asks for two mp4s and six evaluations copied verbatim. The folder
+    // holds one mp4 and two files from `fixtures/published/`; the note has to say so, and this is
+    // the assertion that keeps the sentence and the tree from drifting apart.
+    expect(videos).toHaveLength(0);
+    expect(videoFixtures).toHaveLength(1);
+    expect(note).toContain('asks for two');
+    expect(note).toContain('copied byte for byte');
   });
 });

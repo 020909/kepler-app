@@ -16,6 +16,7 @@ export const REFERENCE_EPISODES = [
 ];
 
 const ENTRY: EntryInput = {
+  change: 'retargeted the wrist camera to the recipe view',
   attemptId: '413',
   expectedRate: 68,
   tolerancePoints: 4,
@@ -72,9 +73,9 @@ export function isExpectationFixtureName(value: unknown): value is ExpectationFi
 
 /** Entries a run names, for the states that are about what a person typed rather than what came back. */
 export const ENTRY_FIXTURES = {
-  'box-empty': { attemptId: '413', expectedRate: 0, tolerancePoints: 0, episodes: [] },
-  'box-typed': { attemptId: '413', expectedRate: 68, tolerancePoints: 4, episodes: [4, 5] },
-  refused: { attemptId: '413', expectedRate: 68, tolerancePoints: 4, episodes: [4, 9999] },
+  'box-empty': { attemptId: '413', change: '', expectedRate: 0, tolerancePoints: 0, episodes: [] },
+  'box-typed': { attemptId: '413', change: 'retargeted the wrist camera', expectedRate: 68, tolerancePoints: 4, episodes: [4, 5] },
+  refused: { attemptId: '413', change: 'retargeted the wrist camera', expectedRate: 68, tolerancePoints: 4, episodes: [4, 9999] },
 } as const;
 
 export type EntryFixtureName = keyof typeof ENTRY_FIXTURES;

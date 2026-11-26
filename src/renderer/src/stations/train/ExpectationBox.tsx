@@ -11,6 +11,13 @@ export interface ExpectationBoxProps {
   /** Called on every edit with the entry, and with the answer the shared arithmetic produced. */
   readonly onAnswer?: (answer: ExpectationAnswer) => void;
   /**
+   * The entry as typed, which is what gets written to the attempt's record when the run starts.
+   *
+   * The record keeps three typed columns and the change line, so the box has to hand over the entry
+   * rather than only the preview the arithmetic produced.
+   */
+  readonly onEntry?: (entry: EntryInput) => void;
+  /**
    * Called when a person asks the record to check the entry against the dataset it names.
    *
    * The preview above is the same arithmetic run locally, which is what makes typing bearable;
@@ -41,16 +48,18 @@ export function ExpectationBox({
   referenceEpisodes = [],
   value = null,
   onAnswer,
+  onEntry,
   onCheck,
   checkRefusal = null,
 }: ExpectationBoxProps): JSX.Element {
-  const [change, setChange] = useState(value?.expectedRate === undefined ? '' : '');
+  const [change, setChange] = useState(value?.change ?? '');
   const [expected, setExpected] = useState(value === null ? '' : String(value.expectedRate));
   const [tolerance, setTolerance] = useState(value === null ? '' : String(value.tolerancePoints));
   const [episodes, setEpisodes] = useState((value?.episodes ?? []).join(', '));
 
   useEffect(() => {
     if (value === null) return;
+    setChange(value.change ?? '');
     setExpected(String(value.expectedRate));
     setTolerance(String(value.tolerancePoints));
     setEpisodes(value.episodes.join(', '));
@@ -58,6 +67,7 @@ export function ExpectationBox({
 
   const entry: EntryInput = {
     attemptId,
+    change,
     expectedRate: Number(expected),
     tolerancePoints: Number(tolerance),
     episodes: parseEpisodes(episodes),
@@ -75,6 +85,10 @@ export function ExpectationBox({
   useEffect(() => {
     onAnswer?.(answer);
   }, [answer, onAnswer]);
+
+  useEffect(() => {
+    onEntry?.(entry);
+  }, [attemptId, change, expected, tolerance, episodes, onEntry]);
 
   const named = new Set(entry.episodes);
 
@@ -128,7 +142,7 @@ export function ExpectationBox({
 
       {referenceEpisodes.length === 0 ? null : (
         <div className="expectation-chips" role="group" aria-label="Episodes in the reference set">
-          {referenceEpisodes.map((episode) => (
+          {referenceEpisodes.slice(0, 20).map((episode) => (
             <button
               type="button"
               className="expectation-chip mono"
@@ -145,6 +159,11 @@ export function ExpectationBox({
               {episode}
             </button>
           ))}
+          {referenceEpisodes.length <= 20 ? null : (
+            <span className="expectation-chip-note mono" data-chip-note>
+              {`first 20 of ${referenceEpisodes.length} are offered; any id the set holds is accepted`}
+            </span>
+          )}
         </div>
       )}
 

@@ -2,12 +2,14 @@ import { useEffect, useMemo, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { fossilRootFromHash } from '@renderer/state/fossils';
 import { useKeplerStore } from '@renderer/state/store';
-import { ExpectationRow } from '@renderer/stations/train/ExpectationRow';
+import { ExpectationGate } from '@renderer/stations/train/ExpectationGate';
+import { observedFor } from '@renderer/stations/train/expectation';
 import { useInvalidation } from '@renderer/state/invalidation';
-import { expectationFromHash } from '@renderer/stations/train/expectation-fixtures';
+
 import { useBeatReady, useBeatStore } from '@renderer/state/beats';
 import { HandoffCard } from '@renderer/stations/handoff/HandoffCard';
 import { ClaimFiling } from './ClaimFiling';
+import { TakeLedgerRow } from './TakeLedgerRow';
 import { RehearsalCheck } from './RehearsalCheck';
 import { DEMO_HANDOFF } from '@renderer/stations/handoff/canned';
 import {
@@ -68,6 +70,11 @@ export function BriefStation(): JSX.Element {
 
   const episodes =
     dataset.status === 'ready' ? dataset.episodes.length : null;
+  /** Every episode the dataset holds, so a refused expectation names a real absence. */
+  const referenceEpisodes = useMemo(
+    () => (dataset.status === 'ready' ? dataset.index.episodes.map((episode) => episode.index) : []),
+    [dataset],
+  );
 
   // The selection every station is a view of, resolved in one place.
   const { selected } = useSelection();
@@ -148,10 +155,20 @@ export function BriefStation(): JSX.Element {
         <>
           {/* The expectation a person wrote before the number existed, beside the
               number that answered it. It leads, because it is the only row on this
-              screen that says whether they were right. */}
-          <ExpectationRow answer={expectationFromHash(window.location.hash)} />
+              screen that says whether they were right, and it is read from the
+              attempt's own record rather than from the window's address. */}
+          <ExpectationGate
+            attemptId={selected === null ? null : String(selected.attemptId)}
+            observed={observedFor(selected)}
+            state={selected === null ? 'running' : selected.rate === null ? 'unscored' : 'finished'}
+            referenceEpisodes={episodes === null ? [] : referenceEpisodes}
+          />
 
           <p className="brief-counts mono">{counterLine(brief.counters, episodes)}</p>
+
+          {/* What the takes behind those numbers add up to, and what the refused ones were
+              refused for: a rate with no ledger under it is a number nobody can argue with. */}
+          <TakeLedgerRow />
 
           {brief.counters.claims === 0 && brief.counters.evaluations === 0 ? (
             <p className="brief-claimless">

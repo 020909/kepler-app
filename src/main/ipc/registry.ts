@@ -31,6 +31,7 @@ import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
 import { usableEnvironment } from '../env/index.ts';
+import { registerExpectationIpc } from '../expectation/register.ts';
 import {
   registerAdoptionIpc,
   registerAttemptIpc,
@@ -42,6 +43,7 @@ import {
   registerDatasetIpc,
   registerDesignIpc,
   registerEnvIpc,
+  registerEventsIpc,
   registerFitIpc,
   registerHypothesisIpc,
   registerLanesIpc,
@@ -56,6 +58,7 @@ import {
   registerShelfIpc,
   registerSuiteIpc,
   registerSweepIpc,
+  registerTakeLedgerIpc,
   registerTakesIpc,
   registerTerminalIpc,
 } from '../ipc.ts';
@@ -135,6 +138,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'claim', register: (ipcMain) => registerClaimIpc(ipcMain) },
     { name: 'takes', register: (ipcMain) => registerTakesIpc(ipcMain, deps.ledger, deps.takes) },
     /**
+     * The ledger over one dataset (1.17): the take table's own rows, counted, with the folder's
+     * verdicts joined on. It reads the same rows the table reads, so a summary can never disagree
+     * with the table it summarises.
+     */
+    { name: 'take-ledger', register: (ipcMain) => registerTakeLedgerIpc(ipcMain, deps.ledger) },
+    /**
      * The rehearsal before the queue commits (2.8). The interpreter is the environment this
      * application built when it has one, and nothing is guessed when it has not: the row says so.
      */
@@ -157,6 +166,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * axis, sampled only while a surface is open on them.
      */
     { name: 'lanes', register: (ipcMain) => registerLanesIpc(ipcMain) },
+    /**
+     * The divergence ledger (2.14): two episodes of the open folder aligned on event, with the joints
+     * that left the pair's own three sigma band.
+     */
+    { name: 'events', register: (ipcMain) => registerEventsIpc(ipcMain) },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },
@@ -165,6 +179,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'fit', register: (ipcMain) => registerFitIpc(ipcMain, deps.fits, deps.attempts, deps.sightings, deps.score) },
     { name: 'sweep', register: (ipcMain) => registerSweepIpc(ipcMain, deps.sweeps, deps.sweepRunner, deps.sweepProgress) },
     { name: 'design', register: (ipcMain) => registerDesignIpc(ipcMain, deps.designs) },
+    /**
+     * The expectation (1.23): three typed columns written before the run, read back by the brief,
+     * and confirmed when a person accepts the iteration beside the number that answered it.
+     */
+    { name: 'expectation', register: (ipcMain) => registerExpectationIpc(ipcMain, deps.userData) },
   ];
 }
 

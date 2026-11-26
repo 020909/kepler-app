@@ -63,10 +63,14 @@ for (const name of ['outputs', 'meta', 'data', 'lab', 'dataset']) {
 }
 await rm(path.join(root, 'GENERATED.md'), { force: true });
 
+/** Every path this script wrote, relative to the workspace, so the note can count its own work. */
+const written = [];
+
 async function write(relative, contents) {
   const target = path.join(root, relative);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, contents);
+  written.push(relative.split(path.sep).join('/'));
   return target;
 }
 
@@ -335,6 +339,47 @@ await write(
     null,
     2,
   )}\n`,
+);
+
+/*
+ * What the fixture is, exactly, counted from what this script just wrote.
+ *
+ * The specification asks for six evaluations copied verbatim from published runs and two mp4s, and
+ * this bundle is neither: two of its six evaluations come from `fixtures/published/` — one copied
+ * byte for byte, one a real prefix of it — and the other four are generated with different seeds,
+ * and there is one mp4 rather than two. A fixture that overstates itself is the same defect as a
+ * status page that does, so the counts are written here from the files rather than described, and
+ * `tests/demo-workspace.test.ts` walks the folder and refuses when the two disagree.
+ */
+const evaluations = written.filter((file) => file.endsWith('eval_info.json'));
+const configs = written.filter((file) => file.endsWith('train_config.json'));
+const videos = written.filter((file) => file.endsWith('.mp4'));
+const fromPublished = evaluations.filter(
+  (file) => file.includes('pusht_published') && !file.includes('first-fifty'),
+);
+const derivedPrefix = evaluations.filter((file) => file.includes('first-fifty'));
+
+await write(
+  'FIXTURE.md',
+  `# What this fixture is, in numbers
+
+Counted from the files beside this note, by the script that wrote them.
+
+- **${evaluations.length} evaluations.** ${fromPublished.length} copied byte for byte from a published run
+  (\`lerobot/diffusion_pusht\`, in \`fixtures/published/\`), ${derivedPrefix.length} a genuine prefix of that
+  file (its first ${PREFIX_SEEDS} episodes, not a synthetic sample), and the other
+  ${evaluations.length - fromPublished.length - derivedPrefix.length} generated here with different seeds.
+- **${configs.length} training configs.** ${fromPublished.length} of them the published run's own, unedited.
+- **${videos.length === 0 ? 'No mp4 in this folder' : `${videos.length} mp4`}.** The video the demo plays
+  is \`fixtures/video/frame-lab.mp4\`, one file beside the bundle rather than inside the workspace, and
+  the specification's 1.24 asks for two. The row in \`KEPLER_CONTEXT.md\` says one, not the spec's number,
+  because a fixture that overstates itself is the same defect as a page that does.
+- **${EPISODES} episodes** of ${FRAMES} frames at ${FPS} fps, one task, manufactured by
+  \`scripts/demo-workspace.mjs\` and marked \`generated: true\` in \`meta/info.json\`.
+
+Nothing here is re-encoded, reformatted or given a friendly name: a file that has been tidied is a
+file whose numbers nobody can check against the original.
+`,
 );
 
 await write(
