@@ -11,7 +11,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DesignBook, designId } from '../src/main/designs/index.ts';
-import { designLine, DESIGN_UNKNOWN } from '../src/shared/design.ts';
+import { designLine, DESIGN_UNKNOWN, membershipOf } from '../src/shared/design.ts';
+import { changedField } from '../src/main/designs/index.ts';
 import type { EvaluationDesign } from '../src/shared/design.ts';
 
 let workspace: string;
@@ -92,6 +93,46 @@ describe('the card reads the row', () => {
     const written = await book.record(design());
     const read = book.read(written.design.sample)!;
     expect(designLine(read.design, 40)).toBe('50 per arm · paired on 40 states · Wilson 95 · strata task 4, rig 2 · resolves 11 pp');
+  });
+
+  it('keeps the count of states the design was written over, and reads it back with the row', async () => {
+    const written = await book.record(design({ sample: { id: 'counted', version: 'v1' } }), 40);
+    expect(written.sampleCount).toBe(40);
+    const read = book.read({ id: 'counted', version: 'v1' });
+    expect(read?.sampleCount).toBe(40);
+    // The card's sentence is composed from the record's own count, not from whatever is open.
+    expect(designLine(read!.design, read!.sampleCount)).toContain('paired on 40 states');
+  });
+
+  it('names the field a second design changed, so the refusal can be acted on', async () => {
+    await book.record(design());
+    await expect(book.record(design({ statistic: 'Newcombe 95' }))).rejects.toThrow(/changes the statistic/);
+    await expect(book.record(design({ strata: [{ name: 'task', levels: 5 }] }))).rejects.toThrow(/changes the strata/);
+    await expect(book.record(design({ resolvesPoints: 9 }))).rejects.toThrow(/changes the smallest difference it resolves/);
+    expect(changedField(design(), design({ pairing: 'unpaired' }))).toBe('the arm pairing');
+    expect(changedField(design(), design({ perArm: 12 }))).toBe('the number per arm');
+  });
+
+  it('counts membership from the sample\'s own states and the evaluation\'s own episodes', () => {
+    const sample = {
+      states: Array.from({ length: 50 }, (_, index) => ({ index })),
+      excluded: [
+        { episode: 3 },
+        { episode: 11 },
+        { episode: 40 },
+        { episode: 44 },
+      ],
+    };
+    // The evaluation named 47 of the 50 episodes and four of those are quarantined, so 43 are in the
+    // number, 4 are out by an exclusion, and 3 were never run — the counts the record's own numbers
+    // produce, rather than a fixture's.
+    const scored = Array.from({ length: 49 }, (_, at) => at).filter((episode) => episode !== 7 && episode !== 9);
+    const membership = membershipOf(sample, scored);
+    expect(membership).toEqual({ scored: 43, total: 50, quarantined: 4, notRun: 3 });
+    expect(membership.scored + membership.quarantined + membership.notRun).toBe(membership.total);
+    // An episode the evaluation never named is not run, not a zero.
+    expect(membershipOf(sample, []).notRun).toBe(46);
+    expect(membershipOf(sample, []).scored).toBe(0);
   });
 
   it('says design unknown only when there is no row, which is a different fact from a bad design', () => {

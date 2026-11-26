@@ -124,7 +124,7 @@ describe('the surfaces that were only reachable from a hash', () => {
     const recordDesign = vi.fn(async (design: unknown) => ({ id: 'blake3-design', design, recordedAt: '2026-11-25T20:41:00.000Z' }));
     (window as unknown as { kepler: unknown }).kepler = { recordDesign };
     const onWritten = vi.fn();
-    act(() => root.render(<DesignForm root="/lab/kepler-lab" onWritten={onWritten} />));
+    act(() => root.render(<DesignForm root="/lab/kepler-lab" sampleCount={40} onWritten={onWritten} />));
     await settle();
 
     await type('perArm', '20');
@@ -136,12 +136,15 @@ describe('the surfaces that were only reachable from a hash', () => {
     await settle();
 
     expect(recordDesign).toHaveBeenCalledWith({
-      sample: { id: '/lab/kepler-lab', version: 'v1' },
-      pairing: 'paired',
-      perArm: 20,
-      statistic: 'Wilson 95',
-      strata: [{ name: 'episode', levels: 1 }],
-      resolvesPoints: 5,
+      design: {
+        sample: { id: '/lab/kepler-lab', version: 'v1' },
+        pairing: 'paired',
+        perArm: 20,
+        statistic: 'Wilson 95',
+        strata: [{ name: 'episode', levels: 1 }],
+        resolvesPoints: 5,
+      },
+      sampleCount: 40,
     });
     expect(onWritten).toHaveBeenCalled();
   });

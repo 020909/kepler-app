@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS design (
   strata TEXT NOT NULL,
   resolves_points REAL NOT NULL,
   recorded_at TEXT NOT NULL,
+  sample_count INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (sample_id, sample_version)
 );
 `;
@@ -42,6 +43,7 @@ interface Row {
   strata: string;
   resolves_points: number;
   recorded_at: string;
+  sample_count: number;
 }
 
 const hexOf = (id: string): string => id.replace(/^blake3-/, '');
@@ -62,6 +64,22 @@ export async function designId(design: EvaluationDesign): Promise<string> {
   return hashBytes(new TextEncoder().encode(canonicalJson(contentOf(design))));
 }
 
+/**
+ * Which of the six fields a second design changed.
+ *
+ * The order is the order the card prints them in, so the sentence reads like the line a person was
+ * looking at when they changed their mind.
+ */
+export function changedField(was: EvaluationDesign, now: EvaluationDesign): string {
+  if (was.sample.id !== now.sample.id || was.sample.version !== now.sample.version) return 'the sample';
+  if (was.pairing !== now.pairing) return 'the arm pairing';
+  if (was.perArm !== now.perArm) return 'the number per arm';
+  if (was.statistic !== now.statistic) return 'the statistic';
+  if (canonicalJson(was.strata) !== canonicalJson(now.strata)) return 'the strata';
+  if (was.resolvesPoints !== now.resolvesPoints) return 'the smallest difference it resolves';
+  return 'nothing it prints, so the two ids differ on something the card does not show';
+}
+
 const recordOf = (row: Row): DesignRecord => ({
   id: row.id,
   design: {
@@ -73,6 +91,7 @@ const recordOf = (row: Row): DesignRecord => ({
     resolvesPoints: row.resolves_points,
   },
   recordedAt: row.recorded_at,
+  sampleCount: row.sample_count,
 });
 
 export interface DesignBookOptions {
@@ -106,15 +125,18 @@ export class DesignBook {
    * two designs for one sample is exactly the argument a number cannot survive, so it stops here
    * with the sentence that says which row is in force.
    */
-  async record(design: EvaluationDesign): Promise<DesignRecord> {
+  async record(design: EvaluationDesign, sampleCount = 0): Promise<DesignRecord> {
     const existing = this.read(design.sample);
     if (existing !== null) {
       const same = canonicalJson(contentOf(existing.design)) === canonicalJson(contentOf(design));
       if (same) return existing;
+      // The refusal names the field that differs, because "the design already exists" is not a
+      // sentence a person can act on: they need to know which of the six moved.
+      const moved = changedField(existing.design, design);
       throw new Error(
         `sample/${design.sample.id}@${design.sample.version} already has a design written at ` +
-          `${existing.recordedAt} (${existing.id}); a design is written before the evaluation ` +
-          'starts and frozen after',
+          `${existing.recordedAt} (${existing.id}), and this one changes ${moved}; a design is ` +
+          'written before the evaluation starts and frozen after',
       );
     }
     const at = this.clock().toISOString();
@@ -122,9 +144,9 @@ export class DesignBook {
     this.db
       .prepare(
         `INSERT INTO design (sample_id, sample_version, id, pairing, per_arm, statistic, strata,
-           resolves_points, recorded_at)
+           resolves_points, recorded_at, sample_count)
          VALUES (@sample_id, @sample_version, @id, @pairing, @per_arm, @statistic, @strata,
-           @resolves_points, @recorded_at)`,
+           @resolves_points, @recorded_at, @sample_count)`,
       )
       .run({
         sample_id: design.sample.id,
@@ -136,6 +158,7 @@ export class DesignBook {
         strata: JSON.stringify(design.strata),
         resolves_points: design.resolvesPoints,
         recorded_at: at,
+        sample_count: sampleCount,
       });
     return this.read(design.sample)!;
   }

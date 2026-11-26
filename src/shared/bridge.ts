@@ -21,7 +21,7 @@ import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/confi
 import type { SyncContract } from './sync.ts';
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
 import type { VocabularyJoinRequest, VocabularyReading } from '../main/vocabulary/index.ts';
-import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
+import type { DesignRecord, DesignSampleRef, DesignWriteRequest } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { QueryDraft } from './query.ts';
 import type { QueryScore } from '../main/query/index.ts';
@@ -545,5 +545,5 @@ export interface KeplerBridge {
   design(sample: DesignSampleRef): Promise<DesignRecord | null>;
 
   /** Writes the design, or returns the one in force when it is the same design. */
-  recordDesign(design: EvaluationDesign): Promise<DesignRecord>;
+  recordDesign(request: DesignWriteRequest): Promise<DesignRecord>;
 }
