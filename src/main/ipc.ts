@@ -25,6 +25,7 @@ export * from './ipc/hypothesis.ts';
 export * from './ipc/intake.ts';
 export * from './ipc/launch.ts';
 export * from './ipc/loop.ts';
+export * from './ipc/lanes.ts';
 export * from './ipc/preflight.ts';
 export * from './ipc/project.ts';
 export * from './ipc/query.ts';

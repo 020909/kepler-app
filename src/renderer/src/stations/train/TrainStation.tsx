@@ -9,6 +9,7 @@ import type { EntryInput } from './expectation';
 import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
 import { FitPanel } from './FitPanel';
+import { LanesPanel } from './LanesPanel';
 import { ShelfPanel } from './ShelfPanel';
 import { shelfRootFromHash } from '../../../../shared/shelf';
 import { LaunchPanel } from './LaunchPanel';
@@ -234,6 +235,8 @@ export function TrainStation(): JSX.Element {
         </p>
       )}
       <ShelfPanel attemptRoot={shelfRoot} onResume={resumeFrom} />
+      {/* 2.9: the run's own numbers and this machine's, on one axis, marks only. */}
+      <LanesPanel attemptRoot={shelfRoot} />
     </section>
   );
 }
