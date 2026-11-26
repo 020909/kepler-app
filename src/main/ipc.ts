@@ -147,13 +147,11 @@ export const PROJECT_READ = 'kepler:project:read';
 export const PROJECT_WRITE = 'kepler:project:write';
 export const SYMBOL_REFERENCES = 'kepler:symbol:references';
 export const SYMBOL_RENAME = 'kepler:symbol:rename';
-<<<<<<< HEAD
 /** The take table over the open dataset: the rows, and the questions a person saved about them. */
 export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';
 export const TAKES_SAVE_CHIP = 'kepler:takes:save-chip';
 export const TAKES_REMOVE_CHIP = 'kepler:takes:remove-chip';
-=======
 /** The glue pane: a shell in the project folder, its keystrokes, and the record it writes. */
 export const TERMINAL_OPEN = 'kepler:terminal:open';
 export const TERMINAL_WRITE = 'kepler:terminal:write';
@@ -163,7 +161,6 @@ export const TERMINAL_CLOSE = 'kepler:terminal:close';
 export const TERMINAL_SESSIONS = 'kepler:terminal:sessions';
 /** The channel a shell's output crosses on, as it arrives rather than when the shell ends. */
 export const TERMINAL_OUTPUT = 'kepler:terminal:output';
->>>>>>> origin/main
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 export const DATA_SETS_READ = 'kepler:data:sets';
