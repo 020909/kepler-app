@@ -57,6 +57,13 @@ export interface RigState {
   readonly framesDropped: number;
   /** The last intervals the control loop kept, in milliseconds. */
   readonly periods: readonly number[];
+  /**
+   * How much of the task the environment says is done, in its own units, or null when it says
+   * nothing. This is the success predicate's own input rather than a runner's verdict.
+   */
+  readonly coverage: number | null;
+  /** The environment's success flag at this instant, or null when it reports none. */
+  readonly succeeded: boolean | null;
 }
 
 export interface RigAction {
@@ -304,6 +311,8 @@ export class LineRig implements Rig {
         framesProduced: Number(message['framesProduced'] ?? 0),
         framesDropped: Number(message['framesDropped'] ?? 0),
         periods: (message['periods'] as number[]) ?? [],
+        coverage: typeof message['coverage'] === 'number' ? message['coverage'] : null,
+        succeeded: typeof message['succeeded'] === 'boolean' ? message['succeeded'] : null,
       },
     };
   }

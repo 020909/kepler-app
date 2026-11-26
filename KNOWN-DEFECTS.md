@@ -812,3 +812,27 @@ was hiding: not an unreadable column, a relative path.
 A parquet reader asked for a column a file does not have refuses the whole read, so the sample reader
 reads the first row whole and picks the state column from it. A single missing column name had made
 every episode unreadable for the same reason.
+
+## The reconstruction is kinematic, so its divergence time is a lag and not a departure
+
+2.12 asks for a reconstruction that replays the action stream and reports the time it diverged, and the
+spec's own example reads `diverged at 4.21s`. That number is a claim about a *simulation*: an arm whose
+dynamics and contact carry it somewhere the recording did not go. What this build has is forward
+kinematics over the published SO-101 model, and a kinematic replay can only ever disagree with a
+recording by the amount the controller had not caught up at that frame. So the sentence is true — the
+model and the recorded joints really do part by more than five millimetres from that frame on — and it
+is not the claim the spec's example makes. On the demo's take the qualifier reads `first past 5.0 mm at 0.10s`, because a
+commanded stream leads a recorded one from its first frame — which is why the headline leads with
+`widest 25.0 mm at moving_jaw_so101_v1_link` and puts the time second.
+
+The row says `kinematic` and the note beside it says no dynamics, no contact and no slip, so a reader
+cannot take it for a simulation. What is missing is the other half: MuJoCo 4.0.1 through its WASM
+build, which is where a mid-take divergence becomes a fact about contact rather than about lag. Two
+things would change with it: the tolerance becomes a physical one rather than five millimetres, and the
+divergence time becomes the scrub target the demo script assumes it is.
+
+Two smaller boundaries, both deliberate. The tolerance is a constant, not a property of the arm: the
+URDF declares no repeatability, so five millimetres is this build's stated threshold and is printed in
+the note wherever the number is used. And the frame separation is measured at the model's own link
+frames rather than at the swept jaw proxy the viewport draws — the proxy carries this build's invented
+45 mm jaw length, and a reconstruction that measured it would be reporting a picture's number.

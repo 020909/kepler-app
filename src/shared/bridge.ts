@@ -28,6 +28,7 @@ import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { RehearsalReport } from './rehearsal.ts';
 import type { SampleRead } from '../main/sample/index.ts';
+import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -214,6 +215,13 @@ export interface KeplerBridge {
    * an empty sample, because a sample nobody could read is not a sample of nothing.
    */
   sample(request: { root: string; evaluation?: string | null }): Promise<SampleRead>;
+
+  /**
+   * One episode's commanded and recorded joint streams, for the reconstruction to replay through the
+   * arm model the window draws. It answers with the streams or with the sentence that says why the
+   * recording holds none, never with an empty pair of columns dressed as an episode.
+   */
+  reconstructRead(request: ReconstructionReadRequest): Promise<ReconstructionRead>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
