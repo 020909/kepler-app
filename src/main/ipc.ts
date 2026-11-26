@@ -49,6 +49,8 @@ import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
 import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
+import { readSyncContract } from './sync/index.ts';
+import type { SyncContract } from '../shared/sync.ts';
 import { readClaimLedger } from './claim/index.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
 import { fileClaim, type FileClaimRequest } from './claim/file.ts';
@@ -88,6 +90,8 @@ export const CHANGE_COMPOSE = 'kepler:change:compose';
  * The way in for a change: a config file a person picked, and the same change priced in one call.
  * Additive, so a surface that cannot yet ask for them loses nothing by their being here.
  */
+/** The simultaneity contract: whether the playhead's streams are measured, assumed or unknown. */
+export const SYNC_CONTRACT = 'kepler:sync:contract';
 export const CHANGE_DRAFT = 'kepler:change:draft';
 export const CHANGE_PRICE = 'kepler:change:price';
 export const BILL_COMPUTE = 'kepler:bill:compute';
@@ -589,6 +593,11 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
   ipcMain.handle(VERDICT_READ, (_event, request: VerdictReadRequest) => verdictRead(request, ledger));
   ipcMain.handle(CHANGE_COMPOSE, (_event, request: ComposedChangeRequest) => changeRequest(request));
+  /**
+   * One channel for the contract, so every surface that draws a playhead prints the same sentence about
+   * what that playhead assumes.
+   */
+  ipcMain.handle(SYNC_CONTRACT, (_event, root: unknown): Promise<SyncContract> => readSyncContract(String(root)));
   ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
     readChangeDraft(typeof request?.file === 'string' ? request.file : ''),
   );
