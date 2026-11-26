@@ -12,6 +12,7 @@ import type { QueryDraft } from '../shared/query.ts';
 import type { QueryScore } from '../main/query/index.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
+import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -237,6 +238,9 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
   },
 
+  preflight(request: PreflightRequest): Promise<PreflightReport> {
+    return ipcRenderer.invoke('kepler:preflight:rehearse', request) as Promise<PreflightReport>;
+  },
   takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable> {
     return ipcRenderer.invoke('kepler:takes:table', request) as Promise<TakeTable>;
   },

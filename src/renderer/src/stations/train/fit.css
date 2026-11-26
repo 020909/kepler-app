@@ -268,3 +268,75 @@
   border-left: 2px solid var(--brand-blue);
   padding-left: var(--space-6);
 }
+
+/* The rehearsal: seven rows and no verdict word, above the bill it gates. */
+.fit-preflight-acts {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.fit-preflight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  padding: var(--space-8) 0;
+}
+
+.fit-preflight-line {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.fit-preflight-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fit-preflight-row {
+  display: grid;
+  grid-template-columns: 100px 64px minmax(0, 1fr);
+  gap: var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.fit-preflight-name {
+  color: var(--ink);
+}
+
+.fit-preflight-row[data-state='fail'] .fit-preflight-state,
+.fit-preflight-row[data-state='fail'] .fit-preflight-sentence {
+  color: var(--fail);
+}
+
+.fit-preflight-row[data-state='unknown'] .fit-preflight-state,
+.fit-preflight-row[data-state='absent'] .fit-preflight-state {
+  color: var(--mute);
+}
+
+.fit-config {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fit-config-text {
+  min-height: 160px;
+  resize: vertical;
+  padding: var(--space-8);
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}

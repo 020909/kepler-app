@@ -32,6 +32,7 @@ import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
+import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -264,6 +265,13 @@ export interface KeplerBridge {
    * one. Rows carry what the record can say and a sentence where it cannot.
    */
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
+
+  /**
+   * The rehearsal a queue commits a run on (spec 2.8): the dataset resolves, the config composes,
+   * the checkpoint is on disk, the interpreter and torch answer, the policy's shape matches the
+   * observation space, and the target is a slug. Seven rows and no verdict word.
+   */
+  preflight(request: PreflightRequest): Promise<PreflightReport>;
 
   /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the
