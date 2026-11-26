@@ -277,3 +277,88 @@
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
+
+/* The discriminating query's builder: the column, the comparator, the number and the outcome. */
+
+.query-builder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.query-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: flex-end;
+}
+
+.query-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.query-narrow {
+  flex: 0 0 auto;
+  width: 88px;
+}
+
+.query-label {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.query-input {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  background: var(--well);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+}
+
+.query-input:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+
+.query-acts {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.query-ask {
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--void);
+  background: var(--brand-blue);
+  border: 1px solid var(--brand-blue);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.query-ask[data-asking='yes'] {
+  opacity: 0.6;
+}
+
+.query-line {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.query-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}

@@ -8,6 +8,8 @@ import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../sha
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
+import type { QueryDraft } from '../shared/query.ts';
+import type { QueryScore } from '../main/query/index.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
@@ -213,6 +215,10 @@ const bridge: KeplerBridge = {
 
   takes(id: string): Promise<readonly TakeSummary[]> {
     return ipcRenderer.invoke('kepler:attempts:takes', id) as Promise<readonly TakeSummary[]>;
+  },
+
+  scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore> {
+    return ipcRenderer.invoke('kepler:query:score', request) as Promise<QueryScore>;
   },
 
   claims(into: string): Promise<readonly Claim[]> {

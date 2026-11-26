@@ -70,7 +70,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
 | 29 | The remote launcher and the queue | a real submission collected and parsed; a GPU fit trained and its checkpoint collected; the checkpoint driven against the controller and compared, −12.6 points (−32.6 to 7.4) |
 | 30 | The simulation environment a packaged app builds | done; built from nothing and used by a real run |
-| A2 | The discriminating query (1.19) | done |
+| A2 | The discriminating query (1.19) | the condition is stated in the window as a column, a comparator and a number, scored against every episode through `kepler:query:score`; the outcome half is read from the evaluation's own `per_episode` list (a new read, `src/main/fossil/rollouts.ts`), and an episode nothing measured or nothing scored stays unknown rather than counted as outside the filter or as a pass |
 | A2b | The adoption scan (1.2) | done |
 | F1b | The claim verdict control (3.8) | a claim row is judged from its own closed reason list, the value following the reason, and the row leaves the queue for the feed; `warn` and `unknown` are not reachable for a claim from this control |
 | F1 | Onboarding, the first useful screen (5.x) | the scan now finds the datasets on the machine, the surface offers the one action that opens one, and a launch reaches the episode table in about two seconds on a machine too busy to judge; a first launch on a home with no dataset still ends on the picker |
