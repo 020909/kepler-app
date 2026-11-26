@@ -34,6 +34,7 @@ import { usableEnvironment } from '../env/index.ts';
 import {
   registerAdoptionIpc,
   registerAttemptIpc,
+  registerBisectIpc,
   registerClaimIpc,
   registerCorpusIpc,
   registerCredentialIpc,
@@ -138,6 +139,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * resume. It reads a folder and returns a sentence instead of throwing when the folder is gone.
      */
     { name: 'shelf', register: (ipcMain) => registerShelfIpc(ipcMain) },
+    /**
+     * The bisect (2.16): one protocol across the members that bracket a change, with the pairing
+     * checked at each, and the first member where an episode's outcome flipped.
+     */
+    { name: 'bisect', register: (ipcMain) => registerBisectIpc(ipcMain) },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },

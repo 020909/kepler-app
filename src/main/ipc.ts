@@ -98,6 +98,8 @@ import type {
 import type { TerminalOpenRequest, TerminalSize } from '../shared/terminal.ts';
 import { readShelf } from './shelf/index.ts';
 import type { ShelfReport } from '../shared/shelf.ts';
+import { readBisect, type BisectRequest } from './bisect/index.ts';
+import type { BisectReport } from '../shared/bisect.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
@@ -221,6 +223,8 @@ export const CORPUS_READ = 'kepler:corpus:read';
 export const PREFLIGHT_REHEARSE = 'kepler:preflight:rehearse';
 /** The shelf: what a run left on disk, and what each checkpoint can do. */
 export const SHELF_READ = 'kepler:shelf:read';
+/** The bisect: one protocol across the members that bracket a change, pair-checked at each. */
+export const BISECT_READ = 'kepler:bisect:read';
 /** The take table over the open dataset: the rows, and the questions a person saved about them. */
 export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';
@@ -1082,4 +1086,14 @@ export function registerShelfIpc(ipcMain: IpcMain): void {
     const budget = request?.budgetBytes === undefined ? {} : { budgetBytes: request.budgetBytes };
     return readShelf(String(request?.attemptRoot ?? ''), budget);
   });
+}
+
+/**
+ * The bisect, on its own registration: it reads the evaluations a caller names.
+ *
+ * The members arrive in the order they happened, because that order is the thing being bisected —
+ * this handler does not sort them, and a caller that does has asked a different question.
+ */
+export function registerBisectIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(BISECT_READ, (_event, request: BisectRequest): Promise<BisectReport> => readBisect(request));
 }
