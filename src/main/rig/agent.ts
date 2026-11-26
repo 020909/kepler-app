@@ -64,6 +64,8 @@ export interface RigState {
   readonly coverage: number | null;
   /** The environment's success flag at this instant, or null when it reports none. */
   readonly succeeded: boolean | null;
+  /** The reset in flight, or null when the rig is not resetting. */
+  readonly reset: RigResetProgress | null;
 }
 
 export interface RigAction {
@@ -74,11 +76,35 @@ export interface RigAction {
 /** What a call came back with: the value, or the sentence saying why there is none. */
 export type RigAnswer<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly refusal: string };
 
+/** The reset the rig reports, or null when it reports none. */
+function parseResetProgress(raw: unknown): RigResetProgress | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const fields = raw as Record<string, unknown>;
+  const progress = fields['progress'];
+  const stage = fields['stage'];
+  if (typeof progress !== 'number' || typeof stage !== 'string') return null;
+  const steps = typeof fields['steps'] === 'number' ? fields['steps'] : 0;
+  return progress >= 1 && stage === 'done' ? null : { progress, stage, steps };
+}
+
 export interface RigReset {
   readonly episode: number;
   readonly pose: readonly number[];
   readonly approachSteps: number;
   readonly gripperOpen: number | null;
+  /** How far through the return the rig is when this came back, 0 to 1. */
+  readonly progress: number;
+  /** Which part of the reset is running: `returning`, `approach`, or `done`. */
+  readonly stage: string;
+  /** False when the rig is still moving, which is the ordinary case: a reset is a move, not a call. */
+  readonly done: boolean;
+}
+
+/** A reset in flight, as the state reports it, so a stuck arm is visible while it is stuck. */
+export interface RigResetProgress {
+  readonly progress: number;
+  readonly stage: string;
+  readonly steps: number;
 }
 
 export interface RigCapture {
@@ -313,6 +339,7 @@ export class LineRig implements Rig {
         periods: (message['periods'] as number[]) ?? [],
         coverage: typeof message['coverage'] === 'number' ? message['coverage'] : null,
         succeeded: typeof message['succeeded'] === 'boolean' ? message['succeeded'] : null,
+        reset: parseResetProgress(message['reset']),
       },
     };
   }
@@ -333,6 +360,9 @@ export class LineRig implements Rig {
         pose: (answer.value['pose'] as number[]) ?? [],
         approachSteps: Number(answer.value['approachSteps'] ?? 0),
         gripperOpen: typeof answer.value['gripperOpen'] === 'number' ? answer.value['gripperOpen'] : null,
+        progress: Number(answer.value['progress'] ?? 0),
+        stage: String(answer.value['stage'] ?? 'returning'),
+        done: answer.value['done'] === true,
       },
     };
   }
