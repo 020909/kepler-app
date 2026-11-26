@@ -9,13 +9,9 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
-<<<<<<< HEAD
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerSweepIpc, registerSuiteIpc, SWEEP_PROGRESS } from './ipc.ts';
-=======
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerSweepIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { TerminalHost } from './terminal/index.ts';
 import * as pty from 'node-pty';
->>>>>>> kepl82/registry
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
