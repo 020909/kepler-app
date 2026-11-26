@@ -132,3 +132,16 @@
   line-height: var(--leading-caption);
   color: var(--mute);
 }
+
+/* Where the sample on screen was read from, so a fixture can never pass for the corpus. */
+.sample-source,
+.sample-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sample-refusal {
+  color: var(--warn);
+}
