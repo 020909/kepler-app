@@ -48,6 +48,7 @@ import type { ShelfReport } from './shelf.ts';
 import type { BisectReport } from './bisect.ts';
 import type { LaneReport } from './lanes.ts';
 import type { ArtefactPairRequest, DivergenceReport } from './events.ts';
+import type { TrialReport, TrialRequest } from './trial.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -376,6 +377,12 @@ export interface KeplerBridge {
    * event rather than on the clock.
    */
   events(request: ArtefactPairRequest): Promise<DivergenceReport>;
+
+  /**
+   * The paired trial (spec 2.21): two arms over the same states, one row per state per arm, with the
+   * statistic computed over the states the arms disagreed on.
+   */
+  trial(request: TrialRequest): Promise<TrialReport>;
 
   /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the

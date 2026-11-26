@@ -115,6 +115,32 @@ describe('the divergence column', () => {
     expect(host.querySelector('[data-divergence-line]')?.textContent).toBe('no dataset is open, so there are no two artefacts to hold as one');
   });
 
+  it('reports the mean skew as a measurement and says it is not judging it', async () => {
+    await openWith(parted());
+
+    const note = host.querySelector('[data-divergence-note]');
+    expect(note?.getAttribute('data-divergence-note')).toBe('narrow');
+    expect(note?.textContent).toBe('skew 0 frames is the mean distance the warp moved an event to pair it');
+  });
+
+  it('names the risk a wide skew carries rather than calling the pairing good or bad', async () => {
+    const wide = parted();
+    wide.meanSkew = 61;
+    await openWith(wide);
+
+    const note = host.querySelector('[data-divergence-note]');
+    expect(note?.getAttribute('data-divergence-note')).toBe('wide');
+    expect(note?.textContent).toContain('skew 61 frames is wide');
+    expect(note?.textContent).toContain('may be pairing two artefacts that are not a pair');
+    expect(note?.textContent).toContain('reports the skew rather than deciding that for you');
+  });
+
+  it('says the skew is reported rather than judged when there is no pair to report one for', async () => {
+    await openWith(null, { root: null, episodes: [] });
+    expect(host.querySelector('[data-divergence-note]')?.getAttribute('data-divergence-note')).toBe('none');
+    expect(host.querySelector('[data-divergence-note]')?.textContent).toBe('the skew is reported, not judged');
+  });
+
   it('installs one keydown listener for the life of the surface, not one per render', async () => {
     const added: string[] = [];
     const original = window.addEventListener.bind(window);

@@ -1,0 +1,76 @@
+/* The paired trial: one row per state, two cells, the arm named only once the row is scored. */
+.trial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-12);
+}
+
+.trial-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.trial-line,
+.trial-verdict,
+.trial-foot {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.trial-verdict[data-trial-verdict='decided'] {
+  color: var(--ink);
+}
+
+.trial-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.trial-row {
+  display: grid;
+  grid-template-columns: 1fr 48px 48px;
+  align-items: center;
+  gap: var(--space-8);
+  height: 24px;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* A row only one arm has run is hatched: it is not a failure, it is not a pair. */
+.trial-row.is-half {
+  background: repeating-linear-gradient(135deg, transparent 0 4px, var(--well) 4px 8px);
+}
+
+.trial-state {
+  color: var(--mute);
+}
+
+.trial-cell {
+  text-align: center;
+  height: 16px;
+  border-radius: 2px;
+}
+
+.trial-pass {
+  background: var(--well);
+  color: var(--mute);
+}
+
+.trial-fail {
+  background: var(--hairline);
+  color: var(--ink);
+}
+
+.trial-unrun {
+  color: var(--mute);
+}

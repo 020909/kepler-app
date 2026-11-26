@@ -14,6 +14,7 @@ import { membershipOf, type Membership } from '../../../../shared/design';
 import { SamplePanel } from './SamplePanel';
 import { BisectPanel, useBisectMembers } from './BisectPanel';
 import { DivergencePanel } from './DivergencePanel';
+import { TrialPanel } from './TrialPanel';
 import { designFromHash } from './design-fixtures';
 import { selectionOf } from '@renderer/state/selection';
 import { sampleRefusalSentence } from '../../../../shared/design.ts';
@@ -65,6 +66,19 @@ export function CompareStation(): JSX.Element {
    * the folder itself can prove, and it says so when the folder holds fewer than two.
    */
   const datasetIndex = useKeplerStore((state) => (state.dataset.status === 'ready' ? state.dataset.index : null));
+  /** The two arms the trial pairs: the same scored attempts the bisect reads, first two in order. */
+  const trialRequest = useMemo(
+    () => ({
+      root: bisectRequest.root,
+      // The sample's own name: the record has no per-sample label yet, so the folder itself is it.
+      sample: datasetIndex?.root !== undefined ? datasetIndex.root : 'the open folder',
+      arms:
+        bisectRequest.members.length >= 2
+          ? { candidate: bisectRequest.members[0]!.file, baseline: bisectRequest.members[1]!.file }
+          : null,
+    }),
+    [bisectRequest, datasetIndex],
+  );
   const divergenceRequest = useMemo(
     () => ({
       root: datasetIndex?.root ?? null,
@@ -523,6 +537,9 @@ export function CompareStation(): JSX.Element {
 
       {/* `V`: two episodes of the open folder held as one and stepped by event. */}
       <DivergencePanel request={divergenceRequest} />
+
+      {/* `X`: the paired trial, one row per state per arm, blind until the row is scored. */}
+      <TrialPanel request={trialRequest} />
 
       <DesignForm
         root={designRoot}

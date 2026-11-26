@@ -18,6 +18,10 @@ function bridge(): DivergenceBridge {
  * The listeners are installed once for the life of the surface and read the current index from a ref:
  * a listener registered inside a render captures the render that registered it, and two keys landing
  * inside one render would reach the previous one.
+ *
+ * The mean skew is reported and not judged, and the surface says which it is doing. A wide skew can
+ * mean the same task at two speeds, or that the warp is stretching one artefact onto another that is
+ * not its pair, and no number in this column can tell those apart — so the column does not claim to.
  */
 export function DivergencePanel({ request }: { readonly request: { root: string | null; episodes: readonly number[] } }): JSX.Element | null {
   const [open, setOpen] = useState(false);
@@ -167,6 +171,14 @@ export function DivergencePanel({ request }: { readonly request: { root: string 
 
       <p className="divergence-foot mono" data-divergence-foot>
         {`[ and ] step one event, N jumps to the ledger's first row \u00b7 ${current === undefined ? 'no event in view' : `event ${at + 1} of ${leftEvents.length}`}`}
+      </p>
+
+      <p className="divergence-note mono" data-divergence-note={report === null ? 'none' : report.meanSkew > 15 ? 'wide' : 'narrow'}>
+        {report === null
+          ? 'the skew is reported, not judged'
+          : report.meanSkew > 15
+            ? `skew ${report.meanSkew.toFixed(0)} frames is wide: the warp may be pairing two artefacts that are not a pair, and this column reports the skew rather than deciding that for you`
+            : `skew ${report.meanSkew.toFixed(0)} frames is the mean distance the warp moved an event to pair it`}
       </p>
     </section>
   );

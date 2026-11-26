@@ -61,6 +61,7 @@ import {
   registerTakeLedgerIpc,
   registerTakesIpc,
   registerTerminalIpc,
+  registerTrialIpc,
 } from '../ipc.ts';
 
 export interface IpcRegistrar {
@@ -171,6 +172,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * that left the pair's own three sigma band.
      */
     { name: 'events', register: (ipcMain) => registerEventsIpc(ipcMain) },
+    /**
+     * The paired trial (2.21): two arms over the same states, read from the evaluations that scored
+     * them, with the paired statistic computed from the states the arms disagreed on.
+     */
+    { name: 'trial', register: (ipcMain) => registerTrialIpc(ipcMain) },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },
