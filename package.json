@@ -43,7 +43,8 @@
     "demo:fit-live": "node scripts/demo-fit-live.mjs",
     "demo:sweep-live": "node scripts/demo-sweep-live.mjs",
     "demo:keys": "node scripts/demo-keys.mjs",
-    "rehearse": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/rehearse.mjs"
+    "rehearse": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/rehearse.mjs",
+    "demo:credential": "node --experimental-strip-types scripts/demo-credential.mjs"
   },
   "dependencies": {
     "@fontsource/geist": "5.3.0",

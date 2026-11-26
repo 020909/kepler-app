@@ -7,7 +7,7 @@ import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../shared/adoption.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
-import type { Claim } from '../shared/claim.ts';
+import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
@@ -16,6 +16,7 @@ import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from '../shared/sweep.ts';
+import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -165,6 +166,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
   },
 
+  fileClaim(request: { root: string; into?: string; design?: ClaimDesign | null }): Promise<ClaimWrite> {
+    return ipcRenderer.invoke('kepler:claim:file', request) as Promise<ClaimWrite>;
+  },
+
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]> {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
   },
@@ -191,6 +196,26 @@ const bridge: KeplerBridge = {
 
   scoreCheckpoint(attemptId: string): Promise<FitScore> {
     return ipcRenderer.invoke('kepler:fit:score', attemptId) as Promise<FitScore>;
+  },
+
+  credentialStatus(): Promise<CredentialStatus> {
+    return ipcRenderer.invoke('kepler:cred:status') as Promise<CredentialStatus>;
+  },
+
+  saveCredential(credential: { readonly username: string; readonly key: string }): Promise<CredentialStatus> {
+    return ipcRenderer.invoke('kepler:cred:save', credential) as Promise<CredentialStatus>;
+  },
+
+  forgetCredential(): Promise<CredentialStatus> {
+    return ipcRenderer.invoke('kepler:cred:forget') as Promise<CredentialStatus>;
+  },
+
+  onOpenCredentials(listener: () => void): () => void {
+    const handler = (): void => listener();
+    ipcRenderer.on('kepler:cred:open', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:cred:open', handler);
+    };
   },
 
   saveSweep(definition: SweepDefinition): Promise<SweepDefinition> {
