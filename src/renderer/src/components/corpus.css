@@ -243,3 +243,64 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
 }
+
+/* The index over the corpus: the ranked answer, the reason under each row, and the rigs. */
+
+.corpus-clear {
+  padding: 0 var(--space-6);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  cursor: pointer;
+}
+
+.corpus-index {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.corpus-index-line {
+  margin: 0;
+  font-size: var(--type-micro);
+  color: var(--ink);
+}
+
+.corpus-index-method {
+  margin: 0;
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.corpus-hit {
+  display: grid;
+  grid-template-columns: 96px 64px 1fr 120px 40px auto;
+  gap: var(--space-8);
+  align-items: baseline;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.corpus-score {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.corpus-why {
+  margin: 0;
+  padding-bottom: var(--space-4);
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.corpus-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--hairline);
+}
