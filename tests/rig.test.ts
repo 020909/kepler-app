@@ -241,9 +241,10 @@ describe('the device shape', () => {
       },
     });
     const compared = rigEquivalence(first, other);
-    const rows = compared.rows.filter((row) => ['cameraSerial', 'extrinsics', 'leaderSerial', 'gripperSerial'].includes(row.key));
+    const rows = compared.rows.filter((row) => ['cameraSerial', 'exposure', 'extrinsics', 'leaderSerial', 'gripperSerial'].includes(row.key));
     expect(rows.map((row) => [row.key, row.verdict, row.matters])).toEqual([
       ['cameraSerial', 'differs', true],
+      ['exposure', 'unknown', true],
       ['extrinsics', 'differs', true],
       ['leaderSerial', 'same', false],
       ['gripperSerial', 'same', false],

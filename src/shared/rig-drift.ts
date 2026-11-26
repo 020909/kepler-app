@@ -76,6 +76,18 @@ const EXTRINSICS = (record: RigRecord): string | null => {
     .join(' ');
 };
 
+/**
+ * The exposure each camera was holding.
+ *
+ * `exposureMs` was read only to answer whether one existed. It is a field a take is only comparable
+ * within: a camera that came back at a different exposure is a different picture of the same
+ * behaviour, so two records that differ here are not the same rig for a score's purposes.
+ */
+const EXPOSURE = (record: RigRecord): string | null => {
+  const cameras = record.device.cameras.filter((camera) => camera.exposureMs !== null);
+  return cameras.length === 0 ? null : cameras.map((camera) => `${camera.id} ${camera.exposureMs} ms`).join(', ');
+};
+
 const FIRMWARE = (record: RigRecord): string | null =>
   record.device.firmware.length === 0
     ? null
@@ -104,6 +116,7 @@ const FIELDS: readonly {
   { key: 'realtimePosture', label: 'real-time posture', read: (record) => record.device.realtimePosture, matters: true },
   { key: 'firmware', label: 'firmware', read: FIRMWARE, matters: true },
   { key: 'cameraSerial', label: 'camera serial', read: CAMERA_SERIAL, matters: true },
+  { key: 'exposure', label: 'camera exposure', read: EXPOSURE, matters: true },
   { key: 'extrinsics', label: 'camera extrinsics', read: EXTRINSICS, matters: true },
   { key: 'armSerial', label: 'arm serial', read: (record) => record.device.serials.arm, matters: false },
   { key: 'leaderSerial', label: 'leader serial', read: (record) => record.device.serials.leader, matters: false },
