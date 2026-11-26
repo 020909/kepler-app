@@ -111,6 +111,21 @@ export function placeAt(window: LaneWindow, t: number): number | null {
  * than its accelerator, and the sentence names the two mechanisms it is usually one of. Nothing is
  * claimed from a handful of samples: five of each are the floor, because two points make any line.
  */
+/**
+ * One read of a run's lanes: the signals, the window the run occupies, what the two together say,
+ * and why there is nothing when there is nothing.
+ */
+export interface LaneReport {
+  readonly attemptRoot: string;
+  readonly lanes: readonly Lane[];
+  readonly verdict: LaneVerdict;
+  /** The window the run itself occupies, in milliseconds since its first step. */
+  readonly window: LaneWindow;
+  /** Why there are no lanes, when there are none. Null when a run was read. */
+  readonly absence: string | null;
+  readonly elapsedMs: number;
+}
+
 export interface LaneVerdict {
   readonly state: 'quiet' | 'host-bound' | 'accelerator-bound' | 'unclear';
   /** The row's own explanation, in the words the spec prints beside an amber row. */

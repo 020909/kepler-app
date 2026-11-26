@@ -40,6 +40,7 @@ import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { ShelfReport } from './shelf.ts';
+import type { BisectReport } from './bisect.ts';
 import type { LaneReport } from './lanes.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
@@ -333,6 +334,15 @@ export interface KeplerBridge {
    * parameter count, the metric at that step, and whether it can be resumed.
    */
   shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport>;
+
+  /**
+   * The bisect (spec 2.16): the members named in the order they happened, each read from its own
+   * evaluation, with the pairing verified before any flip is counted.
+   */
+  bisect(request: {
+    readonly members: readonly { readonly label: string; readonly file: string }[];
+    readonly root?: string;
+  }): Promise<BisectReport>;
 
   /**
    * The lanes (spec 2.9): the run's per-step numbers and the machine's own, on one axis, sampled

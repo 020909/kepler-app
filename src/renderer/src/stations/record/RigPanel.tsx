@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import type { RigResetProgress } from '../../../../main/rig/agent';
 import type { RigConnectReport } from '../../../../main/rig/session';
 import { factRows, rigLine, type RigRecord } from '../../../../shared/rig';
 import { refusalSentence } from '../../../../shared/refusal';
 import { CaptureStrip } from './CaptureStrip';
+import { RigEquivalence } from './RigEquivalence';
 import {
   boardVerdict,
   driftLine,
@@ -56,6 +58,7 @@ export function RigBoard(): JSX.Element {
   const [report, setReport] = useState<RigConnectReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [reset, setReset] = useState<RigResetProgress | null>(null);
 
   const connect = useCallback(async () => {
     const bridge = window.kepler;
@@ -80,6 +83,73 @@ export function RigBoard(): JSX.Element {
     }
   }, []);
 
+  /**
+   * Reset in one key: the follower returns to the take's own first pose, then the slow approach.
+   *
+   * The call comes back the moment the plan is made, so what is left is watching: `rigState()` is
+   * asked while the plan is in flight, and the cell prints the percentage it reports. That is what
+   * makes a hang visible — a reset that has stopped moving shows a number that has stopped climbing,
+   * which a spinner never would.
+   */
+  const resetArm = useCallback(async () => {
+    const bridge = window.kepler;
+    if (bridge?.rigReset === undefined || bridge.rigState === undefined) {
+      setRefusal('this window has no bridge to the rig');
+      return;
+    }
+    try {
+      const answer = await bridge.rigReset();
+      if (!answer.ok) {
+        setRefusal(answer.refusal);
+        return;
+      }
+      setRefusal(null);
+      setReset({ progress: answer.value.progress, stage: answer.value.stage, steps: 0 });
+      for (let attempt = 0; attempt < 600; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const state = await bridge.rigState();
+        if (!state.ok) {
+          setRefusal(state.refusal);
+          setReset(null);
+          return;
+        }
+        if (state.value.reset === null) {
+          setReset(null);
+          return;
+        }
+        setReset(state.value.reset);
+      }
+      setRefusal("the reset never reported itself finished, so the arm's position is unknown");
+    } catch (error) {
+      setRefusal(refusalSentence(error));
+    }
+  }, []);
+
+  /**
+   * The key, registered once for the life of the surface and reading its handler from a ref.
+   *
+   * A listener registered in an effect holds the render that registered it, so pressing `r` twice
+   * inside one render would reach the first copy with the state from before the first press. The ref
+   * is written at the instant the key lands, so the second press sees what the first one started.
+   */
+  const resetRef = useRef(resetArm);
+  resetRef.current = resetArm;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'r' && event.key !== 'R') return;
+      // A key dispatched at the window has no element under it, so the target is only a field when
+      // it is one: reading `tagName` off a window is how this handler threw on every key press.
+      const target = event.target as HTMLElement | null;
+      const tag = typeof target?.tagName === 'string' ? target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || target?.isContentEditable === true) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      void resetRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const record = report?.record ?? null;
   const cells = useMemo(
     () =>
@@ -90,8 +160,9 @@ export function RigBoard(): JSX.Element {
         // The panel reads the clock once per record rather than per render, so the calibration age
         // cannot tick between the board's verdict and its sentence.
         now: record?.recordedAt ?? new Date().toISOString(),
+        reset,
       }),
-    [record, report?.previous, report?.storageFreeGb],
+    [record, report?.previous, report?.storageFreeGb, reset],
   );
   const verdict = boardVerdict(cells);
 
@@ -104,6 +175,15 @@ export function RigBoard(): JSX.Element {
         <p className="rig-kind mono" data-rig-kind>
           {record === null ? 'no rig connected' : recordLine(record)}
         </p>
+        <button
+          type="button"
+          className="rig-reset"
+          onClick={() => void resetArm()}
+          disabled={reset !== null}
+          data-rig-reset={reset === null ? 'resting' : 'resetting'}
+        >
+          {reset === null ? 'reset the arm (r)' : 'returning'}
+        </button>
       </div>
 
       {refusal === null ? null : (
@@ -135,6 +215,9 @@ export function RigBoard(): JSX.Element {
           <p className="rig-line mono" data-rig-line>
             {rigLine(record)}
           </p>
+          {report?.previous == null ? null : (
+            <RigEquivalence left={record} right={report.previous} now={Date.now()} />
+          )}
           <CaptureStrip record={record} simulation={record.kind === 'simulated'} />
 
           <ol className="rig-facts" data-rig-facts>
