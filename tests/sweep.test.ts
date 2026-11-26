@@ -22,6 +22,7 @@ import {
   type SweepRun,
 } from '../src/shared/sweep.ts';
 import { SweepBook, metricOf, runSweep, type SweepRunner } from '../src/main/sweep/index.ts';
+import type { SequenceState } from '../src/shared/seq.ts';
 import type { AttemptRecord } from '../src/shared/attempt.ts';
 import type { FitScore } from '../src/main/fit/score.ts';
 
@@ -48,6 +49,7 @@ const run = (attemptId: string, metric: number | null, extra: Partial<SweepRun> 
   recordedAt: '2026-11-25T20:10:00.000Z',
   gpu: true,
   probes: null,
+  paired: null,
   ...extra,
 });
 
@@ -112,15 +114,57 @@ describe('the stopping rule', () => {
   it('says the cap it stopped at', () => {
     const capped = definition({ stop: { kind: 'max-runs', runs: 2 }, knobs: [{ name: 'epochs', values: [10, 20, 30] }] });
     expect(runLimit(capped, 3)).toBe(2);
-    expect(stopReason(capped, [run('a', 0.1)], 2, 2)).toBe('the cap of 2 runs');
+    expect(stopReason(capped, [run('a', 0.1)], null, 2, 2)).toBe('the cap of 2 runs');
   });
 
   it('says how far past the best the last run came in, not just that it stopped', () => {
     const stopping = definition({ stop: { kind: 'until-worse-than-best', by: 0.05 } });
     const runs = [run('a', 0.20), run('b', 0.12)];
-    expect(stopReason(stopping, runs, 2, 3)).toBe(
+    expect(stopReason(stopping, runs, null, 2, 3)).toBe(
       'the last run came in 0.0800 worse than the best, past the 0.0500 this sweep allows',
     );
+  });
+});
+
+describe('the stopping rule and the boundary', () => {
+  const boundary = (decided: boolean, crossedAt: number | null): SequenceState => ({
+    method: 'hedged-capital-betting-sequence',
+    confidence: 0.95,
+    budget: 90,
+    pairs: 30,
+    wins: 24,
+    losses: 6,
+    ties: 0,
+    rate: 0.8,
+    low: 0.528,
+    high: 1,
+    decided,
+    side: decided ? 'ahead' : null,
+    crossedAt,
+    resolvesAt: null,
+  });
+
+  it('stops when the boundary crosses, and names the pair count and the rule', () => {
+    const capped = definition({ stop: { kind: 'max-runs', runs: 4 }, knobs: [{ name: 'epochs', values: [10, 20, 30, 40] }] });
+    const reason = stopReason(capped, [run('a', 0.3)], boundary(true, 30), 1, 4);
+    expect(reason).toBe(
+      'the betting confidence sequence crossed at 30 of 90 pairs with the rate above one half',
+    );
+  });
+
+  it('does not cut short a definition that asked for every question, and still reads the boundary', () => {
+    const asking = definition({ stop: { kind: 'all' } });
+    expect(stopReason(asking, [run('a', 0.3)], boundary(true, 30), 1, 2)).toBeNull();
+  });
+
+  it('keeps asking while the boundary is undecided', () => {
+    const capped = definition({ stop: { kind: 'max-runs', runs: 4 }, knobs: [{ name: 'epochs', values: [10, 20, 30, 40] }] });
+    expect(stopReason(capped, [run('a', 0.3)], boundary(false, null), 1, 4)).toBeNull();
+  });
+
+  it('lets the cap stop a sweep whose boundary never crossed, and says so instead of blaming the boundary', () => {
+    const capped = definition({ stop: { kind: 'max-runs', runs: 2 }, knobs: [{ name: 'epochs', values: [10, 20, 30] }] });
+    expect(stopReason(capped, [run('a', 0.1), run('b', 0.2)], boundary(false, null), 2, 2)).toBe('the cap of 2 runs');
   });
 });
 
@@ -247,6 +291,128 @@ describe('running one', () => {
     book.promote('sweep-1', winner.attemptId);
     expect(book.promoted('sweep-1')).toBe(winner.attemptId);
     expect(() => book.promote('sweep-1', 'somebody-elses-run')).toThrow('is not a run of this sweep');
+  });
+
+  /** A score whose two arms finished `wins + losses + ties` episodes, at the coverages a pair is read from. */
+  const pairedScore = (wins: number, losses: number, ties: number): FitScore => {
+    const learned: number[] = [];
+    const baseline: number[] = [];
+    for (let episode = 0; episode < wins; episode += 1) {
+      learned.push(0.8);
+      baseline.push(0.5);
+    }
+    for (let episode = 0; episode < losses; episode += 1) {
+      learned.push(0.4);
+      baseline.push(0.6);
+    }
+    for (let episode = 0; episode < ties; episode += 1) {
+      learned.push(0.5);
+      baseline.push(0.5);
+    }
+    const mean = (values: readonly number[]): number =>
+      values.reduce((total, value) => total + value, 0) / values.length;
+    return {
+      checkpoint: '/tmp/checkpoint.json',
+      learned: {
+        attemptId: 'score-learned',
+        policy: 'checkpoint',
+        config: {},
+        episodes: learned.length,
+        meanCoverage: { value: mean(learned), low: mean(learned), high: mean(learned), confidence: 0.95, method: 't-interval' },
+        meanBestCoverage: null,
+        coverages: learned,
+      },
+      baseline: {
+        attemptId: 'score-baseline',
+        policy: 'expert',
+        config: {},
+        episodes: baseline.length,
+        meanCoverage: { value: mean(baseline), low: mean(baseline), high: mean(baseline), confidence: 0.95, method: 't-interval' },
+        meanBestCoverage: null,
+        coverages: baseline,
+      },
+      comparison: { left: null as never, right: null as never, differing: [], delta: null, resolved: false, sentence: 'policy differs' },
+      attempts: ['score-baseline', 'score-learned'],
+      episodes: learned.length,
+    } as unknown as FitScore;
+  };
+
+  const pairedRunner = (score: FitScore): SweepRunner & { asked: string[] } => {
+    const asked: string[] = [];
+    return {
+      asked,
+      submit: async (attemptId) => {
+        asked.push(attemptId);
+        return { id: attemptId, state: 'starting', note: null } as unknown as AttemptRecord;
+      },
+      poll: async (attemptId) => ({ id: attemptId, state: 'exited', note: null }) as unknown as AttemptRecord,
+      score: async () => score,
+    };
+  };
+
+  it('stops asking when the boundary crosses, and records the pair count that stopped it', async () => {
+    const capped = definition({
+      base: { ...definition().base, episodes: 30 },
+      knobs: [{ name: 'epochs', values: [10, 20, 30] }],
+      stop: { kind: 'max-runs', runs: 3 },
+    });
+    const fake = pairedRunner(pairedScore(24, 6, 0));
+    book.save(capped);
+    const record = await runSweep({
+      book,
+      runner: fake,
+      definition: capped,
+      attemptId: (_plan, index) => `sweep-boundary-${index}`,
+      pollMs: 1,
+      maxPolls: 2,
+    });
+
+    expect(fake.asked).toHaveLength(1);
+    expect(record.stoppedEarly).toBe('the betting confidence sequence crossed at 30 of 90 pairs with the rate above one half');
+    expect(record.sequence?.decided).toBe(true);
+    expect(record.sequence?.crossedAt).toBe(30);
+    expect(record.sequence?.budget).toBe(90);
+    expect(record.sequence?.method).toBe('hedged-capital-betting-sequence');
+    expect(record.runs[0]!.paired).toEqual({ wins: 24, losses: 6, ties: 0 });
+  });
+
+  it('asks every question of a definition that wanted every question, and still reads the boundary', async () => {
+    const asking = definition({
+      base: { ...definition().base, episodes: 30 },
+      knobs: [{ name: 'epochs', values: [10, 20, 30] }],
+      stop: { kind: 'all' },
+    });
+    const fake = pairedRunner(pairedScore(24, 6, 0));
+    book.save(asking);
+    const record = await runSweep({
+      book,
+      runner: fake,
+      definition: asking,
+      attemptId: (_plan, index) => `sweep-all-${index}`,
+      pollMs: 1,
+      maxPolls: 2,
+    });
+
+    expect(fake.asked).toHaveLength(3);
+    expect(record.stoppedEarly).toBeNull();
+    expect(record.sequence?.decided).toBe(true);
+  });
+
+  it('counts no pair for a run whose two arms finished no shared episode', async () => {
+    const fake = runner({ metric: () => 0.08 });
+    book.save(definition());
+    const record = await runSweep({
+      book,
+      runner: fake,
+      definition: definition(),
+      attemptId: (_plan, index) => `sweep-unpaired-${index}`,
+      pollMs: 1,
+      maxPolls: 2,
+    });
+
+    expect(record.runs.every((entry) => entry.paired === null)).toBe(true);
+    expect(record.sequence).toBeNull();
+    expect(record.sequenceAbsence).toBeNull();
   });
 
   it('refuses a metric this build cannot read off a run', () => {

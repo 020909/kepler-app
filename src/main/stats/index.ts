@@ -18,6 +18,7 @@ import type {
   SampleSizeAnswer,
   StatsRequest,
 } from '../../shared/stats.ts';
+import type { SequenceAnswer, SequenceSimulation } from '../../shared/seq.ts';
 
 const BINARY_NAME = process.platform === 'win32' ? 'kepler-stats.exe' : 'kepler-stats';
 
@@ -176,5 +177,77 @@ export async function sampleSize(
     power: answer.power,
     confidence: answer.confidence,
     method: answer.method,
+  };
+}
+
+/**
+ * The sequential stop, read at one pair count.
+ *
+ * `budget` is how many pairs the whole sweep could contribute, which is what the boundary is a
+ * fraction of and what the projection is measured against. `crossedAt` is the latch: a sweep that
+ * has stopped crossed at a pair count, and reading it again carries that count rather than
+ * revisiting a decision the person already acted on.
+ */
+export async function sequence(input: {
+  readonly wins: number;
+  readonly losses: number;
+  readonly ties: number;
+  readonly budget: number;
+  readonly confidence?: number;
+  readonly crossedAt?: number | null;
+}): Promise<SequenceAnswer> {
+  const answer = await runStats<SequenceAnswer>({
+    method: 'sequence',
+    wins: input.wins,
+    losses: input.losses,
+    ties: input.ties,
+    budget: input.budget,
+    confidence: input.confidence ?? 0.95,
+    crossedAt: input.crossedAt ?? null,
+  });
+  return {
+    method: answer.method,
+    confidence: answer.confidence,
+    budget: answer.budget,
+    pairs: answer.pairs,
+    wins: answer.wins,
+    losses: answer.losses,
+    ties: answer.ties,
+    rate: answer.rate,
+    low: answer.low,
+    high: answer.high,
+    decided: answer.decided,
+    side: answer.side,
+    crossedAt: answer.crossedAt,
+    resolvesAt: answer.resolvesAt,
+  };
+}
+
+/**
+ * The validation, as a request rather than a claim in a document: the same null streams through
+ * the sequence and through a fixed horizon interval, so the two decision rates are one experiment
+ * read two ways.
+ */
+export async function sequenceSimulation(input: {
+  readonly runs: number;
+  readonly maxPairs: number;
+  readonly confidence?: number;
+  readonly seed: number;
+}): Promise<SequenceSimulation> {
+  const answer = await runStats<SequenceSimulation>({
+    method: 'sequenceSimulation',
+    runs: input.runs,
+    maxPairs: input.maxPairs,
+    confidence: input.confidence ?? 0.95,
+    seed: input.seed,
+  });
+  return {
+    method: answer.method,
+    confidence: answer.confidence,
+    runs: answer.runs,
+    maxPairs: answer.maxPairs,
+    seed: answer.seed,
+    sequence: { ...answer.sequence },
+    naive: { ...answer.naive },
   };
 }
