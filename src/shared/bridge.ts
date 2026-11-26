@@ -11,6 +11,7 @@ import type { LoopResult, RecomputeRequest } from './loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from './adoption.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from './attempt.ts';
 import type { EnvProgress, EnvStatus } from './environment.ts';
+import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from './intake.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
@@ -19,11 +20,14 @@ import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { SyncContract } from './sync.ts';
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
+import type { VocabularyJoinRequest, VocabularyReading } from '../main/vocabulary/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { QueryDraft } from './query.ts';
 import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
+import type { RehearsalReport } from './rehearsal.ts';
+import type { SampleRead } from '../main/sample/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -33,6 +37,7 @@ import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
+import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -201,12 +206,31 @@ export interface KeplerBridge {
    * failed the same episode.
    */
   outcomes(root: string): Promise<OutcomesRead>;
+
+  /**
+   * The refusal rehearsal, run by the window: the same six cases CI runs, the same six lines, and
+   * the verdict. It writes into the app's own scratch folder rather than the folder a person has
+   * open, and it verifies its bundle through the product's own admission path.
+   */
+  rehearse(): Promise<RehearsalReport>;
+
+  /**
+   * The sample a dataset holds: its episodes' initial states, digested so the same state is the same
+   * state twice, ordered by an evaluation's own failures. It refuses in words rather than answering
+   * an empty sample, because a sample nobody could read is not a sample of nothing.
+   */
+  sample(request: { root: string; evaluation?: string | null }): Promise<SampleRead>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
    */
   /** A launch file read against its workspace: the arguments, the includes, and what is wrong. */
   launchRead(request: LaunchReadRequest): Promise<LaunchReading>;
+  /**
+   * The vocabulary join: the model's joints, the dataset's names, the modality slices and the
+   * policy's width, held against each other, with the position where they stop agreeing.
+   */
+  joinVocabulary(request: VocabularyJoinRequest): Promise<VocabularyReading>;
   /** The simultaneity contract for a dataset: measured, assumed, or unknown, in one sentence. */
   syncContract(root: string): Promise<SyncContract>;
   changeDraft(request: { readonly file: string }): Promise<ChangeDraft>;
@@ -286,6 +310,13 @@ export interface KeplerBridge {
    * one. Rows carry what the record can say and a sentence where it cannot.
    */
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
+
+  /**
+   * The rehearsal a queue commits a run on (spec 2.8): the dataset resolves, the config composes,
+   * the checkpoint is on disk, the interpreter and torch answer, the policy's shape matches the
+   * observation space, and the target is a slug. Seven rows and no verdict word.
+   */
+  preflight(request: PreflightRequest): Promise<PreflightReport>;
 
   /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the
@@ -375,6 +406,8 @@ export interface KeplerBridge {
   rigReset(pose?: readonly number[]): Promise<RigAnswer<RigReset>>;
   rigCapture(request: { readonly dir: string; readonly frames: number }): Promise<RigAnswer<RigCapture>>;
   rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>>;
+  /** The folder the rig writes live frames into, so a strip can read them by path. */
+  rigWatch(): Promise<string>;
   rigClose(): Promise<{ readonly ok: true; readonly value: null }>;
 
   /**
@@ -423,6 +456,15 @@ export interface KeplerBridge {
   envStatus(): Promise<EnvStatus>;
   envBuild(): Promise<EnvStatus>;
   onEnvProgress(listener: (progress: EnvProgress) => void): () => void;
+
+  /**
+   * The intake ladder over a foreign corpus (spec 3.2). Detection answers what the folder is and
+   * the evidence for it; a conversion answers with the card a person reads — the takes it produced,
+   * the fields it mapped, the holes it names — and reports each rung on `onIntakeProgress`.
+   */
+  intakeDetect(root: string): Promise<IntakeDetection>;
+  intakeConvert(request: IntakeRequest): Promise<IntakeReport>;
+  onIntakeProgress(listener: (progress: readonly IntakeProgress[]) => void): () => void;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it

@@ -11,8 +11,11 @@ import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { QueryDraft } from '../shared/query.ts';
 import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
+import type { RehearsalReport } from '../shared/rehearsal.ts';
+import type { SampleRead } from '../main/sample/index.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
+import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -21,6 +24,7 @@ import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, RegistryListing } from '../shared/registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
+import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
@@ -29,6 +33,7 @@ import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { SyncContract } from '../shared/sync.ts';
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
+import type { VocabularyJoinRequest, VocabularyReading } from '../main/vocabulary/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -56,6 +61,8 @@ import type {
 const ATTEMPT_EVENT = 'kepler:attempt:event';
 /** The channel a setup's own lines cross on. */
 const ENV_PROGRESS = 'kepler:env:progress';
+/** The channel the ladder's own steps cross on. */
+const INTAKE_PROGRESS = 'kepler:intake:progress';
 
 const bridge: KeplerBridge = {
   version: __APP_VERSION__,
@@ -238,6 +245,14 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:outcomes:read', root) as Promise<OutcomesRead>;
   },
 
+  sample(request: { root: string; evaluation?: string | null }): Promise<SampleRead> {
+    return ipcRenderer.invoke('kepler:sample:read', request) as Promise<SampleRead>;
+  },
+
+  rehearse(): Promise<RehearsalReport> {
+    return ipcRenderer.invoke('kepler:rehearsal:run') as Promise<RehearsalReport>;
+  },
+
   claims(into: string): Promise<readonly Claim[]> {
     return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
   },
@@ -250,6 +265,9 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
   },
 
+  preflight(request: PreflightRequest): Promise<PreflightReport> {
+    return ipcRenderer.invoke('kepler:preflight:rehearse', request) as Promise<PreflightReport>;
+  },
   takesTable(request: { readonly root: string; readonly limit?: number }): Promise<TakeTable> {
     return ipcRenderer.invoke('kepler:takes:table', request) as Promise<TakeTable>;
   },
@@ -306,6 +324,10 @@ const bridge: KeplerBridge = {
 
   rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>> {
     return ipcRenderer.invoke('kepler:rig:frame', dir) as Promise<RigAnswer<RigFrameRef>>;
+  },
+
+  rigWatch(): Promise<string> {
+    return ipcRenderer.invoke('kepler:rig:watch') as Promise<string>;
   },
 
   rigClose(): Promise<{ readonly ok: true; readonly value: null }> {
@@ -372,6 +394,10 @@ const bridge: KeplerBridge = {
 
   launchRead(request: LaunchReadRequest): Promise<LaunchReading> {
     return ipcRenderer.invoke('kepler:launch:read', request) as Promise<LaunchReading>;
+  },
+
+  joinVocabulary(request: VocabularyJoinRequest): Promise<VocabularyReading> {
+    return ipcRenderer.invoke('kepler:vocabulary:join', request) as Promise<VocabularyReading>;
   },
 
   syncContract(root: string): Promise<SyncContract> {
@@ -449,6 +475,24 @@ const bridge: KeplerBridge = {
     ipcRenderer.on(ENV_PROGRESS, handler);
     return () => {
       ipcRenderer.removeListener(ENV_PROGRESS, handler);
+    };
+  },
+
+  /** What a folder is, and the take table it becomes. */
+  intakeDetect(root: string): Promise<IntakeDetection> {
+    return ipcRenderer.invoke('kepler:intake:detect', root) as Promise<IntakeDetection>;
+  },
+
+  intakeConvert(request: IntakeRequest): Promise<IntakeReport> {
+    return ipcRenderer.invoke('kepler:intake:convert', request) as Promise<IntakeReport>;
+  },
+
+  /** The ladder's steps, so a card shows the rung it is on rather than a spinner. */
+  onIntakeProgress(listener: (progress: readonly IntakeProgress[]) => void): () => void {
+    const handler = (_event: unknown, progress: readonly IntakeProgress[]): void => listener(progress);
+    ipcRenderer.on(INTAKE_PROGRESS, handler);
+    return () => {
+      ipcRenderer.removeListener(INTAKE_PROGRESS, handler);
     };
   },
 

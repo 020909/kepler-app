@@ -10,9 +10,11 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerRunSheetIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, INTAKE_PROGRESS, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { mountIpcRegistrars } from './ipc/registry.ts';
 import { TakeQueryBook } from './takes/index.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
+import type { IndexSources } from './search/service.ts';
 import { readCorpus } from './corpus/index.ts';
 import { fossilIndex } from './ipc.ts';
 import { TerminalHost } from './terminal/index.ts';
@@ -528,20 +530,15 @@ app.whenReady().then(() => {
   const ledger = new Ledger(ledgerFile);
   console.log(`kepler-ledger: ${ledgerFile}`);
   app.on('will-quit', () => ledger.close());
-  registerDatasetIpc(ipcMain, ledger);
   // The workbench reads a folder a person opened, not a fixture: the tree and the text.
-  registerProjectIpc(ipcMain);
   // The hypotheses a folder holds, which `kepler test` and the inspector both read.
-  registerHypothesisIpc(ipcMain);
   /**
    * The credential: the login keychain, reached through `security` so an unsigned application never
    * has to ask for keychain access it cannot be granted. Registered with every other channel so the
    * first surface that needs it finds it, rather than a panel that works only in one launch mode.
    */
-  registerCredentialIpc(ipcMain);
   installMenu();
   // The first launch asks this before it asks anything else: what does this machine already have.
-  registerAdoptionIpc(ipcMain, homedir());
 
   /**
    * The attempt book, beside the ledger in the profile. Rows that claim to be running and
@@ -566,9 +563,6 @@ app.whenReady().then(() => {
   for (const lost of attempts.reconcile()) {
     console.log(`kepler-attempts: ${lost.id} is unknown: ${String(lost.note)}`);
   }
-  registerAttemptIpc(ipcMain, launcher);
-  // The run sheet compares attempts, so it is registered beside the book it reads.
-  registerRunSheetIpc(ipcMain, launcher, app.getPath('userData'));
   /**
    * The glue pane: a shell in the folder a person opened, and the record of what they typed
    * into it. `node-pty` is required here, in the one module the application builds for
@@ -586,7 +580,6 @@ app.whenReady().then(() => {
   app.on('will-quit', () => {
     for (const id of terminal.openSessions()) terminal.close(id);
   });
-  registerTerminalIpc(ipcMain, terminal);
   /**
    * The rig: one connection at a time, opened on demand from the panel, and closed when the
    * application quits so no python process outlives the window that asked for it.
@@ -599,33 +592,7 @@ app.whenReady().then(() => {
   app.on('will-quit', () => {
     void rigs.disconnect();
   });
-  registerRigIpc(ipcMain, rigs);
-  registerCorpusIpc(
-    ipcMain,
-    attempts,
-    async (attemptId) => (await launcher.takes(attemptId)).length,
-    () => fits.sightings(),
-    {
-      read: () => readRigs(app.getPath('userData')),
-      // The record is taken from the connected rig when there is one, so a run that had an arm
-      // beside it names that arm rather than the host alone.
-      write: (attemptId: string) => rigs.record(attemptId),
-      /**
-       * A checkpoint the attempt's own command points at: the launcher passes `--out`, and a fit
-       * leaves `checkpoint.json` inside that folder. A command that names no folder answers null,
-       * which is the truth rather than a guess at where the file might be.
-       */
-      checkpointOf: async (record: { plan: { argv: readonly string[]; attemptId: string } }) => {
-        const at = record.plan.argv.indexOf('--out');
-        const out = at === -1 ? null : record.plan.argv[at + 1];
-        if (out === undefined || out === null) return null;
-        const file = path.join(out, record.plan.attemptId, 'checkpoint.json');
-        return (await stat(file).catch(() => null))?.isFile() === true ? file : null;
-      },
-    },
-  );
   // The pins a folder holds, read for the data diff: nothing here writes one.
-  registerDataIpc(ipcMain);
   /**
    * The index over the same record, in a file of its own.
    *
@@ -636,53 +603,23 @@ app.whenReady().then(() => {
    */
   const search = new SearchIndex({ file: searchFile(app.getPath('userData')) });
   app.on('will-quit', () => search.close());
-  registerSearchIpc(ipcMain, {
-    index: search,
-    rows: async (root) => {
-      const views = await fits.sightings();
-      return readCorpus({
-        book: attempts,
-        takesOf: async (attemptId) => (await launcher.takes(attemptId)).length,
-        serviceOf: (record) => views.get(record.id)?.service ?? 'this machine',
-        index: typeof root === 'string' && root.trim() !== '' ? await fossilIndex(root).catch(() => null) : null,
-        rigs: await readRigs(app.getPath('userData')),
-        checkpointOf: async (record) => {
-          const at = record.plan.argv.indexOf('--out');
-          const out = at === -1 ? null : record.plan.argv[at + 1];
-          if (out === undefined || out === null) return null;
-          const file = path.join(out, record.plan.attemptId, 'checkpoint.json');
-          return (await stat(file).catch(() => null))?.isFile() === true ? file : null;
-        },
-      });
-    },
-    verdictsAt: (root) =>
-      ledger
-        .verdictsFor(root)
-        .flatMap((state) => (state.current === null ? [] : [state.current.reason])),
-    cwdOf: (row) => (row.source === 'book' ? attempts.read(row.id)?.plan.cwd ?? null : null),
-  });
-  registerClaimIpc(ipcMain);
   /**
    * The take table, and the questions saved against it. Chips live in the profile beside the
    * ledger: a question about a corpus outlives the corpus the question was first asked of.
    */
-  registerTakesIpc(ipcMain, ledger, new TakeQueryBook(join(app.getPath('userData'), 'take-queries.json')));
   // The registry lives in the profile, and its address is the bytes of what it admits.
-  registerRegistryIpc(ipcMain, app.getPath('userData'));
   // And the suites and the release gate, which read that registry back from the same profile.
-  registerSuiteIpc(ipcMain, app.getPath('userData'));
 
   /**
    * The simulation environment, built on request under the application's own data directory.
    * The base interpreter is the one this process is running on, which is the only one this
    * application can honestly claim exists.
    */
-  registerEnvIpc(ipcMain, app.getPath('userData'), () => process.env['KEPLER_BASE_PYTHON'] ?? null, (progress: EnvProgress) => {
-    console.log(`kepler-env: ${progress.kind} ${progress.kind === 'done' ? progress.python : progress.kind === 'failed' ? progress.reason : progress.text}`);
-    for (const window of BrowserWindow.getAllWindows()) {
-      if (!window.webContents.isDestroyed()) window.webContents.send('kepler:env:progress', progress);
-    }
-  });
+  /**
+   * The intake ladder, which reads a foreign corpus into the same take table. It is registered with
+   * the application's own data directory because the one format it cannot read in TypeScript runs on
+   * the interpreter the environment build provisions there, and no other interpreter is guessed.
+   */
 
   /**
    * A fit on somebody else's GPU, and the queue that shows every job in flight.
@@ -736,7 +673,6 @@ app.whenReady().then(() => {
       runner: scripts.rollout,
     });
   };
-  registerFitIpc(ipcMain, fits, attempts, () => fits.sightings(), measure);
 
   /**
    * Sweeps: the same runner, the same measurement, and a definition that outlives both. Each run is an
@@ -744,17 +680,103 @@ app.whenReady().then(() => {
    */
   const sweeps = new SweepBook(join(app.getPath('userData'), 'sweeps.db'));
   app.on('will-quit', () => sweeps.close());
-  registerSweepIpc(ipcMain, sweeps, { submit: (id, request) => fits.submit(id, request), poll: (id) => fits.poll(id), score: measure }, (progress: SweepProgress) => {
-    console.log(`kepler-sweep: ${progress.kind} ${progress.attemptId ?? ''} ${progress.text}`);
-    for (const window of BrowserWindow.getAllWindows()) {
-      if (!window.webContents.isDestroyed()) window.webContents.send(SWEEP_PROGRESS, progress);
-    }
-  });
-
   /** The designs a number carries, frozen at the write: the card reads this rather than inventing one. */
   const designs = new DesignBook({ file: join(app.getPath('userData'), 'designs.db') });
   app.on('will-quit', () => designs.close());
-  registerDesignIpc(ipcMain, designs);
+
+  /**
+   * What the index reads: the same rows, the same rigs and the same verdicts the drawer lists, so a
+   * hit and a row cannot disagree about what an attempt was.
+   */
+  const searchSources: IndexSources = {
+    index: search,
+    rows: async (root) => {
+      const views = await fits.sightings();
+      return readCorpus({
+        book: attempts,
+        takesOf: async (attemptId) => (await launcher.takes(attemptId)).length,
+        serviceOf: (record) => views.get(record.id)?.service ?? 'this machine',
+        index: typeof root === 'string' && root.trim() !== '' ? await fossilIndex(root).catch(() => null) : null,
+        rigs: await readRigs(app.getPath('userData')),
+        checkpointOf: async (record) => {
+          const at = record.plan.argv.indexOf('--out');
+          const out = at === -1 ? null : record.plan.argv[at + 1];
+          if (out === undefined || out === null) return null;
+          const file = path.join(out, record.plan.attemptId, 'checkpoint.json');
+          return (await stat(file).catch(() => null))?.isFile() === true ? file : null;
+        },
+      });
+    },
+    verdictsAt: (root) =>
+      ledger
+        .verdictsFor(root)
+        .flatMap((state) => (state.current === null ? [] : [state.current.reason])),
+    cwdOf: (row) => (row.source === 'book' ? attempts.read(row.id)?.plan.cwd ?? null : null),
+  };
+  const takeQueries = new TakeQueryBook(join(app.getPath('userData'), 'take-queries.json'));
+  /**
+   * Every channel, mounted from one list rather than twenty calls in a row: the first-launch test
+   * mounts the same list against a temporary profile, so the channels this application has and the
+   * channels a test proves are registered cannot drift, and a lane adding one adds an entry to
+   * `src/main/ipc/registry.ts` instead of a line every other lane's merge conflicts with.
+   */
+  mountIpcRegistrars(ipcMain, {
+    userData: app.getPath('userData'),
+    home: homedir(),
+    ledger,
+    launcher,
+    attempts,
+    terminal,
+    rigs,
+    designs,
+    sweeps,
+    sweepRunner: { submit: (id, request) => fits.submit(id, request), poll: (id) => fits.poll(id), score: measure },
+    fits,
+    search: searchSources,
+    takes: takeQueries,
+    sightings: () => fits.sightings(),
+    score: measure,
+    basePython: () => process.env['KEPLER_BASE_PYTHON'] ?? null,
+    corpusRigs: {
+      read: () => readRigs(app.getPath('userData')),
+      // The record is taken from the connected rig when there is one, so a run that had an arm
+      // beside it names that arm rather than the host alone.
+      write: (attemptId: string) => rigs.record(attemptId),
+      /**
+       * A checkpoint the attempt's own command points at: the launcher passes `--out`, and a fit
+       * leaves `checkpoint.json` inside that folder. A command that names no folder answers null,
+       * which is the truth rather than a guess at where the file might be.
+       */
+      checkpointOf: async (record: { plan: { argv: readonly string[]; attemptId: string } }) => {
+        const at = record.plan.argv.indexOf('--out');
+        const out = at === -1 ? null : record.plan.argv[at + 1];
+        if (out === undefined || out === null) return null;
+        const file = path.join(out, record.plan.attemptId, 'checkpoint.json');
+        return (await stat(file).catch(() => null))?.isFile() === true ? file : null;
+      },
+    },
+    envProgress: (progress: EnvProgress) => {
+      console.log(`kepler-env: ${progress.kind} ${progress.kind === 'done' ? progress.python : progress.kind === 'failed' ? progress.reason : progress.text}`);
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.webContents.isDestroyed()) window.webContents.send('kepler:env:progress', progress);
+      }
+    },
+    sweepProgress: (progress: SweepProgress) => {
+      console.log(`kepler-sweep: ${progress.kind} ${progress.attemptId ?? ''} ${progress.text}`);
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.webContents.isDestroyed()) window.webContents.send(SWEEP_PROGRESS, progress);
+      }
+    },
+    intakeProgress: (progress) => {
+      const reading = progress.find((step) => step.state === 'reading');
+      if (reading !== undefined) {
+        console.log(`kepler-intake: ${reading.label}${reading.detail === null ? '' : ` ${reading.detail}`}`);
+      }
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.webContents.isDestroyed()) window.webContents.send(INTAKE_PROGRESS, progress);
+      }
+    },
+  });
 
   if (REOPEN_MODE) {
     createWindow((view) => {

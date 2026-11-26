@@ -9,6 +9,7 @@
  * episode nobody evaluated has no `failed`; both are `null` and neither is written as `false`,
  * because a filter that counted absences as failures would report a corpus it never saw.
  */
+import path from 'node:path';
 import { dataFilePath, readDatasetIndex } from '../lerobot/index.ts';
 import { parquetColumns, readParquetRows } from '../lerobot/parquet.ts';
 import { readRolloutOutcomes, type RolloutRead } from '../fossil/rollouts.ts';
@@ -79,7 +80,9 @@ export async function measureEpisodes(root: string, draft: QueryDraft): Promise<
   const measurements: Measurement[] = [];
   const known = new Map<string, boolean>();
   for (const episode of index.episodes) {
-    const file = dataFilePath(index.info, episode.dataChunk, episode.dataFile);
+    // Resolved against the dataset's own root: the template the info carries is relative to it, and
+    // a relative path would fail to open and read as "unmeasured" rather than as a bug.
+    const file = path.resolve(root, dataFilePath(index.info, episode.dataChunk, episode.dataFile));
     if (!known.has(file)) known.set(file, await parquetColumns(file).then((columns) => columns.has(field) || [...columns].some((name) => name.startsWith(`${field}/`))).catch(() => false));
     if (known.get(file) !== true) {
       measurements.push({ episode: episode.index, value: null });

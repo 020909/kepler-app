@@ -154,13 +154,13 @@
 
 .ladder-add {
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
 
 .ladder-input {
   flex: 1;
   min-width: 0;
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-8);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--ink);

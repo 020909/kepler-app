@@ -176,6 +176,22 @@ reachable only when a dataset was captured by something that did, and no rig rec
 between two recording devices.
 
 
+## The vocabulary join reads names, not kinematics
+
+`src/shared/vocabulary.ts` reads joint names out of a URDF or an MJCF and holds them against a dataset's
+names and slices. It is not yourdfpy and it is not MuJoCo's compiler, which is what the specification names
+for the two formats: an MJCF whose joints are defined through `<include>` files or a `<default>` class
+contributes only the names written in the file itself, a URDF whose joints are named through Xacro macros
+reads as having none, and neither format is validated. The join is also positional — position 4 of the
+dataset against position 4 of the model — so a dataset that orders its columns differently from the model's
+joint order is reported as names diverging rather than as an ordering, which is the same defect wearing a
+different label.
+
+The policy width is read from one shape only, `input_features["observation.state"].shape` as LeRobot policy
+configs write it; a training config that states its width in some other dialect is refused by name rather
+than guessed at. Nothing draws the join yet: `kepler:vocabulary:join` answers and no station asks it, so the
+band of sentences the specification describes is E1's half of this row.
+
 ## The launch reader is a scanner, not an XML validator
 
 `src/shared/launch-file.ts` reads `<arg>`, `<include>` and every `$( … )`, which is the subset the checker
@@ -186,6 +202,44 @@ unknown kind rather than evaluated, and nothing resolves `$(dirname)` or `$(env 
 
 The diagnostics also have no surface: `kepler:launch:read` answers and no panel asks it, so the squiggles
 the specification describes are E1's half of this row.
+
+## Preflight asks the machine, and on this machine two rows can only say they could not look
+
+Spec 2.8 asks the rehearsal to prove the dataset resolves, the checkpoint loads, the interpreter
+answers and the policy's shape matches the observation space. Six of the seven rows are answered by
+looking — the dataset through the episode table's own reader, the config through the composer, the
+checkpoint by a header read of `model.safetensors`, `optimizer.pt` and `training_state.pt`, the
+target by the launcher's slug rule — but two of them cannot answer on a machine with no environment
+built, and they say so rather than passing:
+
+- **interpreter** reads `unknown` with `no environment is built yet, so there is no interpreter to
+  ask`. It reads `pass` only once `kepler:env:build` has produced one, and nobody has run preflight
+  on this machine after a build, so the green reading of that row has never been observed here.
+- **framework** depends on it: with no interpreter there is nothing to import torch in.
+
+So the rehearsal on this laptop reports `7 rows · 2 pass · 3 needs a look · 2 not named` over the
+`libero` export: dataset and target pass, config and checkpoint are not named by this draft, and the
+interpreter, torch and shape rows could not be answered. That is the honest shape of it, and it is
+also the shape a person sees before they have built an environment — which is the moment the
+rehearsal is most useful and the moment it can prove least.
+
+Three thinner facts about the rows:
+
+- **The launcher config is not a tree.** The spec's *Looks like* is a config tree on the left with a
+  diff against the last run on the right and provenance on every field. What this build has is the
+  file itself, opened as text through the workbench's own read and write channels and saved back
+  whole. It edits the launcher's own config rather than only the knobs, which is what *Does* asks
+  for, and it is not a structured editor: a person typing a wrong key gets a file that composes
+  wrong, and the `config` row names it afterwards rather than warning first. The path it opens is
+  inferred as `<takes>/train_config.json`, so a launcher whose config lives elsewhere is not
+  reachable from this button.
+- **The shape row compares only when both sides are numbers.** A config that declares
+  `dataset.state_shape` or `dataset.state_dim` against the dataset's `observation.state` shape gets a
+  real comparison; a config that names a policy type and nothing else gets `pass` with the sentence
+  saying the policy reads the shape at load time, which is a weaker claim than a comparison.
+- **A checkpoint that is a `.json` record is `unknown`, not a resume.** A fit leaves
+  `checkpoint.json`, which is a record of where weights are rather than the weights, so the row says
+  it cannot be resumed from rather than guessing.
 
 ## The corpus is a table, not yet a ranking
 
@@ -709,3 +763,52 @@ here rather than silently dropped, and it lights when the record layer has somet
 
 The dimming is honest about Record: it stays dark with the sentence naming step 18, which is the
 truth of the build rather than a placeholder.
+
+## The rehearsal's two verifiers are deliberately two, and only one of them is a stranger's
+
+The six cases now live in one module, and both callers use it — but they verify the last case
+differently. `scripts/rehearse.mjs` runs `bin/kepler-verify.mjs` as a child process, which is the
+standalone verifier a person with none of this installed can run; `kepler:rehearsal:run` goes through
+the app's own admission suite. That is the point of the pair rather than a fork in the rehearsal: one
+proves a stranger can check the bundle, the other proves the product checks itself, and both throw the
+same six cases at the same checks.
+
+Two consequences worth naming. The window's sixth line can therefore differ in wording from CI's,
+because the admission suite and the CLI phrase their refusal differently — the verdict is identical,
+the sentence is the caller's. And the window's rehearsal writes into the app's profile, so the lines a
+person reads there come from a bundle written a moment earlier in a scratch folder rather than from
+the folder they have open; the panel says so.
+
+## The sample reads initial states, not the LIBERO suite, and carries no pictures yet
+
+1.26's row asks for two sources and a thumbnail per state. What is on `main` now is the first source,
+complete: `kepler:sample:read` reads each episode's own initial state out of its data chunk, digests
+it, and orders the states by an evaluation's failures. Two things are not there, and neither is
+half-built:
+
+- **The LIBERO fixed-state suite.** The tree holds no suite, no `.npz` reader and no fixture for one;
+  LIBERO's fixed states live in its own repository (`.pruned_init` files) and are read through its
+  Python package. Reaching them at runtime would put a Python dependency back into a build whose whole
+  claim is that it has none, so this half waits for a decision about a provisioned interpreter rather
+  than being approximated from a fixture.
+- **Thumbnails.** Every state comes back with `frame: null` and `thumbnail: null`, which the panel
+  prints as `no frame` in the slot rather than as a blank that reads like a picture of nothing. The
+  frame a state's first row corresponds to is `time 0` of its episode's cameras, and decoding that is
+  the camera wall's work on an episode the window already has open.
+
+Two facts stay unknown in the sample record and are printed as unknown rather than defaulted:
+`heldOut` and the candidate revision. They are claims about training, and nothing in a dataset makes
+them — which is the sentence the panel exists for.
+
+## The chunk path was relative, and one reader swallowed the error it caused
+
+`dataFilePath` expands the dataset's own template, which is relative to the folder it came from. Two
+readers opened it unresolved: the sample reader (which refused every episode and looked like a dataset
+with no states) and 1.19's per-frame measurement (which caught the `ENOENT` and reported the episode as
+`unmeasured`, so a broken read looked like an honest absence). Both now resolve against the dataset
+root. The second was named in this file as "never exercised against a real chunk" and this is what it
+was hiding: not an unreadable column, a relative path.
+
+A parquet reader asked for a column a file does not have refuses the whole read, so the sample reader
+reads the first row whole and picks the state column from it. A single missing column name had made
+every episode unreadable for the same reason.

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { IpcMain } from 'electron';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { AttemptRecord } from '../shared/attempt.ts';
@@ -19,6 +20,8 @@ export interface FitSubmitRequest {
   readonly fit: FitRequest;
 }
 import { BASE_CANDIDATES, buildEnvironment, environmentAt, findBase, usableEnvironment } from './env/index.ts';
+import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
+import { convertIntake, detectIntake } from './intake/index.ts';
 import type { AuditRequest, ComposeRequest, PairRequest } from '../shared/bridge.ts';
 import type { AuditReport } from '../shared/audit.ts';
 import type { ComposedConfig } from '../shared/config.ts';
@@ -34,6 +37,8 @@ import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import { rehearse } from './preflight/index.ts';
+import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
 import { readTakeTable, type TakeQueryBook } from './takes/index.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
@@ -53,12 +58,15 @@ import type { AdoptionScanRequest } from '../shared/adoption.ts';
 import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { readOutcomes } from './fossil/outcomes.ts';
+import { runRehearsal } from './rehearsal/index.ts';
+import { readDatasetSample, type SampleRequest } from './sample/index.ts';
 import { composeConfig } from './config/index.ts';
 import { scoreQuery, type ScoreRequest } from './query/index.ts';
 import { composeChange } from './config/change.ts';
 import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
 import { readSyncContract } from './sync/index.ts';
 import { readLaunch, type LaunchReadRequest, type LaunchReading } from './launch-file/index.ts';
+import { joinProjectVocabulary, type VocabularyJoinRequest, type VocabularyReading } from './vocabulary/index.ts';
 import type { SyncContract } from '../shared/sync.ts';
 import { readClaimLedger } from './claim/index.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
@@ -108,6 +116,56 @@ export const CHANGE_COMPOSE = 'kepler:change:compose';
 export const QUERY_SCORE = 'kepler:query:score';
 
 /**
+ * The refusal rehearsal, run by the window so the six lines CI prints are the six lines a person can
+ * read here.
+ *
+ * It runs in the app's own scratch folder under the profile, never in the folder a person has open:
+ * the rehearsal writes claims, a ledger and a bundle, and none of those belong in a lab directory.
+ * The bundle is verified through the product's own admission path rather than the standalone CLI,
+ * which is the one difference between this caller and the script — and it is the honest difference,
+ * because this is the product checking itself.
+ */
+export const REHEARSAL_RUN = 'kepler:rehearsal:run';
+
+/**
+ * The rehearsal's one call: six lines, the verdict, and the folder they were written in.
+ *
+ * `userData` is the app's profile, and the rehearsal's scratch folder lives under it. The open
+ * folder is never touched: a rehearsal writes claims, a ledger and a bundle, and none of those
+ * belong in a lab directory.
+ */
+export function registerRehearsalIpc(ipcMain: IpcMain, userData: string): void {
+  ipcMain.handle(REHEARSAL_RUN, async () => {
+    const folder = path.join(userData, 'rehearsal');
+    const result = await runRehearsal({
+      folder,
+      verifyBundle: async (directory) => {
+        const admission = await admitBundle({ into: registryDirectory(userData), bundle: directory });
+        return {
+          accepted: admission.admitted,
+          sentence: admission.reason ?? 'the admission suite refused it with no reason recorded',
+        };
+      },
+    });
+    return {
+      lines: result.lines,
+      sentence: result.verdict.sentence,
+      held: result.verdict.broken.length === 0,
+      broken: result.verdict.broken.map((one) => ({ number: one.number, sentence: one.sentence })),
+      folder: result.folder,
+    };
+  });
+}
+
+/**
+ * The sample a dataset holds: its episodes' own initial states, ordered by an evaluation's failures.
+ *
+ * Additive and one verb: the comparison's panel read a shape from a fixture until now, and a sample
+ * nobody read is the thing this row exists to replace.
+ */
+export const SAMPLE_READ = 'kepler:sample:read';
+
+/**
  * Every evaluation's per-episode outcome, for the episode table's evidence order and its header.
  *
  * One additive read: a station that orders episodes by what an evaluation found needs the failed
@@ -123,6 +181,8 @@ export const OUTCOMES_READ = 'kepler:outcomes:read';
  */
 /** The launch reader: a ROS 2 launch file checked against the workspace it lives in. */
 export const LAUNCH_READ = 'kepler:launch:read';
+/** The vocabulary join: a robot's joints, a dataset's names, the modality slices and a policy's width. */
+export const VOCABULARY_JOIN = 'kepler:vocabulary:join';
 /** The simultaneity contract: whether the playhead's streams are measured, assumed or unknown. */
 export const SYNC_CONTRACT = 'kepler:sync:contract';
 export const CHANGE_DRAFT = 'kepler:change:draft';
@@ -157,6 +217,8 @@ export const CRED_FORGET = 'kepler:cred:forget';
 export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
+/** The rehearsal a queue commits a run on: seven rows, and the sentence that stops a submit. */
+export const PREFLIGHT_REHEARSE = 'kepler:preflight:rehearse';
 /** The take table over the open dataset: the rows, and the questions a person saved about them. */
 export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';
@@ -193,6 +255,7 @@ export const RIG_ACT = 'kepler:rig:act';
 export const RIG_RESET = 'kepler:rig:reset';
 export const RIG_CAPTURE = 'kepler:rig:capture';
 export const RIG_FRAME = 'kepler:rig:frame';
+export const RIG_WATCH = 'kepler:rig:watch';
 export const RIG_CLOSE = 'kepler:rig:close';
 export const DATA_SETS_READ = 'kepler:data:sets';
 /** The registry: the policies admitted under the address their own bytes hash to. */
@@ -204,6 +267,12 @@ export const SUITE_FROM_DATASET = 'kepler:suites:from-dataset';
 export const SUITE_SAVE = 'kepler:suites:save';
 export const LADDER_READ = 'kepler:ladder:read';
 export const LADDER_GATE = 'kepler:ladder:gate';
+
+/** The intake ladder: what a foreign folder is, and the take table it becomes (spec 3.2). */
+export const INTAKE_DETECT = 'kepler:intake:detect';
+export const INTAKE_CONVERT = 'kepler:intake:convert';
+/** The ladder's own steps, as each one starts, on the same channel shape a setup's steps use. */
+export const INTAKE_PROGRESS = 'kepler:intake:progress';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -718,6 +787,8 @@ export function registerRigIpc(ipcMain: IpcMain, session: RigSession): void {
     session.capture(String(request?.dir ?? ''), Number(request?.frames ?? 10)),
   );
   ipcMain.handle(RIG_FRAME, (_event, dir: unknown): Promise<RigAnswer<RigFrameRef>> => session.frame(String(dir)));
+  // The folder the live frames land in. A read: nothing is written until the rig writes a frame.
+  ipcMain.handle(RIG_WATCH, () => session.framesDirectory());
   ipcMain.handle(RIG_CLOSE, async () => {
     await session.disconnect();
     return { ok: true as const, value: null };
@@ -759,6 +830,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
   ipcMain.handle(QUERY_SCORE, (_event, request: ScoreRequest) => scoreQuery(request));
   ipcMain.handle(OUTCOMES_READ, (_event, root: unknown) => readOutcomes(String(root)));
+  ipcMain.handle(SAMPLE_READ, (_event, request: SampleRequest) => readDatasetSample(request));
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
@@ -773,6 +845,9 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
    * lines, from the main process, so one surface can underline both.
    */
   ipcMain.handle(LAUNCH_READ, (_event, request: LaunchReadRequest): Promise<LaunchReading> => readLaunch(request));
+  ipcMain.handle(VOCABULARY_JOIN, (_event, request: VocabularyJoinRequest): Promise<VocabularyReading> =>
+    joinProjectVocabulary(request ?? {}),
+  );
   ipcMain.handle(SYNC_CONTRACT, (_event, root: unknown): Promise<SyncContract> => readSyncContract(String(root)));
   ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
     readChangeDraft(typeof request?.file === 'string' ? request.file : ''),
@@ -910,6 +985,25 @@ export function registerEnvIpc(
 }
 
 /**
+ * The intake ladder, registered with every other channel.
+ *
+ * The detection is its own call because it is the ladder's first rung and the one a person reads
+ * before committing to a conversion: what the folder is, and the files that decided it. The
+ * conversion reports its steps on `kepler:intake:progress` the way a setup build does, so a card
+ * that can show one can show the other.
+ */
+export function registerIntakeIpc(
+  ipcMain: IpcMain,
+  userData: string,
+  report: (progress: readonly IntakeProgress[]) => void,
+): void {
+  ipcMain.handle(INTAKE_DETECT, (_event, root: unknown): Promise<IntakeDetection> => detectIntake(String(root)));
+  ipcMain.handle(INTAKE_CONVERT, (_event, request: IntakeRequest): Promise<IntakeReport> =>
+    convertIntake({ root: String(request?.root), userData, report }),
+  );
+}
+
+/**
  * A fit, and the queue.
  *
  * `submit` records the attempt before it sends anything and answers with the row, so a surface
@@ -977,4 +1071,17 @@ export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQue
     return book.save({ name: String(request.name ?? ''), query: request.query });
   });
   ipcMain.handle(TAKES_REMOVE_CHIP, (_event, id: unknown): readonly TakeChip[] => book.remove(String(id)));
+}
+
+/**
+ * The rehearsal, on its own registration because it needs nothing but the folder.
+ *
+ * It answers a report and never throws: a folder that will not resolve is a row that fails with
+ * the reader's own sentence, so the surface has seven rows to show rather than an exception.
+ */
+export function registerPreflightIpc(ipcMain: IpcMain, environment: () => Promise<string | null>): void {
+  ipcMain.handle(PREFLIGHT_REHEARSE, async (_event, request: PreflightRequest): Promise<PreflightReport> => {
+    const python = request?.python ?? (await environment().catch(() => null));
+    return rehearse(python === null ? request : { ...request, python });
+  });
 }

@@ -19,6 +19,13 @@ import {
   type FitDraft,
 } from './fit';
 import { queueFromHash } from './queue-fixtures';
+import {
+  PREFLIGHT_LABELS,
+  preflightLine,
+  preflightRefusal,
+  type PreflightReport,
+  type PreflightRow,
+} from '../../../../shared/preflight';
 
 /** How often a running fit is asked about. Nothing in the main process sleeps for this. */
 const POLL_MS = 4000;
@@ -35,6 +42,12 @@ const REFRESH_MS = 5000;
 type FitScore = { readonly checkpoint: string; readonly comparison: Pick<RunComparison, 'sentence' | 'resolved'> };
 
 interface FitBridge {
+  readonly preflight?: (request: {
+    root: string;
+    configFile?: string;
+    checkpoint?: string;
+    slug?: string;
+  }) => Promise<PreflightReport>;
   readonly submitFit?: (request: { attemptId: string; fit: unknown }) => Promise<AttemptRecord>;
   readonly pollFit?: (attemptId: string) => Promise<AttemptRecord>;
   readonly queue?: (limit?: number) => Promise<readonly QueueRow[]>;
@@ -75,6 +88,15 @@ export function FitPanel(): JSX.Element {
   const [polls, setPolls] = useState(0);
   const [score, setScore] = useState<Score | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  /**
+   * The rehearsal, and what it said. A fit is submitted on a rehearsal that found no failure,
+   * because the queue commits two days to a run and the point of the rehearsal is that a person
+   * cannot commit them to something they have not seen.
+   */
+  const [preflight, setPreflight] = useState<PreflightReport | null>(null);
+  const [rehearsing, setRehearsing] = useState(false);
+  /** The launcher's own config, as text, when a person asked to edit it rather than only the knobs. */
+  const [configText, setConfigText] = useState<{ file: string; text: string } | null>(null);
 
   const pollTimer = useRef<number | null>(null);
   const refreshTimer = useRef<number | null>(null);
@@ -154,11 +176,83 @@ export function FitPanel(): JSX.Element {
     tick();
   };
 
+  /**
+   * Runs the rehearsal and keeps what it said.
+   *
+   * It is asked of the same folders the submit would use, so a rehearsal that passes is a rehearsal
+   * of the job about to be sent rather than of a similar one.
+   */
+  const rehearse = (): void => {
+    const channel = bridge();
+    if (typeof channel?.preflight !== 'function') {
+      setSentence('this build cannot rehearse a run, so there is nothing to show before the queue commits');
+      return;
+    }
+    setRehearsing(true);
+    setSentence(null);
+    void channel
+      .preflight({ root: draft.takes.trim(), slug: draft.slug.trim() })
+      .then((report) => {
+        setPreflight(report);
+        setRehearsing(false);
+        const failed = preflightRefusal(report);
+        if (failed !== null) setSentence(failed);
+      })
+      .catch((reason: unknown) => {
+        setRehearsing(false);
+        setSentence(`the rehearsal could not run: ${reason instanceof Error ? reason.message : String(reason)}`);
+      });
+  };
+
+  /** The launcher's own config, read and written through the channels the workbench already has. */
+  const readConfig = (): void => {
+    const channel = bridge() as unknown as {
+      projectRead?: (request: { root: string; file: string }) => Promise<{ text: string }>;
+    };
+    const file = `${draft.takes.trim().replace(/\/+$/, '')}/train_config.json`;
+    if (typeof channel?.projectRead !== 'function') {
+      setSentence('this build cannot read a config file');
+      return;
+    }
+    void channel
+      .projectRead({ root: draft.takes.trim(), file })
+      .then((read) => setConfigText({ file, text: read.text }))
+      .catch((reason: unknown) =>
+        setSentence(`the launcher config could not be read: ${reason instanceof Error ? reason.message : String(reason)}`),
+      );
+  };
+
+  const writeConfig = (): void => {
+    const channel = bridge() as unknown as {
+      projectWrite?: (request: { root: string; file: string; text: string }) => Promise<unknown>;
+    };
+    if (configText === null || typeof channel?.projectWrite !== 'function') return;
+    void channel
+      .projectWrite({ root: draft.takes.trim(), file: configText.file, text: configText.text })
+      .then(() => setSentence(`wrote ${configText.file}`))
+      .catch((reason: unknown) =>
+        setSentence(`the launcher config was not written: ${reason instanceof Error ? reason.message : String(reason)}`),
+      );
+  };
+
   const refusal = fitRefusal(draft);
   const request = refusal === null ? fitRequest(draft) : null;
 
   const submit = (): void => {
     const channel = bridge();
+    /**
+     * The rehearsal is the gate, not a suggestion: a report that found a failure, or one that never
+     * ran, stops the submit with the sentence naming the field that failed.
+     */
+    const stopped =
+      preflight === null
+        ? 'a run is submitted on a rehearsal: press Rehearse first, and read the seven rows'
+        : preflightRefusal(preflight);
+    if (stopped !== null) {
+      setSentence(stopped);
+      setConfirming(false);
+      return;
+    }
     if (typeof channel?.submitFit !== 'function') {
       setSentence(unwiredFit());
       setConfirming(false);
@@ -288,6 +382,52 @@ export function FitPanel(): JSX.Element {
           <span className="fit-label">Ask for a GPU</span>
         </label>
       </div>
+
+      <div className="fit-preflight-acts">
+        <button type="button" className="fit-button" data-fit-rehearse onClick={rehearse} disabled={rehearsing}>
+          {rehearsing ? 'rehearsing…' : 'Rehearse'}
+        </button>
+        <button
+          type="button"
+          className="fit-button"
+          data-fit-config
+          onClick={() => (configText === null ? readConfig() : setConfigText(null))}
+        >
+          {configText === null ? 'Edit the launcher config' : 'Close the config'}
+        </button>
+      </div>
+
+      {preflight === null ? null : (
+        <div className="fit-preflight" data-fit-preflight={preflight.complete ? 'complete' : 'cut-short'}>
+          <p className="fit-preflight-line mono" data-fit-preflight-line>
+            {preflightLine(preflight)}
+          </p>
+          <ol className="fit-preflight-rows">
+            {preflight.rows.map((row: PreflightRow) => (
+              <li key={row.id} className="fit-preflight-row mono" data-fit-row={row.id} data-state={row.state}>
+                <span className="fit-preflight-name">{PREFLIGHT_LABELS[row.id]}</span>
+                <span className="fit-preflight-state">{row.state}</span>
+                <span className="fit-preflight-sentence">{row.sentence}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {configText === null ? null : (
+        <div className="fit-config" data-fit-config-editor={configText.file}>
+          <p className="fit-label mono">{configText.file}</p>
+          <textarea
+            className="fit-config-text mono"
+            name="launcher-config"
+            value={configText.text}
+            onChange={(event) => setConfigText({ file: configText.file, text: event.target.value })}
+          />
+          <button type="button" className="fit-button" data-fit-config-write onClick={writeConfig}>
+            Write the config
+          </button>
+        </div>
+      )}
 
       {request === null ? (
         <p className="fit-refusal mono" data-fit-refusal>

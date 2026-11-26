@@ -375,5 +375,5 @@
 }
 
 .episode-arrival[data-episode-arrival='failed'] {
-  border-left-color: var(--danger);
+  border-left-color: var(--fail);
 }
