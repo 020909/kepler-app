@@ -15,13 +15,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerProjectIpc, registerRegistryIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc } from '../src/main/ipc.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { TerminalHost } from '../src/main/terminal/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
+import { RigSession } from '../src/main/rig/session.ts';
 
 
 const PRELOAD = 'src/preload/index.ts';
@@ -125,6 +126,17 @@ beforeEach(async () => {
    * touches no keychain: the handler reads when it is called, not when it is wired.
    */
   registerCredentialIpc(stub);
+  /**
+   * And the rig, which a first launch has not connected to and does not need to. Registering it
+   * opens no process: the session spawns nothing until a surface asks it to connect.
+   */
+  registerRigIpc(
+    stub,
+    new RigSession({
+      userData: path.join(workspace, 'profile'),
+      open: async () => ({ ok: false, refusal: 'a first launch connects no rig' }),
+    }),
+  );
 });
 
 afterEach(async () => {
