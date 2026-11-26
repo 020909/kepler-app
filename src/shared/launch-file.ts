@@ -96,7 +96,7 @@ function childArgs(text: string, line: number): { name: string; value: string }[
 const SUBSTITUTION = /\$\(([a-z_]+)\s+([^)]*)\)/g;
 
 /** Every substitution in every attribute value, in the order they appear. */
-function substitutionsOf(path: string, text: string): LaunchSubstitution[] {
+function substitutionsOf(text: string): LaunchSubstitution[] {
   const found: LaunchSubstitution[] = [];
   const withoutComments = text.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, ' '));
   for (const match of withoutComments.matchAll(SUBSTITUTION)) {
@@ -146,5 +146,5 @@ export function readLaunchFile(text: string, file: string): LaunchFile {
       includes.push({ file: target.value, args: handed, line: tag.line });
     }
   }
-  return { path: file, args, includes, substitutions: substitutionsOf(file, text) };
+  return { path: file, args, includes, substitutions: substitutionsOf(text) };
 }
