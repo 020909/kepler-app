@@ -190,7 +190,6 @@ export function evaluateFresh(
   const measured = rows.some((row) => row.fields[hypothesis.condition.field] !== undefined);
   if (!measured) {
     return undecidable(
-      hypothesis,
       `the corpus measures no \`${hypothesis.condition.field}\`, so \`${hypothesis.claim}\` cannot be decided on it`,
       tally([], hypothesis.discriminator),
       tally([], hypothesis.discriminator),
@@ -203,13 +202,13 @@ export function evaluateFresh(
   const outside = tally(complement, hypothesis.discriminator);
 
   if (inside.trials === 0) {
-    return undecidable(hypothesis, `no episode satisfies \`${describe(hypothesis.condition)}\`, so there is nothing to compare`, inside, outside);
+    return undecidable(`no episode satisfies \`${describe(hypothesis.condition)}\`, so there is nothing to compare`, inside, outside);
   }
   if (outside.trials === 0) {
-    return undecidable(hypothesis, `every episode satisfies \`${describe(hypothesis.condition)}\`, so there is no complement to compare against`, inside, outside);
+    return undecidable(`every episode satisfies \`${describe(hypothesis.condition)}\`, so there is no complement to compare against`, inside, outside);
   }
   if (inside.rate === null || outside.rate === null) {
-    return undecidable(hypothesis, 'one side of the comparison has no rate to read', inside, outside);
+    return undecidable('one side of the comparison has no rate to read', inside, outside);
   }
 
   const difference = inside.rate.value - outside.rate.value;
@@ -252,7 +251,6 @@ export function evaluateFresh(
 }
 
 function undecidable(
-  hypothesis: Hypothesis,
   reason: string,
   subset: { successes: number; trials: number; rate: Estimate | null },
   complement: { successes: number; trials: number; rate: Estimate | null },

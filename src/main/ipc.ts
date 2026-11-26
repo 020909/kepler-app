@@ -68,7 +68,7 @@ import type { Admission, RegistryListing } from '../shared/registry.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
 import { findSymbolReferences, readProjectFile, readProjectTree, renameSymbol, writeProjectFile } from './project/index.ts';
 import type { TerminalHost } from './terminal/index.ts';
-import { testFolder, type HypothesisFolder } from './hypothesis/index.ts';
+import { testFolder } from './hypothesis/index.ts';
 import type {
   ProjectReadRequest,
   ProjectWriteRequest,
