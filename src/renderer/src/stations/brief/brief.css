@@ -222,7 +222,7 @@
 }
 
 .rehearsal-verdict[data-rehearsal-verdict='broken'] {
-  color: var(--danger);
+  color: var(--fail);
 }
 
 .rehearsal-refusal {
