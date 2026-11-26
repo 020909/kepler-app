@@ -82,6 +82,19 @@ share weights. The brief says "the same sample", never "the same checkpoint". Th
 index carries a nullable `checkpoint_id` that is always null for current formats, so the
 next person does not repeat the search.
 
+## What a run used is read from its command, and the simulation's environment is not on it
+
+The record now names the dataset, the checkpoint and the policy a run used, read from the command the
+run actually ran (`--env`, `--checkpoint`, `--policy`) rather than from what a surface meant to send.
+The gap is that the simulation runner's environment is a **constant inside `sim/rollout.py`**, not a
+flag: `ENV_ID = "gym_pusht/PushT-v0"` is baked in and reported in the runner's own details line. So a
+simulation attempt's record answers null for the dataset, with the sentence *its command names no
+--env, so the record cannot say what this run read*, and the corpus still resolves the dataset from the
+composed config the way it did before.
+
+The fix is a flag on the runner and a field on the rollout request, which touches `sim/rollout.py` and
+the launch surface E1 owns, so it is a slice of its own rather than a quiet edit inside this one.
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters

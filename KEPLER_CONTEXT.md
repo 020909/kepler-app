@@ -65,7 +65,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 
 | Step | What it is | Status |
 |---|---|---|
-| 26 | The launch surface, the attempt object, the launcher | done |
+| 26 | The launch surface, the attempt object, the launcher | done; the object now names what a run used (dataset, checkpoint, policy) as the command named it |
 | 27 | The simulation runner, the first real target | done; a launch produces takes, mean coverage is the outcome |
 | 28 | The design card and the sample, read | done; the design row is kept in the record; a state's picture decodes in the window |
 | 29 | The remote launcher and the queue | a real submission collected and parsed; a GPU fit trained and its checkpoint collected; the checkpoint driven against the controller and compared, −12.6 points (−32.6 to 7.4) |

@@ -45,6 +45,8 @@ const NO_RIG = 'no rig was written for this attempt, so nothing is recorded abou
  * row says the record cannot say rather than guessing from a path.
  */
 async function datasetOf(record: AttemptRecord): Promise<string | null> {
+  /** The command's own `--env` first: it says what ran, where a config only says what was available. */
+  if (record.uses.dataset !== null) return record.uses.dataset;
   if (record.plan.configFile === '') return null;
   const composed = await composeConfig({ file: record.plan.configFile }).catch(() => null);
   if (composed === null) return null;
@@ -77,7 +79,10 @@ export async function readCorpus(sources: CorpusSources): Promise<readonly Corpu
       takesAbsence = 'this build exposes no take reader, so the folder was not read';
     }
     const dataset = await datasetOf(record);
-    const checkpoint = sources.checkpointOf === undefined ? null : await sources.checkpointOf(record).catch(() => null);
+    /** The checkpoint the command names first: it is what ran, where a folder is what happens to exist. */
+    const checkpoint =
+      record.uses.checkpoint ??
+      (sources.checkpointOf === undefined ? null : await sources.checkpointOf(record).catch(() => null));
     const rig = sources.rigs?.get(record.id) ?? null;
     rows.push({
       id: record.id,
