@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { stationById } from '@renderer/design/shell';
+import { stationById, type StationId } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
 import { BriefStation } from '@renderer/stations/brief/BriefStation';
 import { CodeStation } from '@renderer/stations/code/CodeStation';
@@ -8,56 +8,95 @@ import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 import { TrainStation } from '@renderer/stations/train/TrainStation';
 
 /**
- * The canvas belongs to the selected station. A station with a body of its own
- * renders it; every other station is empty in this build, and an empty station
- * states why it is empty and what would fill it instead of showing a blank plane.
+ * The canvas belongs to the selected station. A station with a body of its own renders it; every
+ * other station is empty in this build, and an empty station states why it is empty and what would
+ * fill it instead of showing a blank plane.
  */
 export function StationSurface(): JSX.Element {
   const station = stationById(useKeplerStore((state) => state.station));
+  const behind = useKeplerStore((state) => state.stationBehind);
 
-  if (station.id === 'code') {
+  // The Record is a layer over the window rather than a plane in it: a rig is recorded against
+  // whatever the window is showing, so the station it covers stays there underneath. It is in the
+  // rail's second position because the order is the product's argument, and it draws nothing of its
+  // own yet because there is no rig to record — the robot agent arrives at step 18.
+  if (station.id === 'record') {
+    return (
+      <div className="record-window" data-record-layer="record" data-record-behind={behind}>
+        <div className="record-under" aria-hidden="true" inert>
+          {bodyFor(behind)}
+        </div>
+        <section className="station record-layer" aria-labelledby="record-title" data-layer="record">
+          <div className="station-head">
+            <h1 className="station-title" id="record-title">
+              {station.title}
+            </h1>
+            <p className="station-statement">{station.statement}</p>
+          </div>
+          <div className="standing">
+            <p className="standing-label">Nothing is attached</p>
+            <p className="standing-reason">
+              The Record is the layer that sits over {stationById(behind).title}, and it holds the
+              take, the task card, the rig and the judgement at the moment of release. None of those
+              exist until a rig can be attached.
+            </p>
+            <p className="standing-action">
+              <span className="action-name">{station.action}</span>
+              {` \u00b7 arrives at ${station.arrivesAt}`}
+            </p>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return bodyFor(station.id);
+}
+
+/** The station's own canvas, by id. One switch, so the layer and the plane cannot disagree. */
+function bodyFor(station: StationId): JSX.Element {
+  if (station === 'code') {
     return <CodeStation />;
   }
 
   // A launch has to ask what you expect before the number exists, and that question
   // belongs to the station that launches.
-  if (station.id === 'train') {
+  if (station === 'train') {
     return <TrainStation />;
   }
 
-  if (station.id === 'visualise') {
+  if (station === 'visualise') {
     return <EpisodeStation />;
   }
 
   // The brief is the morning state: what finished, what changed because of it,
   // and which rows need a person. It lives on Evaluate because that is the
   // station whose question it is.
-  if (station.id === 'evaluate') {
+  if (station === 'evaluate') {
     return <BriefStation />;
   }
 
   // Replay is where two evaluations are read together: the same seeds, one axis,
   // one transport.
-  if (station.id === 'replay') {
+  if (station === 'replay') {
     return <CompareStation />;
   }
 
+  const one = stationById(station);
   return (
-    <section className="station" aria-labelledby="station-title" data-station-body={station.id}>
+    <section className="station" aria-labelledby="station-title" data-station-body={one.id}>
       <div className="station-head">
         <h1 className="station-title" id="station-title">
-          {station.title}
+          {one.title}
         </h1>
-        <p className="station-statement">{station.statement}</p>
+        <p className="station-statement">{one.statement}</p>
       </div>
       <div className="standing">
         <p className="standing-label">Nothing here yet</p>
-        <p className="standing-reason">
-          {station.title} reads nothing until there is something to read.
-        </p>
+        <p className="standing-reason">{one.title} reads nothing until there is something to read.</p>
         <p className="standing-action">
-          <span className="action-name">{station.action}</span>
-          {` \u00b7 arrives at ${station.arrivesAt}`}
+          <span className="action-name">{one.action}</span>
+          {` \u00b7 arrives at ${one.arrivesAt}`}
         </p>
       </div>
     </section>
