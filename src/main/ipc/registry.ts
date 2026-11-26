@@ -50,6 +50,7 @@ import {
   registerRegistryIpc,
   registerRigIpc,
   registerSearchIpc,
+  registerShelfIpc,
   registerSuiteIpc,
   registerSweepIpc,
   registerTakesIpc,
@@ -132,6 +133,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
       name: 'preflight',
       register: (ipcMain) => registerPreflightIpc(ipcMain, () => usableEnvironment(deps.userData)),
     },
+    /**
+     * The checkpoint shelf (2.10): what an attempt left on disk, and whether any of it can carry a
+     * resume. It reads a folder and returns a sentence instead of throwing when the folder is gone.
+     */
+    { name: 'shelf', register: (ipcMain) => registerShelfIpc(ipcMain) },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },

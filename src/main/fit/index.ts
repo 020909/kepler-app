@@ -24,6 +24,15 @@ export interface FitRequest {
   readonly slug: string;
   /** A GPU costs a person's quota, so it is asked for explicitly. */
   readonly gpu: boolean;
+  /**
+   * The checkpoint this fit continues from (spec 2.10), when a person resumed from the shelf.
+   *
+   * It travels to the kernel as `resume_from`, which is the only place a remote job can be told
+   * where to start. Whether a kernel honours it is a fact about that kernel and not something this
+   * application can promise, so the attempt records the request and the note says which cell it
+   * came from rather than claiming the weights were loaded.
+   */
+  readonly resumeFrom?: string;
 }
 
 /** What a fit costs, stated before it is submitted. */
@@ -96,7 +105,10 @@ export class FitRunner {
         episodes: request.episodes,
         seed: 1000,
         policy: 'expert',
-        params: { epochs: request.epochs },
+        params:
+          request.resumeFrom === undefined || request.resumeFrom === ''
+            ? { epochs: request.epochs }
+            : { epochs: request.epochs, resume_from: request.resumeFrom },
       },
       path.join(request.takes, attemptId),
       path.join(request.takes, attemptId, 'fit.json'),

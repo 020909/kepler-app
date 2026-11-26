@@ -5,6 +5,9 @@ import { SweepPanel } from '../src/renderer/src/components/SweepPanel.tsx';
 import { commandFor } from '../src/renderer/src/state/keys.ts';
 import { useKeplerStore } from '../src/renderer/src/state/store.ts';
 import type { SweepDefinition, SweepRecord } from '../src/shared/sweep.ts';
+import { sequence, type SequenceState } from '../src/main/stats/index.ts';
+import { pairBudget } from '../src/shared/sweep.ts';
+import { sequenceLine } from '../src/shared/seq.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -32,6 +35,7 @@ const RECORD: SweepRecord = {
       recordedAt: AT,
       gpu: true,
       probes: null,
+      paired: { wins: 7, losses: 2, ties: 1 },
     },
     {
       attemptId: 'fit-act-b',
@@ -42,6 +46,7 @@ const RECORD: SweepRecord = {
       recordedAt: AT,
       gpu: true,
       probes: null,
+      paired: { wins: 12, losses: 5, ties: 3 },
     },
     {
       attemptId: 'fit-act-c',
@@ -125,10 +130,27 @@ const POLISH_RECORD: SweepRecord = {
       recordedAt: AT,
       gpu: false,
       probes: null,
+      paired: null,
     },
   ],
   stoppedEarly: null,
+  sequence: null,
+  sequenceAbsence: null,
 };
+
+/** The record the channel returns once the boundary has been read, computed rather than typed. */
+async function recordWithBoundary(): Promise<SweepRecord> {
+  const pairs = RECORD.runs.reduce(
+    (total, run) => ({
+      wins: total.wins + (run.paired?.wins ?? 0),
+      losses: total.losses + (run.paired?.losses ?? 0),
+      ties: total.ties + (run.paired?.ties ?? 0),
+    }),
+    { wins: 0, losses: 0, ties: 0 },
+  );
+  const state = await sequence({ ...pairs, budget: pairBudget(DEFINITION) });
+  return { ...RECORD, sequence: state };
+}
 
 function bridgeFor(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -377,6 +399,74 @@ describe('the sweep surface', () => {
     expect(container.querySelector('[data-sweep-winner]')?.textContent).toBe(
       'the best of these runs is episodes 20, epochs 5 at 0.0604',
     );
+  });
+
+  it('draws the boundary from the record the live channel returned, with three ticks and its verdict', async () => {
+    const record = await recordWithBoundary();
+    const bridge = bridgeFor({ sweep: vi.fn(async () => record) });
+    (window as unknown as { kepler: unknown }).kepler = bridge;
+    act(() => root.render(<SweepPanel />));
+    await settle();
+
+    expect(bridge.sweep).toHaveBeenCalledWith(DEFINITION.id);
+    expect(bridge.sweeps).toHaveBeenCalled();
+    const strip = container.querySelector('[data-sweep-sequence]');
+    expect(strip?.getAttribute('data-decided')).toBe('no');
+    expect(strip?.getAttribute('data-pairs')).toBe('26');
+    expect(strip?.getAttribute('data-budget')).toBe('70');
+    expect(container.querySelectorAll('[data-sweep-seq-tick]')).toHaveLength(3);
+    expect(container.querySelector('[data-sweep-seq-verdict]')?.textContent).toBe(sequenceLine(record.sequence!));
+    expect(container.querySelector('[data-sweep-seq-verdict]')?.textContent).toContain('continue, undecided');
+    expect(container.querySelector('[data-sweep-seq-reading]')?.textContent).toContain('hedged-capital-betting-sequence');
+    expect(container.querySelector('[data-sweep-seq-band]')?.getAttribute('style')).toContain('left');
+    expect(container.querySelector('[data-sweep-seq-ties]')?.textContent).toBe(
+      '4 ties were dropped: both arms finished those episodes at the same score',
+    );
+  });
+
+  it('carries the pair count a stopped sweep stopped at, and says which rule stopped it', async () => {
+    const stopped: SequenceState = {
+      method: 'hedged-capital-betting-sequence',
+      confidence: 0.95,
+      budget: 90,
+      pairs: 30,
+      wins: 24,
+      losses: 6,
+      ties: 0,
+      rate: 0.8,
+      low: 0.528,
+      high: 1,
+      decided: true,
+      side: 'ahead',
+      crossedAt: 30,
+      resolvesAt: null,
+    };
+    const record: SweepRecord = {
+      ...RECORD,
+      stoppedEarly: 'the betting confidence sequence crossed at 30 of 90 pairs with the rate above one half',
+      sequence: stopped,
+    };
+    (window as unknown as { kepler: unknown }).kepler = bridgeFor({ sweep: vi.fn(async () => record) });
+    act(() => root.render(<SweepPanel />));
+    await settle();
+
+    expect(container.querySelector('[data-sweep-sequence]')?.getAttribute('data-decided')).toBe('yes');
+    expect(container.querySelector('[data-sweep-seq-verdict]')?.textContent).toBe(
+      'stop, decided · stopped at 30 of 90 · boundary crossed above one half',
+    );
+    expect(container.querySelector('[data-sweep-seq-stop]')?.textContent).toBe(
+      'stopped by: the betting confidence sequence crossed at 30 of 90 pairs with the rate above one half',
+    );
+  });
+
+  it('gives the absence of a boundary a sentence rather than an empty track', async () => {
+    (window as unknown as { kepler: unknown }).kepler = bridgeFor();
+    act(() => root.render(<SweepPanel />));
+    await settle();
+
+    expect(container.querySelector('[data-sweep-sequence]')?.getAttribute('data-decided')).toBe('none');
+    expect(container.querySelectorAll('[data-sweep-seq-tick]')).toHaveLength(0);
+    expect(container.querySelector('[data-sweep-seq-verdict]')?.textContent).toContain('no boundary yet: a pair is one episode');
   });
 
   it('installs one keydown listener across several renders, so Escape cannot hear a stale surface', async () => {

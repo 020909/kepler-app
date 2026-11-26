@@ -171,15 +171,15 @@ describe('the surface states the questions and the quota before anything runs', 
   it('counts a cap rather than the plans it would have asked', () => {
     const capped = definition({ stop: 'max-runs', stopValue: '2' });
     expect(askLine(capped)).toBe('2 of 3 runs: episodes 10 · episodes 20 · episodes 40');
-    expect(stopLine(capped)).toBe('stops after 2 runs, and these knobs name 3');
+    expect(stopLine(capped)).toBe('stops after 2 runs, and these knobs name 3, or earlier if the paired boundary crosses');
     expect(spendLine(capped)).toBe(
-      '2 runs, each a submit to lerobot/act: 2 GPU sessions of your quota, spent without being asked again',
+      '2 runs, each a submit to lerobot/act: 2 GPU sessions of your quota, spent without being asked again; the boundary may stop it earlier and spend less',
     );
   });
 
   it('states a distance rule as the reason it stops', () => {
     expect(stopLine(definition({ stop: 'until-worse-than-best', stopValue: '0.02' }))).toBe(
-      'stops when a run comes in 0.02 below the best',
+      'stops when a run comes in 0.02 below the best, or when the paired boundary crosses',
     );
     expect(stopLine(definition())).toBe('asks every question the knobs name, 3 of them');
   });

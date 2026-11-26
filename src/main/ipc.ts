@@ -31,6 +31,7 @@ export * from './ipc/query.ts';
 export * from './ipc/rehearsal.ts';
 export * from './ipc/rig.ts';
 export * from './ipc/sample.ts';
+export * from './ipc/shelf.ts';
 export * from './ipc/search.ts';
 export * from './ipc/suite.ts';
 export * from './ipc/sweep.ts';

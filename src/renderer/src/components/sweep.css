@@ -380,6 +380,16 @@
   border-top: 1px solid var(--hairline);
 }
 
+/* The sequential stop: three ticks, the band the capital has not rejected, and the rate. */
+
+.sweep-sequence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--hairline);
+}
+
 .sweep-axes {
   width: 100%;
   height: auto;
@@ -409,4 +419,98 @@
   vertical-align: middle;
   background: var(--stone);
   clip-path: polygon(0 0, 78% 0, 100% 50%, 78% 100%, 0 100%);
+}
+
+.sweep-sequence-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.sweep-sequence-title {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sweep-sequence-reading {
+  flex: 1;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sweep-track {
+  position: relative;
+  height: 22px;
+  margin: var(--space-8) 0 var(--space-16);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.sweep-track-tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 12px;
+  background: var(--hairline-strong);
+}
+
+.sweep-track-label {
+  position: absolute;
+  bottom: -14px;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.sweep-track-band {
+  position: absolute;
+  top: 4px;
+  height: 6px;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--info) 28%, transparent);
+}
+
+.sweep-track-rate {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 14px;
+  background: var(--ink);
+}
+
+.sweep-sequence[data-decided='yes'] .sweep-track-band {
+  background: color-mix(in srgb, var(--pass) 34%, transparent);
+}
+
+.sweep-verdict {
+  margin: var(--space-4) 0 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.sweep-sequence[data-decided='yes'] .sweep-verdict {
+  color: var(--pass);
+}
+
+.sweep-sequence-ties,
+.sweep-sequence-stop {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.sweep-sequence-absent {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
 }
