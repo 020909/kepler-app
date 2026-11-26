@@ -118,6 +118,8 @@ class Rig:
         self.pending_reset = None
         self.episode = 0
         self.observation = None
+        self.coverage = 0.0
+        self.succeeded = False
         self.frame = None
         self.frame_index = 0
         self.frames_produced = 0
@@ -275,7 +277,11 @@ class Rig:
         action = self.pending_action
         if action is None:
             return
-        self.observation, _reward, _terminated, _truncated, _info = self.env.step(action)
+        self.observation, _reward, _terminated, _truncated, info = self.env.step(action)
+        # The success predicate is the environment's own, read from the step that just happened and
+        # reported with the state so a gate can judge the buffer rather than the runner's summary.
+        self.coverage = float(info.get("coverage", self.coverage))
+        self.succeeded = bool(info.get("is_success", False))
         for axis in range(2):
             value = float(self.observation[axis])
             self.observed[axis][0] = min(self.observed[axis][0], value)
@@ -336,6 +342,8 @@ class Rig:
                             "gripper": None,
                             "episode": self.episode,
                             "frame": frame,
+                            "coverage": self.coverage,
+                            "succeeded": self.succeeded,
                             "framesProduced": self.frames_produced,
                             "framesDropped": self.frames_dropped,
                             "periods": [round(value * 1000.0, 3) for value in self.periods[-64:]],

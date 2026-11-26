@@ -28,6 +28,7 @@ import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { RehearsalReport } from './rehearsal.ts';
 import type { SampleRead } from '../main/sample/index.ts';
+import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -59,6 +60,7 @@ import type {
 } from './project.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
+import type { RunSheet } from '../main/run-sheet/index.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -144,6 +146,12 @@ export interface KeplerBridge {
   hypotheses(folder: string): Promise<HypothesisFolder>;
 
   /**
+   * The run sheet for one attempt: the four keys it carries, and every other attempt in the
+   * book that shares each key, with the episodes its takes folder names.
+   */
+  runSheet(attemptId: string): Promise<RunSheet>;
+
+  /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
    * `code-proposal` or `handoff`; the application enters that beat's state and the
    * surface puts `data-beat-ready` on the root once its own content exists.
@@ -215,6 +223,13 @@ export interface KeplerBridge {
    * an empty sample, because a sample nobody could read is not a sample of nothing.
    */
   sample(request: { root: string; evaluation?: string | null }): Promise<SampleRead>;
+
+  /**
+   * One episode's commanded and recorded joint streams, for the reconstruction to replay through the
+   * arm model the window draws. It answers with the streams or with the sentence that says why the
+   * recording holds none, never with an empty pair of columns dressed as an episode.
+   */
+  reconstructRead(request: ReconstructionReadRequest): Promise<ReconstructionRead>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
@@ -418,6 +433,8 @@ export interface KeplerBridge {
   rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>>;
   /** The folder the rig writes live frames into, so a strip can read them by path. */
   rigWatch(): Promise<string>;
+  /** The task card as the campaign wrote it, and where it was read from. */
+  rigCard(): Promise<RigAnswer<{ readonly path: string; readonly text: string }>>;
   rigClose(): Promise<{ readonly ok: true; readonly value: null }>;
 
   /**

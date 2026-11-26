@@ -50,6 +50,7 @@ import {
   registerRehearsalIpc,
   registerRegistryIpc,
   registerRigIpc,
+  registerRunSheetIpc,
   registerSearchIpc,
   registerShelfIpc,
   registerSuiteIpc,
@@ -111,6 +112,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'terminal', register: (ipcMain) => registerTerminalIpc(ipcMain, deps.terminal) },
     { name: 'attempt', register: (ipcMain) => registerAttemptIpc(ipcMain, deps.launcher) },
     { name: 'rig', register: (ipcMain) => registerRigIpc(ipcMain, deps.rigs) },
+    /**
+     * The run sheet: the four keys one attempt carries, and every other attempt that shares each.
+     * It reads the whole book rather than one takes folder, because the question it answers is a
+     * comparison, and the rigs beside the book because a rig is provenance rather than a column.
+     */
+    { name: 'run-sheet', register: (ipcMain) => registerRunSheetIpc(ipcMain, deps.launcher, deps.userData) },
     {
       name: 'corpus',
       register: (ipcMain) =>
