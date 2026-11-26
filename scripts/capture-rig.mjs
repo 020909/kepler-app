@@ -33,11 +33,13 @@ process.env['KEPLER_HIDDEN'] = '1';
 createRequire(import.meta.url)(path.resolve(import.meta.dirname, '../out/main/index.js'));
 
 /**
- * The window the application made for itself, which is the one this harness drives.
+ * The window the application made for itself.
  *
- * Loading the real main process means the real window exists already; a second window made here
- * would be a harness window beside the application's, and destroying the application's crashes
- * Electron before the handlers are usable. So the capture drives the application's own window.
+ * It paints: the board capture from this window decodes to a hundred and twenty six distinct
+ * colours, which is a screenshot of a real surface. A second offscreen window of the harness's own
+ * came back black, because an offscreen window nobody has shown never lays its page out — so the
+ * application's own window is the one this harness drives, and it is left alone rather than
+ * destroyed (destroying it takes Electron down before the handlers are usable).
  */
 async function applicationWindow() {
   for (let attempt = 0; attempt < 100; attempt += 1) {
@@ -79,6 +81,16 @@ function probe(webContents) {
         value: fact.querySelector('.rig-fact-value')?.textContent ?? null,
       })),
       refusal: text('[data-rig-refusal]'),
+      strip: {
+        state: document.querySelector('[data-capture-strip]')?.getAttribute('data-capture-strip') ?? null,
+        count: text('[data-capture-count]'),
+        badge: text('[data-capture-badge]'),
+        bus: text('[data-capture-bus]'),
+        policy: text('[data-capture-policy]'),
+        sentence: text('[data-capture-sentence]'),
+        frame: document.querySelector('[data-capture-frame]')?.getAttribute('src') ?? null,
+        refusal: text('[data-capture-refusal]'),
+      },
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   })()`);
@@ -90,6 +102,19 @@ app.whenReady().then(async () => {
     const window = await applicationWindow();
     await sleep(1200);
     const webContents = window.webContents;
+    /**
+     * A hidden window is throttled: the first paint lands and every capture after it returns that
+     * same frame, byte for byte, whatever the page is now showing. Two renders of two different
+     * states came back with one sha, which is how this was found. Painting is turned back on and a
+     * one pixel resize forces a layout and a paint before each shot.
+     */
+    webContents.setBackgroundThrottling(false);
+    /**
+     * A hidden window is throttled, and a throttled window hands back the last frame it painted:
+     * two captures of two different surfaces come back byte for byte identical, which reads as a
+     * capture that worked. Painting is turned back on and a resize forces one before every shot.
+     */
+    webContents.setBackgroundThrottling(false);
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
 
     // The person's path to this surface: the rail, then the button.
@@ -105,9 +130,27 @@ app.whenReady().then(async () => {
     }
     await sleep(SETTLE_MS);
 
+    // The strip is a second press: it is the live feed during a take, and a frame without it would
+    // be a board with a strip that never started.
+    await webContents.executeJavaScript(`document.querySelector('[data-capture-toggle]')?.click()`);
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const running = await webContents.executeJavaScript(
+        `document.querySelector('[data-capture-frame]') !== null || document.querySelector('[data-capture-refusal]') !== null`,
+      );
+      if (running) break;
+      await sleep(100);
+    }
+    await sleep(SETTLE_MS);
+
     mkdirSync(outputDir, { recursive: true });
     const written = [];
     for (const size of SIZES) {
+      window.setContentSize(size.width, size.height);
+      await sleep(SETTLE_MS);
+      webContents.invalidate();
+      // A resize forces the compositor to produce a frame even where it had decided not to.
+      window.setContentSize(size.width, size.height - 1);
+      await sleep(80);
       window.setContentSize(size.width, size.height);
       await sleep(SETTLE_MS);
       const image = await webContents.capturePage();
@@ -116,6 +159,7 @@ app.whenReady().then(async () => {
       writeFileSync(file, png);
       const { width, height } = image.getSize();
       written.push({ file, width, height, bytes: png.length, frame: await probe(webContents) });
+
     }
     // The probe is written beside the frames, so a reader of the render can see the values the
     // picture was drawn from rather than inferring them from pixels.

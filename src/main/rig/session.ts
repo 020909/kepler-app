@@ -15,7 +15,7 @@
  * A rig that will not connect is a refusal with a sentence and no record: writing a record for a
  * machine nothing answered on would be worse than writing none, because it would compare.
  */
-import { statfsSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, statfsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
   compareRigs,
@@ -261,6 +261,19 @@ export class RigSession {
   async capture(dir: string, frames: number): Promise<RigAnswer<RigCapture>> {
     if (this.rig === null) return { ok: false, refusal: 'no rig is connected' };
     return this.rig.capture(dir, frames);
+  }
+
+  /**
+   * Where this rig's live frames go.
+   *
+   * The rig writes them and the window reads them by path, so the frames never cross the bridge as
+   * bytes: a take at ten hertz would spend the whole channel moving pixels the file system can hand
+   * over through the media protocol instead. One folder per rig, created on first ask.
+   */
+  framesDirectory(): string {
+    const folder = path.join(this.options.userData, 'rig-frames');
+    if (!existsSync(folder)) mkdirSync(folder, { recursive: true });
+    return folder;
   }
 
   async frame(dir: string): Promise<RigAnswer<RigFrameRef>> {

@@ -399,6 +399,8 @@ export interface KeplerBridge {
   rigReset(pose?: readonly number[]): Promise<RigAnswer<RigReset>>;
   rigCapture(request: { readonly dir: string; readonly frames: number }): Promise<RigAnswer<RigCapture>>;
   rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>>;
+  /** The folder the rig writes live frames into, so a strip can read them by path. */
+  rigWatch(): Promise<string>;
   rigClose(): Promise<{ readonly ok: true; readonly value: null }>;
 
   /**

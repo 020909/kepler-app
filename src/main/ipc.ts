@@ -251,6 +251,7 @@ export const RIG_ACT = 'kepler:rig:act';
 export const RIG_RESET = 'kepler:rig:reset';
 export const RIG_CAPTURE = 'kepler:rig:capture';
 export const RIG_FRAME = 'kepler:rig:frame';
+export const RIG_WATCH = 'kepler:rig:watch';
 export const RIG_CLOSE = 'kepler:rig:close';
 export const DATA_SETS_READ = 'kepler:data:sets';
 /** The registry: the policies admitted under the address their own bytes hash to. */
@@ -766,6 +767,8 @@ export function registerRigIpc(ipcMain: IpcMain, session: RigSession): void {
     session.capture(String(request?.dir ?? ''), Number(request?.frames ?? 10)),
   );
   ipcMain.handle(RIG_FRAME, (_event, dir: unknown): Promise<RigAnswer<RigFrameRef>> => session.frame(String(dir)));
+  // The folder the live frames land in. A read: nothing is written until the rig writes a frame.
+  ipcMain.handle(RIG_WATCH, () => session.framesDirectory());
   ipcMain.handle(RIG_CLOSE, async () => {
     await session.disconnect();
     return { ok: true as const, value: null };
