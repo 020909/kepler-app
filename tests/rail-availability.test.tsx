@@ -255,7 +255,9 @@ describe('the record is a layer over the window', () => {
     expect(layer?.getAttribute('data-record-behind')).toBe('visualise');
     // The station it covers is still there, marked as the one underneath.
     expect(container.querySelector('.record-under')).not.toBeNull();
-    expect(layer?.querySelector('[data-layer="record"]')?.textContent).toContain('Nothing is attached');
+    // And it draws the rig's board rather than a waiting block: the layer's content is the panel a
+    // person presses `connect rig` on.
+    expect(layer?.querySelector('[data-layer="record"] [data-rig-panel]')).not.toBeNull();
   });
 });
 

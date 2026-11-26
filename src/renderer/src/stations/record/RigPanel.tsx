@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type JSX } from 'react';
 import type { RigConnectReport } from '../../../../main/rig/session';
 import { factRows, rigLine, type RigRecord } from '../../../../shared/rig';
+import { refusalSentence } from '../../../../shared/refusal';
 import {
   boardVerdict,
   driftLine,
@@ -72,7 +73,7 @@ export function RigBoard(): JSX.Element {
       }
       setReport(answer);
     } catch (error) {
-      setRefusal(error instanceof Error ? error.message : String(error));
+      setRefusal(refusalSentence(error));
     } finally {
       setBusy(false);
     }
