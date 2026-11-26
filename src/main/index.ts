@@ -10,15 +10,11 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-<<<<<<< HEAD
-import { CRED_OPEN, INTAKE_PROGRESS, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerIntakeIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
-=======
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, INTAKE_PROGRESS, SWEEP_PROGRESS, TERMINAL_OUTPUT, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerIntakeIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSuiteIpc, registerSweepIpc, registerTakesIpc, registerTerminalIpc } from './ipc.ts';
 import { TakeQueryBook } from './takes/index.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
 import { readCorpus } from './corpus/index.ts';
 import { fossilIndex } from './ipc.ts';
->>>>>>> origin/main
 import { TerminalHost } from './terminal/index.ts';
 import * as pty from 'node-pty';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
