@@ -8,6 +8,7 @@ import { expectationFromHash } from '@renderer/stations/train/expectation-fixtur
 import { useBeatReady, useBeatStore } from '@renderer/state/beats';
 import { HandoffCard } from '@renderer/stations/handoff/HandoffCard';
 import { ClaimFiling } from './ClaimFiling';
+import { RehearsalCheck } from './RehearsalCheck';
 import { DEMO_HANDOFF } from '@renderer/stations/handoff/canned';
 import {
   briefRows,
@@ -106,6 +107,8 @@ export function BriefStation(): JSX.Element {
         <HandoffCard input={DEMO_HANDOFF} />
         {/* The last step of the product's own argument, reachable from the window. */}
         <ClaimFiling />
+        {/* And the rehearsal, in the same words CI prints: one truth about what the product refuses. */}
+        <RehearsalCheck />
       </section>
     );
   }

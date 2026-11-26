@@ -709,3 +709,18 @@ here rather than silently dropped, and it lights when the record layer has somet
 
 The dimming is honest about Record: it stays dark with the sentence naming step 18, which is the
 truth of the build rather than a placeholder.
+
+## The rehearsal's two verifiers are deliberately two, and only one of them is a stranger's
+
+The six cases now live in one module, and both callers use it — but they verify the last case
+differently. `scripts/rehearse.mjs` runs `bin/kepler-verify.mjs` as a child process, which is the
+standalone verifier a person with none of this installed can run; `kepler:rehearsal:run` goes through
+the app's own admission suite. That is the point of the pair rather than a fork in the rehearsal: one
+proves a stranger can check the bundle, the other proves the product checks itself, and both throw the
+same six cases at the same checks.
+
+Two consequences worth naming. The window's sixth line can therefore differ in wording from CI's,
+because the admission suite and the CLI phrase their refusal differently — the verdict is identical,
+the sentence is the caller's. And the window's rehearsal writes into the app's profile, so the lines a
+person reads there come from a bundle written a moment earlier in a scratch folder rather than from
+the folder they have open; the panel says so.

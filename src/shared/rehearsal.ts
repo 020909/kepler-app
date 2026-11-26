@@ -59,3 +59,13 @@ export function rehearsalVerdict(results: readonly RehearsalResult[]): Rehearsal
     sentence: `claim ${wrong.number} was ${wrong.verdict} and the product should have ${wrong.expect === 'refused' ? 'refused it' : 'accepted it'}`,
   };
 }
+
+/** What the window collects from one rehearsal: the six lines, the verdict, and where they ran. */
+export interface RehearsalReport {
+  readonly lines: readonly string[];
+  readonly sentence: string;
+  /** Whether every claim did what was expected of it. */
+  readonly held: boolean;
+  readonly broken: readonly { readonly number: number; readonly sentence: string }[];
+  readonly folder: string;
+}
