@@ -152,3 +152,82 @@
   line-height: var(--leading-micro);
   color: var(--warn);
 }
+
+/* The refusal rehearsal: six lines, and the verdict a build would fail on. */
+.rehearsal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--hairline);
+}
+
+.rehearsal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.rehearsal-title {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.rehearsal-run {
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.rehearsal-run[data-running='yes'] {
+  opacity: 0.6;
+}
+
+.rehearsal-note,
+.rehearsal-folder {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.rehearsal-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rehearsal-line {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  white-space: pre;
+}
+
+.rehearsal-verdict {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.rehearsal-verdict[data-rehearsal-verdict='broken'] {
+  color: var(--danger);
+}
+
+.rehearsal-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}

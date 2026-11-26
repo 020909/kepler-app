@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerPreflightIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerPreflightIpc, registerProjectIpc, registerRegistryIpc, registerRehearsalIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc } from '../src/main/ipc.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { SearchIndex } from '../src/main/search/index.ts';
@@ -82,6 +82,9 @@ beforeEach(async () => {
   registerDataIpc(stub);
   // The registry, which lives in the profile a first launch is creating right now.
   registerRegistryIpc(stub, workspace);
+  // The rehearsal, which writes only inside the profile's scratch folder and reads nothing until a
+  // surface asks: registering it here is what keeps the coverage check below honest.
+  registerRehearsalIpc(stub, workspace);
   // And the task suites and their gate, which read that registry back.
   registerSuiteIpc(stub, workspace);
   /** The corpus, which answers what this machine has tried across every record it holds. */

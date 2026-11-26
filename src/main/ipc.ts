@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { IpcMain } from 'electron';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { AttemptRecord } from '../shared/attempt.ts';
@@ -55,12 +56,14 @@ import type { AdoptionScanRequest } from '../shared/adoption.ts';
 import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { readOutcomes } from './fossil/outcomes.ts';
+import { runRehearsal } from './rehearsal/index.ts';
 import { composeConfig } from './config/index.ts';
 import { scoreQuery, type ScoreRequest } from './query/index.ts';
 import { composeChange } from './config/change.ts';
 import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
 import { readSyncContract } from './sync/index.ts';
 import { readLaunch, type LaunchReadRequest, type LaunchReading } from './launch-file/index.ts';
+import { joinProjectVocabulary, type VocabularyJoinRequest, type VocabularyReading } from './vocabulary/index.ts';
 import type { SyncContract } from '../shared/sync.ts';
 import { readClaimLedger } from './claim/index.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
@@ -108,6 +111,48 @@ export const CHANGE_COMPOSE = 'kepler:change:compose';
 export const QUERY_SCORE = 'kepler:query:score';
 
 /**
+ * The refusal rehearsal, run by the window so the six lines CI prints are the six lines a person can
+ * read here.
+ *
+ * It runs in the app's own scratch folder under the profile, never in the folder a person has open:
+ * the rehearsal writes claims, a ledger and a bundle, and none of those belong in a lab directory.
+ * The bundle is verified through the product's own admission path rather than the standalone CLI,
+ * which is the one difference between this caller and the script — and it is the honest difference,
+ * because this is the product checking itself.
+ */
+export const REHEARSAL_RUN = 'kepler:rehearsal:run';
+
+/**
+ * The rehearsal's one call: six lines, the verdict, and the folder they were written in.
+ *
+ * `userData` is the app's profile, and the rehearsal's scratch folder lives under it. The open
+ * folder is never touched: a rehearsal writes claims, a ledger and a bundle, and none of those
+ * belong in a lab directory.
+ */
+export function registerRehearsalIpc(ipcMain: IpcMain, userData: string): void {
+  ipcMain.handle(REHEARSAL_RUN, async () => {
+    const folder = path.join(userData, 'rehearsal');
+    const result = await runRehearsal({
+      folder,
+      verifyBundle: async (directory) => {
+        const admission = await admitBundle({ into: registryDirectory(userData), bundle: directory });
+        return {
+          accepted: admission.admitted,
+          sentence: admission.reason ?? 'the admission suite refused it with no reason recorded',
+        };
+      },
+    });
+    return {
+      lines: result.lines,
+      sentence: result.verdict.sentence,
+      held: result.verdict.broken.length === 0,
+      broken: result.verdict.broken.map((one) => ({ number: one.number, sentence: one.sentence })),
+      folder: result.folder,
+    };
+  });
+}
+
+/**
  * Every evaluation's per-episode outcome, for the episode table's evidence order and its header.
  *
  * One additive read: a station that orders episodes by what an evaluation found needs the failed
@@ -123,6 +168,8 @@ export const OUTCOMES_READ = 'kepler:outcomes:read';
  */
 /** The launch reader: a ROS 2 launch file checked against the workspace it lives in. */
 export const LAUNCH_READ = 'kepler:launch:read';
+/** The vocabulary join: a robot's joints, a dataset's names, the modality slices and a policy's width. */
+export const VOCABULARY_JOIN = 'kepler:vocabulary:join';
 /** The simultaneity contract: whether the playhead's streams are measured, assumed or unknown. */
 export const SYNC_CONTRACT = 'kepler:sync:contract';
 export const CHANGE_DRAFT = 'kepler:change:draft';
@@ -757,6 +804,9 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
    * lines, from the main process, so one surface can underline both.
    */
   ipcMain.handle(LAUNCH_READ, (_event, request: LaunchReadRequest): Promise<LaunchReading> => readLaunch(request));
+  ipcMain.handle(VOCABULARY_JOIN, (_event, request: VocabularyJoinRequest): Promise<VocabularyReading> =>
+    joinProjectVocabulary(request ?? {}),
+  );
   ipcMain.handle(SYNC_CONTRACT, (_event, root: unknown): Promise<SyncContract> => readSyncContract(String(root)));
   ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
     readChangeDraft(typeof request?.file === 'string' ? request.file : ''),

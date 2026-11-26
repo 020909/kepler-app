@@ -6,6 +6,7 @@ import { CodeStation } from '@renderer/stations/code/CodeStation';
 import { CompareStation } from '@renderer/stations/compare/CompareStation';
 import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 import { TrainStation } from '@renderer/stations/train/TrainStation';
+import { RigBoard } from '@renderer/stations/record/RigPanel';
 
 /**
  * The canvas belongs to the selected station. A station with a body of its own renders it; every
@@ -33,18 +34,8 @@ export function StationSurface(): JSX.Element {
             </h1>
             <p className="station-statement">{station.statement}</p>
           </div>
-          <div className="standing">
-            <p className="standing-label">Nothing is attached</p>
-            <p className="standing-reason">
-              The Record is the layer that sits over {stationById(behind).title}, and it holds the
-              take, the task card, the rig and the judgement at the moment of release. None of those
-              exist until a rig can be attached.
-            </p>
-            <p className="standing-action">
-              <span className="action-name">{station.action}</span>
-              {` \u00b7 arrives at ${station.arrivesAt}`}
-            </p>
-          </div>
+          {/* The board is the layer's content: nine cells over the rig, and the record behind them. */}
+          <RigBoard />
         </section>
       </div>
     );

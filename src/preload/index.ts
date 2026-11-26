@@ -11,6 +11,7 @@ import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { QueryDraft } from '../shared/query.ts';
 import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
+import type { RehearsalReport } from '../shared/rehearsal.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
@@ -30,6 +31,7 @@ import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { SyncContract } from '../shared/sync.ts';
 import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
+import type { VocabularyJoinRequest, VocabularyReading } from '../main/vocabulary/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -235,6 +237,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:outcomes:read', root) as Promise<OutcomesRead>;
   },
 
+  rehearse(): Promise<RehearsalReport> {
+    return ipcRenderer.invoke('kepler:rehearsal:run') as Promise<RehearsalReport>;
+  },
+
   claims(into: string): Promise<readonly Claim[]> {
     return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
   },
@@ -372,6 +378,10 @@ const bridge: KeplerBridge = {
 
   launchRead(request: LaunchReadRequest): Promise<LaunchReading> {
     return ipcRenderer.invoke('kepler:launch:read', request) as Promise<LaunchReading>;
+  },
+
+  joinVocabulary(request: VocabularyJoinRequest): Promise<VocabularyReading> {
+    return ipcRenderer.invoke('kepler:vocabulary:join', request) as Promise<VocabularyReading>;
   },
 
   syncContract(root: string): Promise<SyncContract> {
