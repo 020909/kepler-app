@@ -111,8 +111,8 @@ app.whenReady().then(async () => {
       painted &&
       measured.basis === 'assumed' &&
       measured.badge === 'sync assumed · shared frame index' &&
-      /\\bsync assumed · shared frame index\\b/.test(measured.text ?? '') &&
-      !/[0-9]\\s*ms/.test(measured.text ?? '');
+      (measured.text ?? '').includes('sync assumed · shared frame index') &&
+      !/[0-9]\s*ms/.test(measured.text ?? '');
     rmSync(USER_DATA, { recursive: true, force: true });
     if (!ok) {
       console.error('sync badge capture: the probe does not show an assumed contract with no number');
