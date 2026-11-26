@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
-import { entryFromHash, expectationFromHash } from './expectation-fixtures';
+import { entryFromHash } from './expectation-fixtures';
 import { useKeplerStore } from '@renderer/state/store';
 import { useSelection } from '@renderer/state/selection';
 import { useReports } from '@renderer/state/reports';
 import { refusalSentence } from '../../../../shared/refusal';
-import type { EntryInput } from './expectation';
+import { observedFor, type EntryInput } from './expectation';
 import { ExpectationBox } from './ExpectationBox';
-import { ExpectationRow } from './ExpectationRow';
+import { ExpectationGate } from './ExpectationGate';
 import { FitPanel } from './FitPanel';
 import { ShelfPanel } from './ShelfPanel';
 import { shelfRootFromHash } from '../../../../shared/shelf';
@@ -20,7 +20,6 @@ import { LAUNCH_FIXTURES, launchFromHash } from './launch-fixtures';
 import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } from './launch';
 import { BillStrip } from '../code/BillStrip';
 import { BILL_FIXTURES } from '../code/bill-fixtures';
-import type { ExpectationAnswer } from '../../../../shared/expectation';
 
 const STATION = stationById('train');
 
@@ -40,7 +39,6 @@ const NO_EPISODES: readonly number[] = [];
  * still standing here.
  */
 export function TrainStation(): JSX.Element {
-  const [answer, setAnswer] = useState<ExpectationAnswer | null>(null);
   /** A resume from the shelf is a fit that carries the checkpoint's own path. */
   const resumeFrom = (cell: { readonly path: string }): void => {
     setResumed(cell.path);
@@ -62,8 +60,13 @@ export function TrainStation(): JSX.Element {
     state.dataset.status === 'ready' ? state.dataset.index.root : null,
   );
   const dataset = useKeplerStore((state) => state.dataset);
+  /**
+   * Every episode the dataset holds, because this is what an expectation is checked against: a
+   * person who names episode 588 means it, and validating against the twenty ids that fit as chips
+   * would refuse them for a limit of the surface rather than of the data.
+   */
   const referenceEpisodes = useMemo(
-    () => (dataset.status === 'ready' ? dataset.index.episodes.slice(0, 20).map((episode) => episode.index) : null),
+    () => (dataset.status === 'ready' ? dataset.index.episodes.map((episode) => episode.index) : null),
     [dataset],
   );
 
@@ -89,6 +92,11 @@ export function TrainStation(): JSX.Element {
   // A run can name what a person typed as well as what came back, so the refused state
   // is lookable too: an expectation that rests on an absent episode has a face.
   const [seed, setSeed] = useState<ReturnType<typeof entryFromHash>>(null);
+  /**
+   * The entry as typed, so the record can keep it. The box previews the arithmetic on every
+   * keystroke; this is the same entry, held here because the write happens when the run starts.
+   */
+  const [typed, setTyped] = useState<EntryInput | null>(null);
   const [attempt, setAttempt] = useState<AttemptView>(LAUNCH_FIXTURES.ready);
   // What the surface says when a start could not become an attempt. Kept as the sentence
   // rather than a flag, so the thing a person reads is the thing that was decided.
@@ -107,7 +115,6 @@ export function TrainStation(): JSX.Element {
   }, [report, streamed.running]);
 
   useEffect(() => {
-    setAnswer(expectationFromHash(window.location.hash));
     setSeed(entryFromHash(window.location.hash));
     setAttempt(launchFromHash(window.location.hash) ?? LAUNCH_FIXTURES.ready);
   }, []);
@@ -127,12 +134,39 @@ export function TrainStation(): JSX.Element {
   // launcher that was reached and refused. Collapsing them would let a wired build wear
   // the sentence that means it was never wired, which is the same class of lie as
   // painting a running attempt with no process behind it.
+  /**
+   * Write the expectation onto the attempt, before anything runs.
+   *
+   * The record is what the brief reads after the number exists, so a failure here is a sentence on
+   * this surface rather than a silent gap: an expectation nobody wrote is exactly the state the
+   * brief has to be able to name.
+   */
+  const writeExpectation = (attemptIdToWrite: string): void => {
+    if (typed === null || attemptIdToWrite === '') return;
+    if (!Number.isFinite(typed.expectedRate) || !Number.isFinite(typed.tolerancePoints)) return;
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (typeof bridge?.expectationWrite !== 'function') {
+      setCheckRefusal('this build exposes no way to write an expectation, so none was recorded');
+      return;
+    }
+    void bridge
+      .expectationWrite({
+        attemptId: attemptIdToWrite,
+        change: typed.change ?? '',
+        expectedRate: typed.expectedRate,
+        tolerancePoints: typed.tolerancePoints,
+        episodes: typed.episodes,
+      })
+      .catch((error: unknown) => setCheckRefusal(refusalSentence(error)));
+  };
+
   const onStart = (candidate: AttemptView): void => {
     const launcher = (window.kepler as { launch?: Launcher } | undefined)?.launch;
     if (typeof launcher !== 'function') {
       setUnstarted(unwiredSentence(candidate.plan));
       return;
     }
+    writeExpectation(candidate.plan.attemptId);
     // The rig is written before the run starts, because this is the only moment the machine is
     // the machine that ran it. A build with no rig channel still launches: the record then says
     // the machine is unknown rather than naming this one.
@@ -168,7 +202,7 @@ export function TrainStation(): JSX.Element {
     setCheckRefusal(null);
     void bridge
       .expectation({ root: datasetRoot, entry })
-      .then((checked) => setAnswer(checked))
+      .then((checked) => setCheckRefusal(checked.refusal?.sentence ?? null))
       .catch((error: unknown) => setCheckRefusal(refusalSentence(error)));
   };
 
@@ -185,7 +219,7 @@ export function TrainStation(): JSX.Element {
         attemptId={attemptId}
         referenceEpisodes={referenceEpisodes ?? NO_EPISODES}
         value={seed}
-        onAnswer={setAnswer}
+        onEntry={setTyped}
         onCheck={checkExpectation}
         checkRefusal={checkRefusal}
       />
@@ -197,7 +231,12 @@ export function TrainStation(): JSX.Element {
         <LaunchPanel attempt={attempt} onStart={onStart} nowMs={nowMs} />
         <div className="train-beside">
           <BillStrip bill={BILL_FIXTURES.priced} />
-          <ExpectationRow answer={answer} />
+          <ExpectationGate
+            attemptId={attemptId === '' ? null : attemptId}
+            observed={observedFor(selected)}
+            state={attempt.state === 'running' ? 'running' : selected?.rate === null ? 'unscored' : 'finished'}
+            referenceEpisodes={referenceEpisodes ?? NO_EPISODES}
+          />
         </div>
       </div>
 
