@@ -49,7 +49,7 @@ export interface PowerAnswer {
 }
 
 export interface StatsRequest {
-  readonly method: 'wilson' | 'newcombe' | 'mcnemar' | 'fisher' | 'power' | 'sampleSize';
+  readonly method: 'wilson' | 'newcombe' | 'mcnemar' | 'fisher' | 'power' | 'sampleSize' | 'sequence' | 'sequenceSimulation';
   readonly [key: string]: unknown;
 }
 

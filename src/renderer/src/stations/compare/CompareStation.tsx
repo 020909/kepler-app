@@ -16,6 +16,7 @@ import { selectionOf } from '@renderer/state/selection';
 import { sampleRefusalSentence } from '../../../../shared/design.ts';
 import type { SampleRead } from '../../../../main/sample/index.ts';
 import { DesignForm } from './DesignForm';
+import { ReconstructionPanel } from './ReconstructionPanel';
 import type { DesignRecord } from '../../../../shared/design';
 import { sampleRefFor } from './design-draft';
 import {
@@ -418,6 +419,8 @@ export function CompareStation(): JSX.Element {
           )}
         </>
       )}
+
+      <ReconstructionPanel root={designRoot} />
 
       <DesignBlock
         design={recorded?.design ?? written?.design ?? null}

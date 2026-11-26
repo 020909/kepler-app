@@ -21,23 +21,31 @@ import {
   comparisonRefusal,
   expand,
   metricChoice,
+  pairBudget,
   requestFor,
   runLimit,
   stopReason,
   type SweepDefinition,
   type SweepMetric,
   type SweepProbe,
+  type SweepPairs,
   type SweepRecord,
   type SweepRun,
 } from '../../shared/sweep.ts';
+import { sequenceLine, type SequenceState } from '../../shared/seq.ts';
+import { sequence as readSequence } from '../stats/index.ts';
 
 /**
  * The columns a database written by an earlier build is missing.
  *
- * A sweep book lives in a person's profile across versions, so the schema is not create and hope:
- * each added column is listed here and added when it is absent.
+ * A sweep book lives in a person's profile across versions, so the schema is not a create and
+ * hope: every added column is listed here and added when it is absent, which keeps a sweep that
+ * was designed before the sequential stop — or before the probes — readable after it.
  */
 const ADDED_COLUMNS: readonly { readonly table: string; readonly column: string; readonly type: string }[] = [
+  { table: 'sweep', column: 'sequence', type: 'TEXT' },
+  { table: 'sweep', column: 'sequence_absence', type: 'TEXT' },
+  { table: 'sweep_run', column: 'paired', type: 'TEXT' },
   { table: 'sweep_run', column: 'probes', type: 'TEXT' },
 ];
 
@@ -48,7 +56,9 @@ CREATE TABLE IF NOT EXISTS sweep (
   definition TEXT NOT NULL,
   stopped_early TEXT,
   promoted TEXT,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  sequence TEXT,
+  sequence_absence TEXT
 );
 CREATE TABLE IF NOT EXISTS sweep_run (
   sweep_id TEXT NOT NULL,
@@ -60,7 +70,8 @@ CREATE TABLE IF NOT EXISTS sweep_run (
   reason TEXT,
   recorded_at TEXT NOT NULL,
   gpu INTEGER NOT NULL,
-  probes TEXT
+  probes TEXT,
+  paired TEXT
 );
 CREATE INDEX IF NOT EXISTS sweep_run_of ON sweep_run(sweep_id);
 `;
@@ -177,7 +188,7 @@ export class SweepBook {
       .prepare(
         `INSERT INTO sweep (id, name, definition, stopped_early, promoted, updated_at) VALUES (?, ?, ?, NULL, NULL, ?)
          ON CONFLICT(id) DO UPDATE SET name = excluded.name, definition = excluded.definition,
-           stopped_early = NULL, updated_at = excluded.updated_at`,
+           stopped_early = NULL, sequence = NULL, sequence_absence = NULL, updated_at = excluded.updated_at`,
       )
       .run(definition.id, definition.name, JSON.stringify(definition), at);
     return definition;
@@ -198,8 +209,8 @@ export class SweepBook {
   addRun(sweepId: string, run: SweepRun): SweepRun {
     this.#db
       .prepare(
-        `INSERT INTO sweep_run (sweep_id, attempt_id, knobs, state, metric, reason, recorded_at, gpu, probes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO sweep_run (sweep_id, attempt_id, knobs, state, metric, reason, recorded_at, gpu, probes, paired)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         sweepId,
@@ -211,8 +222,20 @@ export class SweepBook {
         run.recordedAt,
         run.gpu ? 1 : 0,
         run.probes === null ? null : JSON.stringify(run.probes),
+        run.paired === null ? null : JSON.stringify(run.paired),
       );
     return run;
+  }
+
+  /**
+   * The boundary as the last run left it, with the sentence that says why there is none when the
+   * arithmetic could not be read. Written after every run, because a person watching a sweep reads
+   * the verdict between runs rather than at the end.
+   */
+  setSequence(sweepId: string, state: SequenceState | null, absence: string | null): void {
+    this.#db
+      .prepare('UPDATE sweep SET sequence = ?, sequence_absence = ? WHERE id = ?')
+      .run(state === null ? null : JSON.stringify(state), absence, sweepId);
   }
 
   /** Why the sweep stopped before its last plan. Written once, when it happens. */
@@ -231,13 +254,15 @@ export class SweepBook {
 
   read(id: string): SweepRecord | null {
     const head = this.#db
-      .prepare('SELECT definition, stopped_early FROM sweep WHERE id = ?')
-      .get(id) as { definition: string; stopped_early: string | null } | undefined;
+      .prepare('SELECT definition, stopped_early, sequence, sequence_absence FROM sweep WHERE id = ?')
+      .get(id) as
+      | { definition: string; stopped_early: string | null; sequence: string | null; sequence_absence: string | null }
+      | undefined;
     if (head === undefined) return null;
     const definition = JSON.parse(head.definition) as SweepDefinition;
     const runs = this.#db
       .prepare(
-        'SELECT attempt_id, knobs, state, metric, reason, recorded_at, gpu, probes FROM sweep_run WHERE sweep_id = ? ORDER BY recorded_at ASC, attempt_id ASC',
+        'SELECT attempt_id, knobs, state, metric, reason, recorded_at, gpu, probes, paired FROM sweep_run WHERE sweep_id = ? ORDER BY recorded_at ASC, attempt_id ASC',
       )
       .all(id) as {
       attempt_id: string;
@@ -248,6 +273,7 @@ export class SweepBook {
       recorded_at: string;
       gpu: number;
       probes: string | null;
+      paired: string | null;
     }[];
     return {
       definition: normalised(definition),
@@ -260,8 +286,11 @@ export class SweepBook {
         recordedAt: row.recorded_at,
         gpu: row.gpu === 1,
         probes: row.probes === null ? null : (JSON.parse(row.probes) as SweepProbe[]),
+        paired: row.paired === null ? null : (JSON.parse(row.paired) as SweepPairs),
       })),
       stoppedEarly: head.stopped_early,
+      sequence: head.sequence === null ? null : (JSON.parse(head.sequence) as SequenceState),
+      sequenceAbsence: head.sequence_absence,
     };
   }
 
@@ -325,9 +354,17 @@ export async function runSweep(options: {
 
     const run = await measuredRun({ definition, runner, attemptId, plan, gpu: request.gpu, record: ended });
     book.addRun(definition.id, run);
-    report({ kind: 'run-ended', attemptId, text: run.reason ?? `measured ${run.metric?.toFixed(4) ?? 'nothing'}` });
+    const so_far = book.read(definition.id)?.runs ?? [];
+    const boundary = await readBoundary(definition, so_far);
+    book.setSequence(definition.id, boundary.state, boundary.absence);
+    const measured = run.reason ?? `measured ${run.metric?.toFixed(4) ?? 'nothing'}`;
+    report({
+      kind: 'run-ended',
+      attemptId,
+      text: boundary.state === null ? measured : `${measured} · ${sequenceLine(boundary.state)}`,
+    });
 
-    const reason = stopReason(definition, [...(book.read(definition.id)?.runs ?? [])], index + 1, limit);
+    const reason = stopReason(definition, [...so_far], boundary.state, index + 1, limit);
     if (reason !== null) {
       book.stop(definition.id, reason);
       report({ kind: 'stopped', attemptId, text: reason });
@@ -338,6 +375,38 @@ export async function runSweep(options: {
   const record = book.read(definition.id);
   if (record === null) throw new Error(`${definition.id} did not survive its own run, which the book should never do`);
   return record;
+}
+
+/**
+ * The boundary as the runs so far leave it, and the sentence that says why there is none.
+ *
+ * Only pairs the runs themselves reported are counted: a run whose two arms finished no shared
+ * episode contributes nothing rather than an assumption, and the reading says so by staying at
+ * the whole interval instead of narrowing on evidence nobody produced. The arithmetic is the
+ * sidecar's, so a failed read is a sentence on the record rather than a sweep that quietly runs
+ * to its cap with no stopping rule at all.
+ */
+async function readBoundary(
+  definition: SweepDefinition,
+  runs: readonly SweepRun[],
+): Promise<{ state: SequenceState | null; absence: string | null }> {
+  if (!runs.some((run) => run.paired !== null)) return { state: null, absence: null };
+  let wins = 0;
+  let losses = 0;
+  let ties = 0;
+  for (const run of runs) {
+    if (run.paired === null) continue;
+    wins += run.paired.wins;
+    losses += run.paired.losses;
+    ties += run.paired.ties;
+  }
+  try {
+    const state = await readSequence({ wins, losses, ties, budget: pairBudget(definition) });
+    return { state, absence: null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { state: null, absence: `the boundary could not be read: ${message}` };
+  }
 }
 
 const describe = (plan: Readonly<Record<string, number>>): string => {
@@ -375,6 +444,7 @@ async function measuredRun(options: {
       metric: null,
       reason: `the run ended ${options.record.state}${options.record.note === null ? '' : `: ${options.record.note}`}`,
       probes: null,
+      paired: null,
     };
   }
 
@@ -386,8 +456,33 @@ async function measuredRun(options: {
       metric: metricOf(options.definition.metric, score, trial),
       reason: null,
       probes: trial.probes,
+      paired: pairedOf(score),
     };
   } catch (error) {
-    return { ...base, metric: null, reason: String((error as Error).message ?? error), probes: null };
+    return { ...base, metric: null, reason: String((error as Error).message ?? error), probes: null, paired: null };
   }
+}
+
+/**
+ * The paired episodes one run contributed, from the run's own two arms.
+ *
+ * A pair is one episode both arms finished: the checkpoint scored higher and it is a win, lower and
+ * it is a loss, the same and it is a tie. Ties are kept as a count because the surface names them
+ * and the boundary drops them — an episode both arms finished at the same coverage is a fact about
+ * the run, not a fraction of a win. Arms that finished no shared episode answer null.
+ */
+function pairedOf(score: FitScore): SweepPairs | null {
+  const shared = Math.min(score.learned.coverages.length, score.baseline.coverages.length);
+  if (shared === 0) return null;
+  let wins = 0;
+  let losses = 0;
+  let ties = 0;
+  for (let episode = 0; episode < shared; episode += 1) {
+    const learned = score.learned.coverages[episode]!;
+    const baseline = score.baseline.coverages[episode]!;
+    if (learned > baseline) wins += 1;
+    else if (learned < baseline) losses += 1;
+    else ties += 1;
+  }
+  return { wins, losses, ties };
 }

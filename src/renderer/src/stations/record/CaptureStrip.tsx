@@ -3,7 +3,6 @@ import type { RigState } from '../../../../main/rig/agent';
 import type { RigRecord } from '../../../../shared/rig';
 import { refusalSentence } from '../../../../shared/refusal';
 import { cameraCountLine, policyInsetLine, stripHealth, type FrameSample } from './capture-health';
-import { Teleprompter } from './Teleprompter';
 import { WristGate } from './WristGate';
 import type { JointSample } from './wrist-gate';
 
@@ -141,9 +140,6 @@ export function CaptureStrip({ record, simulation }: { readonly record: RigRecor
 
   return (
     <div className="strip-capture" data-capture-strip={newest === null ? 'idle' : 'live'}>
-      {/* The card sits at the top of the capture surface: what this take is for, and what to change
-          next, read beside the frames rather than remembered from a file. */}
-      <Teleprompter episode={state?.episode ?? 0} />
       <div className="capture-head">
         <p className="capture-count mono" data-capture-count>
           {cameras.length === 0 ? 'no camera on this rig' : cameraCountLine(cameras.length)}

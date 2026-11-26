@@ -28,6 +28,7 @@ import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { RehearsalReport } from './rehearsal.ts';
 import type { SampleRead } from '../main/sample/index.ts';
+import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -38,6 +39,7 @@ import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { PreflightReport, PreflightRequest } from './preflight.ts';
+import type { ShelfReport } from './shelf.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -213,6 +215,13 @@ export interface KeplerBridge {
    * an empty sample, because a sample nobody could read is not a sample of nothing.
    */
   sample(request: { root: string; evaluation?: string | null }): Promise<SampleRead>;
+
+  /**
+   * One episode's commanded and recorded joint streams, for the reconstruction to replay through the
+   * arm model the window draws. It answers with the streams or with the sentence that says why the
+   * recording holds none, never with an empty pair of columns dressed as an episode.
+   */
+  reconstructRead(request: ReconstructionReadRequest): Promise<ReconstructionRead>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
@@ -310,6 +319,12 @@ export interface KeplerBridge {
    * observation space, and the target is a slug. Seven rows and no verdict word.
    */
   preflight(request: PreflightRequest): Promise<PreflightReport>;
+
+  /**
+   * The checkpoint shelf (spec 2.10): every checkpoint a run left on disk with its step, size, age,
+   * parameter count, the metric at that step, and whether it can be resumed.
+   */
+  shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport>;
 
   /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the

@@ -2,26 +2,28 @@
 
 Audit of `handoffs/kepler-build-spec-v3.md`: the buildable items in the three index tables,
 4.1 (1.1–1.27), 4.2 (2.1–2.23) and 4.3 (3.1–3.12), **62 items in all**, against `main` at
-`d660a250` (26 November 2026), read on 26 November 2026.
+`1a2ba2f0` (26 November 2026), read on 26 November 2026.
 
 It replaces `GAP-spec-v3.md`, which measured `main` at `62dbd9fa` (25 November 2026, 23:06 UTC).
-**35 commits have landed since, across 286 files, 40,480 insertions and 931 deletions.** The tree
-moved twice while this was being read — `#114` (the sample reader) and `#111` (preflight) both
-landed mid-reading — and each time the reading was taken again at the new head, because a number
-that names a sha it no longer describes is the defect this document is about.
+**Thirty-six commits of work have landed since, and this document's own merge is the thirty-seventh:
+304 files, 44,964 insertions, 930 deletions.** The tree moved three times while this was being read
+— `#114` (the sample reader), `#111` (preflight) and `#112` (the intake ladder) all landed mid-reading
+— and each time the reading was taken again at the new head, because a number that names a sha it
+no longer describes is the defect this document is about.
 
 ## What changed since the first audit
 
-**Twenty-one rows moved up, none moved down, forty-one are exactly where they were.**
+**Twenty-two rows moved up, none moved down, forty are exactly where they were.**
 
-Up to **built** (16): 1.4 (rail: a context predicate, a sentence per dimming, a pip from the
+Up to **built** (17): 1.4 (rail: a context predicate, a sentence per dimming, a pip from the
 station's own report, `W`, the Record as a layer), 1.14 (the workbench), 1.15 (`_target_` as a
 symbol), 1.16 (the Run bar and its argv), 1.19 (the discriminating query, scored), 1.21 (the bill,
 priced from the folder's own history), 1.22 (a change composed from a real file), 1.24 (the claim's
-way in), 1.25 (the rehearsal in the gate), 1.26 (the sample, read from the corpus), 2.8 (the rehearsal before the queue), 3.1 (the attempt index: FTS5, a change vector, rig
-equality), 3.3 (the sweep: coordinates, a pruned bar, a metric with a direction), 3.7 (the spatial
-view and its budget), 3.10 (the registry and its conformance report), 3.11 (published tasks and the
-tag gate).
+way in), 1.25 (the rehearsal in the gate), 1.26 (the sample, read from the corpus), 2.8 (the
+rehearsal before the queue), 3.1 (the attempt index: FTS5, a change vector, rig equality), 3.2
+(the intake ladder: six formats detected from disk, holes with names), 3.3 (the sweep:
+coordinates, a pruned bar, a metric with a direction), 3.7 (the spatial view and its budget),
+3.10 (the registry and its conformance report), 3.11 (published tasks and the tag gate).
 
 Up from **not built** to **partly** (5): 1.12 (the simultaneity contract — the channel and its three
 states, no badge on screen), 1.13 (the glue pane — a real pty and a record, no exit code and no
@@ -30,8 +32,8 @@ the sentences, no surface), 3.6 (the launch reader — find, arg, include, no su
 
 **Moved down: none.** Nothing regressed by deletion or by a surface losing its caller.
 
-**Untouched (41):** 1.1, 1.2, 1.3, 1.5–1.11, 1.17, 1.18, 1.20, 1.23, 1.27, 2.1, 2.4–2.23
-(2.22 among them, built before and after), 3.2, 3.4, 3.8, 3.9, 3.12. Most of these are unchanged
+**Untouched (40):** 1.1, 1.2, 1.3, 1.5–1.11, 1.17, 1.18, 1.20, 1.23, 1.27, 2.1, 2.4–2.23
+(2.22 among them, built before and after), 3.4, 3.8, 3.9, 3.12. Most of these are unchanged
 because the work went elsewhere. Seven moved *inside* their verdict without changing it — 1.3 (the
 selection now reaches four bodies), 1.10 (the evidence ordering landed), 1.20 (the record names what
 a run used), 1.23 (the expectation is about the real attempt), 2.1 (the device-shaped record), 2.17
@@ -75,18 +77,18 @@ Two limits on this reading, stated before the rows.
 |---|---|---|---|---|
 | One (4.1) | 27 | **18** | 9 | 0 |
 | Two (4.2) | 23 | **2** | 9 | 12 |
-| Three (4.3) | 12 | **7** | 2 | 3 |
-| **Total** | **62** | **27** | **20** | **15** |
+| Three (4.3) | 12 | **8** | 2 | 2 |
+| **Total** | **62** | **28** | **20** | **14** |
 
-Twenty-seven of 62 is the honest answer to "is the full spec built": **no**, and 43.5 percent of it
-is. It was 11 of 62 ten hours ago.
+Twenty-eight of 62 is the honest answer to "is the full spec built": **no**, and 45.2 percent of it
+is. It was 11 of 62 yesterday.
 
 The shape is what matters, and it changed. The first reading's finding was that the computation was
 far ahead of the surface. That is no longer the headline: **phase one is done as a surface** — every
 one of its 27 rows is reachable, and the nine that are short are short by a field, a join, a key
-or a band of sentences rather than by a station with nothing behind it. What remains is phase two, where most rows need a
-robot, and a ledger over a session that has ended; and phase three, where three rows are left and
-one of them is a merge.
+or a band of sentences rather than by a station with nothing behind it. What remains is phase two,
+where most rows need a robot, and a ledger over a session that has ended; and phase three, where
+two rows are left and one of them is a merge.
 
 ## Phase one: four weeks on history
 
@@ -153,7 +155,7 @@ one of them is a merge.
 | # | Feature | Verdict | Evidence |
 |---|---|---|---|
 | 3.1 | The attempt index | **Built** | Up from *partly*. `src/main/search/index.ts:28` an FTS5 virtual table over the record's own vocabulary; a cosine over the change against the attempt's parent under the same config; rig equality. `components/CorpusDrawer.tsx` reads `kepler:searchIndex` and keeps the reason on each row (`shares training.device · the same rig`), `like this` asks the third question from a row a person points at, and a query that matches nothing says how much it searched. `tests/search.test.ts`. |
-| 3.2 | The intake ladder | **Not built** | `rosbag` appears in no file of `src/`; there is no foreign-corpus path at all. |
+| 3.2 | The intake ladder | **Built** | Up from *not built* at `1a2ba2f0` (it landed in `abd48e8f` while this was being read). `src/shared/intake.ts` decides the format from what is on disk — LeRobot v3 native, rosbag2, MCAP, ROS 1 bags, DROID's RLDS shards, UMI's zarr and mp4s, legacy ALOHA through the provisioned interpreter — and `main/intake/` converts what it can into a v3 table under `<folder>/.kepler/intake`, so the audit's own six checks run over it. Every channel it could not reconstruct is a hole **with a name** rather than a zero, and the one container it cannot read correctly (MCAP) is refused by name instead of half-read. `components/IntakeDrawer.tsx`, mounted at `App.tsx:180`, `kepler:intake:detect` on the bridge. `tests/intake-*.test.ts` — five files. |
 | 3.3 | The sweep | **Built** | Up from *partly*. `components/SweepPanel.tsx` over `bridge.sweeps`, `saveSweep` and `onSweepProgress`: the definition editor (base fit, knobs and ranges, metric and direction, budget, pruning rule), the GPU sessions stated before it runs, parallel coordinates over the swept knobs, a pruned trial as a short bar with a cut end, and `promote` only on the best measured trial. `shared/sweep-view.ts`, `tests/sweep-polish.test.ts`. |
 | 3.4 | The data diff | **Built** | `components/DataDiffDrawer.tsx` over two pinned sets read through `window.kepler.referenceSets` (`:79`), three columns by content hash, a per-task breakdown, moved recordings named as moved. Unchanged. |
 | 3.5 | The vocabulary join, complete | **Partly** | Up from *not built*. `src/shared/vocabulary.ts` and `src/main/vocabulary/index.ts` read joint names out of a URDF or an MJCF and hold them against the dataset's names, `modality.json`'s slices and the policy's input width, returning the sentences where they diverge with the position in them. `tests/vocabulary-join.test.ts`. Missing: any surface — `joinVocabulary` is named zero times in `src/renderer`. Not yourdfpy and not MuJoCo's compiler, and the join is positional. |
@@ -240,12 +242,8 @@ and the built sample (2.20) all read from the same buffer. 2.12's reconstruction
 engine in the renderer (`MuJoCo` through WASM as the spec says) and is the one row here a person
 could build without the arm.
 
-### 9. Decisions, not work (3.2, 2.18, 3.9, and the two hosting questions)
+### 9. Decisions, not work (2.18, 3.9, and the two hosting questions)
 
-- **3.2, the intake ladder.** `rosbags`, `PyAV` and `h5py` are Python, and the reader's whole point
-  (`1.9`) is that the application installs where there is no Python. A foreign-corpus path either
-  accepts a Python dependency or writes three parsers in TypeScript — a decision about the product's
-  central promise, not a backlog item.
 - **2.18, remote attach.** The build already submits to Kaggle and calls it remote compute. Whether
   the supported path is a hosted service or a box a person attaches changes the attempt row, the
   credential story and what "where metrics live when the laptop closes" means.
@@ -275,7 +273,7 @@ The brief was reads and a document. Each of these is left where it is.
    the live path (`#114`), but `membership` still comes only from `designFromHash`, and the design
    record carries no count, so the design card beside a live number says `design unknown` where the
    spec asks which episodes are in the number and which are out.
-6. **`KEPLER_CONTEXT.md` is 35 commits behind** — its header still says `On main at: 62dbd9fa` — and
+6. **`KEPLER_CONTEXT.md` is 37 commits behind** — its header still says `On main at: 62dbd9fa` — and
    it still lists the adoption scan twice (`A2b … done` and `A3 … not started`). Both were findings
    of the first audit; both are still on the page that says a false claim on it is a defect in it.
 7. **The demo fixture is not what the row describes.** Six evaluations, of which two are byte-for-byte
@@ -293,19 +291,19 @@ the tables, as the first one did. Nothing was built or unbuilt by the discrepanc
 
 ## The bottom line
 
-At `d660a250`: **27 built, 20 partly built, 15 not built, of 62.** Phase one is 18/9/0, phase two is
-2/9/12, phase three is 7/2/3.
+At `1a2ba2f0`: **28 built, 19 partly built, 15 not built, of 62.** Phase one is 18/9/0, phase two is
+2/9/12, phase three is 8/2/2.
 
 Phase one is finished as a surface. Every one of its 27 rows is reachable, and the nine that are short
-are short by a field, a join, a key or a band of sentences — not by a station with nothing behind it. That is the change
-this reading measures: ten hours ago the finding was that the computation was ahead of the surface,
-and in phase one it no longer is.
+are short by a field, a join, a key or a band of sentences — not by a station with nothing behind
+it. That is the change this reading measures: yesterday the finding was that the computation was
+ahead of the surface, and in phase one it no longer is.
 
 The answer to "is the full spec built" is still no, and the reason is no longer the same reason.
-Fifteen rows have nothing behind them, and twelve of those are phase two: the wrist, the live strip,
+Fourteen rows have nothing behind them, and twelve of those are phase two: the wrist, the live strip,
 the task card, reset, the lanes, the shelf, probe, the bisect, the divergence ledger, the probe bench,
-SSH, the built sample. Eight of them need an arm on a bench. Of the rest, 3.12 is a merge, 3.2 and
-2.18 are decisions, and 3.9 needs a second rig.
+SSH, the built sample. Eight of them need an arm on a bench, and 2.18 is a decision. The two outside
+phase two are 3.12, which is a merge, and 3.9, which needs a second rig.
 
 The five cheapest rows in the list are one merge (3.12) and four field-and-band joins (1.12, 3.5,
 3.6, 1.23). None of them needs a robot, a dollar, or a decision. Together they are worth more to the

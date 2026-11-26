@@ -61,6 +61,7 @@ import { ingestFossils } from './fossil/index.ts';
 import { readOutcomes } from './fossil/outcomes.ts';
 import { runRehearsal } from './rehearsal/index.ts';
 import { readDatasetSample, type SampleRequest } from './sample/index.ts';
+import { readEpisodeStreams, type ReconstructionReadRequest } from './reconstruct/index.ts';
 import { composeConfig } from './config/index.ts';
 import { scoreQuery, type ScoreRequest } from './query/index.ts';
 import { composeChange } from './config/change.ts';
@@ -97,6 +98,8 @@ import type {
   SymbolRenameRequest,
 } from '../shared/project.ts';
 import type { TerminalOpenRequest, TerminalSize } from '../shared/terminal.ts';
+import { readShelf } from './shelf/index.ts';
+import type { ShelfReport } from '../shared/shelf.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
@@ -165,6 +168,14 @@ export function registerRehearsalIpc(ipcMain: IpcMain, userData: string): void {
 export const SAMPLE_READ = 'kepler:sample:read';
 
 /**
+ * One episode's commanded and recorded joint streams, for the labelled reconstruction.
+ *
+ * Additive and one verb: the reconstruction's arithmetic runs in the window over the arm model the
+ * window draws, and this is the recording it runs on. It reads two columns and interprets neither.
+ */
+export const RECONSTRUCT_READ = 'kepler:reconstruct:read';
+
+/**
  * Every evaluation's per-episode outcome, for the episode table's evidence order and its header.
  *
  * One additive read: a station that orders episodes by what an evaluation found needs the failed
@@ -218,6 +229,8 @@ export const CRED_OPEN = 'kepler:cred:open';
 export const CORPUS_READ = 'kepler:corpus:read';
 /** The rehearsal a queue commits a run on: seven rows, and the sentence that stops a submit. */
 export const PREFLIGHT_REHEARSE = 'kepler:preflight:rehearse';
+/** The shelf: what a run left on disk, and what each checkpoint can do. */
+export const SHELF_READ = 'kepler:shelf:read';
 /** The take table over the open dataset: the rows, and the questions a person saved about them. */
 export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';
@@ -821,6 +834,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(QUERY_SCORE, (_event, request: ScoreRequest) => scoreQuery(request));
   ipcMain.handle(OUTCOMES_READ, (_event, root: unknown) => readOutcomes(String(root)));
   ipcMain.handle(SAMPLE_READ, (_event, request: SampleRequest) => readDatasetSample(request));
+  ipcMain.handle(RECONSTRUCT_READ, (_event, request: ReconstructionReadRequest) => readEpisodeStreams(request ?? { root: '' }));
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
@@ -1073,5 +1087,19 @@ export function registerPreflightIpc(ipcMain: IpcMain, environment: () => Promis
   ipcMain.handle(PREFLIGHT_REHEARSE, async (_event, request: PreflightRequest): Promise<PreflightReport> => {
     const python = request?.python ?? (await environment().catch(() => null));
     return rehearse(python === null ? request : { ...request, python });
+  });
+}
+
+/**
+ * The shelf, on its own registration: it reads one folder and needs nothing else.
+ *
+ * A folder that is not there answers a report with the sentence rather than throwing, because the
+ * shelf a person wants to see is often the one belonging to a run that has been moved or deleted,
+ * and "there is nothing there" is an answer they act on.
+ */
+export function registerShelfIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(SHELF_READ, (_event, request?: { attemptRoot?: string; budgetBytes?: number }): Promise<ShelfReport> => {
+    const budget = request?.budgetBytes === undefined ? {} : { budgetBytes: request.budgetBytes };
+    return readShelf(String(request?.attemptRoot ?? ''), budget);
   });
 }

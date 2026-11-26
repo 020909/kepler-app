@@ -1,8 +1,14 @@
 #!/usr/bin/env node
 /**
- * Renders the sweep surface: the definition a person edits, the quota it states before it runs, and
- * the rows its runs reported — including the run that produced no checkpoint and therefore no
- * metric, and the winner with `promote` on it.
+ * Renders the sweep surface: the definition a person edits, the quota it states before it runs, the
+ * boundary the sequential stop reads, and the rows its runs reported — including the run that
+ * produced no checkpoint and therefore no metric, and the winner with `promote` on it.
+ *
+ * The boundary frames are the two states the stopping rule has: a sweep still deciding, which shows
+ * how many more pairs a resolution would take, and a sweep the boundary stopped, which shows the
+ * pair count it stopped at. Both are drawn from the fixture's paired counts through the panel's own
+ * helpers, and `tests/seq-fixture.test.ts` asks the sidecar for the same boundary so the numbers on
+ * the frame are the product's arithmetic rather than typed onto a picture.
  *
  * The frames are drawn over the fixture in `sweep-fixtures.ts` because a hidden window on this
  * machine has no sweep book and no GPU to spend; a capture of the empty panel would prove nothing.
@@ -34,7 +40,7 @@ const SIZES = [
 const SETTLE_MS = 700;
 const HASH = 'launch=ready&adopt=none&sweep=fixture';
 
-const outputDir = path.resolve(process.argv[2] ?? 'renders/sweep');
+const outputDir = path.resolve(process.argv[2] ?? 'renders/KEPL-82');
 const indexFile = path.resolve(import.meta.dirname, '../out/renderer/index.html');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -86,6 +92,22 @@ function probe(webContents) {
       })(),
       metricLine: text('[data-sweep-metric-line]'),
       pruneLine: text('[data-sweep-prune-line]'),
+      sequence: (() => {
+        const strip = document.querySelector('[data-sweep-sequence]');
+        if (strip === null) return null;
+        const band = document.querySelector('[data-sweep-seq-band]');
+        return {
+          decided: strip.getAttribute('data-decided'),
+          pairs: strip.getAttribute('data-pairs'),
+          budget: strip.getAttribute('data-budget'),
+          reading: text('[data-sweep-seq-reading]'),
+          verdict: text('[data-sweep-seq-verdict]'),
+          ties: text('[data-sweep-seq-ties]'),
+          stopped: text('[data-sweep-seq-stop]'),
+          ticks: [...document.querySelectorAll('[data-sweep-seq-tick]')].map((tick) => tick.getAttribute('data-sweep-seq-tick')),
+          band: band === null ? null : { left: band.style.left, width: band.style.width },
+        };
+      })(),
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   })()`);
@@ -146,7 +168,8 @@ app.whenReady().then(async () => {
       }
     };
 
-    // The definition the book holds, with three runs: two answers and one failure.
+    // The definition the book holds, with three runs: two answers and one failure, and a boundary
+    // still undecided with the pairs a resolution would take named under it.
     await open(webContents);
     await sleep(SETTLE_MS);
     await shoot('sweep-definition', 'definition');
@@ -158,6 +181,13 @@ app.whenReady().then(async () => {
     );
     await sleep(SETTLE_MS + 300);
     await shoot('sweep-polish', 'polish');
+    // The sweep the boundary stopped: one run of thirty paired episodes, 24 to 6, and the second
+    // plan was never asked. This is the frame that proves the stop rule is part of the card.
+    await webContents.executeJavaScript(
+      `(document.querySelector('[data-sweep-definition="sweep-episodes-stopped-fixture"]')?.click(), true)`,
+    );
+    await sleep(SETTLE_MS + 300);
+    await shoot('sweep-stopped', 'stopped');
 
     // The other saved definition, which has never been run: the row that says so instead of a table
     // of zeroes.
