@@ -351,6 +351,41 @@ value or its own sentence. Those sentences are computed from the record, and eve
 them is a fixture standing in for a book, because no sweep has been written to this machine's real
 profile by a person pressing the button.
 
+## The spatial view's cloud has never met a lidar, and the arm it draws is a proxy
+
+There is no lidar on this machine and no recording of one, so every point in the
+Visualise station's viewport was cast a moment ago by the window that draws it.
+The surface says so in words, in the frame, and not behind a disclosure. What that
+leaves unproven is everything a real sweep would test: the intensity model is a
+reflectance and an inverse-square falloff I chose, the cell is a tabletop plane and
+a backboard rather than a room, and the returns' distribution is that cell's and
+nobody else's. The thinning rule holds at 900,000 over *this* cloud — 912,868
+returns, 894,939 kept, thinned past 2.40 m — and a real room's returns would land
+in different bands and keep a different share.
+
+The arm is the SO-101's published URDF, but it is drawn and intersected as one
+capsule per link, not as the meshes the file names. Six of the seven capsule ends
+are a joint origin in the file, so the proportions are the model's; the radii and
+the jaw's length are this build's own numbers. A silhouette is not a surface, and
+nothing here has checked the proxy against the printed part.
+
+The pose is scripted. No dataset on this machine carries joint states for an
+SO-101 — the recordings are ALOHA and LIBERO camera data — so the playhead drives
+a deterministic reach inside the URDF's limits, and the label says *scripted pose*
+rather than showing a robot doing what a recording said it did.
+
+**The window shot does not carry the viewport.** A hidden window's
+`capturePage` on this machine composites the DOM and not the WebGL layer, so the
+frames under `renders/KEPL-78/` are of two kinds: `*-viewport.png` is the
+viewport's own pixels read back from the page, and `*.png` is the window, which
+shows where the count and the sentences sit and shows the canvas empty. The
+viewport picture is the evidence; the window picture is the layout.
+
+**And nothing was measured on a quiet machine.** Cost per ray is asserted (159 ns
+of CPU per ray at load 4.9 on 8 cores, so a full revolution is about 330 ms of
+arithmetic), but no frame rate was judged: every capture ran at a load between 4
+and 230 while four other lanes built on the same laptop.
+
 ## The installed app is unsigned, and the first run's quit was slow once
 
 Opening the dmg on a machine that is not this one raises Gatekeeper's warning, because signing and
