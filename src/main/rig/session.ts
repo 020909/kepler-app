@@ -165,11 +165,22 @@ export class RigSession {
     this.rig = rig;
     this.capabilities_ = answer.value.capabilities;
     this.device = answer.value.device;
+    /**
+     * The loop is asked what period it kept, which it can only answer after it has kept one.
+     *
+     * A rig that has just started has timed nothing, and a record taken in that first instant says
+     * `unknown` about the one fact a take depends on. So the loop is given two of its own periods
+     * to measure itself, and the record is taken from that answer rather than from the first.
+     */
+    const measured = await this.measuredDevice(rig);
+    if (measured !== null) this.device = measured;
     const now = this.options.now?.() ?? new Date();
     const record = await collectRig({
       attemptId: null,
       python: process.env['KEPLER_RIG_PYTHON'] ?? null,
-      device: answer.value.device,
+      // The device as the rig described it after its loop had measured itself, which is the
+      // measurement the record is for; the connect answer is only what was true in its first instant.
+      ...(this.device === null ? {} : { device: this.device }),
       kind: rig.simulation ? 'simulated' : 'device',
       now,
     });
@@ -184,6 +195,26 @@ export class RigSession {
       capabilities: answer.value.capabilities,
       storageFreeGb: freeGb(this.options.userData),
     };
+  }
+
+  /**
+   * The device facts after the loop has had a moment to measure itself.
+   *
+   * The wait is the rig's own period rather than a guess about how fast python is: a state call
+   * costs one round trip, and a second one after it reads a loop that has stepped twice.
+   */
+  private async measuredDevice(rig: Rig): Promise<RigDevice | null> {
+    let device: RigDevice | null = null;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const answer = await rig.record();
+      if (!answer.ok) return device;
+      device = answer.value;
+      // A period and a tail are both needed: a rig that has timed three ticks can report a median
+      // and cannot report a p99, and a cell reading `tail not measured` on a healthy rig is noise.
+      if (device.controlLoopPeriodMs !== null && device.controlLoopTailMs !== null) return device;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    return device;
   }
 
   /**
