@@ -23,6 +23,7 @@ import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.t
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { QueryDraft } from './query.ts';
 import type { QueryScore } from '../main/query/index.ts';
+import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -51,6 +52,7 @@ import type {
   SymbolRenameRequest,
 } from './project.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
+import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -130,6 +132,12 @@ export interface KeplerBridge {
   onTerminalOutput(listener: (id: string, data: string) => void): () => void;
 
   /**
+   * Every hypothesis in a folder, rerun against the corpus its own scope names. The window
+   * renders what this returns rather than deciding a verdict of its own.
+   */
+  hypotheses(folder: string): Promise<HypothesisFolder>;
+
+  /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
    * `code-proposal` or `handoff`; the application enters that beat's state and the
    * surface puts `data-beat-ready` on the root once its own content exists.
@@ -180,6 +188,13 @@ export interface KeplerBridge {
    * whose column or outcome could not be read carries `null` rather than `false`.
    */
   scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore>;
+
+  /**
+   * Every evaluation's per-episode outcome in the folder, which is what the episode table orders by
+   * and what its header counts: the failures of the evaluation in view, and whether another run
+   * failed the same episode.
+   */
+  outcomes(root: string): Promise<OutcomesRead>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.

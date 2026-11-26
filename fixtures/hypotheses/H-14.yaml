@@ -1,0 +1,13 @@
+# A belief, written down before the data is read.
+#
+# `predicate` is one comparison over the episode record — `coverage < 0.45` here — and
+# `discriminator` is the field the verdict is about. `threshold` is how far apart the two rates
+# have to be before Kepler will call it a difference rather than noise.
+id: H-14
+claim: episodes under 45% coverage fail more often
+scope: ./takes
+predicate: coverage < 0.45
+discriminator: success
+# ...fail MORE often, which is a *lower* success rate inside the subset.
+direction: lower
+threshold: 0.2

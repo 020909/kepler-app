@@ -10,6 +10,7 @@ import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { QueryDraft } from '../shared/query.ts';
 import type { QueryScore } from '../main/query/index.ts';
+import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
@@ -36,6 +37,7 @@ import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts'
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import type { PairingReport } from '../shared/pairing.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shared/terminal.ts';
+import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -112,6 +114,9 @@ const bridge: KeplerBridge = {
   },
   terminalSessions(limit?: number): Promise<readonly TerminalSession[]> {
     return ipcRenderer.invoke('kepler:terminal:sessions', limit) as Promise<readonly TerminalSession[]>;
+  },
+  hypotheses(folder: string): Promise<HypothesisFolder> {
+    return ipcRenderer.invoke('kepler:hypothesis:test', folder) as Promise<HypothesisFolder>;
   },
   onTerminalOutput(listener: (id: string, data: string) => void): () => void {
     const handler = (_event: unknown, payload: { readonly id: string; readonly data: string }): void =>
@@ -224,6 +229,10 @@ const bridge: KeplerBridge = {
 
   scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore> {
     return ipcRenderer.invoke('kepler:query:score', request) as Promise<QueryScore>;
+  },
+
+  outcomes(root: string): Promise<OutcomesRead> {
+    return ipcRenderer.invoke('kepler:outcomes:read', root) as Promise<OutcomesRead>;
   },
 
   claims(into: string): Promise<readonly Claim[]> {

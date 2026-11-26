@@ -29,11 +29,16 @@ export interface EpisodeRow {
 }
 
 /**
- * The two orders the metadata alone can justify. Evidence ordering arrives with
- * the evaluation in step 10; until then an order that claimed to know which
- * episode matters would be a guess dressed as a sort.
+ * The three orders this build can justify.
+ *
+ * `index` and `length` come from the metadata alone. `evidence` comes from an evaluation: the
+ * episodes it marked failed, first, in the order the evaluation scored them. It is not a guess
+ * dressed as a sort — an episode nobody scored is not flagged, and the header says which evaluation
+ * the ordering came from so the claim has a scope.
  */
-export type EpisodeOrder = 'index' | 'length';
+export type EpisodeOrder = 'index' | 'length' | 'evidence';
+
+const NONE: ReadonlySet<number> = new Set();
 
 function camerasOf(index: DatasetIndex, episode: Episode): number {
   const inEpisode = Object.keys(episode.videos).length;
@@ -64,9 +69,19 @@ export function rowsFrom(
 export function orderEpisodes(
   rows: readonly EpisodeRow[],
   order: EpisodeOrder,
+  failed: ReadonlySet<number> = NONE,
 ): readonly EpisodeRow[] {
   if (order === 'index') {
     return rows;
+  }
+  if (order === 'evidence') {
+    // Failed episodes first, and within each group the dataset's own order: the sort is stable, so
+    // a re sort never shuffles the episodes a person was just looking at.
+    return [...rows].sort((left, right) => {
+      const leftFailed = failed.has(left.index);
+      const rightFailed = failed.has(right.index);
+      return leftFailed === rightFailed ? 0 : rightFailed ? 1 : -1;
+    });
   }
   // Longest first. The sort is stable, so equal lengths keep index order.
   return [...rows].sort((a, b) => b.length - a.length);

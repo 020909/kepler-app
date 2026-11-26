@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -30,13 +30,14 @@ afterEach(async () => {
  * existing, the four minutes has an empty comparison and nobody finds out from a timeout.
  */
 describe('the generated demo workspace', () => {
-  it('holds two evaluations the comparison can pair, one a prefix of the other', async () => {
+  it('holds six evaluations the comparison can pair, one a prefix of the other', async () => {
     await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', workspace], {
       cwd: root,
     });
 
     const ingest = await ingestFossils({ root: workspace, indexFile: path.join(workspace, 'index.db') });
-    expect(ingest.totals.evaluations).toBe(2);
+    // Six, not two: a folder holding one prefix pair is a fixture that only proves itself.
+    expect(ingest.totals.evaluations).toBe(6);
 
     const pair = findPrefixPair(ingest.evaluations);
     expect(pair).not.toBeNull();
@@ -98,5 +99,63 @@ describe('the generated demo workspace', () => {
     const stalls = report.flags.filter((flag) => flag.kind === 'stall');
     expect(stalls.map((flag) => flag.episode)).toEqual([4, 5]);
     expect(report.flags.filter((flag) => flag.kind === 'duplicate-initial-state')).toHaveLength(2);
+  });
+});
+
+/**
+ * The demo's numbers have to be auditable in git, and a generated evaluation is only as good as
+ * the generator. So the folder carries the published run and its own prefixes too, and this test
+ * holds them to the file that is committed rather than to what the generator believes.
+ */
+describe('the numbers a stranger can check', () => {
+  it('carries the published run byte for byte, and its first fifty as a real prefix', async () => {
+    await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', workspace], {
+      cwd: root,
+    });
+    const published = JSON.parse(
+      await readFile(path.join(root, 'fixtures/published/diffusion_pusht/eval_info.json'), 'utf8'),
+    ) as { per_episode: { seed: number; success: boolean }[]; aggregated: { pc_success: number } };
+    const copied = JSON.parse(
+      await readFile(
+        path.join(workspace, 'outputs/eval/2025-11-18/09-12-44_pusht_published/eval_info.json'),
+        'utf8',
+      ),
+    ) as { per_episode: { seed: number; success: boolean }[]; aggregated: { pc_success: number } };
+
+    expect(copied).toEqual(published);
+    expect(copied.per_episode).toHaveLength(500);
+    expect(copied.aggregated.pc_success).toBe(65.4);
+
+    const prefix = JSON.parse(
+      await readFile(
+        path.join(workspace, 'outputs/eval/2025-11-18/09-12-44_pusht_published-first-fifty/eval_info.json'),
+        'utf8',
+      ),
+    ) as { per_episode: { seed: number; success: boolean }[] };
+    expect(prefix.per_episode).toHaveLength(50);
+    expect(prefix.per_episode).toEqual(published.per_episode.slice(0, 50));
+    // The specification's own number: the opening fifty of this run score 74 percent, and the
+    // 8.6 points to the five hundredth is not a fact about any policy.
+    expect(prefix.per_episode.filter((row) => row.success).length).toBe(37);
+  });
+
+  it('carries two attempt configs, so "what changed" is a sentence about two runs', async () => {
+    await run(process.execPath, [path.join(root, 'scripts/demo-workspace.mjs'), '--out', workspace], {
+      cwd: root,
+    });
+    const generated = JSON.parse(
+      await readFile(path.join(workspace, 'outputs/train/2025-11-25/13-04-11_pusht_1/train_config.json'), 'utf8'),
+    ) as { policy: { type: string } };
+    const published = JSON.parse(
+      await readFile(
+        path.join(workspace, 'outputs/train/2025-11-25/17-40-02_pusht_published/train_config.json'),
+        'utf8',
+      ),
+    ) as { policy: { type: string } };
+    expect(generated.policy.type).toBe('diffusion');
+    expect(published.policy.type).toBe('diffusion');
+    // Two configs with the same policy are still two attempts: the seed and batch size differ, so
+    // the brief has a second row to compare rather than a duplicate of the first.
+    expect(published).not.toEqual(generated);
   });
 });

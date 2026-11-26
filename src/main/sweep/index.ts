@@ -12,7 +12,7 @@
  * a count of what it spent.
  */
 import Database from 'better-sqlite3';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { AttemptRecord } from '../../shared/attempt.ts';
 import type { FitRequest } from '../fit/index.ts';
@@ -20,14 +20,26 @@ import type { FitScore } from '../fit/score.ts';
 import {
   comparisonRefusal,
   expand,
+  metricChoice,
   requestFor,
   runLimit,
   stopReason,
   type SweepDefinition,
   type SweepMetric,
+  type SweepProbe,
   type SweepRecord,
   type SweepRun,
 } from '../../shared/sweep.ts';
+
+/**
+ * The columns a database written by an earlier build is missing.
+ *
+ * A sweep book lives in a person's profile across versions, so the schema is not create and hope:
+ * each added column is listed here and added when it is absent.
+ */
+const ADDED_COLUMNS: readonly { readonly table: string; readonly column: string; readonly type: string }[] = [
+  { table: 'sweep_run', column: 'probes', type: 'TEXT' },
+];
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS sweep (
@@ -47,7 +59,8 @@ CREATE TABLE IF NOT EXISTS sweep_run (
   metric REAL,
   reason TEXT,
   recorded_at TEXT NOT NULL,
-  gpu INTEGER NOT NULL
+  gpu INTEGER NOT NULL,
+  probes TEXT
 );
 CREATE INDEX IF NOT EXISTS sweep_run_of ON sweep_run(sweep_id);
 `;
@@ -60,18 +73,83 @@ export interface SweepRunner {
   score(attemptId: string): Promise<FitScore>;
 }
 
-/** The only metric this build can read off a run, and the refusal for any other. */
-export function metricOf(metric: SweepMetric, score: FitScore): number {
-  if (metric.name !== 'coverage') {
+/**
+ * What a finished fit said about itself, read from the checkpoint it wrote.
+ *
+ * The training loop records one entry per epoch — the loss it reached and the loss it validated at —
+ * and that array is the trial's own claim about its progress. It is the only intermediate evidence
+ * this build has: a remote job sends back a file when it is done and no line while it runs, so these
+ * probes arrive all at once, afterwards. The pruning rule compares them with the incumbent; nothing
+ * here pretends a fit was killed in place.
+ */
+export interface TrialReport {
+  /** The loss the fit ended on, and null when its history records none. */
+  readonly loss: number | null;
+  /** One probe per step its history names, in the order the fit recorded them. */
+  readonly probes: readonly SweepProbe[] | null;
+}
+
+export function trialReport(checkpoint: string): TrialReport {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(checkpoint, 'utf8'));
+  } catch {
+    return { loss: null, probes: null };
+  }
+  const history = (parsed as { history?: unknown }).history;
+  if (!Array.isArray(history)) return { loss: null, probes: null };
+  const probes: SweepProbe[] = [];
+  for (const entry of history) {
+    const step = (entry as { epoch?: unknown }).epoch;
+    const value = (entry as { loss?: unknown }).loss;
+    if (typeof step === 'number' && typeof value === 'number' && Number.isFinite(value)) {
+      probes.push({ step, value });
+    }
+  }
+  if (probes.length === 0) return { loss: null, probes: null };
+  return { loss: probes[probes.length - 1]!.value, probes };
+}
+
+/**
+ * The metric a run reports, read from the catalog's own source.
+ *
+ * Coverage is measured by driving the checkpoint the fit produced, which is the product's arithmetic
+ * on the thing that will be deployed. Loss is read from the fit's own report, because a training loss
+ * is a fact only the training loop knows. Any other name is refused naming everything this build can
+ * read, rather than silently ranking by a number nobody computed.
+ */
+export function metricOf(metric: SweepMetric, score: FitScore, trial: TrialReport): number {
+  const choice = metricChoice(metric.name);
+  if (choice === null) {
+    const readable = [...new Set(['coverage', 'loss'])].join(' and ');
     throw new Error(
-      `this build measures coverage from a run's takes, and ${metric.name} is not one of the metrics it can read`,
+      `this build reads ${readable} from a run, and ${metric.name} is not one of the metrics it can read`,
     );
+  }
+  if (choice.source === 'reported') {
+    if (trial.loss === null) {
+      throw new Error(
+        `the checkpoint at ${score.checkpoint} records no training history, so ${metric.name} was not reported and there is nothing to compare`,
+      );
+    }
+    return trial.loss;
   }
   const estimate = score.learned.meanCoverage;
   if (estimate === null) {
     throw new Error('the checkpoint run came back with fewer than two takes, so it has no mean to compare');
   }
   return estimate.value;
+}
+
+/**
+ * A definition as this build reads it.
+ *
+ * A sweep saved before the pruning rule existed has no rule, and a rule of null is the honest reading
+ * of a row that never had one: "this sweep prunes nothing" rather than a missing field a surface
+ * would have to guess about.
+ */
+function normalised(definition: SweepDefinition): SweepDefinition {
+  return { ...definition, prune: definition.prune ?? null };
 }
 
 export class SweepBook {
@@ -81,6 +159,12 @@ export class SweepBook {
     mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
     this.#db = new Database(file);
     this.#db.exec(SCHEMA);
+    for (const added of ADDED_COLUMNS) {
+      const present = this.#db.prepare(`PRAGMA table_info(${added.table})`).all() as { name: string }[];
+      if (!present.some((column) => column.name === added.column)) {
+        this.#db.exec(`ALTER TABLE ${added.table} ADD COLUMN ${added.column} ${added.type}`);
+      }
+    }
   }
 
   close(): void {
@@ -103,21 +187,31 @@ export class SweepBook {
     const rows = this.#db.prepare('SELECT definition FROM sweep ORDER BY updated_at DESC, id ASC').all() as {
       definition: string;
     }[];
-    return rows.map((row) => JSON.parse(row.definition) as SweepDefinition);
+    return rows.map((row) => normalised(JSON.parse(row.definition) as SweepDefinition));
   }
 
   definition(id: string): SweepDefinition | null {
     const row = this.#db.prepare('SELECT definition FROM sweep WHERE id = ?').get(id) as { definition: string } | undefined;
-    return row === undefined ? null : (JSON.parse(row.definition) as SweepDefinition);
+    return row === undefined ? null : normalised(JSON.parse(row.definition) as SweepDefinition);
   }
 
   addRun(sweepId: string, run: SweepRun): SweepRun {
     this.#db
       .prepare(
-        `INSERT INTO sweep_run (sweep_id, attempt_id, knobs, state, metric, reason, recorded_at, gpu)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO sweep_run (sweep_id, attempt_id, knobs, state, metric, reason, recorded_at, gpu, probes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(sweepId, run.attemptId, JSON.stringify(run.values), run.state, run.metric, run.reason, run.recordedAt, run.gpu ? 1 : 0);
+      .run(
+        sweepId,
+        run.attemptId,
+        JSON.stringify(run.values),
+        run.state,
+        run.metric,
+        run.reason,
+        run.recordedAt,
+        run.gpu ? 1 : 0,
+        run.probes === null ? null : JSON.stringify(run.probes),
+      );
     return run;
   }
 
@@ -140,13 +234,23 @@ export class SweepBook {
       .prepare('SELECT definition, stopped_early FROM sweep WHERE id = ?')
       .get(id) as { definition: string; stopped_early: string | null } | undefined;
     if (head === undefined) return null;
+    const definition = JSON.parse(head.definition) as SweepDefinition;
     const runs = this.#db
       .prepare(
-        'SELECT attempt_id, knobs, state, metric, reason, recorded_at, gpu FROM sweep_run WHERE sweep_id = ? ORDER BY recorded_at ASC, attempt_id ASC',
+        'SELECT attempt_id, knobs, state, metric, reason, recorded_at, gpu, probes FROM sweep_run WHERE sweep_id = ? ORDER BY recorded_at ASC, attempt_id ASC',
       )
-      .all(id) as { attempt_id: string; knobs: string; state: string; metric: number | null; reason: string | null; recorded_at: string; gpu: number }[];
+      .all(id) as {
+      attempt_id: string;
+      knobs: string;
+      state: string;
+      metric: number | null;
+      reason: string | null;
+      recorded_at: string;
+      gpu: number;
+      probes: string | null;
+    }[];
     return {
-      definition: JSON.parse(head.definition) as SweepDefinition,
+      definition: normalised(definition),
       runs: runs.map((row) => ({
         attemptId: row.attempt_id,
         values: JSON.parse(row.knobs) as Record<string, number>,
@@ -155,6 +259,7 @@ export class SweepBook {
         reason: row.reason,
         recordedAt: row.recorded_at,
         gpu: row.gpu === 1,
+        probes: row.probes === null ? null : (JSON.parse(row.probes) as SweepProbe[]),
       })),
       stoppedEarly: head.stopped_early,
     };
@@ -269,13 +374,20 @@ async function measuredRun(options: {
       ...base,
       metric: null,
       reason: `the run ended ${options.record.state}${options.record.note === null ? '' : `: ${options.record.note}`}`,
+      probes: null,
     };
   }
 
   try {
     const score = await options.runner.score(options.attemptId);
-    return { ...base, metric: metricOf(options.definition.metric, score), reason: null };
+    const trial = trialReport(score.checkpoint);
+    return {
+      ...base,
+      metric: metricOf(options.definition.metric, score, trial),
+      reason: null,
+      probes: trial.probes,
+    };
   } catch (error) {
-    return { ...base, metric: null, reason: String((error as Error).message ?? error) };
+    return { ...base, metric: null, reason: String((error as Error).message ?? error), probes: null };
   }
 }

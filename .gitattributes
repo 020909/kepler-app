@@ -1,0 +1,14 @@
+# These two pages are append-only in practice: every lane touches its own row and its own
+# section, and two lanes with a pull request open at once therefore collide on the same lines
+# with no real disagreement between them. A union merge keeps both sides instead of stopping
+# the merge, which is right for a status page and wrong for code.
+#
+# The convention that makes union safe here: a lane edits its row's existing block, or an
+# existing section, rather than appending a new section for the same row. Union resolves an
+# append collision; it cannot tell you that you wrote the same row twice, and a duplicated
+# section is worse than a conflict because nobody is asked to look at it.
+#
+# Nothing else in this repository is union: on a source file union silently keeps both sides of
+# a real conflict, which is how a build compiles against two versions of the same function.
+KEPLER_CONTEXT.md merge=union
+KNOWN-DEFECTS.md merge=union

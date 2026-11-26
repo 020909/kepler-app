@@ -1,0 +1,73 @@
+/* The hypothesis rows: one file each, the verdict, and the sentence behind it. */
+
+.hypotheses {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.hypothesis-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.hypothesis-line {
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--space-4);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  color: var(--body);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hypothesis-line:hover {
+  background: var(--card);
+}
+
+/* The verdict is a mark as well as a word: supported is the pass colour, refuted the fail one. */
+.hypothesis-line.is-supported {
+  color: var(--pass);
+}
+
+.hypothesis-line.is-refuted {
+  color: var(--fail);
+}
+
+.hypothesis-line.is-undecidable {
+  color: var(--mute);
+}
+
+.hypothesis-line.is-stale {
+  color: var(--warn);
+}
+
+.hypothesis-card {
+  margin: 0;
+  padding: var(--space-8);
+  background: var(--card);
+  border-left: 1px solid var(--hairline-strong);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.hypotheses-empty,
+.hypotheses-refusal {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.hypotheses-refusal {
+  color: var(--fail);
+}
