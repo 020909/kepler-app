@@ -1,4 +1,5 @@
 import { useEffect, useState, type JSX } from 'react';
+import { refusalSentence } from '../../../../shared/refusal';
 import { useWorkbench } from '@renderer/state/workbench';
 import type { VocabularyReading } from '../../../../main/vocabulary/index.ts';
 import './vocabulary.css';
@@ -30,7 +31,7 @@ export function VocabularyPanel(): JSX.Element | null {
         if (!cancelled) setReading(answer);
       })
       .catch((error: unknown) => {
-        if (!cancelled) setRefusal(error instanceof Error ? error.message : String(error));
+        if (!cancelled) setRefusal(refusalSentence(error));
       });
     return () => {
       cancelled = true;
