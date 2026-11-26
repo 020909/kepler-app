@@ -74,21 +74,33 @@ describe('parseOverrides', () => {
 });
 
 describe('composeArgv', () => {
-  it('composes the pasted lerobot-train line into the argv Hydra would run', () => {
-    const line = 'lerobot-train --policy.type diffusion';
-    const base = splitCommandLine(line);
+  it('composes a Hydra line by appending the settings as overrides', () => {
+    const base = splitCommandLine('python train.py task=pusht');
+    const { overrides } = parseOverrides('seed=1000\npolicy.lr=0.0001');
+    const composed = composeArgv(base, overrides, frameworkOf(base));
+
+    expect(composed.refusal).toBeNull();
+    expect(composed.argv).toEqual(['python', 'train.py', 'task=pusht', 'seed=1000', 'policy.lr=0.0001']);
+    expect(composed.argv.slice(0, base.length)).toEqual(base);
+  });
+
+  it('composes the pasted lerobot-train line the way draccus spells it', () => {
+    /** `lerobot-train` is a draccus CLI: `--policy.type` is a flag, so its settings are flags too. */
+    const base = splitCommandLine('lerobot-train --policy.type diffusion');
     const { overrides } = parseOverrides('steps=20000\ndataset.repo_id=lerobot/pusht');
     const composed = composeArgv(base, overrides, frameworkOf(base));
 
+    expect(frameworkOf(base)).toBe('draccus');
     expect(composed.refusal).toBeNull();
     expect(composed.argv).toEqual([
       'lerobot-train',
       '--policy.type',
       'diffusion',
-      'steps=20000',
-      'dataset.repo_id=lerobot/pusht',
+      '--steps',
+      '20000',
+      '--dataset.repo_id',
+      'lerobot/pusht',
     ]);
-    expect(composed.argv.slice(0, base.length)).toEqual(base);
   });
 
   it('composes a draccus line with one flag and one value per setting', () => {
