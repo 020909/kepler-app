@@ -12,7 +12,7 @@
  * because "there is no modality.json here" and "I could not open the one you named" are
  * different statements and only one of them is about the project.
  */
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { readInfo } from '../lerobot/index.ts';
 import {
@@ -27,6 +27,8 @@ import {
 } from '../../shared/vocabulary.ts';
 
 export interface VocabularyJoinRequest {
+  /** A project folder to discover the three files from. Explicit paths win over what is found. */
+  readonly project?: string;
   /** The robot's model: a `.urdf`, or an MJCF `.xml`. */
   readonly model?: string;
   /** A dataset root, read through the same `meta/info.json` reader the rest of the build uses. */
@@ -53,11 +55,91 @@ export interface VocabularyReading extends VocabularyJoin {
   readonly sources: readonly VocabularySource[];
 }
 
+export interface VocabularyDiscovery {
+  readonly model: string | null;
+  readonly dataset: string | null;
+  readonly modality: string | null;
+  /** What the walk refused to look at, so a surface can say the answer is about a bounded folder. */
+  readonly skipped: readonly string[];
+}
+
+const SKIPPED = new Set(['node_modules', '.git', 'dist', 'out', '.venv', 'venv', '__pycache__']);
+
+/**
+ * The files a project states its vocabulary in, found rather than typed.
+ *
+ * A person should not have to hand a panel three paths before it can answer, and guessing wrong is
+ * worse than saying nothing: the model is the first URDF or MJCF under the folder, the dataset is
+ * the first folder holding a `meta/info.json`, and the modality file is that dataset's own. The walk
+ * is bounded in depth and in count, and it reports what it skipped so an absence can be read as
+ * "not here" rather than "not looked for".
+ */
+export async function discoverVocabulary(project: string, depth = 4, limit = 2000): Promise<VocabularyDiscovery> {
+  const skipped: string[] = [];
+  let model: string | null = null;
+  let dataset: string | null = null;
+  let seen = 0;
+
+  const walk = async (folder: string, left: number): Promise<void> => {
+    if (left < 0 || seen >= limit) return;
+    const entries = await readdir(folder, { withFileTypes: true }).catch(() => null);
+    if (entries === null) return;
+    const names = entries.map((entry) => entry.name).sort();
+    for (const entry of entries) {
+      if (entry.isDirectory() && entry.name !== 'meta' && (await exists(path.join(folder, entry.name, 'meta/info.json')))) {
+        dataset ??= path.join(folder, entry.name);
+      }
+    }
+    for (const name of names) {
+      if (seen >= limit) return;
+      const full = path.join(folder, name);
+      const entry = entries.find((candidate) => candidate.name === name);
+      if (entry === undefined) continue;
+      if (entry.isDirectory()) {
+        if (SKIPPED.has(entry.name)) {
+          skipped.push(full);
+          continue;
+        }
+        await walk(full, left - 1);
+        continue;
+      }
+      seen += 1;
+      if (!entry.isFile()) continue;
+      if (model !== null) continue;
+      if (name.endsWith('.urdf')) {
+        model = full;
+        continue;
+      }
+      // An `.xml` is only a model when it is MJCF: an unrelated XML found first must not become
+      // a refusal about a file the join was never pointed at.
+      if (name.endsWith('.xml')) {
+        const head = await readFile(full, 'utf8').then((text) => text.slice(0, 400)).catch(() => '');
+        if (/<mujoco\b/.test(head)) model = full;
+      }
+    }
+  };
+
+  await walk(project, depth);
+  return {
+    model,
+    dataset,
+    modality: dataset === null ? null : path.join(dataset, 'meta/modality.json'),
+    skipped,
+  };
+}
+
 export async function joinProjectVocabulary(request: VocabularyJoinRequest): Promise<VocabularyReading> {
   const sources: VocabularySource[] = [];
-  const model = await readModel(request.model, sources);
-  const dataset = await readDataset(request.dataset, sources);
-  const modality = await readModalityFile(request.modality, request.dataset, sources);
+  const discovery =
+    request.project !== undefined && request.project.length > 0
+      ? await discoverVocabulary(request.project)
+      : null;
+  const modelPath = request.model ?? discovery?.model ?? undefined;
+  const datasetPath = request.dataset ?? discovery?.dataset ?? undefined;
+  const modalityPath = request.modality ?? discovery?.modality ?? undefined;
+  const model = await readModel(modelPath, sources);
+  const dataset = await readDataset(datasetPath, sources);
+  const modality = await readModalityFile(modalityPath, datasetPath, sources);
   const policyInputs = await readPolicyInputs(request.policy, request.policyInputs, sources);
 
   const join = joinVocabulary({ model, dataset, modality, policyInputs });

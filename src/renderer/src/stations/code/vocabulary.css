@@ -1,0 +1,97 @@
+.wb-vocabulary {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 40%;
+  border-top: var(--border) solid var(--hairline);
+  background: var(--surface);
+}
+
+.wb-vocabulary-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  height: 28px;
+  padding: 0 var(--space-8);
+  flex: none;
+  border-bottom: var(--border) solid var(--hairline);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.wb-vocabulary-band {
+  flex: none;
+  padding: var(--space-4) var(--space-8);
+  border-bottom: var(--border) solid var(--hairline-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.wb-vocabulary-sentence {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.wb-vocabulary-agrees {
+  color: var(--mute);
+}
+
+.wb-vocabulary-sources {
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.wb-vocabulary-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.wb-vocabulary-columns,
+.wb-vocabulary-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-8);
+  border-bottom: var(--border) solid var(--hairline-soft);
+}
+
+.wb-vocabulary-columns {
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  font-size: var(--type-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.wb-vocabulary-position {
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+}
+
+.wb-vocabulary-name {
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  color: var(--ink);
+}
+
+.wb-vocabulary-row[data-vocabulary-diverges='true'] {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+
+.wb-vocabulary-row[data-vocabulary-diverges='true'] .wb-vocabulary-name {
+  color: var(--warn);
+}
+
+.wb-vocabulary-absent {
+  color: var(--mute);
+}
