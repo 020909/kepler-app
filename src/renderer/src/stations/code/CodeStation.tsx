@@ -13,6 +13,7 @@ import { EMPTY_COMPOSE, type ComposeDraft } from './compose';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 import { refusalSentence } from '../../../../shared/refusal';
 import { Workbench } from './Workbench';
+import { scopeLine, useSelection } from '@renderer/state/selection';
 import type { RepairOutcome } from './proposal';
 
 const STATION = stationById('code');
@@ -52,6 +53,7 @@ export function CodeStation(): JSX.Element {
   const datasetEpisodes = useKeplerStore((state) =>
     state.dataset.status === 'ready' ? state.dataset.index.episodes.length : null,
   );
+  const selection = useSelection();
   // A model's edit carries the reference that justifies it, and the card prints it.
   const [changeReference, setChangeReference] = useState<string | null>(null);
   const [demoted, setDemoted] = useState(false);
@@ -191,6 +193,9 @@ export function CodeStation(): JSX.Element {
           {STATION.title}
         </h1>
         <p className="station-statement">{STATION.statement}</p>
+        <p className="station-scope mono" data-code-iteration={selection.selected?.id ?? 'none'}>
+          {`the change composed for ${scopeLine(selection.selected)}`}
+        </p>
       </div>
 
       <div className="code-views" role="tablist" aria-label="Code views">

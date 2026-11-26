@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type JSX } from 'react';
 import { useKeplerStore } from '@renderer/state/store';
 import { refusalSentence } from '../../../../shared/refusal';
 import { COMPARATORS, EMPTY_QUERY, QUERY_COLUMNS, conditionOf, queryLine, queryRefusal, type QueryDraft } from '../../../../shared/query';
+import { useSelection } from '@renderer/state/selection';
 import { DiscriminateBar } from './DiscriminateBar';
 import type { CorpusRow } from '../../../../shared/discriminate';
 import type { QueryScore } from '../../../../main/query/index';
@@ -25,18 +26,27 @@ export function DiscriminateBuilder(): JSX.Element {
     state.fossils.status === 'ready' ? state.fossils.index.evaluations : null,
   );
 
+  // The evaluation this station is a view of: the selected iteration's own, because a person who
+  // picked `#412` at the strip is asking about the episodes `#412` was scored over.
+  const { selected } = useSelection();
   const [draft, setDraft] = useState<QueryDraft>(EMPTY_QUERY);
   const [evaluation, setEvaluation] = useState<string | null>(null);
   const [score, setScore] = useState<QueryScore | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
 
-  // The newest evaluation is the one a person means: it is the number the run last wrote.
-  const newest = evaluations !== null && evaluations.length > 0 ? evaluations[evaluations.length - 1]! : null;
+  // The selected iteration's evaluation when the record can name one, and the newest otherwise:
+  // the selection decides what the station is about, and a folder with one evaluation has no
+  // choice to make.
+  const chosen = useMemo(() => {
+    if (evaluations === null || evaluations.length === 0) return null;
+    const own = selected === null ? [] : evaluations.filter((one) => selected.evaluations.includes(one.id));
+    return own[own.length - 1] ?? evaluations[evaluations.length - 1]!;
+  }, [evaluations, selected]);
   useEffect(() => {
-    setEvaluation(newest === null ? null : newest.file);
+    setEvaluation(chosen === null ? null : chosen.file);
     setScore(null);
-  }, [newest?.file, datasetRoot]);
+  }, [chosen?.file, datasetRoot]);
 
   const ready = queryRefusal(draft) === null && datasetRoot !== null && evaluation !== null;
 
