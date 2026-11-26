@@ -1,4 +1,5 @@
 import type { DatasetIndex } from '../../../shared/lerobot';
+import type { OutcomesRead } from '../../../main/fossil/outcomes';
 import {
   orderEpisodes,
   positionOf,
@@ -51,9 +52,21 @@ export interface EpisodeSelection {
   readonly position: number;
 }
 
+/**
+ * What the evaluations in the open folder said about each episode, or why nothing said anything.
+ *
+ * Held beside the dataset rather than inside it, because it belongs to the folder the record was
+ * read from and outlives a dataset being reopened from the same place.
+ */
+export type OutcomesState =
+  | { readonly status: 'idle' }
+  | { readonly status: 'ready'; readonly root: string; readonly read: OutcomesRead }
+  | { readonly status: 'error'; readonly root: string; readonly reason: string };
+
 export interface EpisodeSlice {
   readonly dataset: DatasetState;
   readonly order: EpisodeOrder;
+  readonly outcomes: OutcomesState;
   readonly selection: EpisodeSelection | null;
   beginLoad(label: string): void;
   progressLoad(read: number, total: number | null): void;
@@ -61,7 +74,9 @@ export interface EpisodeSlice {
   openDataset(root: string): Promise<void>;
   failDataset(reason: string): void;
   closeDataset(): void;
-  setOrder(order: EpisodeOrder): void;
+  setOrder(order: EpisodeOrder, failed?: ReadonlySet<number>): void;
+  /** Reads every evaluation's per-episode outcome for the folder, which is what evidence ordering is. */
+  loadOutcomes(root: string): Promise<void>;
   select(position: number): void;
   step(delta: number): void;
   clearSelection(): void;
@@ -109,6 +124,7 @@ export function createEpisodeSlice(set: EpisodeSet, get: EpisodeGet): EpisodeSli
   return {
     dataset: { status: 'idle' },
     order: 'index',
+    outcomes: { status: 'idle' },
     selection: null,
 
     beginLoad: (label) => set({ dataset: { status: 'loading', label, read: 0, total: null } }),
@@ -166,12 +182,12 @@ export function createEpisodeSlice(set: EpisodeSet, get: EpisodeGet): EpisodeSli
      * The order changes and the selection does not: it is the same episode in a
      * new place, so its position is recomputed rather than its identity replaced.
      */
-    setOrder: (order) =>
+    setOrder: (order, failed = new Set<number>()) =>
       set((state) => {
         if (state.dataset.status !== 'ready' || state.order === order) {
           return { order };
         }
-        const rows = orderEpisodes(state.dataset.episodes, order);
+        const rows = orderEpisodes(state.dataset.episodes, order, failed);
         const changed = {
           order,
           dataset: {
@@ -188,6 +204,20 @@ export function createEpisodeSlice(set: EpisodeSet, get: EpisodeGet): EpisodeSli
         const position = positionOf(rows, state.selection.episodeIndex);
         return { ...changed, selection: position < 0 ? null : selectionAt(rows, position) };
       }),
+
+    loadOutcomes: async (root) => {
+      const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+      if (bridge === undefined || typeof bridge.outcomes !== 'function') {
+        set({ outcomes: { status: 'error', root, reason: 'this build exposes no channel to read outcomes' } });
+        return;
+      }
+      try {
+        const read = await bridge.outcomes(root);
+        set({ outcomes: { status: 'ready', root, read } });
+      } catch (error) {
+        set({ outcomes: { status: 'error', root, reason: refusalSentence(error) } });
+      }
+    },
 
     select: (position) => {
       set({ selection: selectionAt(rowsOf(get().dataset), position) });

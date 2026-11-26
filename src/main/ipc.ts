@@ -52,6 +52,7 @@ import { scanAdoption } from './adoption/index.ts';
 import type { AdoptionScanRequest } from '../shared/adoption.ts';
 import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
+import { readOutcomes } from './fossil/outcomes.ts';
 import { composeConfig } from './config/index.ts';
 import { scoreQuery, type ScoreRequest } from './query/index.ts';
 import { composeChange } from './config/change.ts';
@@ -80,6 +81,7 @@ import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/su
 import { readDatasetIndex } from './lerobot/index.ts';
 import { findSymbolReferences, readProjectFile, readProjectTree, renameSymbol, writeProjectFile } from './project/index.ts';
 import type { TerminalHost } from './terminal/index.ts';
+import { testFolder } from './hypothesis/index.ts';
 import type {
   ProjectReadRequest,
   ProjectWriteRequest,
@@ -103,6 +105,14 @@ export const CHANGE_COMPOSE = 'kepler:change:compose';
 
 /** Scoring a discriminating query: the dataset's own frames, and an evaluation's own outcomes. */
 export const QUERY_SCORE = 'kepler:query:score';
+
+/**
+ * Every evaluation's per-episode outcome, for the episode table's evidence order and its header.
+ *
+ * One additive read: a station that orders episodes by what an evaluation found needs the failed
+ * episodes themselves, not the count a rate was computed from.
+ */
+export const OUTCOMES_READ = 'kepler:outcomes:read';
 /**
  * The way in for a change: a config file a person picked, and the same change priced in one call.
  *
@@ -170,6 +180,8 @@ export const TERMINAL_CLOSE = 'kepler:terminal:close';
 export const TERMINAL_SESSIONS = 'kepler:terminal:sessions';
 /** The channel a shell's output crosses on, as it arrives rather than when the shell ends. */
 export const TERMINAL_OUTPUT = 'kepler:terminal:output';
+/** The beliefs a folder holds, rerun against the corpus their own scopes name. */
+export const HYPOTHESIS_TEST = 'kepler:hypothesis:test';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 /** The rig itself: the connection, what it holds, and the six calls every arm answers. */
@@ -510,6 +522,14 @@ export function registerTerminalIpc(ipcMain: IpcMain, host: TerminalHost): void 
 }
 
 /**
+ * The hypothesis folder: every file in it, tested now, by the same arithmetic `kepler test`
+ * prints. A read, so the window never decides a verdict on its own.
+ */
+export function registerHypothesisIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(HYPOTHESIS_TEST, (_event, folder: unknown) => testFolder(String(folder)));
+}
+
+/**
  * The attempt channels. Reading is how a caller learns how a run ended, because a submit
  * returns the row rather than waiting for the exit.
  */
@@ -721,6 +741,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(FOSSIL_INDEX, (_event, root: unknown) => fossilIndex(String(root)));
   ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
   ipcMain.handle(QUERY_SCORE, (_event, request: ScoreRequest) => scoreQuery(request));
+  ipcMain.handle(OUTCOMES_READ, (_event, root: unknown) => readOutcomes(String(root)));
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));

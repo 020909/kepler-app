@@ -10,7 +10,7 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { TakeQueryBook } from './takes/index.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
 import { readCorpus } from './corpus/index.ts';
@@ -531,6 +531,8 @@ app.whenReady().then(() => {
   registerDatasetIpc(ipcMain, ledger);
   // The workbench reads a folder a person opened, not a fixture: the tree and the text.
   registerProjectIpc(ipcMain);
+  // The hypotheses a folder holds, which `kepler test` and the inspector both read.
+  registerHypothesisIpc(ipcMain);
   /**
    * The credential: the login keychain, reached through `security` so an unsigned application never
    * has to ask for keychain access it cannot be granted. Registered with every other channel so the
