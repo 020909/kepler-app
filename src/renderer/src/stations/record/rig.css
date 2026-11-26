@@ -286,3 +286,129 @@
   line-height: var(--leading-micro);
   color: var(--ash);
 }
+
+.strip-gate {
+  margin-top: var(--space-12);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.gate-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.gate-title {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ash);
+}
+
+.gate-keep {
+  font: inherit;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-strong);
+  background: var(--elevated);
+  color: var(--body);
+  cursor: pointer;
+}
+
+.gate-keep[data-gate-keep='ready'] {
+  border-color: var(--pass);
+  color: var(--pass);
+}
+
+.gate-keep[data-gate-keep='amber'] {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.gate-keep[data-gate-keep='wait'] {
+  border-color: var(--stone);
+  color: var(--stone);
+}
+
+.gate-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gate-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+}
+
+.gate-cell-label {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.gate-cell-reading {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.gate-cell[data-gate-state='pass'] {
+  border-left: 2px solid var(--pass);
+}
+
+.gate-cell[data-gate-state='warn'] {
+  border-left: 2px solid var(--warn);
+  background: var(--elevated);
+}
+
+.gate-cell[data-gate-state='warn'] .gate-cell-reading {
+  color: var(--warn);
+}
+
+.gate-cell[data-gate-state='wait'] {
+  border-left: 2px dashed var(--stone);
+}
+
+.gate-cell[data-gate-state='none'] {
+  border-left: 2px solid var(--hairline-soft);
+}
+
+.gate-cell[data-gate-state='none'] .gate-cell-reading {
+  color: var(--ash);
+}
+
+.gate-sentence,
+.gate-fix,
+.gate-wait,
+.gate-kept {
+  margin: var(--space-8) 0 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.gate-sentence {
+  color: var(--body);
+}
+
+.gate-fix {
+  color: var(--warn);
+}
+
+.gate-wait,
+.gate-kept {
+  color: var(--ash);
+}

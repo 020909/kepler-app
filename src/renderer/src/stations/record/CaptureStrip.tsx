@@ -3,6 +3,8 @@ import type { RigState } from '../../../../main/rig/agent';
 import type { RigRecord } from '../../../../shared/rig';
 import { refusalSentence } from '../../../../shared/refusal';
 import { cameraCountLine, policyInsetLine, stripHealth, type FrameSample } from './capture-health';
+import { WristGate } from './WristGate';
+import type { JointSample } from './wrist-gate';
 
 /** The rig's camera, as the record describes it. */
 interface Camera {
@@ -52,10 +54,14 @@ export function CaptureStrip({ record, simulation }: { readonly record: RigRecor
     [record],
   );
   const [samples, setSamples] = useState<readonly FrameSample[]>([]);
+  const [joints, setJoints] = useState<readonly JointSample[]>([]);
   const [state, setState] = useState<RigState | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [live, setLive] = useState(false);
   const interval = pollMs(cameras[0]?.fps ?? null);
+  // The gate judges frame gaps against the camera's declared interval, not against the strip's poll,
+  // because a strip that polls slowly is not a camera that skipped a beat.
+  const declaredIntervalMs = (cameras[0]?.fps ?? 0) > 0 ? 1000 / (cameras[0]?.fps ?? 1) : null;
   const directory = useRef<string | null>(null);
 
   const stop = useCallback(() => {
@@ -75,6 +81,7 @@ export function CaptureStrip({ record, simulation }: { readonly record: RigRecor
       setRefusal(null);
       setLive(true);
       setSamples([]);
+      setJoints([]);
     } catch (error) {
       setRefusal(refusalSentence(error));
     }
@@ -97,7 +104,13 @@ export function CaptureStrip({ record, simulation }: { readonly record: RigRecor
         stop();
         return;
       }
-      if (snapshot !== null && snapshot.ok) setState(snapshot.value);
+      const seenAt = performance.now();
+      if (snapshot !== null && snapshot.ok) {
+        setState(snapshot.value);
+        // The joint stream is kept beside the frames so the gate can judge both, and it carries the
+        // arrival clock rather than the rig's so the two are compared on the clock they share.
+        setJoints((held) => [...held, { at: seenAt, q: snapshot.value.joints }].slice(-64));
+      }
       setSamples((held) => {
         const next = [
           ...held,
@@ -187,6 +200,8 @@ export function CaptureStrip({ record, simulation }: { readonly record: RigRecor
           </figure>
         </div>
       )}
+
+      <WristGate buffer={{ frames: samples, joints, coverage: state?.coverage ?? null, succeeded: state?.succeeded ?? null }} record={record} intervalMs={declaredIntervalMs} now={Date.now()} />
 
       <p className="capture-sentence" data-capture-sentence>
         {simulation
