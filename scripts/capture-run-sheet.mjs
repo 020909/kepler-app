@@ -15,7 +15,8 @@
  */
 import { app, BrowserWindow } from 'electron';
 import Database from 'better-sqlite3';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -188,9 +189,23 @@ app.whenReady().then(async () => {
       written.push(file);
     }
 
+    /**
+     * A hidden window on this Mac does not repaint, so a frame can be an hour old and still be
+     * handed back as this run's. The probe above is the evidence; these hashes say whether the
+     * pictures changed at all, and a repeat is printed as what it is rather than passed off as a
+     * fresh render.
+     */
+    const hashes = {};
+    for (const file of written) hashes[path.basename(file)] = createHash('sha256').update(readFileSync(file)).digest('hex');
+    const hashFile = path.join(outputDir, 'run-sheet-hashes.json');
+    const previous = existsSync(hashFile) ? JSON.parse(readFileSync(hashFile, 'utf8')) : null;
+    const repeats = previous === null ? [] : written.map((file) => path.basename(file)).filter((name) => previous[name] === hashes[name]);
+    writeFileSync(hashFile, `${JSON.stringify(hashes, null, 2)}\n`);
+    if (repeats.length > 0) console.log(`run sheet capture: identical bytes to the previous run: ${repeats.join(', ')} — the PNG is not evidence, the probe is`);
+
     const probeFile = path.join(outputDir, 'run-sheet-probe.json');
-    writeFileSync(probeFile, `${JSON.stringify({ ready, listed, opened, written }, null, 2)}\n`);
-    console.log(JSON.stringify({ ready, listed, opened, written, probe: probeFile }, null, 2));
+    writeFileSync(probeFile, `${JSON.stringify({ ready, listed, opened, written, hashes, repeats }, null, 2)}\n`);
+    console.log(JSON.stringify({ ready, listed, opened, written, hashes, repeats, probe: probeFile }, null, 2));
 
     window.destroy();
     rmSync(USER_DATA, { recursive: true, force: true });
