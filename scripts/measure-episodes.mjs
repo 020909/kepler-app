@@ -136,18 +136,18 @@ function probe(webContents) {
  * hundred. So the harness waits for the button it is going to press.
  */
 async function waitForRail(webContents) {
-  for (let attempt = 0; attempt < 600; attempt += 1) {
+  for (let attempt = 0; attempt < 1800; attempt += 1) {
     const ready = await webContents.executeJavaScript(
       `Boolean(document.querySelector('[data-station="visualise"]'))`,
     );
     if (ready) return;
     await sleep(100);
   }
-  throw new Error('the rail never rendered in a minute');
+  throw new Error('the rail never rendered in three minutes');
 }
 
 /**
- * Waits for the table, for a minute rather than ten seconds.
+ * Waits for the table, for three minutes rather than ten seconds.
  *
  * What this program measures is frame pacing once the table is up, so how long the application takes
  * to arrive is not a number the acceptance holds — but a machine shared with five other lanes can take
@@ -156,14 +156,25 @@ async function waitForRail(webContents) {
  * still fails, by name, after a minute.
  */
 async function waitForTable(webContents) {
-  for (let attempt = 0; attempt < 600; attempt += 1) {
+  for (let attempt = 0; attempt < 1800; attempt += 1) {
     const ready = await webContents.executeJavaScript(
       `document.querySelectorAll('.episode-row').length > 0`,
     );
     if (ready) return;
     await sleep(100);
   }
-  throw new Error('the episode table never rendered in a minute');
+  /**
+   * What the window was showing when the table never came, because "never rendered" on its own sends
+   * the next person looking at the harness when the answer is on the screen.
+   */
+  const showing = await webContents.executeJavaScript(
+    `JSON.stringify({
+       stations: Array.from(document.querySelectorAll('[data-station]')).map((node) => node.dataset.station),
+       chosen: document.querySelector('[aria-current="page"]')?.getAttribute('data-station') ?? null,
+       text: (document.body?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 240),
+     })`,
+  );
+  throw new Error(`the episode table never rendered in three minutes; the window was showing ${showing}`);
 }
 
 async function run() {
