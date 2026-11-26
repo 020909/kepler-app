@@ -20,12 +20,15 @@
  * Everything is written as a v3 export and then read back by the product's own reader, so
  * a folder that no longer validates fails the build rather than the demo.
  */
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 
 const DEFAULT_ROOT = path.join(homedir(), '.capy/work/kepler-demo-workspace');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PUBLISHED = path.join(HERE, '..', 'fixtures', 'published', 'diffusion_pusht');
 
 function flag(name, fallback) {
   const at = process.argv.indexOf(`--${name}`);
@@ -34,6 +37,8 @@ function flag(name, fallback) {
 
 const root = flag('out', DEFAULT_ROOT);
 const FIRST_SEED = 1000;
+/** A later range for the second pair of runs, so the folder is not two files pretending to be a lab. */
+const LATER_SEEDS = 50;
 
 const FPS = 10;
 const EPISODES = 24;
@@ -149,13 +154,13 @@ if (pattern.filter(Boolean).length !== TOTAL_SUCCESSES) {
   throw new Error(`the lab pattern holds ${pattern.filter(Boolean).length} successes, not ${TOTAL_SUCCESSES}`);
 }
 
-function labFile(rollouts) {
+function labFile(rollouts, firstSeed = FIRST_SEED) {
   const perEpisode = Array.from({ length: rollouts }, (_, index) => ({
     episode_ix: index,
-    sum_reward: pattern[index] ? 1 : 0,
+    sum_reward: pattern[index % pattern.length] ? 1 : 0,
     max_reward: 1,
-    success: pattern[index],
-    seed: FIRST_SEED + index,
+    success: pattern[index % pattern.length],
+    seed: firstSeed + index,
   }));
   const successes = perEpisode.filter((row) => row.success).length;
   return `${JSON.stringify(
@@ -183,6 +188,10 @@ const TRAIN_CONFIG = `${JSON.stringify(
 // --- the lab -------------------------------------------------------------------------
 
 await write('outputs/train/2025-11-25/13-04-11_pusht_1/train_config.json', TRAIN_CONFIG);
+// The published run's own config, unedited, so the second attempt is shaped the way a lab wrote it
+// rather than the way this script would. Its policy type is what makes "what changed" a real
+// sentence: two attempts, two policies, one folder.
+await write('outputs/train/2025-11-25/17-40-02_pusht_published/train_config.json', await readFile(path.join(PUBLISHED, 'train_config.json')));
 /**
  * The prefix has to be a real prefix: the fifty run scores the first fifty of the same
  * pattern, so the two files are one experiment at two sample sizes rather than two files
@@ -193,6 +202,45 @@ if (pattern.slice(0, PREFIX_SEEDS).filter(Boolean).length !== PREFIX_SUCCESSES) 
 }
 await write('outputs/eval/2025-11-25/14-02-11_pusht_1/eval_info.json', labFile(TOTAL_SEEDS));
 await write('outputs/eval/2025-11-25/16-30-00_pusht_1/eval_info.json', labFile(PREFIX_SEEDS));
+
+/**
+ * The published run, copied byte for byte, and its first fifty episodes as a second file.
+ *
+ * The demo is supposed to carry numbers a stranger can check in git, and a generated evaluation is
+ * only as good as this script. So the biggest number in the folder is the real one: `lerobot/
+ * diffusion_pusht`'s own 500 rollouts over seeds 1000 to 1499 at 65.4 percent, and the same run's
+ * opening fifty — 74.0 percent — which is the specification's whole argument about a prefix that is
+ * not the run.
+ */
+const published = JSON.parse(await readFile(path.join(PUBLISHED, 'eval_info.json'), 'utf8'));
+const publishedPrefix = {
+  ...published,
+  per_episode: published.per_episode.slice(0, PREFIX_SEEDS),
+  aggregated: {
+    ...published.aggregated,
+    pc_success: Number(
+      (
+        (published.per_episode.slice(0, PREFIX_SEEDS).filter((row) => row.success === true).length /
+          PREFIX_SEEDS) *
+        100
+      ).toFixed(1),
+    ),
+  },
+};
+await write(
+  'outputs/eval/2025-11-18/09-12-44_pusht_published/eval_info.json',
+  `${JSON.stringify(published, null, 2)}\n`,
+);
+await write(
+  'outputs/eval/2025-11-18/09-12-44_pusht_published-first-fifty/eval_info.json',
+  `${JSON.stringify(publishedPrefix, null, 2)}\n`,
+);
+
+// Two more of this lab's own runs over a later seed range, so the folder holds six evaluations
+// rather than two: a history where every run has a neighbour is the state a person actually opens,
+// and one prefix pair in a folder of two is a fixture that only proves the fixture.
+await write('outputs/eval/2025-11-25/18-02-00_pusht_2/eval_info.json', labFile(LATER_SEEDS, FIRST_SEED + 500));
+await write('outputs/eval/2025-11-25/19-15-00_pusht_2/eval_info.json', labFile(PREFIX_SEEDS, FIRST_SEED + 500));
 
 // --- the dataset ---------------------------------------------------------------------
 
