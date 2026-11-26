@@ -5,6 +5,7 @@ import { ReviewPanel } from './components/ReviewPanel';
 import { DataDiffDrawer } from './components/DataDiffDrawer';
 import { RegistryDrawer } from './components/RegistryDrawer';
 import { LadderDrawer } from './components/LadderDrawer';
+import { IntakeDrawer } from './components/IntakeDrawer';
 import { SweepPanel } from './components/SweepPanel';
 import { IterationStrip } from './components/IterationStrip';
 import { Rail } from './components/Rail';
@@ -175,6 +176,8 @@ export function App(): JSX.Element {
       <RegistryDrawer />
       {/* And the ladder: a versioned task suite, the claims over it, and the gate a tag has to pass. */}
       <LadderDrawer />
+      {/* And the intake: a foreign folder, what it turned out to be, and the takes it became. */}
+      <IntakeDrawer />
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}

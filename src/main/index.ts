@@ -10,7 +10,7 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, INTAKE_PROGRESS, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerIntakeIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { TerminalHost } from './terminal/index.ts';
 import * as pty from 'node-pty';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
@@ -633,6 +633,21 @@ app.whenReady().then(() => {
     console.log(`kepler-env: ${progress.kind} ${progress.kind === 'done' ? progress.python : progress.kind === 'failed' ? progress.reason : progress.text}`);
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.webContents.isDestroyed()) window.webContents.send('kepler:env:progress', progress);
+    }
+  });
+
+  /**
+   * The intake ladder, which reads a foreign corpus into the same take table. It is registered with
+   * the application's own data directory because the one format it cannot read in TypeScript runs on
+   * the interpreter the environment build provisions there, and no other interpreter is guessed.
+   */
+  registerIntakeIpc(ipcMain, app.getPath('userData'), (progress) => {
+    const reading = progress.find((step) => step.state === 'reading');
+    if (reading !== undefined) {
+      console.log(`kepler-intake: ${reading.label}${reading.detail === null ? '' : ` ${reading.detail}`}`);
+    }
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.webContents.isDestroyed()) window.webContents.send(INTAKE_PROGRESS, progress);
     }
   });
 

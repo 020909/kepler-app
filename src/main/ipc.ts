@@ -19,6 +19,8 @@ export interface FitSubmitRequest {
   readonly fit: FitRequest;
 }
 import { BASE_CANDIDATES, buildEnvironment, environmentAt, findBase, usableEnvironment } from './env/index.ts';
+import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
+import { convertIntake, detectIntake } from './intake/index.ts';
 import type { AuditRequest, ComposeRequest, PairRequest } from '../shared/bridge.ts';
 import type { AuditReport } from '../shared/audit.ts';
 import type { ComposedConfig } from '../shared/config.ts';
@@ -177,6 +179,12 @@ export const SUITE_FROM_DATASET = 'kepler:suites:from-dataset';
 export const SUITE_SAVE = 'kepler:suites:save';
 export const LADDER_READ = 'kepler:ladder:read';
 export const LADDER_GATE = 'kepler:ladder:gate';
+
+/** The intake ladder: what a foreign folder is, and the take table it becomes (spec 3.2). */
+export const INTAKE_DETECT = 'kepler:intake:detect';
+export const INTAKE_CONVERT = 'kepler:intake:convert';
+/** The ladder's own steps, as each one starts, on the same channel shape a setup's steps use. */
+export const INTAKE_PROGRESS = 'kepler:intake:progress';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -842,6 +850,25 @@ export function registerEnvIpc(
     const python = await buildEnvironment({ root, base }, report);
     return { python, folder: environmentAt(root).folder };
   });
+}
+
+/**
+ * The intake ladder, registered with every other channel.
+ *
+ * The detection is its own call because it is the ladder's first rung and the one a person reads
+ * before committing to a conversion: what the folder is, and the files that decided it. The
+ * conversion reports its steps on `kepler:intake:progress` the way a setup build does, so a card
+ * that can show one can show the other.
+ */
+export function registerIntakeIpc(
+  ipcMain: IpcMain,
+  userData: string,
+  report: (progress: readonly IntakeProgress[]) => void,
+): void {
+  ipcMain.handle(INTAKE_DETECT, (_event, root: unknown): Promise<IntakeDetection> => detectIntake(String(root)));
+  ipcMain.handle(INTAKE_CONVERT, (_event, request: IntakeRequest): Promise<IntakeReport> =>
+    convertIntake({ root: String(request?.root), userData, report }),
+  );
 }
 
 /**
