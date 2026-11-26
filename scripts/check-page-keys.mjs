@@ -102,8 +102,27 @@ export function duplicateKeys({ context, defects }) {
   return report;
 }
 
+const NAME_PATTERN = /\b\d+\.\d+[a-z]?\b|\b[A-Z]\d+[a-z]?\b/g;
+
 /**
- * The item names a row *asserts*, rather than the ones it lists.
+ * Whether a row opens its assertions with bolded markers.
+ *
+ * This is the mode decision, and it is taken from **one** row and applied to both sides of a
+ * comparison — see `droppedNames`. Deciding it per row made the check fail for a change that removed
+ * nothing: KEPL-75 bolded one clause in the `1.21–1.23, 1.27` row, which had no bold spans before, so
+ * the head flipped to marker mode while the base was read as prose, and every plain name in the row
+ * read as dropped. A gate that fails for a reason other than the defect it exists for is a gate people
+ * switch off.
+ */
+export function hasMarkers(text) {
+  for (const match of text.matchAll(/\*\*([^:*]{1,40}?):?\*\*/g)) {
+    if ((match[1]?.match(NAME_PATTERN) ?? []).length > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * The item names a row *asserts* under one reading, rather than the ones it lists.
  *
  * A status row opens with the shape `**2.11:** what shipped`. That bolded marker is the row's claim
  * that the item is recorded; the plain names in the row's second cell — `(2.1, 2.2, … 3.9)` — are the
@@ -111,16 +130,21 @@ export function duplicateKeys({ context, defects }) {
  * the exact incident this exists for: the probe's sentence was removed from the `RB` row while its
  * name stayed in the list. So a row with markers is judged on its markers, and a row without any is
  * judged on the plain names it carries, which is the only reading left for prose.
+ *
+ * `bold` is the mode, and a caller comparing two versions of a row passes the mode it read from the
+ * **base** row into both. Left out, the mode is decided from the text in hand, which is only right for
+ * a single row with nothing to compare it against.
  */
-export function itemNames(text) {
-  const bolded = new Set();
-  for (const match of text.matchAll(/\*\*([^:*]{1,40}?):?\*\*/g)) {
-    for (const name of match[1]?.match(/\b\d+\.\d+[a-z]?\b|\b[A-Z]\d+[a-z]?\b/g) ?? []) bolded.add(name);
+export function itemNames(text, bold = hasMarkers(text)) {
+  if (bold) {
+    const bolded = new Set();
+    for (const match of text.matchAll(/\*\*([^:*]{1,40}?):?\*\*/g)) {
+      for (const name of match[1]?.match(NAME_PATTERN) ?? []) bolded.add(name);
+    }
+    return bolded;
   }
-  if (bolded.size > 0) return bolded;
   const plain = new Set();
-  for (const match of text.matchAll(/\b\d+\.\d+[a-z]?\b/g)) plain.add(match[0]);
-  for (const match of text.matchAll(/\b[A-Z]\d+[a-z]?\b/g)) plain.add(match[0]);
+  for (const match of text.matchAll(NAME_PATTERN)) plain.add(match[0]);
   return plain;
 }
 
@@ -185,21 +209,28 @@ export function droppedNames({ base, branch, allowed = new Set() }) {
   const report = [];
   const branchItems = itemsOf(branch);
   for (const [id, before] of itemsOf(base)) {
-    const names = itemNames(before.text);
+    // One mode for both sides, decided by the row the branch inherited. Reading each row on its own
+    // terms fails a branch that bolds a clause and removes nothing.
+    const bold = hasMarkers(before.text);
+    const names = itemNames(before.text, bold);
     if (names.size === 0) continue;
+    // The reading is carried on every report, so a lane that trips this can see in one line that the
+    // names were read off bolded markers or off plain prose — which is what turns a false positive
+    // from an hour of suspicion into a minute.
+    const mode = bold ? 'bold markers' : 'plain names';
     const after = branchItems.get(id);
     if (after === undefined) {
-      report.push({ id, page: before.page, key: before.key, line: before.line, dropped: [...names], reason: 'the row is gone' });
+      report.push({ id, page: before.page, key: before.key, line: before.line, dropped: [...names], mode, reason: 'the row is gone' });
       continue;
     }
-    const now = itemNames(after.text);
+    const now = itemNames(after.text, bold);
     if (now.size === 0) {
-      report.push({ id, page: before.page, key: before.key, line: after.line, dropped: [...names], reason: 'the row carries no names this check can read' });
+      report.push({ id, page: before.page, key: before.key, line: after.line, dropped: [...names], mode, reading: [], reason: 'the row carries no names this check can read' });
       continue;
     }
     const lost = [...names].filter((name) => !now.has(name) && !allowed.has(name));
     if (lost.length > 0) {
-      report.push({ id, page: before.page, key: before.key, line: after.line, wasAt: before.line, dropped: lost, reason: 'the name is gone from the row' });
+      report.push({ id, page: before.page, key: before.key, line: after.line, wasAt: before.line, dropped: lost, mode, reading: [...now].sort(), reason: 'the name is gone from the row' });
     }
   }
   return report;
@@ -292,9 +323,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(`pages: ${dropped.length} row${dropped.length === 1 ? '' : 's'} lost an item name that ${base} carries:`);
     console.error(`  compared against the merge base with ${base} (${compared.slice(0, 8)})`);
     for (const row of dropped) {
-      console.error(`  ${row.id}: ${row.dropped.join(', ')} — ${row.reason} (was line ${row.wasAt ?? row.line}, now ${row.line})`);
+      const reads = row.reading === undefined ? '' : `, the branch carries ${row.reading.length === 0 ? 'none' : row.reading.join(', ')}`;
+      console.error(`  ${row.id}: ${row.dropped.join(', ')} — ${row.reason} (was line ${row.wasAt ?? row.line}, now ${row.line}) · read off ${row.mode} in the base row${reads}`);
     }
     console.error('pages: a legitimate removal goes in .pages-allowlist as `<name> because <reason>` in the same commit.');
+    console.error('pages: the reading mode is decided by the base row and applied to both, so bolding a clause never moves a name.');
     process.exit(1);
   }
   console.log(`pages: no row lost an item name the merge base with ${base} carries.`);

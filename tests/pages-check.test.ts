@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error - the gate is a plain .mjs script with no types of its own.
-import { droppedNames, itemNames } from '../scripts/check-page-keys.mjs';
+import { droppedNames, hasMarkers, itemNames } from '../scripts/check-page-keys.mjs';
 
 const HEADER = '| Step | What it is | Status |\n|---|---|---|\n';
 
@@ -79,6 +79,25 @@ describe('a page that dropped a name', () => {
       allowed: new Set(['2.11']),
     });
     expect(stillCaught[0]?.reason).toBe('the row carries no names this check can read');
+  });
+
+  // KEPL-75's case, which failed this gate on #144 for a change that removed nothing: the row had no
+  // bolded marker, the branch bolded a clause that happens to name one item, and reading each row on
+  // its own terms flipped the head into marker mode — so `1.21` and `1.27` read as dropped.
+  it('passes a row that gains a bolded claim without losing a name', () => {
+    const before = `${HEADER}| EQ | The way in (1.21–1.23, 1.27) | the sampler is declared, not measured |\n`;
+    const after = `${HEADER}| EQ | The way in (1.21–1.23, 1.27) | the sampler is declared and **1.23 is a record rather than a preview** |\n`;
+    expect(hasMarkers(before)).toBe(false);
+    expect(hasMarkers(after)).toBe(true);
+    expect(droppedNames({ base: { context: before, defects: '' }, branch: { context: after, defects: '' } })).toEqual([]);
+  });
+
+  it('still catches a plain row that loses a plain name', () => {
+    const before = `${HEADER}| RB | 1.21–1.23, 1.27 | the sampler is declared |\n`;
+    const after = `${HEADER}| RB | 1.21–1.23 | the sampler is declared |\n`;
+    const report = droppedNames({ base: { context: before, defects: '' }, branch: { context: after, defects: '' } });
+    expect(report).toHaveLength(1);
+    expect(report[0].dropped).toEqual(['1.27']);
   });
 
   it('watches the defects page’s headings too', () => {
