@@ -8,17 +8,12 @@ import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
-<<<<<<< HEAD
-import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { readRigs } from './rig/index.ts';
+import { RigSession, simulatorRig } from './rig/session.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
 import { readCorpus } from './corpus/index.ts';
 import { fossilIndex } from './ipc.ts';
-=======
-import { readRigs } from './rig/index.ts';
-import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
->>>>>>> origin/main
 import { TerminalHost } from './terminal/index.ts';
 import * as pty from 'node-pty';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';

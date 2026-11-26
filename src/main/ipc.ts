@@ -635,7 +635,6 @@ export function registerCorpusIpc(
 }
 
 /**
-<<<<<<< HEAD
  * The index channel.
  *
  * One call, because the three questions are one read of the record: what this machine tried, whose
@@ -646,7 +645,9 @@ export function registerSearchIpc(ipcMain: IpcMain, sources: IndexSources): void
   ipcMain.handle(INDEX_SEARCH, async (_event, request?: IndexRequest): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }> =>
     searchAttempts(sources, request ?? {}),
   );
-=======
+}
+
+/**
  * The rig channels: one connection, its six calls, and the news that it is gone.
  *
  * Every one of these answers with `{ ok, value }` or `{ ok: false, refusal }` rather than throwing,
@@ -674,7 +675,6 @@ export function registerRigIpc(ipcMain: IpcMain, session: RigSession): void {
     await session.disconnect();
     return { ok: true as const, value: null };
   });
->>>>>>> origin/main
 }
 
 /**
