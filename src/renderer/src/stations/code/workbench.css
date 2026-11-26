@@ -1,0 +1,473 @@
+/*
+ * The workbench: a tree, a tab strip, an editor and the composed config's provenance.
+ *
+ * It is a grid of three columns inside the Code station, and it takes the height the
+ * station has left rather than growing the frame. Depth is the surface ladder and a
+ * hairline, as everywhere else; there is no shadow here.
+ */
+
+.code-views {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  height: 28px;
+  flex: none;
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.code-view {
+  position: relative;
+  height: 28px;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.code-view:hover {
+  color: var(--body);
+}
+
+.code-view[aria-selected='true'] {
+  color: var(--ink);
+}
+
+/* A selected view is a blue rule, which is the only chrome mark that means "here". */
+.code-view[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--brand-blue);
+}
+
+.code-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-height: 0;
+  overflow: auto;
+}
+
+.workbench {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 320px;
+  flex: 1;
+  min-height: 0;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.workbench-empty {
+  display: grid;
+  place-items: center;
+}
+
+.wb-standing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 520px;
+  padding: var(--space-16) var(--space-24);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--elevated);
+}
+
+.wb-standing-label {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.wb-standing-reason {
+  margin: 0;
+  color: var(--body);
+}
+
+.wb-open {
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.wb-open:hover {
+  background: var(--elevated);
+}
+
+/* The tree --------------------------------------------------------------- */
+
+.wb-tree {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: var(--border) solid var(--hairline);
+  background: var(--surface);
+}
+
+.wb-tree-head,
+.wb-bindings-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  height: 28px;
+  padding: 0 var(--space-8);
+  flex: none;
+  border-bottom: var(--border) solid var(--hairline);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.wb-tree-title {
+  color: inherit;
+}
+
+.wb-tree-root {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ash);
+}
+
+.wb-tree-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4) 0;
+}
+
+.wb-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  height: 22px;
+  padding-right: var(--space-8);
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+.wb-entry:hover {
+  background: var(--card);
+}
+
+.wb-entry[aria-current='true'] {
+  background: var(--brand-blue-soft);
+  color: var(--ink);
+}
+
+.wb-entry[data-kind='dir'] {
+  color: var(--mute);
+}
+
+.wb-entry-mark {
+  width: 10px;
+  flex: none;
+  color: var(--ash);
+}
+
+.wb-entry-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tabs and the editor ---------------------------------------------------- */
+
+.wb-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wb-tabs {
+  display: flex;
+  align-items: stretch;
+  height: 28px;
+  flex: none;
+  border-bottom: var(--border) solid var(--hairline);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.wb-tabs-empty {
+  margin: 0;
+  padding: 0 var(--space-8);
+  align-self: center;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ash);
+}
+
+.wb-tab {
+  display: flex;
+  align-items: center;
+  flex: none;
+  border-right: var(--border) solid var(--hairline);
+  background: var(--surface);
+}
+
+.wb-tab[aria-current='true'] {
+  background: var(--elevated);
+  box-shadow: inset 0 -1px 0 var(--brand-blue);
+}
+
+.wb-tab-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 100%;
+  padding: 0 var(--space-4) 0 var(--space-8);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.wb-tab[aria-current='true'] .wb-tab-name {
+  color: var(--ink);
+}
+
+.wb-tab-dirty {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--brand-blue);
+}
+
+.wb-tab-close {
+  width: 20px;
+  height: 28px;
+  color: var(--ash);
+  font-size: var(--type-caption);
+}
+
+.wb-tab-close:hover {
+  color: var(--ink);
+}
+
+.wb-editor {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--canvas);
+}
+
+.wb-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-24);
+  text-align: center;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ash);
+}
+
+/* The bindings panel ----------------------------------------------------- */
+
+.wb-bindings {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: var(--border) solid var(--hairline);
+  background: var(--surface);
+}
+
+.wb-overrides-row {
+  flex: none;
+  padding: var(--space-4) var(--space-8);
+  border-bottom: var(--border) solid var(--hairline-soft);
+}
+
+.wb-overrides {
+  width: 100%;
+  height: 24px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--elevated);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.wb-overrides::placeholder {
+  color: var(--ash);
+}
+
+.wb-defaults {
+  flex: none;
+  padding: var(--space-4) var(--space-8) var(--space-8);
+  border-bottom: var(--border) solid var(--hairline-soft);
+}
+
+.wb-defaults-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.wb-defaults-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wb-defaults-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.wb-defaults-file {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 2px;
+}
+
+.wb-defaults-reason,
+.wb-note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.wb-defaults-reason {
+  flex-basis: 100%;
+}
+
+.wb-bindings-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.wb-note {
+  padding: var(--space-8);
+}
+
+.wb-group-title {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: var(--space-8) var(--space-8) var(--space-4);
+  background: var(--surface);
+  border-bottom: var(--border) solid var(--hairline-soft);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.wb-binding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'path source'
+    'value source';
+  gap: 0 var(--space-8);
+  width: 100%;
+  padding: var(--space-4) var(--space-8);
+  text-align: left;
+  border-bottom: var(--border) solid var(--hairline-soft);
+}
+
+.wb-binding:hover {
+  background: var(--card);
+}
+
+.wb-binding-path {
+  grid-area: path;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.wb-binding-value {
+  grid-area: value;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+}
+
+.wb-binding-source {
+  grid-area: source;
+  align-self: center;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ash);
+}
+
+/* A value from a defaults entry names its file; the file on screen is the quieter case. */
+.wb-binding[data-source='defaults'] .wb-binding-source,
+.wb-binding[data-source='interpolation'] .wb-binding-source,
+.wb-binding[data-source='cli'] .wb-binding-source,
+.wb-binding[data-source='env'] .wb-binding-source {
+  color: var(--mute);
+}
+
+.wb-binding[data-unresolved]:not([data-unresolved='']) .wb-binding-source {
+  color: var(--fail);
+}
+
+.wb-unresolved,
+.wb-refusal {
+  margin: 0;
+  padding: var(--space-8);
+  color: var(--fail);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}

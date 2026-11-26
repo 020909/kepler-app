@@ -22,6 +22,7 @@
 @import './stations/code/proposal.css';
 @import './stations/code/change.css';
 @import './stations/code/bill.css';
+@import './stations/code/workbench.css';
 @import './stations/train/expectation.css';
 @import './stations/train/launch.css';
 @import './stations/train/takes.css';

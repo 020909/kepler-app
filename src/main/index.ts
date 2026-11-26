@@ -9,7 +9,7 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerRegistryIpc, registerSweepIpc, SWEEP_PROGRESS } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerSweepIpc, SWEEP_PROGRESS } from './ipc.ts';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
@@ -522,6 +522,8 @@ app.whenReady().then(() => {
   console.log(`kepler-ledger: ${ledgerFile}`);
   app.on('will-quit', () => ledger.close());
   registerDatasetIpc(ipcMain, ledger);
+  // The workbench reads a folder a person opened, not a fixture: the tree and the text.
+  registerProjectIpc(ipcMain);
   /**
    * The credential: the login keychain, reached through `security` so an unsigned application never
    * has to ask for keychain access it cannot be granted. Registered with every other channel so the
