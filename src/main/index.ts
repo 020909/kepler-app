@@ -9,7 +9,7 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerSweepIpc, SWEEP_PROGRESS } from './ipc.ts';
+import { registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerRegistryIpc, registerSweepIpc, SWEEP_PROGRESS } from './ipc.ts';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
@@ -532,6 +532,8 @@ app.whenReady().then(() => {
   registerClaimIpc(ipcMain);
   // The pins a folder holds, read for the data diff: nothing here writes one.
   registerDataIpc(ipcMain);
+  // The registry lives in the profile, and its address is the bytes of what it admits.
+  registerRegistryIpc(ipcMain, app.getPath('userData'));
 
   /**
    * The simulation environment, built on request under the application's own data directory.

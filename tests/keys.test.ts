@@ -140,6 +140,8 @@ describe('the keys the demo is performed with', () => {
       'data-diff',
       // Cmd Shift S: the sweep, one question asked N times with one knob moved (D3).
       'sweep',
+      // Cmd Shift G: the registry, the policies this profile admitted (spec 3.10).
+      'registry',
       'station',
       'corpus',
       'step-iteration',

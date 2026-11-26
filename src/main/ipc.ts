@@ -57,6 +57,8 @@ import type { ActionContext } from './actions/index.ts';
 import { allocate } from './governor/index.ts';
 import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
+import { admitBundle, readRegistry, registryDirectory } from './registry/index.ts';
+import type { Admission, RegistryListing } from '../shared/registry.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
@@ -98,6 +100,9 @@ export const CORPUS_READ = 'kepler:corpus:read';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 export const DATA_SETS_READ = 'kepler:data:sets';
+/** The registry: the policies admitted under the address their own bytes hash to. */
+export const REGISTRY_LIST = 'kepler:registry:list';
+export const REGISTRY_ADMIT = 'kepler:registry:admit';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -422,6 +427,23 @@ export function registerDataIpc(ipcMain: IpcMain): void {
       throw new Error('Kepler needs a dataset folder to list reference sets for');
     }
     return listReferenceSets(root);
+  });
+}
+
+/**
+ * The registry, which reads and admits from the profile rather than from the open folder.
+ *
+ * Its folder is inside the application's own profile, so no surface passes a path in: the
+ * store is where the application keeps it, and the only path a person supplies is the bundle
+ * they chose to admit.
+ */
+export function registerRegistryIpc(ipcMain: IpcMain, userData: string): void {
+  ipcMain.handle(REGISTRY_LIST, (): Promise<RegistryListing> => readRegistry(registryDirectory(userData)));
+  ipcMain.handle(REGISTRY_ADMIT, (_event, bundle: unknown): Promise<Admission> => {
+    if (typeof bundle !== 'string' || bundle.trim() === '') {
+      throw new Error('Kepler needs a bundle folder to admit');
+    }
+    return admitBundle({ into: registryDirectory(userData), bundle });
   });
 }
 

@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerSweepIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerRegistryIpc, registerSweepIpc } from '../src/main/ipc.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
@@ -55,6 +55,8 @@ beforeEach(async () => {
   registerClaimIpc(stub);
   // The pins a folder holds, read for the data diff.
   registerDataIpc(stub);
+  // The registry, which lives in the profile a first launch is creating right now.
+  registerRegistryIpc(stub, workspace);
   /** The corpus, which answers what this machine has tried across every record it holds. */
   registerCorpusIpc(
     stub,

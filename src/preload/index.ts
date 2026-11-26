@@ -11,6 +11,7 @@ import type { Claim } from '../shared/claim.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
+import type { Admission, RegistryListing } from '../shared/registry.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
@@ -156,6 +157,16 @@ const bridge: KeplerBridge = {
 
   referenceSets(root: string): Promise<ReferenceSetListing> {
     return ipcRenderer.invoke('kepler:data:sets', root) as Promise<ReferenceSetListing>;
+  },
+
+  /** The policies this profile has admitted, each with the report that admitted it. */
+  registry(): Promise<RegistryListing> {
+    return ipcRenderer.invoke('kepler:registry:list') as Promise<RegistryListing>;
+  },
+
+  /** Runs the conformance suite over a chosen bundle and stores it, or says why it refused. */
+  admitBundle(bundle: string): Promise<Admission> {
+    return ipcRenderer.invoke('kepler:registry:admit', bundle) as Promise<Admission>;
   },
 
   recordRig(attemptId: string): Promise<RigRecord> {
