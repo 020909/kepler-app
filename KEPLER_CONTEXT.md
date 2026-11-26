@@ -311,7 +311,7 @@ Thirteen tests in `tests/credentials.test.ts` prove the path with an in-memory `
 ```
 pnpm install
 pnpm start          # the application
-pnpm test           # 96 files, 901 passed, 3 skipped
+pnpm test           # 108 files, 1,003 passed, 3 skipped
 pnpm demo:frame     # four frames off the fixture video, decoded, timed, with the load beside them
 pnpm demo:rollout   # two runs of the same environment with one gain moved, compared with intervals
 pnpm demo:bridge    # a run watched live: the page's own subscription receives every line
