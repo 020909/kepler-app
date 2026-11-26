@@ -24,7 +24,7 @@ import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '
 import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
 import type { TakeSummary } from './take.ts';
-import type { Claim } from './claim.ts';
+import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
@@ -179,6 +179,19 @@ export interface KeplerBridge {
    * naming its line, never a row left out.
    */
   claims(into: string): Promise<readonly Claim[]>;
+
+  /**
+   * File the claim this folder can prove, and answer with what was written or what is missing.
+   *
+   * The surface names the folder and nothing else: every pin is a fact about the folder, and a
+   * folder that cannot prove one gets an incomplete claim recorded in the ledger rather than a
+   * claim that looks complete.
+   */
+  fileClaim(request: {
+    root: string;
+    into?: string;
+    design?: ClaimDesign | null;
+  }): Promise<ClaimWrite>;
 
   /**
    * Every attempt this machine recorded: the book's, and the open lab folder's when `root` names

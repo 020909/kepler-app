@@ -7,6 +7,7 @@ import { useInvalidation } from '@renderer/state/invalidation';
 import { expectationFromHash } from '@renderer/stations/train/expectation-fixtures';
 import { useBeatReady, useBeatStore } from '@renderer/state/beats';
 import { HandoffCard } from '@renderer/stations/handoff/HandoffCard';
+import { ClaimFiling } from './ClaimFiling';
 import { DEMO_HANDOFF } from '@renderer/stations/handoff/canned';
 import {
   briefRows,
@@ -99,6 +100,8 @@ export function BriefStation(): JSX.Element {
           </p>
         </div>
         <HandoffCard input={DEMO_HANDOFF} />
+        {/* The last step of the product's own argument, reachable from the window. */}
+        <ClaimFiling />
       </section>
     );
   }

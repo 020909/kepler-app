@@ -13,6 +13,26 @@ still be wrong — an API renamed under it, a selector that no longer matches, a
 The only thing that runs them is a person holding the machine lock, and a capture that throws is
 discovered by whoever tries to take the picture.
 
+## A claim can be filed, and most folders cannot prove five of its seven pins
+
+The window can now file the claim a folder holds — `kepler:claim:file`, one button in the handoff
+body — and on this machine's lab folders the answer is usually an **incomplete** claim: the ledger
+records the row, no document is written, and the sentence names what is missing. That is the writer
+working as designed rather than the surface failing, but the reasons matter and each is its own gap:
+
+- **checkpoint.** A LeRobot evaluation records no weights, so `checkpointId` is null and the pin
+  cannot be proved from the folder. 1.20's attempt object is where a digest would come from.
+- **rig.** The rig is written by this build beside an attempt it launched; a lab folder's
+  evaluations predate it. The claim assembler passes null rather than reaching into `userData` for a
+  record about a different machine.
+- **design.** The design book freezes six fields and says nothing about **stopping** or
+  **preregistration**, and a `ClaimDesign` needs both. Turning the book into the pin would mean
+  inventing two of its four fields, so `design` is passed as null and named as missing.
+- **reference-set.** Only when the folder holds a pin; a folder with no pinned set says so.
+
+What is proven is the number itself: successes over trials with a Wilson interval, the reported value
+from the lab's file when it states one, and `agrees` computed rather than assumed.
+
 ## The two-minute claim has never been measured on an idle machine
 
 The first launch reaches its first useful screen in about two seconds here — first paint 1.62 s,

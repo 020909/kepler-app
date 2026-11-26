@@ -49,6 +49,8 @@ import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
 import { readClaimLedger } from './claim/index.ts';
+import type { ClaimWrite } from '../shared/claim.ts';
+import { fileClaim, type FileClaimRequest } from './claim/file.ts';
 import { listReferenceSets, type ReferenceSetListing } from './data/index.ts';
 import type { BillRequest } from './bill/index.ts';
 import { computeBill } from './bill/index.ts';
@@ -117,6 +119,9 @@ export const ATTEMPTS_LAUNCH = 'kepler:attempts:launch';
 export const ATTEMPTS_TAKES = 'kepler:attempts:takes';
 /** The claims a folder's ledger holds, read back rather than assumed. */
 export const CLAIMS_READ = 'kepler:claims:read';
+
+/** Filing a claim about the number a folder's newest evaluation states. */
+export const CLAIM_FILE = 'kepler:claim:file';
 export const DESIGN_READ = 'kepler:designs:read';
 export const DESIGN_RECORD = 'kepler:designs:record';
 
@@ -416,6 +421,10 @@ export function registerAttemptIpc(ipcMain: IpcMain, launcher: Launcher): void {
  */
 export function registerClaimIpc(ipcMain: IpcMain): void {
   ipcMain.handle(CLAIMS_READ, (_event, into: unknown) => readClaimLedger(String(into)));
+  // The way in: every pin is a fact about the folder, so a surface names the folder and nothing else.
+  ipcMain.handle(CLAIM_FILE, (_event, request: unknown): Promise<ClaimWrite> =>
+    fileClaim({ request: request as FileClaimRequest }),
+  );
 }
 
 /**
