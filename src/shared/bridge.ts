@@ -51,6 +51,7 @@ import type {
   SymbolRenameRequest,
 } from './project.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
+import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -128,6 +129,12 @@ export interface KeplerBridge {
   terminalClose(id: string): Promise<TerminalSession>;
   terminalSessions(limit?: number): Promise<readonly TerminalSession[]>;
   onTerminalOutput(listener: (id: string, data: string) => void): () => void;
+
+  /**
+   * Every hypothesis in a folder, rerun against the corpus its own scope names. The window
+   * renders what this returns rather than deciding a verdict of its own.
+   */
+  hypotheses(folder: string): Promise<HypothesisFolder>;
 
   /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,

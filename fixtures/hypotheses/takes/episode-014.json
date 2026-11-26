@@ -1,0 +1,1 @@
+{"episode": 14, "seed": 1014, "env": "demo", "policy": "diffusion", "success": true, "coverage": 0.64, "bestCoverage": 0.69, "params": {"kp": 1.4}, "steps": 120, "states": [[0.0, 0.0]], "actions": [[0.1, 0.1]]}
