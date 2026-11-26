@@ -2,20 +2,22 @@
 
 Audit of `handoffs/kepler-build-spec-v3.md`: the buildable items in the three index tables,
 4.1 (1.1–1.27), 4.2 (2.1–2.23) and 4.3 (3.1–3.12), **62 items in all**, against `main` at
-`3da0c9bf` (26 November 2026), read on 26 November 2026.
+`6b0e131c` (26 November 2026), read on 26 November 2026.
 
 It replaces `GAP-spec-v3.md`, which measured `main` at `62dbd9fa` (25 November 2026, 23:06 UTC).
-**33 commits have landed since, across 275 files, 38,672 insertions and 930 deletions.**
+**34 commits have landed since, across 281 files, 39,526 insertions and 929 deletions.** The tree
+moved once while this was being read — `#114`, the sample reader, landed at 04:25 local — and the
+reading was taken again at the new head rather than reported against a tree that no longer exists.
 
 ## What changed since the first audit
 
-**Nineteen rows moved up, none moved down, forty-three are exactly where they were.**
+**Twenty rows moved up, none moved down, forty-two are exactly where they were.**
 
-Up to **built** (14): 1.4 (rail: a context predicate, a sentence per dimming, a pip from the
+Up to **built** (15): 1.4 (rail: a context predicate, a sentence per dimming, a pip from the
 station's own report, `W`, the Record as a layer), 1.14 (the workbench), 1.15 (`_target_` as a
 symbol), 1.16 (the Run bar and its argv), 1.19 (the discriminating query, scored), 1.21 (the bill,
 priced from the folder's own history), 1.22 (a change composed from a real file), 1.24 (the claim's
-way in), 1.25 (the rehearsal in the gate), 3.1 (the attempt index: FTS5, a change vector, rig
+way in), 1.25 (the rehearsal in the gate), 1.26 (the sample, read from the corpus), 3.1 (the attempt index: FTS5, a change vector, rig
 equality), 3.3 (the sweep: coordinates, a pruned bar, a metric with a direction), 3.7 (the spatial
 view and its budget), 3.10 (the registry and its conformance report), 3.11 (published tasks and the
 tag gate).
@@ -27,7 +29,7 @@ the sentences, no surface), 3.6 (the launch reader — find, arg, include, no su
 
 **Moved down: none.** Nothing regressed by deletion or by a surface losing its caller.
 
-**Untouched (43):** 1.1, 1.2, 1.3, 1.5–1.11, 1.17, 1.18, 1.20, 1.23, 1.26, 1.27, 2.1, 2.3–2.23
+**Untouched (42):** 1.1, 1.2, 1.3, 1.5–1.11, 1.17, 1.18, 1.20, 1.23, 1.27, 2.1, 2.3–2.23
 (2.22 among them, built before and after), 3.2, 3.4, 3.8, 3.9, 3.12. Most of these are unchanged
 because the work went elsewhere. Seven moved *inside* their verdict without changing it — 1.3 (the
 selection now reaches four bodies), 1.10 (the evidence ordering landed), 1.20 (the record names what
@@ -70,17 +72,17 @@ Two limits on this reading, stated before the rows.
 
 | Phase | Items | Built | Partly | Not built |
 |---|---|---|---|---|
-| One (4.1) | 27 | **17** | 10 | 0 |
+| One (4.1) | 27 | **18** | 9 | 0 |
 | Two (4.2) | 23 | **1** | 10 | 12 |
 | Three (4.3) | 12 | **7** | 2 | 3 |
-| **Total** | **62** | **25** | **22** | **15** |
+| **Total** | **62** | **26** | **21** | **15** |
 
-Twenty-five of 62 is the honest answer to "is the full spec built": **no**, and 40.3 percent of it
+Twenty-six of 62 is the honest answer to "is the full spec built": **no**, and 41.9 percent of it
 is. It was 11 of 62 ten hours ago.
 
 The shape is what matters, and it changed. The first reading's finding was that the computation was
 far ahead of the surface. That is no longer the headline: **phase one is done as a surface** — every
-one of its 27 rows is reachable, and the ten that are short are short by a field, a join, a key
+one of its 27 rows is reachable, and the nine that are short are short by a field, a join, a key
 or a band of sentences rather than by a station with nothing behind it. What remains is phase two, where the row needs a
 robot, a training surface that owns work rather than reading it, and a ledger over a session that
 has ended; and phase three, where three rows are left and one of them is a merge.
@@ -107,14 +109,14 @@ has ended; and phase three, where three rows are left and one of them is a merge
 | 1.16 | The run button that shows its argv | **Built** | `shared/runbar.ts:15` `Framework = 'hydra' \| 'draccus' \| 'shell'`, decided from the pasted line itself (`:108`), composed into the argv the launcher runs, with the command and the exit code read back off the attempt (`shared/attempt.ts` `commandLine`). `stations/train/RunBar.tsx`, `tests/runbar.test.ts`, `tests/runbar-surface.test.tsx`. Two of the spec's five framework shapes are modelled; the acceptance line names Hydra and draccus. |
 | 1.17 | The take ledger, over history | **Partly** | The gate over history exists — six check kinds over a dataset's episodes (`main/audit/checks.ts:34,51,87,131,161,191`: cadence, skew, joint-range, resolution, stall, duplicate-initial-state), reached from `stations/audit/AuditStrip.tsx`. Missing: the ledger as a row — `50 started · 41 kept · 9 rejected · 2 stalls` — and per-channel cadence; a take nobody kept is still not a row with a reason. |
 | 1.18 | The run sheet and the hypothesis file | **Partly** | The hypothesis half landed: `shared/hypothesis.ts`, `main/hypothesis/index.ts`, `components/HypothesesPanel.tsx` reading `window.kepler.hypotheses` (13 references), and `kepler test` printing supported / refuted / undecidable / stale off one shared call. Missing: the run sheet's identity rows — policy and checkpoint digest, dataset root and revision, rig fingerprint, protocol id, serving digest — as a row per episode. |
-| 1.19 | The discriminating query | **Built** | The condition is stated in the window as a column, a comparator and a number (`stations/episode/DiscriminateBuilder.tsx`), scored through `kepler:query:score` (`main/query/`) against measured columns and the evaluation's own outcomes, and the bar draws the counts, Newcombe's interval, the tick strip and the power refusal (`stations/episode/DiscriminateBar.tsx`). `tests/query-surface.test.tsx`, `tests/queryscore.test.ts`. One column, `action.magnitude`, has never been driven against a real chunk; an unreadable column counts as unknown rather than as outside the filter. |
+| 1.19 | The discriminating query | **Built** | The condition is stated in the window as a column, a comparator and a number (`stations/episode/DiscriminateBuilder.tsx`), scored through `kepler:query:score` (`main/query/`) against measured columns and the evaluation's own outcomes, and the bar draws the counts, Newcombe's interval, the tick strip and the power refusal (`stations/episode/DiscriminateBar.tsx`). `tests/query-surface.test.tsx`, `tests/queryscore.test.ts`. The per-frame measurement had a path bug — `dataFilePath` is relative to the dataset root and both it and this reader opened the string unresolved — so every episode reported as unmeasured while its test passed against a fixture that happened to sit at the relative path; `#114` found and fixed it, so the column now resolves against a real chunk. An unreadable column still counts as unknown rather than as outside the filter. |
 | 1.20 | The attempt object and the pty launcher | **Partly** | The record now says **what a run used**, read from the command it ran (`RunUses` and `runUses` in `shared/attempt.ts`: `--env`, `--checkpoint`, `--policy`, each with its absence sentence), beside argv, cwd, config file, state, exit code and the takes. Missing from the spec's list: the environment, the code commit, the dataset commit and the parent attempt; and no terminal is attached to the selected row in Train. |
 | 1.21 | The bill for knowing | **Built** | The composer's one call prices the change over the folder's own finished attempts (`stations/code/ChangeComposer.tsx:100` → `kepler:change:price`), and `BillStrip` is mounted with that bill at `CodeStation.tsx:261` from state set at `:161`. The strip's cells carry named absences. Note: Train's strip still reads `BILL_FIXTURES.priced` (`TrainStation.tsx:179`) — a second bill, fixture-fed; the Code station's is the live one. |
 | 1.22 | The composed change | **Built** | `load the file` reads a config inside the open folder through `kepler:change:draft` (`ChangeComposer.tsx:63`), refusing a path outside the folder, a missing file and a binary file in its own words, and the same call returns the four bands drawn by `ChangePanel` (`CodeStation.tsx:260`). The vocabulary question is read from band three rather than from the caller. |
 | 1.23 | The expectation | **Partly** | The box is about the selected iteration's attempt and checks through `kepler:expectation` against the open dataset (`TrainStation.tsx:138-150`). Missing: the record and the gate. `ExpectationRow` renders `accept the iteration`, disabled unless the resolver's `acceptable`, and `TrainStation.tsx:180` mounts it with **no `onAccept`** — the button does nothing. Nothing writes the three typed fields to an attempt row, and no surface asks a person to say what surprised them. |
 | 1.24 | The claim writer and the handoff card | **Built** | `stations/brief/ClaimFiling.tsx` puts one button on the handoff body; `kepler:claim:file` assembles the pins the folder can prove and the number from the evaluation's own successes and trials, and a folder that cannot prove a pin gets a ledger row naming each missing pin and no document. |
 | 1.25 | The demo path and the refusal rehearsal | **Built** | `pnpm demo` over the generated workspace (`scripts/demo-workspace.mjs`), and `pnpm rehearse` is a **CI step** now (`.github/workflows/ci.yml:58`): six claims, four refused by name, the exit code the verdict. The six cases live in one module (`src/main/rehearsal/index.ts`) and both the script and the window call it. The workspace carries six evaluations and two training configs; two of the six are byte-for-byte from `fixtures/published/` and four are generated with different seeds, and the fixture holds one mp4 rather than the spec's two — worth knowing, not worth a verdict. |
-| 1.26 | The sample, read | **Partly** | Unchanged in what reaches a person: `SamplePanel` renders only from `designFromHash` (`CompareStation.tsx:185,379`), and the live design path passes `sampleCount={null}` because the design book stores a sample id and a version and nothing about its states (`main/designs/index.ts:22`). Nothing reads a LIBERO fixed-state suite or a dataset's initial frames. |
+| 1.26 | The sample, read | **Built** | Up from *partly* at `6b0e131c`. `src/main/sample/index.ts` reads each episode's first state out of its own data chunk, rounds it to six places and digests it so the same state is the same state twice, and orders the states by an evaluation's failures through the read 1.19 added; one channel, `kepler:sample:read`. The comparison station renders the corpus's sample with a line saying where it came from (`read from this dataset's own episodes, ordered by the failures in …`) and a refusal sentence when it cannot — the hash fixture is no longer reachable on the live path. `tests/sample-reader.test.ts`, `tests/sample-surface.test.tsx`. Held out and the candidate revision stay null and print as unknown, because nothing in a dataset makes them claims. |
 | 1.27 | The design card, and membership | **Partly** | The write and the read are live in Replay (`DesignForm` → `kepler:recordDesign`; `CompareStation.tsx:205` → `kepler:design`), the six fields freeze, and a second different design is refused by the book. Missing: **membership** — `membership={recorded?.membership ?? null}` is filled only on the hash path, and the sample beside the design is null on the live path. Same seam as 1.26. |
 
 ## Phase two: the robot and the process
@@ -183,15 +185,15 @@ sync badge beside the playhead in Visualise, the vocabulary sentences beside the
 Visualise or the workbench, the launch diagnostics under the line in the workbench. Three rows, no
 new arithmetic, no decision, no hardware. Nothing else in this document is that cheap.
 
-### 3. The number's provenance (1.23, 1.26, 1.27, 2.19) — one seam, four rows
+### 3. The number's provenance (1.23, 1.27, 2.19) — one seam, three rows
 
-The design is written and frozen, the expectation is typed, and neither carries the sample it was
-about. The design record stores `{sample_id, sample_version}` and nothing else (`main/designs/index.ts:22`),
-so the live path renders a design with `sampleCount={null}`, no membership, and no `SamplePanel`;
-the arrival-by-hypothesis sort and the review queue are both fed by the same missing object. Fix the
-record — the sample's count, its states and its membership — and four rows move at once, and the
-post hoc mark (2.19) becomes computable because the expectation and the sample are on the same row.
-The `accept the iteration` control is already drawn and needs its handler.
+The sample is now read (`#114`), and the design beside it is not joined to it: the design record
+stores `{sample_id, sample_version}` and nothing else (`main/designs/index.ts:22`), so the live path
+renders a design with `sampleCount={null}` and no membership — the two facts the sample exists to
+state — while the panel above it shows the corpus's states. Fix the record to carry the sample it
+was written over and its membership, and 1.27 closes; the expectation row then has the same object
+to sit on, which is what makes the post hoc mark (2.19) computable rather than asserted. The
+`accept the iteration` control is already drawn and needs its handler.
 
 ### 4. The record's identity (1.20, then 1.10) — two rows, in order
 
@@ -269,11 +271,11 @@ The brief was reads and a document. Each of these is left where it is.
 4. **Two bills, one of them a fixture.** `TrainStation.tsx:179` passes `BILL_FIXTURES.priced` to its
    own `BillStrip` while the Code station prices from the folder's history. A person reading the
    launch surface's price is reading a number this build invented.
-5. **The sample and the membership are visible only to a capture.** `CompareStation.tsx:185` takes
-   `recorded` from `designFromHash`, `:379` renders `SamplePanel` only when `recorded !== null`, and
-   `membership` is passed from the same object — so the live design path shows the design and neither
-   of the two facts the sample exists to state.
-6. **`KEPLER_CONTEXT.md` is 33 commits behind** — its header still says `On main at: 62dbd9fa` — and
+5. **The sample is read; its membership is not.** `CompareStation` now renders the corpus's sample on
+   the live path (`#114`), but `membership` still comes only from `designFromHash`, and the design
+   record carries no count, so the design card beside a live number says `design unknown` where the
+   spec asks which episodes are in the number and which are out.
+6. **`KEPLER_CONTEXT.md` is 34 commits behind** — its header still says `On main at: 62dbd9fa` — and
    it still lists the adoption scan twice (`A2b … done` and `A3 … not started`). Both were findings
    of the first audit; both are still on the page that says a false claim on it is a defect in it.
 7. **The demo fixture is not what the row describes.** Six evaluations, of which two are byte-for-byte
@@ -291,11 +293,11 @@ the tables, as the first one did. Nothing was built or unbuilt by the discrepanc
 
 ## The bottom line
 
-At `3da0c9bf`: **25 built, 22 partly built, 15 not built, of 62.** Phase one is 17/10/0, phase two is
+At `6b0e131c`: **26 built, 21 partly built, 15 not built, of 62.** Phase one is 18/9/0, phase two is
 1/10/12, phase three is 7/2/3.
 
-Phase one is finished as a surface. Every one of its 27 rows is reachable, and the ten that are short
-are short by a field, a join or a key — not by a station with nothing behind it. That is the change
+Phase one is finished as a surface. Every one of its 27 rows is reachable, and the nine that are short
+are short by a field, a join, a key or a band of sentences — not by a station with nothing behind it. That is the change
 this reading measures: ten hours ago the finding was that the computation was ahead of the surface,
 and in phase one it no longer is.
 
