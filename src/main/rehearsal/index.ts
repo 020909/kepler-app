@@ -329,11 +329,12 @@ export async function runRehearsal(options: RehearsalOptions): Promise<Rehearsal
     /** The key this machine holds, so the bundle the rehearsal writes is one a stranger can attribute. */
     key: options.key ?? (await signingKey()).key,
     /**
-     * The rehearsal is a person running it: the six cases are a thing a person watches happen, from
-     * the window or from `pnpm rehearse` at a terminal. The bundle it writes says so, and the case that
-     * signs with nobody present is the last one, written by hand to be refused.
+     * The rehearsal is a person running it, and this record is written by the command rather than by a
+     * prompt: there is no biometric check in this build, and the key is a software key in the profile.
+     * The record is honest about what it is — a person started this run — and the statement it lands in
+     * says exactly that much. The case that signs with nobody present is written separately, to be refused.
      */
-    human: { present: true, how: 'a person running the rehearsal at this machine' },
+    human: { present: true, how: 'the person who started this rehearsal run' },
     signedAt: writtenAt,
   });
 

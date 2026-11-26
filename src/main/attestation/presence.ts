@@ -21,7 +21,8 @@ const run = promisify(execFile);
 /** What the machine answered, and how it was asked. `none` is an answer, not an error. */
 export interface HumanPresence {
   readonly present: boolean;
-  readonly how: 'touch-id-dialog' | 'terminal' | 'none';
+  /** What asked, in the words of what actually asked: a dialog, a terminal, or nobody. */
+  readonly how: 'osascript-dialog' | 'terminal' | 'none';
   readonly at: string;
   /** The sentence for a refusal, or null when somebody was there. */
   readonly absent: string | null;
@@ -44,10 +45,13 @@ export async function requestHuman(options: { readonly what?: string; readonly p
   if (platform === 'darwin') {
     try {
       const script = `display dialog ${JSON.stringify(`${what}. Only a person at this machine can authorise it.`)} buttons {"Cancel", "Sign"} default button "Sign" with title "Kepler" with icon caution`;
-      // `Touch ID` is offered by the OS on a Touch ID machine when the keychain item is protected; the
-      // dialog is the part this build controls, and it is the part an agent cannot answer.
+      /**
+       * The dialog is a dialog, and the record says so. It is not a Touch ID prompt and this build has
+       * no biometric check: nothing here holds a key in the Secure Enclave, so nobody should read
+       * `how` as a stronger claim than "somebody clicked a button an agent could not click for them".
+       */
       await run('/usr/bin/osascript', ['-e', script], { timeout: 120_000 });
-      return { present: true, how: 'touch-id-dialog', at, absent: null };
+      return { present: true, how: 'osascript-dialog', at, absent: null };
     } catch {
       return { present: false, how: 'none', at, absent: NOBODY };
     }

@@ -71,7 +71,7 @@ function manifest(): BundleManifest {
   return { version: 1, claimId: 'blake3-claim', root: 'a'.repeat(64), files: [], egress: [], createdAt: '2026-11-26T09:00:00.000Z' };
 }
 
-function statement(human = { present: true, how: 'touch-id-dialog' }) {
+function statement(human = { present: true, how: 'osascript-dialog' }) {
   return statementOf({
     claim: claim(),
     manifest: manifest(),
