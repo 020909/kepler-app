@@ -9,6 +9,7 @@ import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/atte
 import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';

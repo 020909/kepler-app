@@ -9,7 +9,8 @@ import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSweepIpc, SWEEP_PROGRESS } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSweepIpc, registerTakesIpc, SWEEP_PROGRESS } from './ipc.ts';
+import { TakeQueryBook } from './takes/index.ts';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
 import { AttemptBook } from './attempts/index.ts';
 import { Launcher } from './launch/index.ts';
@@ -585,6 +586,11 @@ app.whenReady().then(() => {
       },
     },
   );
+  /**
+   * The take table, and the questions saved against it. Chips live in the profile beside the
+   * ledger: a question about a corpus outlives the corpus the question was first asked of.
+   */
+  registerTakesIpc(ipcMain, ledger, new TakeQueryBook(join(app.getPath('userData'), 'take-queries.json')));
   // The pins a folder holds, read for the data diff: nothing here writes one.
   registerDataIpc(ipcMain);
   registerClaimIpc(ipcMain);

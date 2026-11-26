@@ -34,6 +34,8 @@ import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import { readTakeTable, type TakeQueryBook } from './takes/index.ts';
+import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import { readCorpus } from './corpus/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
@@ -124,6 +126,11 @@ export const PROJECT_READ = 'kepler:project:read';
 export const PROJECT_WRITE = 'kepler:project:write';
 export const SYMBOL_REFERENCES = 'kepler:symbol:references';
 export const SYMBOL_RENAME = 'kepler:symbol:rename';
+/** The take table over the open dataset: the rows, and the questions a person saved about them. */
+export const TAKES_TABLE = 'kepler:takes:table';
+export const TAKES_CHIPS = 'kepler:takes:chips';
+export const TAKES_SAVE_CHIP = 'kepler:takes:save-chip';
+export const TAKES_REMOVE_CHIP = 'kepler:takes:remove-chip';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 export const DATA_SETS_READ = 'kepler:data:sets';
@@ -523,6 +530,47 @@ export function registerCorpusIpc(
    * than reconstructed later from a record that never held it.
    */
   ipcMain.handle(RIG_RECORD, async (_event, attemptId: unknown): Promise<RigRecord> => rigs.write(String(attemptId)));
+}
+
+/**
+ * The take table and its saved questions (spec 2.7).
+ *
+ * The table is read from the folder a person has open, joined to that folder's own verdicts, so
+ * a query about `verdict = pass` is a question about the judgements this person recorded rather
+ * than about a column nobody wrote. A chip is a question, not a result: saving one saves the
+ * filters, and running it reads the table again.
+ */
+export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQueryBook): void {
+  ipcMain.handle(TAKES_TABLE, async (_event, request?: { root?: string; limit?: number }): Promise<TakeTable> => {
+    const root = typeof request?.root === 'string' ? request.root : '';
+    if (root.trim() === '') {
+      return {
+        root: '',
+        rows: [],
+        read: 0,
+        total: 0,
+        complete: false,
+        frames: 0,
+        elapsedMs: 0,
+        absence: 'no dataset is open, so there is no take table to query',
+        keptRate: null,
+      };
+    }
+    /** The folder's judgements, by episode. A ledger that cannot be read leaves every verdict `none`. */
+    const verdicts = new Map<number, string>();
+    for (const state of await ledger.verdictsFor(root).catch(() => [])) {
+      if (state.target.kind === 'episode' && state.current !== null) verdicts.set(state.target.id, state.current.value);
+    }
+    return readTakeTable(root, { limit: request?.limit, verdicts });
+  });
+  ipcMain.handle(TAKES_CHIPS, (): readonly TakeChip[] => book.list());
+  ipcMain.handle(TAKES_SAVE_CHIP, (_event, request: TakeChipRequest): TakeChip => {
+    if (request === null || typeof request !== 'object') {
+      throw new Error('a saved question needs a name and the query it stands for');
+    }
+    return book.save({ name: String(request.name ?? ''), query: request.query });
+  });
+  ipcMain.handle(TAKES_REMOVE_CHIP, (_event, id: unknown): readonly TakeChip[] => book.remove(String(id)));
 }
 
 /**
