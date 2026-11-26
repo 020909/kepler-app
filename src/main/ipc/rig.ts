@@ -1,6 +1,7 @@
 import type { IpcMain } from 'electron';
 import type { RigAnswer, RigCapture, RigFrameRef, RigReset, RigState } from '../rig/agent.ts';
 import type { RigSession } from '../rig/session.ts';
+import { readTaskCard } from '../rig/card.ts';
 
 export const RIG_RECORD = 'kepler:rig:record';
 
