@@ -7,11 +7,14 @@
  * Electron writes. This test reads the preload's channel names and the main process's
  * registrations and fails on any name that is on one side only.
  */
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const PRELOAD = 'src/preload/index.ts';
-const MAIN = 'src/main/ipc.ts';
+/** The handlers live in one module per group under here, with `ipc.ts` as the facade over them. */
+const MAIN = 'src/main/ipc';
+const FACADE = 'src/main/ipc.ts';
 const BRIDGE = 'src/shared/bridge.ts';
 
 async function invoked(): Promise<string[]> {
@@ -19,15 +22,27 @@ async function invoked(): Promise<string[]> {
   return [...text.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((match) => match[1]!);
 }
 
+/**
+ * Every handler the main process registers, read from every file it could be in.
+ *
+ * The constant and the `ipcMain.handle` that uses it usually share a module, but the map is built
+ * across all of them so a group that imports a channel name from its neighbour still resolves.
+ */
 async function registered(): Promise<string[]> {
-  const text = await readFile(MAIN, 'utf8');
-  const constants = new Map<string, string>();
-  for (const match of text.matchAll(/export const ([A-Z_]+) = '([^']+)'/g)) {
-    constants.set(match[1]!, match[2]!);
+  const files = [FACADE];
+  for (const entry of await readdir(MAIN, { recursive: true, withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.ts')) files.push(path.posix.join(MAIN, entry.name));
   }
-  return [...text.matchAll(/ipcMain\.handle\(([A-Z_]+)/g)].map(
-    (match) => constants.get(match[1]!) ?? `unresolved:${match[1]!}`,
-  );
+  const constants = new Map<string, string>();
+  const handlers: string[] = [];
+  for (const file of files) {
+    const text = await readFile(file, 'utf8');
+    for (const match of text.matchAll(/export const ([A-Z_]+) = '([^']+)'/g)) {
+      constants.set(match[1]!, match[2]!);
+    }
+    for (const match of text.matchAll(/ipcMain\.handle\(([A-Z_]+)/g)) handlers.push(match[1]!);
+  }
+  return handlers.map((name) => constants.get(name) ?? `unresolved:${name}`);
 }
 
 describe('the bridge', () => {
