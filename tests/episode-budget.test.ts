@@ -29,7 +29,8 @@ import { describe, expect, it } from 'vitest';
  * second with the 95th percentile frame at 16.7 ms, which is what the pull
  * request reports and what `pnpm measure` prints.
  *
- * The worst single frame is judged only on a machine that was not already busy:
+ * The pacing and the percentiles are judged only on a machine that was not already busy,
+ * because a percentile of milliseconds is a sample of the machine however it is named:
  * the harness records the load average around every repetition, and a run that
  * started or ended above the core count prints its load and its worst frame
  * instead of failing on a number that describes the laptop. The bound itself
@@ -87,15 +88,28 @@ describe.skipIf(!measurable)('the episode table at speed', () => {
         expect(pacing.frames, where).toBeGreaterThan(250);
         // The window is virtualised, so a 1,693 row list touches a few dozen rows.
         expect(pacing.rowsInDom, where).toBeLessThanOrEqual(60);
+        const contended = pacing.runs.filter((run) => run.load > run.cores);
         // The table's own cost: under a quarter of the frame at p95.
-        expect(pacing.work.p95, where).toBeLessThan(4);
+        //
+        // A percentile of milliseconds reads as a cost and is a sample of the machine, so it
+        // carries the same guard as every other wall clock here. This bound measured 6.4 ms at
+        // load 33 and 4.0 to 4.4 ms on a machine running sixteen lanes, while the per-run p95
+        // beside it stayed at 3.4: the ceiling was standing on its own edge, and an unguarded
+        // assertion turned a busy laptop into a regression of this table. The ceiling does not
+        // move — a quiet machine still has to hold four milliseconds.
+        if (contended.length === 0) {
+          expect(pacing.work.p95, where).toBeLessThan(4);
+        } else {
+          console.info(
+            `${where}: machine busy, load ${Math.max(...contended.map((run) => run.load))} on ${contended[0].cores} cores; aggregate per frame cost p95 ${pacing.work.p95.toFixed(2)} ms not judged`,
+          );
+        }
         // Pacing: the median frame lands on the 60 Hz grid, and the 95th is not
         // a systematic half rate. Anything worse than this is a regression, and like the
         // worst frame it is judged only when both repetitions ran on a machine that was
         // not already busy: a process scheduler hands out late frames, and a test that
         // reads that as a regression of this table is measuring the laptop. A quiet
         // machine still has to hold every one of these bounds.
-        const contended = pacing.runs.filter((run) => run.load > run.cores);
         if (contended.length === 0) {
           expect(pacing.p50, where).toBeLessThan(17);
           expect(pacing.p95, where).toBeLessThan(34);
