@@ -18,6 +18,8 @@
  *   `|---|` separator are not rows. Rows before the first table are prose and carry no key.
  * - `KNOWN-DEFECTS.md` is prose. An item is a `##` heading, and its key is the heading's text.
  */
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -100,6 +102,131 @@ export function duplicateKeys({ context, defects }) {
   return report;
 }
 
+/**
+ * The item names a row carries: `2.11`, `1.18b`, `R3`, `D5`.
+ *
+ * Two families because the pages use two: a numbered spec item with an optional letter suffix, and a
+ * single capital with a number. They are read per row and compared per row, so a name appearing in
+ * one row cannot excuse its absence from another.
+ */
+export function itemNames(text) {
+  const names = new Set();
+  for (const match of text.matchAll(/\b\d+\.\d+[a-z]?\b/g)) names.add(match[0]);
+  for (const match of text.matchAll(/\b[A-Z]\d+[a-z]?\b/g)) names.add(match[0]);
+  return names;
+}
+
+/** Every keyed row of the context page and every heading of the defects page, with its text. */
+function itemsOf({ context, defects }) {
+  const items = new Map();
+  let inTable = false;
+  let rowsSeen = 0;
+  context.split('\n').forEach((line, index) => {
+    const isRow = line.startsWith('|');
+    if (!isRow) {
+      inTable = false;
+      rowsSeen = 0;
+      return;
+    }
+    if (!inTable) {
+      inTable = true;
+      rowsSeen = 0;
+    }
+    rowsSeen += 1;
+    if (rowsSeen === 1) return;
+    const key = tableKey(line);
+    if (key === null) return;
+    items.set(`${CONTEXT_PAGE}:${key}`, { key, page: CONTEXT_PAGE, line: index + 1, text: line });
+  });
+  let heading = null;
+  let headingLine = 0;
+  const lines = defects.split('\n');
+  lines.forEach((line, index) => {
+    const key = headingKey(line);
+    if (key === null) {
+      if (heading !== null) item_body(heading, lines, headingLine);
+      return;
+    }
+    if (heading !== null) item_body(heading, lines, headingLine);
+    heading = key;
+    headingLine = index + 1;
+  });
+  if (heading !== null) item_body(heading, lines, headingLine);
+  function item_body(key, all, line) {
+    const start = line;
+    let end = start;
+    while (end < all.length && !/^##\s/.test(all[end] ?? '')) end += 1;
+    items.set(`${DEFECTS_PAGE}:${key}`, { key, page: DEFECTS_PAGE, line: start, text: all.slice(start - 1, end).join(' ') });
+  }
+  return items;
+}
+
+/**
+ * Names a branch dropped from a row `main` carries.
+ *
+ * This is the check for the failure the duplicate-key check cannot see: with `merge=union` two copies
+ * of a row are not identical — the older is a strict subset of the newer — so deleting "the stale
+ * copy" by a marker it lacks also deletes whatever only that copy said. KEPL-81 lost `2.11` from the
+ * `RB` row exactly that way, and `main` claimed the bench while omitting the probe until a correction
+ * went up. Nothing raised a conflict; the duplicate check printed nothing.
+ *
+ * A row whose names cannot be read at all is a failure rather than a pass: a checker that silently
+ * ignores what it does not understand passes every page it cannot parse.
+ */
+export function droppedNames({ base, branch, allowed = new Set() }) {
+  const report = [];
+  const branchItems = itemsOf(branch);
+  for (const [id, before] of itemsOf(base)) {
+    const names = itemNames(before.text);
+    if (names.size === 0) continue;
+    const after = branchItems.get(id);
+    if (after === undefined) {
+      report.push({ id, page: before.page, key: before.key, line: before.line, dropped: [...names], reason: 'the row is gone' });
+      continue;
+    }
+    const now = itemNames(after.text);
+    if (now.size === 0) {
+      report.push({ id, page: before.page, key: before.key, line: after.line, dropped: [...names], reason: 'the row carries no names this check can read' });
+      continue;
+    }
+    const lost = [...names].filter((name) => !now.has(name) && !allowed.has(name));
+    if (lost.length > 0) {
+      report.push({ id, page: before.page, key: before.key, line: after.line, wasAt: before.line, dropped: lost, reason: 'the name is gone from the row' });
+    }
+  }
+  return report;
+}
+
+/**
+ * The allowlist, read from one file at the repository root.
+ *
+ * A legitimate removal exists — a row split in two, a name superseded — so the branch edits
+ * `.pages-allowlist` in the same commit it lands, one `<name> because <reason>` per line. That is
+ * chosen over reading the pull request body because the gate has no network and no token in CI, and
+ * a check that needs either is a check that gets skipped on the runner where it matters most.
+ */
+export async function readAllowlist(file) {
+  if (!existsSync(file)) return new Set();
+  const text = await readFile(file, 'utf8');
+  const names = new Set();
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    const [name] = trimmed.split(/\s+/);
+    if (name !== undefined && name !== '') names.add(name);
+  }
+  return names;
+}
+
+/** A page as the merge base holds it, or an empty string when the base has no copy. */
+function pageAt(base, file, root) {
+  try {
+    return execFileSync('git', ['show', `${base}:${file}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return '';
+  }
+}
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
@@ -115,4 +242,30 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   console.log('pages: every row and heading in the two union-merged pages is keyed once.');
+
+  // The second check: a branch may not lose an item name that the base carries. Run only where the
+  // base is reachable, because a checkout without it cannot answer the question and a check that
+  // guesses is worse than a check that says it did not run.
+  const base = process.argv[2] ?? process.env['PAGES_BASE'] ?? 'origin/main';
+  const baseContext = pageAt(base, CONTEXT_PAGE, root);
+  const baseDefects = pageAt(base, DEFECTS_PAGE, root);
+  if (baseContext === '' && baseDefects === '') {
+    console.log(`pages: ${base} is not reachable here, so the dropped-name check did not run.`);
+    process.exit(0);
+  }
+  const allowed = await readAllowlist(path.join(root, '.pages-allowlist'));
+  const dropped = droppedNames({
+    base: { context: baseContext, defects: baseDefects },
+    branch: { context, defects },
+    allowed,
+  });
+  if (dropped.length > 0) {
+    console.error(`pages: ${dropped.length} row${dropped.length === 1 ? '' : 's'} lost an item name that ${base} carries:`);
+    for (const row of dropped) {
+      console.error(`  ${row.id}: ${row.dropped.join(', ')} — ${row.reason} (was line ${row.wasAt ?? row.line}, now ${row.line})`);
+    }
+    console.error('pages: a legitimate removal goes in .pages-allowlist as `<name> because <reason>` in the same commit.');
+    process.exit(1);
+  }
+  console.log(`pages: no row lost an item name that ${base} carries.`);
 }
