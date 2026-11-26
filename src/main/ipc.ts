@@ -48,6 +48,7 @@ import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
+import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
 import { readClaimLedger } from './claim/index.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
 import { fileClaim, type FileClaimRequest } from './claim/file.ts';
@@ -83,6 +84,12 @@ export const DIALOG_OPEN_FOLDER = 'dialog:open-folder';
 export const VERDICT_RECORD = 'kepler:verdict:record';
 export const VERDICT_READ = 'kepler:verdict:read';
 export const CHANGE_COMPOSE = 'kepler:change:compose';
+/**
+ * The way in for a change: a config file a person picked, and the same change priced in one call.
+ * Additive, so a surface that cannot yet ask for them loses nothing by their being here.
+ */
+export const CHANGE_DRAFT = 'kepler:change:draft';
+export const CHANGE_PRICE = 'kepler:change:price';
 export const BILL_COMPUTE = 'kepler:bill:compute';
 export const EXPECTATION_CHECK = 'kepler:expectation:check';
 export const ACTIONS_LIST = 'kepler:actions:list';
@@ -582,6 +589,10 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
   ipcMain.handle(VERDICT_READ, (_event, request: VerdictReadRequest) => verdictRead(request, ledger));
   ipcMain.handle(CHANGE_COMPOSE, (_event, request: ComposedChangeRequest) => changeRequest(request));
+  ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
+    readChangeDraft(typeof request?.file === 'string' ? request.file : ''),
+  );
+  ipcMain.handle(CHANGE_PRICE, (_event, request: ChangePriceRequest): Promise<ChangePrice> => priceChange(request));
   ipcMain.handle(BILL_COMPUTE, (_event, request: BillRequest) => billRequest(request));
   ipcMain.handle(EXPECTATION_CHECK, (_event, request: ExpectationRequest) => expectationRequest(request));
   ipcMain.handle(ACTIONS_LIST, () => ACTIONS);
