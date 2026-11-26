@@ -40,7 +40,8 @@ export type Command =
   | { readonly kind: 'registry' }
   | { readonly kind: 'ladder' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
-  | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 };
+  | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 }
+  | { readonly kind: 'replay-debug' };
 
 export interface Keystroke {
   readonly key: string;
@@ -56,6 +57,8 @@ export interface Where {
   readonly tempo: Tempo;
   /** True while a person is typing into a field, where no key belongs to us. */
   readonly typing: boolean;
+  /** How many judgements this session has recorded. `W` needs one to be a command at all. */
+  readonly verdicts?: number;
 }
 
 /** `,` and `.` are earlier and later; the angle brackets are the same keys shifted. */
@@ -165,6 +168,16 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     return { kind: 'paired' };
   }
 
+  /**
+   * `W` is Replay's second mode, not a seventh station, and it only exists once a judgement has
+   * been recorded in this session: it shows the judgement the record holds for that episode under
+   * the pair the bars draw. With nothing recorded there is no debug view to open, so the key is
+   * not bound rather than opening an empty panel.
+   */
+  if (letter === 'w') {
+    return (where.verdicts ?? 0) > 0 ? { kind: 'replay-debug' } : null;
+  }
+
   if (letter === 'h') {
     return { kind: 'handoff' };
   }
@@ -224,6 +237,7 @@ export function installKeymap(): void {
         station: store.station,
         tempo: store.tempo,
         typing: typingIn(event.target),
+        verdicts: store.verdicts.length,
       });
       if (command === null) {
         return;
@@ -324,6 +338,13 @@ export function installKeymap(): void {
         }
         case 'tempo': {
           store.setTempo(store.tempo === 'take' ? 'fit' : 'take');
+          return;
+        }
+        case 'replay-debug': {
+          // Replay's second mode, on the station that owns it: the station changes and the mode
+          // toggles, so the same key opens and closes it and a person never has to find a control.
+          store.setStation('replay');
+          store.setReplayDebug(!useKeplerStore.getState().replayDebug);
           return;
         }
         case 'step-iteration': {

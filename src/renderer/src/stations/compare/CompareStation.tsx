@@ -237,6 +237,26 @@ export function CompareStation(): JSX.Element {
         <p className="station-statement">{STATION.statement}</p>
       </div>
 
+      {debug ? (
+        <section className="compare-debug" data-replay-debug={judgement === null ? 'no-judgement' : 'judged'}>
+          <p className="compare-debug-label mono">Replay · debug</p>
+          {judgement === null ? (
+            <p className="compare-debug-line mono">
+              no judgement has been recorded in this session, so there is nothing to replay against
+            </p>
+          ) : (
+            <>
+              <p className="compare-debug-line mono" data-debug-target={judgement.target.kind}>
+                {`${judgement.target.kind} ${judgement.target.id} · ${judgement.value} · ${judgement.reason}`}
+              </p>
+              <p className="compare-debug-note mono">
+                {`recorded by ${judgement.actor} at ${judgement.at}${judgement.supersedes === null ? '' : ', replacing an earlier judgement'} · W closes this`}
+              </p>
+            </>
+          )}
+        </section>
+      ) : null}
+
       {fossils.status !== 'ready' ? (
         <div className="standing">
           <p className="standing-label">Nothing read yet</p>
