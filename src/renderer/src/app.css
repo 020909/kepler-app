@@ -15,6 +15,7 @@
 @import './stations/episode/episodes.css';
 @import './stations/episode/discriminate.css';
 @import './stations/cameras/wall.css';
+@import './stations/spatial/spatial.css';
 @import './stations/brief/brief.css';
 @import './stations/compare/compare.css';
 @import './stations/compare/design.css';
