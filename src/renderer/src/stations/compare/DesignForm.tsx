@@ -44,7 +44,7 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
       setRefusal('no dataset is open, so there are no initial states for a design to be about');
       return;
     }
-    if (sampleCount === null) {
+    if (typeof sampleCount !== 'number') {
       setRefusal('this design would be written over a sample nothing has read, and `paired on N states` is one of its six fields');
       return;
     }
