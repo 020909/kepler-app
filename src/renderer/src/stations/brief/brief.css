@@ -93,3 +93,62 @@
   line-height: var(--leading-caption);
   color: var(--body);
 }
+
+.claim-filing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--hairline);
+}
+
+.claim-filing-title {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.claim-filing-sentence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.claim-filing-acts {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.claim-filing-button {
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--void);
+  background: var(--brand-blue);
+  border: 1px solid var(--brand-blue);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.claim-filing-button[data-filing='yes'] {
+  opacity: 0.6;
+}
+
+.claim-filing-where,
+.claim-filing-missing {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+
+.claim-filing-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}

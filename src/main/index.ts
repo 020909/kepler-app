@@ -583,9 +583,9 @@ app.whenReady().then(() => {
       },
     },
   );
-  registerClaimIpc(ipcMain);
   // The pins a folder holds, read for the data diff: nothing here writes one.
   registerDataIpc(ipcMain);
+  registerClaimIpc(ipcMain);
 
   /**
    * The simulation environment, built on request under the application's own data directory.
