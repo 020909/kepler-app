@@ -190,6 +190,25 @@ describe('the launch diagnostics', () => {
     expect(marker?.lines).toEqual([]);
   });
 
+  it('reads the fixture launch tree the probe uses, and marks what the reader refuses', async () => {
+    const { readLaunch } = await import('../src/main/launch-file/index.ts');
+    const reading = await readLaunch({
+      file: 'fixtures/demo/launch/bringup.launch.xml',
+      workspace: 'fixtures/demo',
+    });
+
+    expect(reading.diagnostics.map((entry) => [entry.line, entry.severity])).toEqual([
+      [3, 'error'],
+      [8, 'error'],
+      [3, 'error'],
+      [4, 'warning'],
+    ]);
+    const said = reading.diagnostics.map((entry) => entry.message).join(' ');
+    for (const phrase of ['no package.xml', 'never_declared', 'declares no such argument', 'is not a file']) {
+      expect(said).toContain(phrase);
+    }
+  });
+
   it('names the suffixes it reads and carries severity through', () => {
     expect(isLaunchFile(LAUNCH)).toBe(true);
     expect(isLaunchFile(`${ROOT}/launch/base.launch`)).toBe(true);
