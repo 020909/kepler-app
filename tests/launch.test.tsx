@@ -161,9 +161,13 @@ describe('the launch lives on the train station', () => {
     expect(container.querySelector('[data-station-body="train"] .launch-argv')?.textContent).toBe(
       commandLine(LAUNCH_PLAN),
     );
-    // Beside, not below: the price of knowing and the prediction share the launch row.
-    expect(container.querySelector('.train-launch .bill')).not.toBeNull();
-    expect(container.querySelector('.train-beside .expectation-row, .train-beside .bill')).not.toBeNull();
+    // Beside, not below: what the price of knowing would be, and the prediction, share the launch
+    // row. The price is a sentence rather than a fixture's number — the bill is priced from a
+    // change's shape over this folder's own attempts, so a figure here would be about nothing.
+    expect(container.querySelector('[data-train-bill="unpriced"]')?.textContent).toContain(
+      'the bill for knowing is priced from a change, not from a launch',
+    );
+    expect(container.querySelector('.train-beside [data-train-bill="unpriced"]')).not.toBeNull();
   });
 
   const confirmStart = (): void => {

@@ -9,7 +9,7 @@
  */
 import { create } from 'zustand';
 import type { ComposedConfig } from '../../../shared/config';
-import type { ProjectFile, ProjectTree, SymbolRenameReport } from '../../../shared/project';
+import type { ProjectFile, ProjectTree, SymbolReferenceReport, SymbolRenameReport } from '../../../shared/project';
 import { refusalSentence } from '../../../shared/refusal';
 
 export interface WorkbenchTab {
@@ -53,6 +53,11 @@ export interface WorkbenchState {
   revealAt(file: string, line: number | null): void;
   /** Renames a symbol through the main process, then reloads every tab it wrote. */
   renameSymbol(symbol: string, to: string, definition: string | null): Promise<SymbolRenameReport>;
+  /**
+   * Every place a symbol appears, read before it is renamed: a rename is only safe to agree to
+   * when the person can see what it will touch.
+   */
+  symbolReferences(symbol: string, definition: string | null): Promise<SymbolReferenceReport>;
   /** Reads a file again after something outside the editor wrote it. */
   reload(file: string): Promise<void>;
 }
@@ -242,6 +247,15 @@ export const useWorkbench = create<WorkbenchState>()((set, get) => ({
       await get().reload(written.file);
     }
     return report;
+  },
+
+  symbolReferences: async (symbol, definition) => {
+    const root = get().root;
+    const kepler = bridge();
+    if (root === null || kepler?.symbolReferences === undefined) {
+      throw new Error('this build exposes no symbol reference read');
+    }
+    return kepler.symbolReferences({ root, symbol, definition });
   },
 
   reload: async (file) => {
