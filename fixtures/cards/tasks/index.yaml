@@ -1,0 +1,15 @@
+version: 1
+task: put the cube in the box
+goal: pick the red cube up and place it inside the open box
+objects:
+  - red cube
+  - open box
+variations:
+  - vary: cube position
+    next: move the cube 10 cm to the left
+  - vary: box angle
+    next: rotate the box 30 degrees
+takes: 8
+success:
+  key: is_success
+  at_least: 1

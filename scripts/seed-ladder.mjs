@@ -100,8 +100,9 @@ async function admit(name, options) {
     evidence: [options.pin.path, evidence, rigFile],
     into: path.join(work, 'bundles', name),
     createdAt: options.writtenAt,
+    human: { present: true, how: 'a seed a person ran at this machine' },
   });
-  const admitted = await admitBundle({ into: registryDirectory(profile), bundle: bundle.directory, at: options.writtenAt });
+  const admitted = await admitBundle({ into: registryDirectory(profile), bundle: bundle.directory, profile, at: options.writtenAt });
   if (!admitted.admitted) throw new Error(`seed-ladder: ${name} was refused: ${admitted.reason}`);
   return admitted.entry.address;
 }

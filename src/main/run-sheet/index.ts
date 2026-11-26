@@ -11,6 +11,7 @@
  * one contains the other, because `act@9f3c` and `act@9f3d` are two checkpoints.
  */
 import { createHash } from 'node:crypto';
+import { readTaskCard } from '../rig/card.ts';
 import type { AttemptRecord } from '../../shared/attempt.ts';
 import type { RigRecord } from '../../shared/rig.ts';
 /** The facts a take carries that the sheet needs: which episode, and how it was served. */
@@ -93,8 +94,31 @@ export function servingDigest(takes: readonly ServedTake[]): string | null {
   return sorted.length === 1 ? digest : `${digest}+${sorted.length - 1}`;
 }
 
+/**
+ * The protocol a run recorded against, as a digest of the card in the folder it ran in.
+ *
+ * The card is a file the campaign keeps beside its takes rather than a field on the attempt, so
+ * this reads the folder the run named and says which fact is missing when there is no card there.
+ * Two attempts in the same folder share it by construction; two folders differ when their cards
+ * differ, which is the comparison this key can actually support.
+ */
+export async function protocolDigest(cwd: string): Promise<string | null> {
+  if (cwd.trim() === '') return null;
+  try {
+    const card = await readTaskCard(cwd);
+    return `card${short(createHash('sha256').update(card.text).digest('hex'))}`;
+  } catch {
+    return null;
+  }
+}
+
 /** What one attempt contributes: the command's own words, the rig file, and the takes' params. */
-export function factsOf(attempt: AttemptRecord, rig: RigRecord | null, takes: readonly ServedTake[]): RunFacts {
+export function factsOf(
+  attempt: AttemptRecord,
+  rig: RigRecord | null,
+  takes: readonly ServedTake[],
+  protocol: string | null = null,
+): RunFacts {
   return {
     attemptId: attempt.id,
     policy: attempt.uses.policy,
@@ -102,6 +126,7 @@ export function factsOf(attempt: AttemptRecord, rig: RigRecord | null, takes: re
     set: attempt.uses.dataset,
     rig: rigFingerprint(rig),
     serving: servingDigest(takes),
+    protocol,
   };
 }
 
@@ -121,7 +146,8 @@ export async function readRunSheet(sources: SheetSources, attemptId: string): Pr
   const facts: RunFacts[] = [];
   for (const attempt of sources.attempts) {
     const takes = await sources.takesFor(attempt.id).catch(() => []);
-    facts.push(factsOf(attempt, sources.rigs.get(attempt.id) ?? null, takes));
+    const protocol = await protocolDigest(attempt.plan.cwd);
+    facts.push(factsOf(attempt, sources.rigs.get(attempt.id) ?? null, takes, protocol));
   }
   const here = facts.find((entry) => entry.attemptId === attemptId)!;
   const rows = identityRows(here);

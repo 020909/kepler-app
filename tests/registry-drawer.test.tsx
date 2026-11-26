@@ -36,6 +36,9 @@ const ENTRY: RegistryEntry = {
   admittedAt: '2026-11-25T10:00:00.000Z',
   checkedAt: '2026-11-25T10:00:00.000Z',
   method: 'the bundle checked the way kepler verify checks one',
+  identity: 'signed by blake3-key-abc123 · identity unverified · pin this key to say whose it is',
+  keyId: 'blake3-key-abc123',
+  pinnedAt: null,
   report: [
     'bundle   bundle',
     'files    3 of 3 match the manifest',
@@ -131,6 +134,38 @@ describe('the registry drawer', () => {
     expect(container.querySelector('[data-registry-summary]')?.textContent).toBe(
       'nothing was read: this build exposes no registry',
     );
+  });
+
+  it('says the key is unverified, and names the day a person pinned it once they press', async () => {
+    const pinRegistryKey = vi.fn(async () => ({
+      pinned: { keyId: 'blake3-key-abc123', label: 'the key that signed the claim', pinnedAt: '2026-11-26T09:00:00.000Z' },
+      reason: null,
+    }));
+    install({ registry: vi.fn(async () => LISTING), pinRegistryKey });
+    await act(async () => {
+      root.render(<RegistryDrawer />);
+    });
+    await settle();
+
+    await act(async () => {
+      (container.querySelector('[data-registry-entry] button') as HTMLButtonElement).click();
+    });
+    await settle();
+
+    expect(container.querySelector('[data-registry-identity]')?.getAttribute('data-registry-identity')).toBe('unverified');
+    expect(container.querySelector('[data-registry-identity]')?.textContent).toContain('identity unverified');
+
+    await act(async () => {
+      (container.querySelector('[data-registry-pin-key]') as HTMLButtonElement).click();
+    });
+    await settle();
+
+    expect(pinRegistryKey).toHaveBeenCalledWith('a1b2c3d4e5f60718');
+    expect(container.querySelector('[data-registry-identity]')?.getAttribute('data-registry-identity')).toBe('pinned');
+    expect(container.querySelector('[data-registry-identity]')?.textContent).toBe(
+      'signed by blake3-key-abc123 · pinned by you on 2026-11-26',
+    );
+    expect(container.querySelector('[data-registry-pin-key]')).toBeNull();
   });
 
   it('opens an entry to the bundle files, the claim pins and the five-line report', async () => {

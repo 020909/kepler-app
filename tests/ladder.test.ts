@@ -26,6 +26,9 @@ import { readDatasetIndex } from '../src/main/lerobot/index.ts';
 import { intervalOf, machineOf, type TaskSuite } from '../src/shared/suite.ts';
 import type { ClaimNumber } from '../src/shared/claim.ts';
 
+/** A person at the machine, standing in for the press that writes a bundle in the application. */
+const HUMAN = { present: true, how: 'a person at this machine' } as const;
+
 const number: ClaimNumber = {
   metric: 'success rate',
   successes: 327,
@@ -108,13 +111,13 @@ async function admit(
     into: path.join(profile, `${name}-claims`),
     writtenAt,
   });
-  const bundle = await writeBundle({
+  const bundle = await writeBundle({ human: HUMAN, 
     claim: claim.claim,
     evidence: [pinned.path, evidence, rigFile],
     into: path.join(profile, `${name}-bundle`),
     key: KEY,
   });
-  const admitted = await admitBundle({ into: registryDirectory(profile), bundle: bundle.directory });
+  const admitted = await admitBundle({ into: registryDirectory(profile), bundle: bundle.directory, profile });
   if (!admitted.admitted) throw new Error(`fixture ${name} was refused: ${admitted.reason}`);
   return String(admitted.entry?.address);
 }

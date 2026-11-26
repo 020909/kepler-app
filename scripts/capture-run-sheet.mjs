@@ -35,6 +35,16 @@ const SETTLE_MS = 900;
 const outputDir = path.resolve(process.argv[2] ?? 'renders/run-sheet');
 const indexFile = path.resolve(import.meta.dirname, '../out/renderer/index.html');
 const takes = path.resolve(import.meta.dirname, '../fixtures/hypotheses/takes');
+const CARD = `task: put the cube in the box
+goal: pick the red cube up and place it inside the open box
+variations:
+  - vary: cube position
+    next: move the cube 10 cm to the left
+takes: 8
+success:
+  key: is_success
+  at_least: 1
+`;
 const SET = 'lerobot/pusht@v3.1';
 const CHECKPOINT = 'sha256:9f3c1a2b7d4e0000';
 const OTHER = 'sha256:9f3d000000000000';
@@ -58,7 +68,7 @@ function seed() {
     );
   `);
   const insert = book.prepare(`INSERT INTO attempt (id, state, argv, cwd, config_file, command_line, recorded_at, dataset, checkpoint, policy)
-    VALUES (@id, 'exited', @argv, '/lab', 'config.yaml', @command, @recorded, @dataset, @checkpoint, @policy)`);
+    VALUES (@id, 'exited', @argv, @cwd, 'config.yaml', @command, @recorded, @dataset, @checkpoint, @policy)`);
   const rows = [
     { id: 'render-a1', checkpoint: CHECKPOINT, recorded: '2026-11-24T10:00:00.000Z' },
     { id: 'render-a2', checkpoint: CHECKPOINT, recorded: '2026-11-24T11:00:00.000Z' },
@@ -71,6 +81,7 @@ function seed() {
       argv,
       command: `kepler run --env ${SET} --policy diffusion --checkpoint ${row.checkpoint} --out ${takes}`,
       recorded: row.recorded,
+      cwd: path.join(USER_DATA, 'lab'),
       dataset: SET,
       checkpoint: row.checkpoint,
       policy: 'diffusion',
@@ -81,6 +92,12 @@ function seed() {
    * One rig, for the attempt in view: a version one record, which the profile upgrades on read.
    * It is named as a fixture so the fingerprint the row prints is never mistaken for hardware.
    */
+  /**
+   * A card beside the attempts, so the protocol row reads a value: the fifth key is a property of
+   * the folder a run ran in, and a capture of it needs a folder that holds one.
+   */
+  mkdirSync(path.join(USER_DATA, 'lab', 'tasks'), { recursive: true });
+  writeFileSync(path.join(USER_DATA, 'lab', 'tasks', 'index.yaml'), CARD);
   mkdirSync(path.join(USER_DATA, 'rigs'), { recursive: true });
   writeFileSync(
     path.join(USER_DATA, 'rigs', 'render-a1.json'),

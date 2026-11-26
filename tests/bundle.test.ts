@@ -10,6 +10,9 @@ import { newEnvelopeKey } from '../src/main/envelope/index.ts';
 import { writeClaim } from '../src/main/claim/index.ts';
 import type { Claim, ClaimNumber } from '../src/shared/claim.ts';
 
+/** A person at the machine, standing in for the press that writes a bundle in the application. */
+const HUMAN = { present: true, how: 'a person at this machine' } as const;
+
 const run = promisify(execFile);
 
 /** Every bundle the writer produces is signed, so every call names the key it signs with. */
@@ -78,7 +81,7 @@ describe('a bundle and its verifier', () => {
   it('verifies in six lines with no application and no network, the sixth being who signed it', async () => {
     const claim = await completeClaim();
     const evidence = await evidenceFile('eval_info.json', '{"per_episode":[]}');
-    const bundle = await writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY });
+    const bundle = await writeBundle({ human: HUMAN, claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY });
 
     const result = await verify(bundle.directory);
     expect(result.code).toBe(0);
@@ -87,14 +90,16 @@ describe('a bundle and its verifier', () => {
     expect(result.lines[1]).toMatch(/^files {4}2 of 2 match the manifest$/);
     expect(result.lines[2]).toContain(bundle.manifest.root);
     expect(result.lines[3]).toContain(`${claim.id} · complete · 7 of 7 pins`);
-    expect(result.lines[4]).toMatch(/^signed {3}ed25519 · somebody · fingerprint [0-9a-f ]+ · signed .+ · signed, not notarized$/);
+    expect(result.lines[4]).toMatch(
+      /^signed {3}ed25519 · somebody · fingerprint [0-9a-f ]+ · signed .+ · signed, not notarized · signed by [0-9a-f]+ · identity unverified · pin this key to say whose it is$/,
+    );
     expect(result.lines[5]).toMatch(/^verdict {2}ok$/);
   });
 
   it('exits 1 on a flipped byte, and says which file', async () => {
     const claim = await completeClaim();
     const evidence = await evidenceFile('eval_info.json', '{"per_episode":[]}');
-    const bundle = await writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY });
+    const bundle = await writeBundle({ human: HUMAN, claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY });
 
     const target = path.join(bundle.directory, 'evidence', 'eval_info.json');
     const bytes = await readFile(target, 'utf8');
@@ -111,7 +116,7 @@ describe('a bundle and its verifier', () => {
     const claim = await completeClaim({ referenceSetRoot: null });
     const evidence = await evidenceFile('eval_info.json', '{"per_episode":[]}');
     await expect(
-      writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY }),
+      writeBundle({ human: HUMAN, claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY }),
     ).rejects.toThrow(/this claim is incomplete/);
   });
 
@@ -123,10 +128,10 @@ describe('a bundle and its verifier', () => {
     const evidence = await evidenceFile('eval_info.json', '{"per_episode":[]}');
 
     await expect(
-      writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY }),
+      writeBundle({ human: HUMAN, claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY }),
     ).rejects.toThrow(/no egress row/);
 
-    const bundle = await writeBundle({
+    const bundle = await writeBundle({ human: HUMAN, 
       claim,
       evidence: [evidence],
       egress: [
@@ -145,7 +150,7 @@ describe('a bundle and its verifier', () => {
     });
     const evidence = await evidenceFile('eval_info.json', '{"per_episode":[]}');
     await expect(
-      writeBundle({
+      writeBundle({ human: HUMAN, 
         claim,
         evidence: [evidence],
         egress: [
@@ -176,7 +181,7 @@ describe('a bundle and its verifier', () => {
       at: '2026-11-25T16:40:00.000Z',
     };
 
-    const carried = await writeBundle({
+    const carried = await writeBundle({ human: HUMAN, 
       claim,
       evidence: [evidence],
       egress: [receipt],
@@ -187,14 +192,14 @@ describe('a bundle and its verifier', () => {
     expect(carried.manifest.egress).toHaveLength(1);
 
     await expect(
-      writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'bundle-without-receipt'), key: KEY }),
+      writeBundle({ human: HUMAN, claim, evidence: [evidence], into: path.join(workspace, 'bundle-without-receipt'), key: KEY }),
     ).rejects.toThrow(/no egress row/);
   });
 
   it('verifies the same bundle twice with the same root', async () => {
     const claim = await completeClaim();
     const evidence = await evidenceFile('eval_info.json', '{"per_episode":[]}');
-    const bundle = await writeBundle({ claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY });
+    const bundle = await writeBundle({ human: HUMAN, claim, evidence: [evidence], into: path.join(workspace, 'bundle'), key: KEY });
     const again = await verify(bundle.directory);
     const third = await verify(bundle.directory);
     expect(again.lines).toEqual(third.lines);

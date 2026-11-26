@@ -382,3 +382,32 @@
 .episode-unjudged {
   color: var(--mute);
 }
+
+.episode-sync {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  margin: 0;
+  flex: none;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.01em;
+  color: var(--mute);
+}
+
+.episode-sync-badge {
+  font-family: var(--font-mono);
+  color: var(--mute);
+}
+
+.episode-sync[data-sync-basis='measured'] .episode-sync-badge {
+  color: var(--ink);
+}
+
+.episode-sync[data-sync-basis='assumed'] .episode-sync-badge {
+  color: var(--warn);
+}
+
+.episode-sync-stream {
+  color: var(--mute);
+}
