@@ -375,6 +375,12 @@ Two names the station and drawer sheets had been reading for weeks were never in
 
 Both names are tokens now (`void` beside the on-dark inks, `well` beside the canvas as a recess rather than a rung), and the check walks **every** stylesheet under `src/renderer/src` and fails, naming the file and the variable, when one reads something nothing defines. A sheet may still declare a variable of its own. Nine declarations read `--space-6` or `--space-10`, which the spacing scale does not carry, and they round up to the emitted step — `--space-8` and `--space-12` — rather than adding two steps the design document does not have.
 
+## Every channel mounts from one list
+
+Twenty registrars used to be twenty calls in a row inside `app.whenReady()`, and every lane that added a channel touched the same import line in `ipc.ts`, the same registration block, and a list of nineteen calls restated in `tests/first-launch.test.ts`. In one night that cost four merges of one pull request, each on the same two lines.
+
+Now `src/main/ipc/registry.ts` owns the list: `createIpcRegistrars(deps)` returns one named entry per group — `dataset`, `project`, `credential`, `adoption`, `terminal`, `attempt`, `rig`, `corpus`, `data`, `search`, `claim`, `takes`, `registry`, `rehearsal`, `suite`, `env`, `fit`, `sweep`, `design` — each closing over the collaborators it needs from one `IpcDeps` bag. `src/main/index.ts` builds that bag from the objects it already constructs and mounts the list; `tests/first-launch.test.ts` builds the same bag against a temporary profile and mounts the same list. The test's real assertion is unchanged and is the only one that matters: every channel the preload invokes has a handler. It no longer restates the registrars, so a channel added tomorrow is covered without editing the test.
+
 ## How it is gated
 
 The full suite runs twice on every push — `America/New_York` and `UTC` — as one job with two
