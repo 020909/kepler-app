@@ -84,7 +84,10 @@ describe('a change priced in one call', () => {
     });
 
     expect(priced.change.file).toBe(file);
-    expect(priced.change.text.some((edit) => edit.line.includes('chunk_size'))).toBe(true);
+    /** Band one is line-addressed: the change is a number and the two texts on that line. */
+    expect(priced.change.text.length).toBeGreaterThan(0);
+    expect(priced.change.text.every((edit) => typeof edit.line === 'number')).toBe(true);
+    expect(priced.change.text.some((edit) => (edit.before ?? '').includes('chunk_size'))).toBe(true);
     /** No finished attempts in this folder, so the bill says so rather than pricing a guess. */
     expect(priced.bill.history).toBe(0);
     expect(priced.bill.priced).toBe(false);

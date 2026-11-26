@@ -95,6 +95,18 @@ composed config the way it did before.
 The fix is a flag on the runner and a field on the rollout request, which touches `sim/rollout.py` and
 the launch surface E1 owns, so it is a slice of its own rather than a quiet edit inside this one.
 
+## The way in for a change exists and no surface asks for it yet
+
+`kepler:change:draft` and `kepler:change:price` are registered, exposed on the bridge and tested, and
+nothing in `src/renderer` calls them: the Code station still composes from a URL hash and the bill
+strip still reads a fixture. The registry's `composed-change` action also still lists with an unmet
+precondition, because `App.tsx`'s `contextFor` supplies `params` only for `exclude-episode` and
+`pin-episodes`.
+
+So 1.21 and 1.22 are half-closed by this: the last hundred metres now exist on the main process's side
+of the wall, and the surface that would walk them is E1's. A person still cannot compose a change from
+their own config by any gesture, and the audit row stays *partly* until one can.
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters
