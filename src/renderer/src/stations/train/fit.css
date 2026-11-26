@@ -101,6 +101,11 @@
   color: var(--body);
 }
 
+/* An unpriced bill is a sentence, not a zero: it is the reason there is no number here. */
+.fit-bill[data-train-bill='unpriced'] {
+  color: var(--mute);
+}
+
 .fit-button {
   padding: var(--space-4) var(--space-12);
   font-size: var(--type-micro);

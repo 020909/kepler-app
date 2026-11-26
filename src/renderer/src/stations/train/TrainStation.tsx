@@ -19,8 +19,6 @@ import { takesFromHash } from './takes-fixtures';
 import { useLiveTakes } from '@renderer/state/liveTakes';
 import { LAUNCH_FIXTURES, launchFromHash } from './launch-fixtures';
 import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } from './launch';
-import { BillStrip } from '../code/BillStrip';
-import { BILL_FIXTURES } from '../code/bill-fixtures';
 import type { ExpectationAnswer } from '../../../../shared/expectation';
 
 const STATION = stationById('train');
@@ -197,7 +195,18 @@ export function TrainStation(): JSX.Element {
       <div className="train-launch">
         <LaunchPanel attempt={attempt} onStart={onStart} nowMs={nowMs} />
         <div className="train-beside">
-          <BillStrip bill={BILL_FIXTURES.priced} />
+          {/*
+            No price here, and the sentence says why rather than leaving a gap. The bill is priced
+            from a change's shape — what it moves and the effect it is meant to find, over this
+            folder's own finished attempts — so a number beside a launch would be a number about
+            nothing. It used to be `BILL_FIXTURES.priced`, a fixture wearing the same strip as the
+            Code station's real one, which is the one kind of fabrication this build cannot contain
+            once somebody reads it as an estimate.
+          */}
+          <p className="fit-bill mono" data-train-bill="unpriced">
+            the bill for knowing is priced from a change, not from a launch · compose one in Code and its strip is
+            priced over this folder's own attempts
+          </p>
           <ExpectationRow answer={answer} />
         </div>
       </div>
