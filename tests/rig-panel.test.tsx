@@ -100,6 +100,52 @@ describe('the board before a take', () => {
     expect(verdict.sentence).toContain('calibrate overhead again');
   });
 
+  it('answers whether the exposure held since the last connect, not merely that one exists', async () => {
+    const setExposure = (ms: number | null): RigDevice => ({
+      ...SIM_DEVICE,
+      cameras: [{ ...SIM_DEVICE.cameras[0]!, exposureMs: ms }],
+    });
+    const first = await recordAt({ kind: 'device', device: setExposure(8) });
+    const held = await recordAt({ kind: 'device', device: setExposure(8), recordedAt: '2026-11-26T01:00:00.000Z' });
+    const moved = await recordAt({ kind: 'device', device: setExposure(12), recordedAt: '2026-11-26T01:00:00.000Z' });
+
+    const atFirst = rigCells({ record: first, previous: null, storageFreeGb: 240.5, now: first.recordedAt });
+    expect(atFirst.find((cell) => cell.key === 'exposure')?.reading).toBe('overhead 8 ms, nothing to hold it against yet');
+
+    const atHeld = rigCells({ record: held, previous: first, storageFreeGb: 240.5, now: held.recordedAt });
+    expect(atHeld.find((cell) => cell.key === 'exposure')).toMatchObject({
+      state: 'pass',
+      reading: 'overhead 8 ms, held since the last connect',
+    });
+
+    const atMoved = rigCells({ record: moved, previous: first, storageFreeGb: 240.5, now: moved.recordedAt });
+    expect(atMoved.find((cell) => cell.key === 'exposure')).toMatchObject({
+      state: 'warn',
+      reading: 'overhead 8 ms \u2192 12 ms since the last connect',
+    });
+    expect(boardVerdict(atMoved).state).toBe('amber');
+    expect(boardVerdict(atMoved).sentence).toContain('exposure');
+  });
+
+  it('names the camera body a calibration belongs to, because a lab with two of them has two answers', async () => {
+    const serialised = await recordAt({
+      device: {
+        ...SIM_DEVICE,
+        cameras: [
+          {
+            ...SIM_DEVICE.cameras[0]!,
+            serial: 'OV9782-0417',
+            intrinsicsAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      },
+    });
+    const cells = rigCells({ record: serialised, previous: null, storageFreeGb: 240.5, now: '2026-11-26T00:00:00.000Z' });
+    const calibration = cells.find((cell) => cell.key === 'calibration');
+    expect(calibration?.reading).toBe('overhead (serial OV9782-0417) 329 days old');
+    expect(calibration?.fix).toContain('calibrate overhead (serial OV9782-0417) again');
+  });
+
   it('is amber on a full disk, because a take writes a few hundred megabytes', async () => {
     const record = await recordAt();
     const cells = rigCells({ record, previous: null, storageFreeGb: 3.2, now: record.recordedAt });

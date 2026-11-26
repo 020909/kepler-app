@@ -65,7 +65,16 @@ function cameraCell(record: RigRecord): RigCell {
   return { key: 'cameras', label: 'cameras', state: 'pass', reading: list.join(', '), fix: null };
 }
 
-function exposureCell(record: RigRecord): RigCell {
+/**
+ * The exposure, and whether it has held since the last connect.
+ *
+ * The specification asks for exposure *stable since session start*, and the cell used to answer only
+ * that an exposure exists — a reading that is green about the wrong question. Two connects are the
+ * session start and now, so the pair is what answers it: the same camera at a different exposure is
+ * a take that cannot be compared with the one before it, because a brightness change is not a
+ * behaviour change. A camera the previous record did not have is not instability; it is new.
+ */
+function exposureCell(record: RigRecord, previous: RigRecord | null): RigCell {
   const cameras = record.device.cameras;
   if (cameras.length === 0) {
     return { key: 'exposure', label: 'exposure', state: 'wait', reading: 'no camera to read an exposure from', fix: null };
@@ -89,11 +98,42 @@ function exposureCell(record: RigRecord): RigCell {
       fix: 'set the exposure to manual on the camera and connect again',
     };
   }
+  const held = cameras.map((camera) => `${camera.id} ${camera.exposureMs} ms`);
+  const moved = previous === null
+    ? []
+    : cameras.filter((camera) => {
+        const was = previous.device.cameras.find((other) => other.id === camera.id) ?? null;
+        return was !== null && was.exposureMs !== null && was.exposureMs !== camera.exposureMs;
+      });
+  if (moved.length > 0) {
+    const changed = moved
+      .map((camera) => {
+        const was = previous!.device.cameras.find((other) => other.id === camera.id)!.exposureMs;
+        return `${camera.id} ${was} ms \u2192 ${camera.exposureMs} ms`;
+      })
+      .join(', ');
+    return {
+      key: 'exposure',
+      label: 'exposure',
+      state: 'warn',
+      reading: `${changed} since the last connect`,
+      fix: 'lock the exposure back to what it was, or the take is a brightness change rather than a behaviour change',
+    };
+  }
+  if (previous === null) {
+    return {
+      key: 'exposure',
+      label: 'exposure',
+      state: 'pass',
+      reading: `${held.join(', ')}, nothing to hold it against yet`,
+      fix: null,
+    };
+  }
   return {
     key: 'exposure',
     label: 'exposure',
     state: 'pass',
-    reading: cameras.map((camera) => `${camera.id} ${camera.exposureMs} ms`).join(', '),
+    reading: `${held.join(', ')}, held since the last connect`,
     fix: null,
   };
 }
@@ -120,12 +160,16 @@ function calibrationCell(record: RigRecord, now: string): RigCell {
     return days > worst.days ? { id: camera.id, days } : worst;
   }, { id: calibrated[0]!.id, days: null });
   const stale = oldest.days === null || oldest.days > CALIBRATION_DAYS;
+  // The serial is what a calibration was measured on, so the cell names it: `calibrate overhead`
+  // does not say which body, and a lab with two of them has two answers.
+  const serial = calibrated.find((camera) => camera.id === oldest.id)?.serial ?? null;
+  const body = serial === null ? oldest.id : `${oldest.id} (serial ${serial})`;
   return {
     key: 'calibration',
     label: 'calibration',
     state: stale ? 'warn' : 'pass',
-    reading: `${oldest.id} ${ageWords(oldest.days)}`,
-    fix: stale ? `calibrate ${oldest.id} again: an intrinsics set older than ${CALIBRATION_DAYS} days is a fact about the number, not about the camera` : null,
+    reading: `${body} ${ageWords(oldest.days)}`,
+    fix: stale ? `calibrate ${body} again: an intrinsics set older than ${CALIBRATION_DAYS} days is a fact about the number, not about the camera` : null,
   };
 }
 
@@ -205,7 +249,7 @@ export function rigCells(options: {
    */
   readonly reset?: { readonly progress: number; readonly stage: string; readonly steps: number } | null;
 }): readonly RigCell[] {
-  const { record, storageFreeGb, now, reset = null } = options;
+  const { record, previous, storageFreeGb, now, reset = null } = options;
   if (record === null) {
     return [
       'cameras present',
@@ -231,7 +275,7 @@ export function rigCells(options: {
   const busErrors = record.device.declaredLimits;
   return [
     cameraCell(record),
-    exposureCell(record),
+    exposureCell(record, previous),
     calibrationCell(record, now),
     // A bus counter is a device's own number. Without a device there is nothing to count, and the
     // cell says that rather than reporting zero errors on a bus that does not exist.

@@ -58,6 +58,36 @@ const LIMITS = (record: RigRecord): string | null => {
     : limits.map((limit) => `${limit.joint} ${limit.declared[0]}..${limit.declared[1]}`).join(', ');
 };
 
+/**
+ * The body a calibration belongs to.
+ *
+ * The record carries the camera's serial because that is what an intrinsics set is measured on, and
+ * nothing read it: two cameras of one model are two calibrations, which is the same reason the arm
+ * serial is compared.
+ */
+const CAMERA_SERIAL = (record: RigRecord): string | null => record.device.cameras[0]?.serial ?? null;
+
+/** Where the camera sits in the arm's frame, to four places, because a pixel's meaning depends on it. */
+const EXTRINSICS = (record: RigRecord): string | null => {
+  const camera = record.device.cameras[0] ?? null;
+  if (camera === null || camera.extrinsic === null) return null;
+  return camera.extrinsic
+    .map((value) => Math.round(value * 10000) / 10000)
+    .join(' ');
+};
+
+/**
+ * The exposure each camera was holding.
+ *
+ * `exposureMs` was read only to answer whether one existed. It is a field a take is only comparable
+ * within: a camera that came back at a different exposure is a different picture of the same
+ * behaviour, so two records that differ here are not the same rig for a score's purposes.
+ */
+const EXPOSURE = (record: RigRecord): string | null => {
+  const cameras = record.device.cameras.filter((camera) => camera.exposureMs !== null);
+  return cameras.length === 0 ? null : cameras.map((camera) => `${camera.id} ${camera.exposureMs} ms`).join(', ');
+};
+
 const FIRMWARE = (record: RigRecord): string | null =>
   record.device.firmware.length === 0
     ? null
@@ -85,7 +115,12 @@ const FIELDS: readonly {
   { key: 'clockDomain', label: 'clock domain', read: (record) => record.device.clockDomain, matters: true },
   { key: 'realtimePosture', label: 'real-time posture', read: (record) => record.device.realtimePosture, matters: true },
   { key: 'firmware', label: 'firmware', read: FIRMWARE, matters: true },
+  { key: 'cameraSerial', label: 'camera serial', read: CAMERA_SERIAL, matters: true },
+  { key: 'exposure', label: 'camera exposure', read: EXPOSURE, matters: true },
+  { key: 'extrinsics', label: 'camera extrinsics', read: EXTRINSICS, matters: true },
   { key: 'armSerial', label: 'arm serial', read: (record) => record.device.serials.arm, matters: false },
+  { key: 'leaderSerial', label: 'leader serial', read: (record) => record.device.serials.leader, matters: false },
+  { key: 'gripperSerial', label: 'gripper serial', read: (record) => record.device.serials.gripper, matters: false },
   { key: 'platform', label: 'platform', read: (record) => `${record.platform} ${record.arch}`, matters: false },
   { key: 'cpu', label: 'cpu', read: (record) => record.cpu, matters: false },
   { key: 'cores', label: 'cores', read: (record) => String(record.cores), matters: false },

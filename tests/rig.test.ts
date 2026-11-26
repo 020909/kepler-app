@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { collectRig, hashedRows, readRigs, rigDirectory, writeRig } from '../src/main/rig/index.ts';
+import { rigEquivalence } from '../src/shared/rig-drift.ts';
 import {
   compareRigs,
   diffRigs,
@@ -211,6 +212,46 @@ describe('the device shape', () => {
     expect(upgraded.facts).toEqual([]);
     expect(upgraded.device.serials.arm).toBeNull();
     expect(factRows(upgraded).find((row) => row.key === 'armSerial')?.reason).toContain('predates');
+  });
+
+  it('compares the body a calibration belongs to, and where the camera sits in the arm\u2019s frame', () => {
+    const first = rig({
+      device: {
+        ...rig().device,
+        serials: { arm: 'SO101-A', leader: 'L-1', gripper: 'G-1' },
+        cameras: [
+          {
+            id: 'overhead',
+            serial: 'OV9782-0417',
+            width: 640,
+            height: 480,
+            fps: 30,
+            exposureMs: null,
+            intrinsics: null,
+            intrinsicsAt: null,
+            extrinsic: [1, 0, 0, 0.31, 0, 1, 0, -0.2, 0, 0, 1, 0.5, 0, 0, 0, 1],
+          },
+        ],
+      },
+    });
+    const other = rig({
+      device: {
+        ...first.device,
+        cameras: [{ ...first.device.cameras[0]!, serial: 'OV9782-0512', extrinsic: [1, 0, 0, 0.32, 0, 1, 0, -0.2, 0, 0, 1, 0.5, 0, 0, 0, 1] }],
+      },
+    });
+    const compared = rigEquivalence(first, other);
+    const rows = compared.rows.filter((row) => ['cameraSerial', 'exposure', 'extrinsics', 'leaderSerial', 'gripperSerial'].includes(row.key));
+    expect(rows.map((row) => [row.key, row.verdict, row.matters])).toEqual([
+      ['cameraSerial', 'differs', true],
+      ['exposure', 'unknown', true],
+      ['extrinsics', 'differs', true],
+      ['leaderSerial', 'same', false],
+      ['gripperSerial', 'same', false],
+    ]);
+    // Two cameras of one model are two calibrations, so the pair is apart for a reason a score feels.
+    expect(compared.verdict).toBe('apart');
+    expect(compared.sentence).toContain('camera serial');
   });
 
   it('treats a field neither record measured as agreement rather than as a difference', () => {
