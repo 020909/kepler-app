@@ -5,8 +5,8 @@ Audit of `handoffs/kepler-build-spec-v3.md`: the buildable items in the three in
 (26 November 2026), read on 26 November 2026.
 
 It replaces `GAP-spec-v3-2.md`, which measured `main` at `1a2ba2f0`. **Thirty-six commits have
-landed since, one of them the amendment to the second reading; across 256 files, 21,990 insertions
-and 1,350 deletions** — and 1,347 deletions is the number to notice, because the previous interval
+landed since, one of them the amendment to the second reading; across 253 files, 22,073 insertions
+and 1,352 deletions** — and 1,347 deletions is the number to notice, because the previous interval
 added 40,480 lines across 286 files and this one added half that while finishing twenty-one rows.
 
 ## What changed since the second reading
