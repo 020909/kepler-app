@@ -10,7 +10,8 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { TakeQueryBook } from './takes/index.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
 import { readCorpus } from './corpus/index.ts';
 import { fossilIndex } from './ipc.ts';
@@ -657,6 +658,11 @@ app.whenReady().then(() => {
     cwdOf: (row) => (row.source === 'book' ? attempts.read(row.id)?.plan.cwd ?? null : null),
   });
   registerClaimIpc(ipcMain);
+  /**
+   * The take table, and the questions saved against it. Chips live in the profile beside the
+   * ledger: a question about a corpus outlives the corpus the question was first asked of.
+   */
+  registerTakesIpc(ipcMain, ledger, new TakeQueryBook(join(app.getPath('userData'), 'take-queries.json')));
   // The registry lives in the profile, and its address is the bytes of what it admits.
   registerRegistryIpc(ipcMain, app.getPath('userData'));
   // And the suites and the release gate, which read that registry back from the same profile.

@@ -15,6 +15,7 @@ import { diffRigs, rigLine } from '../../../shared/rig';
 import type { TerminalSession } from '../../../shared/terminal';
 import type { IndexAnswer, RigLine } from '../../../shared/search';
 import { corpusFromHash } from './corpus-fixtures';
+import { TakesQueryPanel } from './TakesQueryPanel';
 
 type CorpusChannel = ((request?: { root?: string }) => Promise<readonly CorpusRow[]>) | undefined;
 type IndexChannel =
@@ -56,7 +57,11 @@ export function CorpusDrawer(): JSX.Element | null {
   const open = useKeplerStore((state) => state.corpusOpen);
   const close = useKeplerStore((state) => state.setCorpusOpen);
   const root = useKeplerStore((state) => state.fossils.status === 'ready' ? state.fossils.root : null);
+  /** The open dataset, which is what the take table is a table of. */
+  const datasetRoot = useKeplerStore((state) => (state.dataset.status === 'ready' ? state.dataset.index.root : null));
 
+  /** Which question the drawer is answering: the attempts this machine has tried, or a dataset's takes. */
+  const [view, setView] = useState<'attempts' | 'takes'>('attempts');
   const [rows, setRows] = useState<readonly CorpusRow[]>([]);
   /** The glue pane's sessions: what was typed, where, and against which iteration. */
   const [sessions, setSessions] = useState<readonly TerminalSession[]>([]);
@@ -265,15 +270,43 @@ export function CorpusDrawer(): JSX.Element | null {
     <div className="corpus-scrim" role="dialog" aria-modal="true" aria-label="The corpus">
       <section className="corpus" data-corpus={rows.length === 0 ? 'empty' : 'listed'}>
         <div className="corpus-head">
-          <p className="corpus-title">What this machine has tried</p>
-          <p className="corpus-count mono" data-corpus-summary>
-            {sentence ?? summary.sentence}
-          </p>
+          <p className="corpus-title">{view === 'attempts' ? 'What this machine has tried' : 'Every take, asked about'}</p>
+          <div className="corpus-tabs" role="tablist" aria-label="Corpus views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'attempts'}
+              className={view === 'attempts' ? 'corpus-tab is-on' : 'corpus-tab'}
+              data-corpus-tab="attempts"
+              onClick={() => setView('attempts')}
+            >
+              attempts
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'takes'}
+              className={view === 'takes' ? 'corpus-tab is-on' : 'corpus-tab'}
+              data-corpus-tab="takes"
+              onClick={() => setView('takes')}
+            >
+              takes
+            </button>
+          </div>
+          {view === 'attempts' ? (
+            <p className="corpus-count mono" data-corpus-summary>
+              {sentence ?? summary.sentence}
+            </p>
+          ) : null}
           <button type="button" className="corpus-close" onClick={() => close(false)} aria-label="Close the corpus">
             Esc
           </button>
         </div>
 
+        {view === 'takes' ? <TakesQueryPanel root={datasetRoot} /> : null}
+
+        {view === 'attempts' ? (
+        <>
         <div className="corpus-filters">
           {/* One box, two behaviours, and the drawer says which: with an index behind it the words are
               ranked by the defect vocabulary, the change and the rig; without one they are the
@@ -565,6 +598,8 @@ export function CorpusDrawer(): JSX.Element | null {
             )}
           </div>
         )}
+        </>
+        ) : null}
       </section>
     </div>
   );
