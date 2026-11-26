@@ -143,3 +143,33 @@
   outline: 2px solid var(--brand-blue);
   outline-offset: -2px;
 }
+
+.expectation-check {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.expectation-check-button {
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.expectation-check-note {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.expectation-check-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+}

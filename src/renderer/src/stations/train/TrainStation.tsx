@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
-import { REFERENCE_EPISODES, entryFromHash, expectationFromHash } from './expectation-fixtures';
+import { entryFromHash, expectationFromHash } from './expectation-fixtures';
+import { iterationsOf, useKeplerStore } from '@renderer/state/store';
+import { refusalSentence } from '../../../../shared/refusal';
+import type { EntryInput } from './expectation';
 import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
 import { FitPanel } from './FitPanel';
@@ -17,6 +20,9 @@ import type { ExpectationAnswer } from '../../../../shared/expectation';
 
 const STATION = stationById('train');
 
+/** No dataset open: the box offers no chips, and this is one array rather than one per render. */
+const NO_EPISODES: readonly number[] = [];
+
 /**
  * The launch surface, for the one thing a launch has to ask first.
  *
@@ -31,6 +37,38 @@ const STATION = stationById('train');
  */
 export function TrainStation(): JSX.Element {
   const [answer, setAnswer] = useState<ExpectationAnswer | null>(null);
+  const [checkRefusal, setCheckRefusal] = useState<string | null>(null);
+  /**
+   * The attempt an expectation is about: the iteration every station is a view of, and the newest
+   * attempt the record holds when nobody has picked one. It used to be the literal `413`, which
+   * meant the box asked about a run that existed in a fixture and nowhere else.
+   */
+  const iterationId = useKeplerStore((state) => state.iterationId);
+  // Selected as three stable values and joined once, because a selector that builds an array
+  // returns a new one on every read and a store that keeps re-rendering is a store on a loop.
+  const fossils = useKeplerStore((state) => state.fossils);
+  const claims = useKeplerStore((state) => state.claims);
+  const runs = useKeplerStore((state) => state.runs);
+  const iterations = useMemo(() => iterationsOf({ fossils, claims, runs }), [fossils, claims, runs]);
+  const attempts = useKeplerStore((state) =>
+    state.fossils.status === 'ready' ? state.fossils.index.attempts : null,
+  );
+  const datasetRoot = useKeplerStore((state) =>
+    state.dataset.status === 'ready' ? state.dataset.index.root : null,
+  );
+  const dataset = useKeplerStore((state) => state.dataset);
+  const referenceEpisodes = useMemo(
+    () => (dataset.status === 'ready' ? dataset.index.episodes.slice(0, 20).map((episode) => episode.index) : null),
+    [dataset],
+  );
+
+  const selected = iterations.find((one) => one.id === iterationId) ?? iterations[iterations.length - 1] ?? null;
+  const attemptId =
+    selected !== null
+      ? `${selected.attemptId}`
+      : attempts !== null && attempts.length > 0
+        ? `${attempts[attempts.length - 1]!.id}`
+        : '';
   // A run can name what a person typed as well as what came back, so the refused state
   // is lookable too: an expectation that rests on an absent episode has a face.
   const [seed, setSeed] = useState<ReturnType<typeof entryFromHash>>(null);
@@ -86,6 +124,30 @@ export function TrainStation(): JSX.Element {
       .catch((reason: unknown) => setUnstarted(refusedSentence(candidate.plan, reason)));
   };
 
+  /**
+   * Ask the record to check the entry over the dataset the run would read.
+   *
+   * The local answer is the same arithmetic, so this is not where the number is computed: it is
+   * where the expectation stops being the window's opinion and becomes a request against a folder.
+   * A build with no folder open says so, because an expectation checked against nothing is a wish.
+   */
+  const checkExpectation = (entry: EntryInput): void => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge === undefined || typeof bridge.expectation !== 'function') {
+      setCheckRefusal('this build exposes no channel to check an expectation');
+      return;
+    }
+    if (datasetRoot === null) {
+      setCheckRefusal('no dataset is open, so there is nothing to check this expectation against');
+      return;
+    }
+    setCheckRefusal(null);
+    void bridge
+      .expectation({ root: datasetRoot, entry })
+      .then((checked) => setAnswer(checked))
+      .catch((error: unknown) => setCheckRefusal(refusalSentence(error)));
+  };
+
   return (
     <section className="station train" aria-labelledby="station-title" data-station-body="train">
       <div className="station-head">
@@ -96,10 +158,12 @@ export function TrainStation(): JSX.Element {
       </div>
 
       <ExpectationBox
-        attemptId="413"
-        referenceEpisodes={REFERENCE_EPISODES}
+        attemptId={attemptId}
+        referenceEpisodes={referenceEpisodes ?? NO_EPISODES}
         value={seed}
         onAnswer={setAnswer}
+        onCheck={checkExpectation}
+        checkRefusal={checkRefusal}
       />
 
       {/* A command a person pastes, composed into the argv the launcher runs, before any fit exists. */}
