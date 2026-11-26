@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerRegistryIpc, registerSweepIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerRegistryIpc, registerSweepIpc } from '../src/main/ipc.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
@@ -100,6 +100,11 @@ beforeEach(async () => {
   };
   registerSweepIpc(stub, sweeps, sweepRunner, () => undefined);
   sweeps.close();
+  /**
+   * The credential, which a first launch offers because a fit is useless without one. Registering it
+   * touches no keychain: the handler reads when it is called, not when it is wired.
+   */
+  registerCredentialIpc(stub);
 });
 
 afterEach(async () => {

@@ -15,6 +15,7 @@ import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from './sweep.ts';
+import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -23,7 +24,7 @@ import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '
 import type { PairingReport } from './pairing.ts';
 import type { DatasetIndex } from './lerobot.ts';
 import type { TakeSummary } from './take.ts';
-import type { Claim } from './claim.ts';
+import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
@@ -181,6 +182,19 @@ export interface KeplerBridge {
   claims(into: string): Promise<readonly Claim[]>;
 
   /**
+   * File the claim this folder can prove, and answer with what was written or what is missing.
+   *
+   * The surface names the folder and nothing else: every pin is a fact about the folder, and a
+   * folder that cannot prove one gets an incomplete claim recorded in the ledger rather than a
+   * claim that looks complete.
+   */
+  fileClaim(request: {
+    root: string;
+    into?: string;
+    design?: ClaimDesign | null;
+  }): Promise<ClaimWrite>;
+
+  /**
    * Every attempt this machine recorded: the book's, and the open lab folder's when `root` names
    * one. Rows carry what the record can say and a sentence where it cannot.
    */
@@ -235,6 +249,16 @@ export interface KeplerBridge {
    * when the last one has ended — which is minutes, not a keystroke. The progress stream is how a
    * surface shows a sweep happening rather than a spinner.
    */
+  /**
+   * The person's own Kaggle credential: whether one is there and whose it is, adding one, forgetting
+   * one. The key goes in and never comes back out — a surface that can render a secret will render
+   * it into a screenshot eventually, and the only reliable fix is not having it.
+   */
+  credentialStatus(): Promise<CredentialStatus>;
+  saveCredential(credential: { readonly username: string; readonly key: string }): Promise<CredentialStatus>;
+  forgetCredential(): Promise<CredentialStatus>;
+  onOpenCredentials(listener: () => void): () => void;
+
   saveSweep(definition: SweepDefinition): Promise<SweepDefinition>;
   sweeps(): Promise<readonly SweepDefinition[]>;
   sweep(id: string): Promise<SweepRecord | null>;

@@ -39,6 +39,43 @@ export interface AttemptView {
   readonly refusal: string | null;
 }
 
+/**
+ * What a run used, as opposed to how it was invoked.
+ *
+ * A command line answers "what did this run do"; it does not answer "what did it read, what
+ * checkpoint was behind the policy, and which controller ran". Those three are what makes two runs
+ * the same experiment or two different ones, and a person asking about a run from last week has only
+ * the record to ask. So they are read **from the command the run actually ran** rather than from
+ * what a surface intended to send, and a field the command does not name is null with its own
+ * sentence — a record that guessed a dataset from a path would be a record that lies confidently.
+ */
+export interface RunUses {
+  /** The environment or dataset the command names, from `--env`. */
+  readonly dataset: string | null;
+  readonly checkpoint: string | null;
+  readonly policy: string | null;
+  /** One sentence per field the command does not name, in the words a person reads. */
+  readonly absence: readonly string[];
+}
+
+/** The value after a flag on a command line, or null when the flag is not there. */
+function flagValue(argv: readonly string[], name: string): string | null {
+  const at = argv.indexOf(name);
+  const value = at === -1 ? undefined : argv[at + 1];
+  return value === undefined || value === '' ? null : value;
+}
+
+export function runUses(argv: readonly string[]): RunUses {
+  const dataset = flagValue(argv, '--env');
+  const checkpoint = flagValue(argv, '--checkpoint');
+  const policy = flagValue(argv, '--policy');
+  const absence: string[] = [];
+  if (dataset === null) absence.push('its command names no --env, so the record cannot say what this run read');
+  if (checkpoint === null) absence.push('its command names no --checkpoint, so this run carried no learned checkpoint');
+  if (policy === null) absence.push('its command names no --policy, so the record cannot say which controller ran');
+  return { dataset, checkpoint, policy, absence };
+}
+
 /** One finished episode, as a rollout's JSON lines state it. */
 export interface TakeOutcome {
   readonly episode: number;
@@ -80,6 +117,8 @@ export interface AttemptRecord extends AttemptView {
   readonly attachments: AttemptAttachments;
   /** Why the state is `unknown` or `refused`, in the sentence a person reads. */
   readonly note: string | null;
+  /** What the run used, read from the command it ran: what a person asks the record afterwards. */
+  readonly uses: RunUses;
   /** When the row was written, in ISO form: ordering, not display. */
   readonly recordedAt: string;
   readonly endedAt: string | null;
