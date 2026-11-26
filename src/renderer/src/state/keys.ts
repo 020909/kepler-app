@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { STATION_IDS, type StationId, type Tempo } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
+import { useWorkbench } from '@renderer/state/workbench';
 
 /**
  * The keys the demo is performed with, and nothing else (E1).
@@ -230,9 +231,11 @@ export function installKeymap(): void {
             if (root === null) {
               return;
             }
-            // A chosen folder can be a dataset, a run's outputs, or the run
-            // itself, so both doors are opened on the same path and the one
-            // that finds nothing says so in its own station.
+            // A chosen folder can be a dataset, a run's outputs, the run itself, or
+            // a policy repository, so three doors are opened on the same path and
+            // the one that finds nothing says so in its own station. The workbench
+            // is the one that always has something: a folder is a tree.
+            void useWorkbench.getState().openProject(root);
             void useKeplerStore
               .getState()
               .openDataset(root)
@@ -242,7 +245,11 @@ export function installKeymap(): void {
                 // person belongs after choosing it.
                 useKeplerStore.getState().setStation('visualise');
               })
-              .catch(() => undefined);
+              .catch(() => {
+                // Not a dataset: a repository full of configs belongs in the
+                // workbench, which is the Code station.
+                useKeplerStore.getState().setStation('code');
+              });
             void useKeplerStore.getState().openFossils(root);
           });
           return;

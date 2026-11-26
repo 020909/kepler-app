@@ -30,6 +30,7 @@ import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, RegistryListing } from './registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from './suite.ts';
+import type { ProjectReadRequest, ProjectText, ProjectTree, ProjectWriteRequest } from './project.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -81,6 +82,16 @@ export interface KeplerBridge {
    * every `_target_` resolved to the file and line that defines it.
    */
   composeConfig(request: ComposeRequest): Promise<ComposedConfig>;
+  /**
+   * The workbench over the folder this window opened: its tree, one file's text, and the
+   * symbol calls behind a `_target_` row. The renderer never touches the file system; a
+   * save and a rename are two calls that name what a person asked for, and the main
+   * process decides whether the path is inside the folder before it writes.
+   */
+  projectTree(root: string): Promise<ProjectTree>;
+  readProjectFile(request: ProjectReadRequest): Promise<ProjectText>;
+  writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText>;
+
   /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
    * `code-proposal` or `handoff`; the application enters that beat's state and the

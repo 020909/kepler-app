@@ -5,6 +5,7 @@ import { useKeplerStore } from '@renderer/state/store';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { cannedFor } from '@renderer/stations/code/canned';
 import { fossilRootFromHash } from '@renderer/state/fossils';
+import { useWorkbench } from '@renderer/state/workbench';
 import { refusalSentence } from '../../../shared/refusal';
 
 /**
@@ -284,6 +285,25 @@ export function installDemoChannel(): void {
   const fossils = fossilRootFromHash(window.location.hash);
   if (fossils !== null && store.fossils.status === 'idle') {
     void store.openFossils(fossils);
+  }
+  /**
+   * The workbench a capture opens. The hash names a real folder and a real file, and the
+   * window walks it through the same project channels a person's folder dialog uses; the
+   * hash is the harness's way of choosing the folder, not a second way to fill the panel.
+   */
+  const project = params.get('project');
+  if (project !== null && project.length > 0 && useWorkbench.getState().root === null) {
+    const file = params.get('file');
+    void useWorkbench
+      .getState()
+      .openProject(project)
+      .then(async () => {
+        if (file === null) return;
+        await useWorkbench.getState().openFile(file);
+        const line = Number(params.get('line'));
+        if (Number.isFinite(line) && line > 0) useWorkbench.getState().revealAt(file, line);
+      });
+    useKeplerStore.getState().setStation('code');
   }
   if (params.get('audit') === 'demo') {
     store.setAudit(DEMO_AUDIT);
