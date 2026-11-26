@@ -84,7 +84,7 @@ app.whenReady().then(async () => {
     const webContents = window.webContents;
     await window.loadFile(indexFile, { hash: `project=${encodeURIComponent(project)}` });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
-    const ready = await waitFor(webContents, '[data-workbench-ready="workbench"]');
+    const ready = await waitFor(webContents, '[data-vocabulary]');
     await sleep(SETTLE_MS);
 
     const image = await webContents.capturePage();
@@ -108,6 +108,7 @@ app.whenReady().then(async () => {
     const ok =
       ready &&
       measured.state === 'disagrees' &&
+      measured.width === '7' &&
       measured.sentences.length >= 1 &&
       measured.sentences.some((sentence) => sentence.includes('position 2 is')) &&
       diverged.length === 1 &&

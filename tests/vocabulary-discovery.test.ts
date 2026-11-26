@@ -27,7 +27,7 @@ describe('discovering a project vocabulary', () => {
     expect(reading.dataset?.names).toHaveLength(6);
     expect(reading.agrees).toBe(false);
     const said = reading.sentences.join(' ');
-    expect(said).toContain('position 2 is `shoulder_pitch` in the dataset and `shoulder_lift` in the model');
+    expect(said).toContain('one position disagrees between the model and the dataset: position 2 is `shoulder_pitch` in the dataset and `shoulder_lift` in the model');
     expect(said).toContain('aux_rail');
     const diverged = reading.rows.filter((row) => !row.agrees).map((row) => row.index);
     expect(diverged).toEqual([2]);
