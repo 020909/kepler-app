@@ -8,8 +8,9 @@ import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
-import { collectRig, readRigs, writeRig } from './rig/index.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerSweepIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { readRigs } from './rig/index.ts';
+import { RigSession, simulatorRig } from './rig/session.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerProjectIpc, registerRigIpc, registerSweepIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { TerminalHost } from './terminal/index.ts';
 import * as pty from 'node-pty';
 import { SweepBook, type SweepProgress } from './sweep/index.ts';
@@ -578,6 +579,19 @@ app.whenReady().then(() => {
     for (const id of terminal.openSessions()) terminal.close(id);
   });
   registerTerminalIpc(ipcMain, terminal);
+  /**
+   * The rig: one connection at a time, opened on demand from the panel, and closed when the
+   * application quits so no python process outlives the window that asked for it.
+   */
+  const roots = simRoots({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, cwd: process.cwd() });
+  const rigs = new RigSession({
+    userData: app.getPath('userData'),
+    open: () => simulatorRig({ userData: app.getPath('userData'), roots }),
+  });
+  app.on('will-quit', () => {
+    void rigs.disconnect();
+  });
+  registerRigIpc(ipcMain, rigs);
   registerCorpusIpc(
     ipcMain,
     attempts,
@@ -585,12 +599,9 @@ app.whenReady().then(() => {
     () => fits.sightings(),
     {
       read: () => readRigs(app.getPath('userData')),
-      write: async (attemptId: string) => {
-        const python = await usableEnvironment(app.getPath('userData'));
-        const rig = await collectRig({ attemptId, python });
-        await writeRig(app.getPath('userData'), rig);
-        return rig;
-      },
+      // The record is taken from the connected rig when there is one, so a run that had an arm
+      // beside it names that arm rather than the host alone.
+      write: (attemptId: string) => rigs.record(attemptId),
       /**
        * A checkpoint the attempt's own command points at: the launcher passes `--out`, and a fit
        * leaves `checkpoint.json` inside that folder. A command that names no folder answers null,

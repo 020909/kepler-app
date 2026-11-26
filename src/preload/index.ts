@@ -10,6 +10,8 @@ import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { RigRecord } from '../shared/rig.ts';
+import type { RigConnectReport } from '../main/rig/session.ts';
+import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
@@ -225,6 +227,42 @@ const bridge: KeplerBridge = {
 
   referenceSets(root: string): Promise<ReferenceSetListing> {
     return ipcRenderer.invoke('kepler:data:sets', root) as Promise<ReferenceSetListing>;
+  },
+
+  /**
+   * The rig. Every call answers with a value or a refusal, so a surface never has to catch to
+   * learn that the arm is gone; it renders the sentence instead.
+   */
+  rigConnect(): Promise<RigConnectReport> {
+    return ipcRenderer.invoke('kepler:rig:connect') as Promise<RigConnectReport>;
+  },
+
+  rigStatus(): Promise<{ readonly connected: { readonly name: string; readonly simulation: boolean } | null; readonly capabilities: RigCapabilities | null }> {
+    return ipcRenderer.invoke('kepler:rig:status') as Promise<{ readonly connected: { readonly name: string; readonly simulation: boolean } | null; readonly capabilities: RigCapabilities | null }>;
+  },
+
+  rigState(): Promise<RigAnswer<RigState>> {
+    return ipcRenderer.invoke('kepler:rig:state') as Promise<RigAnswer<RigState>>;
+  },
+
+  rigAct(joints: readonly number[]): Promise<RigAnswer<{ readonly joints: readonly number[] }>> {
+    return ipcRenderer.invoke('kepler:rig:act', joints) as Promise<RigAnswer<{ readonly joints: readonly number[] }>>;
+  },
+
+  rigReset(pose?: readonly number[]): Promise<RigAnswer<RigReset>> {
+    return ipcRenderer.invoke('kepler:rig:reset', pose) as Promise<RigAnswer<RigReset>>;
+  },
+
+  rigCapture(request: { readonly dir: string; readonly frames: number }): Promise<RigAnswer<RigCapture>> {
+    return ipcRenderer.invoke('kepler:rig:capture', request) as Promise<RigAnswer<RigCapture>>;
+  },
+
+  rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>> {
+    return ipcRenderer.invoke('kepler:rig:frame', dir) as Promise<RigAnswer<RigFrameRef>>;
+  },
+
+  rigClose(): Promise<{ readonly ok: true; readonly value: null }> {
+    return ipcRenderer.invoke('kepler:rig:close') as Promise<{ readonly ok: true; readonly value: null }>;
   },
 
   recordRig(attemptId: string): Promise<RigRecord> {
