@@ -1,0 +1,10 @@
+# Item names a branch is allowed to remove from a status or defects row.
+#
+# `pnpm pages:check` fails when a branch drops an item name that the base carries, because with
+# `merge=union` the two copies of a row are not identical — the older is a strict subset of the
+# newer — so deleting "the stale copy" can silently delete whatever only that copy said. Read both
+# copies and keep the union; this file is the escape for a removal that is genuinely intended.
+#
+# One entry per line: `<name> because <reason>`. Comment lines and blank lines are ignored. The
+# branch that needs it edits this file in the same commit, so the reason is in the diff a reviewer
+# reads rather than in a pull request body a later reader cannot see.
