@@ -16,6 +16,7 @@ import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
 import type { SweepDefinition, SweepRecord } from './sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
+import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from './design.ts';
 import type { Bill, BillKey, BillQuestion } from './bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
@@ -134,6 +135,12 @@ export interface KeplerBridge {
    * sentences, and a verdict. A model edit with no reference is refused.
    */
   change(request: ComposedChangeRequest): Promise<ComposedChange>;
+  /**
+   * The way in for a change: the text of a config file a person picked, and the same change priced in
+   * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
+   */
+  changeDraft(request: { readonly file: string }): Promise<ChangeDraft>;
+  changePrice(request: ChangePriceRequest): Promise<ChangePrice>;
 
   /**
    * The bill for knowing: what the fit, the evaluation, a rerecord and a decisive reference
