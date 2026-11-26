@@ -35,6 +35,8 @@ import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import { rehearse } from './preflight/index.ts';
+import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
 import { readTakeTable, type TakeQueryBook } from './takes/index.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { RigRecord } from '../shared/rig.ts';
@@ -211,6 +213,8 @@ export const CRED_FORGET = 'kepler:cred:forget';
 export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
+/** The rehearsal a queue commits a run on: seven rows, and the sentence that stops a submit. */
+export const PREFLIGHT_REHEARSE = 'kepler:preflight:rehearse';
 /** The take table over the open dataset: the rows, and the questions a person saved about them. */
 export const TAKES_TABLE = 'kepler:takes:table';
 export const TAKES_CHIPS = 'kepler:takes:chips';
@@ -1017,4 +1021,17 @@ export function registerTakesIpc(ipcMain: IpcMain, ledger: Ledger, book: TakeQue
     return book.save({ name: String(request.name ?? ''), query: request.query });
   });
   ipcMain.handle(TAKES_REMOVE_CHIP, (_event, id: unknown): readonly TakeChip[] => book.remove(String(id)));
+}
+
+/**
+ * The rehearsal, on its own registration because it needs nothing but the folder.
+ *
+ * It answers a report and never throws: a folder that will not resolve is a row that fails with
+ * the reader's own sentence, so the surface has seven rows to show rather than an exception.
+ */
+export function registerPreflightIpc(ipcMain: IpcMain, environment: () => Promise<string | null>): void {
+  ipcMain.handle(PREFLIGHT_REHEARSE, async (_event, request: PreflightRequest): Promise<PreflightReport> => {
+    const python = request?.python ?? (await environment().catch(() => null));
+    return rehearse(python === null ? request : { ...request, python });
+  });
 }
