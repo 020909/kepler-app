@@ -1,6 +1,7 @@
 import { useEffect, useMemo, type JSX } from 'react';
 import { TEMPOS, TEMPO_LABELS } from '@renderer/design/shell';
-import { iterationsOf, useKeplerStore } from '@renderer/state/store';
+import { useKeplerStore } from '@renderer/state/store';
+import { selectionOf } from '@renderer/state/selection';
 import { changedSince, iterationLine } from '../../../shared/iteration';
 
 /**
@@ -24,7 +25,12 @@ export function IterationStrip(): JSX.Element {
   const setIteration = useKeplerStore((state) => state.setIteration);
   const attachEvidence = useKeplerStore((state) => state.attachEvidence);
 
-  const iterations = useMemo(() => iterationsOf({ fossils, claims, runs }), [fossils, claims, runs]);
+  // The same resolution the stations use, so the highlighted row is the iteration the bodies are
+  // about rather than merely the last one a person clicked.
+  const { iterations, selected } = useMemo(
+    () => selectionOf({ fossils, claims, runs, iterationId }),
+    [fossils, claims, runs, iterationId],
+  );
 
   // The join is read when the folder is, and re-read when the folder changes, so a claim
   // written into it while the window is open is attached rather than waiting for a restart.
@@ -32,7 +38,6 @@ export function IterationStrip(): JSX.Element {
     if (fossils.status !== 'ready') return;
     void attachEvidence();
   }, [fossils, attachEvidence]);
-  const selected = iterations.find((iteration) => iteration.id === iterationId) ?? null;
   const previous =
     selected === null ? null : (iterations[iterations.findIndex((entry) => entry.id === selected.id) + 1] ?? null);
   const change = selected === null || previous === null ? null : changedSince(selected, previous);

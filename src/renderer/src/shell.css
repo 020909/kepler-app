@@ -203,6 +203,14 @@ button {
   color: var(--body);
 }
 
+/* The iteration a station's body is a view of, named where the body is. */
+.station-scope {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
 /* An empty station states why it is empty and what would fill it. */
 .standing {
   display: flex;

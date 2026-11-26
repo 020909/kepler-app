@@ -17,6 +17,8 @@ import { capturedStreams, streamsForEpisode } from '@renderer/stations/cameras/s
 import { formatCount, formatDuration, shortDigest } from './source';
 import type { Viewport } from './virtual';
 
+import { scopeLine, useSelection } from '@renderer/state/selection';
+
 const STATION = stationById('visualise');
 
 /**
@@ -147,6 +149,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   const dataset = useKeplerStore((state) => state.dataset);
   const order = useKeplerStore((state) => state.order);
   const selection = useKeplerStore((state) => state.selection);
+  const iterationSelection = useSelection();
   const setOrder = useKeplerStore((state) => state.setOrder);
   const select = useKeplerStore((state) => state.select);
   const step = useKeplerStore((state) => state.step);
@@ -339,6 +342,9 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           {STATION.title}
         </h1>
         <p className="station-statement">{STATION.statement}</p>
+        <p className="station-scope mono" data-episode-iteration={iterationSelection.selected?.id ?? 'none'}>
+          {`the episodes of ${scopeLine(iterationSelection.selected)}`}
+        </p>
       </div>
 
       {/* The query sits above the corpus it asks about, and it is scored from what this
