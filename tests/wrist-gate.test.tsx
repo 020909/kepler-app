@@ -78,6 +78,45 @@ describe('the gate at the wrist', () => {
     expect(verdict.cells.find((entry) => entry.id === 'margin')?.reading).toContain('declares no joint limits');
   });
 
+  it('judges the start of a take against the start distribution the rig measured', async () => {
+    // The rig's own answer at connect: both joints start near the middle of the arena, spread 8 px.
+    const distribution = {
+      samples: 24,
+      joints: [
+        { joint: 'effector.x', mean: 250, sd: 8 },
+        { joint: 'effector.y', mean: 250, sd: 8 },
+      ],
+    };
+    const begins = (q: readonly [number, number]) =>
+      buffer({ joints: joints(39).map((sample, at) => (at === 0 ? { ...sample, q: [...q] } : sample)) });
+
+    const inside = wristGate({
+      buffer: begins([256, 250]),
+      record: await record(),
+      intervalMs: INTERVAL,
+      reference: null,
+      startDistribution: distribution,
+      now: NOW,
+    });
+    const start = inside.cells.find((entry) => entry.id === 'start');
+    expect(start?.state).toBe('pass');
+    expect(start?.reading).toBe('effector.x 0.8 \u03c3 from where takes begin here (24 starts)');
+
+    const outside = wristGate({
+      buffer: begins([410, 250]),
+      record: await record(),
+      intervalMs: INTERVAL,
+      reference: null,
+      startDistribution: distribution,
+      now: NOW,
+    });
+    const moved = outside.cells.find((entry) => entry.id === 'start');
+    expect(moved?.state).toBe('warn');
+    expect(moved?.reading).toBe('effector.x 20.0 \u03c3 from where takes begin here (24 starts)');
+    expect(moved?.fix).toContain('the take began where this rig does not start');
+    expect(outside.verdict).toBe('amber');
+  });
+
   it('turns the skew amber past thirty three milliseconds and names what to check', async () => {
     const late = wristGate({
       buffer: buffer({ frames: frames(20).map((frame, at) => (at === 19 ? { ...frame, seenAt: frame.seenAt + 120 } : frame)) }),

@@ -37,6 +37,20 @@ export interface RigCapabilities {
   readonly simulation: boolean;
 }
 
+/**
+ * Where this rig's takes actually begin, per joint: measured, never declared.
+ *
+ * The gate asks a take one question about its start — is it where takes start here — and a rig that
+ * does not answer it leaves that square grey. The spread is what makes the answer a number rather
+ * than an opinion: a pose inside two standard deviations is a take this rig produces, and one six
+ * out is a reset nobody asked for or a demonstration from the wrong place.
+ */
+export interface RigStartDistribution {
+  /** How many fresh starts the spread was measured over. */
+  readonly samples: number;
+  readonly joints: readonly { readonly joint: string; readonly mean: number; readonly sd: number }[];
+}
+
 /** One frame the camera wrote, and where it is. */
 export interface RigFrameRef {
   readonly camera: string;
@@ -132,6 +146,7 @@ export interface Rig {
   readonly simulation: boolean;
   connect(): Promise<RigAnswer<RigConnection>>;
   capabilities(): Promise<RigAnswer<RigCapabilities>>;
+  startDistribution(): Promise<RigAnswer<RigStartDistribution>>;
   record(): Promise<RigAnswer<RigDevice>>;
   state(): Promise<RigAnswer<RigState>>;
   act(action: RigAction): Promise<RigAnswer<RigAction>>;
@@ -312,6 +327,16 @@ export class LineRig implements Rig {
     const answer = await this.call('capabilities');
     if (!answer.ok) return answer;
     return { ok: true, value: answer.value as unknown as RigCapabilities };
+  }
+
+  async startDistribution(): Promise<RigAnswer<RigStartDistribution>> {
+    const answer = await this.call('startdistribution', {}, 20_000);
+    if (!answer.ok) return answer;
+    const value = answer.value as unknown as RigStartDistribution;
+    if (!Array.isArray(value.joints) || value.joints.length === 0) {
+      return { ok: false, refusal: 'the rig answered with no start distribution, so no take can be measured from one' };
+    }
+    return { ok: true, value };
   }
 
   async record(): Promise<RigAnswer<RigDevice>> {

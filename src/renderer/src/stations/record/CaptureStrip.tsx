@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import type { RigState } from '../../../../main/rig/agent';
+import type { RigStartDistribution, RigState } from '../../../../main/rig/agent';
 import type { RigRecord } from '../../../../shared/rig';
 import { refusalSentence } from '../../../../shared/refusal';
 import { cameraCountLine, policyInsetLine, stripHealth, type FrameSample } from './capture-health';
@@ -43,7 +43,16 @@ function pollMs(fps: number | null): number {
  * says so in words rather than printing a zero for a measurement nobody made. A rig with one camera
  * shows one tile and says out loud that the strip shows what the rig has.
  */
-export function CaptureStrip({ record, simulation }: { readonly record: RigRecord | null; readonly simulation: boolean }): JSX.Element {
+export function CaptureStrip({
+  record,
+  simulation,
+  startDistribution = null,
+}: {
+  readonly record: RigRecord | null;
+  readonly simulation: boolean;
+  /** Where takes begin on this rig, measured at connect, so the gate can judge this take's start. */
+  readonly startDistribution?: RigStartDistribution | null;
+}): JSX.Element {
   const cameras = useMemo<readonly Camera[]>(
     () =>
       (record?.device.cameras ?? []).map((camera) => ({
@@ -205,7 +214,13 @@ export function CaptureStrip({ record, simulation }: { readonly record: RigRecor
         </div>
       )}
 
-      <WristGate buffer={{ frames: samples, joints, coverage: state?.coverage ?? null, succeeded: state?.succeeded ?? null }} record={record} intervalMs={declaredIntervalMs} now={Date.now()} />
+      <WristGate
+        buffer={{ frames: samples, joints, coverage: state?.coverage ?? null, succeeded: state?.succeeded ?? null }}
+        record={record}
+        intervalMs={declaredIntervalMs}
+        startDistribution={startDistribution}
+        now={Date.now()}
+      />
 
       <p className="capture-sentence" data-capture-sentence>
         {simulation

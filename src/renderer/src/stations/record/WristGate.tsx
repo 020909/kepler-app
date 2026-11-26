@@ -1,4 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
+import type { RigStartDistribution } from '../../../../main/rig/agent';
 import type { RigRecord } from '../../../../shared/rig';
 import { refusalSentence } from '../../../../shared/refusal';
 import { motionReference, wristGate, type GateBuffer, type MotionReference } from './wrist-gate';
@@ -14,11 +15,14 @@ export function WristGate({
   buffer,
   record,
   intervalMs,
+  startDistribution = null,
   now,
 }: {
   readonly buffer: GateBuffer;
   readonly record: RigRecord | null;
   readonly intervalMs: number | null;
+  /** Where takes begin on this rig, or null when the rig did not say. */
+  readonly startDistribution?: RigStartDistribution | null;
   /** Epoch milliseconds; the calibration's age is judged against it rather than against a render. */
   readonly now: number;
 }): JSX.Element {
@@ -26,8 +30,8 @@ export function WristGate({
   const [kept, setKept] = useState<{ readonly at: number; readonly verdict: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const verdict = useMemo(
-    () => wristGate({ buffer, record, intervalMs, reference, now }),
-    [buffer, record, intervalMs, reference, now],
+    () => wristGate({ buffer, record, intervalMs, reference, startDistribution, now }),
+    [buffer, record, intervalMs, reference, startDistribution, now],
   );
   const firstAmber = verdict.cells.find((entry) => entry.state === 'warn') ?? null;
   const firstWaiting = verdict.cells.find((entry) => entry.state === 'wait') ?? null;

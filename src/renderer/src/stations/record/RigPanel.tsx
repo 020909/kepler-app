@@ -219,7 +219,11 @@ export function RigBoard(): JSX.Element {
           {report?.previous == null ? null : (
             <RigEquivalence left={record} right={report.previous} now={Date.now()} />
           )}
-          <CaptureStrip record={record} simulation={record.kind === 'simulated'} />
+          <CaptureStrip
+            record={record}
+            simulation={record.kind === 'simulated'}
+            startDistribution={report?.startDistribution ?? null}
+          />
           <BenchSheet record={record} observationWidth={2} />
 
           <ol className="rig-facts" data-rig-facts>

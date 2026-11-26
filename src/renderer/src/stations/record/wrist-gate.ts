@@ -17,6 +17,8 @@
 import type { RigRecord } from '../../../../shared/rig';
 import type { FrameSample } from './capture-health';
 
+import type { RigStartDistribution } from '../../../../main/rig/agent';
+
 /** How a single check reads. `none` is an honest absence, not a muted failure. */
 export type GateState = 'pass' | 'warn' | 'wait' | 'none';
 
@@ -73,6 +75,8 @@ const STALL_EPSILON = 1e-4;
 const STALL_WINDOW = 3;
 /** Intrinsics older than this are worth an amber square, not a red one. */
 const CALIBRATION_DAYS = 30;
+/** Beyond this many standard deviations from a measured start, a take did not start here. */
+const START_SIGMA_CEILING = 3;
 /** The environment's own threshold for the task being done. */
 const COVERAGE_DONE = 0.95;
 /** The band, as a fraction of peak amplitude, that the arc length is measured over. */
@@ -240,10 +244,17 @@ export function wristGate(options: {
   readonly intervalMs: number | null;
   /** The take this one is judged against, or null on the first take of a session. */
   readonly reference: MotionReference | null;
+  /**
+   * Where takes begin on this rig, measured at connect, or null when the rig did not say.
+   *
+   * Null is a real state and reads grey: a build with no robot has a simulator that can measure its
+   * own resets, and a rig that cannot say where a take starts cannot judge where this one did.
+   */
+  readonly startDistribution?: RigStartDistribution | null;
   /** Epoch milliseconds, so a calibration's age is a fact rather than a rendering time. */
   readonly now: number;
 }): GateVerdict {
-  const { buffer, record, intervalMs, reference } = options;
+  const { buffer, record, intervalMs, reference, startDistribution } = options;
   const cells: GateCell[] = [];
 
   // 1. Inter-stream skew.
@@ -323,8 +334,25 @@ export function wristGate(options: {
     );
   }
 
-  // 6. Distance from a declared start distribution.
-  cells.push(cell('start', 'start distribution', 'none', 'this rig declares no start distribution', null));
+  // 6. Distance from the start distribution the rig measured.
+  const start = startDistance(buffer, startDistribution);
+  if (start === null) {
+    cells.push(cell('start', 'start distribution', 'none', 'this rig declares no start distribution', 'connect a rig that measures where its takes begin, and this square judges the start of every take'));
+  } else if (start.sigma > START_SIGMA_CEILING) {
+    cells.push(
+      cell(
+        'start',
+        'start distribution',
+        'warn',
+        `${start.joint} ${fixed(start.sigma, 1)} \u03c3 from where takes begin here (${start.samples} starts)`,
+        'the take began where this rig does not start: put the arm at the take’s first pose before demonstrating, or the policy learns a start it will never see',
+      ),
+    );
+  } else {
+    cells.push(
+      cell('start', 'start distribution', 'pass', `${start.joint} ${fixed(start.sigma, 1)} \u03c3 from where takes begin here (${start.samples} starts)`),
+    );
+  }
 
   // 7. The success predicate, from the environment rather than from a runner's summary.
   if (buffer.coverage === null && buffer.succeeded === null) {
@@ -387,6 +415,31 @@ export function wristGate(options: {
           : 'nine checks read, all pass.';
 
   return { cells, verdict, sentence };
+}
+
+/**
+ * How far the take's first pose is from where takes begin on this rig, in the rig's own spread.
+ *
+ * The worst joint decides, because a take is off its start if any one joint is: an arm that begins
+ * with the effector parked somewhere the demonstrations never began is a different task, however
+ * close the other joints are. A joint whose spread is zero is a joint that never moves at the start,
+ * so any distance from it at all is out of distribution rather than infinitely many sigma.
+ */
+export function startDistance(
+  buffer: GateBuffer,
+  distribution: RigStartDistribution | null | undefined,
+): { readonly joint: string; readonly sigma: number; readonly samples: number } | null {
+  if (distribution === null || distribution === undefined || distribution.joints.length === 0) return null;
+  const first = buffer.joints[0] ?? null;
+  if (first === null) return null;
+  let worst: { joint: string; sigma: number; samples: number } | null = null;
+  for (const [index, joint] of distribution.joints.entries()) {
+    const value = first.q[index];
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    const sigma = joint.sd === 0 ? (Math.abs(value - joint.mean) < 1e-6 ? 0 : Number.POSITIVE_INFINITY) : Math.abs(value - joint.mean) / joint.sd;
+    if (worst === null || sigma > worst.sigma) worst = { joint: joint.joint, sigma, samples: distribution.samples };
+  }
+  return worst;
 }
 
 /** The motion a kept take leaves behind, so the next take has a reference to be judged against. */

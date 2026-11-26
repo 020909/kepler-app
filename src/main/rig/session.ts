@@ -35,6 +35,7 @@ import {
   type RigCapture,
   type RigFrameRef,
   type RigReset,
+  type RigStartDistribution,
   type RigState,
 } from './agent.ts';
 import { collectRig, lastRigFor, writeConnectRig, writeRig } from './index.ts';
@@ -83,6 +84,14 @@ export interface RigConnectReport {
   /** Every field that moved since `previous`, with both sides. */
   readonly drift: readonly RigDifference[];
   readonly capabilities: RigCapabilities | null;
+  /**
+   * Where a take on this rig begins, measured at connect, or null when the rig cannot say.
+   *
+   * It travels with the connect report rather than being asked for at the gate because the gate runs
+   * while a take is still in memory: a question about the rig should not need a round trip at the
+   * moment a person is deciding whether to keep the take.
+   */
+  readonly startDistribution: RigStartDistribution | null;
   /**
    * Free space where the take will be written, which is a question about the machine rather than
    * about the arm: a panel that cannot answer it would call a board green on a full disk.
@@ -145,6 +154,7 @@ export class RigSession {
         previous: null,
         drift: [],
         capabilities: null,
+        startDistribution: null,
         storageFreeGb: null,
       };
     }
@@ -159,6 +169,7 @@ export class RigSession {
         previous: null,
         drift: [],
         capabilities: null,
+        startDistribution: null,
         storageFreeGb: null,
       };
     }
@@ -193,6 +204,10 @@ export class RigSession {
       previous: previous === null ? null : upgradeRig(previous),
       drift: compareRigs(previous, record, { left: 'the last time', right: 'now' }).differences,
       capabilities: answer.value.capabilities,
+      startDistribution: await rig
+        .startDistribution()
+        .then((read) => (read.ok ? read.value : null))
+        .catch(() => null),
       storageFreeGb: freeGb(this.options.userData),
     };
   }

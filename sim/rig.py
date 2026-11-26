@@ -58,6 +58,9 @@ DECIMATE = 2
 CAMERA_ID = "overhead"
 CAMERA_FPS = 10.0
 LOOP_HZ = 20.0
+# How many fresh resets a start distribution is measured over, and the first seed it uses.
+START_SAMPLES = 24
+START_SEED = 90_000
 RING = 12
 TAIL_SAMPLES = 512
 # How far a reset step may move the effector, in arena units, per loop period. Twenty hertz over a
@@ -159,6 +162,36 @@ class Rig:
             "capture": True,
             "sendAction": True,
             "simulation": True,
+        }
+
+    def start_distribution(self) -> dict:
+        """Where this rig's takes actually begin, measured over fresh resets rather than declared.
+
+        The environment decides where an episode starts, and a take that begins outside the spread it
+        starts in is a take the policy was never demonstrated from — which is the whole reason the
+        pre-release gate asks for distance from a start distribution. The seeds are fixed, so two
+        connects of one build measure the same environment, and the episode is put back afterwards
+        so measuring is never a reset a person did not ask for.
+        """
+        started = []
+        for at in range(START_SAMPLES):
+            observation, _info = self.env.reset(seed=START_SEED + at)
+            started.append([float(observation[0]), float(observation[1])])
+        self.observation, _info = self.env.reset(seed=self.episode + 1000)
+        self.pending_action = None
+        array = np.array(started, dtype=np.float64)
+        means = array.mean(axis=0)
+        spreads = array.std(axis=0)
+        return {
+            "samples": len(started),
+            "joints": [
+                {
+                    "joint": f"effector.{axis}",
+                    "mean": round(float(means[index]), 4),
+                    "sd": round(float(spreads[index]), 4),
+                }
+                for index, axis in enumerate(("x", "y"))
+            ],
         }
 
     def device(self) -> dict:
@@ -439,6 +472,10 @@ class Rig:
                 self.pending_action = values
                 emit({"id": identifier, "kind": "acted", "accepted": True, "action": values})
                 return
+            if op == "startdistribution":
+                with self.lock:
+                    emit({"id": identifier, "kind": "start-distribution", **self.start_distribution()})
+                return
             if op == "reset":
                 pose = command.get("pose") or self.initial_pose()
                 with self.lock:
@@ -521,6 +558,10 @@ class Rig:
                 continue
             if op == "capabilities":
                 emit({"id": command.get("id"), "kind": "capabilities", **self.capabilities()})
+                continue
+            if op == "startdistribution":
+                # It resets the environment, so it goes through the loop like every other env call.
+                self.commands.put(command)
                 continue
             if op == "record":
                 emit(
