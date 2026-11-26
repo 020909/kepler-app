@@ -1,0 +1,229 @@
+/* The registry: the admitted policies, and the one action that admits another. */
+
+.reg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-32) var(--space-16);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
+}
+
+.reg {
+  width: min(980px, 100%);
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  overflow-y: auto;
+}
+
+.reg-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.reg-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.reg-count {
+  flex: 1;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reg-close,
+.reg-pick,
+.reg-store {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  background: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.reg-store:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+
+.reg-admit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--hairline);
+}
+
+.reg-picked {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+.reg-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.reg-answer[data-registry-admitted='refused'] {
+  border-color: var(--warn);
+}
+
+.reg-answer-line {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.reg-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.reg-row {
+  display: grid;
+  grid-template-columns: 88px 88px 152px 104px minmax(120px, 1fr);
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-4) 0;
+  text-align: left;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  cursor: pointer;
+}
+
+.reg-row:hover {
+  background: var(--well);
+}
+
+.reg-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reg-policy {
+  color: var(--ink);
+}
+
+.reg-where,
+.reg-checked,
+.reg-machine {
+  color: var(--mute);
+}
+
+/* A stale entry keeps its row and is painted as a warning, never hidden behind a count. */
+.reg-rows li[data-entry-status='stale'] .reg-state {
+  color: var(--warn);
+}
+
+.reg-opened {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) 0 var(--space-12) 96px;
+}
+
+.reg-label,
+.reg-absence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.reg-files,
+.reg-pins,
+.reg-report {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reg-file,
+.reg-line,
+.reg-pin {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reg-pin {
+  display: grid;
+  grid-template-columns: 104px minmax(80px, 200px) minmax(0, 1fr);
+  gap: var(--space-8);
+  white-space: normal;
+}
+
+.reg-pin-name {
+  color: var(--ink);
+}
+
+.reg-pin-value {
+  color: var(--body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reg-pin-why {
+  color: var(--mute);
+}
+
+/* The report is the document the verifier prints, so it reads as one block rather than as prose. */
+.reg-report {
+  padding: var(--space-6) var(--space-8);
+  background: var(--well);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.reg-line {
+  color: var(--ink);
+}

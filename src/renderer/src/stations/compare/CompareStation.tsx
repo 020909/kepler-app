@@ -11,6 +11,9 @@ import { rowsOf } from '@renderer/state/episodes';
 import { DesignBlock } from './DesignBlock';
 import { SamplePanel } from './SamplePanel';
 import { designFromHash } from './design-fixtures';
+import { DesignForm } from './DesignForm';
+import type { DesignRecord } from '../../../../shared/design';
+import { sampleRefFor } from './design-draft';
 import {
   axisFor,
   barFor,
@@ -172,6 +175,38 @@ export function CompareStation(): JSX.Element {
     [],
   );
 
+  /**
+   * The design the book holds for this sample, read through the channel.
+   *
+   * A capture may bring its own; otherwise this is the live path, and a folder with no design
+   * written says so — a number with no design and a number designed badly are different facts.
+   */
+  const designRoot = useKeplerStore((state) =>
+    state.dataset.status === 'ready' ? state.dataset.index.root : null,
+  );
+  const [written, setWritten] = useState<DesignRecord | null>(null);
+  useEffect(() => {
+    if (designRoot === null) {
+      setWritten(null);
+      return;
+    }
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge === undefined || typeof bridge.design !== 'function') return;
+    let live = true;
+    void bridge
+      .design(sampleRefFor(designRoot))
+      .then((held) => {
+        if (live) setWritten(held);
+      })
+      .catch(() => {
+        if (live) setWritten(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [designRoot]);
+
+
   // An exclusion is a row in the record about an episode that still exists, so opening
   // it is navigation rather than a fetch. When the folder this window has open does not
   // contain the episode, the surface says that instead of selecting a different one.
@@ -294,17 +329,22 @@ export function CompareStation(): JSX.Element {
       )}
 
       <DesignBlock
-        design={recorded?.design ?? null}
-        sampleCount={recorded?.design === null || recorded === null ? 0 : recorded.sample.validity.count}
+        design={recorded?.design ?? written?.design ?? null}
+        sampleCount={recorded === null ? null : recorded.sample.validity.count}
         membership={recorded?.membership ?? null}
-        {...(recorded === null
-          ? { absentNote: 'nothing in this build records how this number was designed, so it carries no design at all' }
-          : {})}
+        {...(recorded !== null || written !== null
+          ? {}
+          : {
+              absentNote:
+                designRoot === null
+                  ? 'no dataset is open, so this number has no sample and no design to be read beside'
+                  : 'no design was written for this sample: write one below, and the number is read with it from then on',
+            })}
       />
 
-      {recorded === null ? null : (
-        <SamplePanel sample={recorded.sample} onOpenRecording={openRecording} />
-      )}
+      {recorded === null ? null : <SamplePanel sample={recorded.sample} onOpenRecording={openRecording} />}
+
+      <DesignForm root={designRoot} onWritten={setWritten} />
 
       {arrival === null ? null : (
         <p className="sample-arrival mono" data-arrival>

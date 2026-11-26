@@ -13,6 +13,24 @@ still be wrong — an API renamed under it, a selector that no longer matches, a
 The only thing that runs them is a person holding the machine lock, and a capture that throws is
 discovered by whoever tries to take the picture.
 
+## Composing, pricing and designing all need a folder, and a capture has none
+
+The four surfaces now read and write real state, and the frames in `renders/KEPL-75/surfaces/` are
+their **default state with no folder open**: fields, buttons and the sentences saying what each one
+needs. Nothing in those frames is typed for the picture, and none of them shows a filled bill, a
+composed band or a written design, because a hidden window has no folder to fill them from.
+
+What each surface needs, so a person is not surprised:
+
+- **The bill** prices from the finished attempts in the folder's own book, so a folder with no
+  history gets the strip's `no finished attempt carries a duration` sentence rather than a figure.
+- **The composer** reads a config through `kepler:config:read`, which refuses a path outside the
+  open folder and a file past 512 kB.
+- **The expectation** checks against the open dataset's index; with no dataset open it says so and
+  the local preview still answers, which is the same arithmetic over the same reference episodes.
+- **The design form** writes to the design book, which freezes the first design forever. A second,
+  different design for the same sample is refused by the book, and the form prints the refusal.
+
 ## A claim can be filed, and most folders cannot prove five of its seven pins
 
 The window can now file the claim a folder holds — `kepler:claim:file`, one button in the handoff
@@ -106,6 +124,28 @@ precondition, because `App.tsx`'s `contextFor` supplies `params` only for `exclu
 So 1.21 and 1.22 are half-closed by this: the last hundred metres now exist on the main process's side
 of the wall, and the surface that would walk them is E1's. A person still cannot compose a change from
 their own config by any gesture, and the audit row stays *partly* until one can.
+
+## `underpowered` needs an effect, and no surface offers one yet
+
+The verdict can now say `underpowered`, and it only does when the caller names the effect the run was
+meant to find. The Replay station passes no `effectPoints`, so a person looking at two runs sees
+`inside the noise` with the interval — honest, but the weaker of the two statements. Offering the field
+that would unlock `underpowered` is E1's surface, and until it exists the word is reachable from the
+data layer and from no gesture.
+
+
+## The sync contract is stated and nothing prints it yet
+
+`kepler:sync:contract` answers with the badge and the sentence, and the Visualise station's playhead does
+not ask it: E1's surface still draws one playhead over its streams without saying whether they are
+simultaneous or merely colocated. The data layer's half of 1.12 exists and is tested; the badge on screen
+is E1's.
+
+Two further halves are not built at all, and both belong to the agent the specification describes rather
+than to this thread: nothing writes per-frame capture stamps in a shared clock domain, so `measured` is
+reachable only when a dataset was captured by something that did, and no rig record carries observed skew
+between two recording devices.
+
 
 ## The corpus is a table, not yet a ranking
 

@@ -1,0 +1,144 @@
+/* The run bar: a pasted command, its settings, and the argv that runs. */
+
+.runbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+}
+
+.runbar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.runbar-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.runbar-framework {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.runbar-framework[data-runbar-framework='shell'] {
+  color: var(--warn, var(--mute));
+}
+
+.runbar-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.runbar-label {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.runbar-input,
+.runbar-settings {
+  width: 100%;
+  padding: var(--space-4) var(--space-8);
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  resize: vertical;
+}
+
+.runbar-input:focus,
+.runbar-settings:focus {
+  outline: none;
+  border-color: var(--brand-blue);
+}
+
+.runbar-command {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.runbar-argv {
+  margin: 0;
+  padding: var(--space-8);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.runbar-cwd {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.runbar-refusal {
+  margin: 0;
+  color: var(--fail);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.runbar-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.runbar-start {
+  height: 24px;
+  padding-inline: var(--space-12);
+  background: var(--brand-blue);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: var(--type-caption);
+}
+
+.runbar-start:disabled {
+  background: var(--hairline-strong);
+  color: var(--mute);
+}
+
+.runbar-cancel {
+  height: 24px;
+  padding-inline: var(--space-8);
+  background: transparent;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.runbar-confirm,
+.runbar-attempt {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.runbar-attempt {
+  color: var(--body);
+}

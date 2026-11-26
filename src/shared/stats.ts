@@ -214,3 +214,17 @@ export function twoProportionSampleSize(rate1: number, rate2: number): number {
     Z_FOR_95 * Math.sqrt(2 * pooled * (1 - pooled)) + Z_POWER_80 * Math.sqrt(a * (1 - a) + b * (1 - b));
   return Math.ceil((numerator * numerator) / Math.pow(a - b, 2));
 }
+
+/**
+ * Pairs needed to resolve `points`, two sided five percent alpha and eighty percent power.
+ *
+ * The paired form is McNemar's: what decides a paired trial is the ratio of pairs that disagree with
+ * it, so at a typical discordance a small fraction of the unpaired count is enough — which is the
+ * whole argument for pairing and the number the specification quotes (5 points, ~314 pairs).
+ */
+export function pairedSampleSize(points: number, options: { readonly discordance?: number } = {}): number {
+  const psi = Math.max(0.02, Math.min(0.9, options.discordance ?? 0.1));
+  const delta = points / 100;
+  const numerator = Z_FOR_95 * Math.sqrt(psi) + Z_POWER_80 * Math.sqrt(psi - delta * delta);
+  return Math.max(1, Math.ceil((numerator * numerator) / (delta * delta)));
+}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { ComposedChange } from '../../../../shared/change';
+import type { Bill } from '../../../../shared/bill';
 import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
@@ -7,6 +8,8 @@ import { ChangePanel } from './ChangePanel';
 import { BillStrip } from './BillStrip';
 import { billFromHash } from './bill-fixtures';
 import { requestFromHash } from './change-fixtures';
+import { ChangeComposer } from './ChangeComposer';
+import { EMPTY_COMPOSE, type ComposeDraft } from './compose';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 import { refusalSentence } from '../../../../shared/refusal';
 import { Workbench } from './Workbench';
@@ -42,6 +45,13 @@ export function CodeStation(): JSX.Element {
   // run names. Until an editor hands the resolver a draft, a named bill comes from
   // the hash the same way a change does.
   const [bill, setBill] = useState<ReturnType<typeof billFromHash>>(null);
+  // The folder the window has open: a config is read from inside it and the bill is priced over it.
+  const root = useKeplerStore((state) =>
+    state.fossils.status === 'ready' ? state.fossils.root : state.dataset.status === 'ready' ? state.dataset.index.root : null,
+  );
+  const datasetEpisodes = useKeplerStore((state) =>
+    state.dataset.status === 'ready' ? state.dataset.index.episodes.length : null,
+  );
   // A model's edit carries the reference that justifies it, and the card prints it.
   const [changeReference, setChangeReference] = useState<string | null>(null);
   const [demoted, setDemoted] = useState(false);
@@ -84,23 +94,32 @@ export function CodeStation(): JSX.Element {
     setDisposition(requested === 'accepted' ? 'accepted' : null);
   }, []);
 
-  // A change comes from the resolver, never from the renderer: a fixture names the
-  // file and the text the change would leave, and the four bands are computed from
-  // them. A refused edit is a rejected promise rather than a band with a verdict,
-  // so its sentence is the refusal and no band renders beside it.
-  useEffect(() => {
-    setBill(billFromHash(window.location.hash));
-  }, []);
-
+  // A change comes from the resolver, never from the renderer: the composer hands it a
+  // real file and the text the edit would leave, and the four bands are computed from
+  // them. A refused edit is a rejected promise rather than a band with a verdict, so
+  // its sentence is the refusal and no band renders beside it.
+  //
+  // A capture may name a composition in the hash; that only fills the composer's fields,
+  // so the surface being photographed is the surface a person drives.
+  const [captured, setCaptured] = useState<ComposeDraft>(EMPTY_COMPOSE);
   useEffect(() => {
     const request = requestFromHash(window.location.hash);
-    const resolver = window.kepler?.change;
-    if (request === null || typeof resolver !== 'function') {
+    setBill(billFromHash(window.location.hash));
+    if (request === null) {
+      setCaptured(EMPTY_COMPOSE);
       return;
     }
-    setChangeReference(
-      request.author.kind === 'model' ? (request.author.reference ?? null) : null,
-    );
+    setCaptured({
+      file: request.file,
+      after: request.after,
+      author: request.author.kind === 'model' ? 'model' : 'human',
+      reference: request.author.kind === 'model' ? (request.author.reference ?? '') : '',
+      cli: (request.cli ?? []).join(' '),
+      effectPoints: '6',
+    });
+    setChangeReference(request.author.kind === 'model' ? (request.author.reference ?? null) : null);
+    const resolver = window.kepler?.change;
+    if (typeof resolver !== 'function') return;
     let cancelled = false;
     void resolver(request)
       .then((composed) => {
@@ -116,6 +135,29 @@ export function CodeStation(): JSX.Element {
       cancelled = true;
     };
   }, []);
+
+  /**
+   * What the composer answered: the four bands and the bill, from one call.
+   *
+   * The price is not asked for separately any more: `changePrice` composes the change and prices it
+   * over the folder's own attempts in the same request, so the strip beside the bands cannot be
+   * about a different edit than the bands are.
+   */
+  const onCompose = (result: { change: ComposedChange; bill: Bill | null; draft: ComposeDraft } | { refusal: string; draft: ComposeDraft }): void => {
+    if ('refusal' in result) {
+      setChange(null);
+      setChangeRefusal(result.refusal);
+      setChangeReference(null);
+      return;
+    }
+    const author = result.draft.author;
+    setChange(result.change);
+    setChangeRefusal(null);
+    setChangeReference(
+      author === 'model' && result.draft.reference.trim() !== '' ? result.draft.reference.trim() : null,
+    );
+    if (result.bill !== null) setBill(result.bill);
+  };
 
   const onAnchor = useCallback(() => {
     const retargeted = cannedFor('retargeted');
@@ -173,11 +215,40 @@ export function CodeStation(): JSX.Element {
           Change
         </button>
       </div>
+      <div className="code-views" role="tablist" aria-label="Code views">
+        <button
+          type="button"
+          role="tab"
+          className="code-view"
+          aria-selected={view === 'workbench'}
+          data-code-view="workbench"
+          onClick={() => setView('workbench')}
+        >
+          Workbench
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="code-view"
+          aria-selected={view === 'change'}
+          data-code-view="change"
+          onClick={() => setView('change')}
+        >
+          Change
+        </button>
+      </div>
 
       {view === 'workbench' ? (
         <Workbench />
       ) : (
         <div className="code-change" data-code-view-body="change">
+          {/* The way in: a change composed from a real file, priced from the folder's history. */}
+          <ChangeComposer
+            root={root}
+            datasetEpisodes={datasetEpisodes}
+            onCompose={onCompose}
+            initial={captured}
+          />
           {/* No apply path yet: the resolver's write is the next half, so an
               acceptance here is a preview and the panel says so rather than reporting
               a file it did not touch. */}
