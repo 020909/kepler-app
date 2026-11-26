@@ -16,7 +16,6 @@ import {
 } from '../src/renderer/src/stations/train/fit.ts';
 import { fitAttemptId } from '../src/main/fit/index.ts';
 import type { QueueRow } from '../src/main/queue/index.ts';
-import { PREFLIGHT_BUDGET_MS, type PreflightReport } from '../src/shared/preflight.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -35,23 +34,6 @@ function row(overrides: Partial<QueueRow> = {}): QueueRow {
     ...overrides,
   };
 }
-
-/** What a rehearsal that found nothing wrong answers, with the seven rows the spec names. */
-const PASSING: PreflightReport = {
-  root: '/tmp/takes',
-  rows: [
-    { id: 'dataset', state: 'pass', sentence: '10 episodes, 1 task, 10 fps' },
-    { id: 'config', state: 'absent', sentence: 'this draft names no launcher config, so there is none to compose' },
-    { id: 'checkpoint', state: 'absent', sentence: 'this draft names no checkpoint, so nothing is resumed' },
-    { id: 'interpreter', state: 'pass', sentence: '/env/bin/python answers 3.11.9' },
-    { id: 'framework', state: 'pass', sentence: 'torch 2.7.1' },
-    { id: 'shape', state: 'pass', sentence: 'act against 8 observation values' },
-    { id: 'target', state: 'pass', sentence: 'aly/pusht-fit is a kernel slug this launcher can push to' },
-  ],
-  elapsedMs: 2400,
-  budgetMs: PREFLIGHT_BUDGET_MS,
-  complete: true,
-};
 
 describe('a fit before it is submitted', () => {
   it('refuses in a sentence that names the field, never with a disabled button', () => {
@@ -127,14 +109,6 @@ describe('the fit surface', () => {
     expect(button, `no button matching ${label}`).not.toBeUndefined();
     act(() => button!.click());
   };
-  /** The rehearsal a submit now needs, finished before the submit is pressed. */
-  const rehearse = async (): Promise<void> => {
-    await act(async () => {
-      press(/Rehearse/);
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-  };
 
   beforeEach(() => {
     container = document.createElement('div');
@@ -159,11 +133,7 @@ describe('the fit surface', () => {
 
   it('is two acts, and the bill is what the second act confirms', async () => {
     const submitFit = vi.fn(async () => ({ id: 'fit-pusht-fit-m9x', state: 'starting', lines: 0 }));
-    (window as unknown as { kepler: unknown }).kepler = {
-      submitFit,
-      preflight: vi.fn(async () => PASSING),
-      pollFit: vi.fn(async () => ({ id: 'x', state: 'exited', lines: 1 })),
-    };
+    (window as unknown as { kepler: unknown }).kepler = { submitFit, pollFit: vi.fn(async () => ({ id: 'x', state: 'exited', lines: 1 })) };
     act(() => root.render(<FitPanel />));
     type('takes', DRAFT.takes);
     type('episodes', DRAFT.episodes);
@@ -175,7 +145,6 @@ describe('the fit surface', () => {
     expect(container.querySelector('[data-fit]')?.getAttribute('data-fit')).toBe('ready');
     expect(container.querySelector('[data-fit-bill]')?.textContent).toContain('400 passes');
 
-    await rehearse();
     press(/^Fit$/);
     // The first act spends nothing.
     expect(submitFit).not.toHaveBeenCalled();
@@ -200,18 +169,15 @@ describe('the fit surface', () => {
     type('slug', DRAFT.slug);
     press(/^Fit$/);
     press(/Confirm submission/);
-    // With no rehearsal possible the submit is stopped before it is attempted, by name.
     expect(container.querySelector('[data-fit-sentence]')?.textContent).toBe(
-      'a run is submitted on a rehearsal: press Rehearse first, and read the seven rows',
+      'nothing submitted: this build exposes no fit channel',
     );
 
     (window as unknown as { kepler: unknown }).kepler = {
-      preflight: vi.fn(async () => PASSING),
       submitFit: vi.fn(async () => {
         throw new Error('the kernel is private');
       }),
     };
-    await rehearse();
     press(/^Fit$/);
     await act(async () => {
       press(/Confirm submission/);
@@ -237,7 +203,6 @@ describe('the fit surface', () => {
       submitFit,
       pollFit,
       scoreCheckpoint,
-      preflight: vi.fn(async () => PASSING),
       queue: vi.fn(async () => []),
     };
     act(() => root.render(<FitPanel />));
@@ -245,7 +210,6 @@ describe('the fit surface', () => {
     type('episodes', '10');
     type('epochs', '40');
     type('slug', DRAFT.slug);
-    await rehearse();
     press(/^Fit$/);
     await act(async () => {
       press(/Confirm submission/);
@@ -270,7 +234,6 @@ describe('the fit surface', () => {
   it('says a checkpoint was not measured rather than reporting no difference', async () => {
     vi.useFakeTimers();
     (window as unknown as { kepler: unknown }).kepler = {
-      preflight: vi.fn(async () => PASSING),
       submitFit: vi.fn(async () => ({ id: 'fit-pusht-fit-m9x', state: 'starting', lines: 0 })),
       pollFit: vi.fn(async () => ({ id: 'fit-pusht-fit-m9x', state: 'exited', lines: 9 })),
       scoreCheckpoint: vi.fn(async () => {
@@ -283,7 +246,6 @@ describe('the fit surface', () => {
     type('episodes', '10');
     type('epochs', '40');
     type('slug', DRAFT.slug);
-    await rehearse();
     press(/^Fit$/);
     await act(async () => {
       press(/Confirm submission/);
@@ -307,7 +269,6 @@ describe('the fit surface', () => {
     ];
     const pollFit = vi.fn(async () => answers.shift() ?? { id: 'fit-pusht-fit-m9x', state: 'exited', lines: 9 });
     (window as unknown as { kepler: unknown }).kepler = {
-      preflight: vi.fn(async () => PASSING),
       submitFit: vi.fn(async () => ({ id: 'fit-pusht-fit-m9x', state: 'starting', lines: 0 })),
       pollFit,
     };
@@ -316,7 +277,6 @@ describe('the fit surface', () => {
     type('episodes', '10');
     type('epochs', '40');
     type('slug', DRAFT.slug);
-    await rehearse();
     press(/^Fit$/);
     await act(async () => {
       press(/Confirm submission/);
@@ -341,122 +301,5 @@ describe('the fit surface', () => {
       await Promise.resolve();
     });
     expect(pollFit).toHaveBeenCalledTimes(3);
-  });
-});
-
-/**
- * The rehearsal is the gate, so these are about a person's path to a submit rather than about a
- * module: the rows a fit shows before it spends anything, and the two ways it refuses to go on.
- */
-describe('the rehearsal before the queue commits', () => {
-  it('shows seven rows and no verdict word when a person presses Rehearse', async () => {
-    const preflight = vi.fn(async () => PASSING);
-    (window as unknown as { kepler: unknown }).kepler = { preflight };
-    act(() => root.render(<FitPanel />));
-    type('takes', DRAFT.takes);
-    type('episodes', '10');
-    type('epochs', '40');
-    type('slug', DRAFT.slug);
-
-    await rehearse();
-
-    expect(preflight).toHaveBeenCalledWith({ root: '/tmp/takes', slug: 'aly/pusht-fit' });
-    const rows = [...container.querySelectorAll('[data-fit-row]')];
-    expect(rows.map((row) => row.getAttribute('data-fit-row'))).toEqual([
-      'dataset',
-      'config',
-      'checkpoint',
-      'interpreter',
-      'framework',
-      'shape',
-      'target',
-    ]);
-    const line = container.querySelector('[data-fit-preflight-line]')?.textContent ?? '';
-    expect(line).toContain('7 rows');
-    expect(line).toContain('rehearsed in 2.4 s of 40 s');
-    expect(line).not.toMatch(/\bready\b|\bgreen\b|\bpass(ed)? the run\b/);
-  });
-
-  it('stops the submit and names the field when a row failed', async () => {
-    const submitFit = vi.fn(async () => ({ id: 'fit-pusht-fit-m9x', state: 'starting', lines: 0 }));
-    const failed: PreflightReport = {
-      ...PASSING,
-      rows: PASSING.rows.map((row) =>
-        row.id === 'dataset' ? { ...row, state: 'fail' as const, sentence: 'there is no meta/info.json under /tmp/takes' } : row,
-      ),
-    };
-    (window as unknown as { kepler: unknown }).kepler = { preflight: vi.fn(async () => failed), submitFit };
-    act(() => root.render(<FitPanel />));
-    type('takes', DRAFT.takes);
-    type('episodes', '10');
-    type('epochs', '40');
-    type('slug', DRAFT.slug);
-
-    await rehearse();
-    expect(container.querySelector('[data-fit-row="dataset"]')?.getAttribute('data-state')).toBe('fail');
-    press(/^Fit$/);
-    await act(async () => {
-      press(/Confirm submission/);
-      await Promise.resolve();
-    });
-    expect(submitFit).not.toHaveBeenCalled();
-    expect(container.querySelector('[data-fit-sentence]')?.textContent).toContain('preflight: dataset:');
-  });
-
-  it('says a rehearsal could not run rather than letting the submit through', async () => {
-    const submitFit = vi.fn(async () => ({ id: 'x', state: 'starting', lines: 0 }));
-    (window as unknown as { kepler: unknown }).kepler = {
-      preflight: vi.fn(async () => {
-        throw new Error('the folder is on a disk that is not mounted');
-      }),
-      submitFit,
-    };
-    act(() => root.render(<FitPanel />));
-    type('takes', DRAFT.takes);
-    type('episodes', '10');
-    type('epochs', '40');
-    type('slug', DRAFT.slug);
-    await rehearse();
-    expect(container.querySelector('[data-fit-sentence]')?.textContent).toContain('not mounted');
-    press(/^Fit$/);
-    await act(async () => {
-      press(/Confirm submission/);
-      await Promise.resolve();
-    });
-    expect(submitFit).not.toHaveBeenCalled();
-  });
-
-  it('opens the launcher config itself, reads it through the project channel, and writes it back', async () => {
-    const projectRead = vi.fn(async () => ({ text: '{ "epochs": 40 }' }));
-    const projectWrite = vi.fn(async () => ({ ok: true }));
-    (window as unknown as { kepler: unknown }).kepler = { projectRead, projectWrite };
-    act(() => root.render(<FitPanel />));
-    type('takes', DRAFT.takes);
-    type('episodes', '10');
-    type('epochs', '40');
-    type('slug', DRAFT.slug);
-
-    press(/Edit the launcher config/);
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    expect(projectRead).toHaveBeenCalledWith({ root: '/tmp/takes', file: '/tmp/takes/train_config.json' });
-    const editor = container.querySelector('[data-fit-config-editor]');
-    expect(editor?.getAttribute('data-fit-config-editor')).toBe('/tmp/takes/train_config.json');
-    const text = container.querySelector('[name="launcher-config"]') as HTMLTextAreaElement;
-    expect(text.value).toBe('{ "epochs": 40 }');
-
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-      setter?.call(text, '{ "epochs": 80 }');
-      text.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    await act(async () => {
-      press(/Write the config/);
-      await Promise.resolve();
-    });
-    expect(projectWrite).toHaveBeenCalledWith({ root: '/tmp/takes', file: '/tmp/takes/train_config.json', text: '{ "epochs": 80 }' });
-    expect(container.querySelector('[data-fit-sentence]')?.textContent).toBe('wrote /tmp/takes/train_config.json');
   });
 });
