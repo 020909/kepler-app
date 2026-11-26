@@ -34,6 +34,7 @@ import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { PreflightReport, PreflightRequest } from './preflight.ts';
+import type { ShelfReport } from './shelf.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -280,6 +281,12 @@ export interface KeplerBridge {
    * one. Rows carry what the record can say and a sentence where it cannot.
    */
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
+
+  /**
+   * The checkpoint shelf (spec 2.10): every checkpoint a run left on disk with its step, size, age,
+   * parameter count, the metric at that step, and whether it can be resumed.
+   */
+  shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport>;
 
   /**
    * The rehearsal a queue commits a run on (spec 2.8): the dataset resolves, the config composes,

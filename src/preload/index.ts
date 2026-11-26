@@ -14,6 +14,7 @@ import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
+import type { ShelfReport } from '../shared/shelf.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -247,6 +248,9 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
   },
 
+  shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport> {
+    return ipcRenderer.invoke('kepler:shelf:read', request) as Promise<ShelfReport>;
+  },
   preflight(request: PreflightRequest): Promise<PreflightReport> {
     return ipcRenderer.invoke('kepler:preflight:rehearse', request) as Promise<PreflightReport>;
   },
