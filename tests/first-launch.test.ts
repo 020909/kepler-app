@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../src/main/ai/ledger.ts';
-import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc } from '../src/main/ipc.ts';
+import { CHANGE_COMPOSE, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerRunSheetIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc } from '../src/main/ipc.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
 import { SearchIndex } from '../src/main/search/index.ts';
@@ -48,7 +48,10 @@ beforeEach(async () => {
   registerDatasetIpc(stub, ledger);
   /** The attempts are their own registration, because they need a book and a launcher. */
   attempts = new AttemptBook({ file: path.join(workspace, 'profile', 'attempts.db') });
-  registerAttemptIpc(stub, new Launcher({ book: attempts }));
+  const launcher = new Launcher({ book: attempts });
+  registerAttemptIpc(stub, launcher);
+  /** The run sheet reads the book and the rigs beside it, and writes nothing on registration. */
+  registerRunSheetIpc(stub, launcher, path.join(workspace, 'profile'));
   designs = new DesignBook({ file: path.join(workspace, 'profile', 'designs.db') });
   registerDesignIpc(stub, designs);
   /** The scan is its own registration too: a first launch asks it before anything else. */
