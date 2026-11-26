@@ -8,10 +8,13 @@ import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../sha
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
+import type { QueryDraft } from '../shared/query.ts';
+import type { QueryScore } from '../main/query/index.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, RegistryListing } from '../shared/registry.ts';
+import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
@@ -20,6 +23,7 @@ import type { SweepDefinition, SweepRecord } from '../shared/sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
 import type { SyncContract } from '../shared/sync.ts';
+import type { LaunchReadRequest, LaunchReading } from '../main/launch-file/index.ts';
 import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../shared/design.ts';
 import type { Bill, BillKey, BillQuestion } from '../shared/bill.ts';
 import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectation.ts';
@@ -217,6 +221,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:attempts:takes', id) as Promise<readonly TakeSummary[]>;
   },
 
+  scoreQuery(request: { root: string; evaluation: string; draft: QueryDraft }): Promise<QueryScore> {
+    return ipcRenderer.invoke('kepler:query:score', request) as Promise<QueryScore>;
+  },
+
   claims(into: string): Promise<readonly Claim[]> {
     return ipcRenderer.invoke('kepler:claims:read', into) as Promise<readonly Claim[]>;
   },
@@ -243,6 +251,34 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:registry:admit', bundle) as Promise<Admission>;
   },
 
+  /** The versioned task suites this profile holds, read from their files. */
+  suiteList(): Promise<{ readonly suites: readonly SuiteView[]; readonly unreadable: readonly string[] }> {
+    return ipcRenderer.invoke('kepler:suites:list') as Promise<{
+      readonly suites: readonly SuiteView[];
+      readonly unreadable: readonly string[];
+    }>;
+  },
+
+  /** Writes a suite from a pinned dataset folder, and answers with the file read back. */
+  suiteFromDataset(root: string): Promise<SuiteView> {
+    return ipcRenderer.invoke('kepler:suites:from-dataset', root) as Promise<SuiteView>;
+  },
+
+  /** Saves a suite back after its release list was edited. */
+  saveSuite(suite: TaskSuite): Promise<SuiteView> {
+    return ipcRenderer.invoke('kepler:suites:save', suite) as Promise<SuiteView>;
+  },
+
+  /** The suite page: its initial states, the claims over its set, and the last verdict. */
+  ladder(request: { readonly id: string; readonly suiteVersion: string }): Promise<LadderView> {
+    return ipcRenderer.invoke('kepler:ladder:read', request) as Promise<LadderView>;
+  },
+
+  /** Runs the tag gate over the suite on disk and answers with the verdict it wrote. */
+  gateRelease(request: { readonly id: string; readonly suiteVersion: string }): Promise<ReleaseGate> {
+    return ipcRenderer.invoke('kepler:ladder:gate', request) as Promise<ReleaseGate>;
+  },
+
   recordRig(attemptId: string): Promise<RigRecord> {
     return ipcRenderer.invoke('kepler:rig:record', attemptId) as Promise<RigRecord>;
   },
@@ -261,6 +297,10 @@ const bridge: KeplerBridge = {
 
   scoreCheckpoint(attemptId: string): Promise<FitScore> {
     return ipcRenderer.invoke('kepler:fit:score', attemptId) as Promise<FitScore>;
+  },
+
+  launchRead(request: LaunchReadRequest): Promise<LaunchReading> {
+    return ipcRenderer.invoke('kepler:launch:read', request) as Promise<LaunchReading>;
   },
 
   syncContract(root: string): Promise<SyncContract> {

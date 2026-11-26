@@ -47,9 +47,11 @@ import type { AdoptionScanRequest } from '../shared/adoption.ts';
 import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
+import { scoreQuery, type ScoreRequest } from './query/index.ts';
 import { composeChange } from './config/change.ts';
 import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
 import { readSyncContract } from './sync/index.ts';
+import { readLaunch, type LaunchReadRequest, type LaunchReading } from './launch-file/index.ts';
 import type { SyncContract } from '../shared/sync.ts';
 import { readClaimLedger } from './claim/index.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
@@ -65,6 +67,9 @@ import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
 import { admitBundle, readRegistry, registryDirectory } from './registry/index.ts';
 import type { Admission, RegistryListing } from '../shared/registry.ts';
+import { listSuites, suiteFromDataset, writeSuite } from './suites/index.ts';
+import { gateRelease, readLadder } from './releases/index.ts';
+import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
 import { findSymbolReferences, readProjectFile, readProjectTree, renameSymbol, writeProjectFile } from './project/index.ts';
 import type { TerminalHost } from './terminal/index.ts';
@@ -89,6 +94,9 @@ export const DIALOG_OPEN_FOLDER = 'dialog:open-folder';
 export const VERDICT_RECORD = 'kepler:verdict:record';
 export const VERDICT_READ = 'kepler:verdict:read';
 export const CHANGE_COMPOSE = 'kepler:change:compose';
+
+/** Scoring a discriminating query: the dataset's own frames, and an evaluation's own outcomes. */
+export const QUERY_SCORE = 'kepler:query:score';
 /**
  * The way in for a change: a config file a person picked, and the same change priced in one call.
  *
@@ -96,6 +104,8 @@ export const CHANGE_COMPOSE = 'kepler:change:compose';
  * twice: `kepler:config:read` was this thread's version of `CHANGE_DRAFT`, and it is gone rather
  * than kept beside it, because two channels that read a config are two contracts to keep in step.
  */
+/** The launch reader: a ROS 2 launch file checked against the workspace it lives in. */
+export const LAUNCH_READ = 'kepler:launch:read';
 /** The simultaneity contract: whether the playhead's streams are measured, assumed or unknown. */
 export const SYNC_CONTRACT = 'kepler:sync:contract';
 export const CHANGE_DRAFT = 'kepler:change:draft';
@@ -153,6 +163,12 @@ export const DATA_SETS_READ = 'kepler:data:sets';
 /** The registry: the policies admitted under the address their own bytes hash to. */
 export const REGISTRY_LIST = 'kepler:registry:list';
 export const REGISTRY_ADMIT = 'kepler:registry:admit';
+/** Published tasks: the versioned suites, and the gate a release has to pass (spec 3.11). */
+export const SUITES_LIST = 'kepler:suites:list';
+export const SUITE_FROM_DATASET = 'kepler:suites:from-dataset';
+export const SUITE_SAVE = 'kepler:suites:save';
+export const LADDER_READ = 'kepler:ladder:read';
+export const LADDER_GATE = 'kepler:ladder:gate';
 
 /** The simulation environment: whether it exists, the call that builds it, and its own lines. */
 export const ENV_STATUS = 'kepler:env:status';
@@ -548,6 +564,29 @@ export function registerRegistryIpc(ipcMain: IpcMain, userData: string): void {
 }
 
 /**
+ * Task suites and the release gate, which are files in the profile like the registry they read.
+ *
+ * A suite is written from a folder a person chose or saved back after they edited its release
+ * list; the gate reads the suite file, reads the registry, and writes its verdict beside them.
+ */
+export function registerSuiteIpc(ipcMain: IpcMain, userData: string): void {
+  ipcMain.handle(SUITES_LIST, () => listSuites(userData));
+  ipcMain.handle(SUITE_FROM_DATASET, (_event, root: unknown): Promise<SuiteView> => {
+    if (typeof root !== 'string' || root.trim() === '') {
+      throw new Error('Kepler needs a dataset folder to write a task suite from');
+    }
+    return suiteFromDataset({ userData, root });
+  });
+  ipcMain.handle(SUITE_SAVE, (_event, suite: TaskSuite): Promise<SuiteView> => writeSuite(userData, suite));
+  ipcMain.handle(LADDER_READ, (_event, request: { id: string; suiteVersion: string }): Promise<LadderView> =>
+    readLadder({ userData, id: String(request.id), suiteVersion: String(request.suiteVersion) }),
+  );
+  ipcMain.handle(LADDER_GATE, (_event, request: { id: string; suiteVersion: string }): Promise<ReleaseGate> =>
+    gateRelease({ userData, id: String(request.id), suiteVersion: String(request.suiteVersion) }),
+  );
+}
+
+/**
  * The corpus: every attempt the book holds, and the lab folder's attempts when one is open.
  *
  * The read is a merge of two different records rather than two views of one, so the folder is
@@ -624,6 +663,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(GOVERNOR_ALLOCATE, (_event, request: AllocateRequest) => allocateBudget(request));
   ipcMain.handle(FOSSIL_INDEX, (_event, root: unknown) => fossilIndex(String(root)));
   ipcMain.handle(CONFIG_COMPOSE, (_event, request: ComposeRequest) => composeRequest(request));
+  ipcMain.handle(QUERY_SCORE, (_event, request: ScoreRequest) => scoreQuery(request));
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
@@ -633,6 +673,11 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
    * One channel for the contract, so every surface that draws a playhead prints the same sentence about
    * what that playhead assumes.
    */
+  /**
+   * A launch file is a config with a worse dialect, so it gets the same kind of answer: diagnostics with
+   * lines, from the main process, so one surface can underline both.
+   */
+  ipcMain.handle(LAUNCH_READ, (_event, request: LaunchReadRequest): Promise<LaunchReading> => readLaunch(request));
   ipcMain.handle(SYNC_CONTRACT, (_event, root: unknown): Promise<SyncContract> => readSyncContract(String(root)));
   ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
     readChangeDraft(typeof request?.file === 'string' ? request.file : ''),
