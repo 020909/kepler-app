@@ -61,6 +61,8 @@ import { allocate } from './governor/index.ts';
 import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
+import { readProjectFile, readProjectTree, writeProjectFile } from './project/index.ts';
+import type { ProjectReadRequest, ProjectWriteRequest } from '../shared/project.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
@@ -104,6 +106,10 @@ export const CRED_FORGET = 'kepler:cred:forget';
 export const CRED_OPEN = 'kepler:cred:open';
 /** Every attempt this machine recorded, from the book and from the open lab folder. */
 export const CORPUS_READ = 'kepler:corpus:read';
+/** The workbench: the project's tree, one file's text, and the symbols a config names. */
+export const PROJECT_TREE = 'kepler:project:tree';
+export const PROJECT_READ = 'kepler:project:read';
+export const PROJECT_WRITE = 'kepler:project:write';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 export const DATA_SETS_READ = 'kepler:data:sets';
@@ -388,6 +394,20 @@ export async function actionsPerform(
 /** The loop: what a change made stale, recomputed in dependency order and timed. */
 export async function loopRecompute(request: RecomputeRequest): Promise<LoopResult> {
   return recompute(request);
+}
+
+/**
+ * The workbench's own channels. The renderer names a path; the main process decides whether
+ * the path is inside the folder the window opened, and refuses with a sentence when it is not.
+ */
+export function registerProjectIpc(ipcMain: IpcMain): void {
+  ipcMain.handle(PROJECT_TREE, (_event, root: unknown) => readProjectTree(String(root)));
+  ipcMain.handle(PROJECT_READ, (_event, request: ProjectReadRequest) =>
+    readProjectFile(request.root, request.file),
+  );
+  ipcMain.handle(PROJECT_WRITE, (_event, request: ProjectWriteRequest) =>
+    writeProjectFile(request.root, request.file, request.text),
+  );
 }
 
 /**

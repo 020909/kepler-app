@@ -26,6 +26,7 @@ import type { PairingReport } from '../shared/pairing.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
+import type { ProjectReadRequest, ProjectText, ProjectTree, ProjectWriteRequest } from '../shared/project.ts';
 
 /** The channel one parsed line from a child crosses on. Named once, used by both sides. */
 const ATTEMPT_EVENT = 'kepler:attempt:event';
@@ -47,6 +48,20 @@ const bridge: KeplerBridge = {
   composeConfig(request: ComposeRequest): Promise<ComposedConfig> {
     return ipcRenderer.invoke('kepler:config:compose', request) as Promise<ComposedConfig>;
   },
+
+  /** The workbench: the tree a tab strip walks, and the text a tab holds. */
+  projectTree(root: string): Promise<ProjectTree> {
+    return ipcRenderer.invoke('kepler:project:tree', root) as Promise<ProjectTree>;
+  },
+
+  readProjectFile(request: ProjectReadRequest): Promise<ProjectText> {
+    return ipcRenderer.invoke('kepler:project:read', request) as Promise<ProjectText>;
+  },
+
+  writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText> {
+    return ipcRenderer.invoke('kepler:project:write', request) as Promise<ProjectText>;
+  },
+
   /**
    * The demo channel (E1). It exists because a timed run cannot hunt for DOM
    * nodes: the call asks the main process to put the application into the state

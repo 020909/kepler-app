@@ -15,12 +15,14 @@
 @import './stations/episode/episodes.css';
 @import './stations/episode/discriminate.css';
 @import './stations/cameras/wall.css';
+@import './stations/spatial/spatial.css';
 @import './stations/brief/brief.css';
 @import './stations/compare/compare.css';
 @import './stations/compare/design.css';
 @import './stations/code/proposal.css';
 @import './stations/code/change.css';
 @import './stations/code/bill.css';
+@import './stations/code/workbench.css';
 @import './stations/train/expectation.css';
 @import './stations/train/launch.css';
 @import './stations/train/takes.css';

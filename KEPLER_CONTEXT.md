@@ -84,6 +84,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 | D3 | The sweep (3.3) | the definition is editable in the window — base fit, knobs and their ranges, metric and direction, stop rule — with the GPU sessions stated before it runs and each run a row carrying its own value or its own failure sentence; the book stores the promoted attempt but does not expose it through the record, so the panel cannot say which run won after a restart |
 | D4 | The data diff (3.4) | two pinned reference sets diffed by content hash, with the per-task table and the strip; a folder holding one pin has nothing to compare, and a pin from another dataset gets no per-task row |
 | D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
+| V1 | The spatial view (3.7) | the arm at the playhead from the published SO-101 URDF, a sweep cast against it in this window, and the count in the corner in every state: `895k/913k` beside `cap 900k · thinned past 2.40 m`, and `279k/2.1M` while the revolution is arriving |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
@@ -285,6 +286,8 @@ On the row, the difference is the sentence and then the absence: a claim row use
 
 The network question, answered: the first run and the adoption scan need nothing. The environment build needs PyPI for three pinned packages, and once built, nothing.
 
+**The spatial view draws an arm it did not measure, and says so inside the frame.** The Visualise station's viewport is the SO-101's published URDF — committed verbatim from TheRobotStudio's SO-ARM100 with its Apache-2.0 licence, and checked joint for joint against the shipped table by a test that parses the file — with each link drawn *and swept* as one capsule, because a proxy can be intersected two million times and a mesh cannot. The pose at the playhead is scripted, because no recording on this machine carries joint states for an SO-101. The cloud is a simulated revolution: 128 channels by 16,384 azimuth steps, 2,097,152 rays, cast from a sensor this build placed against the arm, a tabletop and a backboard. At the captured pose 912,868 rays returned and distance thinning kept 894,939 — `895k/913k` beside `cap 900k · thinned past 2.40 m` — and mid revolution the same corner reads `279k/2.1M`, because a count that is only shown once the work is finished is not a count a person can see working. It reads in every state, including on a machine with no WebGL, where the surface says the sweep is counted and not drawn.
+
 **A bundle now says who wrote it, with a key rather than a hash chain.** A manifest root proves the files agree with each other and says nothing about authorship: a stranger can edit every file, recompute every hash and rewrite the root, and the bundle then verifies perfectly against itself. So the manifest is signed with **Ed25519** and the private key lives in the login keychain under `kepler-envelope-key`, created the first time a bundle is written; a machine with no login keychain — CI's Linux runner — falls back to a key file at `~/.kepler/envelope-key`, written `0600` inside a `0700` folder, and the note it prints names the file and says it is protected by permissions rather than by an OS that asks, because a key file somebody else can read is refused rather than used. `writeBundle` **requires** a key, so no code path in this build can produce an unsigned bundle. The public half travels in `envelope.json` beside `bundle.json` with the signer, the instant and `notarized: false`, a field rather than an omission because an omission reads as unknown.
 
 `kepler verify` refuses an unsigned bundle **by name** (*this bundle is unsigned: a manifest hash proves the files agree with each other and nothing about who wrote them*), refuses a manifest edited after it was signed, and prints the sixth line: `signed   ed25519 · alymaknojiya · fingerprint 3639 d703 6f1a 1677 · signed 2026-11-26T00:37:16.740Z · signed, not notarized`. It reimplements the canonical JSON and the domain separator instead of importing them, because the program a stranger runs cannot depend on the thing being tested.
@@ -314,7 +317,7 @@ Thirteen tests in `tests/credentials.test.ts` prove the path with an in-memory `
 ```
 pnpm install
 pnpm start          # the application
-pnpm test           # 96 files, 901 passed, 3 skipped
+pnpm test           # 108 files, 1,003 passed, 3 skipped
 pnpm demo:frame     # four frames off the fixture video, decoded, timed, with the load beside them
 pnpm demo:rollout   # two runs of the same environment with one gain moved, compared with intervals
 pnpm demo:bridge    # a run watched live: the page's own subscription receives every line
