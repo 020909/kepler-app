@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type JSX } from 'react';
 import type { RigConnectReport } from '../../../../main/rig/session';
-import { factRows, rigLine, type RigFactRow, type RigRecord } from '../../../../shared/rig';
+import { factRows, rigLine, type RigRecord } from '../../../../shared/rig';
 import {
   boardVerdict,
   driftLine,
@@ -114,7 +114,7 @@ export function RigPanel(): JSX.Element {
       {record === null ? null : (
         <>
           <p className="rig-drift" data-rig-drift>
-            {driftLine(report?.previous ?? null, record, report?.drift ?? [])}
+            {driftLine(report?.previous ?? null, report?.drift ?? [])}
           </p>
           <p className="rig-line mono" data-rig-line>
             {rigLine(record)}
@@ -143,7 +143,16 @@ export function RigPanel(): JSX.Element {
  * show. A record read from an older file may carry no rows, so they are derived then and drawn
  * without a hash rather than with an invented one.
  */
-function hashedFacts(record: RigRecord): ReadonlyArray<RigFactRow & { readonly hash: string | null }> {
+/** A row as the panel draws it: the record's hashed one, or a derived one with no hash. */
+interface DrawnFact {
+  readonly key: string;
+  readonly label: string;
+  readonly value: string | null;
+  readonly reason: string | null;
+  readonly hash: string | null;
+}
+
+function hashedFacts(record: RigRecord): readonly DrawnFact[] {
   if (record.facts.length > 0) return record.facts;
   return factRows(record).map((row) => ({ ...row, hash: null }));
 }

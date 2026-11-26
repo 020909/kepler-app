@@ -143,7 +143,7 @@ function loopCell(record: RigRecord): RigCell {
   }
   const rate = 1000 / period;
   const asked = record.kind === 'simulated' ? 20 : rate;
-  const reading = `${rate.toFixed(1)} Hz ${tail === null ? ', tail not measured' : `, p99 ${tail.toFixed(1)} ms`}`;
+  const reading = `${rate.toFixed(1)} Hz${tail === null ? ', tail not measured' : `, p99 ${tail.toFixed(1)} ms`}`;
   if (tail === null) {
     return { key: 'loop', label: 'loop rate', state: 'warn', reading, fix: 'let the loop run long enough to measure its tail' };
   }
@@ -157,7 +157,7 @@ function loopCell(record: RigRecord): RigCell {
   };
 }
 
-function storageCell(record: RigRecord, storageFreeGb: number | null): RigCell {
+function storageCell(storageFreeGb: number | null): RigCell {
   if (storageFreeGb === null) {
     return { key: 'storage', label: 'storage', state: 'wait', reading: 'free space was not read', fix: null };
   }
@@ -199,7 +199,7 @@ export function rigCells(options: {
   /** The clock the calibration age is measured against, named by the caller so a test can fix it. */
   readonly now: string;
 }): readonly RigCell[] {
-  const { record, previous, storageFreeGb, now } = options;
+  const { record, storageFreeGb, now } = options;
   if (record === null) {
     return [
       'cameras present',
@@ -238,7 +238,7 @@ export function rigCells(options: {
     hasGripper
       ? { key: 'gripper', label: 'gripper current', state: 'pass', reading: 'reported by the gripper', fix: null }
       : absentCell('gripper', 'gripper current', record.kind, 'gripper'),
-    storageCell(record, storageFreeGb),
+    storageCell(storageFreeGb),
     loopCell(record),
     {
       key: 'reset',
@@ -283,7 +283,7 @@ export function boardVerdict(cells: readonly RigCell[]): BoardVerdict {
 }
 
 /** `the same rig as last time` or `2 fields moved since the last connect`, and which. */
-export function driftLine(previous: RigRecord | null, record: RigRecord, differences: readonly { readonly field: string; readonly left: string | null; readonly right: string | null }[]): string {
+export function driftLine(previous: RigRecord | null, differences: readonly { readonly field: string; readonly left: string | null; readonly right: string | null }[]): string {
   if (previous === null) {
     return `first time this rig was seen: nothing to compare it to`;
   }

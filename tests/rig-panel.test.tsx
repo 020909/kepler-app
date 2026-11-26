@@ -112,13 +112,13 @@ describe('the board before a take', () => {
     const after = await recordAt({
       device: { ...SIM_DEVICE, controlLoopPeriodMs: 66.3, controlLoopTailMs: 120.0 },
     });
-    expect(driftLine(null, after, [])).toContain('first time this rig was seen');
-    expect(driftLine(before, after, [])).toBe('the same rig as last time, field for field');
+    expect(driftLine(null, [])).toContain('first time this rig was seen');
+    expect(driftLine(before, [])).toBe('the same rig as last time, field for field');
     const drift = [
       { field: 'controlLoop', left: '50.20', right: '66.30' },
       { field: 'cameras', left: 'overhead 340x340 at 10 Hz', right: 'overhead 340x340 at 5 Hz' },
     ];
-    expect(driftLine(before, after, drift)).toBe(
+    expect(driftLine(before, drift)).toBe(
       '2 fields moved since the last connect: controlLoop 50.20 → 66.30, cameras overhead 340x340 at 10 Hz → overhead 340x340 at 5 Hz',
     );
     expect(recordLine(after)).toContain('simulated · sim-');
