@@ -23,6 +23,7 @@ import type { ExpectationAnswer, ExpectationRequest } from '../shared/expectatio
 import type { ComposedChange, ComposedChangeRequest } from '../shared/change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from '../shared/verdict.ts';
 import type { PairingReport } from '../shared/pairing.ts';
+import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shared/terminal.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -79,6 +80,34 @@ const bridge: KeplerBridge = {
   /** Renames the definition and every `_target_` that names it, and reports the lines written. */
   renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport> {
     return ipcRenderer.invoke('kepler:symbol:rename', request) as Promise<SymbolRenameReport>;
+  },
+
+  /** The glue pane: open a shell, type into it, and read back the session it writes. */
+  terminalOpen(request: TerminalOpenRequest): Promise<TerminalSession> {
+    return ipcRenderer.invoke('kepler:terminal:open', request) as Promise<TerminalSession>;
+  },
+  terminalWrite(id: string, data: string): Promise<void> {
+    return ipcRenderer.invoke('kepler:terminal:write', id, data) as Promise<void>;
+  },
+  terminalCommand(id: string, line: string): Promise<TerminalSession> {
+    return ipcRenderer.invoke('kepler:terminal:command', id, line) as Promise<TerminalSession>;
+  },
+  terminalResize(id: string, size: TerminalSize): Promise<void> {
+    return ipcRenderer.invoke('kepler:terminal:resize', id, size) as Promise<void>;
+  },
+  terminalClose(id: string): Promise<TerminalSession> {
+    return ipcRenderer.invoke('kepler:terminal:close', id) as Promise<TerminalSession>;
+  },
+  terminalSessions(limit?: number): Promise<readonly TerminalSession[]> {
+    return ipcRenderer.invoke('kepler:terminal:sessions', limit) as Promise<readonly TerminalSession[]>;
+  },
+  onTerminalOutput(listener: (id: string, data: string) => void): () => void {
+    const handler = (_event: unknown, payload: { readonly id: string; readonly data: string }): void =>
+      listener(payload.id, payload.data);
+    ipcRenderer.on('kepler:terminal:output', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:terminal:output', handler);
+    };
   },
 
   /**

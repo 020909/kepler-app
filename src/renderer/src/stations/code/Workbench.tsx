@@ -3,6 +3,7 @@ import { useWorkbench } from '@renderer/state/workbench';
 import { FileTree } from './FileTree';
 import { EditorPane } from './EditorPane';
 import { BindingsPanel } from './BindingsPanel';
+import { TerminalDrawer } from '@renderer/components/TerminalDrawer';
 
 /**
  * The workbench: a tree, tabs, an editor and the composed config's provenance.
@@ -103,18 +104,21 @@ export function Workbench(): JSX.Element {
   }
 
   return (
-    <div
-      className="workbench"
-      data-workbench="open"
-      data-project={root}
-      data-workbench-ready={ready ? 'workbench' : undefined}
-    >
-      <FileTree />
-      <div className="wb-main">
-        <TabStrip />
-        <EditorPane />
+    <div className="wb-frame">
+      <div
+        className="workbench"
+        data-workbench="open"
+        data-project={root}
+        data-workbench-ready={ready ? 'workbench' : undefined}
+      >
+        <FileTree />
+        <div className="wb-main">
+          <TabStrip />
+          <EditorPane />
+        </div>
+        <BindingsPanel />
       </div>
-      <BindingsPanel />
+      <TerminalDrawer />
     </div>
   );
 }

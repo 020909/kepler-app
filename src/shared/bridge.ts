@@ -38,6 +38,7 @@ import type {
   SymbolRenameReport,
   SymbolRenameRequest,
 } from './project.ts';
+import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -102,6 +103,19 @@ export interface KeplerBridge {
   symbolReferences(request: SymbolReferenceRequest): Promise<SymbolReferenceReport>;
   /** Renames the definition and every `_target_` that names it, and reports the lines written. */
   renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport>;
+
+  /**
+   * The glue pane: a shell in the folder this window opened, the keys that go into it, the
+   * line a person submitted, and the record of the session so far. The renderer never sees
+   * the pty; it names a session and the main process decides what the record keeps.
+   */
+  terminalOpen(request: TerminalOpenRequest): Promise<TerminalSession>;
+  terminalWrite(id: string, data: string): Promise<void>;
+  terminalCommand(id: string, line: string): Promise<TerminalSession>;
+  terminalResize(id: string, size: TerminalSize): Promise<void>;
+  terminalClose(id: string): Promise<TerminalSession>;
+  terminalSessions(limit?: number): Promise<readonly TerminalSession[]>;
+  onTerminalOutput(listener: (id: string, data: string) => void): () => void;
 
   /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,
