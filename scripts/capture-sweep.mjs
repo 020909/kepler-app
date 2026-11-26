@@ -9,6 +9,10 @@
  * Every sentence on the frame is computed from those records by the panel's own helpers, so what a
  * reader checks is the product's arithmetic — only the inputs are typed.
  *
+ * The polish frames are the two things 3.3 adds: the parallel coordinates strip over the swept knobs,
+ * which is shot here across two knobs and four trials including one that measured nothing, and the
+ * pruned row, which is drawn as a short bar with a cut end because the rule abandoned it at step two.
+ *
  *   ~/.capy/work/kepler-mutex.sh sweep-render npx electron scripts/capture-sweep.mjs [outputDir]
  */
 import { app, BrowserWindow } from 'electron';
@@ -63,7 +67,25 @@ function probe(webContents) {
         measured: row.getAttribute('data-measured'),
         value: row.querySelector('[data-sweep-value]')?.textContent ?? null,
         promote: row.querySelector('[data-sweep-promote]') !== null,
+        pruned: row.querySelector('[data-sweep-pruned]') !== null,
       })),
+      coordinates: (() => {
+        const strip = document.querySelector('[data-sweep-coordinates]');
+        if (strip === null) return null;
+        return {
+          trials: strip.getAttribute('data-trials'),
+          axes: [...strip.querySelectorAll('[data-sweep-axis]')].map((axis) => ({
+            name: axis.getAttribute('data-sweep-axis'),
+            range: axis.querySelector('.sweep-axis-range')?.textContent ?? null,
+          })),
+          drawn: [...strip.querySelectorAll('[data-sweep-trial]')].map((trial) => trial.getAttribute('data-sweep-trial')),
+          key: text('[data-sweep-coordinates-key]'),
+          absent: text('[data-sweep-coordinates-absent-trials]'),
+          pruned: [...document.querySelectorAll('[data-sweep-pruned]')].map((bar) => bar.getAttribute('data-sweep-pruned')),
+        };
+      })(),
+      metricLine: text('[data-sweep-metric-line]'),
+      pruneLine: text('[data-sweep-prune-line]'),
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   })()`);
@@ -103,7 +125,7 @@ app.whenReady().then(async () => {
     await sleep(2500);
 
     mkdirSync(outputDir, { recursive: true });
-    const PREFIXES = ['sweep-definition', 'sweep-stopped', 'sweep-unrun', 'sweep-refusal'];
+    const PREFIXES = ['sweep-definition', 'sweep-stopped', 'sweep-polish', 'sweep-unrun', 'sweep-refusal'];
     for (const name of readdirSync(outputDir)) {
       if (PREFIXES.some((prefix) => name.startsWith(`${prefix}-`)) && name.endsWith('.png')) {
         rmSync(path.join(outputDir, name));
@@ -128,6 +150,14 @@ app.whenReady().then(async () => {
     await open(webContents);
     await sleep(SETTLE_MS);
     await shoot('sweep-definition', 'definition');
+
+    // The polished record: two knobs, four trials, one of them pruned at step two and one that
+    // measured nothing. This is the frame for the parallel coordinates strip and the cut bar.
+    await webContents.executeJavaScript(
+      `(document.querySelector('[data-sweep-definition="sweep-loss-polish-fixture"]')?.click(), true)`,
+    );
+    await sleep(SETTLE_MS + 300);
+    await shoot('sweep-polish', 'polish');
 
     // The other saved definition, which has never been run: the row that says so instead of a table
     // of zeroes.
