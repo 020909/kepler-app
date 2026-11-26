@@ -79,6 +79,12 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   audit: AuditReport | null;
   /** 'live' when the report came from a scan of this folder, 'recorded' when it did not. */
   auditSource: AuditSource;
+  /**
+   * A frame something outside the episode station asked it to show, with the episode it belongs to.
+   * The station consumes and clears it, so this is a request rather than a second copy of the
+   * playhead — the frame a station is actually showing stays that station's own state.
+   */
+  arrival: { readonly episode: number; readonly frame: number } | null;
   /** The proposal the Code station shows, and what a person did about it. */
   proposal: RepairOutcome | null;
   proposalDisposition: Disposition | null;
@@ -113,6 +119,8 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
    */
   attachEvidence(): Promise<void>;
   setAudit(report: AuditReport | null, source?: AuditSource): void;
+  arriveAt(episode: number, frame: number): void;
+  clearArrival(): void;
   setProposal(outcome: RepairOutcome | null): void;
   setProposalDisposition(disposition: Disposition | null): void;
   /** Records a judgement against the open folder, and keeps E2's row on return. */
@@ -177,6 +185,7 @@ export const useKeplerStore = create<KeplerState>()(
       tempo: 'take',
       audit: null,
       auditSource: null,
+      arrival: null,
       proposal: null,
       proposalDisposition: null,
       verdicts: [],
@@ -243,6 +252,8 @@ export const useKeplerStore = create<KeplerState>()(
       setTempo: (tempo) => set({ tempo }),
       setReplayDebug: (replayDebug) => set({ replayDebug }),
       setAudit: (audit, auditSource = null) => set({ audit, auditSource }),
+      arriveAt: (episode, frame) => set({ arrival: { episode, frame } }),
+      clearArrival: () => set({ arrival: null }),
       setProposal: (proposal) => set({ proposal, proposalDisposition: null }),
       setProposalDisposition: (proposalDisposition) => set({ proposalDisposition }),
       recordVerdict: async (input) => {

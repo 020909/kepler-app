@@ -148,7 +148,12 @@ export function TakesQueryPanel({ root }: { root: string | null }): JSX.Element 
       .catch((reason: unknown) => setNote(`the question was not removed: ${reason instanceof Error ? reason.message : String(reason)}`));
   };
 
-  const openTake = (takeId: number): void => {
+  /**
+   * Opening a take is not a request to see frame zero. The take table measures the frame the
+   * recording goes wrong at (`worst_frame`), so that is where the playhead lands; a take with no
+   * such frame says so rather than pretending the start is the interesting part.
+   */
+  const openTake = (takeId: number, worstFrame: number | null): void => {
     const store = useKeplerStore.getState();
     const rows = rowsOf(store.dataset);
     const position = rows.findIndex((row) => row.index === takeId);
@@ -158,7 +163,13 @@ export function TakesQueryPanel({ root }: { root: string | null }): JSX.Element 
     }
     store.setStation('visualise');
     store.select(position);
-    setNote(`episode ${takeId} is selected in the episode table`);
+    if (worstFrame === null) {
+      store.clearArrival();
+      setNote(`episode ${takeId} is selected, and nothing measured a worst frame for it, so the playhead is where it was`);
+      return;
+    }
+    store.arriveAt(takeId, worstFrame);
+    setNote(`episode ${takeId} at frame ${worstFrame}, the frame the take table measured as its worst`);
   };
 
   return (
@@ -291,7 +302,11 @@ export function TakesQueryPanel({ root }: { root: string | null }): JSX.Element 
                   {query.select.map((name, at) => (
                     <td key={name}>
                       {at === 0 ? (
-                        <button type="button" className="takes-open" onClick={() => openTake(row.take_id)}>
+                        <button
+                          type="button"
+                          className="takes-open"
+                          onClick={() => openTake(row.take_id, typeof row['worst_frame'] === 'number' ? row['worst_frame'] : null)}
+                        >
                           {cellText(row[name])}
                         </button>
                       ) : (
