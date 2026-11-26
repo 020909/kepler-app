@@ -18,7 +18,7 @@ There is no chat panel and there never will be. Every AI action takes an argumen
 
 ## Where the build stands
 
-**Merged on `main`, nothing in a queue.** Gate at `ef0584fa`, the last head this page recorded a run at: typecheck clean, **87 test files, 800 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
+**Merged on `main`, nothing in a queue.** Gate at the head the workbench lane's fourth slice landed on: typecheck clean in both zones, **117 test files, 1076 passed, 3 skipped**, and the whole suite is run once under `TZ=UTC` as well, because the runner's timezone is not this laptop's.
 
 ### What is built against the spec
 
@@ -84,6 +84,10 @@ The number is low because *partly* is counted strictly: a real module behind a p
 | D3 | The sweep (3.3) | the definition is editable in the window — base fit, knobs and their ranges, metric and direction, stop rule — with the GPU sessions stated before it runs and each run a row carrying its own value or its own failure sentence; the book stores the promoted attempt but does not expose it through the record, so the panel cannot say which run won after a restart |
 | D4 | The data diff (3.4) | two pinned reference sets diffed by content hash, with the per-task table and the strip; a folder holding one pin has nothing to compare, and a pin from another dataset gets no per-task row |
 | D5 | The review queue and the feed (3.8) | the queue, its four cost bands and the feed are done for what the record holds; a claim cannot carry a verdict in this build, and the feed has no bundle in it because nothing tells it where one was written |
+| W1 | The workbench: the tree, the tabs, Monaco and the bindings panel (1.14) | done; the composed config's every leaf carries the file and line that wrote it, a defaults entry's line included, and a click opens it |
+| W2 | `_target_` as a symbol (1.15) | done; `F12` or `Cmd`+click opens the module a target names, a rename writes the definition and every `_target_` that names it, and a target that resolves to nothing is underlined where it is written |
+| W3 | The glue pane (1.13) | done; `Tab` opens a shell in the project folder, a bar names the iteration it is attached to, and every line submitted is kept with it — the record keeps the session, not a per-line exit code |
+| W4 | The run button that shows its argv (1.16) | done; a pasted line is composed into the argv the launcher runs — Hydra `key=value` or draccus `--flag value`, decided from the line itself — and the command and exit code are read back off the attempt |
 | V1 | The spatial view (3.7) | the arm at the playhead from the published SO-101 URDF, a sweep cast against it in this window, and the count in the corner in every state: `895k/913k` beside `cap 900k · thinned past 2.40 m`, and `279k/2.1M` while the revolution is arriving |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.

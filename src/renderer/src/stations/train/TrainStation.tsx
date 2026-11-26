@@ -5,6 +5,7 @@ import { ExpectationBox } from './ExpectationBox';
 import { ExpectationRow } from './ExpectationRow';
 import { FitPanel } from './FitPanel';
 import { LaunchPanel } from './LaunchPanel';
+import { RunBar } from './RunBar';
 import { TakesPanel } from './TakesPanel';
 import { takesFromHash } from './takes-fixtures';
 import { useLiveTakes } from '@renderer/state/liveTakes';
@@ -100,6 +101,9 @@ export function TrainStation(): JSX.Element {
         value={seed}
         onAnswer={setAnswer}
       />
+
+      {/* A command a person pastes, composed into the argv the launcher runs, before any fit exists. */}
+      <RunBar />
 
       <div className="train-launch">
         <LaunchPanel attempt={attempt} onStart={onStart} nowMs={nowMs} />
