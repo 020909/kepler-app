@@ -10,7 +10,7 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CRED_OPEN, registerAdoptionIpc, registerAttemptIpc, registerClaimIpc, registerCorpusIpc, registerCredentialIpc, registerDataIpc, registerDatasetIpc, registerDesignIpc, registerEnvIpc, registerFitIpc, registerHypothesisIpc, registerProjectIpc, registerRegistryIpc, registerRigIpc, registerRunSheetIpc, registerSearchIpc, registerSweepIpc, registerSuiteIpc, registerTakesIpc, registerTerminalIpc, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { TakeQueryBook } from './takes/index.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
 import { readCorpus } from './corpus/index.ts';
@@ -567,6 +567,8 @@ app.whenReady().then(() => {
     console.log(`kepler-attempts: ${lost.id} is unknown: ${String(lost.note)}`);
   }
   registerAttemptIpc(ipcMain, launcher);
+  // The run sheet compares attempts, so it is registered beside the book it reads.
+  registerRunSheetIpc(ipcMain, launcher, app.getPath('userData'));
   /**
    * The glue pane: a shell in the folder a person opened, and the record of what they typed
    * into it. `node-pty` is required here, in the one module the application builds for

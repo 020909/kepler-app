@@ -52,6 +52,7 @@ import type {
 } from './project.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
+import type { RunSheet } from '../main/run-sheet/index.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -135,6 +136,12 @@ export interface KeplerBridge {
    * renders what this returns rather than deciding a verdict of its own.
    */
   hypotheses(folder: string): Promise<HypothesisFolder>;
+
+  /**
+   * The run sheet for one attempt: the four keys it carries, and every other attempt in the
+   * book that shares each key, with the episodes its takes folder names.
+   */
+  runSheet(attemptId: string): Promise<RunSheet>;
 
   /**
    * The demo channel (E1). `name` is one of `brief`, `compare`, `audit`,

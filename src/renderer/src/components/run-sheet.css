@@ -1,0 +1,52 @@
+/* The identity rows: the four keys a run carries, each one opening what it shares. */
+
+.run-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.run-sheet-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.run-sheet-line {
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--space-4);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  color: var(--body);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.run-sheet-line:hover {
+  background: var(--surface);
+}
+
+/* A key the record cannot prove is dimmed, never filled in. */
+.run-sheet-line.is-unknown {
+  color: var(--mute);
+}
+
+.run-sheet-card {
+  padding: 0 var(--space-4) var(--space-2);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.run-sheet-refusal {
+  padding: 0 var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}

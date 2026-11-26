@@ -81,6 +81,8 @@ import { readDatasetIndex } from './lerobot/index.ts';
 import { findSymbolReferences, readProjectFile, readProjectTree, renameSymbol, writeProjectFile } from './project/index.ts';
 import type { TerminalHost } from './terminal/index.ts';
 import { testFolder } from './hypothesis/index.ts';
+import { readRunSheet } from './run-sheet/index.ts';
+import { readRigs } from './rig/index.ts';
 import type {
   ProjectReadRequest,
   ProjectWriteRequest,
@@ -179,6 +181,8 @@ export const TERMINAL_SESSIONS = 'kepler:terminal:sessions';
 export const TERMINAL_OUTPUT = 'kepler:terminal:output';
 /** The beliefs a folder holds, rerun against the corpus their own scopes name. */
 export const HYPOTHESIS_TEST = 'kepler:hypothesis:test';
+/** The run sheet: the four keys one attempt carries, and every other attempt that shares each. */
+export const RUN_SHEET_READ = 'kepler:run-sheet:read';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 /** The rig itself: the connection, what it holds, and the six calls every arm answers. */
@@ -524,6 +528,22 @@ export function registerTerminalIpc(ipcMain: IpcMain, host: TerminalHost): void 
  */
 export function registerHypothesisIpc(ipcMain: IpcMain): void {
   ipcMain.handle(HYPOTHESIS_TEST, (_event, folder: unknown) => testFolder(String(folder)));
+}
+
+/**
+ * The run sheet: which attempt ran what, and what that makes it share.
+ *
+ * The sheet reads the whole book rather than the takes folder alone, because the question it
+ * answers is a comparison — two attempts share a policy only if the book holds both — and the rig
+ * comes from each attempt's own rig file rather than from the record's columns.
+ */
+export function registerRunSheetIpc(ipcMain: IpcMain, launcher: Launcher, userData: string): void {
+  ipcMain.handle(RUN_SHEET_READ, async (_event, id: unknown) => {
+    const attemptId = String(id);
+    const attempts = await launcher.list(500);
+    const rigs = await readRigs(userData);
+    return readRunSheet({ attempts, rigs, takesFor: (at: string) => launcher.takes(at) }, attemptId);
+  });
 }
 
 /**
