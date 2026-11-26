@@ -12,6 +12,7 @@ import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
 import { SpatialViewport } from '@renderer/stations/spatial/SpatialViewport';
 import { DiscriminateBar } from './DiscriminateBar';
+import { SyncBadge } from './SyncBadge';
 import { DiscriminateBuilder } from './DiscriminateBuilder';
 import { DEMO_CONDITION, corpusFromHash } from './query-fixtures';
 import { capturedStreams, streamsForEpisode } from '@renderer/stations/cameras/streams';
@@ -469,6 +470,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
       ) : (
         <>
           <DatasetFacts dataset={dataset} order={order} evidence={evidence} />
+          {/* The playhead's footing: measured, assumed or unknown, decided by the weakest stream. */}
+          <SyncBadge root={dataset.index.root} />
           {/* The four facts before any click: where this episode is, what the evaluation said,
               how rare that is, and whether another run agreed. */}
           {row === null ? null : (
