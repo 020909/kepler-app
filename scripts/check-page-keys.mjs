@@ -103,17 +103,25 @@ export function duplicateKeys({ context, defects }) {
 }
 
 /**
- * The item names a row carries: `2.11`, `1.18b`, `R3`, `D5`.
+ * The item names a row *asserts*, rather than the ones it lists.
  *
- * Two families because the pages use two: a numbered spec item with an optional letter suffix, and a
- * single capital with a number. They are read per row and compared per row, so a name appearing in
- * one row cannot excuse its absence from another.
+ * A status row opens with the shape `**2.11:** what shipped`. That bolded marker is the row's claim
+ * that the item is recorded; the plain names in the row's second cell — `(2.1, 2.2, … 3.9)` — are the
+ * row's title, and they survive any sentence being deleted. A check that counted the title would pass
+ * the exact incident this exists for: the probe's sentence was removed from the `RB` row while its
+ * name stayed in the list. So a row with markers is judged on its markers, and a row without any is
+ * judged on the plain names it carries, which is the only reading left for prose.
  */
 export function itemNames(text) {
-  const names = new Set();
-  for (const match of text.matchAll(/\b\d+\.\d+[a-z]?\b/g)) names.add(match[0]);
-  for (const match of text.matchAll(/\b[A-Z]\d+[a-z]?\b/g)) names.add(match[0]);
-  return names;
+  const bolded = new Set();
+  for (const match of text.matchAll(/\*\*([^:*]{1,40}?):?\*\*/g)) {
+    for (const name of match[1]?.match(/\b\d+\.\d+[a-z]?\b|\b[A-Z]\d+[a-z]?\b/g) ?? []) bolded.add(name);
+  }
+  if (bolded.size > 0) return bolded;
+  const plain = new Set();
+  for (const match of text.matchAll(/\b\d+\.\d+[a-z]?\b/g)) plain.add(match[0]);
+  for (const match of text.matchAll(/\b[A-Z]\d+[a-z]?\b/g)) plain.add(match[0]);
+  return plain;
 }
 
 /** Every keyed row of the context page and every heading of the defects page, with its text. */
@@ -218,6 +226,22 @@ export async function readAllowlist(file) {
   return names;
 }
 
+/**
+ * The commit the branch is compared against: the merge base, not the tip of the base branch.
+ *
+ * Comparing against the tip accuses a branch of dropping a name that `main` gained after the branch
+ * was cut — every lane that is merely behind fails, and a gate that fails for being behind is a gate
+ * people switch off. The merge base is the last point the two trees agreed, so a difference against
+ * it is a difference this branch made.
+ */
+function baseFor(base, root) {
+  try {
+    return execFileSync('git', ['merge-base', 'HEAD', base], { cwd: root, encoding: 'utf8' }).trim();
+  } catch {
+    return null;
+  }
+}
+
 /** A page as the merge base holds it, or an empty string when the base has no copy. */
 function pageAt(base, file, root) {
   try {
@@ -247,10 +271,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // base is reachable, because a checkout without it cannot answer the question and a check that
   // guesses is worse than a check that says it did not run.
   const base = process.argv[2] ?? process.env['PAGES_BASE'] ?? 'origin/main';
-  const baseContext = pageAt(base, CONTEXT_PAGE, root);
-  const baseDefects = pageAt(base, DEFECTS_PAGE, root);
-  if (baseContext === '' && baseDefects === '') {
+  const compared = baseFor(base, root);
+  if (compared === null) {
     console.log(`pages: ${base} is not reachable here, so the dropped-name check did not run.`);
+    process.exit(0);
+  }
+  const baseContext = pageAt(compared, CONTEXT_PAGE, root);
+  const baseDefects = pageAt(compared, DEFECTS_PAGE, root);
+  if (baseContext === '' && baseDefects === '') {
+    console.log(`pages: the merge base with ${base} holds neither page, so the dropped-name check did not run.`);
     process.exit(0);
   }
   const allowed = await readAllowlist(path.join(root, '.pages-allowlist'));
@@ -261,11 +290,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   });
   if (dropped.length > 0) {
     console.error(`pages: ${dropped.length} row${dropped.length === 1 ? '' : 's'} lost an item name that ${base} carries:`);
+    console.error(`  compared against the merge base with ${base} (${compared.slice(0, 8)})`);
     for (const row of dropped) {
       console.error(`  ${row.id}: ${row.dropped.join(', ')} — ${row.reason} (was line ${row.wasAt ?? row.line}, now ${row.line})`);
     }
     console.error('pages: a legitimate removal goes in .pages-allowlist as `<name> because <reason>` in the same commit.');
     process.exit(1);
   }
-  console.log(`pages: no row lost an item name that ${base} carries.`);
+  console.log(`pages: no row lost an item name the merge base with ${base} carries.`);
 }
