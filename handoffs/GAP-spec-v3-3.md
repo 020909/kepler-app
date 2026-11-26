@@ -11,12 +11,12 @@ added 40,480 lines across 286 files and this one added half that while finishing
 
 ## What changed since the second reading
 
-**Twenty-one rows moved up, none moved down, forty-one are exactly where they were.** It was 28
-built, 20 partly, 14 not built. It is now **45 built, 15 partly, 2 not built**.
+**Twenty rows moved up, none moved down, one moved inside its verdict, forty-one are exactly
+where they were.** It was 28 built, 20 partly, 14 not built. It is now **44 built, 16 partly, 2 not
+built**.
 
-Up to **built** (17): 1.12 (the simultaneity badge), 1.17 (the take ledger), 1.18 (the run sheet,
-beside the hypothesis file), 1.23 (the expectation as a record, gated on acceptance), 1.27 (the
-design record and joined membership), 2.2 (the rig panel), 2.3 (the live capture strip), 2.4 (the
+Up to **built** (16): 1.12 (the simultaneity badge), 1.17 (the take ledger), 1.23 (the expectation
+as a record, gated on acceptance), 1.27 (the design record and joined membership), 2.2 (the rig panel), 2.3 (the live capture strip), 2.4 (the
 at-the-wrist gate), 2.5 (the teleprompter), 2.6 (reset in one key), 2.9 (live lanes), 2.10 (the
 checkpoint shelf), 2.13 (sample lanes), 2.14 (event alignment and the divergence ledger), 3.5 (the
 vocabulary join), 3.6 (the launch reader's squiggles), 3.12 (the sequential stop, finally on `main`).
@@ -25,6 +25,13 @@ Up from **not built** to **partly** (4): 2.11 (the probe — a module with tests
 (the probe bench — a sheet with **no runner**), 2.16 (the bisect — the flip is read, the protocol is
 not run), 3.9 (rig equivalence — the comparison exists, the surface can only compare a rig with
 itself).
+
+**Moved inside its verdict: 1.18.** The run sheet landed and it is real — five keys, each read from
+the record and each opening the attempts that share it — but the spec's row asks for *every episode*
+to carry a row of keys **and a row of conditions**, and the sheet says on its face that a key
+describes the run rather than one episode. The conditions half does not exist (`condition` appears in
+neither `main/run-sheet/` nor the panel). So the row is further along than the second reading found
+it and it is not built.
 
 **Moved down: none.** Nothing regressed by deletion, and three defects from the second reading were
 closed on the way: the rail now opens Record (`design/availability.ts`, the case is `live(true)`),
@@ -85,12 +92,12 @@ the five rows that depend on it say so in their evidence and are listed again at
 
 | Phase | Items | Built | Partly | Not built |
 |---|---|---|---|---|
-| One (4.1) | 27 | **23** | 4 | 0 |
+| One (4.1) | 27 | **22** | 5 | 0 |
 | Two (4.2) | 23 | **11** | 10 | 2 |
 | Three (4.3) | 12 | **11** | 1 | 0 |
-| **Total** | **62** | **45** | **15** | **2** |
+| **Total** | **62** | **44** | **16** | **2** |
 
-Forty-five of 62 is **72.6 percent**. Phase one is done but for four rows, phase three but for one.
+Forty-four of 62 is **71.0 percent**. Phase one is done but for five rows, phase three but for one.
 What is left is concentrated in phase two and in the robotics half of it.
 
 **The answer to "is the build finished" is no, and it is a much shorter no than it was:** two rows
@@ -119,7 +126,7 @@ one verb, and each names it.
 | 1.15 | `_target_` as a symbol | **Built** | **Press `F12` or `Cmd`+click to reach the definition, rename across every config, and see a target that resolves to nothing underlined** — `bridge.renameSymbol` from `BindingsPanel.tsx:175`, resolution in `main/config/python.ts`, `tests/symbols.test.ts`, `tests/workbench-symbol.test.tsx`. |
 | 1.16 | The run button that shows its argv | **Built** | **Paste a command line, read the argv it composed, run it, and read the exit code off the attempt** — `shared/runbar.ts:15,108` (Hydra or draccus decided from the line), `stations/train/RunBar.tsx`, `commandLine` in `shared/attempt.ts`, `tests/runbar-surface.test.tsx`. |
 | 1.17 | The take ledger, over history | **Built** | **Open a dataset and read what its takes add up to — started, kept, rejected with their codes, stalls, and each channel's recorded rate against its declared one** — `stations/brief/TakeLedgerRow.tsx`, mounted at `BriefStation.tsx:171` over `kepler:takeLedger` (`shared/bridge.ts:167`), counted from the dataset's own rows with the folder's verdicts joined on. A take nobody judged reads `unjudged`, and a partial read says what it covered. |
-| 1.18 | The run sheet and the hypothesis file | **Built** | **Write a hypothesis file and run `kepler test`; read the five keys a run carries and open the attempts that share each** — `components/RunSheetPanel.tsx` mounted at `Inspector.tsx:77` over `main/run-sheet/index.ts` (`policy`, `set`, `rig`, `serving`, `protocol`), and `kepler test` printing supported / refuted / undecidable / stale off the same call the panel uses. A key the record cannot prove prints its absence rather than a guess. |
+| 1.18 | The run sheet and the hypothesis file | **Partly** | **Two of three halves are built: write a hypothesis file and run `kepler test`, and read the five keys a run carries and open the attempts that share each** — `components/RunSheetPanel.tsx` at `Inspector.tsx:77` over `main/run-sheet/index.ts` (`policy`, `set`, `rig`, `serving`, `protocol`, each exact-joined), and `kepler test` printing supported / refuted / undecidable / stale off the same call the panel uses. **Missing: the row of conditions.** The spec asks every episode to carry the measured state of the world for that trial with named absence, and `condition` appears in neither the sheet's module nor its panel; the sheet's own face says a key describes the run rather than one episode. |
 | 1.19 | The discriminating query | **Built** | **State a condition as a column, a comparator and a number, and read the two rates, the interval, the tick strip and the refusal** — `stations/episode/DiscriminateBuilder.tsx` over `kepler:query:score` (`main/query/`), `DiscriminateBar.tsx`. Unreadable columns count as unknown, not as outside the filter. |
 | 1.20 | The attempt object and the pty launcher | **Partly** | **The record is real and names what a run used; the verb is missing: an attempt that carries its environment, its code commit, its dataset commit and its parent.** `RunUses` and `runUses` read `--env`, `--checkpoint` and `--policy` off the command; `codeCommit`, `datasetCommit` and `parentAttempt` appear in no file. No terminal attached to the selected row. |
 | 1.21 | The bill for knowing | **Built** | **Load a config, change it, and read what finding out would cost against this folder's own history** — the composer's one call (`ChangeComposer.tsx:100` → `kepler:change:price`) and `BillStrip` mounted with that bill at `CodeStation.tsx:261`. The second, fixture-fed bill on Train is gone. |
@@ -177,9 +184,10 @@ one verb, and each names it.
 
 ## The remaining work, ordered by what unblocks the most
 
-Seventeen rows are short. They are not seventeen problems: **six** close with a writer, a door, a
+Eighteen rows are short. They are not seventeen problems: **six** close with a writer, a door, a
 runner and two comparisons (2.20, 2.11, 2.15, 2.19, 2.23, 3.9); **three** share one harness the queue
-already half has (2.16, 2.21, 1.13); **two** are four fields and a sidecar (1.20, 1.10); **three**
+already half has (2.16, 2.21, 1.13); **three** are rows a record does not yet carry (1.20, 1.10,
+1.18's conditions); **three**
 want a shape rather than a seam (2.7, 1.3, 2.12); and **three** need an arm, a certificate and a
 decision (2.1, 2.17, 2.18).
 
@@ -279,13 +287,14 @@ belongs wherever the build is handed to him.
 
 ## The bottom line
 
-At `3fb3b128`: **45 built, 15 partly built, 2 not built, of 62.** Phase one is 23/4/0, phase two is
+At `3fb3b128`: **44 built, 16 partly built, 2 not built, of 62.** Phase one is 22/5/0, phase two is
 11/10/2, phase three is 11/1/0. The build is not finished, and for the first time the remaining
 distance is short enough to name without a paragraph: one object nobody writes (2.20), one module
 nobody can reach (2.11) and one runner nobody calls (2.15), one comparison between two records that
 both exist (2.19), one function over a report that exists (2.23), one column that can hold a second
-machine (3.9), one queue with three callers (2.16, 2.21, 1.13), four fields and a sidecar (1.20,
-1.10), and three that need an arm, a certificate and a decision (2.1, 2.17, 2.18).
+machine (3.9), one queue with three callers (2.16, 2.21, 1.13), a conditions row and four identity
+fields (1.18, 1.20, 1.10), and three that need an arm, a certificate and a decision (2.1, 2.17,
+2.18).
 
 **Five rows are built only against the simulator** — 2.2, 2.3, 2.4, 2.5, 2.6. Every one of them is
 a surface that works, probed against `sim/rig.py`, and not one has met a robot. That is the list to
