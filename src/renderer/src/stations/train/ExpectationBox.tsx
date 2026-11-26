@@ -10,6 +10,15 @@ export interface ExpectationBoxProps {
   readonly value?: EntryInput | null;
   /** Called on every edit with the entry, and with the answer the shared arithmetic produced. */
   readonly onAnswer?: (answer: ExpectationAnswer) => void;
+  /**
+   * Called when a person asks the record to check the entry against the dataset it names.
+   *
+   * The preview above is the same arithmetic run locally, which is what makes typing bearable;
+   * this is the call that goes through the channel, over the dataset the run would actually read.
+   */
+  readonly onCheck?: (entry: EntryInput) => void;
+  /** Why the last check did not answer, in the channel's words. */
+  readonly checkRefusal?: string | null;
 }
 
 /**
@@ -32,6 +41,8 @@ export function ExpectationBox({
   referenceEpisodes = [],
   value = null,
   onAnswer,
+  onCheck,
+  checkRefusal = null,
 }: ExpectationBoxProps): JSX.Element {
   const [change, setChange] = useState(value?.expectedRate === undefined ? '' : '');
   const [expected, setExpected] = useState(value === null ? '' : String(value.expectedRate));
@@ -54,8 +65,11 @@ export function ExpectationBox({
 
   const answer = useMemo(
     () => answerFor({ entry, referenceEpisodes }),
-    // The entry is rebuilt every render; its fields are what matter.
-    [attemptId, expected, tolerance, episodes, referenceEpisodes],
+    // The entry is rebuilt every render; its fields are what matter. The episodes are keyed by
+    // their contents rather than by the array's identity: a caller that passes a fresh `[]` on
+    // every render would otherwise rebuild the answer, fire the effect below, re-render, and go
+    // round for ever — which is a hang, not a warning, and it took a hanging suite to find.
+    [attemptId, expected, tolerance, episodes, referenceEpisodes.join(',')],
   );
 
   useEffect(() => {
@@ -137,6 +151,30 @@ export function ExpectationBox({
       {answer.refusal === null ? null : (
         <p className="expectation-refusal" role="alert">
           {answer.refusal.sentence}
+        </p>
+      )}
+
+      {onCheck === undefined ? null : (
+        <div className="expectation-check">
+          <button
+            type="button"
+            className="expectation-check-button mono"
+            data-expectation-check
+            onClick={() => onCheck(entry)}
+          >
+            check it against the dataset
+          </button>
+          <span className="expectation-check-note mono">
+            {attemptId === ''
+              ? 'no attempt is selected, so this expectation is about no run'
+              : `about attempt ${attemptId}`}
+          </span>
+        </div>
+      )}
+
+      {checkRefusal === null ? null : (
+        <p className="expectation-check-refusal mono" data-expectation-check-refusal>
+          {checkRefusal}
         </p>
       )}
     </section>

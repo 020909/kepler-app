@@ -88,7 +88,10 @@ export const VERDICT_READ = 'kepler:verdict:read';
 export const CHANGE_COMPOSE = 'kepler:change:compose';
 /**
  * The way in for a change: a config file a person picked, and the same change priced in one call.
- * Additive, so a surface that cannot yet ask for them loses nothing by their being here.
+ *
+ * Another lane built these while the surface was being written here, which is the same way in
+ * twice: `kepler:config:read` was this thread's version of `CHANGE_DRAFT`, and it is gone rather
+ * than kept beside it, because two channels that read a config are two contracts to keep in step.
  */
 export const CHANGE_DRAFT = 'kepler:change:draft';
 export const CHANGE_PRICE = 'kepler:change:price';
