@@ -314,6 +314,18 @@ Thirteen tests in `tests/credentials.test.ts` prove the path with an in-memory `
 - Three of three accepted model offers is not a rate.
 - The discriminating query has never been scored over a real run sheet: nothing in this build measures a variable per episode, so the bar states that absence and the counts above come from the specification's own example.
 
+## How it is gated
+
+The full suite runs twice on every push — `America/New_York` and `UTC` — as one job with two
+matrix entries in `.github/workflows/ci.yml`, so the both-zone requirement is a gate rather than a
+habit nobody can prove. Locally the gate is `pnpm typecheck`, `pnpm tokens:check`, `pnpm build` and
+the tests that cover what changed; the whole suite on this laptop is a courtesy, not the authority.
+
+Every heavy command takes `~/.capy/work/kepler-mutex.sh` for **itself and gives it back**: one
+acquisition per `pnpm typecheck`, one per `pnpm vitest run`, never one wrapping a sequence of them.
+Under the lock the suite runs with `--maxWorkers=2`, because vitest spawning a worker per core while
+an Electron capture renders took this machine to a load of 109 on eight cores.
+
 ## How to run it
 
 ```
