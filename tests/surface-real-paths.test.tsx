@@ -58,9 +58,14 @@ describe('the surfaces that were only reachable from a hash', () => {
   });
 
   it('loads the config a person has open, through the channel, and composes the change the resolver answers', async () => {
-    const readConfig = vi.fn(async () => 'name: real_image\nbatch_size: 16\n');
-    const change = vi.fn(async () => COMPOSED);
-    (window as unknown as { kepler: unknown }).kepler = { readConfig, change };
+    const changeDraft = vi.fn(async () => ({
+      file: '/lab/kepler-lab/config/real_pusht_image.yaml',
+      bytes: 31,
+      lines: 2,
+      text: 'name: real_image\nbatch_size: 16\n',
+    }));
+    const changePrice = vi.fn(async () => ({ change: COMPOSED, bill: null }));
+    (window as unknown as { kepler: unknown }).kepler = { changeDraft, changePrice };
     const onCompose = vi.fn();
 
     act(() => root.render(<ChangeComposer root="/lab/kepler-lab" onCompose={onCompose} />));
@@ -73,7 +78,7 @@ describe('the surfaces that were only reachable from a hash', () => {
       await Promise.resolve();
     });
     await settle();
-    expect(readConfig).toHaveBeenCalledWith({ root: '/lab/kepler-lab', file: 'config/real_pusht_image.yaml' });
+    expect(changeDraft).toHaveBeenCalledWith({ file: '/lab/kepler-lab/config/real_pusht_image.yaml' });
     expect(field('after').value).toBe('name: real_image\nbatch_size: 16\n');
 
     await type('after', 'name: real_image\nbatch_size: 32\n');
@@ -83,17 +88,22 @@ describe('the surfaces that were only reachable from a hash', () => {
     });
     await settle();
 
-    expect(change).toHaveBeenCalledWith({
-      file: 'config/real_pusht_image.yaml',
-      after: 'name: real_image\nbatch_size: 32\n',
-      author: { kind: 'human' },
+    expect(changePrice).toHaveBeenCalledWith({
+      change: {
+        file: 'config/real_pusht_image.yaml',
+        after: 'name: real_image\nbatch_size: 32\n',
+        author: { kind: 'human' },
+      },
+      root: '/lab/kepler-lab',
+      effectPoints: 6,
+      datasetEpisodes: null,
     });
     expect(onCompose).toHaveBeenCalledWith(expect.objectContaining({ change: COMPOSED }));
   });
 
   it('refuses a change with no effect, naming the field, and calls nothing', async () => {
-    const change = vi.fn(async () => COMPOSED);
-    (window as unknown as { kepler: unknown }).kepler = { change };
+    const changePrice = vi.fn(async () => ({ change: COMPOSED, bill: null }));
+    (window as unknown as { kepler: unknown }).kepler = { changePrice };
     act(() => root.render(<ChangeComposer root="/lab/kepler-lab" onCompose={() => undefined} />));
     await settle();
 
@@ -104,7 +114,7 @@ describe('the surfaces that were only reachable from a hash', () => {
       await Promise.resolve();
     });
     await settle();
-    expect(change).not.toHaveBeenCalled();
+    expect(changePrice).not.toHaveBeenCalled();
     expect(container.querySelector('[data-compose-refusal]')?.textContent).toBe(
       'a change needs the effect it is meant to find, in success-rate points, because that is what the bill prices',
     );

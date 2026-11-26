@@ -9,7 +9,7 @@
  */
 import { create } from 'zustand';
 import type { ComposedConfig } from '../../../shared/config';
-import type { ProjectFile, ProjectTree } from '../../../shared/project';
+import type { ProjectFile, ProjectTree, SymbolRenameReport } from '../../../shared/project';
 import { refusalSentence } from '../../../shared/refusal';
 
 export interface WorkbenchTab {
@@ -51,6 +51,10 @@ export interface WorkbenchState {
   setOverrides(overrides: string): void;
   compose(): Promise<void>;
   revealAt(file: string, line: number | null): void;
+  /** Renames a symbol through the main process, then reloads every tab it wrote. */
+  renameSymbol(symbol: string, to: string, definition: string | null): Promise<SymbolRenameReport>;
+  /** Reads a file again after something outside the editor wrote it. */
+  reload(file: string): Promise<void>;
 }
 
 const CONFIG = /\.(ya?ml|json)$/;
@@ -225,5 +229,36 @@ export const useWorkbench = create<WorkbenchState>()((set, get) => ({
 
   revealAt: (file, line) => {
     set({ reveal: { file, line, at: (get().reveal?.at ?? 0) + 1 } });
+  },
+
+  renameSymbol: async (symbol, to, definition) => {
+    const root = get().root;
+    const kepler = bridge();
+    if (root === null || kepler?.renameSymbol === undefined) {
+      throw new Error('this build exposes no symbol rename');
+    }
+    const report = await kepler.renameSymbol({ root, symbol, to, definition });
+    for (const written of report.files) {
+      await get().reload(written.file);
+    }
+    return report;
+  },
+
+  reload: async (file) => {
+    const root = get().root;
+    const kepler = bridge();
+    if (root === null || kepler?.readProjectFile === undefined) return;
+    if (!get().tabs.some((tab) => tab.path === file)) return;
+    try {
+      const text = await kepler.readProjectFile({ root, file });
+      set({
+        tabs: get().tabs.map((tab) =>
+          tab.path === file ? { ...tab, text: text.text, saved: text.text, dirty: false } : tab,
+        ),
+      });
+      if (get().active === file) void get().compose();
+    } catch {
+      // A file a rename wrote is already on disk; a read that fails leaves the buffer alone.
+    }
   },
 }));

@@ -113,6 +113,18 @@ composed config the way it did before.
 The fix is a flag on the runner and a field on the rollout request, which touches `sim/rollout.py` and
 the launch surface E1 owns, so it is a slice of its own rather than a quiet edit inside this one.
 
+## The way in for a change exists and no surface asks for it yet
+
+`kepler:change:draft` and `kepler:change:price` are registered, exposed on the bridge and tested, and
+nothing in `src/renderer` calls them: the Code station still composes from a URL hash and the bill
+strip still reads a fixture. The registry's `composed-change` action also still lists with an unmet
+precondition, because `App.tsx`'s `contextFor` supplies `params` only for `exclude-episode` and
+`pin-episodes`.
+
+So 1.21 and 1.22 are half-closed by this: the last hundred metres now exist on the main process's side
+of the wall, and the surface that would walk them is E1's. A person still cannot compose a change from
+their own config by any gesture, and the audit row stays *partly* until one can.
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters
@@ -245,6 +257,25 @@ sorts after the rows that do rather than borrowing a claim's time to look ordere
 number's consequence in the world — a claim a customer already quoted costs more to be wrong about
 than a claim on somebody's laptop — because nothing in the record says who read what. The order is
 within one folder's record, and the panel shows one folder at a time.
+
+## The envelope proves a key, not an identity, and it is still not notarized
+
+A signature over the manifest answers *which key signed this*, and nothing more: it does not say the
+person behind the key is who the bundle claims, and it does not say the key is one a stranger should
+trust. Verification here is honest about that — it prints the signer's machine user, a fingerprint and
+`signed, not notarized`, and it never says Apple, certified or trusted — but the missing layer is real:
+there is no registry of known keys, no way to check a key against a person, and no signature chain from
+a previous bundle to this one.
+
+On a machine with no login keychain the key is a file at `~/.kepler/envelope-key` with `0600`
+permissions, which the printed sentence names. That is weaker than a keychain — the filesystem enforces
+it, not an OS that asks before handing a key over — and it is what lets the verifier and the rehearsal
+run honestly on a Linux runner without pretending the two stores are the same. A key file readable by
+others is refused rather than used.
+
+`notarized: false` and the Apple certificate both stay deferred; that is Aly's decision and it costs
+money. What exists is a self-signed envelope, which is enough to make authorship checkable and to stop
+a bundle being edited by anyone who does not hold the key.
 
 ## The verifier proves integrity, and not sufficiency
 
@@ -415,6 +446,41 @@ value or its own sentence. Those sentences are computed from the record, and eve
 them is a fixture standing in for a book, because no sweep has been written to this machine's real
 profile by a person pressing the button.
 
+## The spatial view's cloud has never met a lidar, and the arm it draws is a proxy
+
+There is no lidar on this machine and no recording of one, so every point in the
+Visualise station's viewport was cast a moment ago by the window that draws it.
+The surface says so in words, in the frame, and not behind a disclosure. What that
+leaves unproven is everything a real sweep would test: the intensity model is a
+reflectance and an inverse-square falloff I chose, the cell is a tabletop plane and
+a backboard rather than a room, and the returns' distribution is that cell's and
+nobody else's. The thinning rule holds at 900,000 over *this* cloud — 912,868
+returns, 894,939 kept, thinned past 2.40 m — and a real room's returns would land
+in different bands and keep a different share.
+
+The arm is the SO-101's published URDF, but it is drawn and intersected as one
+capsule per link, not as the meshes the file names. Six of the seven capsule ends
+are a joint origin in the file, so the proportions are the model's; the radii and
+the jaw's length are this build's own numbers. A silhouette is not a surface, and
+nothing here has checked the proxy against the printed part.
+
+The pose is scripted. No dataset on this machine carries joint states for an
+SO-101 — the recordings are ALOHA and LIBERO camera data — so the playhead drives
+a deterministic reach inside the URDF's limits, and the label says *scripted pose*
+rather than showing a robot doing what a recording said it did.
+
+**The window shot does not carry the viewport.** A hidden window's
+`capturePage` on this machine composites the DOM and not the WebGL layer, so the
+frames under `renders/KEPL-78/` are of two kinds: `*-viewport.png` is the
+viewport's own pixels read back from the page, and `*.png` is the window, which
+shows where the count and the sentences sit and shows the canvas empty. The
+viewport picture is the evidence; the window picture is the layout.
+
+**And nothing was measured on a quiet machine.** Cost per ray is asserted (159 ns
+of CPU per ray at load 4.9 on 8 cores, so a full revolution is about 330 ms of
+arithmetic), but no frame rate was judged: every capture ran at a load between 4
+and 230 while four other lanes built on the same laptop.
+
 ## The installed app is unsigned, and the first run's quit was slow once
 
 Opening the dmg on a machine that is not this one raises Gatekeeper's warning, because signing and
@@ -492,3 +558,30 @@ a project file is opened rather than at startup, so the shell does not pay for i
 largest thing in the build, and the first file open on a cold disk is where that cost lands. The
 package root would have been 9.8 MB: the import is trimmed to the editor's core contributions and
 the six grammars a config tree holds — YAML, Python, JSON, shell, XML and markdown for a README.
+
+## A rename moves the definition and the configs, not the imports
+
+`_target_` is a symbol: go to definition opens the module that defines it, and rename writes the
+new name into the definition and into every `_target_` in the folder's configs. What it does not
+rewrite is an `import` line that names the class, or a call site in Python that uses it. A rename
+therefore leaves a module whose imports still name the old symbol, and the report says which lines
+it moved rather than claiming the tree is consistent. The rename walks the folder's configs only,
+so a `_target_` in a config outside the project root is not touched either.
+
+The same boundary shows up in the diagnostic. The resolver searches the project's own source roots,
+so a target that names a third-party class — `torch.optim.AdamW`, `timm.create_model` — resolves to
+no file and is underlined, with the message "no code behind it yet" rather than "typo". That is
+honest about what the resolver knows and wrong about what a person meant: an underline on a
+correct third-party target is a false alarm, and the fix is to resolve the module through the
+project's own Python environment rather than through its source roots.
+
+## The glue pane records a session, not a command's exit code
+
+The terminal is a pty, and the record keeps the session: the shell's argv, the folder, the
+iteration the bar named, every line a person submitted, the tail of what the shell printed, and
+how the shell ended. It does not keep an exit code per submitted line, because a shell does not
+report one without a `preexec`/`PROMPT_COMMAND` hook, and a number guessed from the output would
+be worse than none. The pane also does not yet offer "edit and rerun" from an attempt — that is
+the run button's job (1.16) — and there is no flag parser per framework, so the "you ran this 14
+times with one argument changing" card has nothing to read yet. The shell runs as a login shell,
+so a machine whose rc files print warnings prints them in the pane before the prompt.

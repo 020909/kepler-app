@@ -1,4 +1,4 @@
-import { useMemo, type JSX } from 'react';
+import { useMemo, useState, type JSX } from 'react';
 import {
   fileNameOf,
   provenanceOf,
@@ -7,6 +7,7 @@ import {
   type Provenance,
 } from '../../../../shared/config';
 import { isConfig, useWorkbench } from '@renderer/state/workbench';
+import { refusalSentence } from '../../../../shared/refusal';
 
 /** One band of the panel. The order is the order a person reads a composed file in. */
 export interface BindingGroup {
@@ -83,6 +84,13 @@ export function BindingsPanel(): JSX.Element {
   const setOverrides = useWorkbench((state) => state.setOverrides);
   const openFile = useWorkbench((state) => state.openFile);
   const revealAt = useWorkbench((state) => state.revealAt);
+  const renameThroughBridge = useWorkbench((state) => state.renameSymbol);
+
+  /** The symbol a person is renaming, and the file the config said defined it. */
+  const [renaming, setRenaming] = useState<{ symbol: string; definition: string | null } | null>(null);
+  const [newName, setNewName] = useState('');
+  const [report, setReport] = useState<string | null>(null);
+  const [renameError, setRenameError] = useState<string | null>(null);
 
   const groups = useMemo(() => (composed === null ? [] : bindingGroups(composed)), [composed]);
 
@@ -93,6 +101,35 @@ export function BindingsPanel(): JSX.Element {
       return;
     }
     revealAt(file, line);
+  };
+
+  const beginRename = (symbol: string, definition: string | null): void => {
+    setRenaming({ symbol, definition });
+    setNewName(symbol);
+    setReport(null);
+    setRenameError(null);
+  };
+
+  const submitRename = async (): Promise<void> => {
+    if (renaming === null) return;
+    const to = newName.trim();
+    if (to === '' || to === renaming.symbol) {
+      setRenaming(null);
+      return;
+    }
+    setRenameError(null);
+    try {
+      const written = await renameThroughBridge(renaming.symbol, to, renaming.definition);
+      const files = written.files.map((entry) => fileNameOf(entry.file));
+      setReport(
+        `renamed ${written.from} → ${written.to} in ${written.files.length} file${written.files.length === 1 ? '' : 's'}: ${files.join(', ')}`,
+      );
+      setRenaming(null);
+      setNewName('');
+      void useWorkbench.getState().compose();
+    } catch (reason) {
+      setRenameError(refusalSentence(reason));
+    }
   };
 
   return (
@@ -115,6 +152,45 @@ export function BindingsPanel(): JSX.Element {
           onChange={(event) => setOverrides(event.target.value)}
         />
       </div>
+
+      {renaming === null ? null : (
+        <div className="wb-rename" data-rename-bar={renaming.symbol}>
+          <p className="wb-rename-title">
+            rename <span className="mono">{renaming.symbol}</span>
+          </p>
+          <div className="wb-rename-controls">
+            <input
+              className="wb-overrides mono"
+              aria-label="New name"
+              data-rename-input
+              autoFocus
+              spellCheck={false}
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') void submitRename();
+                if (event.key === 'Escape') setRenaming(null);
+              }}
+            />
+            <button type="button" className="wb-binding-action" data-rename-submit onClick={() => void submitRename()}>
+              rename
+            </button>
+            <button type="button" className="wb-binding-action" data-rename-cancel onClick={() => setRenaming(null)}>
+              cancel
+            </button>
+          </div>
+          {renameError === null ? null : (
+            <p className="wb-refusal" data-rename-error>
+              {renameError}
+            </p>
+          )}
+        </div>
+      )}
+      {report === null ? null : (
+        <p className="wb-rename-report" data-rename-report>
+          {report}
+        </p>
+      )}
 
       {composed?.defaults !== undefined && composed.defaults.length > 0 ? (
         <div className="wb-defaults" data-defaults>
@@ -172,8 +248,8 @@ export function BindingsPanel(): JSX.Element {
                       ? fileNameOf(target.file)
                       : `${fileNameOf(target.file)}:${target.line}`;
               return (
+                <div className="wb-binding-row" key={entry.path}>
                 <button
-                  key={entry.path}
                   type="button"
                   className="wb-binding"
                   data-binding={entry.path}
@@ -198,6 +274,31 @@ export function BindingsPanel(): JSX.Element {
                       : chip}
                   </span>
                 </button>
+                {target === null ? null : (
+                  <span className="wb-binding-actions">
+                    {target.file === null || target.line === null ? null : (
+                      <button
+                        type="button"
+                        className="wb-binding-action"
+                        data-definition={entry.path}
+                        title={`Open ${fileNameOf(target.file)}:${target.line}`}
+                        onClick={() => open(target.file, target.line)}
+                      >
+                        → def
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="wb-binding-action"
+                      data-rename={entry.path}
+                      title={`Rename ${target.symbol} in the definition and every config that names it`}
+                      onClick={() => beginRename(target.symbol, target.file)}
+                    >
+                      rename
+                    </button>
+                  </span>
+                )}
+                </div>
               );
             })}
           </section>

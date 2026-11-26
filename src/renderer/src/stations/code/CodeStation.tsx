@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { ComposedChange } from '../../../../shared/change';
+import type { Bill } from '../../../../shared/bill';
 import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
@@ -8,7 +9,7 @@ import { BillStrip } from './BillStrip';
 import { billFromHash } from './bill-fixtures';
 import { requestFromHash } from './change-fixtures';
 import { ChangeComposer } from './ChangeComposer';
-import { EMPTY_COMPOSE, effectPointsOf, type ComposeDraft } from './compose';
+import { EMPTY_COMPOSE, type ComposeDraft } from './compose';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 import { refusalSentence } from '../../../../shared/refusal';
 import { Workbench } from './Workbench';
@@ -136,34 +137,13 @@ export function CodeStation(): JSX.Element {
   }, []);
 
   /**
-   * Price the change, from the history the folder holds.
+   * What the composer answered: the four bands and the bill, from one call.
    *
-   * The question is the person's: the effect they want to detect, the episodes the dataset they
-   * are about to read has, and whether the change forces a rerecord. A folder with no history
-   * gets the strip's own sentence about that rather than a figure this surface made up.
+   * The price is not asked for separately any more: `changePrice` composes the change and prices it
+   * over the folder's own attempts in the same request, so the strip beside the bands cannot be
+   * about a different edit than the bands are.
    */
-  const price = (composed: ComposedChange | null, answered: ComposeDraft): void => {
-    const bridge = window.kepler;
-    if (typeof bridge?.bill !== 'function' || root === null) return;
-    const effect = effectPointsOf(answered);
-    if (effect === null) return;
-    void bridge
-      .bill({
-        root,
-        question: {
-          datasetEpisodes,
-          rolloutSeconds: null,
-          // A vocabulary consequence is the dataset's schema moving, which forces a rerecord.
-          changesVocabulary: composed !== null && composed.vocabulary.length > 0,
-          effectPoints: effect,
-          baselineRate: null,
-        },
-      })
-      .then((priced) => setBill(priced))
-      .catch(() => undefined);
-  };
-
-  const onCompose = (result: { change: ComposedChange; draft: ComposeDraft } | { refusal: string; draft: ComposeDraft }): void => {
+  const onCompose = (result: { change: ComposedChange; bill: Bill | null; draft: ComposeDraft } | { refusal: string; draft: ComposeDraft }): void => {
     if ('refusal' in result) {
       setChange(null);
       setChangeRefusal(result.refusal);
@@ -176,7 +156,7 @@ export function CodeStation(): JSX.Element {
     setChangeReference(
       author === 'model' && result.draft.reference.trim() !== '' ? result.draft.reference.trim() : null,
     );
-    price(result.change, result.draft);
+    if (result.bill !== null) setBill(result.bill);
   };
 
   const onAnchor = useCallback(() => {
@@ -263,7 +243,12 @@ export function CodeStation(): JSX.Element {
       ) : (
         <div className="code-change" data-code-view-body="change">
           {/* The way in: a change composed from a real file, priced from the folder's history. */}
-          <ChangeComposer root={root} onCompose={onCompose} initial={captured} />
+          <ChangeComposer
+            root={root}
+            datasetEpisodes={datasetEpisodes}
+            onCompose={onCompose}
+            initial={captured}
+          />
           {/* No apply path yet: the resolver's write is the next half, so an
               acceptance here is a preview and the panel says so rather than reporting
               a file it did not touch. */}

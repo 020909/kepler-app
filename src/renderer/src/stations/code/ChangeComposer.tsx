@@ -1,16 +1,23 @@
 import { useState, type JSX } from 'react';
 import { refusalSentence } from '../../../../shared/refusal';
 import type { ComposedChange } from '../../../../shared/change';
+import type { Bill } from '../../../../shared/bill';
 import { EMPTY_COMPOSE, composeLine, composeRefusal, composeRequest, effectPointsOf, type ComposeDraft } from './compose';
 
 export interface ChangeComposerProps {
   /** The folder the window has open, when it has one: a config is read from inside it. */
   readonly root: string | null;
+  /** Episodes in the dataset the launch would read, when the window knows: absent prices as unknown. */
+  readonly datasetEpisodes?: number | null;
   /**
    * Called with the resolver's answer, or with the sentence it refused in. The station owns the
    * call so that the bill and the card beside it read from one composition rather than two.
    */
-  readonly onCompose: (result: { change: ComposedChange; draft: ComposeDraft } | { refusal: string; draft: ComposeDraft }) => void;
+  readonly onCompose: (
+    result:
+      | { change: ComposedChange; bill: Bill | null; draft: ComposeDraft }
+      | { refusal: string; draft: ComposeDraft },
+  ) => void;
   /** The draft a capture starts from, so a frame can show the fields filled. */
   readonly initial?: ComposeDraft;
 }
@@ -27,10 +34,17 @@ export interface ChangeComposerProps {
  * a person edits what is actually there instead of retyping a config from memory. When there is no
  * folder open, the field says so rather than offering a button that cannot work.
  */
-export function ChangeComposer({ root, onCompose, initial = EMPTY_COMPOSE }: ChangeComposerProps): JSX.Element {
+export function ChangeComposer({
+  root,
+  datasetEpisodes = null,
+  onCompose,
+  initial = EMPTY_COMPOSE,
+}: ChangeComposerProps): JSX.Element {
   const [draft, setDraft] = useState<ComposeDraft>(initial);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  /** What the loaded file said about itself, so the panel prints bytes rather than silence. */
+  const [loaded, setLoaded] = useState<{ bytes: number; lines: number } | null>(null);
   const [composing, setComposing] = useState(false);
 
   const patch = (next: Partial<ComposeDraft>): void => {
@@ -38,22 +52,38 @@ export function ChangeComposer({ root, onCompose, initial = EMPTY_COMPOSE }: Cha
     setRefusal(null);
   };
 
+  /**
+   * Read the config a person named.
+   *
+   * The file has to be inside the folder this window has open: the channel behind this reads a path
+   * it is given, so the bound is stated here as well, before anything is asked for, because a
+   * composer that loads `/etc/passwd` because a field said so is a composer nobody should ship.
+   */
   const load = (): void => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge === undefined || typeof bridge.changeDraft !== 'function') {
+      setRefusal('this build exposes no channel to read a config file');
+      return;
+    }
+    const named = draft.file.trim();
     if (root === null) {
       setRefusal('no folder is open, so there is no config to load: open the folder a run trained in first');
       return;
     }
-    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
-    if (bridge === undefined || typeof bridge.readConfig !== 'function') {
-      setRefusal('this build exposes no channel to read a config file');
+    const absolute = named.startsWith('/') ? named : `${root.replace(/\/$/, '')}/${named}`;
+    if (absolute !== root && !absolute.startsWith(`${root.replace(/\/$/, '')}/`)) {
+      setRefusal(
+        `${named} is outside the folder this window has open, so it is not read: a config is loaded from the folder the numbers beside it came from`,
+      );
       return;
     }
     setLoading(true);
     void bridge
-      .readConfig({ root, file: draft.file.trim() })
-      .then((text) => {
+      .changeDraft({ file: absolute })
+      .then((read) => {
         setLoading(false);
-        patch({ after: text });
+        setLoaded({ bytes: read.bytes, lines: read.lines });
+        patch({ after: read.text });
       })
       .catch((error: unknown) => {
         setLoading(false);
@@ -68,17 +98,30 @@ export function ChangeComposer({ root, onCompose, initial = EMPTY_COMPOSE }: Cha
       return;
     }
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
-    if (bridge === undefined || typeof bridge.change !== 'function') {
-      setRefusal('this build exposes no channel to compose a change');
+    if (bridge === undefined || typeof bridge.changePrice !== 'function') {
+      setRefusal('this build exposes no channel to compose and price a change');
+      return;
+    }
+    const effect = effectPointsOf(draft);
+
+    if (effect === null || root === null) {
+      setRefusal('no folder is open, so there is no history to price this change against');
       return;
     }
     setComposing(true);
     setRefusal(null);
+    // One call composes the change and prices it over the folder's own attempts, so the bands and
+    // the bill beside them are about the same edit rather than two edits that look alike.
     void bridge
-      .change(composeRequest(draft))
-      .then((change) => {
+      .changePrice({
+        change: composeRequest(draft),
+        root,
+        effectPoints: effect,
+        datasetEpisodes: datasetEpisodes ?? null,
+      })
+      .then((priced) => {
         setComposing(false);
-        onCompose({ change, draft });
+        onCompose({ change: priced.change, bill: priced.bill, draft });
       })
       .catch((error: unknown) => {
         setComposing(false);
@@ -89,6 +132,7 @@ export function ChangeComposer({ root, onCompose, initial = EMPTY_COMPOSE }: Cha
   };
 
   const effect = effectPointsOf(draft);
+
 
   return (
     <section className="compose" data-compose={composeRefusal(draft) === null ? 'ready' : 'draft'} aria-label="Compose a change">
@@ -177,7 +221,9 @@ export function ChangeComposer({ root, onCompose, initial = EMPTY_COMPOSE }: Cha
         <span className="compose-line mono" data-compose-line>
           {draft.file.trim() === ''
             ? 'nothing to compose yet'
-            : `${composeLine(draft)}${effect === null ? '' : ` · looking for ${effect} points`}`}
+            : `${composeLine(draft)}${effect === null ? '' : ` · looking for ${effect} points`}${
+                loaded === null ? '' : ` · ${loaded.bytes} bytes, ${loaded.lines} lines loaded`
+              }`}
         </span>
       </div>
 

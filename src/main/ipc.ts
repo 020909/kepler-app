@@ -48,8 +48,8 @@ import { recompute } from './loop/index.ts';
 import { ingestFossils } from './fossil/index.ts';
 import { composeConfig } from './config/index.ts';
 import { composeChange } from './config/change.ts';
+import { priceChange, readChangeDraft, type ChangeDraft, type ChangePrice, type ChangePriceRequest } from './config/draft.ts';
 import { readClaimLedger } from './claim/index.ts';
-import { readConfigText, type ConfigReadRequest } from './config/read.ts';
 import type { ClaimWrite } from '../shared/claim.ts';
 import { fileClaim, type FileClaimRequest } from './claim/file.ts';
 import { listReferenceSets, type ReferenceSetListing } from './data/index.ts';
@@ -62,8 +62,15 @@ import { allocate } from './governor/index.ts';
 import type { Ledger } from './ai/ledger.ts';
 import { pairEvaluations } from './pairing/index.ts';
 import { readDatasetIndex } from './lerobot/index.ts';
-import { readProjectFile, readProjectTree, writeProjectFile } from './project/index.ts';
-import type { ProjectReadRequest, ProjectWriteRequest } from '../shared/project.ts';
+import { findSymbolReferences, readProjectFile, readProjectTree, renameSymbol, writeProjectFile } from './project/index.ts';
+import type { TerminalHost } from './terminal/index.ts';
+import type {
+  ProjectReadRequest,
+  ProjectWriteRequest,
+  SymbolReferenceRequest,
+  SymbolRenameRequest,
+} from '../shared/project.ts';
+import type { TerminalOpenRequest, TerminalSize } from '../shared/terminal.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 export const GOVERNOR_ALLOCATE = 'kepler:governor:allocate';
@@ -77,9 +84,15 @@ export const DIALOG_OPEN_FOLDER = 'dialog:open-folder';
 export const VERDICT_RECORD = 'kepler:verdict:record';
 export const VERDICT_READ = 'kepler:verdict:read';
 export const CHANGE_COMPOSE = 'kepler:change:compose';
-
-/** Reading the text of a config file inside the folder the window has open. */
-export const CONFIG_READ = 'kepler:config:read';
+/**
+ * The way in for a change: a config file a person picked, and the same change priced in one call.
+ *
+ * Another lane built these while the surface was being written here, which is the same way in
+ * twice: `kepler:config:read` was this thread's version of `CHANGE_DRAFT`, and it is gone rather
+ * than kept beside it, because two channels that read a config are two contracts to keep in step.
+ */
+export const CHANGE_DRAFT = 'kepler:change:draft';
+export const CHANGE_PRICE = 'kepler:change:price';
 export const BILL_COMPUTE = 'kepler:bill:compute';
 export const EXPECTATION_CHECK = 'kepler:expectation:check';
 export const ACTIONS_LIST = 'kepler:actions:list';
@@ -114,6 +127,17 @@ export const CORPUS_READ = 'kepler:corpus:read';
 export const PROJECT_TREE = 'kepler:project:tree';
 export const PROJECT_READ = 'kepler:project:read';
 export const PROJECT_WRITE = 'kepler:project:write';
+export const SYMBOL_REFERENCES = 'kepler:symbol:references';
+export const SYMBOL_RENAME = 'kepler:symbol:rename';
+/** The glue pane: a shell in the project folder, its keystrokes, and the record it writes. */
+export const TERMINAL_OPEN = 'kepler:terminal:open';
+export const TERMINAL_WRITE = 'kepler:terminal:write';
+export const TERMINAL_COMMAND = 'kepler:terminal:command';
+export const TERMINAL_RESIZE = 'kepler:terminal:resize';
+export const TERMINAL_CLOSE = 'kepler:terminal:close';
+export const TERMINAL_SESSIONS = 'kepler:terminal:sessions';
+/** The channel a shell's output crosses on, as it arrives rather than when the shell ends. */
+export const TERMINAL_OUTPUT = 'kepler:terminal:output';
 /** The rig an attempt ran on: written before a run starts, read by anything that asks. */
 export const RIG_RECORD = 'kepler:rig:record';
 export const DATA_SETS_READ = 'kepler:data:sets';
@@ -412,6 +436,27 @@ export function registerProjectIpc(ipcMain: IpcMain): void {
   ipcMain.handle(PROJECT_WRITE, (_event, request: ProjectWriteRequest) =>
     writeProjectFile(request.root, request.file, request.text),
   );
+  ipcMain.handle(SYMBOL_REFERENCES, (_event, request: SymbolReferenceRequest) =>
+    findSymbolReferences(request.root, request.symbol, request.definition ?? null),
+  );
+  ipcMain.handle(SYMBOL_RENAME, (_event, request: SymbolRenameRequest) =>
+    renameSymbol(request.root, request.symbol, request.to, request.definition ?? null),
+  );
+}
+
+/**
+ * The glue pane's channels. The terminal host owns the pty and the book; a caller names a
+ * session and a line, and the main process decides what the record keeps.
+ */
+export function registerTerminalIpc(ipcMain: IpcMain, host: TerminalHost): void {
+  ipcMain.handle(TERMINAL_OPEN, (_event, request: TerminalOpenRequest) => host.open(request));
+  ipcMain.handle(TERMINAL_WRITE, (_event, id: unknown, data: unknown) => host.write(String(id), String(data)));
+  ipcMain.handle(TERMINAL_COMMAND, (_event, id: unknown, line: unknown) => host.command(String(id), String(line)));
+  ipcMain.handle(TERMINAL_RESIZE, (_event, id: unknown, size: TerminalSize) =>
+    host.resize(String(id), size.cols, size.rows),
+  );
+  ipcMain.handle(TERMINAL_CLOSE, (_event, id: unknown) => host.close(String(id)));
+  ipcMain.handle(TERMINAL_SESSIONS, (_event, limit: unknown) => host.list(typeof limit === 'number' ? limit : 50));
 }
 
 /**
@@ -547,7 +592,10 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
   ipcMain.handle(VERDICT_READ, (_event, request: VerdictReadRequest) => verdictRead(request, ledger));
   ipcMain.handle(CHANGE_COMPOSE, (_event, request: ComposedChangeRequest) => changeRequest(request));
-  ipcMain.handle(CONFIG_READ, (_event, request: ConfigReadRequest) => readConfigText(request));
+  ipcMain.handle(CHANGE_DRAFT, (_event, request: { readonly file?: unknown }): Promise<ChangeDraft> =>
+    readChangeDraft(typeof request?.file === 'string' ? request.file : ''),
+  );
+  ipcMain.handle(CHANGE_PRICE, (_event, request: ChangePriceRequest): Promise<ChangePrice> => priceChange(request));
   ipcMain.handle(BILL_COMPUTE, (_event, request: BillRequest) => billRequest(request));
   ipcMain.handle(EXPECTATION_CHECK, (_event, request: ExpectationRequest) => expectationRequest(request));
   ipcMain.handle(ACTIONS_LIST, () => ACTIONS);

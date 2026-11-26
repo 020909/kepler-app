@@ -39,3 +39,35 @@ export interface ProjectReadRequest {
 export interface ProjectWriteRequest extends ProjectReadRequest {
   readonly text: string;
 }
+
+export interface SymbolReference {
+  readonly file: string;
+  readonly line: number;
+  readonly text: string;
+  readonly kind: 'config' | 'definition';
+}
+
+export interface SymbolReferenceReport {
+  readonly symbol: string;
+  readonly definition: { readonly file: string; readonly line: number } | null;
+  readonly references: readonly SymbolReference[];
+}
+
+export interface SymbolReferenceRequest {
+  readonly root: string;
+  readonly symbol: string;
+  /** The file the resolving target named, so the definition is the one the config meant. */
+  readonly definition?: string | null;
+}
+
+export interface SymbolRenameRequest extends SymbolReferenceRequest {
+  readonly to: string;
+}
+
+export interface SymbolRenameReport {
+  readonly from: string;
+  readonly to: string;
+  readonly files: readonly { readonly file: string; readonly lines: readonly number[] }[];
+  /** Files that name the symbol and were left alone, with the reason. */
+  readonly skipped: readonly { readonly file: string; readonly reason: string }[];
+}
