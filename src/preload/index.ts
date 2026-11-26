@@ -9,6 +9,7 @@ import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/atte
 import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
+import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
@@ -221,6 +222,15 @@ const bridge: KeplerBridge = {
 
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]> {
     return ipcRenderer.invoke('kepler:corpus:read', request) as Promise<readonly CorpusRow[]>;
+  },
+
+  /** The index over those attempts: text, a similar attempt, or a rig, ranked by all three. */
+  searchIndex(
+    request: IndexQuery & { readonly root?: string; readonly limit?: number },
+  ): Promise<IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }> {
+    return ipcRenderer.invoke('kepler:index:search', request) as Promise<
+      IndexAnswer & { readonly rigs: readonly RigLine[]; readonly written: number }
+    >;
   },
 
   referenceSets(root: string): Promise<ReferenceSetListing> {
