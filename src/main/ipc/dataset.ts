@@ -63,6 +63,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
     event.sender.send('kepler:demo:apply', String(name));
     return { ok: true };
   });
+  registerSampleIpc(ipcMain);
   registerQueryIpc(ipcMain);
   registerVerdictIpc(ipcMain, ledger);
   registerChangeIpc(ipcMain);

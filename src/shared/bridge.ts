@@ -26,6 +26,7 @@ import type { QueryDraft } from './query.ts';
 import type { QueryScore } from '../main/query/index.ts';
 import type { OutcomesRead } from '../main/fossil/outcomes.ts';
 import type { RehearsalReport } from './rehearsal.ts';
+import type { SampleRead } from '../main/sample/index.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -35,6 +36,7 @@ import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
+import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
@@ -203,6 +205,13 @@ export interface KeplerBridge {
    * open, and it verifies its bundle through the product's own admission path.
    */
   rehearse(): Promise<RehearsalReport>;
+
+  /**
+   * The sample a dataset holds: its episodes' initial states, digested so the same state is the same
+   * state twice, ordered by an evaluation's own failures. It refuses in words rather than answering
+   * an empty sample, because a sample nobody could read is not a sample of nothing.
+   */
+  sample(request: { root: string; evaluation?: string | null }): Promise<SampleRead>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
@@ -293,6 +302,13 @@ export interface KeplerBridge {
    * one. Rows carry what the record can say and a sentence where it cannot.
    */
   corpus(request?: { root?: string }): Promise<readonly CorpusRow[]>;
+
+  /**
+   * The rehearsal a queue commits a run on (spec 2.8): the dataset resolves, the config composes,
+   * the checkpoint is on disk, the interpreter and torch answer, the policy's shape matches the
+   * observation space, and the target is a slug. Seven rows and no verdict word.
+   */
+  preflight(request: PreflightRequest): Promise<PreflightReport>;
 
   /**
    * The take table over the open dataset (spec 2.7): one row per episode, computed from the
