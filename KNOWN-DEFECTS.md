@@ -134,6 +134,19 @@ that would unlock `underpowered` is E1's surface, and until it exists the word i
 data layer and from no gesture.
 
 
+## The sync contract is stated and nothing prints it yet
+
+`kepler:sync:contract` answers with the badge and the sentence, and the Visualise station's playhead does
+not ask it: E1's surface still draws one playhead over its streams without saying whether they are
+simultaneous or merely colocated. The data layer's half of 1.12 exists and is tested; the badge on screen
+is E1's.
+
+Two further halves are not built at all, and both belong to the agent the specification describes rather
+than to this thread: nothing writes per-frame capture stamps in a shared clock domain, so `measured` is
+reachable only when a dataset was captured by something that did, and no rig record carries observed skew
+between two recording devices.
+
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters
