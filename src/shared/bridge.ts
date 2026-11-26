@@ -29,6 +29,7 @@ import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
 import type { CorpusRow } from './corpus.ts';
 import type { RigRecord } from './rig.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
+import type { Admission, RegistryListing } from './registry.ts';
 import type {
   ProjectReadRequest,
   ProjectText,
@@ -250,6 +251,18 @@ export interface KeplerBridge {
    * A read: the pins are write-once files beside the dataset, so nothing here makes one.
    */
   referenceSets(root: string): Promise<ReferenceSetListing>;
+
+  /**
+   * The registry this profile holds: every admitted policy under the address its own bytes hash
+   * to, with the six lines the conformance suite printed when it admitted it.
+   */
+  registry(): Promise<RegistryListing>;
+
+  /**
+   * Runs the conformance suite over a bundle folder and stores it under its own address. The
+   * answer carries the entry, or the sentence and the report it refused on.
+   */
+  admitBundle(bundle: string): Promise<Admission>;
 
   /**
    * The machine this run is about to happen on, written beside the attempt before it starts.

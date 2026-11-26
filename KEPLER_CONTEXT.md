@@ -89,6 +89,7 @@ The number is low because *partly* is counted strictly: a real module behind a p
 | W3 | The glue pane (1.13) | done; `Tab` opens a shell in the project folder, a bar names the iteration it is attached to, and every line submitted is kept with it — the record keeps the session, not a per-line exit code |
 | W4 | The run button that shows its argv (1.16) | done; a pasted line is composed into the argv the launcher runs — Hydra `key=value` or draccus `--flag value`, decided from the line itself — and the command and exit code are read back off the attempt |
 | V1 | The spatial view (3.7) | the arm at the playhead from the published SO-101 URDF, a sweep cast against it in this window, and the count in the corner in every state: `895k/913k` beside `cap 900k · thinned past 2.40 m`, and `279k/2.1M` while the revolution is arriving |
+| R1 | The registry and the conformance suite (3.10) | `Cmd Shift G` lists every policy this profile admitted under the hash of its own bytes, each opening its bundle, its claim's seven pins, its rig and the six-line report `kepler verify` prints; a person admits a bundle folder through the platform dialog, the same bytes twice is `already admitted`, a modified bundle is a second entry, and a tampered or unsigned one is refused by name. Local only: hosting it in front of strangers waits for Aly's word |
 
 `handoffs/BUILD-PLAN-final.md` holds the rest: the loop, real training through Kaggle, the corpus and team, hardware, and the beta.
 
