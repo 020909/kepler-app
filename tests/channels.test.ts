@@ -12,8 +12,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const PRELOAD = 'src/preload/index.ts';
-/** The handlers live in one module per group under here, with `ipc.ts` as the facade over them. */
-const MAIN = 'src/main/ipc';
+/**
+ * The handlers live in one module per group, and a group that owns its own record — the expectation
+ * is one — mounts from the registry while keeping its constants beside its store. So the scan covers
+ * the whole main process rather than the facade's folder: a channel registered anywhere in it is a
+ * channel the preload can reach, and this test is about the two sides agreeing.
+ */
+const MAIN = 'src/main';
 const FACADE = 'src/main/ipc.ts';
 const BRIDGE = 'src/shared/bridge.ts';
 
@@ -31,7 +36,9 @@ async function invoked(): Promise<string[]> {
 async function registered(): Promise<string[]> {
   const files = [FACADE];
   for (const entry of await readdir(MAIN, { recursive: true, withFileTypes: true })) {
-    if (entry.isFile() && entry.name.endsWith('.ts')) files.push(path.posix.join(MAIN, entry.name));
+    // A recursive walk reports the folder each entry came from, and the name alone would lose it.
+    const dir = (entry as unknown as { parentPath?: string }).parentPath ?? MAIN;
+    if (entry.isFile() && entry.name.endsWith('.ts')) files.push(path.join(dir, entry.name));
   }
   const constants = new Map<string, string>();
   const handlers: string[] = [];

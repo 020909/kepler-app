@@ -205,7 +205,13 @@ export async function readTakeTable(root: string, options: TakeTableOptions = {}
   };
 }
 
-function templatePath(template: string, chunk: number, file: number): string {
+/**
+ * The file an episode's frames live in, from the metadata's own path template.
+ *
+ * Exported because it is the one place this layout is spelled out: a reader that resolves the
+ * template itself is a second copy of the rule, and the two drift.
+ */
+export function templatePath(template: string, chunk: number, file: number): string {
   return template
     .replace(/\{chunk_index:0?(\d+)d\}/, (_match, width: string) => String(chunk).padStart(Number(width), '0'))
     .replace(/\{file_index:0?(\d+)d\}/, (_match, width: string) => String(file).padStart(Number(width), '0'));

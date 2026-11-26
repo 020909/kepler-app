@@ -1,0 +1,10 @@
+<launch>
+  <arg name="use_sim" default="true"/>
+  <include file="$(find kepler_nowhere_pkg)/launch/driver.launch"/>
+  <include file="driver.launch.xml">
+    <arg name="rate" value="10"/>
+  </include>
+  <node pkg="controller" type="tracker" name="tracker">
+    <param name="publish_rate" value="$(arg never_declared)"/>
+  </node>
+</launch>

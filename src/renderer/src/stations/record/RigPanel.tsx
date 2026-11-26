@@ -3,7 +3,9 @@ import type { RigResetProgress } from '../../../../main/rig/agent';
 import type { RigConnectReport } from '../../../../main/rig/session';
 import { factRows, rigLine, type RigRecord } from '../../../../shared/rig';
 import { refusalSentence } from '../../../../shared/refusal';
+import { BenchSheet } from './BenchSheet';
 import { CaptureStrip } from './CaptureStrip';
+import { RigEquivalence } from './RigEquivalence';
 import {
   boardVerdict,
   driftLine,
@@ -214,7 +216,11 @@ export function RigBoard(): JSX.Element {
           <p className="rig-line mono" data-rig-line>
             {rigLine(record)}
           </p>
+          {report?.previous == null ? null : (
+            <RigEquivalence left={record} right={report.previous} now={Date.now()} />
+          )}
           <CaptureStrip record={record} simulation={record.kind === 'simulated'} />
+          <BenchSheet record={record} observationWidth={2} />
 
           <ol className="rig-facts" data-rig-facts>
             {hashedFacts(record).map((row) => (

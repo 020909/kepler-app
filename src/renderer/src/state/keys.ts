@@ -27,6 +27,8 @@ export type Command =
   | { readonly kind: 'station'; readonly station: StationId }
   | { readonly kind: 'compare' }
   | { readonly kind: 'paired' }
+  | { readonly kind: 'bisect' }
+  | { readonly kind: 'divergence' }
   | { readonly kind: 'handoff' }
   | { readonly kind: 'code-proposal' }
   | { readonly kind: 'actions' }
@@ -174,6 +176,22 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
   }
 
   /**
+   * `B` is the bisect: one protocol across the checkpoints that bracket a change, with the pairing
+   * verified at each. It is a toggle on the comparison surface rather than a seventh station.
+   */
+  if (letter === 'b') {
+    return { kind: 'bisect' };
+  }
+
+  /**
+   * `V` is the divergence ledger: two artefacts held as one and stepped by event. Like `B` it is a
+   * column on the comparison surface rather than a station of its own.
+   */
+  if (letter === 'v') {
+    return { kind: 'divergence' };
+  }
+
+  /**
    * `W` is Replay's second mode, not a seventh station, and it only exists once a judgement has
    * been recorded in this session: it shows the judgement the record holds for that episode under
    * the pair the bars draw. With nothing recorded there is no debug view to open, so the key is
@@ -203,6 +221,10 @@ export const PAIRED_EVENT = 'kepler:paired-verdict';
 export const COPY_CARD_EVENT = 'kepler:copy-card';
 /** The action surface hears this and opens. */
 export const ACTIONS_EVENT = 'kepler:actions';
+/** The comparison surface hears this and opens the bisect column. */
+export const BISECT_EVENT = 'kepler:bisect';
+/** And this one, the divergence ledger. */
+export const DIVERGENCE_EVENT = 'kepler:divergence';
 /**
  * The transport hears this and moves its handle.
  *
@@ -343,6 +365,18 @@ export function installKeymap(): void {
         }
         case 'intake': {
           useKeplerStore.getState().setIntakeOpen(!useKeplerStore.getState().intakeOpen);
+          return;
+        }
+        case 'divergence': {
+          store.setStation('replay');
+          window.dispatchEvent(new CustomEvent(DIVERGENCE_EVENT));
+          return;
+        }
+        case 'bisect': {
+          // The column lives on the comparison surface, so the key opens it there rather than
+          // toggling a panel nobody can see from another station.
+          store.setStation('replay');
+          window.dispatchEvent(new CustomEvent(BISECT_EVENT));
           return;
         }
         case 'tempo': {

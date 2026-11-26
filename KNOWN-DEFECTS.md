@@ -15,9 +15,9 @@ discovered by whoever tries to take the picture.
 
 ## Composing, pricing and designing all need a folder, and a capture has none
 
-The four surfaces now read and write real state, and the frames in `renders/KEPL-75/surfaces/` are
-their **default state with no folder open**: fields, buttons and the sentences saying what each one
-needs. Nothing in those frames is typed for the picture, and none of them shows a filled bill, a
+The four surfaces now read and write real state, and each opens in its **default state with no folder
+open**: fields, buttons and the sentences saying what each one needs, which is a value read from the
+page rather than a picture of it. Nothing in those frames is typed for the picture, and none of them shows a filled bill, a
 composed band or a written design, because a hidden window has no folder to fill them from.
 
 What each surface needs, so a person is not surprised:
@@ -302,7 +302,9 @@ missing file rather than pinning the rows alone under the same identity.
 What was done to get a real pair, and what it means: the capture makes a **working copy** of
 libero under `~/.capy/work`, puts its two surviving camera files at the paths its own info
 declares — which completes episodes 0, 1 and 2 and nothing after them — pins from that copy, and
-deletes it. The two pins in `renders/KEPL-75/pin/` are over those episodes. The tracked fixture was
+deletes it. The two pins are over those episodes, and the pins are the evidence rather than the
+captures beside them: a pinned set carries hashes and an episode table, and a frame cannot name the
+surface that produced it on this machine. The tracked fixture was
 not written to: a pin or a `videos/` tree placed in it fails the dataset verification that asserts
 those folders are pruned, which is how I found out that restoring files into shared data is not a
 capture's business. Restoring the rest of the videos is a dataset download — bandwidth and time,
@@ -585,12 +587,15 @@ SO-101 — the recordings are ALOHA and LIBERO camera data — so the playhead d
 a deterministic reach inside the URDF's limits, and the label says *scripted pose*
 rather than showing a robot doing what a recording said it did.
 
-**The window shot does not carry the viewport.** A hidden window's
-`capturePage` on this machine composites the DOM and not the WebGL layer, so the
-frames under `renders/KEPL-78/` are of two kinds: `*-viewport.png` is the
-viewport's own pixels read back from the page, and `*.png` is the window, which
-shows where the count and the sentences sit and shows the canvas empty. The
-viewport picture is the evidence; the window picture is the layout.
+**A window shot on this machine proves nothing at all.** It began as a narrower finding — a hidden
+window's `capturePage` composites the DOM and not the WebGL layer, so a window frame shows the canvas
+empty while `*-viewport.png` is the viewport's own pixels read back from the page — and KEPL-81
+established the larger one on 26 November: a hidden window here does not repaint, so `capturePage`
+returns whatever frame the compositor last had. Changing the page's own background to red produced
+byte-identical bytes, `Page.captureScreenshot` behaved the same, and a shot taken today was
+byte-identical to one taken four hours and one build earlier. So a window frame cannot establish even
+that the canvas is empty: it is a picture of an earlier moment. The viewport read-back, and every
+number read from the page's DOM, remain evidence; a window PNG does not.
 
 **And nothing was measured on a quiet machine.** Cost per ray is asserted (159 ns
 of CPU per ray at load 4.9 on 8 cores, so a full revolution is about 330 ms of
