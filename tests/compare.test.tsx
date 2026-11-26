@@ -129,15 +129,24 @@ describe('the verdict', () => {
   it('never calls a winner when the paired test cannot separate them', () => {
     const verdict = verdictFrom(report());
     expect(verdict.decided).toBe(false);
-    expect(verdict.headline).toBe('paired \u00b7 50 shared seeds \u00b7 McNemar p=0.21 \u00b7 cannot decide');
+    /** The specification's own word, not a surface's invention. */
+    expect(verdict.headline).toContain('inside the noise');
+    expect(verdict.headline).toContain('7 discordant of 50');
     expect(verdict.detail).toContain('dataset revision');
+  });
+
+  it('says underpowered when the effect somebody named is beyond this many pairs', () => {
+    const verdict = verdictFrom(report(), { effectPoints: 5 });
+    expect(verdict.decided).toBe(false);
+    expect(verdict.headline).toContain('underpowered');
+    expect(verdict.headline).toContain('need 312 pairs, have 50');
   });
 
   it('carries the audit refusal instead of a verdict', () => {
     const verdict = verdictFrom(
       report({ refusals: [{ code: 'task-set-changed', message: 'the two arms were scored on different tasks' }] }),
     );
-    expect(verdict.headline).toBe('cannot compare');
+    expect(verdict.headline).toContain('sample broken');
     expect(verdict.detail).toBe('the two arms were scored on different tasks');
     expect(verdict.decided).toBe(false);
   });
@@ -149,14 +158,14 @@ describe('the verdict', () => {
         counts: { candidateSeeds: 50, baselineSeeds: 500, shared: 50, bothPass: 30, bothFail: 20, candidateOnly: 0, baselineOnly: 0 },
       }),
     );
-    expect(verdict.headline).toContain('no pairs disagree');
+    expect(verdict.headline).toContain('no paired test');
     expect(verdict.decided).toBe(false);
   });
 
   it('names the winner only when the audit decided one', () => {
     const verdict = verdictFrom(report({ outcome: 'candidate-better', mcnemar: { p: 0.01, method: 'mcnemar' } }));
     expect(verdict.decided).toBe(true);
-    expect(verdict.headline).toContain('cannot decide' === '' ? '' : 'the candidate is ahead');
+    expect(verdict.headline).toContain('better');
   });
 });
 

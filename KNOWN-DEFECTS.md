@@ -107,6 +107,14 @@ So 1.21 and 1.22 are half-closed by this: the last hundred metres now exist on t
 of the wall, and the surface that would walk them is E1's. A person still cannot compose a change from
 their own config by any gesture, and the audit row stays *partly* until one can.
 
+## `underpowered` needs an effect, and no surface offers one yet
+
+The verdict can now say `underpowered`, and it only does when the caller names the effect the run was
+meant to find. The Replay station passes no `effectPoints`, so a person looking at two runs sees
+`inside the noise` with the interval — honest, but the weaker of the two statements. Offering the field
+that would unlock `underpowered` is E1's surface, and until it exists the word is reachable from the
+data layer and from no gesture.
+
 ## The corpus is a table, not yet a ranking
 
 The attempt index reads every attempt the book and the open lab folder hold, and answers filters
