@@ -56,6 +56,7 @@ import { ingestFossils } from './fossil/index.ts';
 import { readOutcomes } from './fossil/outcomes.ts';
 import { runRehearsal } from './rehearsal/index.ts';
 import { readDatasetSample, type SampleRequest } from './sample/index.ts';
+import { readEpisodeStreams, type ReconstructionReadRequest } from './reconstruct/index.ts';
 import { composeConfig } from './config/index.ts';
 import { scoreQuery, type ScoreRequest } from './query/index.ts';
 import { composeChange } from './config/change.ts';
@@ -158,6 +159,14 @@ export function registerRehearsalIpc(ipcMain: IpcMain, userData: string): void {
  * nobody read is the thing this row exists to replace.
  */
 export const SAMPLE_READ = 'kepler:sample:read';
+
+/**
+ * One episode's commanded and recorded joint streams, for the labelled reconstruction.
+ *
+ * Additive and one verb: the reconstruction's arithmetic runs in the window over the arm model the
+ * window draws, and this is the recording it runs on. It reads two columns and interprets neither.
+ */
+export const RECONSTRUCT_READ = 'kepler:reconstruct:read';
 
 /**
  * Every evaluation's per-episode outcome, for the episode table's evidence order and its header.
@@ -796,6 +805,7 @@ export function registerDatasetIpc(ipcMain: IpcMain, ledger: Ledger): void {
   ipcMain.handle(QUERY_SCORE, (_event, request: ScoreRequest) => scoreQuery(request));
   ipcMain.handle(OUTCOMES_READ, (_event, root: unknown) => readOutcomes(String(root)));
   ipcMain.handle(SAMPLE_READ, (_event, request: SampleRequest) => readDatasetSample(request));
+  ipcMain.handle(RECONSTRUCT_READ, (_event, request: ReconstructionReadRequest) => readEpisodeStreams(request ?? { root: '' }));
   ipcMain.handle(PAIRING_PAIR, (_event, request: PairRequest) => pairRequest(request));
   ipcMain.handle(AUDIT_SCAN, (_event, request: AuditRequest) => auditRequest(request));
   ipcMain.handle(VERDICT_RECORD, (_event, request: VerdictRequest) => verdictRequest(request, ledger));
