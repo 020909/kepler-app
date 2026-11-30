@@ -1,0 +1,93 @@
+/**
+ * The loop's surface: one sentence in, one trial out.
+ *
+ * Two channels, and the split between them is the point. `run` takes a sentence and a folder and
+ * answers with the nine rows; `sign` finishes a claim that a run already wrote, now that a person is
+ * at the machine. Both go through the same composer the command line calls, so what an agent can do
+ * here is exactly what a person can do from a terminal and nothing more.
+ *
+ * Presence is asked here rather than accepted from the caller: a channel that took `present: true`
+ * from the renderer would be a channel an agent could sign with, and the whole value of the
+ * signature is that it is not one.
+ */
+import type { IpcMain } from 'electron';
+import path from 'node:path';
+import { requestHuman } from '../attestation/presence.ts';
+import { runExperiment, signTrial } from '../experiment/index.ts';
+import { tool, stringArg, numberArg, type AgentTool } from '../operation/tools.ts';
+import type { ExperimentRequest, Trial } from '../../shared/experiment.ts';
+
+export const EXPERIMENT_RUN = 'kepler:experiment:run';
+export const EXPERIMENT_SIGN = 'kepler:experiment:sign';
+
+/** Where a run writes when the caller names no folder: the profile's own experiment folder. */
+export function experimentFolder(profile: string): string {
+  return path.join(profile, 'experiments');
+}
+
+export function registerExperimentIpc(ipcMain: IpcMain, profile: string): void {
+  ipcMain.handle(EXPERIMENT_RUN, async (_event, request: Partial<ExperimentRequest>): Promise<Trial> => {
+    const sentence = typeof request.sentence === 'string' ? request.sentence.trim() : '';
+    if (sentence === '') {
+      throw new Error('a run needs a sentence: say what the arm should do, and Kepler will decide whether it can');
+    }
+    const presence = await requestHuman({ what: 'Kepler is about to sign the claim this run writes' });
+    return runExperiment({
+      sentence,
+      folder: typeof request.folder === 'string' && request.folder !== '' ? request.folder : experimentFolder(profile),
+      ...(typeof request.episodes === 'number' ? { episodes: request.episodes } : {}),
+      ...(typeof request.heldOut === 'number' ? { heldOut: request.heldOut } : {}),
+      ...(typeof request.seed === 'number' ? { seed: request.seed } : {}),
+      presence: { present: presence.present, how: presence.how },
+      profile,
+    });
+  });
+
+  ipcMain.handle(EXPERIMENT_SIGN, async (_event, folder: string): Promise<{ readonly verified: boolean; readonly verify: string | null; readonly bundle: string | null; readonly sentence: string }> => {
+    if (typeof folder !== 'string' || folder.trim() === '') {
+      throw new Error('signing needs the folder a run wrote to');
+    }
+    const presence = await requestHuman({ what: 'Kepler is about to sign the claim this run wrote' });
+    const verifier = path.join(process.cwd(), 'bin/kepler-verify.mjs');
+    return signTrial({ folder, presence: { present: presence.present, how: presence.how }, verifier });
+  });
+}
+
+/**
+ * The agent's tool, which is the same call its button makes.
+ *
+ * It gives a model the one verb the product is built around — a sentence becomes a run — and no more
+ * than that: no folder it can choose outside the profile, no presence it can assert, and no way to
+ * skip a step. The answer is the trial itself, so a model that is asked "what happened" reads the
+ * record rather than a summary of it.
+ */
+export function experimentTools(profile: string): readonly AgentTool[] {  return [
+    tool({
+      name: 'run_experiment',
+      description:
+        'Run one experiment from a sentence: parse it, refuse it if the arm cannot do it, build the scene, generate demonstrations, fix the evaluation, train, evaluate on held-out scenes, find the failures, and write a claim. Answers with the trial, whose steps say what happened at each of the nine steps.',
+      channel: EXPERIMENT_RUN,
+      surface: 'experiment',
+      properties: {
+        sentence: { type: 'string', description: 'What the arm should do, in the words a person would use, such as "pick up the red cup and put it in the drawer"' },
+        episodes: { type: 'number', description: 'How many demonstrations to generate; 200 is the product default' },
+        heldOut: { type: 'number', description: 'How many held-out scenes to evaluate over, one episode per scene' },
+      },
+      required: ['sentence'],
+      call: async (args) => {
+        const presence = await requestHuman({ what: 'Kepler is about to sign the claim this run writes' });
+        const episodes = numberArg(args, 'episodes');
+        const heldOut = numberArg(args, 'heldOut');
+        return runExperiment({
+          sentence: stringArg(args, 'sentence'),
+          folder: experimentFolder(profile),
+          ...(episodes === null ? {} : { episodes }),
+          ...(heldOut === null ? {} : { heldOut }),
+          presence: { present: presence.present, how: presence.how },
+          profile,
+        });
+      },
+      unexpected: (detail) => `the experiment could not run: ${detail}`,
+    }),
+  ];
+}

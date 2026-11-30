@@ -51,6 +51,7 @@ import {
   registerDatasetIpc,
   registerDesignIpc,
   registerEnvIpc,
+  registerExperimentIpc,
   registerEventsIpc,
   registerFitIpc,
   registerHypothesisIpc,
@@ -81,6 +82,7 @@ import {
   claimTools,
   runSheetTools,
   verdictTools,
+  experimentTools,
 } from '../ipc.ts';
 
 export interface IpcRegistrar {
@@ -252,6 +254,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },
     { name: 'suite', register: (ipcMain) => registerSuiteIpc(ipcMain, deps.userData) },
     { name: 'env', register: (ipcMain) => registerEnvIpc(ipcMain, deps.userData, deps.basePython, deps.envProgress) },
+    /**
+     * The loop (phase 1): a sentence in, nine steps and a claim out, end to end. It is the one group
+     * whose tool is the product's own verb, so it is mounted here with the profile every other group
+     * gets and asks the machine for a person before it signs, exactly as the command line does.
+     */
+    { name: 'run-experiment', register: (ipcMain) => registerExperimentIpc(ipcMain, deps.userData), tools: experimentTools(deps.userData) },
     { name: 'fit', register: (ipcMain) => registerFitIpc(ipcMain, deps.fits, deps.attempts, deps.sightings, deps.score) },
     {
       name: 'sweep',

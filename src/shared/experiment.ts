@@ -1,0 +1,278 @@
+/**
+ * One sentence, nine steps, one claim — the vocabulary of the loop.
+ *
+ * The product's centre is a single call: type what you want, and the machine parses it, refuses it
+ * if the arm cannot do it, builds a scene, generates demonstrations, fixes the evaluation before
+ * anything is trained, trains, evaluates, finds the failures and hands back a signed claim. Every
+ * part of that already exists in this build; what did not exist is the thing that composes them in
+ * order and stops honestly at the first step that cannot run.
+ *
+ * Three facts are structural rather than conventional, and they are why this vocabulary is typed:
+ *
+ * **A step is in one of three states, and there is no fourth.** `ran`, `refused` and `skipped` —
+ * a step that could not run says so in a sentence naming what to add and where, and the run stops
+ * or degrades to what it can still answer. There is no "assumed ok", because a fabricated step taken
+ * to reach the end is the one failure this product exists to make impossible.
+ *
+ * **An assumption is a listed line, never a quiet choice.** A sentence does not say the cup's height,
+ * so the run says it assumed 60 mm, in the same list a person reads before anything is generated.
+ *
+ * **The result is either a number with its design or no number at all.** The design is sealed before
+ * the evaluation and the evaluation reads the seal from disk, so a predicate written after the result
+ * cannot exist: `ExperimentSeal` carries the digest that has to match, and the composer refuses a
+ * design whose seal no longer agrees with the scene it is evaluating.
+ */
+
+/** The nine steps, in the order the run performs them, and the name each row carries. */
+export const STEPS = [
+  'parse',
+  'reachability',
+  'scene',
+  'demonstrate',
+  'design',
+  'train',
+  'evaluate',
+  'failures',
+  'claim',
+] as const;
+
+export type StepName = (typeof STEPS)[number];
+
+export const STEP_LABEL: Readonly<Record<StepName, string>> = {
+  parse: 'the sentence becomes a spec',
+  reachability: 'the refusal that comes before spending anything',
+  scene: 'the scene, with every assumed dimension listed',
+  demonstrate: 'the demonstrations, labelled generated',
+  design: 'the evaluation, fixed before training',
+  train: 'training, through the Kaggle path',
+  evaluate: 'the held-out evaluation',
+  failures: 'the failures that share a cause',
+  claim: 'the claim, written and signed',
+};
+
+export type StepStatus = 'ran' | 'refused' | 'skipped';
+
+/** One number nobody measured, named with the sentence that says why it exists. */
+export interface StatedAssumption {
+  /** What the line is about: `cup radius`, `drawer travel`, `robot base height`. */
+  readonly what: string;
+  /** The number the run used, and its unit, when the run used one. */
+  readonly value: number | null;
+  readonly unit: string | null;
+  /** Why this number rather than another, in the words the person needs to judge it. */
+  readonly because: string;
+}
+
+/** What the run understood, before it did anything with it. */
+export interface ExperimentSpec {
+  /** The sentence as typed. It is the only input the run has. */
+  readonly sentence: string;
+  /** The verb the sentence asks for, in the resolver's own words. */
+  readonly task: 'pick-and-place' | 'pick' | 'open' | 'none';
+  /** The objects the sentence named that this build can build. */
+  readonly objects: readonly string[];
+  /** The nouns it named that it cannot build. A run does not proceed past a parse that has any. */
+  readonly missing: readonly string[];
+  /** The arm, named once: the one model this build has a kinematic path for. */
+  readonly arm: string;
+  /** Every number the scene will use that the sentence did not state. */
+  readonly assumed: readonly StatedAssumption[];
+  /** Where the sentence was ambiguous and which reading the run took, each one a sentence. */
+  readonly readings: readonly string[];
+}
+
+/** What one step did, in one row. */
+export interface ExperimentStep {
+  readonly step: StepName;
+  readonly status: StepStatus;
+  /** What happened, in the sentence a person reads. Every number in it was computed by the step. */
+  readonly sentence: string;
+  /** How long the step took, in milliseconds, when it ran. */
+  readonly ms: number | null;
+  /** Whatever a reader would check the sentence against, and nothing more. */
+  readonly data: Readonly<Record<string, unknown>>;
+}
+
+/** The rate, with the interval that says what it is and the method that produced it. */
+export interface ExperimentRate {
+  readonly successes: number;
+  readonly trials: number;
+  readonly rate: number;
+  readonly low: number;
+  readonly high: number
+  readonly confidence: number;
+  readonly method: string;
+  /** The interval over scenes rather than episodes, and the design effect it measured. */
+  readonly clustered: {
+    readonly low: number;
+    readonly high: number;
+    readonly method: string;
+    readonly clusters: number;
+    readonly effective: number;
+    readonly designEffect: number;
+    readonly icc: number;
+  } | null;
+}
+
+/** One comparison the run made, corrected across the family the run declared. */
+export interface ExperimentComparison {
+  readonly label: string;
+  readonly difference: number;
+  readonly low: number;
+  readonly high: number;
+  readonly method: string;
+  readonly p: number;
+  readonly pMethod: string;
+  /** Holm's answer for this test in the run's family. */
+  readonly corrected: number;
+  readonly survives: boolean;
+}
+
+/** A profile: `signed`, and the bundle a stranger can check. */
+export interface ExperimentClaim {
+  /** The claim document, exactly as written to disk. */
+  readonly id: string;
+  readonly status: 'complete' | 'incomplete';
+  readonly pins: number;
+  readonly missing: readonly string[];
+  readonly path: string;
+  readonly ledger: string;
+  /** Where the bundle is, or null when nothing was bundled. */
+  readonly bundle: string | null;
+  /** The verifier's own line, run over the bundle this run wrote. */
+  readonly verify: string | null;
+  /** True only when `kepler verify` exited zero. */
+  readonly verified: boolean;
+  /** Why the claim is not signed or not verified, in the sentence a person reads. */
+  readonly sentence: string;
+}
+
+/** What the failures have in common, and where in the record to look at one. */
+export interface FailureGroup {
+  /** The cause, in words: `released short of the container in x`. */
+  readonly cause: string;
+  readonly count: number;
+  readonly shareOfFailures: number;
+  /** One episode that shows it, and the three things a person needs to look at it. */
+  readonly example: {
+    readonly episode: number;
+    readonly frame: number;
+    readonly joint: string;
+    readonly jointValue: number;
+    /** The camera whose view would show it, and whether this run recorded one. */
+    readonly camera: string;
+    readonly cameraRecorded: boolean;
+    /** The numbers the frame is judged by: how far outside the container the cup ended. */
+    readonly detail: string;
+  };
+}
+
+export interface ExperimentResult {
+  readonly metric: string;
+  readonly rate: ExperimentRate;
+  /** What produced the outcomes, named as precisely as the run can name it. */
+  readonly policy: {
+    readonly name: string;
+    /** `untrained-baseline` when no model was trained, `trained` when a checkpoint was evaluated. */
+    readonly kind: 'untrained-baseline' | 'trained';
+    readonly checkpoint: string | null;
+  };
+  /** The environment the number was measured in, which a claim carries and never upgrades. */
+  readonly environment: {
+    readonly kind: 'kinematic-simulation';
+    readonly simulator: string;
+    /** What the simulator models, and the one thing it does not. */
+    readonly models: string;
+    readonly physicsStepped: boolean;
+  };
+  readonly heldOut: { readonly scenes: number; readonly episodes: number; readonly notRun: number };
+  readonly trainingDraw: { readonly successes: number; readonly trials: number; readonly rate: number };
+  readonly comparisons: readonly ExperimentComparison[];
+  /** The family the comparison p-values were corrected across, named before the p-values existed. */
+  readonly family: string;
+}
+
+/** The run, as the record holds it. */
+export interface Trial {
+  readonly version: 1;
+  readonly runId: string;
+  readonly startedAt: string;
+  readonly spec: ExperimentSpec;
+  readonly steps: readonly ExperimentStep[];
+  readonly result: ExperimentResult | null;
+  readonly failures: readonly FailureGroup[];
+  readonly claim: ExperimentClaim | null;
+  /** The first step that refused, or null when every step ran. */
+  readonly stoppedAt: StepName | null;
+  /** The one sentence a person reads first, whatever happened. */
+  readonly sentence: string;
+  /**
+   * The wall clock, with the machine beside it. A duration asserted while the laptop was busier
+   * than its cores is printed `not judged`, because the number would be about the machine.
+   */
+  readonly wallClock: {
+    readonly ms: number;
+    readonly load: readonly number[];
+    readonly cores: number;
+    readonly judged: boolean;
+    readonly note: string;
+  };
+  /** Where the run left everything, so a person can open the record rather than ask where it is. */
+  readonly folder: string;
+}
+
+/** What a caller asks for. Everything optional has a default stated here rather than guessed. */
+export interface ExperimentRequest {
+  /** The sentence. The run refuses an empty one rather than inventing a task. */
+  readonly sentence: string;
+  /** Where the run writes: the scene, the dataset, the design, the evaluation and the bundle. */
+  readonly folder: string;
+  /** Demonstrations to generate. §8's number, and the number the design's power is computed at. */
+  readonly episodes?: number;
+  /** Held-out scenes to evaluate over. One episode per scene, so the cluster is the scene. */
+  readonly heldOut?: number;
+  /** The seed the demonstrations are generated from. Held-out scenes are drawn from its successor. */
+  readonly seed?: number;
+  /**
+   * Whether a person is at this machine to authorise the signature.
+   *
+   * Required rather than defaulted, because a default of `present` would be a run that signs for a
+   * person, and a default of absent would be a product that never signs. The caller asks — a dialog,
+   * a terminal, a surface's own button — and answers here.
+   */
+  readonly presence: { readonly present: boolean; readonly how: string };
+  /** The profile folder the Kaggle credential and the signing key are read from. */
+  readonly profile?: string;
+}
+
+/** The lines a person reads, in order, ending with the claim. Used by the CLI and by a surface. */
+export function trialLines(trial: Trial): readonly string[] {
+  const number = (value: number, places = 0): string => value.toFixed(places);
+  const lines = trial.steps.map(
+    (step) => `${step.step.padEnd(13)}${step.status.padEnd(8)}${step.ms === null ? '' : `${number(step.ms)} ms · `}${step.sentence}`,
+  );
+  const result = trial.result;
+  if (result !== null) {
+    const rate = result.rate;
+    lines.push(
+      `the result    ${(rate.rate * 100).toFixed(1)}% [${(rate.low * 100).toFixed(1)}, ${(rate.high * 100).toFixed(1)}] ` +
+        `over ${rate.trials} episodes · ${rate.method}` +
+        (rate.clustered === null
+          ? ' · no cluster interval'
+          : ` · over ${rate.clustered.clusters} scenes ${(rate.clustered.low * 100).toFixed(1)}–${(rate.clustered.high * 100).toFixed(1)} (design effect ${rate.clustered.designEffect.toFixed(2)})`),
+    );
+  }
+  for (const group of trial.failures) {
+    lines.push(
+      `failure       ${group.count} of the failures (${(group.shareOfFailures * 100).toFixed(0)}%): ${group.cause} · ` +
+        `episode ${group.example.episode}, frame ${group.example.frame}, ${group.example.joint} ${group.example.jointValue.toFixed(2)}, ` +
+        `${group.example.camera}${group.example.cameraRecorded ? '' : ' (not recorded in this run)'}`,
+    );
+  }
+  const clock = trial.wallClock;
+  lines.push(
+    `wall clock    ${(clock.ms / 1000).toFixed(1)} s · load ${clock.load.map((value) => value.toFixed(2)).join(' ')} on ${clock.cores} cores · ${clock.judged ? 'judged' : 'not judged'}`,
+  );
+  lines.push(`verdict       ${trial.sentence}`);
+  return lines;
+}
