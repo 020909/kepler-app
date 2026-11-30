@@ -1,4 +1,4 @@
-import { SO101_JOINTS, SO101_PROXIES, type Pose } from './so101';
+import { SO101_JOINTS, SO101_PROXIES, type Pose } from './so101.ts';
 
 /**
  * Forward kinematics over the arm's own joint tree, in the URDF's convention:
