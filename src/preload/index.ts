@@ -31,6 +31,9 @@ import type { TrialReport, TrialRequest } from '../shared/trial.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
+import type { RecorderAnswer } from '../main/recorder/session.ts';
+import type { RecordedSessionRow } from '../main/ipc/recorder.ts';
+import type { DiscardReason } from '../shared/recorder.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, PinAnswer, RegistryListing } from '../shared/registry.ts';
@@ -445,6 +448,34 @@ const bridge: KeplerBridge = {
 
   rigClose(): Promise<{ readonly ok: true; readonly value: null }> {
     return ipcRenderer.invoke('kepler:rig:close') as Promise<{ readonly ok: true; readonly value: null }>;
+  },
+
+  /**
+   * The recorder. A session is opened against whatever driver is connected, a take is started and
+   * closed by a key, and every call comes back with the pane's whole state.
+   */
+  recorderOpen(): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:open') as Promise<RecorderAnswer>;
+  },
+
+  recorderStart(): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:start') as Promise<RecorderAnswer>;
+  },
+
+  recorderKeep(): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:keep') as Promise<RecorderAnswer>;
+  },
+
+  recorderDiscard(reason: DiscardReason): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:discard', reason) as Promise<RecorderAnswer>;
+  },
+
+  recorderView(): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:view') as Promise<RecorderAnswer>;
+  },
+
+  recorderSessions(): Promise<readonly RecordedSessionRow[]> {
+    return ipcRenderer.invoke('kepler:recorder:sessions') as Promise<readonly RecordedSessionRow[]>;
   },
 
   /** The policies this profile has admitted, each with the report that admitted it. */

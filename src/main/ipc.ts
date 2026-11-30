@@ -37,6 +37,7 @@ export * from './ipc/project.ts';
 export * from './ipc/query.ts';
 export * from './ipc/reconstruct.ts';
 export * from './ipc/rehearsal.ts';
+export * from './ipc/recorder.ts';
 export * from './ipc/rig.ts';
 export * from './ipc/run-sheet.ts';
 export * from './ipc/sample.ts';
