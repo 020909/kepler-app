@@ -39,7 +39,14 @@ import type {
 } from './expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ReachabilityReading, ReachabilityRequest } from './reachability.ts';
-import type { ExperimentPreflight, ExperimentRunRequest, ExperimentStep, Trial } from './experiment.ts';
+import type {
+  ExperimentModeCost,
+  ExperimentModeRequest,
+  ExperimentPreflight,
+  ExperimentRunRequest,
+  ExperimentStep,
+  Trial,
+} from './experiment.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -337,6 +344,14 @@ export interface KeplerBridge {
    * file, and a surface asks it before it spends a person's ten minutes.
    */
   checkExperiment(sentence: string): Promise<ExperimentPreflight>;
+  /**
+   * What a mode would cost on this machine, measured by stepping one episode of it.
+   *
+   * A surface offers the choice with the number beside it, and reads the refusal out of the same
+   * answer: a physics cost of `null` with a sentence is how a machine without a simulator says so
+   * before anything starts, rather than a run that quietly measured the other world.
+   */
+  experimentModeCost(request: ExperimentModeRequest): Promise<ExperimentModeCost>;
   /**
    * Each row as the run pushes it, so nine steps are watched rather than printed when the run ends.
    * The row is the trial's own row, not a summary of it.

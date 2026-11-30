@@ -569,3 +569,84 @@
   color: var(--stone);
   user-select: text;
 }
+
+/*
+ * The world the loop measures in, beside the sentence.
+ *
+ * Two states rather than a checkbox, because neither is the "advanced" one: kinematic answers in
+ * half a minute with a cup the plan carries, physics answers in two with a cup a jaw has to hold.
+ * The cost under each name is measured on this machine, so the trade is visible before a person
+ * presses run rather than after they have waited for it.
+ */
+.loop-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.loop-mode-pair {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-full);
+}
+
+.loop-mode-button {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: var(--space-2) var(--space-12);
+  border-radius: var(--radius-full);
+  color: var(--mute);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  cursor: pointer;
+  transition:
+    color var(--motion-hover) var(--ease-hover),
+    background-color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-mode-button:hover:not(:disabled),
+.loop-mode-button:focus-visible {
+  color: var(--ink);
+}
+
+.loop-mode-button.is-on {
+  background: var(--elevated);
+  color: var(--ink);
+}
+
+.loop-mode-button:disabled {
+  color: var(--stone);
+  cursor: not-allowed;
+}
+
+.loop-mode-cost {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--stone);
+}
+
+.loop-mode-button.is-on .loop-mode-cost {
+  color: var(--mute);
+}
+
+.loop-mode-note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.loop-mode-ran {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--stone);
+}

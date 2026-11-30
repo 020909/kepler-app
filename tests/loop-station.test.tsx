@@ -54,6 +54,7 @@ const RESULT: ExperimentResult = {
     clustered: { low: 0.63, high: 0.79, method: 'cluster-robust', clusters: 200, effective: 198.4, designEffect: 1.02, icc: 0.008 },
   },
   policy: { name: 'scene/1 pick-place/1 (untrained baseline)', kind: 'untrained-baseline', checkpoint: null },
+  mode: 'kinematic',
   environment: {
     kind: 'kinematic-simulation',
     simulator: 'scene/1',
@@ -149,9 +150,21 @@ describe('the loop, in the window', () => {
     });
   };
 
-  const stub = (options: { readonly preflight: ExperimentPreflight; readonly run?: () => Promise<Trial> }) => {
+  const stub = (options: {
+    readonly preflight: ExperimentPreflight;
+    readonly run?: () => Promise<Trial>;
+    readonly cost?: (request: { readonly mode: string }) => Promise<{ mode: 'kinematic' | 'physics'; expectedMs: number | null; perEpisodeMs: number | null; basis: string; refusal: string | null }>;
+    readonly costs?: (request: { readonly mode: string }) => Promise<{ mode: 'kinematic' | 'physics'; expectedMs: number | null; perEpisodeMs: number | null; basis: string; refusal: string | null }>;
+  }) => {
     const checkExperiment = vi.fn(async () => options.preflight);
     const runExperiment = vi.fn(options.run ?? (async () => trial()));
+    const experimentModeCost = vi.fn(options.costs ?? options.cost ?? (async (request: { readonly mode: string }) => ({
+      mode: request.mode as 'kinematic' | 'physics',
+      expectedMs: request.mode === 'physics' ? 82_500 : 19_200,
+      perEpisodeMs: request.mode === 'physics' ? 137.9 : 86,
+      basis: 'measured here',
+      refusal: null,
+    })));
     (globalThis as unknown as { kepler: unknown }).kepler = {
       checkExperiment,
       runExperiment,
@@ -162,9 +175,10 @@ describe('the loop, in the window', () => {
           progress = progress.filter((held) => held !== listener);
         };
       },
+      experimentModeCost,
       signExperiment: async () => ({ verified: false, verify: null, bundle: null, sentence: 'nobody was at the machine, so nothing was signed' }),
     };
-    return { checkExperiment, runExperiment };
+    return { checkExperiment, runExperiment, experimentModeCost };
   };
 
   const type = (text: string): void => {
@@ -198,6 +212,63 @@ describe('the loop, in the window', () => {
     act(() => root.unmount());
     container.remove();
     delete (globalThis as unknown as { kepler?: unknown }).kepler;
+  });
+
+  it('offers two worlds, starts on the one the loop does by default, and prints what each costs', async () => {
+    stub({ preflight: PREFLIGHT_OK });
+    await act(async () => root.render(<LoopStation />));
+    await settle();
+
+    const kinematic = container.querySelector('[data-loop-mode-option="kinematic"]');
+    const physics = container.querySelector('[data-loop-mode-option="physics"]');
+    expect(kinematic?.getAttribute('data-loop-mode-state')).toBe('on');
+    expect(physics?.getAttribute('data-loop-mode-state')).toBe('off');
+    expect(container.querySelector('[data-loop-mode]')?.getAttribute('data-loop-mode')).toBe('kinematic');
+    // The trade is on screen before anybody presses run: 19 s against 82 s, measured here.
+    expect(container.querySelector('[data-loop-cost="kinematic"]')?.textContent).toBe('19.2 s');
+    expect(container.querySelector('[data-loop-cost="physics"]')?.textContent).toBe('82.5 s');
+    // And the one line that says what the difference is.
+    expect(container.querySelector('[data-loop-mode-note]')?.textContent).toContain('kinematic carries the cup');
+  });
+
+  it('runs in the world the control is on, and says which world the number came from', async () => {
+    const { runExperiment } = stub({ preflight: PREFLIGHT_OK });
+    await act(async () => root.render(<LoopStation />));
+    await settle();
+    await act(async () => (container.querySelector('[data-loop-mode-option="physics"]') as HTMLButtonElement).click());
+    expect(container.querySelector('[data-loop-mode]')?.getAttribute('data-loop-mode')).toBe('physics');
+    expect(container.querySelector('[data-loop-mode-note]')?.textContent).toContain('physics grips it');
+
+    type(SENTENCE);
+    submit();
+    await settle();
+    expect(runExperiment).toHaveBeenCalledWith({ sentence: SENTENCE, mode: 'physics' });
+    expect(container.querySelector('[data-loop-result-mode]')?.getAttribute('data-loop-result-mode')).toBe('kinematic');
+    expect(container.querySelector('[data-loop-result-mode]')?.textContent).toContain('measured in kinematic');
+  });
+
+  it('refuses a physics run with a sentence rather than falling back when the simulator cannot step', async () => {
+    const { runExperiment } = stub({
+      preflight: PREFLIGHT_OK,
+      costs: async (request) =>
+        request.mode === 'physics'
+          ? { mode: 'physics', expectedMs: null, perEpisodeMs: null, basis: 'no estimate', refusal: 'physics cannot start on this machine: mujoco is not installed' }
+          : { mode: 'kinematic', expectedMs: 19_200, perEpisodeMs: 86, basis: 'measured here', refusal: null },
+    });
+    await act(async () => root.render(<LoopStation />));
+    await settle();
+
+    const physics = container.querySelector('[data-loop-mode-option="physics"]') as HTMLButtonElement;
+    expect(physics.getAttribute('data-loop-mode-refused')).toBe('yes');
+    expect(physics.disabled).toBe(true);
+
+    // Even asked directly, the run does not start and does not silently measure the other world.
+    await act(async () => useLoopRun.getState().chooseMode('physics'));
+    type(SENTENCE);
+    submit();
+    await settle();
+    expect(runExperiment).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-loop-detail]')?.textContent).toContain('physics cannot start on this machine');
   });
 
   it('refuses a wide cup in the first answer and never starts a run', async () => {

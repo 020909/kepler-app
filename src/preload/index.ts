@@ -20,7 +20,7 @@ import type {
 } from '../shared/expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ReachabilityReading, ReachabilityRequest } from '../shared/reachability.ts';
-import type { ExperimentPreflight, ExperimentRunRequest, ExperimentStep, Trial } from '../shared/experiment.ts';
+import type { ExperimentModeCost, ExperimentModeRequest, ExperimentPreflight, ExperimentRunRequest, ExperimentStep, Trial } from '../shared/experiment.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
@@ -379,6 +379,11 @@ const bridge: KeplerBridge = {
   /** The sentence, read as far as the refusal that costs nothing. */
   checkExperiment(sentence: string): Promise<ExperimentPreflight> {
     return ipcRenderer.invoke('kepler:experiment:check', { sentence }) as Promise<ExperimentPreflight>;
+  },
+
+  /** What a mode would cost here, measured rather than declared. */
+  experimentModeCost(request: ExperimentModeRequest): Promise<ExperimentModeCost> {
+    return ipcRenderer.invoke('kepler:experiment:cost', request) as Promise<ExperimentModeCost>;
   },
 
   /** Each row as the run pushes it, forwarded whole: the surface decides what a row means. */

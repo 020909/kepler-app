@@ -21,13 +21,36 @@ import type { IpcMain } from 'electron';
 import path from 'node:path';
 import { requestHuman } from '../attestation/presence.ts';
 import { readSentence, runExperiment, signTrial } from '../experiment/index.ts';
+import { measureMode } from '../experiment/mode.ts';
 import { tool, stringArg, numberArg, type AgentTool } from '../operation/tools.ts';
-import type { ExperimentPreflight, ExperimentRequest, ExperimentStep, Trial } from '../../shared/experiment.ts';
+import type {
+  ExperimentMode,
+  ExperimentModeCost,
+  ExperimentModeRequest,
+  ExperimentPreflight,
+  ExperimentRequest,
+  ExperimentStep,
+  Trial,
+} from '../../shared/experiment.ts';
 
 export const EXPERIMENT_CHECK = 'kepler:experiment:check';
 export const EXPERIMENT_RUN = 'kepler:experiment:run';
 export const EXPERIMENT_SIGN = 'kepler:experiment:sign';
 export const EXPERIMENT_PROGRESS = 'kepler:experiment:progress';
+export const EXPERIMENT_COST = 'kepler:experiment:cost';
+
+/**
+ * The one place a mode name becomes a mode.
+ *
+ * An unknown string is refused rather than coerced to the default: a surface that asked for a world
+ * this build does not have must be told so, because the alternative is a number reported for a world
+ * nobody chose.
+ */
+export function modeArg(value: unknown): ExperimentMode {
+  if (value === undefined || value === null) return 'kinematic';
+  if (value === 'kinematic' || value === 'physics') return value;
+  throw new Error(`"${String(value)}" is not a mode this build runs: the loop measures in kinematic or physics, and nothing else`);
+}
 
 /** Where a run writes when the caller names no folder: the profile's own experiment folder. */
 export function experimentFolder(profile: string): string {
@@ -49,11 +72,34 @@ export function registerExperimentIpc(ipcMain: IpcMain, profile: string): void {
     return preflightOf(sentence);
   });
 
+  /**
+   * What a mode would cost here, measured by running one episode of it.
+   *
+   * The physics answer carries the refusal when the simulator cannot step, which is how a surface
+   * refuses to start rather than falling back to the other world silently.
+   */
+  ipcMain.handle(EXPERIMENT_COST, async (_event, request: Partial<ExperimentModeRequest>): Promise<ExperimentModeCost> => {
+    const mode = modeArg(request?.mode);
+    const sentence = typeof request?.sentence === 'string' ? request.sentence.trim() : '';
+    if (sentence === '') throw new Error('a cost needs the sentence it would run');
+    const read = readSentence(sentence);
+    if (!read.ok || read.plan === undefined) throw new Error(read.sentence);
+    return measureMode({
+      mode,
+      plan: read.plan,
+      ...(typeof request?.episodes === 'number' ? { episodes: request.episodes } : {}),
+      ...(typeof request?.heldOut === 'number' ? { heldOut: request.heldOut } : {}),
+      profile,
+      simRoot: process.cwd(),
+    });
+  });
+
   ipcMain.handle(EXPERIMENT_RUN, async (event, request: Partial<ExperimentRequest>): Promise<Trial> => {
     const sentence = typeof request.sentence === 'string' ? request.sentence.trim() : '';
     if (sentence === '') {
       throw new Error('a run needs a sentence: say what the arm should do, and Kepler will decide whether it can');
     }
+    const mode = modeArg(request.mode);
     const presence = await requestHuman({ what: 'Kepler is about to sign the claim this run writes' });
     return runExperiment(
       {
@@ -62,6 +108,7 @@ export function registerExperimentIpc(ipcMain: IpcMain, profile: string): void {
         ...(typeof request.episodes === 'number' ? { episodes: request.episodes } : {}),
         ...(typeof request.heldOut === 'number' ? { heldOut: request.heldOut } : {}),
         ...(typeof request.seed === 'number' ? { seed: request.seed } : {}),
+        mode,
         presence: { present: presence.present, how: presence.how },
         profile,
       },
