@@ -10,6 +10,8 @@
  * **when it was last seen** instead of implying that silence is progress.
  */
 
+import type { ArtefactEntry, ArtefactManifest, CollectedArtefact } from './artefact.ts';
+
 /**
  * How many identical answers in a row mean a stall rather than a slow job.
  *
@@ -22,11 +24,16 @@ export const STALL_POLLS = 20;
 export type RemoteState = 'queued' | 'running' | 'complete' | 'failed' | 'lost';
 
 /**
- * The files a remote job is allowed to leave behind, named in one place.
+ * The **takes** a remote job may leave behind, named in one place.
  *
  * It was written twice — once to collect and once to write — and both copies said `episode-N.json`,
  * so a fit's `checkpoint.json` was collected, then dropped on the floor at the write. Two copies of a
  * rule are two chances to forget half of it, so the rule lives here and both sides read it.
+ *
+ * A take is a small JSON record and this pattern is the whole of what it can be. A **checkpoint** is
+ * not a take: it is a directory of weights that a name cannot describe, so it travels under a
+ * declared manifest with a digest per file (`src/shared/artefact.ts`) and this pattern never sees it.
+ * The two rules are separate on purpose — widening this one would be pulling gigabytes by filename.
  */
 export const OUTPUT_FILE = /^(episode-\d+|checkpoint)\.json$/;
 
@@ -48,6 +55,14 @@ export interface RemoteJob {
    * field that every caller would then have to know about.
    */
   readonly params: Readonly<Record<string, number | string>>;
+  /**
+   * Whether this job asks the service for a GPU.
+   *
+   * It travels with the request because the card is what spends a person's quota, and the attempt
+   * record keeps it so the budget can be counted afterwards. A job that does not say is a job on the
+   * CPU, which is the reading that cannot overstate what was spent.
+   */
+  readonly gpu?: boolean;
 }
 
 /** One answer from a service, with the files it produced when it is done. */
@@ -55,6 +70,15 @@ export interface RemoteReport {
   readonly state: RemoteState;
   /** The file the job wrote, by name, when the service says it is complete. */
   readonly files?: readonly { readonly name: string; readonly text: string }[] | undefined;
+  /**
+   * What the job declared it would produce, when it declared anything.
+   *
+   * A manifest is not a take with a longer name: it is the list of weights and configs a checkpoint
+   * consists of, each with the bytes and digest the job promises. When it is present the collector
+   * fetches exactly those through `RemoteDriver.fetch` and verifies every one, and the answer it
+   * produces says whether the artefact is whole.
+   */
+  readonly artefact?: ArtefactManifest | undefined;
   /** A sentence a person reads: what the service said, or why it could not be asked. */
   readonly note?: string | undefined;
   /** How many lines of output the job has produced, when the service counts them. */
@@ -70,6 +94,18 @@ export interface RemoteDriver {
   readonly name: string;
   submit(job: RemoteJob, outFolder: string): Promise<{ readonly foreignId: string; readonly report: RemoteReport }>;
   poll(foreignId: string, outFolder: string): Promise<RemoteReport>;
+  /**
+   * One declared artefact file, by its manifest entry.
+   *
+   * Optional because a driver that only ever returns takes does not have one, and null because a job
+   * that did not offer a file it declared is a fact the collector records rather than an error it
+   * throws: the other four files still arrive.
+   *
+   * It is named for what it answers rather than for the verb a socket library uses, because a
+   * function a caller was handed is not the global — `tests/ai-sockets.test.ts` refuses a bare
+   * `fetch(` outside the egress gate, and it is right to.
+   */
+  readArtefact?(foreignId: string, entry: ArtefactEntry): Promise<Uint8Array | null>;
 }
 
 /**
@@ -89,6 +125,14 @@ export interface RemoteView {
   /** Consecutive polls that said the same thing, so a caller can see a stall forming. */
   readonly unchanged: number;
   readonly note: string | null;
+  /**
+   * What the collection found, once the job declared an artefact.
+   *
+   * It is the disk's answer rather than the service's: `complete` means every declared file is on
+   * this machine and verified, and `partial` carries the sentence naming what is not. A surface that
+   * showed the job `complete` without this would be reporting a checkpoint it does not have.
+   */
+  readonly artefact?: CollectedArtefact | undefined;
 }
 
 /**

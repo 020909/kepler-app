@@ -7,6 +7,7 @@
  * composed from the stored row rather than from the shape of a run.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
+import Database from 'better-sqlite3';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -28,6 +29,8 @@ const design = (overrides: Partial<EvaluationDesign> = {}): EvaluationDesign => 
     { name: 'rig', levels: 2 },
   ],
   resolvesPoints: 11,
+  unit: 'episode',
+  nesting: 'training-seed',
   ...overrides,
 });
 
@@ -92,7 +95,9 @@ describe('the card reads the row', () => {
   it('composes its sentence from the stored design rather than from a shape it inferred', async () => {
     const written = await book.record(design());
     const read = book.read(written.design.sample)!;
-    expect(designLine(read.design, 40)).toBe('50 per arm · paired on 40 states · Wilson 95 · strata task 4, rig 2 · resolves 11 pp');
+    expect(designLine(read.design, 40)).toBe(
+      '50 per arm · paired on 40 states · Wilson 95 · strata task 4, rig 2 · resolves 11 pp · episodes nested in training seeds',
+    );
   });
 
   it('keeps the count of states the design was written over, and reads it back with the row', async () => {
@@ -111,6 +116,10 @@ describe('the card reads the row', () => {
     await expect(book.record(design({ resolvesPoints: 9 }))).rejects.toThrow(/changes the smallest difference it resolves/);
     expect(changedField(design(), design({ pairing: 'unpaired' }))).toBe('the arm pairing');
     expect(changedField(design(), design({ perArm: 12 }))).toBe('the number per arm');
+    expect(changedField(design(), design({ unit: 'state' }))).toBe('what one independent observation is');
+    expect(changedField(design(), design({ nesting: 'scene' }))).toBe('what the observation is nested in');
+    await expect(book.record(design({ unit: 'state' }))).rejects.toThrow(/changes what one independent observation is/);
+    await expect(book.record(design({ nesting: 'scene' }))).rejects.toThrow(/changes what the observation is nested in/);
   });
 
   it('counts membership from the sample\'s own states and the evaluation\'s own episodes', () => {
@@ -147,5 +156,35 @@ describe('the claim and the row agree', () => {
     expect(await book.matches(design(), written.id)).toBe(true);
     expect(await book.matches(design({ statistic: 'Newcombe 95' }), written.id)).toBe(false);
     expect(await book.matches(design(), await designId(design({ perArm: 10 })))).toBe(false);
+  });
+});
+
+describe('the seventh and eighth fields', () => {
+  it('are stored with the row and named by the sentence', async () => {
+    const written = await book.record(design({ unit: 'episode', nesting: 'training-seed' }));
+    expect(written.design.unit).toBe('episode');
+    expect(written.design.nesting).toBe('training-seed');
+    expect(designLine(written.design, 40)).toContain('episodes nested in training seeds');
+  });
+
+  it('refuse a new design that does not say what one independent observation is', async () => {
+    await expect(book.record(design({ unit: null }))).rejects.toThrow(/one independent observation/);
+    await expect(book.record(design({ nesting: null }))).rejects.toThrow(/nested in/);
+    expect(book.list()).toHaveLength(0);
+  });
+
+  it('read a row written before the field existed as unknown rather than defaulting it', async () => {
+    await book.record(design());
+    book.close();
+    // The row a build before 30 November 2026 wrote: the columns exist and hold nothing.
+    const raw = new Database(path.join(workspace, 'designs.db'));
+    raw.prepare('UPDATE design SET unit = NULL, nesting = NULL').run();
+    raw.close();
+    book = new DesignBook({ file: path.join(workspace, 'designs.db') });
+
+    const read = book.read(design().sample)!;
+    expect(read.design.unit).toBeNull();
+    expect(read.design.nesting).toBeNull();
+    expect(designLine(read.design, 40)).toContain('unit and nesting not stated');
   });
 });

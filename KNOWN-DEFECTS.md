@@ -841,3 +841,32 @@ URDF declares no repeatability, so five millimetres is this build's stated thres
 the note wherever the number is used. And the frame separation is measured at the model's own link
 frames rather than at the swept jaw proxy the viewport draws — the proxy carries this build's invented
 45 mm jaw length, and a reconstruction that measured it would be reporting a picture's number.
+
+## The episode budget's harness reports zero rows on a loaded laptop, on `main` as well as on a branch
+
+`tests/episode-budget.test.ts` builds the app, loads it in a hidden offscreen window and waits ten
+seconds for `.episode-row` to appear. On 30 November 2026, with this laptop between load 10 and 34,
+that wait expired three times in a row — and it expired **identically on `origin/main` at `986f3005`,
+checked out in its own worktree and run through the same mutex**, with the same six
+`No handler registered` lines (that harness never mounts the main process, so those lines are normal
+and are not the failure). So this is not a branch's regression and it is not a missing handler.
+
+What a live-page probe of the same built bundle reads back: `#capture=libero` is in the hash, the
+libero fixture chunk fetches with a 200, and the table's own header says `1,693 episodes, none rendered
+yet` with zero `.episode-row` in the DOM and a `.episode-scroll` that exists. The dataset loads and the
+virtualised window never fills, which is what a starved offscreen renderer looks like — not a reader
+that failed and not a surface that threw.
+
+Two consequences worth keeping:
+
+- **A failure of this test is a statement about the machine until a probe says otherwise.** The
+  message is `the episode table never rendered`, which reads as a regression in the table and is
+  usually a laptop that cannot produce frames. Read the probe before reading the diff.
+- **It is not a ceiling to raise.** The ten-second wait is the acceptance's own budget for a first
+  paint; making it a minute would hide a real regression behind a slow machine. The number that is
+  missing here is a countable one — rows in the DOM after one animation frame with the window given
+  frames — and that is the fix when someone owns this harness.
+
+Until then the same evidence that cleared it for this branch is available: run
+`node_modules/.bin/electron scripts/measure-episodes.mjs` on `main` and on the branch, and compare the
+two failures rather than the two green runs.

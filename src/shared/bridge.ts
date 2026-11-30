@@ -3,6 +3,8 @@
  * interface needs from the main process, and nothing else.
  */
 import type { AllocateRequest, BudgetReport } from './governor.ts';
+import type { OperationCatalogueView, OperationRun } from './operation.ts';
+import type { TranscriptEntry } from './code.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -38,6 +40,7 @@ import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
 import type { PairingReport } from './pairing.ts';
+import type { ClusterDeclaration } from './cluster.ts';
 import type { DatasetIndex } from './lerobot.ts';
 import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
@@ -70,6 +73,23 @@ import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './termi
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
 import type { TakeLedgerView } from '../main/take-ledger/index.ts';
+import type {
+  AgentProviderWrite,
+  AgentStatus,
+  AgentTurnRequest,
+  AgentTurnResult,
+  ProviderKind,
+} from './agent.ts';
+import type {
+  ApprovalRule,
+  CodeAnswer,
+  CodeEvent,
+  CodePaneState,
+  CodeProposal,
+  CodeProposeResult,
+  CodeRefusal,
+  CodeUndoResult,
+} from './code.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -98,6 +118,8 @@ export interface PairRequest {
   readonly indexFile?: string;
   readonly root?: string;
   readonly confidence?: number;
+  /** How the shared seeds were clustered, when the caller knows. */
+  readonly clusters?: ClusterDeclaration;
 }
 
 export interface ComposeRequest {
@@ -110,6 +132,19 @@ export interface ComposeRequest {
 export interface KeplerBridge {
   readonly version: string;
   readonly platform: Platform;
+  /**
+   * The operation surface: the typed operations it may call, one run at a time, the stop, the record.
+   *
+   * `operationRun` returns an id at once and the run speaks through `onOperationEntry`, so a pane
+   * shows a row as it lands rather than a spinner that becomes a list. `operationRecord(id)` reads the
+   * same rows back from the shared transcript, which is what makes a stopped run still readable.
+   */
+  operationCatalogue(): Promise<OperationCatalogueView>;
+  operationRun(request: { readonly prompt: string; readonly root: string | null }): Promise<{ readonly id: string }>;
+  operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
+  operationRecord(id: string): Promise<OperationRun | null>;
+  operationRuns(limit?: number): Promise<readonly OperationRun[]>;
+  onOperationEntry(listener: (entry: TranscriptEntry) => void): () => void;
   /** Opens a dataset folder and returns the index computed from it. */
   openDataset(root: string): Promise<DatasetIndex>;
   /** Asks the machine what it can decode at, for a set of camera tiles. */
@@ -552,4 +587,38 @@ export interface KeplerBridge {
 
   /** Writes the design, or returns the one in force when it is the same design. */
   recordDesign(request: DesignWriteRequest): Promise<DesignRecord>;
+
+  /**
+   * The agent: which model answers, the key it uses, the meter for what it has cost, and one turn.
+   *
+   * The status is what the pane renders in every state, including the state this machine is in — no
+   * provider, or a provider with no key — and its sentence says exactly what to add and where. A key
+   * goes in through `saveAgentKey` and never comes back out: a surface that can render one will render
+   * it into a screenshot eventually, and the only fix that holds is not returning it.
+   */
+  agentStatus(): Promise<AgentStatus>;
+  configureAgent(write: AgentProviderWrite): Promise<AgentStatus>;
+  saveAgentKey(key: { readonly kind: ProviderKind; readonly key: string }): Promise<AgentStatus>;
+  forgetAgentKey(kind: ProviderKind): Promise<AgentStatus>;
+  clearAgentProvider(): Promise<AgentStatus>;
+  /** One turn, refused or answered. `turnId` tags the deltas that arrive on `onAgentDelta`. */
+  agentTurn(request: AgentTurnRequest & { readonly turnId: string }): Promise<AgentTurnResult>;
+  onAgentDelta(listener: (delta: { readonly turnId: string; readonly text: string }) => void): () => void;
+
+  /**
+   * The agent's code surface: what it read, what it proposed and what ran.
+   *
+   * Reads and searches are the agent's own calls and land in the record; a surface here only reads
+   * them. A write is a proposal, and `acceptAgentChange` is the only call that puts one on disk.
+   * A command is an ask, and `answerAgentCommand` is the only thing that lets one start.
+   */
+  agentState(root: string): Promise<CodePaneState>;
+  acceptAgentChange(request: { readonly root: string; readonly id: string }): Promise<CodeProposal | CodeRefusal>;
+  rejectAgentChange(request: { readonly root: string; readonly id: string; readonly reason: string }): Promise<CodeProposal | CodeRefusal>;
+  editAgentChange(request: { readonly root: string; readonly id: string; readonly content: string }): Promise<CodeProposeResult>;
+  undoAgentWrite(root: string): Promise<CodeUndoResult>;
+  answerAgentCommand(request: { readonly id: string; readonly answer: CodeAnswer }): Promise<boolean>;
+  cancelAgentCommand(request: { readonly root: string; readonly id: string }): Promise<boolean>;
+  agentRules(request?: { readonly rules?: readonly ApprovalRule[] }): Promise<{ readonly rules: readonly ApprovalRule[] }>;
+  onAgentEvent(listener: (event: CodeEvent) => void): () => void;
 }

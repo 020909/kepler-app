@@ -7,12 +7,17 @@
  * hold would be a caption rather than a record.
  *
  * A number without its design is a typing accident that happens to have an interval,
- * so every number this product shows carries six fields written before the run: the
- * sample and its version, the arm pairing, n per arm, the statistic, the strata, and
- * the smallest difference the run could actually resolve. The six are frozen once the
- * evaluation starts, and a number imported from outside Kepler carries no design at
- * all: it renders as `design unknown` permanently, with a dashed rule, so a number of
- * unknown provenance can never look like one of ours.
+ * so every number this product shows carries eight fields written before the run: the
+ * sample and its version, the arm pairing, n per arm, the statistic, the strata, the
+ * smallest difference the run could actually resolve, what one independent observation
+ * is, and what that observation is nested inside. The last two arrived on 30 November
+ * 2026 because the unit of replication changes at every layer and getting it wrong is
+ * the most common way a robot number inflates: two hundred episodes driven in one scene
+ * are not two hundred independent trials, and an interval computed as if they were is
+ * the wrong interval rather than a wide one. The eight are frozen once the evaluation
+ * starts, and a number imported from outside Kepler carries no design at all: it renders
+ * as `design unknown` permanently, with a dashed rule, so a number of unknown provenance
+ * can never look like one of ours.
  *
  * The sample is the other half of the same idea. Every number is scored over a sample,
  * which is why this vocabulary never says "the test set": that phrase is where the
@@ -33,7 +38,57 @@ export interface DesignSampleRef {
   readonly version: string;
 }
 
-/** The six fields, written when the evaluation starts and immutable after. */
+/**
+ * What one independent observation is.
+ *
+ * The list is closed on purpose: adding a unit is a decision about what a number means,
+ * so it is written here once rather than typed into a form, and a layer that measures
+ * something new adds its unit deliberately. `hour-of-operation` is the field statistic:
+ * its exposure is the hours, which is a different mechanism and not a different word.
+ */
+export const UNITS = [
+  'episode',
+  'state',
+  'object-instance',
+  'trajectory',
+  'problem-instance',
+  'hour-of-operation',
+] as const;
+
+export type UnitName = (typeof UNITS)[number];
+
+/**
+ * What the unit is clustered inside.
+ *
+ * A nesting is not a stratum: a stratum is a grouping the design holds fixed in the
+ * analysis, and a nesting is the reason two rows are not independent. `training-seed` is
+ * the one that catches the commonest inflation in this field — two hundred episodes from
+ * one lucky seed printed as two hundred independent trials.
+ */
+export const NESTINGS = ['training-seed', 'scene', 'rig', 'session', 'deployment-site'] as const;
+
+export type NestingName = (typeof NESTINGS)[number];
+
+const PLURALS: Readonly<Record<UnitName | NestingName, string>> = {
+  episode: 'episodes',
+  state: 'states',
+  'object-instance': 'object instances',
+  trajectory: 'trajectories',
+  'problem-instance': 'problem instances',
+  'hour-of-operation': 'hours of operation',
+  'training-seed': 'training seeds',
+  scene: 'scenes',
+  rig: 'rigs',
+  session: 'sessions',
+  'deployment-site': 'deployment sites',
+};
+
+/** `episodes`, `object instances`, `hours of operation`: the words a sentence counts with. */
+export function pluralOf(name: UnitName | NestingName): string {
+  return PLURALS[name];
+}
+
+/** The eight fields, written when the evaluation starts and immutable after. */
 export interface EvaluationDesign {
   readonly sample: DesignSampleRef;
   readonly pairing: 'paired' | 'unpaired' | 'single-arm';
@@ -43,6 +98,16 @@ export interface EvaluationDesign {
   readonly strata: readonly { readonly name: string; readonly levels: number }[];
   /** The smallest difference this run could resolve, in percentage points. */
   readonly resolvesPoints: number;
+  /**
+   * One independent observation, or null only for a row written before 30 November 2026.
+   *
+   * The record refuses a new design that leaves it unstated, because a card that could
+   * default this to `episode` would print a claim nobody made: whether two rows are
+   * independent is the fact the interval rests on.
+   */
+  readonly unit: UnitName | null;
+  /** What the unit is clustered in, or null only for a row written before 30 November 2026. */
+  readonly nesting: NestingName | null;
 }
 
 /** Which episodes are in the number and which are out, in three counts. */
@@ -154,7 +219,7 @@ export function membershipOf(
   return { scored: inNumber, total, quarantined: held, notRun: total - inNumber - held };
 }
 
-/** `50 per arm · paired on 40 states · Wilson 95 · strata task 4, rig 2 · resolves 11 pp` */
+/** `50 per arm · paired on 40 states · Wilson 95 · strata task 4, rig 2 · resolves 11 pp · episodes nested in training seeds` */
 export function designLine(design: EvaluationDesign, sampleCount: number): string {
   const arms =
     design.pairing === 'paired'
@@ -163,12 +228,17 @@ export function designLine(design: EvaluationDesign, sampleCount: number): strin
         ? 'unpaired'
         : 'single arm';
   const strata = design.strata.map((entry) => `${entry.name} ${entry.levels}`).join(', ');
+  const clustering =
+    design.unit === null || design.nesting === null
+      ? 'unit and nesting not stated'
+      : `${pluralOf(design.unit)} nested in ${pluralOf(design.nesting)}`;
   const parts = [
     `${design.perArm} per arm`,
     arms,
     design.statistic,
     `strata ${strata}`,
     `resolves ${design.resolvesPoints} pp`,
+    clustering,
   ];
   return parts.join(' \u00b7 ');
 }

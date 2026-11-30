@@ -23,6 +23,7 @@ import type { RigRecord } from '../../shared/rig.ts';
 import type { RigSession } from '../rig/session.ts';
 import type { TerminalHost } from '../terminal/index.ts';
 import type { AttemptBook } from '../attempts/index.ts';
+import { readQuota } from '../quota/index.ts';
 import type { Launcher } from '../launch/index.ts';
 import type { DesignBook } from '../designs/index.ts';
 import type { FitRunner } from '../fit/index.ts';
@@ -30,10 +31,17 @@ import type { FitScore } from '../fit/score.ts';
 import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
+import type { ProjectPolicy } from '../../shared/ai.ts';
+import type { AgentProvider } from '../operation/provider.ts';
+import type { AgentTool } from '../operation/tools.ts';
 import { usableEnvironment } from '../env/index.ts';
+import { createAgentService } from '../agent/index.ts';
 import { registerExpectationIpc } from '../expectation/register.ts';
+import type { CodeHost } from '../code/host.ts';
+import { registerAgentIpc } from '../code/register.ts';
 import {
   registerAdoptionIpc,
+  registerModelAgentIpc,
   registerAttemptIpc,
   registerBisectIpc,
   registerClaimIpc,
@@ -62,12 +70,31 @@ import {
   registerTakesIpc,
   registerTerminalIpc,
   registerTrialIpc,
+  registerOperationIpc,
+  datasetTools,
+  takeTools,
+  takeLedgerTools,
+  preflightTools,
+  shelfTools,
+  searchTools,
+  claimTools,
+  runSheetTools,
+  verdictTools,
 } from '../ipc.ts';
 
 export interface IpcRegistrar {
   /** The group's name, so a failure names the lane it belongs to rather than a channel number. */
   readonly name: string;
   register(ipcMain: IpcMain): void;
+  /**
+   * The agent's tools for this group, declared beside the channels they mount.
+   *
+   * A tool is not a second way into the application: it calls the function its button calls, and it
+   * names the channel that button uses. Declaring them here rather than in a list of their own is
+   * what keeps the catalogue and the bridge from drifting apart — the failure this build has paid for
+   * twice already.
+   */
+  readonly tools?: readonly AgentTool[];
 }
 
 /** Everything a channel group might need, built once by whoever mounts the list. */
@@ -105,14 +132,50 @@ export interface IpcDeps {
   readonly sweepProgress: (progress: SweepProgress) => void;
   /** Where an intake's lines go, same window. */
   readonly intakeProgress: (progress: readonly IntakeProgress[]) => void;
+  /**
+   * The agent's code surface: reads, proposals and commands, with the record they write. One host
+   * for the profile, so two windows on one folder share a session rather than racing each other.
+   */
+  readonly code: CodeHost;
+  /**
+   * The model behind the operation surface, and the ceiling its observations are held to.
+   *
+   * Named for the half it belongs to rather than for "the agent": two surfaces are being built at
+   * once, and a field called `agent` would be the first place they collided.
+   *
+   * Omitted when this build has no model: the run then records that fact rather than looking idle, and
+   * the catalogue is still readable because the tools do not need a provider to exist.
+   */
+  readonly operation?: {
+    readonly provider: (request: { readonly root: string | null }) => AgentProvider | null;
+    readonly providerName: string | null;
+    readonly policy: ProjectPolicy;
+  };
 }
 
 export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
-  return [
-    { name: 'dataset', register: (ipcMain) => registerDatasetIpc(ipcMain, deps.ledger) },
+  const groups: IpcRegistrar[] = [
+    {
+      name: 'dataset',
+      register: (ipcMain) => registerDatasetIpc(ipcMain, deps.ledger),
+      // The verdict group mounts from this one, so its read is declared with it rather than apart.
+      tools: [...datasetTools(), ...verdictTools(deps.ledger)],
+    },
     { name: 'project', register: (ipcMain) => registerProjectIpc(ipcMain) },
     { name: 'hypothesis', register: (ipcMain) => registerHypothesisIpc(ipcMain) },
     { name: 'credential', register: (ipcMain) => registerCredentialIpc(ipcMain) },
+    /**
+     * The model agent (phase 0b): one interface over three provider shapes, a key in the operating
+     * system's store, and the meter beside the answer. It is mounted here with the same profile and
+     * the same ledger every other group gets, so a turn is recorded by the same gate as everything
+     * else. The code surface above is the other half of the same word: that lane owns what the agent
+     * reads and proposes, this one owns which model answers and what it costs.
+     */
+    {
+      name: 'model-agent',
+      register: (ipcMain) =>
+        registerModelAgentIpc(ipcMain, createAgentService({ profile: deps.userData, ledger: deps.ledger })),
+    },
     { name: 'adoption', register: (ipcMain) => registerAdoptionIpc(ipcMain, deps.home) },
     { name: 'terminal', register: (ipcMain) => registerTerminalIpc(ipcMain, deps.terminal) },
     { name: 'attempt', register: (ipcMain) => registerAttemptIpc(ipcMain, deps.launcher) },
@@ -122,7 +185,7 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * It reads the whole book rather than one takes folder, because the question it answers is a
      * comparison, and the rigs beside the book because a rig is provenance rather than a column.
      */
-    { name: 'run-sheet', register: (ipcMain) => registerRunSheetIpc(ipcMain, deps.launcher, deps.userData) },
+    { name: 'run-sheet', register: (ipcMain) => registerRunSheetIpc(ipcMain, deps.launcher, deps.userData), tools: runSheetTools(deps.launcher, deps.userData) },
     {
       name: 'corpus',
       register: (ipcMain) =>
@@ -135,15 +198,15 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
         ),
     },
     { name: 'data', register: (ipcMain) => registerDataIpc(ipcMain) },
-    { name: 'search', register: (ipcMain) => registerSearchIpc(ipcMain, deps.search) },
-    { name: 'claim', register: (ipcMain) => registerClaimIpc(ipcMain) },
-    { name: 'takes', register: (ipcMain) => registerTakesIpc(ipcMain, deps.ledger, deps.takes) },
+    { name: 'search', register: (ipcMain) => registerSearchIpc(ipcMain, deps.search), tools: searchTools(deps.search) },
+    { name: 'claim', register: (ipcMain) => registerClaimIpc(ipcMain), tools: claimTools() },
+    { name: 'takes', register: (ipcMain) => registerTakesIpc(ipcMain, deps.ledger, deps.takes), tools: takeTools(deps.ledger) },
     /**
      * The ledger over one dataset (1.17): the take table's own rows, counted, with the folder's
      * verdicts joined on. It reads the same rows the table reads, so a summary can never disagree
      * with the table it summarises.
      */
-    { name: 'take-ledger', register: (ipcMain) => registerTakeLedgerIpc(ipcMain, deps.ledger) },
+    { name: 'take-ledger', register: (ipcMain) => registerTakeLedgerIpc(ipcMain, deps.ledger), tools: takeLedgerTools(deps.ledger) },
     /**
      * The rehearsal before the queue commits (2.8). The interpreter is the environment this
      * application built when it has one, and nothing is guessed when it has not: the row says so.
@@ -151,12 +214,13 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     {
       name: 'preflight',
       register: (ipcMain) => registerPreflightIpc(ipcMain, () => usableEnvironment(deps.userData)),
+      tools: preflightTools(() => usableEnvironment(deps.userData)),
     },
     /**
      * The checkpoint shelf (2.10): what an attempt left on disk, and whether any of it can carry a
      * resume. It reads a folder and returns a sentence instead of throwing when the folder is gone.
      */
-    { name: 'shelf', register: (ipcMain) => registerShelfIpc(ipcMain) },
+    { name: 'shelf', register: (ipcMain) => registerShelfIpc(ipcMain), tools: shelfTools() },
     /**
      * The bisect (2.16): one protocol across the members that bracket a change, with the pairing
      * checked at each, and the first member where an episode's outcome flipped.
@@ -183,14 +247,56 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'suite', register: (ipcMain) => registerSuiteIpc(ipcMain, deps.userData) },
     { name: 'env', register: (ipcMain) => registerEnvIpc(ipcMain, deps.userData, deps.basePython, deps.envProgress) },
     { name: 'fit', register: (ipcMain) => registerFitIpc(ipcMain, deps.fits, deps.attempts, deps.sightings, deps.score) },
-    { name: 'sweep', register: (ipcMain) => registerSweepIpc(ipcMain, deps.sweeps, deps.sweepRunner, deps.sweepProgress) },
+    {
+      name: 'sweep',
+      register: (ipcMain) =>
+        registerSweepIpc(ipcMain, deps.sweeps, deps.sweepRunner, deps.sweepProgress, () => readQuota(deps.attempts)),
+    },
     { name: 'design', register: (ipcMain) => registerDesignIpc(ipcMain, deps.designs) },
     /**
      * The expectation (1.23): three typed columns written before the run, read back by the brief,
      * and confirmed when a person accepts the iteration beside the number that answered it.
      */
     { name: 'expectation', register: (ipcMain) => registerExpectationIpc(ipcMain, deps.userData) },
+    /**
+     * The agent's code surface: what it read, the diff it proposed, the command it asked to run.
+     * Nothing here writes a file on its own — an accept does — so the group is one entry and the
+     * pane's seven calls are behind it.
+     */
+    { name: 'agent', register: (ipcMain) => registerAgentIpc(ipcMain, deps.code) },
   ];
+
+  /**
+   * The operation surface, mounted last because its catalogue is the list above.
+   *
+   * This is the whole "generated from the registry" claim, in one expression: every registrar that
+   * declared tools contributes them, so a surface added by any lane becomes a tool the model can call
+   * without anyone editing the agent. It writes the same transcript the code surface writes, which is
+   * why it is handed `deps.code.transcript` rather than a store of its own.
+   */
+  const tools = groups.flatMap((group) => group.tools ?? []);
+  return [...groups, operationRegistrar(deps, tools)];
+}
+
+/**
+ * The operation surface's group: the catalogue, the run, the stop, and the record.
+ *
+ * A registrar rather than a special case, so `first-launch.test.ts` proves these channels exist on a
+ * first launch the same way it proves every other group's.
+ */
+function operationRegistrar(deps: IpcDeps, tools: readonly AgentTool[]): IpcRegistrar {
+  return {
+    name: 'operation-agent',
+    register: (ipcMain) =>
+      registerOperationIpc(ipcMain, {
+        transcript: deps.code.transcript,
+        tools,
+        policy:
+          deps.operation?.policy ?? { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
+        provider: deps.operation?.provider ?? (() => null),
+        providerName: deps.operation?.providerName ?? null,
+      }),
+  };
 }
 
 /** Every registrar mounted in order, which is how `src/main/index.ts` and the first-launch test both do it. */

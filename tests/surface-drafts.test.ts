@@ -23,7 +23,7 @@ function draft(patch: Partial<ComposeDraft> = {}): ComposeDraft {
 }
 
 function design(patch: Partial<DesignDraft> = {}): DesignDraft {
-  return { ...EMPTY_DESIGN, perArm: '20', resolvesPoints: '5', ...patch };
+  return { ...EMPTY_DESIGN, perArm: '20', resolvesPoints: '5', unit: 'episode', nesting: 'training-seed', ...patch };
 }
 
 describe('a change is composed from a file, a text and an author', () => {
@@ -69,7 +69,7 @@ describe('a change is composed from a file, a text and an author', () => {
   });
 });
 
-describe('a design is six fields, and a field is refused by name', () => {
+describe('a design is eight fields, and a field is refused by name', () => {
   it('refuses what is not a design', () => {
     expect(designRefusal(design({ perArm: '0' }))).toBe(
       'episodes per arm says "0", and a design needs a whole number above zero: the interval depends on it',
@@ -86,6 +86,12 @@ describe('a design is six fields, and a field is refused by name', () => {
     expect(designRefusal(design({ strata: '' }))).toBe(
       'a design names at least one stratum, because a number scored over one group of episodes has one',
     );
+    expect(designRefusal(design({ unit: '' }))).toBe(
+      'a design says what one independent observation is, because 200 episodes from one scene counted as 200 independent trials is how an interval comes out too narrow',
+    );
+    expect(designRefusal(design({ nesting: '' }))).toBe(
+      'a design says what its unit is nested in, because a number whose rows are not independent has to say so before it is computed rather than after',
+    );
     expect(designRefusal(design())).toBeNull();
   });
 
@@ -101,12 +107,17 @@ describe('a design is six fields, and a field is refused by name', () => {
         { name: 'rig', levels: 2 },
       ],
       resolvesPoints: 5,
+      unit: 'episode',
+      nesting: 'training-seed',
     });
     expect(designFrom(design({ perArm: '' }), sample)).toBeNull();
+    expect(designFrom(design({ unit: '' }), sample)).toBeNull();
   });
 
   it('states itself in one line a person checks', () => {
     expect(strataOf('task 4\nrig 2')).toEqual({ strata: [{ name: 'task', levels: 4 }, { name: 'rig', levels: 2 }] });
-    expect(designDraftLine(design({ strata: 'task 4\nrig 2' }))).toBe('paired, 20 an arm, Wilson 95, 2 strata, resolving 5 points');
+    expect(designDraftLine(design({ strata: 'task 4\nrig 2' }))).toBe(
+      'paired, 20 an arm, Wilson 95, 2 strata, resolving 5 points, episodes nested in training seeds',
+    );
   });
 });

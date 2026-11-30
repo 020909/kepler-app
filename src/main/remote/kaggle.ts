@@ -15,6 +15,7 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { ARTEFACT_RECORD, parseArtefactManifest, type ArtefactEntry, type ArtefactManifest } from '../../shared/artefact.ts';
 import type { RemoteDriver, RemoteJob, RemoteReport } from '../../shared/remote.ts';
 import { isOutputFile, redact } from '../../shared/remote.ts';
 
@@ -164,6 +165,15 @@ export class KaggleDriver implements RemoteDriver {
   readonly name = 'kaggle';
   private readonly options: KaggleOptions;
   private readonly credentials: Promise<KaggleCredential>;
+  /**
+   * The last output listing per job, as declared path to signed URL.
+   *
+   * A manifest names paths inside the run's folder and the service hands out URLs for names; the
+   * listing is the only place the two meet, so it is kept from the poll that read it until the
+   * collection that follows. Nothing else about it is trusted: a file whose URL is not here is a file
+   * the job did not offer, and the collector records it as missing.
+   */
+  private readonly listings = new Map<string, Map<string, string>>();
 
   constructor(options: KaggleOptions) {
     this.options = options;
@@ -301,6 +311,26 @@ export class KaggleDriver implements RemoteDriver {
     const download = this.options.fetch ?? fetch;
     const listed = await output.json().catch(() => null);
     /**
+     * The listing is the only place a declared path and a signed URL meet. It is stored before
+     * anything is collected, because the collector asks for files by their declared path afterwards.
+     */
+    const byPath = new Map<string, string>();
+    for (const entry of ((listed as { files?: unknown } | null)?.files ?? []) as {
+      fileName?: unknown;
+      fileNameNullable?: unknown;
+      url?: unknown;
+      urlNullable?: unknown;
+    }[]) {
+      const name = [entry.fileName, entry.fileNameNullable].find((value): value is string => typeof value === 'string');
+      const url = typeof entry.url === 'string' ? entry.url : typeof entry.urlNullable === 'string' ? entry.urlNullable : null;
+      if (name === undefined || name === null || url === null) continue;
+      byPath.set(name, url);
+      /** A manifest declares `checkpoint-50000/model.safetensors`, and a listing names a file. */
+      const base = name.split('/').pop();
+      if (base !== undefined && !byPath.has(base)) byPath.set(base, url);
+    }
+    this.listings.set(foreignId, byPath);
+    /**
      * A fit's output arrives a file at a time, and the status says `complete` before the listing does:
      * the first live fit came back `exited` with seven of its ten takes and no checkpoint, and the
      * measurement then refused the folder. A finish with no checkpoint is not a finished fit, so it
@@ -317,14 +347,58 @@ export class KaggleDriver implements RemoteDriver {
         return { state: 'running', note: `the job finished and its output lists ${names.length} files, with no checkpoint.json yet` };
       }
     }
-    const files = await takeFiles(listed, credential.key, async (url) => {
+    const fetchText = async (url: string): Promise<string | null> => {
       const answer = await download(url, { headers: { authorization: `Bearer ${credential.key}` } });
       if (answer.ok) return answer.text();
       /** The URLs are signed; a plain fetch is the second attempt rather than a retry loop. */
       const plain = await download(url);
       return plain.ok ? plain.text() : null;
-    });
-    return { state: 'complete', note: 'the job finished', files };
+    };
+    const files = await takeFiles(listed, credential.key, fetchText);
+    /**
+     * What the job declared it will produce, if it declared anything.
+     *
+     * A manifest this build cannot read is a refusal that names the reason rather than a silent
+     * fallback to takes: a run that meant to hand back weights and came back with nothing must not
+     * read as a run that produced nothing to hand back.
+     */
+    let artefact: ArtefactManifest | undefined;
+    let note = 'the job finished';
+    const manifestUrl = byPath.get(ARTEFACT_RECORD);
+    if (manifestUrl !== undefined) {
+      const text = await fetchText(manifestUrl);
+      const reading = text === null
+        ? ({ ok: false, reason: `the job declared an artefact and its ${ARTEFACT_RECORD} could not be downloaded` } as const)
+        : parseArtefactManifest(text);
+      if (reading.ok) artefact = reading.manifest;
+      else note = `the job declared an artefact this build cannot collect: ${reading.reason}`;
+    }
+    return { state: 'complete', note, files, artefact };
+  }
+
+  /**
+   * One declared file, by its manifest entry.
+   *
+   * The bytes are downloaded rather than read as text because a safetensors is not a document. The
+   * collector verifies the size and digest it receives, so this does not: a download that answered
+   * with an error page is caught by the digest, and a download that answered with nothing is a
+   * refusal the collection records by name.
+   */
+  async readArtefact(foreignId: string, entry: ArtefactEntry): Promise<Uint8Array | null> {
+    const credential = await this.credentials;
+    const listing = this.listings.get(foreignId);
+    if (listing === undefined) return null;
+    const url = listing.get(entry.path) ?? listing.get(entry.path.split('/').pop() ?? '');
+    if (url === undefined) return null;
+    const download = this.options.fetch ?? fetch;
+    const answer = await download(url, { headers: { authorization: `Bearer ${credential.key}` } }).catch(() => null);
+    if (answer === null) return null;
+    if (!answer.ok) {
+      const plain = await download(url).catch(() => null);
+      if (plain === null || !plain.ok) return null;
+      return new Uint8Array(await plain.arrayBuffer());
+    }
+    return new Uint8Array(await answer.arrayBuffer());
   }
 }
 

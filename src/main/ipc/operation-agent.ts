@@ -1,0 +1,109 @@
+/**
+ * The operation surface's channels: what the agent may call, one run at a time, and the record.
+ *
+ * Five calls and one event stream. A run returns its id at once and then speaks through the stream,
+ * because the pane has to show a row as it lands — a call that only reports when the run is over is a
+ * progress bar pretending to be an audit.
+ *
+ * The names say **operation** rather than **agent** on purpose. Two surfaces are being built at once:
+ * the code surface owns `kepler:agent:*` and this one owns `kepler:operation:*`, so a person reading
+ * the preload can tell which half a channel belongs to without opening the handler.
+ *
+ * Cancellation is a channel of its own rather than a second request with a different prompt: a person
+ * pressing stop is not a person saying something, and the record of a stopped run has to say it was
+ * stopped rather than that it ended.
+ */
+import type { IpcMain } from 'electron';
+import type { TranscriptEntry } from '../../shared/code.ts';
+import type { OperationCatalogueView, OperationRun } from '../../shared/operation.ts';
+import type { ProjectPolicy } from '../../shared/ai.ts';
+import type { TranscriptStore } from '../transcript/index.ts';
+import type { AgentProvider } from '../operation/provider.ts';
+import type { AgentTool } from '../operation/tools.ts';
+import { catalogueView, duplicateToolNames } from '../operation/catalogue.ts';
+import { readOperationRun, readOperationRuns, startOperationRun, type StartedOperationRun } from '../operation/runtime.ts';
+
+export const OPERATION_CATALOGUE = 'kepler:operation:catalogue';
+
+export const OPERATION_RUN = 'kepler:operation:run';
+
+export const OPERATION_CANCEL = 'kepler:operation:cancel';
+
+export const OPERATION_READ = 'kepler:operation:read';
+
+export const OPERATION_RUNS = 'kepler:operation:runs';
+
+/** The stream a pane subscribes to: one row per thing the agent said or did. */
+export const OPERATION_EVENT = 'kepler:operation:event';
+
+export interface OperationIpcOptions {
+  /** The record every row lands in, shared with the code surface. */
+  readonly transcript: TranscriptStore;
+  /** The catalogue, built from the registrars that mount the surfaces it can reach. */
+  readonly tools: readonly AgentTool[];
+  readonly policy: ProjectPolicy;
+  /** Null when this build has no model behind it, in which case a run records exactly that. */
+  readonly provider: (request: { readonly root: string | null }) => AgentProvider | null;
+  /** What the catalogue prints as the provider, since a provider may be built per run. */
+  readonly providerName: string | null;
+  readonly limits?: { readonly iterations?: number; readonly callMs?: number; readonly generationMs?: number };
+}
+
+export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOptions): void {
+  const running = new Map<string, StartedOperationRun>();
+
+  ipcMain.handle(OPERATION_CATALOGUE, (): OperationCatalogueView => {
+    /**
+     * Two tools under one name is a shadowed surface, so the catalogue refuses to answer at all
+     * rather than presenting a list one of whose rows would never be reachable.
+     */
+    const doubled = duplicateToolNames(options.tools);
+    if (doubled.length > 0) {
+      throw new Error(`the catalogue holds ${doubled.join(', ')} twice, so one of them could never be called`);
+    }
+    return catalogueView(options.tools, options.providerName === null ? null : { name: options.providerName }, options.policy.ceiling);
+  });
+
+  ipcMain.handle(OPERATION_RUN, (event, request: { readonly prompt?: unknown; readonly root?: unknown }): { readonly id: string } => {
+    const prompt = typeof request?.prompt === 'string' ? request.prompt.trim() : '';
+    if (prompt === '') {
+      throw new Error('a run needs something to do: give it a sentence to work from');
+    }
+    const root = typeof request?.root === 'string' && request.root.trim() !== '' ? request.root : null;
+    const started = startOperationRun(
+      { prompt, root },
+      {
+        provider: options.provider({ root }),
+        tools: options.tools,
+        transcript: options.transcript,
+        policy: options.policy,
+        ...(options.limits === undefined ? {} : { limits: options.limits }),
+        onEntry: (entry: TranscriptEntry) => {
+          if (!event.sender.isDestroyed()) event.sender.send(OPERATION_EVENT, entry);
+        },
+      },
+    );
+    running.set(started.id, started);
+    void started.done.then(() => {
+      running.delete(started.id);
+    });
+    return { id: started.id };
+  });
+
+  ipcMain.handle(OPERATION_CANCEL, (_event, id: unknown): { readonly stopped: boolean; readonly sentence: string | null } => {
+    const started = running.get(String(id));
+    if (started === undefined) {
+      return { stopped: false, sentence: `no run ${String(id)} is still going, so there was nothing to stop` };
+    }
+    started.cancel();
+    return { stopped: true, sentence: null };
+  });
+
+  ipcMain.handle(OPERATION_READ, (_event, id: unknown): OperationRun | null =>
+    readOperationRun(options.transcript, String(id)),
+  );
+
+  ipcMain.handle(OPERATION_RUNS, (_event, limit: unknown): readonly OperationRun[] =>
+    readOperationRuns(options.transcript, typeof limit === 'number' && Number.isFinite(limit) ? limit : 20),
+  );
+}

@@ -77,6 +77,8 @@ const DESIGN: EvaluationDesign = {
     { name: 'rig', levels: 2 },
   ],
   resolvesPoints: 11,
+  unit: 'state',
+  nesting: 'rig',
 };
 
 const MEMBERSHIP: Membership = { scored: 41, total: 50, quarantined: 4, notRun: 5 };
