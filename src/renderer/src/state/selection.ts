@@ -46,9 +46,14 @@ export function useSelection(): Selection {
  * The line a station carries so a reader can see which iteration the body is about without
  * looking up at the strip. Deliberately the same three facts the strip's row carries, in the
  * same order, so the two cannot describe the selection differently.
+ *
+ * Both states are a noun phrase, because every station reads this inside one: `the episodes of
+ * …, `the brief over …`, `two evaluations of …`. The empty case used to be the clause `no
+ * iteration is in view`, which concatenated into `the episodes of no iteration is in view` — the
+ * first sentence a person read on every station of a fresh install.
  */
 export function scopeLine(one: Iteration | null): string {
-  if (one === null) return 'no iteration is in view';
+  if (one === null) return 'no iteration selected';
   const rate = one.rate === null ? 'no rate' : `${Math.round(one.rate.value * 100)}%`;
   return `${one.id} \u00b7 ${one.rollouts} ${one.rollouts === 1 ? 'rollout' : 'rollouts'} \u00b7 ${rate}`;
 }

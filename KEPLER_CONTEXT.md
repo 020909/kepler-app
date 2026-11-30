@@ -1,9 +1,7 @@
 # Kepler: project context
 
-**Last updated:** 30 November 2026, 02:40 UTC
-**On `main` at:** `986f3005`
-**Last updated:** 30 November 2026, 08:00 UTC
-**On `main` at:** `5895ca09`, plus the agent gateway below
+**Last updated:** 30 November 2026, 10:00 UTC
+**On `main` at:** `1cddce59`, plus the packaging row below
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
 **Spec of record:** `handoffs/kepler-build-spec-v3.md`
@@ -51,7 +49,7 @@ Its rule for **built** is the one to read with: *a person can reach it in the ap
 | 15 | The AI floor: one socket, one ceiling | done; the floor now has a second door, and it is the agent's — the **operation surface** of Phase 0 in `RESEARCH-CURSOR-FOR-PHYSICAL-AI.md` (0b there; the code surface is 0a's, `src/main/code/`). The tool catalogue is **generated from the registrar list** rather than written beside it — each registrar declares its own tools where it mounts its channels, and `createIpcRegistrars` ends by flattening them into the `operation-agent` entry, so a tool cannot exist without a channel a person can press. Twelve tools, each with a typed schema, the surface it is, and the sentence it refuses with; a test refuses one whose channel is not registered. The loop (`src/main/operation/`) runs plan → call → observe → decide under four bounds: a hard iteration cap that ends with a sentence, a per-call ceiling that aborts the tool, a generation ceiling, and one signal that reaches both the generation and the tool in flight. **Every observation is classified against the project ceiling before the model sees it**; a refusal reaches the model as a sentence naming what to ask for instead, and the answer stays beside it in the record. **The record is the shared transcript** (`src/main/transcript/`, the profile's ledger file): two producers, one table, with `operation` and `run-end` rows carrying the call, its gate verdict and its milliseconds, and `claimable` derived from the producer so only the typed operation half can produce something a claim cites. `Cmd J` opens the pane: one row per call with what was asked, what the gate said, what came back and how long it took, prose and calls as different rows, and a stop that leaves the record readable. Proved with a scripted provider, not a model. **Not yet:** no provider is wired (the run header says `scripted`), no tool writes anything — a verdict, a claim and an exclusion stay the person's — and the classifier still sends prose to `raw`, so a real chat turn needs the first-run consent blocker 1 of the plan names before 0c turns a model on |
 | 16 | The repair action with a real demotion | done |
 | 17 | The brief | done |
-| 18 | The unsigned dmg and the release check | done |
+| 18 | The unsigned dmg and the release check | done; `pnpm run smoke:packaged` now proves the package against the no-key promise at `1cddce59` — six stations drawing, two model caches adopted, agent pane `unconfigured` and naming the three ways to add a model, Cmd Shift A and Cmd J both opening and closing, no failed IPC, 22 of 22 checks; a warm launch mounts in 2.4–3.5 s, a cold first launch of a freshly copied bundle in 29–45 s under macOS's own verification |
 
 ### The gesture, seven steps
 

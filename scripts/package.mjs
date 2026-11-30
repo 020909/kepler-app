@@ -13,6 +13,7 @@
  */
 import { execFile } from 'node:child_process';
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
@@ -59,9 +60,27 @@ async function main() {
     process.exit(1);
   }
 
+  /**
+   * The Electron runtime, which a fresh checkout does not have.
+   *
+   * `electron` fetches its binary on the first `require`, not from a postinstall hook, so a tree
+   * that has only ever been installed has no `dist/` — and packaging it refused for a reason that
+   * reads like a broken repository rather than a download that has not happened. Resolving the
+   * module is the download: `electron`'s own entry point calls `install.js` when `dist/` is absent.
+   */
   const electronApp = path.join(root, 'node_modules/electron/dist/Electron.app');
   if (!(await exists(electronApp))) {
-    console.error('package: node_modules/electron/dist/Electron.app is missing');
+    console.log('package: the Electron runtime is not on disk, fetching it');
+    try {
+      createRequire(path.join(root, 'package.json'))('electron');
+    } catch (error) {
+      console.error(`package: the Electron runtime could not be fetched: ${String(error?.message ?? error)}`);
+      console.error('package: run `node node_modules/electron/install.js` and package again');
+      process.exit(1);
+    }
+  }
+  if (!(await exists(electronApp))) {
+    console.error('package: node_modules/electron/dist/Electron.app is still missing after the download');
     process.exit(1);
   }
 
