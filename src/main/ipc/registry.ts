@@ -22,6 +22,7 @@ import type { IntakeProgress } from '../../shared/intake.ts';
 import type { SweepProgress, SweepRunner, SweepBook } from '../sweep/index.ts';
 import type { RigRecord } from '../../shared/rig.ts';
 import type { RigSession } from '../rig/session.ts';
+import type { RecorderSession } from '../recorder/session.ts';
 import type { TerminalHost } from '../terminal/index.ts';
 import type { AttemptBook } from '../attempts/index.ts';
 import { readQuota } from '../quota/index.ts';
@@ -56,6 +57,7 @@ import {
   registerExperimentIpc,
   registerEventsIpc,
   registerFitIpc,
+  registerHubIpc,
   registerHypothesisIpc,
   registerLanesIpc,
   registerIntakeIpc,
@@ -63,6 +65,7 @@ import {
   registerProjectIpc,
   registerRehearsalIpc,
   registerRegistryIpc,
+  registerRecorderIpc,
   registerRigIpc,
   registerRunSheetIpc,
   registerSearchIpc,
@@ -77,6 +80,7 @@ import {
   registerOperationIpc,
   registerConsentIpc,
   datasetTools,
+  hubTools,
   takeTools,
   takeLedgerTools,
   preflightTools,
@@ -114,6 +118,8 @@ export interface IpcDeps {
   readonly attempts: AttemptBook;
   readonly terminal: TerminalHost;
   readonly rigs: RigSession;
+  /** The recorder over the live rig, and the sessions it has written. */
+  readonly recorder: RecorderSession;
   readonly designs: DesignBook;
   readonly sweeps: SweepBook;
   readonly sweepRunner: SweepRunner;
@@ -203,6 +209,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'attempt', register: (ipcMain) => registerAttemptIpc(ipcMain, deps.launcher) },
     { name: 'rig', register: (ipcMain) => registerRigIpc(ipcMain, deps.rigs) },
     /**
+     * The recorder: a live session written as the take table the gates already read. It is mounted
+     * beside the rig because it is the thing that turns a rig into data, and it is given the
+     * application's own data directory because that is where a session folder lives.
+     */
+    { name: 'recorder', register: (ipcMain) => registerRecorderIpc(ipcMain, deps.recorder, deps.userData) },
+    /**
      * The run sheet: the four keys one attempt carries, and every other attempt that shares each.
      * It reads the whole book rather than one takes folder, because the question it answers is a
      * comparison, and the rigs beside the book because a rig is provenance rather than a column.
@@ -268,6 +280,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * them, with the paired statistic computed from the states the arms disagreed on.
      */
     { name: 'trial', register: (ipcMain) => registerTrialIpc(ipcMain) },
+    /**
+     * The Hub (layer 2): what exists out there, what one dataset's card says, and the fetch that
+     * declares every file before writing one. Named for the hub rather than for the data layer,
+     * because `dataset` is already the group that opens a folder somebody picked.
+     */
+    { name: 'dataset-hub', register: (ipcMain) => registerHubIpc(ipcMain), tools: hubTools() },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },

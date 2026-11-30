@@ -10,6 +10,8 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
+import { recoverSessions } from './recorder/session.ts';
+import { liveRecorder } from './recorder/live.ts';
 import { AGENT_EVENT, CRED_OPEN, INTAKE_PROGRESS, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
 import { CodeHost } from './code/host.ts';
 import { mountIpcRegistrars } from './ipc/registry.ts';
@@ -611,6 +613,18 @@ app.whenReady().then(() => {
     userData: app.getPath('userData'),
     open: () => simulatorRig({ userData: app.getPath('userData'), roots }),
   });
+  /**
+   * The recorder: the rig turned into data. It is constructed here with the same profile and the same
+   * rig session, so the arm a person is watching is the arm being written down, and it is closed on
+   * quit like the rig is — an open take is closed `incomplete` rather than left half written.
+   */
+  const recorder = liveRecorder(app.getPath('userData'), rigs);
+  app.on('will-quit', () => {
+    void recorder.close();
+  });
+  // A session that was interrupted is projected into its table the moment the application starts, so
+  // the take a crash cut short is readable as `incomplete` rather than missing.
+  void recoverSessions(app.getPath('userData'));
   app.on('will-quit', () => {
     void rigs.disconnect();
   });
@@ -751,6 +765,7 @@ app.whenReady().then(() => {
     attempts,
     terminal,
     rigs,
+    recorder,
     designs,
     sweeps,
     sweepRunner: { submit: (id, request) => fits.submit(id, request), poll: (id) => fits.poll(id), score: measure },
