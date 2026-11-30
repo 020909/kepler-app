@@ -16,6 +16,8 @@ import { describe, expect, it } from 'vitest';
 import { specVerdict, VERDICT_WORDS } from '../src/shared/verdict-words.ts';
 import { pairedSampleSize } from '../src/shared/stats.ts';
 import type { PairingReport } from '../src/shared/pairing.ts';
+import type { FamilyCorrection } from '../src/shared/family.ts';
+import type { ClusterAnswer } from '../src/shared/cluster.ts';
 
 function report(overrides: Partial<PairingReport> = {}): PairingReport {
   return {
@@ -111,5 +113,75 @@ describe('the arithmetic the words rest on', () => {
     expect(pairedSampleSize(5)).toBe(312);
     expect(Math.round(pairedSampleSize(5) / 10) * 10).toBe(310);
     expect(pairedSampleSize(10)).toBeLessThan(pairedSampleSize(5));
+  });
+});
+
+const CORRECTED: FamilyCorrection = {
+  family: 'LIBERO-4 suites \u00d7 4 policies',
+  alpha: 0.05,
+  count: 12,
+  applicable: true,
+  refusal: null,
+  survivors: 3,
+  label: 'object / candidate',
+  raw: 0.003,
+  adjusted: 0.036,
+  rank: 1,
+  rejected: true,
+};
+
+const CLUSTERED: ClusterAnswer = {
+  method: 'cluster-robust-wilson',
+  confidence: 0.95,
+  unit: 'episode',
+  nesting: 'scene',
+  clusters: 8,
+  episodes: 96,
+  point: 0.5,
+  low: 0.2,
+  high: 0.8,
+  effective: 7,
+  designEffect: 13.7,
+  icc: 1,
+  refusal: null,
+  needed: null,
+};
+
+describe('the p beside the verdict says what it was corrected within', () => {
+  it('prints the adjusted value, the raw one, the family size and the family name', () => {
+    const line = specVerdict(report({ correction: CORRECTED })).line;
+    expect(line).toContain('p 0.036');
+    expect(line).toContain('raw 0.003');
+    expect(line).toContain('Holm\u2013Bonferroni over 12');
+    expect(line).toContain('LIBERO-4 suites \u00d7 4 policies');
+  });
+
+  it('says no correction applies for a family of one rather than printing a p of 1', () => {
+    const line = specVerdict(
+      report({
+        correction: {
+          ...CORRECTED,
+          count: 1,
+          applicable: false,
+          adjusted: null,
+          survivors: null,
+          refusal: 'a family of one comparison has nothing to correct',
+        },
+      }),
+    ).line;
+    expect(line).toContain('p 0.045');
+    expect(line).toContain('no correction');
+    expect(line).toContain('one comparison');
+    expect(line).not.toMatch(/\bp 1\b/);
+  });
+
+  it('says no family was declared when nobody declared one', () => {
+    expect(specVerdict(report()).line).toContain('no comparison family declared, so no correction applies');
+  });
+
+  it('prints the cluster-robust interval with the unit it used, under the verdict', () => {
+    const detail = specVerdict(report({ clustered: CLUSTERED })).detail;
+    expect(detail).toContain('96 episodes nested in 8 scenes');
+    expect(detail).toContain('design effect 13.7');
   });
 });
