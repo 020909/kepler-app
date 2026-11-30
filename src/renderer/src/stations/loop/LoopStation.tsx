@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
 import { refusalSentence } from '../../../../shared/refusal.ts';
-import type { Trial } from '../../../../shared/experiment.ts';
-import type { ExperimentStep } from '../../../../shared/experiment.ts';
-import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, UNSIGNED, type RowState } from './loop';
+import { useLoopRun } from '@renderer/state/loop-run';
+import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, whatOf, UNSIGNED, type RowState } from './loop';
 import './loop.css';
 
 const STATION = stationById('loop');
-
-/** No rows yet, hoisted: a default that allocates is a render loop in this window. */
-const NO_ROWS: readonly ExperimentStep[] = [];
 
 const STATE_WORD: Readonly<Record<RowState, string>> = {
   waiting: 'waiting',
@@ -18,8 +14,6 @@ const STATE_WORD: Readonly<Record<RowState, string>> = {
   refused: 'refused',
   skipped: 'skipped',
 };
-
-type Phase = 'idle' | 'checking' | 'refused' | 'running' | 'done' | 'failed';
 
 const PLACEHOLDER = 'pick up the red cup and put it in the drawer';
 
@@ -38,33 +32,28 @@ const PLACEHOLDER = 'pick up the red cup and put it in the drawer';
  * never drawn as a bar that would claim to know how far along the work is.
  */
 export function LoopStation(): JSX.Element {
-  const [sentence, setSentence] = useState('');
-  const [phase, setPhase] = useState<Phase>('idle');
-  const [asked, setAsked] = useState<string | null>(null);
-  const [answer, setAnswer] = useState<string | null>(null);
-  const [rows, setRows] = useState<readonly ExperimentStep[]>(NO_ROWS);
-  const [trial, setTrial] = useState<Trial | null>(null);
-  const [detail, setDetail] = useState<string | null>(null);
-  const [signed, setSigned] = useState<{ readonly verify: string | null; readonly sentence: string } | null>(null);
-  const [elapsed, setElapsed] = useState(0);
+  const phase = useLoopRun((state) => state.phase);
+  const asked = useLoopRun((state) => state.asked);
+  const answer = useLoopRun((state) => state.answer);
+  const detail = useLoopRun((state) => state.detail);
+  const rows = useLoopRun((state) => state.rows);
+  const trial = useLoopRun((state) => state.trial);
+  const signature = useLoopRun((state) => state.signature);
 
-  /** When the newest row landed, on this window's clock. Written by the listener, read by the tick. */
-  const landedAt = useRef(0);
+  const [sentence, setSentence] = useState('');
+  const [elapsed, setElapsed] = useState(0);
+  const field = useRef<HTMLInputElement | null>(null);
 
   /**
-   * One listener for the life of the surface.
+   * One listener for the life of the application, not of the station.
    *
-   * It reads nothing from the render that registered it: each row is folded into the list by an
-   * updater, so a row that arrives while the window is busy cannot be dropped or written twice.
+   * It reads nothing from the render that registered it: each row is folded into the store by an
+   * updater, so a row that arrives while a person is looking at another station still lands.
    */
   useEffect(() => {
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
     if (bridge?.onExperimentProgress === undefined) return undefined;
-    return bridge.onExperimentProgress((row) => {
-      landedAt.current = performance.now();
-      setElapsed(0);
-      setRows((current) => (current.some((existing) => existing.step === row.step) ? current : [...current, row]));
-    });
+    return bridge.onExperimentProgress((row) => useLoopRun.getState().row(row, performance.now()));
   }, []);
 
   /** The clock beside the step in flight, and only while something is in flight. */
@@ -73,8 +62,19 @@ export function LoopStation(): JSX.Element {
       setElapsed(0);
       return undefined;
     }
-    const id = setInterval(() => setElapsed(performance.now() - landedAt.current), 250);
+    const id = setInterval(() => setElapsed(performance.now() - useLoopRun.getState().lastRowAt), 250);
     return () => clearInterval(id);
+  }, [phase]);
+
+  /**
+   * An empty loop puts the cursor in its only field; a loop holding a result does not.
+   *
+   * The station is where the application opens, and a person's first keystroke should be the
+   * sentence rather than a hunt for the field. A person who comes back to read a finished run is
+   * not typing, so their keys stay the application's.
+   */
+  useEffect(() => {
+    if (phase === 'idle') field.current?.focus();
   }, [phase]);
 
   const run = async (event: { preventDefault(): void }): Promise<void> => {
@@ -83,44 +83,29 @@ export function LoopStation(): JSX.Element {
     if (text === '') return;
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
     if (bridge?.checkExperiment === undefined || bridge.runExperiment === undefined) {
-      setPhase('failed');
-      setDetail('this window is not attached to the main process, so no run can start here');
+      useLoopRun.getState().failed('this window is not attached to the main process, so no run can start here');
       return;
     }
-    setAsked(text);
-    setRows(NO_ROWS);
-    setTrial(null);
-    setSigned(null);
-    setAnswer(null);
-    setDetail(null);
-    setPhase('checking');
+    const store = useLoopRun.getState();
+    store.begin(text);
+    setSentence(text);
 
     let preflight;
     try {
       preflight = await bridge.checkExperiment(text);
     } catch (error) {
-      setPhase('failed');
-      setDetail(refusalSentence(error));
+      useLoopRun.getState().failed(refusalSentence(error));
       return;
     }
-    setAnswer(preflight.sentence);
-    setRows(preflight.steps);
-    if (preflight.refused !== null) {
-      setPhase('refused');
-      return;
-    }
+    useLoopRun.getState().checked(preflight.sentence, preflight.steps, preflight.refused !== null);
+    if (preflight.refused !== null) return;
 
-    landedAt.current = performance.now();
-    setPhase('running');
+    useLoopRun.getState().started();
     try {
       const finished = await bridge.runExperiment({ sentence: text });
-      setTrial(finished);
-      setRows(finished.steps);
-      setAnswer(finished.sentence);
-      setPhase('done');
+      useLoopRun.getState().finished(finished, finished.sentence);
     } catch (error) {
-      setPhase('failed');
-      setDetail(refusalSentence(error));
+      useLoopRun.getState().failed(refusalSentence(error));
     }
   };
 
@@ -133,7 +118,7 @@ export function LoopStation(): JSX.Element {
       bundle: null,
       sentence: refusalSentence(error),
     }));
-    setSigned({ verify: result.verify, sentence: result.sentence });
+    useLoopRun.getState().signWith({ verify: result.verify, sentence: result.sentence });
   };
 
   const view = rowsOf({ steps: rows, running: phase === 'running' || phase === 'checking' });
@@ -142,6 +127,7 @@ export function LoopStation(): JSX.Element {
   const failures = trial?.failures ?? [];
   const failureRow = rows.find((row) => row.step === 'failures')?.sentence ?? null;
   const ranCount = view.filter((row) => row.state === 'ran' || row.state === 'refused').length;
+  const what = result === null ? null : whatOf(result, failures);
 
   return (
     <section className="station loop-station" aria-labelledby="loop-title" data-station-body="loop" data-loop-phase={phase}>
@@ -158,6 +144,7 @@ export function LoopStation(): JSX.Element {
         </label>
         <input
           id="loop-sentence"
+          ref={field}
           className="loop-input"
           data-loop-sentence
           value={sentence}
@@ -177,7 +164,7 @@ export function LoopStation(): JSX.Element {
         already in the scene, and nothing was spent to find them.
       */}
       {answer === null ? null : (
-        <p className={`loop-answer`} data-loop-answer={phase} data-loop-refusal={phase === 'refused' ? 'yes' : 'no'}>
+        <p className="loop-answer" data-loop-answer={phase} data-loop-refusal={phase === 'refused' ? 'yes' : 'no'}>
           {answer}
         </p>
       )}
@@ -242,6 +229,14 @@ export function LoopStation(): JSX.Element {
                 <span className="loop-interval" data-loop-interval>
                   [{pct(result.rate.low)}, {pct(result.rate.high)}]
                 </span>
+              </p>
+              {/*
+                What the number is a number of, beside the number and at the same weight. A 100% that
+                a reader has to investigate to disbelieve is the failure this product exists to
+                prevent, and the sentence here is the loop's own metric rather than the surface's.
+              */}
+              <p className="loop-what" data-loop-what data-loop-floor={what?.floor === true ? 'yes' : 'no'}>
+                {what?.text}
               </p>
               <p className="loop-method" data-loop-method>
                 {result.rate.successes} of {result.rate.trials} held-out episodes · {result.rate.method} at{' '}
@@ -328,10 +323,10 @@ export function LoopStation(): JSX.Element {
                   ask this machine to sign it
                 </button>
               ) : null}
-              {signed === null ? null : (
+              {signature === null ? null : (
                 <p className="loop-claim-sentence" data-loop-signed>
-                  {signed.verify === null ? '' : `${signed.verify} · `}
-                  {signed.sentence}
+                  {signature.verify === null ? '' : `${signature.verify} · `}
+                  {signature.sentence}
                 </p>
               )}
             </section>

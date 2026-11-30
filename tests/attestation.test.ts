@@ -196,6 +196,33 @@ describe('the person at the machine', () => {
     expect(presenceLine(presence)).toContain('no person at the machine');
   });
 
+  it('cannot be told to ask nobody from a build a person is using', async () => {
+    /**
+     * The render's answer is gated three ways: the variable must be `absent`, the process must be an
+     * automated render, and it must be running from a checkout. Each is checked by removing one and
+     * watching the machine go back to asking.
+     */
+    const original = { ...process.env };
+    try {
+      process.env['KEPLER_PRESENCE'] = 'absent';
+      delete process.env['KEPLER_HIDDEN'];
+      const packagedish = await requestHuman({ platform: 'linux' });
+      expect(packagedish.absent).not.toContain('this render asked nobody');
+
+      process.env['KEPLER_HIDDEN'] = '1';
+      const notCheckout = await requestHuman({ platform: 'linux' });
+      expect(notCheckout.absent).not.toContain('this render asked nobody');
+
+      Object.defineProperty(process, 'defaultApp', { value: true, configurable: true });
+      const render = await requestHuman({ platform: 'linux' });
+      expect(render.absent).toContain('this render asked nobody');
+      expect(render.present).toBe(false);
+    } finally {
+      process.env = original;
+      Object.defineProperty(process, 'defaultApp', { value: undefined, configurable: true });
+    }
+  });
+
   it('writes the answer into the statement, so a verifier can read it', () => {
     const one = statement({ present: false, how: 'none' });
     expect(one.predicate.signedBy.human.present).toBe(false);

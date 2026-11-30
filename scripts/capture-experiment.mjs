@@ -66,6 +66,8 @@ const PROBE = `(() => {
       height: Math.round(row.getBoundingClientRect().height),
     })),
     rate: document.querySelector('[data-loop-rate]')?.getAttribute('data-loop-rate') ?? null,
+    what: text('[data-loop-what]'),
+    floor: document.querySelector('[data-loop-what]')?.getAttribute('data-loop-floor') ?? null,
     interval: text('[data-loop-interval]'),
     method: text('[data-loop-method]'),
     policy: document.querySelector('[data-loop-policy]')?.getAttribute('data-loop-policy') ?? null,
@@ -145,13 +147,25 @@ app.whenReady().then(async () => {
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await sleep(2200);
 
-    /** The loop is the seventh station: the rail's own digit, not a store poked from outside. */
+    /**
+     * The first screen, before any key is pressed: the station the application opens on and whether
+     * its only field already holds the cursor. This is what "a person's first screen is the product"
+     * has to mean, and it is read rather than assumed.
+     */
+    const boot = await webContents.executeJavaScript(`(() => ({
+      station: document.querySelector('#loop-title')?.textContent ?? null,
+      focused: document.activeElement?.getAttribute('data-loop-sentence') !== null,
+      focusedTag: document.activeElement?.tagName ?? null,
+      rows: document.querySelectorAll('[data-loop-step]').length,
+    }))()`);
+
+    /** The loop is the seventh station: the rail's own digit, and it is already the open one. */
     await webContents.executeJavaScript(
       `(window.dispatchEvent(new KeyboardEvent('keydown', { key: '7', metaKey: true, bubbles: true, cancelable: true })), true)`,
     );
     await sleep(700);
 
-    const report = { sentence: {}, sizes: {}, samples: [], evidence: {} };
+    const report = { boot, sentence: {}, sizes: {}, samples: [], evidence: {} };
 
     // --- the refusal, before anything is spent ------------------------------------------------
     const typed = await type(webContents, IMPOSSIBLE);
@@ -215,6 +229,7 @@ app.whenReady().then(async () => {
     console.log(
       JSON.stringify(
         {
+          boot,
           refusalMs: report.evidence['refusalMs'],
           refusal: report.evidence['refusalMs'] === undefined ? null : report.sentence.refused?.answer,
           wroteAfterRefusal: report.evidence['wroteAfterRefusal'],

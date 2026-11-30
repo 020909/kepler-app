@@ -40,10 +40,12 @@ describe('the shell store', () => {
     useKeplerStore.setState({ station: 'code', tempo: 'take' });
   });
 
-  it('starts on Code, on Take', () => {
-    const state = useKeplerStore.getState();
-    expect(state.station).toBe('code');
-    expect(state.tempo).toBe('take');
+  it('opens on the loop, on Take', () => {
+    // The initial state rather than whatever this file set last: the application's first screen is
+    // the sentence field, and a person should not have to find the product on a rail.
+    const initial = useKeplerStore.getInitialState();
+    expect(initial.station).toBe('loop');
+    expect(initial.tempo).toBe('take');
   });
 
   it('moves between stations without losing the tempo', () => {
@@ -70,6 +72,8 @@ describe('the shell store', () => {
     );
     void useKeplerStore.persist.rehydrate();
     const state = useKeplerStore.getState();
+    // An unknown station is discarded and the store keeps the one it already had (`code` here,
+    // from this file's own setup), rather than being handed an id no body answers.
     expect(state.station).toBe('code');
     expect(state.tempo).toBe('fit');
   });

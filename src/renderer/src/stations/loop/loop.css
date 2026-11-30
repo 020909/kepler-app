@@ -305,6 +305,19 @@
   color: var(--body);
 }
 
+.loop-what {
+  margin: 0;
+  max-width: 60ch;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  user-select: text;
+}
+
+.loop-what[data-loop-floor='yes'] {
+  color: var(--warn);
+}
+
 .loop-method,
 .loop-policy {
   margin: 0;

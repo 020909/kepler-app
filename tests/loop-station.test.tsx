@@ -11,8 +11,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoopStation } from '../src/renderer/src/stations/loop/LoopStation.tsx';
-import { UNSIGNED, rowsOf } from '../src/renderer/src/stations/loop/loop.ts';
+import { UNSIGNED, rowsOf, whatOf } from '../src/renderer/src/stations/loop/loop.ts';
 import { STEPS } from '../src/shared/experiment.ts';
+import { IDLE_LOOP, useLoopRun } from '../src/renderer/src/state/loop-run.ts';
 import type {
   ExperimentClaim,
   ExperimentPreflight,
@@ -185,6 +186,8 @@ describe('the loop, in the window', () => {
   beforeEach(() => {
     progress = [];
     subscriptions = 0;
+    // The run lives in a store so it survives a station switch; each test starts from nothing.
+    useLoopRun.setState({ ...IDLE_LOOP });
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -283,8 +286,9 @@ describe('the loop, in the window', () => {
     const simulated = container.querySelector('[data-loop-label="simulated"]');
     expect(simulated?.textContent).toContain('scene/1');
     expect(simulated?.textContent).toContain('no physics stepping');
-    // An untrained baseline labelled as one, in the loop's own metric sentence.
+    // An untrained baseline labelled as one, in the loop's own metric sentence, beside the number.
     expect(container.querySelector('[data-loop-policy]')?.getAttribute('data-loop-policy')).toBe('untrained-baseline');
+    expect(container.querySelector('[data-loop-what]')?.textContent).toContain('no learned weights were evaluated');
     expect(container.querySelector('[data-loop-label="untrained-baseline"]')?.textContent).toContain('no learned weights were evaluated');
     // And an absent fact, saying what is absent.
     expect(container.querySelector('[data-loop-label="absent-episodes"]')?.textContent).toContain('4 of 200 held-out episodes did not run');
@@ -341,6 +345,21 @@ describe('the loop, in the window', () => {
     await settle();
     expect(container.querySelector('[data-loop-detail]')?.textContent).toContain('not attached to the main process');
     expect(container.querySelectorAll('[data-loop-step][data-state="ran"]')).toHaveLength(0);
+  });
+
+  it('says what a 100% is a number of, so it cannot be read as a policy result', () => {
+    const perfect = { ...RESULT, rate: { ...RESULT.rate, successes: 200, rate: 1, low: 0.981, high: 1, clustered: null }, heldOut: { scenes: 200, episodes: 200, notRun: 0 } };
+    const floor = whatOf(perfect, []);
+    expect(floor.floor).toBe(true);
+    expect(floor.text).toContain('no learned weights were evaluated');
+    expect(floor.text).toContain('Not one held-out episode failed');
+    expect(floor.text).toContain('not a policy\'s reach');
+
+    // A trained policy's number is not framed that way, and neither is a draw that failed something.
+    const trained = whatOf({ ...perfect, policy: { name: 'checkpoint-400', kind: 'trained', checkpoint: 'blake3-x' } }, []);
+    expect(trained.floor).toBe(false);
+    expect(trained.text).toBe(perfect.metric);
+    expect(whatOf(perfect, [{ cause: 'x', count: 2, shareOfFailures: 1, example: {} as never }]).floor).toBe(false);
   });
 
   it('says which step is in flight only while a run is in flight', () => {

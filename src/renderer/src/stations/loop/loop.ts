@@ -7,7 +7,7 @@
  * decide *what to call* a row — waiting, running, done, refused — from the order the loop runs in,
  * and format a number the loop already formatted for its own line.
  */
-import { STEPS, STEP_LABEL, type ExperimentResult, type ExperimentStep, type StepName } from '../../../../shared/experiment.ts';
+import { STEPS, STEP_LABEL, type ExperimentResult, type ExperimentStep, type FailureGroup, type StepName } from '../../../../shared/experiment.ts';
 
 export type RowState = 'waiting' | 'running' | 'ran' | 'refused' | 'skipped';
 
@@ -105,6 +105,29 @@ export function honestyOf(result: ExperimentResult): readonly Label[] {
     });
   }
   return labels;
+}
+
+/**
+ * What the number is a number *of*, in one line, beside the number and at the same weight.
+ *
+ * A rate of 100% is a true number and a dangerous one: on this build it is the scripted carry's
+ * score on scenes the same generator made, and a reader who has to open the panel to find that out
+ * has already believed it. So the loop's own metric sentence sits under the number, and when not
+ * one held-out episode failed, the line says which instrument the number came from.
+ *
+ * The clauses are read rather than derived: `policy.kind` says nothing was trained, `heldOut.notRun`
+ * says how many episodes never ran, and the groups carry the failure counts the loop already
+ * grouped and totalled for its own row.
+ */
+export function whatOf(result: ExperimentResult, groups: readonly FailureGroup[]): { readonly text: string; readonly floor: boolean } {
+  const nothingFailed = result.heldOut.notRun === 0 && groups.reduce((sum, group) => sum + group.count, 0) === 0;
+  if (result.policy.kind !== 'untrained-baseline' || !nothingFailed) {
+    return { text: result.metric, floor: false };
+  }
+  return {
+    text: `${result.metric}. Not one held-out episode failed, so this is a fact about the scripted controller meeting its own predicate in a scene it generated — not a policy's reach`,
+    floor: true,
+  };
 }
 
 /**
