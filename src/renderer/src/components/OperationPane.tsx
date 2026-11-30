@@ -12,6 +12,7 @@ import {
 } from '../../../shared/operation';
 import { refusalSentence } from '../../../shared/refusal';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
+import { ModelRow } from './ModelRow';
 import './operation.css';
 
 /**
@@ -255,14 +256,6 @@ export function OperationPane(): JSX.Element | null {
               ? 'reading the catalogue'
               : `${catalogue.tools.length} tools (${catalogue.tools.filter((one) => one.toolClass === 'code').length} code, ${catalogue.tools.filter((one) => one.toolClass === 'operation').length} operation) · ${catalogue.provider ?? 'no model'} · ceiling ${catalogue.ceiling}`}
           </span>
-          <button
-            type="button"
-            className="operation-secondary"
-            onClick={() => useKeplerStore.getState().setAgentOpen(true)}
-            data-operation-action="settings"
-          >
-            Model settings
-          </button>
           <button type="button" className="operation-secondary" onClick={() => setOpen(false)}>
             Close
           </button>
@@ -277,6 +270,8 @@ export function OperationPane(): JSX.Element | null {
             <strong className="operation-model-label">{catalogue.scripted ? 'Scripted run' : 'Model'}</strong> {catalogue.sentence}
           </p>
         )}
+
+        <ModelRow />
 
         {absence === null ? null : <p className="operation-absence" role="status">{absence}</p>}
 

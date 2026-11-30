@@ -66,11 +66,13 @@ export const PROVIDER_KEY_ENV: Readonly<Record<ProviderKind, readonly string[]>>
 /**
  * Whether a provider's key comes only from this process's environment.
  *
- * For such a provider the pane has no key field: there is nowhere to type a secret the machine is
- * already carrying, and a field would invite a person to paste one into a second store.
+ * None does, now that the operation pane is the only conversation: NVIDIA NIM's key lives in the
+ * login keychain like every other hosted key, because a person using a windowed application cannot
+ * export a variable into it. The environment names remain a fallback `readKey` tries after the
+ * keychain, so a headless run can still be given one without a store.
  */
-export function keyFromEnvironment(kind: ProviderKind): boolean {
-  return kind === 'nim';
+export function keyFromEnvironment(_kind: ProviderKind): boolean {
+  return false;
 }
 
 /** Ollama has its own API; llama.cpp, vLLM and most gateways speak OpenAI's. */

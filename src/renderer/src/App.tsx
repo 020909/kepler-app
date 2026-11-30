@@ -23,7 +23,6 @@ import { useKeymap } from './state/keys';
 import { useAdoption } from './state/adoption';
 import { FirstLaunch } from './stations/adopt/FirstLaunch';
 import { CredentialsPanel } from './components/CredentialsPanel';
-import { AgentPane } from './components/AgentPane';
 import { OperationPane } from './components/OperationPane';
 import { ConsentPanel } from './components/ConsentPanel';
 
@@ -148,7 +147,6 @@ export function App(): JSX.Element {
       */}
       <div className="column-right">
         <Inspector />
-        <AgentPane />
       </div>
       {adopting ? (
         <div className="shell-adopt">

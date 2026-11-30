@@ -72,11 +72,8 @@ describe('the preset', () => {
     expect(DEFAULT_BASE_URL.nim).toBe('https://integrate.api.nvidia.com');
   });
 
-  it('is the one kind whose key never comes from a typed field', () => {
-    expect(keyFromEnvironment('nim')).toBe(true);
-    for (const kind of PROVIDER_KINDS) {
-      if (kind !== 'nim') expect(keyFromEnvironment(kind)).toBe(false);
-    }
+  it('is one kind among the others, and none is environment-only', () => {
+    for (const kind of PROVIDER_KINDS) expect(keyFromEnvironment(kind)).toBe(false);
   });
 
   it('counts the version path once, whether or not the base already names it', () => {
@@ -89,10 +86,15 @@ describe('the preset', () => {
 });
 
 describe('the key', () => {
-  it('is read from the environment and from nowhere else', async () => {
+  it('is read from the key store, with the environment as a fallback', async () => {
     process.env[NIM_ENV] = SECRET;
     expect(await readProviderKey('nim')).toBe(SECRET);
     expect(await describeProviderKey('nim')).toEqual({ present: true, source: 'environment' });
+    const stored = 'nvapi-stored-000000000000000000';
+    await saveProviderKey('nim', stored);
+    delete process.env[NIM_ENV];
+    expect(await readProviderKey('nim')).toBe(stored);
+    expect(await describeProviderKey('nim')).toEqual({ present: true, source: 'file' });
   });
 
   it('is absent, not borrowed from another provider, when the variable is unset', async () => {
@@ -105,17 +107,19 @@ describe('the key', () => {
     }
   });
 
-  it('refuses to be stored, because there is no second place for it', async () => {
-    await expect(saveProviderKey('nim', SECRET)).rejects.toThrow(/NVIDIA_NIM_API_KEY/);
-    expect(await forgetProviderKey('nim')).toBe(false);
+  it('is stored with the others, and can be forgotten', async () => {
+    await saveProviderKey('nim', SECRET);
+    expect(await readProviderKey('nim')).toBe(SECRET);
+    expect(await forgetProviderKey('nim')).toBe(true);
+    expect(await readProviderKey('nim')).toBeNull();
   });
 
-  it('names the variable and offers no field when it is missing', async () => {
+  it('asks for the key in the pane when it is missing', async () => {
     writeProvider(profile, { kind: 'nim', model: 'stub-model' });
     const status = await agentStatus(readSettings(profile), EMPTY_METER);
     expect(status.state).toBe('no-key');
-    expect(status.sentence).toContain(NIM_ENV);
-    expect(status.sentence).not.toContain('paste it into the agent pane');
+    expect(status.sentence).toContain('NVIDIA NIM key');
+    expect(status.sentence).toContain('paste it into the operations pane');
     clearProvider(profile);
   });
 
@@ -124,7 +128,7 @@ describe('the key', () => {
     writeProvider(profile, { kind: 'nim', model: 'stub-model' });
     const status = await agentStatus(readSettings(profile), EMPTY_METER);
     expect(status.state).toBe('ready');
-    expect(status.sentence).toContain(NIM_ENV);
+    expect(status.sentence).toContain('environment');
     expect(status.sentence).not.toContain(SECRET);
     clearProvider(profile);
   });
