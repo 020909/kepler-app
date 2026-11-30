@@ -899,6 +899,12 @@ Three findings, each of them a thing to fix rather than a reason to stop:
   What is still open is the cost rather than the silence: a 4B thinking model on this CPU ran longer
   than 300 s without finishing, and the model's competence at calling tools is unchanged — the
   qwen2.5-coder family above still answers with the call as text.
+- **A thinking model reads as a hang.** `qwen3-fable` streams its reasoning in `message.thinking`,
+  which `src/main/agent/wire/ollama.ts` does not read, so the pane shows nothing, no delta arrives, and
+  the run ends at the ceiling with an empty answer. Either the adapter should surface thinking as a
+  separate, clearly-labelled stream, or the pane should refuse a model whose capabilities include
+  `thinking`. **This one is the blocker for the no-account promise**, because a person
+  with no money will pick a small model and most current small models think.
 - **`ollama pull` cannot fetch a new model on this machine.** `ollama pull llama3.2:3b` fails with
   `tls: failed to verify certificate: x509: OSStatus -26276` — the binary's trust store, not the
   network. So the four models already in `~/.ollama` are the whole testable set, and the one model
