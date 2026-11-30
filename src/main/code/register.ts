@@ -9,6 +9,24 @@ import type { CodeHost } from './host.ts';
 
 export const AGENT_STATE = 'kepler:agent:state';
 
+/**
+ * The five calls the agent makes through the same host the pane uses.
+ *
+ * They are channels rather than a private door for the model, because a tool that reached a file by
+ * some path a person could not take would be a second implementation of the reader, the diff and the
+ * sandbox — and the two would drift. The catalogue refuses a tool whose channel is not registered,
+ * so declaring them here is what makes them callable at all.
+ */
+export const AGENT_READ = 'kepler:agent:read';
+
+export const AGENT_GLOB = 'kepler:agent:glob';
+
+export const AGENT_GREP = 'kepler:agent:grep';
+
+export const AGENT_PROPOSE = 'kepler:agent:propose';
+
+export const AGENT_RUN = 'kepler:agent:run';
+
 export const AGENT_ACCEPT = 'kepler:agent:accept';
 
 export const AGENT_REJECT = 'kepler:agent:reject';
@@ -28,6 +46,40 @@ export const AGENT_EVENT = 'kepler:agent:event';
 
 export function registerAgentIpc(ipcMain: IpcMain, host: CodeHost): void {
   ipcMain.handle(AGENT_STATE, (_event, root: unknown) => host.state(String(root)));
+  ipcMain.handle(AGENT_READ, (_event, request: { root: string; file: string; offset?: number; limit?: number }) =>
+    host.session(request.root).read({
+      file: request.file,
+      ...(request.offset === undefined ? {} : { offset: request.offset }),
+      ...(request.limit === undefined ? {} : { limit: request.limit }),
+    }),
+  );
+  ipcMain.handle(AGENT_GLOB, (_event, request: { root: string; pattern: string; limit?: number }) =>
+    host.session(request.root).glob({ pattern: request.pattern, ...(request.limit === undefined ? {} : { limit: request.limit }) }),
+  );
+  ipcMain.handle(AGENT_GREP, (_event, request: { root: string; pattern: string; filePattern?: string; ignoreCase?: boolean; limit?: number }) =>
+    host.session(request.root).grep({
+      pattern: request.pattern,
+      ...(request.filePattern === undefined ? {} : { filePattern: request.filePattern }),
+      ...(request.ignoreCase === undefined ? {} : { ignoreCase: request.ignoreCase }),
+      ...(request.limit === undefined ? {} : { limit: request.limit }),
+    }),
+  );
+  /** A proposal and never a write: the diff waits for a person, exactly as it always has. */
+  ipcMain.handle(AGENT_PROPOSE, (_event, request: { root: string; file: string; content?: string; patch?: string; delete?: boolean }) =>
+    host.propose(request.root, {
+      file: request.file,
+      ...(request.content === undefined ? {} : { content: request.content }),
+      ...(request.patch === undefined ? {} : { patch: request.patch }),
+      ...(request.delete === undefined ? {} : { delete: request.delete }),
+    }),
+  );
+  ipcMain.handle(AGENT_RUN, (_event, request: { root: string; command: string; timeoutMs?: number; network?: boolean }) =>
+    host.run(request.root, {
+      command: request.command,
+      ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
+      ...(request.network === undefined ? {} : { network: request.network }),
+    }),
+  );
   ipcMain.handle(AGENT_ACCEPT, (_event, request: { root: string; id: string }) => host.accept(request.root, request.id));
   ipcMain.handle(AGENT_REJECT, (_event, request: { root: string; id: string; reason: string }) =>
     host.reject(request.root, request.id, request.reason),

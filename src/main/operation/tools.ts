@@ -10,7 +10,7 @@
  * channel its button uses, and `tests/agent-catalogue.test.ts` refuses a tool whose channel is not
  * a registered one — a model with a private door is worse than no model.
  */
-import type { OperationToolSpec } from '../../shared/operation.ts';
+import type { OperationToolSpec, ToolClass } from '../../shared/operation.ts';
 
 /** A refusal a tool chose to make, in its own words, naming what to try next. */
 export class ToolRefusal extends Error {
@@ -44,6 +44,11 @@ export interface AgentTool {
 export function tool(declaration: {
   readonly name: string;
   readonly description: string;
+  /**
+   * Which half of the product this tool is. Defaults to an operation, because every tool that was
+   * here before this field existed is one; a code tool says so and nothing else has to change.
+   */
+  readonly toolClass?: ToolClass;
   readonly channel: string;
   readonly surface: string;
   readonly properties: Readonly<Record<string, { readonly type: 'string' | 'number' | 'boolean'; readonly description: string }>>;
@@ -55,6 +60,7 @@ export function tool(declaration: {
     name: declaration.name,
     description: declaration.description,
     input: { type: 'object', properties: declaration.properties, required: declaration.required ?? [] },
+    toolClass: declaration.toolClass ?? 'operation',
     channel: declaration.channel,
     surface: declaration.surface,
   };

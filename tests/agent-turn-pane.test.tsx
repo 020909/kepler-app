@@ -26,6 +26,7 @@ const CATALOGUE: OperationCatalogueView = {
       input: { type: 'object', properties: {}, required: [] },
       channel: 'kepler:outcomes:read',
       surface: 'the episode table\'s Success column',
+      toolClass: 'operation',
     },
   ],
   provider: 'scripted',

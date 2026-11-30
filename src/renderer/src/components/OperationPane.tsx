@@ -52,7 +52,7 @@ function preview(text: string | null): string {
   return text.length <= 420 ? text : `${text.slice(0, 420)}…`;
 }
 
-function CallRow({ call }: { readonly call: OperationCall }): JSX.Element {
+function CallRow({ call, toolClass }: { readonly call: OperationCall; readonly toolClass: string | null }): JSX.Element {
   return (
     <li
       className="operation-call"
@@ -66,6 +66,11 @@ function CallRow({ call }: { readonly call: OperationCall }): JSX.Element {
     >
       <div className="operation-call-head">
         <code className="operation-tool">{call.tool}</code>
+        {toolClass === null ? null : (
+          <span className="operation-class" data-operation-class={toolClass}>
+            {toolClass}
+          </span>
+        )}
         <span className="operation-ms">{call.ms} ms</span>
         <span className="operation-gate" data-operation-gate-label={call.gate === null ? 'none' : call.gate.classification}>
           {gateLabel(call)}
@@ -248,8 +253,16 @@ export function OperationPane(): JSX.Element | null {
           <span className="operation-fact" data-operation-provider={catalogue?.provider ?? 'none'} data-operation-scripted={catalogue?.scripted === true ? 'true' : 'false'}>
             {catalogue === null
               ? 'reading the catalogue'
-              : `${catalogue.tools.length} tools · ${catalogue.provider ?? 'no model'} · ceiling ${catalogue.ceiling}`}
+              : `${catalogue.tools.length} tools (${catalogue.tools.filter((one) => one.toolClass === 'code').length} code, ${catalogue.tools.filter((one) => one.toolClass === 'operation').length} operation) · ${catalogue.provider ?? 'no model'} · ceiling ${catalogue.ceiling}`}
           </span>
+          <button
+            type="button"
+            className="operation-secondary"
+            onClick={() => useKeplerStore.getState().setAgentOpen(true)}
+            data-operation-action="settings"
+          >
+            Model settings
+          </button>
           <button type="button" className="operation-secondary" onClick={() => setOpen(false)}>
             Close
           </button>
@@ -326,7 +339,11 @@ export function OperationPane(): JSX.Element | null {
         <ol className="operation-transcript" data-operation-rows={entries.length}>
           {entries.map((entry) => {
             const call = callOf(entry);
-            if (call !== null) return <CallRow key={entry.seq} call={call} />;
+            if (call !== null) {
+              /** The class is the tool's own declaration, read from the catalogue the pane already holds. */
+              const declared = catalogue?.tools.find((one) => one.name === call.tool)?.toolClass ?? null;
+              return <CallRow key={entry.seq} call={call} toolClass={declared} />;
+            }
             /**
              * Thinking is recorded, and it is folded away by default: a reader of the record wants
              * the answer and the calls, and wants to be able to see what the model thought on the

@@ -892,17 +892,23 @@ Three findings, each of them a thing to fix rather than a reason to stop:
   the model rather than the brief, the catalogue or the wire. Nothing about the harness can fix it and
   no prompt would have: the loop sees zero calls and the provenance check then catches whatever number
   the model invents in place of a read.
-- **A thinking model reads as a hang.** `qwen3-fable` streams its reasoning in `message.thinking`,
-  which `src/main/agent/wire/ollama.ts` does not read, so the pane shows nothing, no delta arrives, and
-  the run ends at the ceiling with an empty answer. Either the adapter should surface thinking as a
-  separate, clearly-labelled stream, or the pane should refuse a model whose capabilities include
-  `thinking`. **This one is the blocker for the no-account promise**, because a person
-  with no money will pick a small model and most current small models think.
+- **A thinking model reads as a hang, and did until this was fixed.** `qwen3-fable` streams its
+  reasoning in `message.thinking`; the adapter dropped it, so the pane showed nothing, no delta
+  arrived, and the run ended at the ceiling with an empty answer. The adapter now reads it and streams
+  it on its own channel as a labelled `thinking` row, and names any non-empty field it does not read.
+  What is still open is the cost rather than the silence: a 4B thinking model on this CPU ran longer
+  than 300 s without finishing, and the model's competence at calling tools is unchanged — the
+  qwen2.5-coder family above still answers with the call as text.
 - **`ollama pull` cannot fetch a new model on this machine.** `ollama pull llama3.2:3b` fails with
   `tls: failed to verify certificate: x509: OSStatus -26276` — the binary's trust store, not the
   network. So the four models already in `~/.ollama` are the whole testable set, and the one model
   known to have an Ollama tool template (`llama3.2`) could not be tried. Anyone repeating this needs
   to fix that first, or nothing about the local path can be measured beyond what is above.
+
+  **No local model works here** is bounded by that broken pull rather than proven for every model.
+  Do not work around it by turning certificate verification off: a fetch that skips the trust check is
+  a downloaded model that could be anything, and the point of the promise is that it costs nothing,
+  not that it verifies nothing.
 
 What the run does prove is that the harness holds under a weak model: the 1.5B run's answer was
 stopped once by provenance with *"this answer states 2 numbers no tool returned — 88, 88"*, given its

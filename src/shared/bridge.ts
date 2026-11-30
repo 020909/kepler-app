@@ -5,6 +5,7 @@
 import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { OperationCatalogueView, OperationRun } from './operation.ts';
 import type { TranscriptEntry } from './code.ts';
+import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } from './code.ts';
 import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from './consent.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
@@ -691,6 +692,34 @@ export interface KeplerBridge {
    * A command is an ask, and `answerAgentCommand` is the only thing that lets one start.
    */
   agentState(root: string): Promise<CodePaneState>;
+  /**
+   * The code tools, as calls a surface can make: read, list, search, propose and ask to run.
+   *
+   * They exist because the agent's catalogue holds them, and a tool may not use a door a person
+   * cannot. `codePropose` writes nothing — the accept above is the only write.
+   */
+  codeRead(request: { readonly root: string; readonly file: string; readonly offset?: number; readonly limit?: number }): Promise<CodeReadResult>;
+  codeList(request: { readonly root: string; readonly pattern: string; readonly limit?: number }): Promise<CodeGlobResult>;
+  codeSearch(request: {
+    readonly root: string;
+    readonly pattern: string;
+    readonly filePattern?: string;
+    readonly ignoreCase?: boolean;
+    readonly limit?: number;
+  }): Promise<CodeGrepResult>;
+  codePropose(request: {
+    readonly root: string;
+    readonly file: string;
+    readonly content?: string;
+    readonly patch?: string;
+    readonly delete?: boolean;
+  }): Promise<CodeProposeResult>;
+  codeRun(request: {
+    readonly root: string;
+    readonly command: string;
+    readonly timeoutMs?: number;
+    readonly network?: boolean;
+  }): Promise<CodeRunResult>;
   acceptAgentChange(request: { readonly root: string; readonly id: string }): Promise<CodeProposal | CodeRefusal>;
   rejectAgentChange(request: { readonly root: string; readonly id: string; readonly reason: string }): Promise<CodeProposal | CodeRefusal>;
   editAgentChange(request: { readonly root: string; readonly id: string; readonly content: string }): Promise<CodeProposeResult>;
