@@ -18,6 +18,7 @@ import path from 'node:path';
 import { requestHuman } from '../src/main/attestation/presence.ts';
 import { runExperiment, signTrial, writeTrial } from '../src/main/experiment/index.ts';
 import { trialLines } from '../src/shared/experiment.ts';
+import { findVerifier } from '../src/main/verifier/index.ts';
 
 const args = process.argv.slice(2);
 const value = (name, fallback = null) => {
@@ -36,7 +37,16 @@ const signOnly = value('sign-only');
 const sentence = signOnly === null ? (value('sentence') ?? '') : '';
 if (signOnly !== null) {
   const presence = value('presence', 'ask') === 'none' ? { present: false, how: 'nobody: asked not to', at: new Date().toISOString(), absent: null } : await requestHuman({ what: `Kepler is about to sign the claim in ${signOnly}` });
-  const answer = await signTrial({ folder: signOnly, presence: { present: presence.present, how: presence.how }, verifier: path.join(process.cwd(), 'bin/kepler-verify.mjs') });
+  /**
+   * The same resolver the application uses, so this command works from any folder rather than only
+   * from the repository root, and so the two paths cannot come to disagree about where the signer is.
+   */
+  const verifier = findVerifier({ here: path.dirname(new URL(import.meta.url).pathname), cwd: process.cwd() });
+  if (verifier === null) {
+    console.error('sign: there is no verifier in this checkout: looked for bin/kepler-verify.mjs beside out/');
+    process.exit(1);
+  }
+  const answer = await signTrial({ folder: signOnly, presence: { present: presence.present, how: presence.how }, verifier });
   if (answer.verify !== null) console.log(`verify        ${answer.verify}`);
   console.log(`sign          ${answer.sentence}`);
   process.exit(answer.verified ? 0 : 1);

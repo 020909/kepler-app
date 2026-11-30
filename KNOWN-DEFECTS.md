@@ -946,24 +946,39 @@ What this means for a number: a physics-mode rate is a rate for *this* hand in *
 why the claim carries the declared jaw with it. It is not a rate for an SO-101 grasped by its own mesh,
 and no row anywhere should read it as one.
 
-## A claim cannot be signed, or verified, from inside the installed application
+## A claim cannot be signed from inside the installed application, and the click is still his
 
-Found on 30 November while proving the dmg at `e28a03eb`, and not fixed there because the
-signature is the one path that must not be improvised.
+Found on 30 November while proving the dmg at `e28a03eb`. The path was wrong twice and both halves
+are now fixed; what remains is not a defect but the promise, and it is his to press.
 
-`kepler:experiment:sign` builds its verifier path from `process.cwd()` —
-`bin/kepler-verify.mjs` — and runs it with `process.execPath`. In a packaged application the first
-is `/bin/kepler-verify.mjs`, which does not exist (the bundle carries `out/` and `sim/`, and `bin/`
-is not shipped), and the second is the Kepler binary itself, which relaunches the application rather
-than evaluating a script unless it is started with `ELECTRON_RUN_AS_NODE`. So the Loop's
-**ask this machine to sign it** button cannot complete in the dmg: the run's own claim step reports
-that the claim was written and that this machine has no verifier to check it with.
+`kepler:experiment:sign` built its verifier path from `process.cwd()` — `bin/kepler-verify.mjs` — and
+ran it with `process.execPath`. In a packaged application the first is `/bin/kepler-verify.mjs`, which
+does not exist because the bundle never shipped `bin/`, and the second is the Kepler binary itself,
+which launches the application rather than evaluating a script unless it is started with
+`ELECTRON_RUN_AS_NODE`. So in the dmg **ask this machine to sign it** could not complete: the run
+answered that the claim was written and that this machine had no verifier to check it with, and a
+build that had shipped the script without the second half would have opened a second Kepler window
+instead.
 
-What still works, and is what the note on the desktop says: a person at a terminal runs
-`pnpm experiment --sign-only <path>` in a checkout, which is the documented unattended-refusal path
-rather than a workaround.
+**The fix, at the resolution point.** `src/main/verifier/index.ts` is the one place that answers where
+the signer is and what runs it, and both callers — the composer's claim step and the signing channel —
+go through it. The script is found from where the code sits (`../../bin` from `out/main`, which is
+`<checkout>/bin` in a checkout and `Contents/Resources/app/bin` in a dmg), never from the working
+directory and never from `app.isPackaged` in a caller. `bin/` now ships beside `out/` and `sim/`,
+because the verifier imports `hash-wasm` from the runtime modules the bundle carries. The program is
+the application's own binary started as node (`ELECTRON_RUN_AS_NODE=1`), which is the only runtime in
+a dmg that can evaluate a script; a program that is not executable is refused by name, with the path
+in the sentence, rather than being launched as a second window. The signing channel resolves the
+verifier before it asks a person, so a build that cannot check a signature says so instead of asking
+somebody to authorise one.
 
-Two things need deciding before this is fixed rather than worked around: whether `bin/` ships in the
-bundle (it is a verifier a stranger can run, so shipping it is defensible) and whether the packaged
-application should ever hold the signing key itself, given the whole point of the presence check is
-that a model cannot reach it.
+**What is not a defect and did not move.** The signing key stays out of the application, a signature
+still needs a person at the machine, and `KEPLER_PRESENCE=absent` is still unreachable from a packaged
+build — this fix is about where the signer is, not who may run it.
+
+**What still holds, and stays his.** A hidden probe cannot press a native confirmation, so the end of
+this path is a click: in the dmg, **ask this machine to sign it** asks the machine's dialog, and the
+person who presses **Sign** is the one who signed it. Until somebody does, the claim the loop writes
+is unsigned and says so, which is the honest state. The same signature from a terminal, unattended and
+without the application, is `pnpm experiment --sign-only <path>` in a checkout — the documented path
+rather than a workaround, and the one to quote to a stranger.

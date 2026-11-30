@@ -722,6 +722,72 @@ try {
   );
 
   /**
+   * **ask this machine to sign it**, from the button, in the package.
+   *
+   * The claim this run wrote is unsigned because no person answered its dialog, so the button the
+   * product promises is on screen. Pressing it is the only way to know whether the signer is in the
+   * bundle: the defect this replaces built the verifier's path from `process.cwd()`, which is `/`
+   * here, and ran it with `process.execPath`, which in a bundle is Kepler itself.
+   *
+   * A probe cannot click a native confirmation, so what is asserted is where the button *gets to*: the
+   * answer must be the presence sentence, which is only reachable once a verifier was resolved, and it
+   * must not be the sentence of a build with no verifier. The last click stays his.
+   *
+   * If a dialog does reach his screen, it is dismissed within two seconds rather than left waiting for
+   * its own two-minute timeout, and the probe says that it had to.
+   */
+  const signBefore = await evaluate(`(() => ({
+    claim: document.querySelector('[data-loop-claim]')?.getAttribute('data-loop-claim') ?? null,
+    button: document.querySelector('[data-loop-sign]') !== null,
+    unsigned: (document.querySelector('[data-loop-unsigned]')?.textContent ?? '').replace(/\\s+/g, ' ').trim(),
+  }))()`);
+  check(
+    'the unsigned claim offers the button the product promises',
+    signBefore?.claim === 'unsigned' && signBefore?.button === true,
+    `${String(signBefore?.claim)} · "${String(signBefore?.unsigned).slice(0, 120)}"`,
+  );
+
+  const signAsked = Date.now();
+  await evaluate(`(() => { document.querySelector('[data-loop-sign]')?.click(); return true; })()`);
+  let signature = null;
+  let dialogDismissed = false;
+  let dismissalTried = false;
+  const signDeadline = Date.now() + 135_000;
+  while (Date.now() < signDeadline) {
+    signature = await evaluate(`(() => ({
+      sentence: (document.querySelector('[data-loop-signed]')?.textContent ?? '').replace(/\\s+/g, ' ').trim(),
+      buttons: document.querySelectorAll('[data-loop-sign]').length,
+    }))()`);
+    if ((signature?.sentence ?? '') !== '') break;
+    if (!dismissalTried && Date.now() - signAsked > 2500) {
+      dismissalTried = true;
+      dialogDismissed = await run('pkill', ['-f', 'Kepler is about to sign']).then(() => true, () => false);
+    }
+    await sleep(500);
+  }
+  const signMs = Date.now() - signAsked;
+
+  /** A relaunch would be a second main process wearing this bundle's binary, so it is counted. */
+  await sleep(1500);
+  const keplerProcesses = (await run('ps', ['-Ao', 'pid=,command='], { maxBuffer: 8 * 1024 * 1024 }).then(({ stdout }) => stdout, () => ''))
+    .split('\n')
+    .filter((line) => /Contents\/MacOS\/Kepler( |$)/.test(line) && !/Helper/.test(line))
+    .map((line) => line.trim());
+  const ours = keplerProcesses.filter((line) => Number(line.split(/\s+/)[0]) === child.pid).length;
+
+  check(
+    'ask this machine to sign it reaches the signer: the answer is the presence sentence, not a missing verifier',
+    /nobody was at the machine|signed by/.test(String(signature?.sentence)) &&
+      !/no verifier to check a signature with|cannot run the verifier|no verifier to check it with/i.test(String(signature?.sentence)),
+    `${(signMs / 1000).toFixed(1)} s · "${String(signature?.sentence).slice(0, 220)}"${dialogDismissed ? ' · a dialog was dismissed' : ''}`,
+  );
+  check(
+    'the signing button did not open a second Kepler',
+    keplerProcesses.length === 1 && ours === 1,
+    `${keplerProcesses.length} main process(es) · ${keplerProcesses.map((line) => line.slice(0, 90)).join(' | ')}`,
+  );
+
+  /**
    * Every station a person can reach, in the rail's own order, opened the way the keymap opens it.
    * A station that draws a head and no body is a station that throws into an error boundary, which
    * from outside the window looks exactly like a station that works.
@@ -772,6 +838,7 @@ try {
       operation: { before: operationBefore, open: operationOpen },
       loop: { chip: chipWrote, field: afterChip, run: pressedRun, answer },
       worlds: { measured: mode, chosen, running, finished, physicsRunMs: runMs },
+      signature: { before: signBefore, answered: signature, ms: signMs, dialogDismissed, keplerProcesses },
       stations: walked,
       load: loadNow(),
     };
