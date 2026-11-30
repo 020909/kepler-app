@@ -8,3 +8,5 @@
 # One entry per line: `<name> because <reason>`. Comment lines and blank lines are ignored. The
 # branch that needs it edits this file in the same commit, so the reason is in the diff a reviewer
 # reads rather than in a pull request body a later reader cannot see.
+2.4 because it was the warm-launch time measured before the harness split the cold draw from the application's own cost; the row now carries the 1.2-1.8 s measured by the split harness at 053f8c43
+3.5 because it was the warm-launch time measured before the harness split the cold draw from the application's own cost; the row now carries the 1.2-1.8 s measured by the split harness at 053f8c43
