@@ -44,6 +44,19 @@
   font-family: var(--font-mono);
 }
 
+/* What is answering this run. A scripted run is marked in the same place a model is named. */
+.operation-model {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.operation-model-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .operation-head .operation-secondary {
   margin-left: auto;
 }

@@ -7,17 +7,31 @@
  * claim one name.
  */
 import type { OperationCatalogueView, OperationToolSpec } from '../../shared/operation.ts';
+import { NO_PROVIDER } from '../../shared/operation.ts';
 import type { PayloadClass } from '../../shared/ai.ts';
 import type { AgentTool } from './tools.ts';
 
-/** What the pane lists: every tool, the surface it is, and whether a model is wired up behind it. */
+/** What the pane prints about the model: its name, whether it is a script, and the sentence. */
+export interface CatalogueModel {
+  readonly provider: string | null;
+  readonly scripted: boolean;
+  readonly sentence: string;
+}
+
+/** What the pane lists: every tool, the surface it is, and what is wired up behind it. */
 export function catalogueView(
   tools: readonly AgentTool[],
-  provider: { readonly name: string } | null,
+  model: CatalogueModel | null,
   ceiling: PayloadClass,
 ): OperationCatalogueView {
   const specs: OperationToolSpec[] = tools.map((one) => one.spec);
-  return { tools: specs, provider: provider?.name ?? null, ceiling };
+  return {
+    tools: specs,
+    provider: model?.provider ?? null,
+    scripted: model?.scripted ?? false,
+    sentence: model?.sentence ?? NO_PROVIDER,
+    ceiling,
+  };
 }
 
 /**
