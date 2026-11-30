@@ -77,9 +77,12 @@ function CallRow({ call, toolClass }: { readonly call: OperationCall; readonly t
           {gateLabel(call)}
         </span>
       </div>
-      <div className="operation-args">{JSON.stringify(call.args)}</div>
-      <div className="operation-surface">{call.surface}</div>
-      <pre className="operation-observed">{preview(call.refusal ?? call.observation)}</pre>
+      <p className="operation-observed">{preview(call.refusal ?? call.observation)}</p>
+      <details className="operation-call-more">
+        <summary>arguments</summary>
+        <div className="operation-args">{JSON.stringify(call.args)}</div>
+        <div className="operation-surface">{call.surface}</div>
+      </details>
     </li>
   );
 }
@@ -94,7 +97,7 @@ export function OperationPane(): JSX.Element | null {
   const [entries, setEntries] = useState<readonly TranscriptEntry[]>([]);
   const [runId, setRunId] = useState<string | null>(null);
   const [state, setState] = useState<OperationRunState | null>(null);
-  const [draft, setDraft] = useState('Read the take table of the folder I have open and tell me how many takes are unjudged.');
+  const [draft, setDraft] = useState('Read the take table and tell me how many takes are unjudged.');
   const [note, setNote] = useState<string | null>(null);
   /** 'live' while the stream is writing, 'record' once the transcript was read back. */
   const [source, setSource] = useState<'live' | 'record'>('live');
@@ -250,15 +253,26 @@ export function OperationPane(): JSX.Element | null {
     <div className="operation-scrim">
       <section className="operation" aria-label="Agent operations" data-operation="pane" data-operation-state={state ?? 'idle'} data-operation-source={source}>
         <header className="operation-head">
-          <h2 className="operation-title">Operations</h2>
+          <h2 className="operation-title">Agent</h2>
           <span className="operation-fact" data-operation-provider={catalogue?.provider ?? 'none'} data-operation-scripted={catalogue?.scripted === true ? 'true' : 'false'}>
             {catalogue === null
               ? 'reading the catalogue'
               : `${catalogue.tools.length} tools (${catalogue.tools.filter((one) => one.toolClass === 'code').length} code, ${catalogue.tools.filter((one) => one.toolClass === 'operation').length} operation) · ${catalogue.provider ?? 'no model'} · ceiling ${catalogue.ceiling}`}
           </span>
-          <button type="button" className="operation-secondary" onClick={() => setOpen(false)}>
-            Close
-          </button>
+          <div className="operation-head-actions">
+            <button
+              type="button"
+              className="operation-secondary"
+              onClick={readRecord}
+              disabled={runId === null || running}
+              data-operation-action="record"
+            >
+              Record
+            </button>
+            <button type="button" className="operation-secondary" onClick={() => setOpen(false)}>
+              Close
+            </button>
+          </div>
         </header>
 
         {/*
@@ -275,40 +289,10 @@ export function OperationPane(): JSX.Element | null {
 
         {absence === null ? null : <p className="operation-absence" role="status">{absence}</p>}
 
-        <form
-          className="operation-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            start();
-          }}
-        >
-          <input
-            className="operation-prompt"
-            aria-label="What the agent should do"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            spellCheck={false}
-          />
-          <button type="submit" className="operation-primary" disabled={running || draft.trim() === ''} data-operation-action="run">
-            Run
-          </button>
-          <button type="button" className="operation-stop" onClick={stop} disabled={!running} data-operation-action="stop">
-            Stop
-          </button>
-          <button
-            type="button"
-            className="operation-secondary"
-            onClick={readRecord}
-            disabled={runId === null || running}
-            data-operation-action="record"
-          >
-            Read the record
-          </button>
-        </form>
-
         {note === null ? null : <p className="operation-note" role="status">{note}</p>}
 
-        {running ? (
+        <div className="operation-thread">
+          {running ? (
           <p className="operation-working" role="status" data-operation-working="true" data-operation-elapsed={elapsed}>
             {entries.length === 0
               ? `waiting for the first word from the model · ${elapsed}s`
@@ -381,12 +365,33 @@ export function OperationPane(): JSX.Element | null {
           })}
         </ol>
 
-        {entries.length === 0 ? (
-          <p className="operation-empty">
-            Nothing has run yet. A run records every call before it makes it, so the list above is a record rather than a
-            log.
-          </p>
-        ) : null}
+          {entries.length === 0 ? (
+            <p className="operation-empty">Ask anything about the folder you have open. Every call is recorded before it is made.</p>
+          ) : null}
+        </div>
+
+        <form
+          className="operation-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            start();
+          }}
+        >
+          <input
+            className="operation-prompt"
+            aria-label="What the agent should do"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            spellCheck={false}
+            placeholder="Ask the agent…"
+          />
+          <button type="submit" className="operation-primary" disabled={running || draft.trim() === ''} data-operation-action="run">
+            Run
+          </button>
+          <button type="button" className="operation-stop" onClick={stop} disabled={!running} data-operation-action="stop">
+            Stop
+          </button>
+        </form>
       </section>
     </div>
   );

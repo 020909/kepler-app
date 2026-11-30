@@ -221,6 +221,7 @@ export const typeScale = {
   page: { size: 20, line: 28, role: 'Station titles', from: 'heading-md' },
   stat: { size: 28, line: 36, role: 'A rate, a count, the number a decision rests on', from: 'product' },
   verdict: { size: 44, line: 48, role: 'One per screen', from: 'product' },
+  display: { size: 64, line: 64, role: 'The number a decision rests on, once per surface', from: 'product' },
 } as const satisfies Record<string, TypeToken>;
 
 export const fontWeights = [400, 500, 600] as const;

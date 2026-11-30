@@ -132,9 +132,14 @@ export function App(): JSX.Element {
   }, []);
   const adoption = useAdoption();
   const adopting = adoption.phase === 'reading' || adoption.phase === 'found' || adoption.phase === 'empty';
+  /**
+   * The inspector is context for a dataset or an episode. With neither, it is 320 pixels of the
+   * word "not measured" beside a surface that could use the room, so it is not rendered at all.
+   */
+  const inspectorLive = useKeplerStore((state) => state.dataset.status !== 'idle' || state.selection !== null);
 
   return (
-    <div className="shell">
+    <div className={inspectorLive ? 'shell' : 'shell shell-focus'}>
       <Rail />
       <div className="column">
         <IterationStrip />
@@ -145,9 +150,11 @@ export function App(): JSX.Element {
         canvas and not a drawer a person summons: on a machine with no key it is where the sentence
         saying what to add is printed, and a message behind a keystroke is a mode by another name.
       */}
-      <div className="column-right">
-        <Inspector />
-      </div>
+      {inspectorLive ? (
+        <div className="column-right">
+          <Inspector />
+        </div>
+      ) : null}
       {adopting ? (
         <div className="shell-adopt">
           <FirstLaunch

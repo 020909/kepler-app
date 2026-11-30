@@ -76,6 +76,18 @@ export function Rail(): JSX.Element {
           );
         })}
       </div>
+      <button
+        type="button"
+        className="rail-tool"
+        data-rail-tool="agent"
+        aria-label="Agent"
+        title="Agent (⌘J)"
+        onClick={() => useKeplerStore.getState().setOperationOpen(true)}
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="M3.5 4.5h13v9h-8l-5 4v-13z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+        </svg>
+      </button>
       {shown === null || shown.reason === null ? null : (
         <p className="rail-reason" role="status" data-rail-reason={raised ?? 'none'}>
           {shown.reason}

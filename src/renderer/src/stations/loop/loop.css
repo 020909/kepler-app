@@ -1,586 +1,146 @@
 /*
- * The loop's surface. Two columns at the sizes this window opens at, one column when it is narrow:
- * the nine steps on the left, the number and the claim on the right.
+ * The loop: a command bar, a live timeline, one number, one certificate.
  *
- * Both columns scroll inside the frame rather than growing it, because nine rows of sentences do
- * not fit in a 800 pixel window beside a result and the frame must never move under a person. A
- * row that is waiting is dim rather than absent: the nine steps are the shape of the run, and a
- * list that grows as it goes cannot be read for what is still to come.
- *
- * Five sizes and five jobs, and no sixth: 11 is a label, 13 is a sentence, 20 is the station's own
- * name, 28 is a number beside the number that decides, 44 is the number that decides. `caption` and
- * `title` are deliberately absent — the surface had six sizes for four jobs and every one of them
- * was a decision nobody had made.
+ * Chrome is the hairline and nothing else. The timeline is a line with nodes rather than a stack
+ * of cards, because nine cards read as a log and a line reads as progress. The number is the
+ * largest thing on the surface because it is the thing a decision rests on.
  */
 
 .loop-station {
-  gap: var(--space-12);
+  gap: 0;
+  padding: var(--space-16) var(--space-24) var(--space-12);
 }
 
 .loop-head-row {
   display: flex;
   align-items: baseline;
-  gap: var(--space-12);
+  gap: var(--space-8);
 }
 
-/*
- * The sentence is the thing to do, so it is a field rather than a filter: a body-sized line of prose
- * in the interface font, 32 pixels tall, at the same weight as every other sentence on the surface.
- * The placeholder is an example a person could have typed themselves, which is why it is the same
- * size as what they will type over it.
- */
+.loop-station .station-head {
+  gap: var(--space-2);
+  margin-bottom: var(--space-12);
+}
+
+.loop-station .station-title {
+  font-size: var(--type-section);
+  line-height: var(--leading-section);
+  letter-spacing: -0.01em;
+}
+
+.loop-station .station-statement {
+  display: none;
+}
+
+/* The command bar -------------------------------------------------------- */
+
 .loop-ask {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
   flex: none;
-  max-width: 760px;
+  max-width: none;
 }
 
-.loop-field {
+.loop-command {
   display: flex;
   align-items: center;
   gap: var(--space-8);
+  height: 44px;
+  padding: 0 var(--space-4) 0 var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface);
+  transition:
+    border-color var(--motion-hover) var(--ease-hover),
+    background-color var(--motion-hover) var(--ease-hover);
 }
 
-.loop-label {
+.loop-command:focus-within {
+  border-color: var(--hairline-strong);
+  background: var(--elevated);
+}
+
+.loop-command-mark {
   flex: none;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--mute);
+  color: var(--brand-blue);
+  font-family: var(--font-mono);
+  font-size: var(--type-section);
+  line-height: 1;
+  transform: translateY(-1px);
 }
 
 .loop-input {
   flex: 1 1 auto;
   min-width: 0;
-  height: var(--field-height);
-  padding: 0 var(--space-12);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: var(--elevated);
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
   user-select: text;
 }
 
 .loop-input::placeholder {
-  color: var(--mute);
+  color: var(--stone);
 }
 
 .loop-input:focus {
   outline: none;
-  border-color: var(--hairline-strong);
+  border: 0;
 }
 
 .loop-run,
 .loop-sign {
   flex: none;
-  height: var(--field-height);
-  padding: 0 var(--space-16);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--ink);
-  font-size: var(--type-body);
+  height: 30px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--canvas);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-600);
   cursor: pointer;
   transition:
-    color var(--motion-hover) var(--ease-hover),
-    border-color var(--motion-hover) var(--ease-hover);
+    opacity var(--motion-hover) var(--ease-hover),
+    background-color var(--motion-hover) var(--ease-hover);
 }
 
-/* An enabled action is the one thing blue may mark on chrome, exactly as the agent pane does it. */
-.loop-run:enabled,
-.loop-sign {
-  border-color: var(--brand-blue);
-}
-
-.loop-run:hover:enabled,
-.loop-sign:hover {
-  color: var(--brand-blue);
+.loop-run:hover:enabled {
+  opacity: 0.88;
 }
 
 .loop-run:disabled {
+  background: var(--elevated);
   color: var(--ash);
   cursor: default;
 }
 
-/* A chip is a sentence a person could have typed: same size, one border, no fill. */
-.loop-try {
+.loop-options {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8);
-  margin: 0;
-}
-
-.loop-chip {
-  padding: var(--space-2) var(--space-8);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-full);
-  color: var(--body);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  cursor: pointer;
-  transition:
-    color var(--motion-hover) var(--ease-hover),
-    border-color var(--motion-hover) var(--ease-hover);
-}
-
-.loop-chip:hover,
-.loop-chip:focus-visible {
-  color: var(--ink);
-  border-color: var(--hairline-strong);
-}
-
-/*
- * The answer to the sentence. A refusal is drawn in the warning ink rather than the failure ink:
- * `impossible` is a verdict about the arm, delivered in the first second, and painting it red would
- * teach a person that the product had broken rather than that it had answered.
- */
-.loop-answer {
-  flex: none;
-  margin: 0;
-  max-width: 100ch;
-  padding: var(--space-8) var(--space-12);
-  border-left: var(--space-2) solid var(--hairline-strong);
-  border-radius: var(--radius-xs);
-  background: var(--well);
-  color: var(--body);
-  font-family: var(--font-mono);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  user-select: text;
-}
-
-.loop-answer[data-loop-refusal='yes'] {
-  border-left-color: var(--warn);
-  color: var(--warn);
-}
-
-.loop-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: var(--space-24);
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-@media (max-width: 1180px) {
-  .loop-body {
-    grid-template-columns: minmax(0, 1fr);
-    overflow-y: auto;
-  }
-}
-
-.loop-steps-column,
-.loop-result-column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-  min-height: 0;
-  min-width: 0;
-}
-
-.loop-steps {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  overflow-y: auto;
-  min-height: 0;
-}
-
-.loop-column-head {
-  display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-8);
-  margin: 0;
-  flex: none;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
-.loop-column-count {
-  color: var(--mute);
-  font-family: var(--font-mono);
-}
-
-.loop-step {
-  display: flex;
   gap: var(--space-12);
-  padding: var(--space-8) var(--space-12);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  flex-wrap: wrap;
 }
 
-.loop-step[data-state='running'] {
-  border-color: var(--hairline-strong);
-  background: var(--elevated);
-}
-
-.loop-step[data-state='waiting'] {
-  background: transparent;
-  border-color: var(--hairline-soft);
-}
-
-.loop-step[data-state='refused'] {
-  border-color: var(--warn);
-}
-
-.loop-step-index {
+.loop-label {
   flex: none;
-  font-family: var(--font-mono);
   font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--ash);
-  padding-top: 2px;
-}
-
-.loop-step-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.loop-step-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-8);
-  margin: 0;
-  min-width: 0;
-}
-
-.loop-step-name {
-  font-family: var(--font-mono);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--ink);
-}
-
-.loop-step-state {
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  letter-spacing: 0.02em;
+  line-height: 14px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--mute);
-}
-
-.loop-step-state[data-loop-state='ran'] {
-  color: var(--pass);
-}
-
-.loop-step-state[data-loop-state='running'] {
-  color: var(--info);
-}
-
-.loop-step-state[data-loop-state='refused'] {
-  color: var(--warn);
-}
-
-.loop-step-clock {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--mute);
-  white-space: nowrap;
-}
-
-.loop-tag {
-  padding: 0 var(--space-4);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-xs);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--body);
-}
-
-.loop-step-label {
-  margin: 0;
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--mute);
-}
-
-.loop-step-sentence {
-  margin: 0;
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--body);
-  user-select: text;
-}
-
-.loop-step[data-state='waiting'] .loop-step-label,
-.loop-step[data-state='waiting'] .loop-step-sentence {
   color: var(--stone);
 }
 
-.loop-step-inflight {
-  color: var(--mute);
-}
-
-.loop-result-column {
-  overflow-y: auto;
-  gap: var(--space-16);
-}
-
-.loop-empty {
-  margin: 0;
-  max-width: 52ch;
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--mute);
-}
-
-/*
- * The absent number. A dash where the rate will be, at the rate's own size and weight, in `ash`:
- * visible enough to be a place and nowhere near dark enough to be a value. The screen reads "nothing
- * measured" rather than "zero", and the sentence under it says why there is nothing rather than what
- * the surface is missing.
- */
-.loop-absent {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.loop-absent-mark {
-  margin: 0;
-  font-size: var(--type-verdict);
-  line-height: var(--leading-verdict);
-  font-weight: var(--weight-600);
-  color: var(--ash);
-}
-
-/* The number a decision rests on, and the interval it comes with, at the sizes that say so. */
-.loop-value {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-12);
-  margin: 0;
-}
-
-.loop-rate {
-  font-size: var(--type-verdict);
-  line-height: var(--leading-verdict);
-  font-weight: var(--weight-600);
-  color: var(--ink);
-}
-
-.loop-interval {
-  font-family: var(--font-mono);
-  font-size: var(--type-stat);
-  line-height: var(--leading-stat);
-  font-weight: var(--weight-400);
-  color: var(--body);
-}
-
-.loop-what {
-  margin: 0;
-  max-width: 60ch;
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--ink);
-  user-select: text;
-}
-
-.loop-what[data-loop-floor='yes'] {
-  color: var(--warn);
-}
-
-.loop-method,
-.loop-policy {
-  margin: 0;
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--body);
-  user-select: text;
-}
-
-.loop-policy[data-loop-policy='untrained-baseline'] {
-  color: var(--warn);
-}
-
-.loop-labels {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-8) var(--space-12);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: var(--well);
-}
-
-.loop-label-row {
-  display: flex;
-  gap: var(--space-8);
-  align-items: baseline;
-}
-
-.loop-label-row dt {
-  flex: none;
-  min-width: 11ch;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
-.loop-label-row dd {
-  margin: 0;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--body);
-  user-select: text;
-}
-
-.loop-comparisons {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--mute);
-}
-
-.loop-failures {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.loop-failure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-8) var(--space-12);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-}
-
-.loop-failure-cause {
-  margin: 0;
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--ink);
-  user-select: text;
-}
-
-.loop-failure-fact,
-.loop-failure-detail {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--mute);
-  user-select: text;
-}
-
-.loop-claim {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-  padding: var(--space-12);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
-
-.loop-claim[data-loop-claim='verified'] {
-  border-color: var(--pass);
-}
-
-.loop-claim-file {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--ink);
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-
-.loop-claim-pins,
-.loop-claim-sentence {
-  margin: 0;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--mute);
-  user-select: text;
-}
-
-.loop-verify {
-  margin: 0;
-  padding: var(--space-8);
-  border-radius: var(--radius-xs);
-  background: var(--void);
-  color: var(--body);
-  font-family: var(--font-mono);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-
-.loop-claim[data-loop-claim='verified'] .loop-verify {
-  color: var(--pass);
-}
-
-/*
- * Unsigned is a statement about who was at the machine, not a failure of the run: same weight as
- * the verify line, no red, and the sentence says what would change it.
- */
-.loop-unsigned {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--warn);
-}
-
-.loop-sign {
-  align-self: flex-start;
-}
-
-.loop-foot {
-  flex: none;
-  margin: 0;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--stone);
-  user-select: text;
-}
-
-/*
- * The world the loop measures in, beside the sentence.
- *
- * Two states rather than a checkbox, because neither is the "advanced" one: kinematic answers in
- * half a minute with a cup the plan carries, physics answers in two with a cup a jaw has to hold.
- * The cost under each name is measured on this machine, so the trade is visible before a person
- * presses run rather than after they have waited for it.
- */
+/* World and cost as a segmented control, not two cards. */
 .loop-mode {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
   margin: 0;
@@ -588,21 +148,22 @@
 
 .loop-mode-pair {
   display: flex;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-full);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--well);
 }
 
 .loop-mode-button {
   display: flex;
   align-items: baseline;
-  gap: var(--space-8);
-  padding: var(--space-2) var(--space-12);
-  border-radius: var(--radius-full);
+  gap: var(--space-4);
+  padding: 3px var(--space-8);
+  border: 0;
+  border-radius: 5px;
   color: var(--mute);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
+  font-size: var(--type-micro);
+  line-height: 14px;
   cursor: pointer;
   transition:
     color var(--motion-hover) var(--ease-hover),
@@ -627,7 +188,7 @@
 .loop-mode-cost {
   font-family: var(--font-mono);
   font-size: var(--type-micro);
-  line-height: var(--leading-micro);
+  line-height: 12px;
   color: var(--stone);
 }
 
@@ -635,18 +196,709 @@
   color: var(--mute);
 }
 
+/* The sentence is for a screen reader: the two buttons already say what the trade is. */
 .loop-mode-note {
-  flex: 1 1 100%;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.loop-try {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
   margin: 0;
+}
+
+.loop-chip {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--mute);
   font-size: var(--type-micro);
-  line-height: var(--leading-micro);
+  line-height: 14px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 3px;
+  transition: color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-chip:hover,
+.loop-chip:focus-visible {
+  color: var(--ink);
+}
+
+/* The answer ------------------------------------------------------------- */
+
+.loop-answer {
+  display: -webkit-box;
+  flex: none;
+  margin: var(--space-8) 0 0;
+  max-width: 100ch;
+  padding: var(--space-4) 0 var(--space-4) var(--space-12);
+  overflow: hidden;
+  border-left: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 15px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  user-select: text;
+}
+
+.loop-answer[data-loop-refusal='yes'] {
+  border-left-color: var(--warn);
+  color: var(--warn);
+}
+
+/* Timeline and result ---------------------------------------------------- */
+
+.loop-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: var(--space-32);
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: var(--space-16);
+}
+
+@media (max-width: 1180px) {
+  .loop-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+}
+
+.loop-steps-column,
+.loop-result-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-height: 0;
+  min-width: 0;
+}
+
+.loop-column-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  padding-bottom: var(--space-8);
+  border-bottom: var(--border) solid var(--hairline);
+  flex: none;
+  font-size: var(--type-micro);
+  line-height: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.loop-column-count {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+}
+
+/* A line with nodes. No card, no border, no second column of chrome. */
+.loop-steps {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 22px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.loop-steps::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--hairline);
+}
+
+.loop-step {
+  position: relative;
+  display: flex;
+  gap: var(--space-8);
+  padding: var(--space-8) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.loop-step-node {
+  position: absolute;
+  left: -22px;
+  top: 14px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--stone);
+  border-radius: 50%;
+  background: var(--canvas);
+}
+
+.loop-step[data-state='ran'] .loop-step-node {
+  border-color: var(--pass);
+  background: var(--pass);
+}
+
+.loop-step[data-state='running'] .loop-step-node {
+  border-color: var(--brand-blue);
+  background: var(--brand-blue);
+  box-shadow: 0 0 0 3px var(--brand-blue-soft);
+  animation: loop-live 1.6s var(--ease-hover) infinite;
+}
+
+.loop-step[data-state='refused'] .loop-step-node {
+  border-color: var(--warn);
+  background: var(--warn);
+}
+
+.loop-step[data-state='waiting'] .loop-step-node {
+  border-color: var(--hairline-strong);
+}
+
+@keyframes loop-live {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--brand-blue-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--brand-blue-soft);
+  }
+}
+
+.loop-step-index {
+  flex: none;
+  width: 16px;
+  padding-top: 1px;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 14px;
+  color: var(--stone);
+}
+
+.loop-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.loop-step-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  margin: 0;
+  min-width: 0;
+}
+
+.loop-step-name {
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.loop-step-state {
+  font-size: var(--type-micro);
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.loop-step-state[data-loop-state='ran'] {
+  color: var(--pass);
+}
+
+.loop-step-state[data-loop-state='running'] {
+  color: var(--brand-blue);
+}
+
+.loop-step-state[data-loop-state='refused'] {
+  color: var(--warn);
+}
+
+.loop-step-clock {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 14px;
+  color: var(--stone);
+  white-space: nowrap;
+}
+
+.loop-tag {
+  padding: 0 var(--space-4);
+  border-radius: 3px;
+  background: var(--well);
+  font-size: var(--type-micro);
+  line-height: 14px;
   color: var(--mute);
 }
 
-.loop-mode-ran {
+.loop-step-label {
   margin: 0;
+  overflow: hidden;
+  color: var(--stone);
+  font-size: var(--type-micro);
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loop-step-sentence {
+  display: -webkit-box;
+  margin: 1px 0 0;
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 16px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  user-select: text;
+}
+
+.loop-step[data-state='running'] .loop-step-sentence,
+.loop-step[data-state='refused'] .loop-step-sentence {
+  -webkit-line-clamp: 4;
+  color: var(--body);
+}
+
+.loop-step[data-state='waiting'] .loop-step-label,
+.loop-step[data-state='waiting'] .loop-step-sentence {
+  color: var(--stone);
+}
+
+.loop-result-column {
+  overflow-y: auto;
+  gap: var(--space-16);
+  padding-right: var(--space-4);
+}
+
+.loop-result {
+  order: 0;
+}
+
+.loop-claim {
+  order: 1;
+}
+
+.loop-failures {
+  order: 2;
+}
+
+/* The number. The largest thing on the surface, with the interval beside it. */
+.loop-hero {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-16);
+  padding-bottom: var(--space-8);
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.loop-value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+  margin: 0;
+}
+
+.loop-rate {
+  font-size: var(--type-display);
+  line-height: 0.9;
+  font-weight: var(--weight-600);
+  letter-spacing: -0.045em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.loop-hero-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-bottom: 2px;
+}
+
+.loop-interval {
+  font-family: var(--font-mono);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-400);
+  color: var(--body);
+  white-space: nowrap;
+}
+
+.loop-hero-label {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.loop-what {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--ink);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+  user-select: text;
+}
+
+.loop-what[data-loop-floor='yes'] {
+  color: var(--warn);
+}
+
+.loop-figures {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.loop-method,
+.loop-policy {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 16px;
+  user-select: text;
+}
+
+.loop-policy {
+  color: var(--body);
+}
+
+.loop-policy[data-loop-policy='untrained-baseline'] {
+  color: var(--warn);
+}
+
+.loop-paired {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+  padding: var(--space-8) 0;
+  border-top: var(--border) solid var(--hairline);
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.loop-paired-value {
+  flex: none;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--type-stat);
+  line-height: var(--leading-stat);
+  font-variant-numeric: tabular-nums;
+}
+
+.loop-paired-meta {
+  color: var(--mute);
   font-family: var(--font-mono);
   font-size: var(--type-micro);
-  line-height: var(--leading-micro);
+  line-height: 14px;
+}
+
+/* Honesty labels: a definition list, not a card. */
+.loop-labels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-8) 0 0;
+  border-top: var(--border) solid var(--hairline);
+}
+
+.loop-label-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: baseline;
+}
+
+.loop-label-row dt {
+  font-size: var(--type-micro);
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--stone);
+}
+
+.loop-label-row dd {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 15px;
+  user-select: text;
+}
+
+.loop-comparisons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 14px;
+}
+
+/* Failures are rows, not cards. */
+.loop-failures {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.loop-failure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-8) 0;
+  border: 0;
+  border-bottom: var(--border) solid var(--hairline-soft);
+  border-radius: 0;
+  background: transparent;
+}
+
+.loop-failure-cause {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  user-select: text;
+}
+
+.loop-failure-fact,
+.loop-failure-detail {
+  margin: 0;
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 14px;
+  user-select: text;
+}
+
+.loop-audit {
+  margin: 0;
+  padding: var(--space-8) 0;
+  border-bottom: var(--border) solid var(--hairline-soft);
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 14px;
+  user-select: text;
+}
+
+.loop-empty {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+/* The claim is a certificate: a seal, a verdict, the pins, the sentence. */
+.loop-claim {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-16);
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.loop-claim::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: -1px;
+  height: 2px;
+  background: var(--stone);
+}
+
+.loop-claim[data-loop-claim='verified'] {
+  border-color: var(--hairline-strong);
+}
+
+.loop-claim[data-loop-claim='verified']::before {
+  background: var(--pass);
+}
+
+.loop-claim[data-loop-claim='unsigned']::before {
+  background: var(--warn);
+}
+
+.loop-claim[data-loop-claim='unverifiable']::before {
+  background: var(--fail);
+}
+
+.loop-cert-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding-right: 40px;
+}
+
+.loop-cert-head .loop-column-head {
+  padding: 0;
+  border: 0;
+}
+
+.loop-cert-state {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.loop-cert-mark {
+  position: absolute;
+  right: var(--space-16);
+  top: var(--space-12);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--stone);
+  border-radius: 50%;
+  color: var(--stone);
+  font-size: var(--type-title);
+  line-height: 1;
+}
+
+.loop-claim[data-loop-claim='verified'] .loop-cert-mark {
+  border-color: var(--pass);
+  color: var(--pass);
+}
+
+.loop-claim[data-loop-claim='unsigned'] .loop-cert-mark {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.loop-claim[data-loop-claim='unverifiable'] .loop-cert-mark {
+  border-color: var(--fail);
+  color: var(--fail);
+}
+
+.loop-claim-file {
+  margin: var(--space-4) 0 0;
+  overflow-wrap: anywhere;
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 16px;
+  user-select: text;
+}
+
+.loop-claim-pins,
+.loop-claim-sentence {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 15px;
+  user-select: text;
+}
+
+.loop-claim-sentence {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.loop-verify {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pass);
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.loop-claim[data-loop-claim='unsigned'] .loop-verify,
+.loop-claim[data-loop-claim='unverifiable'] .loop-verify {
+  color: var(--warn);
+}
+
+.loop-unsigned {
+  margin: 0;
+  color: var(--warn);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 16px;
+}
+
+.loop-claim .loop-sign {
+  align-self: flex-start;
+  margin-top: var(--space-4);
+  border: var(--border) solid var(--brand-blue);
+  background: transparent;
+  color: var(--ink);
+}
+
+.loop-claim .loop-sign:hover {
+  background: var(--brand-blue-soft);
+}
+
+.loop-absent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.loop-absent-mark {
+  margin: 0;
+  color: var(--stone);
+  font-size: var(--type-stat);
+  line-height: var(--leading-stat);
+  font-weight: var(--weight-500);
+}
+
+.loop-foot {
+  flex: none;
+  margin: var(--space-12) 0 0;
+  padding-top: var(--space-8);
+  border-top: var(--border) solid var(--hairline);
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: 14px;
+  user-select: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loop-step[data-state='running'] .loop-step-node {
+    animation: none;
+  }
 }

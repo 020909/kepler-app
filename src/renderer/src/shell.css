@@ -55,6 +55,8 @@ button {
 
 /* The four regions, side by side and never rearranged. */
 .shell {
+  /* The inspector is context, not a destination: 320 is enough for a value and a label. */
+  --inspector-width: 320px;
   display: grid;
   grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--inspector-width);
   /* One row, bounded by the window: a station that scrolls must never be able to
@@ -64,6 +66,11 @@ button {
   background: var(--canvas);
 }
 
+/* No dataset, no episode: the canvas takes the inspector's width. */
+.shell.shell-focus {
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+}
+
 /* Rail ------------------------------------------------------------------- */
 
 .rail {
@@ -71,8 +78,8 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-8) 0;
+  gap: var(--space-2);
+  padding: var(--space-12) 0;
   background: var(--surface);
   border-right: var(--border) solid var(--hairline);
 }
@@ -88,8 +95,8 @@ button {
   position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-sm);
   color: var(--mute);
   transition:
@@ -119,6 +126,31 @@ button {
   background: var(--brand-blue);
 }
 
+.rail-tool {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: var(--space-8);
+  border-radius: var(--radius-sm);
+  color: var(--stone);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-hover) var(--ease-hover),
+    color var(--motion-hover) var(--ease-hover);
+}
+
+.rail-tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+.rail-tool:hover,
+.rail-tool:focus-visible {
+  background: var(--card);
+  color: var(--ink);
+}
+
 .rail-foot {
   margin-top: auto;
   padding-top: var(--space-8);
@@ -140,7 +172,7 @@ button {
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  height: var(--strip-height);
+  height: 28px;
   padding: 0 var(--space-12);
   flex: none;
   background: var(--canvas);
@@ -175,9 +207,9 @@ button {
 .station {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
+  gap: var(--space-12);
   min-height: 0;
-  padding: var(--space-24) var(--space-32);
+  padding: var(--space-16) var(--space-24);
   overflow: hidden;
 }
 
@@ -198,10 +230,10 @@ button {
 
 .station-statement {
   margin: 0;
-  max-width: 62ch;
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--body);
+  max-width: 74ch;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
 }
 
 /* The iteration a station's body is a view of, named where the body is. */
@@ -218,7 +250,7 @@ button {
   flex-direction: column;
   gap: var(--space-8);
   max-width: 520px;
-  padding: var(--space-16) var(--space-24);
+  padding: var(--space-12) var(--space-16);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--elevated);
@@ -256,9 +288,9 @@ button {
 .inspector {
   display: flex;
   flex-direction: column;
-  gap: var(--space-24);
+  gap: var(--space-16);
   min-width: 0;
-  padding: var(--space-16) var(--space-12);
+  padding: var(--space-12) var(--space-8);
   background: var(--surface);
   border-left: var(--border) solid var(--hairline);
   overflow: hidden;

@@ -120,7 +120,7 @@ describe('type, space, radii and motion', () => {
 
   it('keeps the design document scaling, compressed to tool sizes', () => {
     const sizes = Object.values(typeScale).map((token) => token.size);
-    expect(sizes).toEqual([11, 12, 13, 14, 16, 20, 28, 44]);
+    expect(sizes).toEqual([11, 12, 13, 14, 16, 20, 28, 44, 64]);
     expect(fontWeights).toEqual([400, 500, 600]);
   });
 

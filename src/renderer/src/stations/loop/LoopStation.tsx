@@ -244,15 +244,16 @@ export function LoopStation(): JSX.Element {
       </div>
 
       <form className="loop-ask" onSubmit={run} data-loop-form>
-        <div className="loop-field">
-          <label className="loop-label" htmlFor="loop-sentence">
-            what should the arm do
-          </label>
+        <div className="loop-command">
+          <span className="loop-command-mark" aria-hidden="true">
+            ›
+          </span>
           <input
             id="loop-sentence"
             ref={field}
             className="loop-input"
             data-loop-sentence
+            aria-label="what should the arm do"
             value={sentence}
             placeholder={PLACEHOLDER}
             spellCheck={false}
@@ -260,61 +261,62 @@ export function LoopStation(): JSX.Element {
             onChange={(event) => setSentence(event.target.value)}
           />
           <button type="submit" className="loop-run" data-loop-run disabled={sentence.trim() === '' || phase === 'running' || phase === 'checking'}>
-            {phase === 'running' || phase === 'checking' ? 'running' : 'run'}
+            {phase === 'running' || phase === 'checking' ? 'Running' : 'Run'}
           </button>
         </div>
-        <div className="loop-mode" data-loop-mode={mode} role="radiogroup" aria-label="which world the loop measures in">
-          <span className="loop-label">world</span>
-          <div className="loop-mode-pair">
-            {MODES.map((option) => {
-              const cost = costs[option.id];
-              const refused = cost?.refusal != null;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={mode === option.id}
-                  className={`loop-mode-button${mode === option.id ? ' is-on' : ''}`}
-                  data-loop-mode-option={option.id}
-                  data-loop-mode-state={mode === option.id ? 'on' : 'off'}
-                  data-loop-mode-refused={refused ? 'yes' : 'no'}
-                  data-loop-mode-ms={cost?.expectedMs === null || cost?.expectedMs === undefined ? 'none' : String(cost.expectedMs)}
-                  disabled={refused}
-                  onClick={() => useLoopRun.getState().chooseMode(option.id)}
-                >
-                  <span className="loop-mode-name">{option.name}</span>
-                  <span className="loop-mode-cost" data-loop-cost={option.id}>
-                    {refused ? 'cannot start here' : cost === undefined ? 'measuring' : clock(cost.expectedMs)}
-                  </span>
-                </button>
-              );
-            })}
+
+        <div className="loop-options">
+          <div className="loop-mode" data-loop-mode={mode} role="radiogroup" aria-label="which world the loop measures in">
+            <div className="loop-mode-pair">
+              {MODES.map((option) => {
+                const cost = costs[option.id];
+                const refused = cost?.refusal != null;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === option.id}
+                    className={`loop-mode-button${mode === option.id ? ' is-on' : ''}`}
+                    data-loop-mode-option={option.id}
+                    data-loop-mode-state={mode === option.id ? 'on' : 'off'}
+                    data-loop-mode-refused={refused ? 'yes' : 'no'}
+                    data-loop-mode-ms={cost?.expectedMs === null || cost?.expectedMs === undefined ? 'none' : String(cost.expectedMs)}
+                    disabled={refused}
+                    onClick={() => useLoopRun.getState().chooseMode(option.id)}
+                  >
+                    <span className="loop-mode-name">{option.name}</span>
+                    <span className="loop-mode-cost" data-loop-cost={option.id}>
+                      {refused ? 'cannot start here' : cost === undefined ? 'measuring' : clock(cost.expectedMs)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="loop-mode-note" data-loop-mode-note>
+              {costs[mode]?.refusal ?? MODES.find((option) => option.id === mode)?.note}
+            </p>
           </div>
-          <p className="loop-mode-note" data-loop-mode-note>
-            {costs[mode]?.refusal ?? MODES.find((option) => option.id === mode)?.note}
+
+          {/*
+            A suggestion writes itself into the command bar and presses nothing: the answer a
+            first-run person sees is this machine's, not a demo's.
+          */}
+          <p className="loop-try" data-loop-try>
+            <span className="loop-label">Try</span>
+            {EXAMPLES.map((example) => (
+              <button
+                key={example.id}
+                type="button"
+                className="loop-chip"
+                data-loop-chip={example.id}
+                onClick={() => fill(example.sentence)}
+              >
+                {example.sentence}
+              </button>
+            ))}
           </p>
         </div>
-
-        {/*
-          The refusal as something a person can press rather than something a manual describes. Each
-          chip writes its sentence into the field and runs nothing; the loop's own answer is what
-          happens next, in its own words, at its own speed.
-        */}
-        <p className="loop-try" data-loop-try>
-          <span className="loop-label">try</span>
-          {EXAMPLES.map((example) => (
-            <button
-              key={example.id}
-              type="button"
-              className="loop-chip"
-              data-loop-chip={example.id}
-              onClick={() => fill(example.sentence)}
-            >
-              {example.sentence}
-            </button>
-          ))}
-        </p>
       </form>
 
       {/*
@@ -322,7 +324,7 @@ export function LoopStation(): JSX.Element {
         error: the sentence names the jaw's opening and the object's width, both of which were
         already in the scene, and nothing was spent to find them.
       */}
-      {answer === null ? null : (
+      {answer === null || result !== null ? null : (
         <p className="loop-answer" data-loop-answer={phase} data-loop-refusal={phase === 'refused' ? 'yes' : 'no'}>
           {answer}
         </p>
@@ -344,6 +346,7 @@ export function LoopStation(): JSX.Element {
           <ol className="loop-steps" data-loop-steps>
             {view.map((row, index) => (
               <li key={row.step} className="loop-step" data-loop-step={row.step} data-state={row.state}>
+                <span className="loop-step-node" aria-hidden="true" />
                 <span className="loop-step-index" aria-hidden="true">
                   {String(index + 1).padStart(2, '0')}
                 </span>
@@ -364,11 +367,6 @@ export function LoopStation(): JSX.Element {
                   </p>
                   <p className="loop-step-label">{row.label}</p>
                   {row.sentence === null ? null : <p className="loop-step-sentence" data-loop-row-sentence>{row.sentence}</p>}
-                  {row.state === 'running' ? (
-                    <p className="loop-step-sentence loop-step-inflight">
-                      no row yet — this clock is elapsed time since the last row, not how far along this step is
-                    </p>
-                  ) : null}
                 </div>
               </li>
             ))}
@@ -395,39 +393,56 @@ export function LoopStation(): JSX.Element {
             </div>
           ) : (
             <section className="loop-result" data-loop-result="present" aria-label="the result">
-              <p className="loop-value" data-loop-rate={result.rate.rate}>
-                <span className="loop-rate">{pct(result.rate.rate)}</span>
-                <span className="loop-interval" data-loop-interval>
-                  [{pct(result.rate.low)}, {pct(result.rate.high)}]
-                </span>
-              </p>
+              <div className="loop-hero">
+                <p className="loop-value" data-loop-rate={result.rate.rate}>
+                  <span className="loop-rate">{pct(result.rate.rate)}</span>
+                </p>
+                <div className="loop-hero-side">
+                  <p className="loop-interval" data-loop-interval>
+                    [{pct(result.rate.low)}, {pct(result.rate.high)}]
+                  </p>
+                  <p className="loop-hero-label">held-out success</p>
+                </div>
+              </div>
+
               {/*
-                What the number is a number of, beside the number and at the same weight. A 100% that
-                a reader has to investigate to disbelieve is the failure this product exists to
-                prevent, and the sentence here is the loop's own metric rather than the surface's.
+                What the number is a number of, at the weight that makes a 100% impossible to
+                misread. The sentence is the loop's own metric, never the surface's gloss.
               */}
               <p className="loop-what" data-loop-what data-loop-floor={what?.floor === true ? 'yes' : 'no'}>
                 {what?.text}
               </p>
-              <p className="loop-method" data-loop-method>
-                {result.rate.successes} of {result.rate.trials} held-out episodes · {result.rate.method} at{' '}
-                {(result.rate.confidence * 100).toFixed(0)}%
-                {result.rate.clustered === null
-                  ? ' · no cluster interval'
-                  : ` · over ${result.rate.clustered.clusters} scenes ${pct(result.rate.clustered.low)}–${pct(result.rate.clustered.high)}, design effect ${result.rate.clustered.designEffect.toFixed(2)}`}
-              </p>
-              <p className="loop-policy" data-loop-policy={result.policy.kind}>
-                {result.policy.name}
-              </p>
-              <p className="loop-mode-ran" data-loop-result-mode={result.mode}>
-                measured in {result.mode}
-                {result.mode === 'physics' ? ` · ${result.environment.simulator}` : ' · the plan played back'}
-              </p>
-              {paired === null ? null : (
-                <p className="loop-method" data-loop-paired={paired.difference}>
-                  {paired.sentence}
+
+              <div className="loop-figures">
+                <p className="loop-method" data-loop-method>
+                  {result.rate.successes} of {result.rate.trials} held-out episodes · {result.rate.method} at{' '}
+                  {(result.rate.confidence * 100).toFixed(0)}%
+                  {result.rate.clustered === null
+                    ? ' · no cluster interval'
+                    : ` · over ${result.rate.clustered.clusters} scenes ${pct(result.rate.clustered.low)}–${pct(result.rate.clustered.high)}, design effect ${result.rate.clustered.designEffect.toFixed(2)}`}
                 </p>
+                <p className="loop-policy" data-loop-policy={result.policy.kind}>
+                  {result.policy.name}
+                </p>
+                <p className="loop-mode-ran" data-loop-result-mode={result.mode}>
+                  measured in {result.mode}
+                  {result.mode === 'physics' ? ` · ${result.environment.simulator}` : ' · the plan played back'}
+                </p>
+              </div>
+
+              {paired === null ? null : (
+                <div className="loop-paired" data-loop-paired={paired.difference} aria-label={paired.sentence}>
+                  <span className="loop-paired-value">
+                    {paired.difference > 0 ? '+' : ''}
+                    {(paired.difference * 100).toFixed(1)} pp
+                  </span>
+                  <span className="loop-paired-meta">
+                    vs scripted · [{pct(paired.low)}, {pct(paired.high)}] · p{' '}
+                    {paired.p < 0.0001 ? '< 0.0001' : paired.p.toFixed(4)}
+                  </span>
+                </div>
               )}
+
               <dl className="loop-labels">
                 {honestyOf(result).map((label) => (
                   <div className="loop-label-row" key={label.id} data-loop-label={label.id}>
@@ -436,6 +451,7 @@ export function LoopStation(): JSX.Element {
                   </div>
                 ))}
               </dl>
+
               {result.comparisons.length === 0 ? null : (
                 <ul className="loop-comparisons">
                   {result.comparisons.map((comparison) => (
@@ -452,11 +468,11 @@ export function LoopStation(): JSX.Element {
 
           <section className="loop-failures" data-loop-failures={String(failures.length)} aria-label="the failures">
             <p className="loop-column-head">
-              failures that share a cause
+              failures
               <span className="loop-column-count">{failures.length === 0 ? 'none' : String(failures.length)}</span>
             </p>
             {audit === null ? null : (
-              <p className="loop-empty" data-loop-audit={audit.flags.length}>
+              <p className="loop-audit" data-loop-audit={audit.flags.length}>
                 {audit.sentence}
               </p>
             )}
@@ -482,12 +498,19 @@ export function LoopStation(): JSX.Element {
 
           {claim === null ? null : (
             <section className="loop-claim" data-loop-claim={claimState(claim)} aria-label="the claim">
-              <p className="loop-column-head">
-                the claim
-                <span className="loop-column-count">{claim.status}</span>
+              <div className="loop-cert-head">
+                <span className="loop-column-head">certificate</span>
+                <span className="loop-cert-state" data-loop-claim-state={claimState(claim)}>
+                  {claimState(claim) === 'verified' ? 'verified' : claimState(claim) === 'unsigned' ? 'unsigned' : 'not verified'}
+                </span>
+              </div>
+              <p className="loop-cert-mark" aria-hidden="true">
+                {claimState(claim) === 'verified' ? '\u2713' : claimState(claim) === 'unsigned' ? '\u2014' : '\u00d7'}
               </p>
-              <p className="loop-claim-file" data-loop-claim-path>
-                {claim.path === '' ? 'no claim file was written' : claim.path}
+              <p className="loop-claim-file" data-loop-claim-path title={claim.path}>
+                {claim.path === ''
+                  ? 'no claim file was written'
+                  : claim.path.split('/').pop()?.replace(/(^.{20}).*(.{8}\.json)$/, '$1\u2026$2') ?? claim.path}
               </p>
               <p className="loop-claim-pins">
                 {claim.pins} pins · missing: {claim.missing.length === 0 ? 'none' : claim.missing.join(', ')}

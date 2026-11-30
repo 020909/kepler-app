@@ -48,6 +48,8 @@
   --leading-stat: 36px;
   --type-verdict: 44px;
   --leading-verdict: 48px;
+  --type-display: 64px;
+  --leading-display: 64px;
   --space-2: 2px;
   --space-4: 4px;
   --space-8: 8px;
@@ -109,4 +111,6 @@
   --text-stat--line-height: var(--leading-stat);
   --text-verdict: var(--type-verdict);
   --text-verdict--line-height: var(--leading-verdict);
+  --text-display: var(--type-display);
+  --text-display--line-height: var(--leading-display);
 }
