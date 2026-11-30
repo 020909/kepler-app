@@ -24,6 +24,22 @@ export interface WireReply {
   readonly toolCalls: readonly AgentToolCall[];
   readonly usage: Usage;
   readonly stopReason: StopReason;
+  /**
+   * What the model wrote while it was thinking, when the provider separates the two.
+   *
+   * A thinking model can spend minutes here and then answer in one sentence. Dropping it leaves a
+   * pane that shows nothing for the whole of that time, which is indistinguishable from a hang — and
+   * a hang is the one thing a person watching cannot diagnose from a blank box.
+   */
+  readonly thinking?: string;
+  /**
+   * Fields the provider filled in that this adapter does not understand, by name.
+   *
+   * A non-empty field nobody read is a payload that went somewhere and was discarded. Reading the
+   * known shapes and ignoring the rest would hide the next one of those behind an empty answer, so
+   * the names travel with the reply and land in the record.
+   */
+  readonly unread?: readonly string[];
 }
 
 /** The model asked for a tool in a shape nothing can execute. */

@@ -167,6 +167,11 @@ export interface KeplerBridge {
    * line per token.
    */
   onOperationDelta(listener: (delta: { readonly runId: string | null; readonly text: string }) => void): () => void;
+  /**
+   * Thinking as it is written, in its own stream so the pane can label it as the model's reasoning
+   * rather than its answer. A thinking model can be silent in prose for minutes while it works.
+   */
+  onOperationThinking(listener: (delta: { readonly runId: string | null; readonly text: string }) => void): () => void;
   /** Opens a dataset folder and returns the index computed from it. */
   openDataset(root: string): Promise<DatasetIndex>;
   /** Asks the machine what it can decode at, for a set of camera tiles. */

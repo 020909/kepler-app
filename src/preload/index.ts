@@ -103,6 +103,8 @@ const AGENT_EVENT = 'kepler:agent:event';
 const OPERATION_EVENT = 'kepler:operation:event';
 /** The channel prose crosses on while it is being written. */
 const OPERATION_DELTA = 'kepler:operation:delta';
+/** The channel thinking crosses on, kept apart from prose so the pane can label it. */
+const OPERATION_THINKING = 'kepler:operation:thinking';
 /** The channel a setup's own lines cross on. */
 const ENV_PROGRESS = 'kepler:env:progress';
 /** The channel the ladder's own steps cross on. */
@@ -771,6 +773,14 @@ const bridge: KeplerBridge = {
     ipcRenderer.on(OPERATION_DELTA, handler);
     return () => {
       ipcRenderer.removeListener(OPERATION_DELTA, handler);
+    };
+  },
+
+  onOperationThinking(listener: (delta: { readonly runId: string | null; readonly text: string }) => void): () => void {
+    const handler = (_event: unknown, payload: { readonly runId: string | null; readonly text: string }): void => listener(payload);
+    ipcRenderer.on(OPERATION_THINKING, handler);
+    return () => {
+      ipcRenderer.removeListener(OPERATION_THINKING, handler);
     };
   },
 

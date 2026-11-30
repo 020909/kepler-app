@@ -133,6 +133,10 @@ export type StopReason = 'end' | 'tool-use' | 'length' | 'other';
 export interface CompleteResult {
   readonly text: string;
   readonly toolCalls: readonly AgentToolCall[];
+  /** What a thinking model wrote before it answered, when the provider separates the two. */
+  readonly thinking?: string;
+  /** Fields the provider filled in that this build does not read, by name. */
+  readonly unread?: readonly string[];
   readonly usage: Usage;
   readonly stopReason: StopReason;
   readonly provider: ProviderSelection;

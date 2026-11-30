@@ -174,6 +174,10 @@ export interface AgentToolCall {
 export interface AgentCompletion {
   readonly text: string;
   readonly toolCalls: readonly AgentToolCall[];
+  /** What a thinking model wrote before it answered. Never the answer, and recorded as its own row. */
+  readonly thinking?: string;
+  /** Fields the provider filled in that this build does not read, by name. */
+  readonly unread?: readonly string[];
 }
 
 /**
