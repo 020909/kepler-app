@@ -76,8 +76,26 @@ export function readPolicy(text: string): PolicyReading {
   if (!Array.isArray(shapes) || !Array.isArray(weights) || shapes.length !== weights.length || shapes.length === 0) {
     return { ok: false, sentence: 'the checkpoint records shapes and weight blocks that cannot be paired' };
   }
-  const numbers = (value: unknown): number[] | null =>
-    Array.isArray(value) && value.every((entry) => typeof entry === 'number' && Number.isFinite(entry)) ? (value as number[]) : null;
+  /**
+   * A block's numbers, flattened.
+   *
+   * A torch fitter writes a block flat with its shape beside it; a numpy fitter wrote the matrix
+   * itself, nested. Both are the same weights and `sim/rollout.py` already reads both, so this does
+   * too rather than making one trainer's checkpoint the only kind the loop can evaluate.
+   */
+  const numbers = (value: unknown): number[] | null => {
+    if (!Array.isArray(value)) return null;
+    const flat: number[] = [];
+    const walk = (node: unknown): boolean => {
+      if (typeof node === 'number' && Number.isFinite(node)) {
+        flat.push(node);
+        return true;
+      }
+      if (Array.isArray(node)) return node.every(walk);
+      return false;
+    };
+    return walk(value) ? flat : null;
+  };
   const blockShapes: number[][] = [];
   const blocks: number[][] = [];
   for (let index = 0; index < shapes.length; index += 1) {

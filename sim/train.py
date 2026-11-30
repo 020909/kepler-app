@@ -279,7 +279,10 @@ def fit_numpy(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float, seed:
         history.append({"epoch": epoch, "loss": loss, "valLoss": val})
         emit("epoch", epoch=epoch, loss=round(loss, 6), valLoss=round(val, 6), ms=round((time.perf_counter() - started) * 1000, 1))
 
-    weights = [w1.tolist(), b1.tolist(), w2.tolist(), b2.tolist()]
+    # Flattened with the shape beside it, the same convention the torch fitter writes: a reader
+    # that multiplies a block by a matrix cannot tell a nested list from a different matrix, and
+    # one reader in this build refused the nested form by name.
+    weights = [w1.reshape(-1).tolist(), b1.reshape(-1).tolist(), w2.reshape(-1).tolist(), b2.reshape(-1).tolist()]
     shapes = [list(w1.shape), list(b1.shape), list(w2.shape), list(b2.shape)]
     return "cpu-numpy", weights, shapes, history
 

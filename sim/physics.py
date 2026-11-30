@@ -62,6 +62,10 @@ class Sim:
         self.data = None
         self.arm = []
         self.object_body = None
+        # The cup's compiled mass and inertia, kept so a reset can scale from the base rather than
+        # from whatever the previous episode left behind.
+        self.object_mass0 = None
+        self.object_inertia0 = None
         self.tool_body = None
         self.slide_joints = []
         self.jaw_faces = []
@@ -92,6 +96,8 @@ class Sim:
         self.data = mujoco.MjData(model)
         self.arm = [model.joint(name).id for name in ARM_JOINTS]
         self.object_body = model.body(OBJECT).id
+        self.object_mass0 = float(model.body_mass[self.object_body])
+        self.object_inertia0 = model.body_inertia[self.object_body].copy()
         self.tool_body = model.body(TOOL_LINK).id
         self.slide_joints = [
             joint
@@ -142,8 +148,12 @@ class Sim:
             if model.body(model.geom_bodyid[geom]).name == OBJECT:
                 model.geom_friction[geom][0] = float(friction)
         model.body_mass[self.object_body] = float(mass)
-        scale = float(mass) / max(1e-9, float(command.get("nominalMassKg") or mass))
-        model.body_inertia[self.object_body] = model.body_inertia[self.object_body] * scale
+        # Scale from the compiled base, never from the current value. Multiplying the current
+        # inertia by the ratio on every reset compounds across episodes: the two hundredth episode
+        # was not the same cup as the first, and an evaluation inherited whatever the demonstrations
+        # before it had done to the model. A reset has to be the same starting world every time.
+        scale = float(mass) / max(1e-9, float(self.object_mass0 or mass))
+        model.body_inertia[self.object_body] = self.object_inertia0 * scale
         for actuator in range(model.nu):
             name = model.actuator(actuator).name
             if name.endswith("_motor"):
