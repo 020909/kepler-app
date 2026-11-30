@@ -162,6 +162,25 @@ describe('the budget', () => {
   });
 });
 
+describe('the sentence beside the button', () => {
+  it('states the hours the sweep would spend and the week it spends them from', async () => {
+    const { spendLine } = await import('../src/shared/sweep-view.ts');
+    /** An open session 22 hours old: it has spent the week, and no finished run exists to measure from. */
+    const window = quotaWindow([{ startedAt: NOW.getTime() - 22 * HOUR, endedAt: null, gpu: true }], NOW);
+    const line = spendLine(definition(), window);
+    expect(line).toContain('3 runs');
+    expect(line).toContain('9.0 h');
+    expect(line).toContain('8.0 of 30.0 h left this week on kaggle');
+    expect(line).toContain('resets Sat 5 Dec 2026 00:00 UTC');
+  });
+
+  it('says no GPU sessions are spent when the base fit asks for none', async () => {
+    const { spendLine } = await import('../src/shared/sweep-view.ts');
+    const cpu = definition({ base: { takes: workspace, episodes: 6, epochs: 40, slug: 'somebody/kepler-fit-live', gpu: false } });
+    expect(spendLine(cpu, quotaWindow([], NOW))).toContain('no GPU sessions');
+  });
+});
+
 describe('a sweep against the week', () => {
   const record = (attemptId: string): AttemptRecord =>
     ({ id: attemptId, gpu: true, state: 'exited', startedAt: 0, endedAt: null }) as unknown as AttemptRecord;
