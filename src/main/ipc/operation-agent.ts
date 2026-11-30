@@ -45,6 +45,15 @@ export const OPERATION_EVENT = 'kepler:operation:event';
  */
 export const OPERATION_DELTA = 'kepler:operation:delta';
 
+/**
+ * Thinking as it is written, in its own channel rather than the prose one.
+ *
+ * A model that reasons before it answers is silent in prose for the whole of that time, and a pane
+ * with one stream for both would either mix a monologue into the answer or show nothing at all. It
+ * is labelled where it lands, so nobody reads a thought as something the model claimed.
+ */
+export const OPERATION_THINKING = 'kepler:operation:thinking';
+
 export interface OperationIpcOptions {
   /** The record every row lands in, shared with the code surface. */
   readonly transcript: TranscriptStore;
@@ -112,6 +121,10 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
         onDelta: (text: string) => {
           if (event.sender.isDestroyed()) return;
           event.sender.send(OPERATION_DELTA, { runId: holder.id, text });
+        },
+        onThinking: (text: string) => {
+          if (event.sender.isDestroyed()) return;
+          event.sender.send(OPERATION_THINKING, { runId: holder.id, text });
         },
       },
     );

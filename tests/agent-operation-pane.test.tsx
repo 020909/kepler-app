@@ -24,6 +24,7 @@ const CATALOGUE: OperationCatalogueView = {
       input: { type: 'object', properties: {}, required: [] },
       channel: 'kepler:takes:table',
       surface: 'the takes panel',
+      toolClass: 'operation',
     },
   ],
   provider: 'scripted',
@@ -152,7 +153,8 @@ describe('the pane shows what was said and what was done', () => {
   it('names the catalogue it is driving, and the ceiling the gate holds it to', async () => {
     await mount();
     const fact = container.querySelector('[data-operation-provider]');
-    expect(fact?.textContent).toBe('1 tools · scripted · ceiling numeric');
+    /** Both halves of the catalogue are counted, because the pane offers both. */
+    expect(fact?.textContent).toBe('1 tools (0 code, 1 operation) · scripted · ceiling numeric');
   });
 
   it('draws prose and a call as different rows', async () => {

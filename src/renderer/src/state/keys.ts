@@ -399,8 +399,13 @@ export function installKeymap(): void {
           useKeplerStore.getState().setConsentOpen(!useKeplerStore.getState().consentOpen);
           return;
         }
+        /**
+         * One conversation, so both keys open it. `Cmd Shift A` used to open a chat with no tools and
+         * a person had to know which panel a request belonged in; the catalogue now holds both halves
+         * and says which class each tool is, so the answer is the same whichever key was pressed.
+         */
         case 'agent': {
-          useKeplerStore.getState().setAgentOpen(!useKeplerStore.getState().agentOpen);
+          useKeplerStore.getState().setOperationOpen(!useKeplerStore.getState().operationOpen);
           return;
         }
         case 'trial': {

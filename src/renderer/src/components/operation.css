@@ -44,6 +44,37 @@
   font-family: var(--font-mono);
 }
 
+/* Which half of the product a call belongs to, printed beside the tool it came from. */
+.operation-class {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+/* Thinking, live and in the record. Folded away in the record, open while it is being written. */
+.operation-thought {
+  margin: 0;
+  padding: var(--space-8);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.operation-thought-label {
+  cursor: pointer;
+  color: var(--mute);
+  font-family: var(--font-mono);
+}
+
+.operation-thought-text {
+  margin: var(--space-8) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
 /* What is answering this run. A scripted run is marked in the same place a model is named. */
 .operation-model {
   margin: 0;

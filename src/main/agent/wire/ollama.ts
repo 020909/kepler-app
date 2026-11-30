@@ -32,6 +32,30 @@ function messageOf(message: AgentMessage): Record<string, unknown> {
   return { role: message.role, content: message.content };
 }
 
+/** The keys of a message this adapter reads. Anything else with a value is a fact it discarded. */
+const MESSAGE_KEYS: ReadonlySet<string> = new Set(['role', 'content', 'tool_calls', 'thinking']);
+
+/**
+ * The fields of one message that arrived non-empty and that nothing here reads.
+ *
+ * Ollama answers in `content`, `thinking` and `tool_calls`; a future field is a payload going
+ * somewhere with the product unaware. Naming it in the record is the difference between "the model
+ * said nothing" and "the model said something this build cannot hear".
+ */
+function unreadOf(message: Record<string, unknown>): string[] {
+  const names: string[] = [];
+  for (const [key, value] of Object.entries(message)) {
+    if (MESSAGE_KEYS.has(key)) continue;
+    if (value === null || value === undefined || value === '' || value === false) continue;
+    names.push(`message.${key}`);
+  }
+  return names;
+}
+
+function thinkingOf(message: Record<string, unknown>): string {
+  return typeof message['thinking'] === 'string' ? message['thinking'] : '';
+}
+
 export function buildOllamaRequest(
   provider: ProviderSelection,
   messages: readonly AgentMessage[],
@@ -81,12 +105,16 @@ export function readOllamaReply(payload: unknown, body: string): WireReply {
   if (typeof record['error'] === 'string') throw new ProviderError(record['error']);
   const message = (record['message'] as Record<string, unknown> | undefined) ?? {};
   const text = typeof message['content'] === 'string' ? message['content'] : '';
+  const thinking = thinkingOf(message);
+  const unread = unreadOf(message);
   const toolCalls = callsOf(message['tool_calls']);
   return {
     text,
     toolCalls,
     usage: usageOf(record['prompt_eval_count'], record['eval_count'], null, promptText(body), text),
     stopReason: toolCalls.length > 0 ? 'tool-use' : stopReasonOf(record['done_reason']),
+    ...(thinking === '' ? {} : { thinking }),
+    ...(unread.length === 0 ? {} : { unread }),
   };
 }
 
@@ -94,19 +122,27 @@ export function readOllamaReply(payload: unknown, body: string): WireReply {
 export class OllamaStream {
   #buffer = '';
   #text = '';
+  #thinking = '';
+  #unread: string[] = [];
   #done = false;
   #started = false;
   #toolCalls: AgentToolCall[] = [];
   #stopReason: StopReason = 'end';
   #usage: { input: number | null; output: number | null } = { input: null, output: null };
   readonly #body: string;
+  readonly #onThinking: (delta: string) => void;
 
-  constructor(body: string) {
+  constructor(body: string, onThinking: (delta: string) => void = () => undefined) {
     this.#body = body;
+    this.#onThinking = onThinking;
   }
 
   get text(): string {
     return this.#text;
+  }
+
+  get thinking(): string {
+    return this.#thinking;
   }
 
   get finished(): boolean {
@@ -128,8 +164,13 @@ export class OllamaStream {
       this.#buffer = '';
     }
     if (!this.#done) {
+      /** A stream that carried thinking is not one that said nothing: the sentence says which. */
       throw new StreamBroken(
-        this.#started ? 'the stream stopped before the model said it was done' : 'the model server closed the stream without answering',
+        this.#started
+          ? this.#thinking === ''
+            ? 'the stream stopped before the model said it was done'
+            : `the stream stopped before the model said it was done, after ${String(this.#thinking.length)} characters of thinking`
+          : 'the model server closed the stream without answering',
         this.#text.length,
       );
     }
@@ -138,6 +179,8 @@ export class OllamaStream {
       toolCalls: this.#toolCalls,
       usage: usageOf(this.#usage.input, this.#usage.output, null, promptText(this.#body), this.#text),
       stopReason: this.#toolCalls.length > 0 ? 'tool-use' : this.#stopReason,
+      ...(this.#thinking === '' ? {} : { thinking: this.#thinking }),
+      ...(this.#unread.length === 0 ? {} : { unread: [...new Set(this.#unread)] }),
     };
   }
 
@@ -155,6 +198,13 @@ export class OllamaStream {
     if (typeof event['prompt_eval_count'] === 'number') this.#usage.input = event['prompt_eval_count'];
     if (typeof event['eval_count'] === 'number') this.#usage.output = event['eval_count'];
     const message = (event['message'] as Record<string, unknown> | undefined) ?? {};
+    for (const name of unreadOf(message)) if (!this.#unread.includes(name)) this.#unread.push(name);
+    const thought = thinkingOf(message);
+    /** Thinking is not the answer, so it never joins `text`; the pane shows it where it belongs. */
+    if (thought !== '') {
+      this.#thinking += thought;
+      this.#onThinking(thought);
+    }
     const calls = callsOf(message['tool_calls']);
     if (calls.length > 0) this.#toolCalls = calls;
     if (event['done'] === true) {

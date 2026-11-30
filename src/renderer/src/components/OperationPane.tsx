@@ -33,6 +33,7 @@ type OperationBridge =
       readonly operationRecord?: (id: string) => Promise<OperationRun | null>;
       readonly onOperationEntry?: (listener: (entry: TranscriptEntry) => void) => () => void;
       readonly onOperationDelta?: (listener: (delta: { readonly runId: string | null; readonly text: string }) => void) => () => void;
+      readonly onOperationThinking?: (listener: (delta: { readonly runId: string | null; readonly text: string }) => void) => () => void;
     }
   | undefined;
 
@@ -51,7 +52,7 @@ function preview(text: string | null): string {
   return text.length <= 420 ? text : `${text.slice(0, 420)}…`;
 }
 
-function CallRow({ call }: { readonly call: OperationCall }): JSX.Element {
+function CallRow({ call, toolClass }: { readonly call: OperationCall; readonly toolClass: string | null }): JSX.Element {
   return (
     <li
       className="operation-call"
@@ -65,6 +66,11 @@ function CallRow({ call }: { readonly call: OperationCall }): JSX.Element {
     >
       <div className="operation-call-head">
         <code className="operation-tool">{call.tool}</code>
+        {toolClass === null ? null : (
+          <span className="operation-class" data-operation-class={toolClass}>
+            {toolClass}
+          </span>
+        )}
         <span className="operation-ms">{call.ms} ms</span>
         <span className="operation-gate" data-operation-gate-label={call.gate === null ? 'none' : call.gate.classification}>
           {gateLabel(call)}
@@ -99,6 +105,14 @@ export function OperationPane(): JSX.Element | null {
    * this text is only to show that the model is working rather than stuck.
    */
   const [live, setLive] = useState('');
+  /**
+   * Thinking as it arrives, in its own buffer, because it is not the answer.
+   *
+   * A thinking model can be silent here for minutes while it works; the block below is what tells a
+   * person watching that the run is alive. Its last line is what is shown, since a monologue that
+   * scrolls is harder to read than the sentence being written.
+   */
+  const [thought, setThought] = useState('');
   /** Seconds since the run started, so "working" and "stuck" do not look the same. */
   const [elapsed, setElapsed] = useState(0);
 
@@ -141,9 +155,12 @@ export function OperationPane(): JSX.Element | null {
       setEntries((current) => [...current, entry]);
       /** The row is the record; the stream was only the pretence of one, and it stops here. */
       if (entry.kind === 'prose') setLive('');
+      /** The row replaces the stream, the same way prose does. */
+      if (entry.kind === 'thinking') setThought('');
       if (entry.kind === 'run-end') {
         setState(stateOf([entry]));
         setLive('');
+        setThought('');
       }
     });
   }, [open]);
@@ -155,6 +172,16 @@ export function OperationPane(): JSX.Element | null {
     return channel.onOperationDelta((delta) => {
       if (runRef.current === null || delta.runId !== runRef.current) return;
       setLive((current) => current + delta.text);
+    });
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const channel = bridge();
+    if (channel?.onOperationThinking === undefined) return undefined;
+    return channel.onOperationThinking((delta) => {
+      if (runRef.current === null || delta.runId !== runRef.current) return;
+      setThought((current) => current + delta.text);
     });
   }, [open]);
 
@@ -177,6 +204,7 @@ export function OperationPane(): JSX.Element | null {
     setRunId(null);
     runRef.current = null;
     setLive('');
+    setThought('');
     setElapsed(0);
     void channel
       .operationRun({ prompt: draft, root })
@@ -225,8 +253,16 @@ export function OperationPane(): JSX.Element | null {
           <span className="operation-fact" data-operation-provider={catalogue?.provider ?? 'none'} data-operation-scripted={catalogue?.scripted === true ? 'true' : 'false'}>
             {catalogue === null
               ? 'reading the catalogue'
-              : `${catalogue.tools.length} tools · ${catalogue.provider ?? 'no model'} · ceiling ${catalogue.ceiling}`}
+              : `${catalogue.tools.length} tools (${catalogue.tools.filter((one) => one.toolClass === 'code').length} code, ${catalogue.tools.filter((one) => one.toolClass === 'operation').length} operation) · ${catalogue.provider ?? 'no model'} · ceiling ${catalogue.ceiling}`}
           </span>
+          <button
+            type="button"
+            className="operation-secondary"
+            onClick={() => useKeplerStore.getState().setAgentOpen(true)}
+            data-operation-action="settings"
+          >
+            Model settings
+          </button>
           <button type="button" className="operation-secondary" onClick={() => setOpen(false)}>
             Close
           </button>
@@ -285,6 +321,15 @@ export function OperationPane(): JSX.Element | null {
           </p>
         ) : null}
 
+        {thought.trim() === '' ? null : (
+          <details className="operation-thought" data-operation-thinking="true" open>
+            <summary className="operation-thought-label">
+              Thinking · {thought.length} characters · this is the model's reasoning, not its answer
+            </summary>
+            <p className="operation-thought-text">{thought.length > 1_200 ? `…${thought.slice(-1_200)}` : thought}</p>
+          </details>
+        )}
+
         {live.trim() === '' ? null : (
           <p className="operation-live" data-operation-live="true" aria-live="polite">
             {live}
@@ -294,7 +339,28 @@ export function OperationPane(): JSX.Element | null {
         <ol className="operation-transcript" data-operation-rows={entries.length}>
           {entries.map((entry) => {
             const call = callOf(entry);
-            if (call !== null) return <CallRow key={entry.seq} call={call} />;
+            if (call !== null) {
+              /** The class is the tool's own declaration, read from the catalogue the pane already holds. */
+              const declared = catalogue?.tools.find((one) => one.name === call.tool)?.toolClass ?? null;
+              return <CallRow key={entry.seq} call={call} toolClass={declared} />;
+            }
+            /**
+             * Thinking is recorded, and it is folded away by default: a reader of the record wants
+             * the answer and the calls, and wants to be able to see what the model thought on the
+             * way there. It is a row rather than prose because it is not what the model said.
+             */
+            if (entry.kind === 'thinking') {
+              return (
+                <li key={entry.seq} className="operation-status" data-operation-row={entry.seq} data-operation-kind="thinking">
+                  <details className="operation-thought" data-operation-thinking-row="true">
+                    <summary className="operation-thought-label">
+                      Thinking · {entry.say.length} characters · the model's reasoning, not its answer
+                    </summary>
+                    <pre className="operation-thought-text">{entry.say}</pre>
+                  </details>
+                </li>
+              );
+            }
             const said = entry.kind === 'prose' || entry.kind === 'run-start';
             const verdict: ProvenanceVerdict | null = provenanceOf(entry);
             return (
