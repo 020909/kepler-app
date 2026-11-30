@@ -86,6 +86,44 @@ export const SO101_JOINTS: readonly UrdfJoint[] = [
 /** The joint names in chain order, which is the order a pose is written in. */
 export const SO101_CHAIN = SO101_JOINTS.map((joint) => joint.name) as readonly string[];
 
+/**
+ * The chain the file declares, one fixed joint and all.
+ *
+ * A pose is written against `SO101_JOINTS`, which is only the joints that move. The file also
+ * declares `gripper_frame_joint`, a fixed joint whose child is the tool frame a grasp is expressed
+ * in; it carries structure rather than a degree of freedom. A chain driver that walks a tree has to
+ * see it to be walking the tree, and `tests/so101-urdf.test.ts` parses the fixture again and fails
+ * if this entry disagrees with the file.
+ */
+export const SO101_TOOL_CHAIN: readonly UrdfJoint[] = [
+  ...SO101_JOINTS,
+  {
+    name: 'gripper_frame_joint',
+    type: 'fixed',
+    parent: 'gripper_link',
+    child: 'gripper_frame_link',
+    origin: { xyz: [-0.0079, -0.000218121, -0.0981274], rpy: [0, 3.14159, 0] },
+    axis: [0, 0, 0],
+    limit: null,
+  },
+];
+
+/**
+ * How wide a grasp this gripper can take, which is the number every refusal leads with.
+ *
+ * The file publishes the jaw joint's travel and the pivots its jaws turn about, but the jaw
+ * *surfaces* are STL meshes, and a mesh is not a gap. So the gap is declared here rather than
+ * derived, and every sentence that refuses a grasp prints this one constant: a person who measures
+ * their own gripper has one line to correct, and `tests/reachability.test.ts` asserts the sentence
+ * prints what this says, so the two cannot drift.
+ */
+export const SO101_GRASP = {
+  /** Full open, metres between the jaw faces. */
+  opening: 0.05,
+  /** Room a grasp needs inside the opening, metres: a grasp flush against both jaws slips. */
+  clearance: 0.005,
+} as const;
+
 export interface LinkProxy {
   /** The link whose frame the tip is expressed in. */
   readonly link: string;

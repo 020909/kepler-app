@@ -64,6 +64,7 @@ import {
   registerRunSheetIpc,
   registerSearchIpc,
   registerShelfIpc,
+  registerSpatialIpc,
   registerSuiteIpc,
   registerSweepIpc,
   registerTakeLedgerIpc,
@@ -221,6 +222,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * resume. It reads a folder and returns a sentence instead of throwing when the folder is gone.
      */
     { name: 'shelf', register: (ipcMain) => registerShelfIpc(ipcMain), tools: shelfTools() },
+    /**
+     * The reachability refusal: a scene and a task in, one sentence with its numbers out, answered
+     * from geometry before any dataset, checkpoint or run exists.
+     */
+    { name: 'spatial', register: (ipcMain) => registerSpatialIpc(ipcMain) },
     /**
      * The bisect (2.16): one protocol across the members that bracket a change, with the pairing
      * checked at each, and the first member where an episode's outcome flipped.
