@@ -23,6 +23,38 @@
  * design whose seal no longer agrees with the scene it is evaluating.
  */
 
+/**
+ * Which world the loop measures in.
+ *
+ * `kinematic` plays the plan back and carries the object at the tool, so nothing can fail.
+ * `physics` steps the same plan in a simulator, so the object only moves because contact moved it
+ * and an episode can fail. It is a field on the request and on the result, never a hidden flag: the
+ * claim a run writes names its sampler, and a number whose world is not on it is a number about
+ * nothing.
+ */
+export type ExperimentMode = 'kinematic' | 'physics';
+
+/** What one mode would cost, measured on this machine, with the sentence saying what was timed. */
+export interface ExperimentModeCost {
+  readonly mode: ExperimentMode;
+  /** Milliseconds the whole run would take, or null when the mode cannot run here at all. */
+  readonly expectedMs: number | null;
+  /** The per-episode cost that was timed, or null. */
+  readonly perEpisodeMs: number | null;
+  /** What was measured, in one sentence: how many episodes, how long, on how many cores. */
+  readonly basis: string;
+  /** The sentence refusing this mode on this machine, or null when it can run. */
+  readonly refusal: string | null;
+}
+
+/** What a surface asks before it offers a mode: the sentence it would run. */
+export interface ExperimentModeRequest {
+  readonly mode: ExperimentMode;
+  readonly sentence: string;
+  readonly episodes?: number;
+  readonly heldOut?: number;
+}
+
 /** The nine steps, in the order the run performs them, and the name each row carries. */
 export const STEPS = [
   'parse',
@@ -200,6 +232,8 @@ export interface ExperimentResult {
      */
     readonly hardware: string | null;
   };
+  /** The world this number was measured in, carried so a claim cannot be read in the wrong one. */
+  readonly mode: ExperimentMode;
   readonly heldOut: { readonly scenes: number; readonly episodes: number; readonly notRun: number };
   readonly trainingDraw: { readonly successes: number; readonly trials: number; readonly rate: number };
   readonly comparisons: readonly ExperimentComparison[];
@@ -266,6 +300,8 @@ export interface ExperimentRunRequest {
   readonly episodes?: number;
   readonly heldOut?: number;
   readonly seed?: number;
+  /** Which world this run measures in, asked by the surface and refused rather than defaulted. */
+  readonly mode?: ExperimentMode;
 }
 
 /** What a caller asks for. Everything optional has a default stated here rather than guessed. */
@@ -288,7 +324,7 @@ export interface ExperimentRequest {
    * the success predicate off the simulator's own state — so an episode can fail, and the rate it
    * reports is a policy's reach rather than a fact about a plan meeting its own intent.
    */
-  readonly mode?: 'kinematic' | 'physics';
+  readonly mode?: ExperimentMode;
   /**
    * The interpreter physics mode steps with, when the caller has one.
    *

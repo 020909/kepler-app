@@ -36,6 +36,39 @@ const EXAMPLES = [
 ] as const;
 
 /**
+ * The two worlds, and the one line that says what the difference is.
+ *
+ * The distinction is not a setting a person is expected to know: kinematic carries the cup because
+ * the plan puts it in the hand, so an episode cannot fail; physics closes a jaw on it and lets
+ * contact decide. Both sentences are the product's own, and the cost beside each is measured on this
+ * machine rather than quoted from a specification.
+ */
+const MODES = [
+  {
+    id: 'kinematic',
+    name: 'kinematic',
+    note: 'kinematic carries the cup: the plan puts it in the hand, so no episode can fail',
+  },
+  {
+    id: 'physics',
+    name: 'physics',
+    note: 'physics grips it: a jaw closes on the cup through contact, so a grasp can fail',
+  },
+] as const;
+
+/**
+ * Milliseconds as the shortest true sentence about them.
+ *
+ * Seconds up to two minutes, because the trade this line exists to show is 19 s against 82 s and
+ * `1.4 min` hides the ratio a person is deciding on.
+ */
+function clock(ms: number | null): string {
+  if (ms === null) return 'cost unknown';
+  if (ms < 120_000) return `${(ms / 1000).toFixed(1)} s`;
+  return `${(ms / 60_000).toFixed(1)} min`;
+}
+
+/**
  * The loop's surface: one sentence in, nine steps watched, a claim out.
  *
  * The order of this surface is the argument the product makes about itself. The sentence goes to
@@ -57,6 +90,8 @@ export function LoopStation(): JSX.Element {
   const rows = useLoopRun((state) => state.rows);
   const trial = useLoopRun((state) => state.trial);
   const signature = useLoopRun((state) => state.signature);
+  const mode = useLoopRun((state) => state.mode);
+  const costs = useLoopRun((state) => state.costs);
 
   const [sentence, setSentence] = useState('');
   const [elapsed, setElapsed] = useState(0);
@@ -95,6 +130,29 @@ export function LoopStation(): JSX.Element {
     if (phase === 'idle') field.current?.focus();
   }, [phase]);
 
+  /**
+   * Both worlds, costed once, by stepping one episode of each on this machine.
+   *
+   * Kinematic answers in milliseconds and physics takes about a second, so the pair lands before a
+   * person has finished choosing. The physics answer also carries the refusal when the simulator
+   * cannot step here, which is what turns `physics` into a button that says why it will not start
+   * rather than a run that quietly measured the other world.
+   */
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge?.experimentModeCost === undefined) return;
+    const text = PLACEHOLDER;
+    for (const option of MODES) {
+      if (costs[option.id] !== undefined) continue;
+      void bridge
+        .experimentModeCost({ mode: option.id, sentence: text })
+        .then((cost) => useLoopRun.getState().measured(cost))
+        .catch(() => undefined);
+    }
+    // Only when a mode has no measurement yet: a cost is a measurement, not state to re-take.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [costs.kinematic, costs.physics]);
+
   const run = async (event: { preventDefault(): void }): Promise<void> => {
     event.preventDefault();
     const text = sentence.trim();
@@ -118,9 +176,15 @@ export function LoopStation(): JSX.Element {
     useLoopRun.getState().checked(preflight.sentence, preflight.steps, preflight.refused !== null);
     if (preflight.refused !== null) return;
 
+    const chosen = useLoopRun.getState().costs[mode];
+    if (mode === 'physics' && chosen?.refusal != null) {
+      useLoopRun.getState().failed(chosen.refusal);
+      return;
+    }
+
     useLoopRun.getState().started();
     try {
-      const finished = await bridge.runExperiment({ sentence: text });
+      const finished = await bridge.runExperiment({ sentence: text, mode });
       useLoopRun.getState().finished(finished, finished.sentence);
     } catch (error) {
       useLoopRun.getState().failed(refusalSentence(error));
@@ -197,6 +261,39 @@ export function LoopStation(): JSX.Element {
             {phase === 'running' || phase === 'checking' ? 'running' : 'run'}
           </button>
         </div>
+        <div className="loop-mode" data-loop-mode={mode} role="radiogroup" aria-label="which world the loop measures in">
+          <span className="loop-label">world</span>
+          <div className="loop-mode-pair">
+            {MODES.map((option) => {
+              const cost = costs[option.id];
+              const refused = cost?.refusal != null;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === option.id}
+                  className={`loop-mode-button${mode === option.id ? ' is-on' : ''}`}
+                  data-loop-mode-option={option.id}
+                  data-loop-mode-state={mode === option.id ? 'on' : 'off'}
+                  data-loop-mode-refused={refused ? 'yes' : 'no'}
+                  data-loop-mode-ms={cost?.expectedMs === null || cost?.expectedMs === undefined ? 'none' : String(cost.expectedMs)}
+                  disabled={refused}
+                  onClick={() => useLoopRun.getState().chooseMode(option.id)}
+                >
+                  <span className="loop-mode-name">{option.name}</span>
+                  <span className="loop-mode-cost" data-loop-cost={option.id}>
+                    {refused ? 'cannot start here' : cost === undefined ? 'measuring' : clock(cost.expectedMs)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="loop-mode-note" data-loop-mode-note>
+            {costs[mode]?.refusal ?? MODES.find((option) => option.id === mode)?.note}
+          </p>
+        </div>
+
         {/*
           The refusal as something a person can press rather than something a manual describes. Each
           chip writes its sentence into the field and runs nothing; the loop's own answer is what
@@ -319,6 +416,10 @@ export function LoopStation(): JSX.Element {
               </p>
               <p className="loop-policy" data-loop-policy={result.policy.kind}>
                 {result.policy.name}
+              </p>
+              <p className="loop-mode-ran" data-loop-result-mode={result.mode}>
+                measured in {result.mode}
+                {result.mode === 'physics' ? ` · ${result.environment.simulator}` : ' · the plan played back'}
               </p>
               <dl className="loop-labels">
                 {honestyOf(result).map((label) => (

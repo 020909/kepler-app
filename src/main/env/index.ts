@@ -113,6 +113,21 @@ export async function resolvePhysicsInterpreter(options: {
     return options.configured;
   }
 
+  /**
+   * An operator's own interpreter, for a machine that already has one.
+   *
+   * Automation and a machine where the build is blocked behind a proxy both need to say where the
+   * simulator is without editing the application, and a path is not a secret. It is checked the same
+   * way a configured one is, and a path that cannot import a simulator is refused by name rather
+   * than quietly falling through to a download.
+   */
+  const named = process.env['KEPLER_PYTHON'] ?? null;
+  if (named !== null && named !== '') {
+    if (!(await exists(named))) throw new Error(`KEPLER_PYTHON names ${named}, and there is no interpreter there`);
+    if (!(await canImport(named))) throw new Error(`KEPLER_PYTHON names ${named}, which cannot import mujoco`);
+    return named;
+  }
+
   const built = await usableEnvironment(options.profile);
   if (built !== null && (await canImport(built))) return built;
 

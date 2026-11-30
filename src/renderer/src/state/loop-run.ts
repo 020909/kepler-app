@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ExperimentStep, Trial } from '../../../shared/experiment.ts';
+import type { ExperimentMode, ExperimentModeCost, ExperimentStep, Trial } from '../../../shared/experiment.ts';
 
 /**
  * The run the window is showing.
@@ -32,7 +32,18 @@ export interface LoopRunState {
   readonly signature: LoopSignature | null;
   /** When the newest row landed, on this window's clock, for the elapsed time beside a step. */
   readonly lastRowAt: number;
+  /**
+   * The world the next run will measure in.
+   *
+   * It lives with the run rather than in the station body, because a person who walks to another
+   * station and comes back has not changed their mind about which world they are asking for.
+   */
+  readonly mode: ExperimentMode;
+  /** What each mode was measured to cost here, once a measurement has landed. */
+  readonly costs: Partial<Record<ExperimentMode, ExperimentModeCost>>;
 
+  chooseMode(mode: ExperimentMode): void;
+  measured(cost: ExperimentModeCost): void;
   begin(sentence: string): void;
   checked(answer: string, rows: readonly ExperimentStep[], refused: boolean): void;
   started(): void;
@@ -43,7 +54,7 @@ export interface LoopRunState {
 }
 
 /** The state before anything has been asked, as one object so a test can put the surface back. */
-export const IDLE_LOOP: Pick<LoopRunState, 'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt'> = {
+export const IDLE_LOOP: Pick<LoopRunState, 'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt' | 'mode' | 'costs'> = {
   phase: 'idle',
   asked: null,
   answer: null,
@@ -52,12 +63,17 @@ export const IDLE_LOOP: Pick<LoopRunState, 'phase' | 'asked' | 'answer' | 'detai
   trial: null,
   signature: null,
   lastRowAt: 0,
+  // Kinematic is what the loop does by default, so it is what the control starts on.
+  mode: 'kinematic',
+  costs: {},
 };
 
 export const useLoopRun = create<LoopRunState>()((set) => ({
   ...IDLE_LOOP,
 
-  begin: (sentence) => set({ ...IDLE_LOOP, phase: 'checking', asked: sentence }),
+  chooseMode: (mode) => set({ mode }),
+  measured: (cost) => set((state) => ({ costs: { ...state.costs, [cost.mode]: cost } })),
+  begin: (sentence) => set((state) => ({ ...IDLE_LOOP, mode: state.mode, costs: state.costs, phase: 'checking', asked: sentence })),
   checked: (answer, rows, refused) => set({ answer, rows, phase: refused ? 'refused' : 'checking', lastRowAt: performance.now() }),
   started: () => set({ phase: 'running', lastRowAt: performance.now() }),
   row: (row, at) =>
