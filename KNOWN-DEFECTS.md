@@ -1052,6 +1052,38 @@ demonstration whose cup followed the retreating hand. The 137 held-out failures 
 That is the distinction the moat needs: a failed demonstration is a training-data problem, a failed
 held-out episode is a policy problem.
 
+
+## The audit pass, and what it changed
+
+The physics audit originally keyed its logs on `evaluation` and the scene index, so the trained arm
+overwrote the scripted arm's file: the audit saw 400 episodes where a paired run writes 600, and the
+scripted arm's faults were invisible. The arms now log as `evaluation-baseline` and
+`evaluation-trained`; the 200-scene run writes 600 files, 72,000 frames, and the one simulator fault
+is a demonstration.
+
+Other things this pass changed: a reused run folder's `physics/` is cleared before the run (a stale
+log is not this run's evidence); a step log that cannot be written is reported in the audit sentence
+instead of swallowed; the paired result carries its 200 per-scene pairs, so the 2×2 and the interval
+can be recomputed from the evidence; the flagged episodes' logs travel in the bundle; the claim now
+recomputes the Wilson bounds as well as the rate; and the Kaggle kernel is derived from the
+credential (`<username>/kepler-fit`) rather than the developer's slug.
+
+What is still true and not fixed:
+
+- **CUDA is not bitwise deterministic.** The fit now seeds the device generator, pins cuDNN, sets
+  the cuBLAS workspace and asks for deterministic algorithms, but some CUDA kernels still reduce in
+  a hardware-dependent order. The checkpoint digest is the evidence that two runs were the same; a
+  rate that moves between two GPU fits is not a bug in the seed.
+- **The verifier checks the rate and its bounds, not the secondary statistics.** The paired p value,
+  the Newcombe bounds and the audit flags are in the evidence and can be recomputed by hand from the
+  pairs and logs; `kepler verify` does not recompute them. The cluster-robust interval is not
+  recomputed by the claim either.
+- **The demo harnesses still name `alymaknojiya/kepler-fit-live`** under `KEPLER_FIT` and
+  `KEPLER_SWEEP` in `src/main/index.ts`. They are environment-triggered development paths, not a
+  surface a packaged user reaches.
+- **A dataset slug carries `Date.now()`**, so the dataset reference differs between two runs of one
+  scene even when the bytes and the checkpoint do not. The ref is provenance, not a pin.
+
 ## The physics audit has three checks, and only a failed episode is blamed
 
 The backend writes a JSONL step log per episode: every cup contact (pair, depth, normal force), the
@@ -1073,9 +1105,10 @@ motion — tool and cup moving together — rather than contact alone.
 
 A flag is kept only when the episode's own header says it failed. A successful episode that contains
 the same motion has no failure to explain, and calling it a simulator fault would put a policy's
-success in the wrong column. On 200 sealed scenes (200 demonstrations and 200 held-out, 48,000
-frames): 0 ejections, 0 spawned inside a support, 1 stuck to the gripper — a demonstration whose cup
-followed the retreating hand. Every held-out failure in the trained run is the policy's.
+success in the wrong column. On 200 sealed scenes a paired run writes 600 episodes (200 demonstrations, 200 scripted, 200
+trained) and 72,000 frames: 0 ejections, 0 spawned inside a support, 1 stuck to the gripper — a
+demonstration whose cup followed the retreating hand. Every held-out failure in the trained run is
+the policy's; the one simulator fault is a training demonstration.
 
 What the audit cannot see: a move under 3 mm, a contact that never involves the cup, a cup that stays
 still while stuck, and any run in kinematic mode (there is no step log). Those are limits, not passes.
