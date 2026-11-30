@@ -32,8 +32,7 @@ import { usableEnvironment } from './env/index.ts';
 import { MEDIA_SCHEME } from '../shared/media.ts';
 import { answerMedia } from './media/index.ts';
 import { Ledger } from './ai/ledger.ts';
-import { ScriptedProvider } from './operation/provider.ts';
-import { harnessScript } from './operation/script.ts';
+import { resolveOperationModel } from './operation/model.ts';
 
 /**
  * The scheme has to be declared before the application is ready, or the page's first request for
@@ -791,13 +790,18 @@ app.whenReady().then(() => {
       }
     },
     /**
-     * The operation surface's model. No provider is wired in this build — another thread owns
-     * providers and keys — so the harness runs a fixed script through the real loop, the real gate and
-     * the real record, and the run header says `scripted` so nobody mistakes it for a model that works.
+     * The operation surface's model.
+     *
+     * With a provider configured and usable, the run is the gateway's: real providers, real keys, real
+     * streaming, and the run's header row names the provider and model that answered. With none — the
+     * state this machine is in with no account and no key — the same loop runs this build's own fixed
+     * script, and the catalogue, the header row and the pane all say `scripted`, so a scripted run can
+     * never be mistaken for a model's. Both are resolved per run, so a key pasted into the agent pane
+     * changes the next run without a restart.
      */
     operation: {
-      provider: ({ root }) => new ScriptedProvider(harnessScript(root)),
-      providerName: 'scripted',
+      model: (request) =>
+        resolveOperationModel(request, { profile: app.getPath('userData'), ledger }),
       policy: { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
     },
     intakeProgress: (progress) => {

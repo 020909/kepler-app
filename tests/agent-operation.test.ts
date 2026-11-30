@@ -367,11 +367,12 @@ describe('the gateway is a collaborator, not a stub', () => {
   });
 
   it('drives a run from a completion handed over by the gateway', async () => {
-    const seen: { messages: number; tools: number }[] = [];
+    const seen: { messages: readonly { role: string; toolCalls?: readonly { name: string; arguments: string }[] }[]; tools: number }[] = [];
     const provider = providerFromGateway({ name: 'gateway', model: 'any' }, async (messages, sent) => {
-      seen.push({ messages: messages.length, tools: sent.length });
+      seen.push({ messages: messages.map((one) => ({ role: one.role, ...(one.toolCalls === undefined ? {} : { toolCalls: one.toolCalls }) })), tools: sent.length });
       if (seen.length === 1) {
-        return { text: 'Looking.', toolCalls: [{ id: 'c1', name: 'read_verdicts', arguments: { root: workspace } }] };
+        /** The gateway's own shape: a call's arguments are the JSON text the provider sent. */
+        return { text: 'Looking.', toolCalls: [{ id: 'c1', name: 'read_verdicts', arguments: JSON.stringify({ root: workspace }) }] };
       }
       return { text: 'Nothing judged here.', toolCalls: [] };
     });
@@ -385,7 +386,13 @@ describe('the gateway is a collaborator, not a stub', () => {
     expect(run.entries.some((entry) => entry.kind === 'prose' && entry.say === 'Looking.')).toBe(true);
     expect(seen[0]?.tools).toBe(tools.length);
     // The loop's second request carries the observation back to the model, which is the whole point.
-    expect(seen[1]?.messages).toBeGreaterThan(seen[0]?.messages ?? 0);
+    expect(seen[1]?.messages.length).toBeGreaterThan(seen[0]?.messages.length ?? 0);
+    /**
+     * And it carries the call the model asked for, with its arguments as JSON text again. A request
+     * holding a tool result whose call is missing is refused by every hosted wire.
+     */
+    const assistant = seen[1]?.messages.find((one) => one.role === 'assistant');
+    expect(assistant?.toolCalls).toEqual([{ id: 'c1', name: 'read_verdicts', arguments: JSON.stringify({ root: workspace }) }]);
   });
 
   it('turns a gateway refusal into a sentence rather than a stack trace', async () => {

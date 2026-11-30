@@ -1,13 +1,14 @@
 /**
  * The model, behind one interface.
  *
- * Another thread owns providers and keys, so this build never speaks to a provider itself. What the
- * harness needs is the shape of the answer: prose, and a list of calls. Everything below is written
- * against that shape, which is why the whole loop can be proved with a provider that replays a
- * fixed script — the same code, the same gate, the same record, and no network anywhere near it.
+ * Two implementations, and the whole point of the interface is that they are interchangeable: the
+ * gateway (`src/main/agent/gateway.ts`) owns providers, keys, pricing and the four ways a turn fails,
+ * and this loop owns the bounds and the record. They meet at one shape — messages in, prose and calls
+ * out — so a model and a script drive the same loop, the same gate and the same record, and only the
+ * run's header row says which of them answered.
  */
 import type { AgentCompletion, AgentMessage, AgentToolCall, OperationToolSpec } from '../../shared/operation.ts';
-import type { AgentTool } from '../../shared/agent.ts';
+import type { AgentMessage as GatewayMessage, AgentTool } from '../../shared/agent.ts';
 
 export interface AgentProviderRequest {
   readonly messages: readonly AgentMessage[];
@@ -143,12 +144,28 @@ export class ScriptedProvider implements AgentProvider {
  * the loop and abandons the promise while the socket finishes; and it does not choose a provider,
  * because that is the gateway's configuration surface. The caller closes over its selection.
  */
+/**
+ * One call as a provider sent it. The arguments are the JSON text it answered with, not a parsed
+ * object: that is the gateway's shape, and parsing it here is what keeps the two honest.
+ */
+export interface GatewayCall {
+  readonly id: string;
+  readonly name: string;
+  readonly arguments: string;
+}
+
+/** A gateway turn's answer: prose, and the calls in the gateway's own shape. */
+export interface GatewayAnswer {
+  readonly text: string;
+  readonly toolCalls: readonly GatewayCall[];
+}
+
 export interface GatewayComplete {
   (
-    messages: readonly AgentMessage[],
+    messages: readonly GatewayMessage[],
     tools: readonly AgentTool[],
     options: { readonly signal: AbortSignal },
-  ): Promise<{ readonly text: string; readonly toolCalls: readonly AgentToolCall[] }>;
+  ): Promise<GatewayAnswer>;
 }
 
 /** The tool shape the gateway sends to a provider, built from the catalogue's own specs. */
@@ -170,11 +187,57 @@ export function gatewayTools(tools: readonly OperationToolSpec[]): readonly Agen
  */
 export interface GatewayStream {
   (
-    messages: readonly AgentMessage[],
+    messages: readonly GatewayMessage[],
     tools: readonly AgentTool[],
     options: { readonly signal: AbortSignal },
     onText: (delta: string) => void,
-  ): Promise<{ readonly text: string; readonly toolCalls: readonly AgentToolCall[] }>;
+  ): Promise<GatewayAnswer>;
+}
+
+/**
+ * The gateway's calls in the loop's shape.
+ *
+ * The gateway refuses a call whose arguments are not a JSON object, so by the time an answer reaches
+ * here the parse cannot fail. The empty object is still written rather than asserted: a `throw` in
+ * this line would reach a person as "the harness failed" over a model's stray token, where the loop's
+ * own argument check instead tells the model exactly which field it left out.
+ */
+export function loopCallsOf(calls: readonly GatewayCall[]): readonly AgentToolCall[] {
+  return calls.map((call) => {
+    let parsed: unknown = {};
+    try {
+      parsed = JSON.parse(call.arguments) as unknown;
+    } catch {
+      parsed = {};
+    }
+    const args = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+    return { id: call.id, name: call.name, arguments: args };
+  });
+}
+
+/**
+ * The loop's history in the gateway's shape.
+ *
+ * An assistant message that asked for a call carries those calls back, with their arguments as JSON
+ * text again — which is the form every wire expects. An OpenAI or Anthropic request that answers a
+ * `tool` message with no matching `tool_calls` in the message before it is refused outright, and the
+ * history this loop builds is exactly what it is refused for.
+ */
+export function gatewayMessages(messages: readonly AgentMessage[]): readonly GatewayMessage[] {
+  return messages.map((message): GatewayMessage => {
+    if (message.toolCalls === undefined || message.toolCalls.length === 0) {
+      return message.toolCallId === undefined
+        ? { role: message.role, content: message.content }
+        : { role: message.role, content: message.content, toolCallId: message.toolCallId };
+    }
+    /** The arguments go back out as JSON text, which is the only form a wire reads them in. */
+    return {
+      role: message.role,
+      content: message.content,
+      toolCalls: message.toolCalls.map((call) => ({ id: call.id, name: call.name, arguments: JSON.stringify(call.arguments) })),
+      ...(message.toolCallId === undefined ? {} : { toolCallId: message.toolCallId }),
+    };
+  });
 }
 
 export function streamingFromGateway(identity: { readonly name: string; readonly model: string }, stream: GatewayStream): AgentProvider {
@@ -183,8 +246,13 @@ export function streamingFromGateway(identity: { readonly name: string; readonly
     model: identity.model,
     async complete(request: AgentProviderRequest): Promise<AgentCompletion> {
       if (request.signal.aborted) throw abortedError();
-      const answer = await stream(request.messages, gatewayTools(request.tools), { signal: request.signal }, request.onDelta ?? ((): void => undefined));
-      return { text: answer.text, toolCalls: answer.toolCalls };
+      const answer = await stream(
+        gatewayMessages(request.messages),
+        gatewayTools(request.tools),
+        { signal: request.signal },
+        request.onDelta ?? ((): void => undefined),
+      );
+      return { text: answer.text, toolCalls: loopCallsOf(answer.toolCalls) };
     },
   };
 }
@@ -195,8 +263,8 @@ export function providerFromGateway(identity: { readonly name: string; readonly 
     model: identity.model,
     async complete(request: AgentProviderRequest): Promise<AgentCompletion> {
       if (request.signal.aborted) throw abortedError();
-      const answer = await complete(request.messages, gatewayTools(request.tools), { signal: request.signal });
-      return { text: answer.text, toolCalls: answer.toolCalls };
+      const answer = await complete(gatewayMessages(request.messages), gatewayTools(request.tools), { signal: request.signal });
+      return { text: answer.text, toolCalls: loopCallsOf(answer.toolCalls) };
     },
   };
 }
