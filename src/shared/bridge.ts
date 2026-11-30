@@ -51,6 +51,7 @@ import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { ShelfReport } from './shelf.ts';
+import type { HubDatasetInfo, HubFetchReport, HubPart, HubSearch } from './hub.ts';
 import type { BisectReport } from './bisect.ts';
 import type { LaneReport } from './lanes.ts';
 import type { ArtefactPairRequest, DivergenceReport } from './events.ts';
@@ -630,6 +631,22 @@ export interface KeplerBridge {
   intakeDetect(root: string): Promise<IntakeDetection>;
   intakeConvert(request: IntakeRequest): Promise<IntakeReport>;
   onIntakeProgress(listener: (progress: readonly IntakeProgress[]) => void): () => void;
+
+  /**
+   * The dataset hub (layer 2): what exists out there, what one dataset's card says, and the fetch
+   * that brings part of it home. Public datasets need no account, so the search and the card work on
+   * a first launch with nothing configured.
+   */
+  hubSearch(request: { readonly query: string; readonly limit?: number }): Promise<HubSearch>;
+  hubInspect(request: { readonly id: string }): Promise<HubDatasetInfo>;
+  hubFetch(request: {
+    readonly id: string;
+    readonly folder: string;
+    readonly part?: readonly HubPart[];
+    readonly episodes?: readonly number[];
+  }): Promise<{ readonly report: HubFetchReport; readonly sentence: string }>;
+  /** Refuses a folder whose fetch record says `partial`, rather than opening part of a corpus. */
+  hubOpen(request: { readonly folder: string }): Promise<unknown>;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it

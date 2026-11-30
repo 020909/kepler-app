@@ -22,7 +22,21 @@ import { describe, expect, it } from 'vitest';
  * trusted: `tests/remote.test.ts` asserts the only hosts that driver talks to are Kaggle's API and
  * its output bucket, so a second destination cannot appear without that test failing.
  */
-const ALLOWED = new Set(['src/main/ai/egress.ts', 'src/main/ai/model-pass.ts', 'src/main/remote/kaggle.ts']);
+/**
+ * `hub/client.ts` and `hub/download.ts` are on this list for the same reason `remote/kaggle.ts` is:
+ * fetching a dataset is egress by definition, and the Hub is not an inference provider, so routing it
+ * through the inference gate would classify a 50 GB parquet against a model ceiling it was never meant
+ * for. The exception is bounded rather than trusted: `tests/hub.test.ts` asserts the only host literal
+ * anywhere under `src/main/hub/` is the Hub's own, and every call takes an injectable transport so a
+ * test can drive the client against 127.0.0.1 without a socket to the outside.
+ */
+const ALLOWED = new Set([
+  'src/main/ai/egress.ts',
+  'src/main/ai/model-pass.ts',
+  'src/main/remote/kaggle.ts',
+  'src/main/hub/client.ts',
+  'src/main/hub/download.ts',
+]);
 const ROOTS = ['src/main', 'src/preload', 'src/renderer/src', 'src/shared'];
 
 const SOCKET = /\b(?:fetch\(|https?\.request|https?\.get|net\.connect|new WebSocket|createConnection|ipcRenderer\.sendTo)\b/;
