@@ -262,9 +262,17 @@ try {
   check('the packaged app opens a debugger endpoint', endpoint !== null, endpoint?.port ?? 'none printed');
   if (endpoint === null) throw new Error(`the app printed no debugger endpoint. Output so far:\n${printed.slice(-2000)}`);
 
-  const targets = await (await fetch(`http://127.0.0.1:${endpoint.port}/json/list`)).json();
+  /** The endpoint and the page target are two instants, so the list is polled rather than read once. */
+  let targets = [];
+  let page;
+  const targetDeadline = Date.now() + 60_000;
+  while (Date.now() < targetDeadline) {
+    targets = await fetch(`http://127.0.0.1:${endpoint.port}/json/list`).then((answer) => answer.json()).catch(() => []);
+    page = targets.find((target) => target.type === 'page');
+    if (page?.webSocketDebuggerUrl !== undefined) break;
+    await sleep(200);
+  }
   console.log(`smoke: targets ${JSON.stringify(targets.map((target) => ({ type: target.type, url: String(target.url).slice(-60), title: target.title })))}`);
-  const page = targets.find((target) => target.type === 'page');
   check('the app has a page target', page !== undefined, targets.map((target) => target.type).join(', '));
   if (page === undefined) throw new Error('no page target to inspect');
 
@@ -736,10 +744,23 @@ try {
    */
   let warmWhy = warmEndpoint === null ? 'no debugger endpoint was printed' : null;
   if (warmEndpoint !== null) {
-    const warmTargets = await (await fetch(`http://127.0.0.1:${warmEndpoint.port}/json/list`)).json();
-    const warmPage = warmTargets.find((target) => target.type === 'page');
+    /**
+     * The endpoint is printed when Chromium's browser process starts and the page target appears
+     * when a window exists, and those are not the same instant. Reading the target list once caught
+     * an empty list on a launch that was merely not there yet and reported it as the app failing to
+     * open, so the list is polled like every other wait in this script.
+     */
+    let warmPage;
+    let warmSeen = 'none';
+    while (Date.now() < warmStarted + 60_000) {
+      const warmTargets = await (await fetch(`http://127.0.0.1:${warmEndpoint.port}/json/list`).catch(() => [])).json().catch(() => []);
+      warmPage = warmTargets.find((target) => target.type === 'page');
+      if (warmTargets.length > 0) warmSeen = warmTargets.map((target) => target.type).join(', ');
+      if (warmPage?.webSocketDebuggerUrl !== undefined) break;
+      await sleep(200);
+    }
     if (warmPage === undefined || warmPage.webSocketDebuggerUrl === undefined) {
-      warmWhy = `no page target: ${warmTargets.map((target) => target.type).join(', ') || 'none'}`;
+      warmWhy = `no page target in 60 s: ${warmSeen}`;
     } else {
       const { value } = await evaluateIn(warmPage.webSocketDebuggerUrl, `(document.querySelector('#root')?.childElementCount ?? 0) > 0`, Date.now() + 60_000);
       warmMounted = value === true;
