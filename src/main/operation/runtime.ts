@@ -33,7 +33,10 @@ import type {
 import { OPERATION_KIND, OPERATION_LIMITS, NO_PROVIDER, RUN_END_KIND, RUN_START_KIND, callOf, headerOf, stateOf } from '../../shared/operation.ts';
 import type { TranscriptStore } from '../transcript/index.ts';
 import { gateObservation } from './gate.ts';
+import { systemPrompt } from './prompt.ts';
 import { abortedError, isAbort, type AgentProvider } from './provider.ts';
+import { checkProvenance, correctionSentence, type ProvenanceVerdict } from './provenance.ts';
+import { RepairWatch, type Failure, type FailureKind } from './repair.ts';
 import { argumentProblem, observationText, ToolRefusal, type AgentTool } from './tools.ts';
 
 export interface OperationRunDeps {
@@ -48,6 +51,12 @@ export interface OperationRunDeps {
   readonly millis?: () => number;
   /** Every row as it lands, which is what the pane subscribes to. */
   readonly onEntry?: (entry: TranscriptEntry) => void;
+  /**
+   * Prose as the model writes it. Not a row: the row is written once, when the generation is done,
+   * because a row per token is a transcript nobody can read. This is what makes a slow model look
+   * like work rather than like a hang.
+   */
+  readonly onDelta?: (text: string) => void;
 }
 
 export interface OperationStartRequest {
@@ -89,21 +98,6 @@ async function underDeadline<T>(work: () => Promise<T>, ms: number, controller: 
   } finally {
     if (timer !== null) clearTimeout(timer);
   }
-}
-
-/** The system sentence a model reads once, which is where it learns what it may do and how to say it. */
-export function systemPrompt(tools: readonly AgentTool[], root: string | null): string {
-  const catalogue = tools.map((one) => `- ${one.spec.name}: ${one.spec.description}`).join('\n');
-  const folder = root === null ? 'no folder is open, so a read that needs a path will refuse' : `the open folder is ${root}`;
-  return [
-    "You operate Kepler, the IDE for physical AI, through the application's own typed operations.",
-    'Every tool below is a button a person can press in the interface: you have no path they do not have.',
-    'Call one by name with JSON arguments, or answer in prose when nothing needs calling.',
-    folder,
-    '',
-    'Tools:',
-    catalogue,
-  ].join('\n');
 }
 
 /** The one sentence an `operation` row carries, written when it happened. */
@@ -185,9 +179,20 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
     { role: 'system', content: systemPrompt(deps.tools, request.root) },
     { role: 'user', content: request.prompt },
   ];
+  /**
+   * The repair loop, and the observations it is checked against.
+   *
+   * The watch is the loop's discipline rather than the model's: a refusal it repeats, or a budget it
+   * spends, ends the run with a sentence naming what was tried. The observations are kept because
+   * the answer is checked against them — every number in it must be one of theirs.
+   */
+  const watch = new RepairWatch();
+  const observations: string[] = [];
+  /** One correction round, ever: a model given a chance to fix a figure is not given a second. */
+  let corrected = false;
 
-  const finish = (state: OperationRunState, sentence: string): OperationRun => {
-    append(RUN_END_KIND, sentence, { state });
+  const finish = (state: OperationRunState, sentence: string, extra: Record<string, unknown> = {}): OperationRun => {
+    append(RUN_END_KIND, sentence, { state, ...extra });
     const run = readOperationRun(deps.transcript, id);
     if (run === null) throw new Error(`the record lost the run ${id}`);
     return run;
@@ -214,6 +219,23 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
     ms: Math.max(0, Math.round(millis() - input.startedAt)),
   });
 
+  /**
+   * One failing attempt, booked against the repair budget.
+   *
+   * A stop is returned rather than thrown so the run ends the way every other ending does: a
+   * `refusal` row naming what the loop saw, then a `run-end` carrying the same sentence. Otherwise
+   * the answer is the note the model reads, which is how a refusal and a failure stay different
+   * facts in the conversation as well as in the record.
+   */
+  const book = (failure: Failure): { readonly stop: OperationRun } | { readonly note: string } => {
+    const answer = watch.note(failure);
+    if (answer.stop) {
+      append('refusal', answer.sentence);
+      return { stop: finish('capped', answer.sentence) };
+    }
+    return { note: answer.note };
+  };
+
   const done = (async (): Promise<OperationRun> => {
     /**
      * No model is a recorded fact rather than an empty pane. The catalogue is still readable — that
@@ -232,7 +254,13 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
       controller.signal.addEventListener('abort', stop, { once: true });
       try {
         completion = await underDeadline(
-          () => deps.provider!.complete({ messages: [...messages], tools, signal: callController.signal }),
+          () =>
+            deps.provider!.complete({
+              messages: [...messages],
+              tools,
+              signal: callController.signal,
+              ...(deps.onDelta === undefined ? {} : { onDelta: deps.onDelta }),
+            }),
           limits.generationMs,
           callController,
         );
@@ -251,7 +279,23 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
       if (completion.text.trim() !== '') append('prose', completion.text);
 
       if (completion.toolCalls.length === 0) {
-        return finish('answered', completion.text.trim() === '' ? 'the model said nothing and called nothing' : completion.text);
+        const verdict: ProvenanceVerdict = checkProvenance(completion.text, observations);
+        /**
+         * A figure no tool returned gets one correction round rather than being shipped as if it
+         * came from the record. The model is told which numbers are its own and asked to answer from
+         * the tools; if it does it again the answer lands with the verdict beside it, because hiding
+         * an answer hides the work, and a person reading the pane can judge what is flagged.
+         */
+        if (!verdict.ok && !corrected && completion.text.trim() !== '') {
+          corrected = true;
+          append('refusal', verdict.sentence);
+          messages.push({ role: 'assistant', content: completion.text });
+          messages.push({ role: 'user', content: correctionSentence(verdict) });
+          continue;
+        }
+        return finish('answered', completion.text.trim() === '' ? 'the model said nothing and called nothing' : completion.text, {
+          provenance: verdict,
+        });
       }
 
       messages.push({
@@ -275,7 +319,9 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
           answer = `there is no tool called \`${call.name}\`. The catalogue is: ${names || 'empty'}`;
           const record = recordCall({ call, tool, gate: null, outcome: 'refused', observation: null, refusal: answer, startedAt });
           append(OPERATION_KIND, sayOf(record), { ...record });
-          messages.push({ role: 'tool', toolCallId: call.id, content: answer });
+          const booked = book({ tool: call.name, args: call.arguments, kind: 'refusal', sentence: answer });
+          if ('stop' in booked) return booked.stop;
+          messages.push({ role: 'tool', toolCallId: call.id, content: `${answer}\n\n${booked.note}` });
           continue;
         }
 
@@ -283,7 +329,9 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
         if (problem !== null) {
           const record = recordCall({ call, tool, gate: null, outcome: 'refused', observation: null, refusal: problem, startedAt });
           append(OPERATION_KIND, sayOf(record), { ...record });
-          messages.push({ role: 'tool', toolCallId: call.id, content: problem });
+          const booked = book({ tool: call.name, args: call.arguments, kind: 'refusal', sentence: problem });
+          if ('stop' in booked) return booked.stop;
+          messages.push({ role: 'tool', toolCallId: call.id, content: `${problem}\n\n${booked.note}` });
           continue;
         }
 
@@ -301,6 +349,8 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
           if (decision.sentence === null) {
             const record = recordCall({ call, tool, gate: decision.line, outcome: 'observed', observation: observed, refusal: null, startedAt });
             append(OPERATION_KIND, sayOf(record), { ...record });
+            /** Only what the model was shown can back its answer; a withheld read backs nothing. */
+            observations.push(observed);
             messages.push({ role: 'tool', toolCallId: call.id, content: observed });
           } else {
             /**
@@ -330,13 +380,18 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
             const sentence = `\`${call.name}\` did not answer within ${Math.round(limits.callMs / 1000)} s and was aborted; ask for less, or a narrower read`;
             const record = recordCall({ call, tool, gate: null, outcome: 'timeout', observation: null, refusal: sentence, startedAt });
             append(OPERATION_KIND, sayOf(record), { ...record });
-            messages.push({ role: 'tool', toolCallId: call.id, content: sentence });
+            const booked = book({ tool: call.name, args: call.arguments, kind: 'failure', sentence });
+            if ('stop' in booked) return booked.stop;
+            messages.push({ role: 'tool', toolCallId: call.id, content: `${sentence}\n\n${booked.note}` });
             continue;
           }
           const { outcome, sentence } = sentenceFor(tool, error);
           const record = recordCall({ call, tool, gate: null, outcome, observation: null, refusal: sentence, startedAt });
           append(OPERATION_KIND, sayOf(record), { ...record });
-          messages.push({ role: 'tool', toolCallId: call.id, content: sentence });
+          const kind: FailureKind = outcome === 'refused' ? 'refusal' : 'failure';
+          const booked = book({ tool: call.name, args: call.arguments, kind, sentence });
+          if ('stop' in booked) return booked.stop;
+          messages.push({ role: 'tool', toolCallId: call.id, content: `${sentence}\n\n${booked.note}` });
         } finally {
           controller.signal.removeEventListener('abort', stopTool);
         }

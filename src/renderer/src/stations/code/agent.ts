@@ -34,7 +34,9 @@ export type RowTone = 'said' | 'did' | 'refused';
 /** Whether a record row is something the agent said, something it did, or something refused. */
 export function toneOf(kind: TranscriptKind): RowTone {
   if (kind === 'prose') return 'said';
-  if (kind === 'refusal') return 'refused';
+  // A denial and a refusal are the two rows that say something did not happen, and they read
+  // as the same shape because they are the same answer.
+  if (kind === 'refusal' || kind === 'command-denied' || kind === 'command-refused') return 'refused';
   return 'did';
 }
 
@@ -65,6 +67,10 @@ export function verbOf(kind: TranscriptKind): string {
       return 'undid';
     case 'command-asked':
       return 'asked';
+    case 'command-sandbox':
+      return 'sandbox';
+    case 'command-denied':
+      return 'denied';
     case 'command-approved':
       return 'approved';
     case 'command-refused':
@@ -109,6 +115,17 @@ export function commandWord(state: CommandState, exitCode: number | null): Comma
     default:
       return { label: state, tone: 'off' };
   }
+}
+
+/**
+ * Whether a command ran inside the kernel's boundary, in one line a person can read.
+ *
+ * A command that ran with no sandbox is not hidden behind a chip: the note says why, because a
+ * boundary that silently is not there is the failure this whole pass exists to prevent.
+ */
+export function sandboxLine(sandbox: { readonly kind: string; readonly network: boolean; readonly note: string | null }): string {
+  if (sandbox.kind !== 'sandbox-exec') return sandbox.note ?? 'no sandbox applied';
+  return sandbox.network ? 'sandboxed · network declared' : 'sandboxed · no network';
 }
 
 /** What a proposal does, in the words a person decides with. */

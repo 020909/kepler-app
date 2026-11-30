@@ -194,9 +194,15 @@ describe('a scripted run, end to end', () => {
     expect(calls[1]!.refusal).toContain('needs `root`');
 
     // 4. The refusal sentences reached the model, in the tool messages of the next request.
+    //
+    // Since the repair loop landed, a sentence arrives with one line after it saying which kind of
+    // sentence it is — a refusal from the product, or a failure of the call — so the assertion is a
+    // prefix and the instruction beside it, which is a stronger claim than the bare equality it
+    // replaces: the tool's own words are still first, unchanged.
     const last = provider.seen[provider.seen.length - 1] ?? [];
     const toolMessages = last.filter((message) => message.role === 'tool').map((message) => message.content);
-    expect(toolMessages).toContain(calls[1]!.refusal);
+    expect(toolMessages.find((one) => one.startsWith(calls[1]!.refusal!))).toBeDefined();
+    expect(toolMessages.find((one) => one.startsWith(calls[1]!.refusal!))).toContain('This is the product refusing');
     expect(toolMessages).toContain(calls[2]!.refusal);
     expect(calls[2]!.refusal).toContain('this project permits numeric');
     // What came back is kept for the person even when the model was not shown it.
@@ -339,7 +345,8 @@ describe('stopping', () => {
     expect(call.outcome).toBe('timeout');
     expect(call.refusal).toContain('did not answer within');
     const last = provider.seen[provider.seen.length - 1] ?? [];
-    expect(last.some((message) => message.content === call.refusal)).toBe(true);
+    // The sentence, then the line that tells the model a ceiling is a failure rather than a refusal.
+    expect(last.some((message) => message.content.startsWith(call.refusal!) && message.content.includes('This is the call failing'))).toBe(true);
     expect(run.state).toBe('answered');
   });
 });

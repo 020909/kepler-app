@@ -1,0 +1,84 @@
+#!/usr/bin/env node
+/**
+ * The loop, from a command line: one sentence in, one trial and one bundle out.
+ *
+ * The application's own call is `kepler:experiment:run` through the same composer; this is the same
+ * function with a file for a record instead of the transcript, which is what lets the loop be proved
+ * on a machine without opening a window. The rows it prints are the rows it wrote.
+ *
+ *   pnpm experiment --sentence "make the SO-101 pick up the red cup and put it in the drawer" \
+ *                   --folder ~/.capy/work/kepler-experiment
+ *
+ * `--presence ask` puts the signing question to whoever is at the machine; without it the run
+ * records that nobody was, and the bundle it writes is refused by `kepler verify` for exactly that
+ * reason — which is the honest outcome for a command nobody is sitting in front of.
+ */
+import { appendFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { requestHuman } from '../src/main/attestation/presence.ts';
+import { runExperiment, signTrial, writeTrial } from '../src/main/experiment/index.ts';
+import { trialLines } from '../src/shared/experiment.ts';
+
+const args = process.argv.slice(2);
+const value = (name, fallback = null) => {
+  const index = args.indexOf(`--${name}`);
+  return index === -1 || args[index + 1] === undefined ? fallback : args[index + 1];
+};
+
+/**
+ * `--sign-only <folder>`: finish a claim a run already wrote, now that a person is here.
+ *
+ * This is the resume the run's own refusal points at, and it is deliberately a separate command: the
+ * run that measured the number and the person who authorises it are two decisions, and a single
+ * command that did both would let one of them be assumed.
+ */
+const signOnly = value('sign-only');
+const sentence = signOnly === null ? (value('sentence') ?? '') : '';
+if (signOnly !== null) {
+  const presence = value('presence', 'ask') === 'none' ? { present: false, how: 'nobody: asked not to', at: new Date().toISOString(), absent: null } : await requestHuman({ what: `Kepler is about to sign the claim in ${signOnly}` });
+  const answer = await signTrial({ folder: signOnly, presence: { present: presence.present, how: presence.how }, verifier: path.join(process.cwd(), 'bin/kepler-verify.mjs') });
+  if (answer.verify !== null) console.log(`verify        ${answer.verify}`);
+  console.log(`sign          ${answer.sentence}`);
+  process.exit(answer.verified ? 0 : 1);
+}
+
+if (sentence === null || sentence.trim() === '') {
+  console.error('usage: pnpm experiment --sentence "<what to do>" [--folder <folder>] [--episodes 200] [--held-out 200] [--seed 7] [--presence none|ask]');
+  process.exit(2);
+}
+
+const folder = path.resolve(value('folder', `${process.env['HOME']}/.capy/work/kepler-experiment`));
+await mkdir(folder, { recursive: true });
+const recordFile = path.join(folder, 'record.jsonl');
+
+const presence =
+  value('presence', 'none') === 'ask'
+    ? await requestHuman({ what: 'Kepler is about to sign the claim this run writes' })
+    : { present: false, how: 'nobody: this command has no person in front of it', at: new Date().toISOString(), absent: null };
+
+const started = performance.now();
+const trial = await runExperiment(
+  {
+    sentence,
+    folder,
+    episodes: Number(value('episodes', '200')),
+    heldOut: Number(value('held-out', '200')),
+    seed: Number(value('seed', '7')),
+    presence: { present: presence.present, how: presence.how },
+    profile: value('profile', path.join(process.env['HOME'] ?? '', '.kepler')),
+  },
+  {
+    record: {
+      append: (row) => {
+        void appendFile(recordFile, `${JSON.stringify({ ...row, at: new Date().toISOString() })}\n`);
+      },
+    },
+  },
+);
+
+const file = await writeTrial(folder, trial);
+for (const line of trialLines(trial)) console.log(line);
+console.log(`record        ${recordFile}`);
+console.log(`trial         ${file}`);
+console.log(`elapsed       ${((performance.now() - started) / 1000).toFixed(1)} s`);
+process.exit(trial.stoppedAt === null ? 0 : 1);

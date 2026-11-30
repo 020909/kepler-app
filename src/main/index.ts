@@ -87,6 +87,8 @@ const FIT_LIVE = process.env['KEPLER_FIT_LIVE'] ?? null;
 const SWEEP_LIVE = process.env['KEPLER_SWEEP_LIVE'] === '1';
 /** What the installed application does on its first run, read from its own page. */
 const FIRST_RUN = process.env['KEPLER_FIRST_RUN'] === '1';
+/** A harness that needs this process's bridge and opens a window of its own: `pnpm measure` does. */
+const IPC_ONLY = process.env['KEPLER_IPC_ONLY'] === '1';
 
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
@@ -107,6 +109,7 @@ const THROWAWAY =
   FIT_LIVE !== null ||
   SWEEP_LIVE ||
   FIRST_RUN ||
+  IPC_ONLY ||
   HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
@@ -807,6 +810,16 @@ app.whenReady().then(() => {
       }
     },
   });
+
+  /**
+   * A harness that times a window of its own asks for the bridge and not for a second window on
+   * the frame it is measuring: `pnpm measure` sets this and then loads the renderer itself. The
+   * channels are registered above, in this process, so the window it makes answers on the same
+   * list the application uses, and this boot stops here rather than opening a window of its own.
+   */
+  if (IPC_ONLY) {
+    return;
+  }
 
   if (REOPEN_MODE) {
     createWindow((view) => {

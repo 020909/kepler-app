@@ -57,6 +57,26 @@ export interface OperationToolSpec {
   readonly surface: string;
 }
 
+/**
+ * Whether every number in an answer came from a tool.
+ *
+ * The honesty rule is a sentence in the brief and this is the fact behind it: the answer's numbers
+ * are looked up in what the tools returned during the run, and the ones that are not there are
+ * named. A person reading the pane sees the verdict on the answer itself, so a figure the model made
+ * up cannot pass as one the record gave.
+ */
+export interface ProvenanceVerdict {
+  /** How many numbers the answer stated. */
+  readonly checked: number;
+  /** The literals no tool returned, at most six, in the order they appear. */
+  readonly unbacked: readonly string[];
+  /** How many there were in total, so a truncated list is not mistaken for the whole. */
+  readonly unbackedTotal: number;
+  readonly ok: boolean;
+  /** The line the pane prints, written where the check ran so a reader of the record gets it too. */
+  readonly sentence: string;
+}
+
 /** What the egress gate said about one observation before the model was shown it. */
 export interface GateLine {
   readonly classification: PayloadClass;
@@ -171,6 +191,23 @@ export function callOf(entry: TranscriptEntry): OperationCall | null {
     observation: typeof data.observation === 'string' ? data.observation : null,
     refusal: typeof data.refusal === 'string' ? data.refusal : null,
     ms: typeof data.ms === 'number' ? data.ms : 0,
+  };
+}
+
+/** The verdict a `run-end` row carries about the answer's numbers, or null when it was not checked. */
+export function provenanceOf(entry: TranscriptEntry): ProvenanceVerdict | null {
+  if (entry.kind !== RUN_END_KIND) return null;
+  const data = entry.data as Record<string, unknown>;
+  const verdict = data['provenance'];
+  if (verdict === null || typeof verdict !== 'object') return null;
+  const view = verdict as Partial<ProvenanceVerdict>;
+  if (typeof view.ok !== 'boolean' || typeof view.sentence !== 'string') return null;
+  return {
+    checked: typeof view.checked === 'number' ? view.checked : 0,
+    unbacked: Array.isArray(view.unbacked) ? view.unbacked.map(String) : [],
+    unbackedTotal: typeof view.unbackedTotal === 'number' ? view.unbackedTotal : 0,
+    ok: view.ok,
+    sentence: view.sentence,
   };
 }
 

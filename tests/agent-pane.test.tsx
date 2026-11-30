@@ -41,6 +41,7 @@ const COMMAND: CodeCommand = {
   startedAt: null,
   endedAt: null,
   timeoutMs: 120_000,
+  sandbox: { kind: 'sandbox-exec', network: false, note: null },
 };
 
 function entry(seq: number, kind: TranscriptEntry['kind'], say: string, data: Record<string, unknown> = {}): TranscriptEntry {

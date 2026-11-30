@@ -9,6 +9,7 @@ import type {
 import {
   commandWord,
   diffRows,
+  sandboxLine,
   proposalHeadline,
   ruleText,
   toneOf,
@@ -362,6 +363,11 @@ function CommandCard({
           {command.approvedBy.startsWith('rule:')
             ? `let run by the rule \`${command.approvedBy.slice(5)}\``
             : 'let run by a person'}
+        </p>
+      ) : null}
+      {command !== null && command.state !== 'awaiting-approval' ? (
+        <p className="agent-sandbox mono" data-agent-sandbox={command.sandbox.kind} data-agent-network={command.sandbox.network ? 'declared' : 'none'}>
+          {sandboxLine(command.sandbox)}
         </p>
       ) : null}
     </div>

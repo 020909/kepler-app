@@ -6,7 +6,53 @@
  * what the dataset itself says rather than taken from its own summary.
  */
 
+import type { AssumedNumber } from './scene.ts';
+
 export type VideoKey = string;
+
+/**
+ * What a generated dataset says about itself, in its own metadata.
+ *
+ * A generated demonstration that reads as a human demonstration is the same defect as a price from
+ * a fixture: the number is real, the provenance is not. So a generated dataset carries the sampler
+ * that produced it, the controller's name, the seed, the scene it was generated in and the
+ * variation the episodes actually cover — and a dataset that cannot name its sampler does not read
+ * as generated at all, it is refused by name.
+ */
+export interface VariationCoverage {
+  readonly name: string;
+  readonly unit: 'm' | 'rad';
+  readonly low: number;
+  readonly high: number;
+  readonly observedLow: number;
+  readonly observedHigh: number;
+  readonly strataHit: number;
+  readonly strata: number;
+}
+
+export interface GeneratedProvenance {
+  readonly kind: 'generated';
+  readonly generator: string;
+  readonly generatorVersion: number;
+  /** What drove the arm. `scripted-kinematic` is not a policy and does not pretend to be one. */
+  readonly sampling: 'scripted-kinematic';
+  /** The scripted controller's own name and version. */
+  readonly controller: string;
+  readonly seed: number;
+  readonly episodes: number;
+  /** What the observation and action columns are, in one sentence, including what they are not. */
+  readonly state: string;
+  readonly scene: {
+    readonly sentence: string;
+    readonly planHash: string;
+    readonly mjcfHash: string | null;
+    readonly assumed: readonly AssumedNumber[];
+    readonly warnings: readonly string[];
+  };
+  readonly variation: readonly VariationCoverage[];
+  readonly success: { readonly succeeded: number; readonly total: number };
+  readonly reach: { readonly worstPositionM: number; readonly worstAxisRad: number };
+}
 
 export interface DatasetFeature {
   readonly dtype: string;
@@ -28,6 +74,11 @@ export interface DatasetInfo {
   readonly splits: Readonly<Record<string, string>>;
   readonly features: Readonly<Record<string, DatasetFeature>>;
   readonly videoKeys: readonly VideoKey[];
+  /**
+   * How these episodes came to exist. Null is a recording — someone drove the arm — and every
+   * consumer that shows a number from this dataset has to say which one it is.
+   */
+  readonly generated: GeneratedProvenance | null;
 }
 
 export interface EpisodeVideoSpan {
@@ -86,4 +137,23 @@ export interface LaneFrame {
   readonly episodeIndex: number;
   readonly frameIndex: number;
   readonly timestamp: number;
+}
+
+/**
+ * One episode, as the writer's rows.
+ *
+ * The writer is generic over this shape so the data layer never imports the generator: an episode
+ * that came from a scripted controller and one that came from a recorder produce the same rows, and
+ * the record says which one it was in `info.json` rather than in the columns.
+ */
+export interface DatasetEpisodeRows {
+  readonly index: number;
+  readonly timestamps: readonly number[];
+  /** One vector per frame, in `observation.state`'s width. */
+  readonly states: readonly (readonly number[])[];
+  readonly actions: readonly (readonly number[])[];
+  /** The object's centroid per frame, in the world. */
+  readonly cup: readonly (readonly number[])[];
+  readonly drawer: readonly number[];
+  readonly success: readonly boolean[];
 }

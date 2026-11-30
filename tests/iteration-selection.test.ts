@@ -82,7 +82,7 @@ describe('what the window is viewing', () => {
       iterationId: null,
     } as never);
     expect(one.selected).toBeNull();
-    expect(scopeLine(one.selected)).toBe('no iteration is in view');
+    expect(scopeLine(one.selected)).toBe('no iteration selected');
   });
 
   it('prints the same three facts the strip does', () => {

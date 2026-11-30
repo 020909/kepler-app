@@ -5,6 +5,7 @@
 import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { OperationCatalogueView, OperationRun } from './operation.ts';
 import type { TranscriptEntry } from './code.ts';
+import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from './consent.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -37,6 +38,7 @@ import type {
 } from './expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ReachabilityReading, ReachabilityRequest } from './reachability.ts';
+import type { ExperimentRequest, Trial } from './experiment.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -141,12 +143,27 @@ export interface KeplerBridge {
    * shows a row as it lands rather than a spinner that becomes a list. `operationRecord(id)` reads the
    * same rows back from the shared transcript, which is what makes a stopped run still readable.
    */
+  /**
+   * What the person has agreed may leave this machine: the state, the bytes that would leave, the
+   * grant and the withdrawal. A grant is its own call rather than a settings write, because it is an
+   * event with a class, a time and a revocation.
+   */
+  consentState(): Promise<ConsentStateView>;
+  consentPreview(): Promise<ConsentPreview>;
+  consentGrant(request: ConsentGrantRequest): Promise<ConsentStateView>;
+  consentWithdraw(): Promise<ConsentStateView>;
   operationCatalogue(): Promise<OperationCatalogueView>;
   operationRun(request: { readonly prompt: string; readonly root: string | null }): Promise<{ readonly id: string }>;
   operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
   operationRecord(id: string): Promise<OperationRun | null>;
   operationRuns(limit?: number): Promise<readonly OperationRun[]>;
   onOperationEntry(listener: (entry: TranscriptEntry) => void): () => void;
+  /**
+   * Prose as it is written, tagged with its run. Not a row and saved nowhere: the row lands once,
+   * when the generation is done, so a person sees the answer arriving without the record growing a
+   * line per token.
+   */
+  onOperationDelta(listener: (delta: { readonly runId: string | null; readonly text: string }) => void): () => void;
   /** Opens a dataset folder and returns the index computed from it. */
   openDataset(root: string): Promise<DatasetIndex>;
   /** Asks the machine what it can decode at, for a set of camera tiles. */
@@ -296,6 +313,20 @@ export interface KeplerBridge {
    * second when the jaws do not open that far, or when the cup is past the arm.
    */
   reachability(request: ReachabilityRequest): Promise<ReachabilityReading>;
+  /**
+   * The loop: one sentence in, one trial out, with a row per step either run or refused by name.
+   *
+   * The channel asks this machine whether a person is there before it signs, so the presence the
+   * trial's claim records is an answer rather than an argument a surface can supply.
+   */
+  runExperiment(request: ExperimentRequest): Promise<Trial>;
+  /** Finish a claim a run already wrote, now that somebody is at the machine to authorise it. */
+  signExperiment(folder: string): Promise<{
+    readonly verified: boolean;
+    readonly verify: string | null;
+    readonly bundle: string | null;
+    readonly sentence: string;
+  }>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.

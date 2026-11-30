@@ -1,0 +1,662 @@
+/**
+ * One call from a sentence to a signed claim.
+ *
+ * This is the composition, and the composition is the product: every piece below already exists —
+ * the resolver, the reachability refusal, the scene compiler, the demonstration generator, the
+ * design card, the Kaggle launcher, the statistics sidecar, the claim writer and the bundle writer —
+ * and what nobody had joined is the order they have to run in for the answer to be trustworthy.
+ *
+ * The order is not a preference. Possibility comes before spending, because a cup wider than the jaw
+ * is a fact available in the first second. The design comes before training, because a predicate
+ * written after the result is a caption. The evaluation comes before the claim, and the claim names
+ * the environment, because a simulated number that reads as a hardware one is the failure this
+ * whole build exists to prevent.
+ *
+ * And each step may refuse. A refusal is a sentence naming what is missing and where to put it, and
+ * the run carries on to the steps that can still honestly answer — a fine-tune that cannot be
+ * submitted leaves the untrained baseline as the first result, with an interval that says what it
+ * is. What the run never does is pretend a step happened.
+ */
+import { execFile } from 'node:child_process';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { homedir, loadavg, cpus, arch, platform, totalmem } from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { compileScene } from '../../shared/scene-compile.ts';
+import { assumptionsLine, resolveAssumptions, stableJson, type ScenePlan } from '../../shared/scene.ts';
+import type {
+  ExperimentClaim,
+  ExperimentRequest,
+  ExperimentResult,
+  ExperimentStep,
+  FailureGroup,
+  StepName,
+  Trial,
+} from '../../shared/experiment.ts';
+import { SO101_JOINTS, SO101_PROXIES } from '../../renderer/src/stations/spatial/so101.ts';
+import { writeBundle } from '../bundle/index.ts';
+import { writeClaim } from '../claim/index.ts';
+import { canonicalJson } from '../claim/index.ts';
+import { readKaggleCredential } from '../remote/kaggle.ts';
+import { signingKey } from '../envelope/index.ts';
+import { hashBytes } from '../hashing/blake3.ts';
+import { generateDemonstrations, GENERATOR, CONTROLLER, type GenerationReport } from '../generate/index.ts';
+import { writeGeneratedDataset } from '../lerobot/write.ts';
+import { parseSentence } from './parse.ts';
+import { checkPlan, pickedObject } from './reach.ts';
+import { compare, drawHeldOut, rateOf, readSeal, referenceRoot, sealDesign, writeSeal, type HeldOutEpisode, type DesignSeal } from './evaluate.ts';
+import { groupFailures, writeFailureViews } from './failures.ts';
+
+const run = promisify(execFile);
+
+/** The wall clock the product promises for a first result, and the number the run is judged against. */
+export const FIRST_RESULT_BUDGET_MS = 10 * 60 * 1000;
+
+/** Somewhere to put the record. The application passes its transcript; a command passes a file. */
+export interface ExperimentRecord {
+  append(row: { readonly kind: 'run-start' | 'operation' | 'refusal' | 'run-end'; readonly say: string; readonly data?: Readonly<Record<string, unknown>> }): void;
+}
+
+export interface ExperimentDeps {
+  readonly record?: ExperimentRecord;
+  /** The instant the run claims to have started, for a test that needs the same bytes twice. */
+  readonly now?: () => Date;
+  /** The verifier a stranger runs, which this run calls on the bundle it just wrote. */
+  readonly verifier?: string | null;
+}
+
+const digestOf = async (value: unknown): Promise<string> => `blake3-${await hashBytes(new TextEncoder().encode(canonicalJson(value)))}`;
+
+/** A step's row, timed from the instant it began. */
+function step(name: StepName, status: ExperimentStep['status'], sentence: string, startedAt: number, data: Record<string, unknown> = {}): ExperimentStep {
+  return { step: name, status, sentence, ms: Math.round(performance.now() - startedAt), data };
+}
+
+/** Where the verifier is, from the checkout this run was started in. */
+async function findVerifier(): Promise<string | null> {
+  const candidate = path.join(process.cwd(), 'bin/kepler-verify.mjs');
+  return readFile(candidate, 'utf8').then(
+    () => candidate,
+    () => null,
+  );
+}
+
+/**
+ * The run.
+ *
+ * Every step appends one row to the record before its result is used, because an action that cannot
+ * be shown did not happen — and a person replaying this run reads the same nine rows it printed.
+ */
+export async function runExperiment(request: ExperimentRequest, deps: ExperimentDeps = {}): Promise<Trial> {
+  const startedAt = deps.now?.() ?? new Date();
+  const begun = performance.now();
+  const runId = `experiment-${startedAt.toISOString().replace(/[:.]/g, '-')}`;
+  const folder = path.resolve(request.folder);
+  const episodes = request.episodes ?? 200;
+  const heldOut = request.heldOut ?? 200;
+  const seed = request.seed ?? 7;
+  const profile = request.profile ?? path.join(homedir(), '.kepler');
+  const record = deps.record ?? null;
+  const steps: ExperimentStep[] = [];
+  let stoppedAt: StepName | null = null;
+
+  await mkdir(folder, { recursive: true });
+  record?.append({ kind: 'run-start', say: `run ${runId}: "${request.sentence.trim()}"`, data: { folder, episodes, heldOut, seed } });
+
+  const push = (row: ExperimentStep): void => {
+    steps.push(row);
+    record?.append({ kind: row.status === 'refused' ? 'refusal' : 'operation', say: `${row.step} · ${row.sentence}`, data: { ...row.data, step: row.step, status: row.status, ms: row.ms } });
+  };
+
+  const finish = (spec: Trial['spec'], result: ExperimentResult | null, failures: readonly FailureGroup[], claim: ExperimentClaim | null, said: string): Trial => {
+    const load = loadavg().map((value) => Math.round(value * 100) / 100);
+    const cores = cpus().length;
+    const judged = (load[0] ?? 0) <= cores;
+    const trial: Trial = {
+      version: 1,
+      runId,
+      startedAt: startedAt.toISOString(),
+      spec,
+      steps,
+      result,
+      failures,
+      claim,
+      stoppedAt,
+      sentence: said,
+      wallClock: {
+        ms: Math.round(performance.now() - begun),
+        load,
+        cores,
+        judged,
+        note: judged
+          ? `the machine was below its ${cores} cores, so the duration is judged`
+          : `the load was ${(load[0] ?? 0).toFixed(2)} on ${cores} cores, so the duration is printed not judged`,
+      },
+      folder,
+    };
+    record?.append({ kind: 'run-end', say: trial.sentence, data: { wallClock: trial.wallClock, stoppedAt } });
+    return trial;
+  };
+
+  // --- 1. the sentence -----------------------------------------------------------------------
+  let parseStarted = performance.now();
+  const parsed = parseSentence(request.sentence);
+  if (!parsed.ok) {
+    stoppedAt = 'parse';
+    push(step('parse', 'refused', parsed.sentence, parseStarted));
+    return finish(parsed.spec, null, [], null, parsed.sentence);
+  }
+  const spec = parsed.spec;
+  let plan: ScenePlan = parsed.plan;
+  push(
+    step('parse', 'ran', `${spec.task} · ${spec.objects.join(', ')} · ${spec.assumed.length} assumed numbers · ${spec.readings.length} readings`, parseStarted, {
+      task: spec.task,
+      objects: spec.objects,
+      assumed: spec.assumed,
+      readings: spec.readings,
+    }),
+  );
+
+  // --- 2. is it possible --------------------------------------------------------------------
+  const reachStarted = performance.now();
+  const reach = checkPlan(plan);
+  if (reach.refused !== null) {
+    stoppedAt = 'reachability';
+    push(step('reachability', 'refused', reach.refused.sentence, reachStarted, { code: reach.refused.code, readings: reach.readings }));
+    return finish(spec, null, [], null, reach.refused.sentence);
+  }
+  push(step('reachability', 'ran', reach.sentence, reachStarted, { readings: reach.readings }));
+
+  // --- 3. the scene -------------------------------------------------------------------------
+  const sceneStarted = performance.now();
+  const arm = { joints: SO101_JOINTS, proxies: SO101_PROXIES, base: plan.robot.base };
+  const compiled = compileScene(plan, arm);
+  const planHash = await digestOf(plan);
+  const mjcfHash = await digestOf(compiled.xml);
+  await writeFile(path.join(folder, 'scene.mjcf'), compiled.xml);
+  await writeFile(path.join(folder, 'scene.plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
+  const assumed = resolveAssumptions(plan);
+  push(
+    step(
+      'scene',
+      'ran',
+      `scene.mjcf written · ${compiled.bodies.length} bodies · ${compiled.xml.length} bytes · ${assumptionsLine(assumed)}${compiled.warnings.length === 0 ? '' : ` · warning: ${compiled.warnings.join('; ')}`}`,
+      sceneStarted,
+      { planHash, mjcfHash, bodies: compiled.bodies.length, assumed: assumed.map((entry) => ({ what: entry.what, value: entry.value, unit: entry.unit })), warnings: compiled.warnings },
+    ),
+  );
+
+  // --- 4. the demonstrations ----------------------------------------------------------------
+  const demoStarted = performance.now();
+  let generated: GenerationReport;
+  try {
+    generated = generateDemonstrations({ plan, episodes, seed });
+  } catch (error) {
+    stoppedAt = 'demonstrate';
+    const sentence = `this scene cannot generate demonstrations: ${error instanceof Error ? error.message : String(error)}`;
+    push(step('demonstrate', 'refused', sentence, demoStarted));
+    return finish(spec, null, [], null, sentence);
+  }
+  const provenance = {
+    kind: 'generated' as const,
+    generator: GENERATOR,
+    generatorVersion: 1,
+    sampling: 'scripted-kinematic' as const,
+    controller: CONTROLLER,
+    seed,
+    episodes: generated.episodes.length,
+    state: 'six joint angles and the jaw, in radians; there are no images and no contact in this dataset, and the motion is a kinematic carry rather than a physical grasp',
+    scene: { sentence: plan.sentence, planHash, mjcfHash, assumed, warnings: compiled.warnings },
+    variation: generated.coverage
+      .filter((coverage) => coverage.axis.unit !== 'stratum')
+      .map((coverage) => ({
+        name: coverage.axis.name,
+        unit: coverage.axis.unit as 'm' | 'rad',
+        low: coverage.axis.low,
+        high: coverage.axis.high,
+        observedLow: coverage.observedLow,
+        observedHigh: coverage.observedHigh,
+        strataHit: coverage.strataHit,
+        strata: coverage.strata,
+      })),
+    success: generated.success,
+    reach: generated.reach,
+  };
+  const datasetFolder = path.join(folder, 'dataset');
+  await writeGeneratedDataset({
+    root: datasetFolder,
+    robotType: 'so101',
+    task: plan.sentence,
+    fps: 30,
+    jointNames: SO101_JOINTS.map((joint) => joint.name),
+    episodes: generated.episodes.map((episode) => ({
+      index: episode.index,
+      timestamps: episode.frames.map((frame) => frame.timestamp),
+      states: episode.frames.map((frame) => frame.state),
+      actions: episode.frames.map((frame) => frame.action),
+      cup: episode.frames.map((frame) => frame.cup),
+      drawer: episode.frames.map((frame) => frame.drawer),
+      success: episode.frames.map((frame) => frame.success),
+    })),
+    provenance,
+  });
+  const covered = generated.coverage.map((coverage) => `${coverage.axis.name} ${coverage.strataHit} of ${coverage.strata}`).join(', ');
+  push(
+    step(
+      'demonstrate',
+      'ran',
+      `${generated.episodes.length} demonstrations, ${generated.success.succeeded} of them succeeding at the scene's own predicate · generated by ${GENERATOR} with ${CONTROLLER}, seed ${seed} · variation: ${covered}${generated.warnings.length === 0 ? '' : ` · ${generated.warnings.join('; ')}`}`,
+      demoStarted,
+      { dataset: datasetFolder, generated: provenance, refusedDraws: generated.refused },
+    ),
+  );
+
+  // --- 5. the evaluation, fixed before training ---------------------------------------------
+  const designStarted = performance.now();
+  const trainingDraw = { successes: generated.success.succeeded, trials: generated.success.total, rate: generated.success.total === 0 ? 0 : generated.success.succeeded / generated.success.total };
+  const family = 'this run: the held-out draw against the demonstration draw, same scripted controller (1 test)';
+  const seal: DesignSeal = await sealDesign({ plan, planHash, heldOut, seed: seed + 1_000_003, baselineRate: trainingDraw.rate, family });
+  const sealFile = await writeSeal(folder, seal);
+  const seconds = Math.round((performance.now() - begun) / 1000);
+  push(
+    step(
+      'design',
+      'ran',
+      `sealed before training: ${seal.sample.episodes} held-out scenes nested in scenes, unit episode, ${seal.design.statistic}, unpaired, ${seal.design.resolvesPoints === 0 ? (trainingDraw.rate >= 0.999 ? 'resolves no difference because the baseline drew every demonstration, so the held-out check has no headroom' : 'resolves no difference this many episodes could see') : `resolves ${seal.design.resolvesPoints.toFixed(1)} points at 80% power`} · predicate "${seal.predicate.sentence}" · seal ${seal.digest.slice(0, 20)}… at ${seconds} s`,
+      designStarted,
+      { seal: sealFile, digest: seal.digest, design: seal.design, predicate: seal.predicate, family },
+    ),
+  );
+
+  // --- 6. training ----------------------------------------------------------------------------
+  const trainStarted = performance.now();
+  const training = await attemptTraining({ profile, plan, folder, elapsedMs: performance.now() - begun });
+  push(step('train', training.status, training.sentence, trainStarted, training.data));
+
+  // --- 7. the evaluation ----------------------------------------------------------------------
+  const evalStarted = performance.now();
+  const sealed = await readSeal(sealFile, seal.digest, planHash);
+  if (!sealed.ok) {
+    stoppedAt = 'evaluate';
+    push(step('evaluate', 'refused', sealed.sentence, evalStarted));
+    return finish(spec, null, [], null, sealed.sentence);
+  }
+  const drawStarted = performance.now();
+  const held = drawHeldOut({ plan: plan, scenes: heldOut, seed: seed + 1_000_003 });
+  const rate = await rateOf(held.episodes, 'scene');
+  const comparisons = await compare(rate, trainingDraw, family);
+  const drawMs = Math.round(performance.now() - drawStarted);
+  const clustered = rate.clustered;
+  const result: ExperimentResult = {
+    metric:
+      training.status === 'ran'
+        ? 'held-out success rate of the trained policy'
+        : 'held-out success rate of the scripted controller, which is the untrained baseline: no learned weights were evaluated',
+    rate,
+    policy:
+      training.status === 'ran'
+        ? { name: training.policyName, kind: 'trained', checkpoint: training.checkpointHash }
+        : { name: `${GENERATOR} ${CONTROLLER} (untrained baseline)`, kind: 'untrained-baseline', checkpoint: null },
+    environment: {
+      kind: 'kinematic-simulation',
+      simulator: `${GENERATOR} version 1`,
+      models: 'a scripted joint-space spline solved against the SO-101 chain, with the grasped object carried kinematically: no contact, no friction, no physics stepping, and no images',
+      physicsStepped: false,
+    },
+    heldOut: { scenes: new Set(held.episodes.map((episode) => episode.scene)).size, episodes: held.episodes.length, notRun: held.notRun.length },
+    trainingDraw,
+    comparisons,
+    family,
+  };
+  push(
+    step(
+      'evaluate',
+      'ran',
+      `${rate.successes} of ${rate.trials} held-out episodes succeeded: ${(rate.rate * 100).toFixed(1)}% [${(rate.low * 100).toFixed(1)}, ${(rate.high * 100).toFixed(1)}] Wilson 95 · over ${clustered?.clusters ?? 0} scenes ${clustered === null ? 'no cluster interval' : `${(clustered.low * 100).toFixed(1)}–${(clustered.high * 100).toFixed(1)}`} · design effect ${clustered === null ? 'n/a' : clustered.designEffect.toFixed(2)} · ${drawMs} ms for the draw`,
+      evalStarted,
+      { rate, comparisons, notRun: held.notRun },
+    ),
+  );
+
+  // --- 8. the failures -------------------------------------------------------------------------
+  const failureStarted = performance.now();
+  const failures = groupFailures(plan, held.episodes);
+  const views = await writeFailureViews(folder, plan, failures, held.episodes);
+  const top = failures[0];
+  push(
+    step(
+      'failures',
+      'ran',
+      failures.length === 0
+        ? 'no failure to explain: every held-out episode met the predicate'
+        : `${failures.length} cause${failures.length === 1 ? '' : 's'} among ${failures.reduce((sum, group) => sum + group.count, 0)} failures · the largest is ${top?.count} (${((top?.shareOfFailures ?? 0) * 100).toFixed(0)}%): ${top?.cause} · episode ${top?.example.episode}, frame ${top?.example.frame}, ${top?.example.joint} at ${top?.example.jointValue.toFixed(2)}${views.length === 0 ? '' : ` · drawn at ${views[0]}`}`,
+      failureStarted,
+      { failures, views },
+    ),
+  );
+
+  // --- 9. the claim ----------------------------------------------------------------------------
+  const claimStarted = performance.now();
+  const claim = await fileClaim({
+    request,
+    folder,
+    spec,
+    plan,
+    planHash,
+    result,
+    rate,
+    training,
+    heldOutEpisodes: held.episodes,
+    seal,
+    presence: request.presence,
+    verifier: deps.verifier === undefined ? await findVerifier() : deps.verifier,
+    startedAt,
+  });
+  push(step('claim', claim.verified ? 'ran' : 'refused', claim.sentence, claimStarted, { claim }));
+
+  const band = `${(rate.rate * 100).toFixed(1)}% [${(rate.low * 100).toFixed(1)}, ${(rate.high * 100).toFixed(1)}] over ${rate.trials} held-out episodes`;
+  const said = claim.verified
+    ? `${band}, and the claim verifies with no Kepler installed`
+    : `${band}. The claim is written and the run stops at the signature: ${claim.sentence}`;
+  return finish(spec, result, failures, claim, said);
+}
+
+/** What a training attempt answers: whether a checkpoint came home, or exactly why none could. */
+interface TrainingAnswer {
+  readonly status: 'ran' | 'refused';
+  readonly sentence: string;
+  readonly data: Record<string, unknown>;
+  readonly policyName: string;
+  readonly checkpointHash: string | null;
+}
+
+/**
+ * The training step, which is the one step this build cannot finish honestly.
+ *
+ * Two facts are checked in the order a person would fix them. A machine with no Kaggle credential
+ * cannot submit anything, and the sentence names the file to add. And the driver's fit kernel, as it
+ * exists in this build, generates its own episodes on the service it runs on: there is no upload
+ * path for the dataset this run just generated, so a fine-tune submitted today would be trained on a
+ * different task than the sentence asked for. That is a gap in the path rather than in this run, and
+ * it is named as one instead of being papered over with a job that would look like training.
+ *
+ * What the run does with the refusal is the interesting part: it evaluates anyway, and the number it
+ * reports is the untrained baseline's, labelled as such in the metric, the policy and the claim.
+ */
+async function attemptTraining(options: {
+  readonly profile: string;
+  readonly plan: ScenePlan;
+  readonly folder: string;
+  readonly elapsedMs: number;
+}): Promise<TrainingAnswer> {
+  const elapsed = Math.round(options.elapsedMs / 1000);
+  if (options.elapsedMs >= FIRST_RESULT_BUDGET_MS) {
+    return {
+      status: 'refused',
+      sentence: `training was not started: ${elapsed} s had already passed and the product's promise is a first result inside ten minutes. The evaluation below is the untrained baseline's`,
+      data: { reason: 'budget', elapsedMs: Math.round(options.elapsedMs) },
+      policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
+      checkpointHash: null,
+    };
+  }
+  const credential = await readKaggleCredential(options.profile).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
+  if (credential instanceof Error) {
+    return {
+      status: 'refused',
+      sentence: `training did not run: ${credential.message}. Add it at ~/.kaggle/kaggle.json on this machine, and the same run will submit a fine-tune. The evaluation below is the untrained baseline's, and its interval says so`,
+      data: { reason: 'no-credential', detail: credential.message },
+      policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
+      checkpointHash: null,
+    };
+  }
+  return {
+    status: 'refused',
+    sentence:
+      'training did not run: the Kaggle path in this build submits a fit kernel that generates its own episodes on the service, and there is no upload path for the dataset this run just generated — a fine-tune submitted today would train on a different task than the one you typed. The evaluation below is the untrained baseline\'s, over the held-out scenes from your scene',
+    data: { reason: 'no-dataset-upload', account: credential.username },
+    policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
+    checkpointHash: null,
+  };
+}
+
+/**
+ * The claim, written, bundled and checked by the stranger's verifier.
+ *
+ * Seven pins, and the run states where each came from: the policy is the controller's identity, the
+ * checkpoint is the same controller's definition when nothing was trained — and the evidence file
+ * says in words that it is not learned weights, because a pin whose name implies weights would be
+ * the most expensive kind of quiet lie.
+ */
+async function fileClaim(options: {
+  readonly request: ExperimentRequest;
+  readonly folder: string;
+  readonly spec: Trial['spec'];
+  readonly plan: ScenePlan;
+  readonly planHash: string;
+  readonly result: ExperimentResult;
+  readonly rate: ExperimentResult['rate'];
+  readonly training: TrainingAnswer;
+  readonly heldOutEpisodes: readonly HeldOutEpisode[];
+  readonly seal: DesignSeal;
+  readonly presence: { readonly present: boolean; readonly how: string };
+  readonly verifier: string | null;
+  readonly startedAt: Date;
+}): Promise<ExperimentClaim> {
+  const { rate, training, folder } = options;
+  const policyRecord = {
+    name: options.result.policy.name,
+    kind: options.result.policy.kind,
+    controller: CONTROLLER,
+    generator: GENERATOR,
+    environment: options.result.environment,
+  };
+  const controllerRecord = {
+    controller: CONTROLLER,
+    generator: GENERATOR,
+    planHash: options.planHash,
+    sampling: 'scripted-kinematic',
+    note: 'this is the controller definition that produced both the demonstrations and the held-out outcomes; it is not a set of learned weights, and no model was trained in this run',
+  };
+  const rigRecord = {
+    kind: 'simulated',
+    simulator: options.result.environment.simulator,
+    physicsStepped: options.result.environment.physicsStepped,
+    platform: platform(),
+    arch: arch(),
+    cpus: cpus().length,
+    memoryBytes: totalmem(),
+    node: process.version,
+    machine: 'the laptop the run was executed on',
+  };
+  const referenceSetRoot = await referenceRoot(options.heldOutEpisodes);
+  const evidence = {
+    version: 1,
+    run: options.spec.sentence,
+    spec: options.spec,
+    plan: options.plan,
+    planHash: options.planHash,
+    designSeal: options.seal,
+    designSealDigest: options.seal.digest,
+    result: options.result,
+    episodes: options.heldOutEpisodes.map((episode) => ({ index: episode.index, scene: episode.scene, success: episode.success, notRun: episode.notRun })),
+    environment: options.result.environment,
+    rig: rigRecord,
+    policy: policyRecord,
+    training: { status: training.status, sentence: training.sentence },
+    measuredAt: options.startedAt.toISOString(),
+  };
+  const evidenceFile = path.join(folder, 'result.json');
+  const bytes = new TextEncoder().encode(`${JSON.stringify(evidence, null, 2)}\n`);
+  await writeFile(evidenceFile, bytes);
+
+  /** The recompute: the number is counted again from the evidence rather than taken from memory. */
+  const rescored = (JSON.parse(new TextDecoder().decode(bytes)) as { episodes: readonly { success: boolean; notRun: string | null }[] }).episodes.filter(
+    (episode) => episode.notRun === null,
+  );
+  const recomputed = rescored.length === 0 ? 0 : rescored.filter((episode) => episode.success).length / rescored.length;
+
+  const written = await writeClaim({
+    policyHash: await digestOf(policyRecord),
+    checkpointHash: training.checkpointHash ?? (await digestOf(controllerRecord)),
+    referenceSetRoot,
+    evidenceHash: await digestOf(JSON.parse(new TextDecoder().decode(bytes)) as unknown),
+    number: {
+      metric: options.result.metric,
+      successes: rate.successes,
+      trials: rate.trials,
+      rate: rate.rate,
+      low: rate.low,
+      high: rate.high,
+      confidence: rate.confidence,
+      method: rate.method,
+      reported: rate.rate,
+      recomputed,
+      agrees: Math.abs(rate.rate - recomputed) <= 1e-9,
+    },
+    design: {
+      pairing: options.seal.design.pairing,
+      stopping: 'fixed-horizon',
+      strata: options.seal.design.strata.length,
+      preregistered: true,
+    },
+    rigDigest: await digestOf(rigRecord),
+    assistedBy: null,
+    proposals: [],
+    into: path.join(folder, 'claims'),
+    writtenAt: options.startedAt.toISOString(),
+  });
+
+  if (written.refused || written.path === null) {
+    return {
+      id: written.claim.id,
+      status: written.claim.status,
+      pins: written.claim.pins.length,
+      missing: written.claim.missing,
+      path: '',
+      ledger: written.ledger,
+      bundle: null,
+      verify: null,
+      verified: false,
+      sentence: `no claim was written: ${written.claim.incompleteReason ?? 'the writer refused it without a reason'}`,
+    };
+  }
+
+  const bundleFolder = path.join(folder, 'bundle');
+  const signing = await signingKey();
+  let bundle: string | null = null;
+  let verify: string | null = null;
+  let verified = false;
+  let sentence: string;
+  try {
+    const made = await writeBundle({
+      claim: written.claim,
+      evidence: [evidenceFile, path.join(folder, 'design.sealed.json'), path.join(folder, 'scene.plan.json')],
+      egress: [],
+      into: bundleFolder,
+      ai: 'off',
+      key: signing.key,
+      human: options.presence,
+      signedAt: options.startedAt.toISOString(),
+    });
+    bundle = made.directory;
+    if (options.verifier === null) {
+      sentence = `the claim is written at ${written.path} and the bundle at ${bundle}, and this machine has no verifier to check it with`;
+    } else {
+      const answer = await run(process.execPath, [options.verifier, made.directory]).catch((error: { stdout?: string; stderr?: string }) => ({ stdout: error.stdout ?? '', stderr: error.stderr ?? '' }));
+      const verdict = String(answer.stdout)
+        .trim()
+        .split('\n')
+        .find((line) => line.trimStart().startsWith('verdict'));
+      verify = verdict?.trim() ?? null;
+      verified = /verdict\s+ok$/.test(verify ?? '');
+      sentence = verified
+        ? `the claim is written at ${written.path} and its bundle verifies: ${verify}`
+        : `the claim is written at ${written.path}, and the bundle does not verify: ${verify ?? 'the verifier printed no verdict'}`;
+    }
+  } catch (error) {
+    sentence = `the claim is written at ${written.path} and was not bundled: ${error instanceof Error ? error.message : String(error)}`;
+  }
+
+  return {
+    id: written.claim.id,
+    status: written.claim.status,
+    pins: written.claim.pins.length,
+    missing: written.claim.missing,
+    path: written.path,
+    ledger: written.ledger,
+    bundle,
+    verify,
+    verified,
+    sentence,
+  };
+}
+
+/**
+ * Signing a claim a run already wrote, with a person at the machine.
+ *
+ * This is the other half of the refusal at step nine. A headless run cannot authorise a signature and
+ * says so; the claim document it wrote is complete and its evidence is on disk, so the only thing
+ * missing is the person. This function adds exactly that and nothing else: the same bundle writer,
+ * the same evidence, the same verifier — which is what lets the number be signed tomorrow without
+ * re-running a single episode.
+ */
+export async function signTrial(options: {
+  readonly folder: string;
+  readonly presence: { readonly present: boolean; readonly how: string };
+  readonly verifier: string | null;
+}): Promise<{ readonly verified: boolean; readonly verify: string | null; readonly bundle: string | null; readonly sentence: string }> {
+  const folder = path.resolve(options.folder);
+  const ledger = path.join(folder, 'claims');
+  const entries = await readdir(ledger).catch(() => [] as string[]);
+  const file = entries.filter((name) => name.endsWith('.json') && name !== 'ledger.jsonl').sort().pop();
+  if (file === undefined) {
+    return { verified: false, verify: null, bundle: null, sentence: `there is no claim in ${ledger} to sign: run the experiment first` };
+  }
+  if (!options.presence.present) {
+    return { verified: false, verify: null, bundle: null, sentence: `nobody was at the machine, so nothing was signed: ${options.presence.how}` };
+  }
+  const claim = JSON.parse(await readFile(path.join(ledger, file), 'utf8')) as Parameters<typeof writeBundle>[0]['claim'];
+  const evidence = ['result.json', 'design.sealed.json', 'scene.plan.json'].map((name) => path.join(folder, name));
+  const signing = await signingKey();
+  const made = await writeBundle({
+    claim,
+    evidence,
+    egress: [],
+    into: path.join(folder, 'bundle'),
+    ai: 'off',
+    key: signing.key,
+    human: options.presence,
+  });
+  if (options.verifier === null) {
+    return { verified: false, verify: null, bundle: made.directory, sentence: `signed by ${options.presence.how}, and this machine has no verifier to check it with` };
+  }
+  const answer = await run(process.execPath, [options.verifier, made.directory]).catch((error: { stdout?: string; stderr?: string }) => ({
+    stdout: error.stdout ?? '',
+    stderr: error.stderr ?? '',
+  }));
+  const verify = String(answer.stdout)
+    .trim()
+    .split('\n')
+    .find((line) => line.trimStart().startsWith('verdict'))?.trim() ?? null;
+  const verified = /verdict\s+ok$/.test(verify ?? '');
+  return {
+    verified,
+    verify,
+    bundle: made.directory,
+    sentence: verified ? `signed by ${options.presence.how} and verified: ${verify}` : `signed, and the verifier refused it: ${verify ?? 'no verdict printed'}`,
+  };
+}
+
+/** The scene a run compiled, for a caller that wants to look at it without re-parsing the sentence. */
+export async function readScene(folder: string): Promise<ScenePlan> {
+  return JSON.parse(await readFile(path.join(folder, 'scene.plan.json'), 'utf8')) as ScenePlan;
+}
+
+/** The trial as the record holds it, beside the evidence it names. */
+export async function writeTrial(folder: string, trial: Trial): Promise<string> {
+  const file = path.join(folder, 'trial.json');
+  await writeFile(file, `${JSON.stringify(trial, null, 2)}\n`);
+  return file;
+}
+
+export { pickedObject, stableJson };

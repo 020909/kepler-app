@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import type { TranscriptEntry } from '../../../shared/code';
-import { callOf, stateOf, type OperationCatalogueView, type OperationCall, type OperationRun, type OperationRunState } from '../../../shared/operation';
+import {
+  callOf,
+  provenanceOf,
+  stateOf,
+  type OperationCatalogueView,
+  type OperationCall,
+  type OperationRun,
+  type OperationRunState,
+  type ProvenanceVerdict,
+} from '../../../shared/operation';
 import { refusalSentence } from '../../../shared/refusal';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
 import './operation.css';
@@ -23,6 +32,7 @@ type OperationBridge =
       readonly operationCancel?: (id: string) => Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
       readonly operationRecord?: (id: string) => Promise<OperationRun | null>;
       readonly onOperationEntry?: (listener: (entry: TranscriptEntry) => void) => () => void;
+      readonly onOperationDelta?: (listener: (delta: { readonly runId: string | null; readonly text: string }) => void) => () => void;
     }
   | undefined;
 
@@ -83,6 +93,14 @@ export function OperationPane(): JSX.Element | null {
   const [source, setSource] = useState<'live' | 'record'>('live');
   /** The run a stop is aimed at, read at the instant the entry lands rather than captured by a render. */
   const runRef = useRef<string | null>(null);
+  /**
+   * Prose between the moment it starts arriving and the moment its row lands. It is deliberately not
+   * part of `entries`: a transcript that grew a row per token would be unreadable, and the point of
+   * this text is only to show that the model is working rather than stuck.
+   */
+  const [live, setLive] = useState('');
+  /** Seconds since the run started, so "working" and "stuck" do not look the same. */
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     runRef.current = runId;
@@ -121,9 +139,33 @@ export function OperationPane(): JSX.Element | null {
        */
       if (runRef.current === null || entry.runId !== runRef.current) return;
       setEntries((current) => [...current, entry]);
-      if (entry.kind === 'run-end') setState(stateOf([entry]));
+      /** The row is the record; the stream was only the pretence of one, and it stops here. */
+      if (entry.kind === 'prose') setLive('');
+      if (entry.kind === 'run-end') {
+        setState(stateOf([entry]));
+        setLive('');
+      }
     });
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const channel = bridge();
+    if (channel?.onOperationDelta === undefined) return undefined;
+    return channel.onOperationDelta((delta) => {
+      if (runRef.current === null || delta.runId !== runRef.current) return;
+      setLive((current) => current + delta.text);
+    });
+  }, [open]);
+
+  /** A clock that only runs while a run does, so nothing keeps ticking after the answer lands. */
+  useEffect(() => {
+    if (state !== 'running') return undefined;
+    const started = Date.now();
+    setElapsed(0);
+    const timer = setInterval(() => setElapsed(Math.round((Date.now() - started) / 1000)), 1_000);
+    return () => clearInterval(timer);
+  }, [state, runId]);
 
   const start = useCallback((): void => {
     const channel = bridge();
@@ -134,6 +176,8 @@ export function OperationPane(): JSX.Element | null {
     setNote(null);
     setRunId(null);
     runRef.current = null;
+    setLive('');
+    setElapsed(0);
     void channel
       .operationRun({ prompt: draft, root })
       .then((started) => {
@@ -223,19 +267,44 @@ export function OperationPane(): JSX.Element | null {
 
         {note === null ? null : <p className="operation-note" role="status">{note}</p>}
 
+        {running ? (
+          <p className="operation-working" role="status" data-operation-working="true" data-operation-elapsed={elapsed}>
+            {entries.length === 0
+              ? `waiting for the first word from the model · ${elapsed}s`
+              : `${entries.length} row${entries.length === 1 ? '' : 's'} recorded · ${elapsed}s · still working`}
+          </p>
+        ) : null}
+
+        {live.trim() === '' ? null : (
+          <p className="operation-live" data-operation-live="true" aria-live="polite">
+            {live}
+          </p>
+        )}
+
         <ol className="operation-transcript" data-operation-rows={entries.length}>
           {entries.map((entry) => {
             const call = callOf(entry);
             if (call !== null) return <CallRow key={entry.seq} call={call} />;
             const said = entry.kind === 'prose' || entry.kind === 'run-start';
+            const verdict: ProvenanceVerdict | null = provenanceOf(entry);
             return (
               <li
                 key={entry.seq}
                 className={said ? 'operation-said' : 'operation-status'}
                 data-operation-row={entry.seq}
                 data-operation-kind={entry.kind}
+                {...(verdict === null ? {} : { 'data-operation-provenance': verdict.ok ? 'backed' : 'unbacked' })}
               >
                 {entry.say}
+                {verdict === null ? null : (
+                  <p
+                    className={verdict.ok ? 'operation-provenance' : 'operation-provenance operation-provenance-unbacked'}
+                    data-operation-provenance-line={verdict.ok ? 'backed' : 'unbacked'}
+                    data-operation-unbacked={verdict.unbacked.join(' ')}
+                  >
+                    {verdict.sentence}
+                  </p>
+                )}
               </li>
             );
           })}
