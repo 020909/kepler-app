@@ -27,6 +27,7 @@ import {
   ENV_FOLDER,
   ENV_MARKER,
   SIM_PACKAGES,
+  backendPins,
   type EnvProgress,
   type EnvironmentMarker,
   type EnvironmentRequest,
@@ -81,6 +82,47 @@ export async function resolveInterpreter(root: string, configured?: string): Pro
   throw new Error(
     `no simulation environment yet: this run needs one, and Kepler has not built it. ${ENV_FOLDER} under the application's data directory is where it would go.`,
   );
+}
+
+/**
+ * The interpreter a stepped run uses, built if this machine has no environment with a simulator.
+ *
+ * Three answers, in order, and each one names what it did: a configured interpreter is used as
+ * given, the environment this application built is used when it can import the backend, and a
+ * machine that has neither builds one from a base interpreter it already has. Nothing is guessed:
+ * a configured path that cannot import a simulator is refused by name rather than silently rebuilt.
+ */
+export async function resolvePhysicsInterpreter(options: {
+  readonly profile: string;
+  readonly configured: string | null;
+  readonly root: string;
+  readonly report?: (progress: EnvProgress) => void;
+  readonly run?: CommandRunner;
+}): Promise<string> {
+  const canImport = async (candidate: string): Promise<boolean> =>
+    (await interpreterVersion(candidate, options.run ?? spawnRunner)) !== null &&
+    (await collectRunner(options.run ?? spawnRunner)(candidate, ['-c', 'import mujoco; print(mujoco.__version__)']).catch(() => null)) !== null;
+
+  if (options.configured !== null && options.configured !== '') {
+    if (!(await exists(options.configured))) {
+      throw new Error(`no interpreter at ${options.configured}: this run does not guess one`);
+    }
+    if (!(await canImport(options.configured))) {
+      throw new Error(`${options.configured} cannot import mujoco, and physics mode steps a simulator rather than pretending to`);
+    }
+    return options.configured;
+  }
+
+  const built = await usableEnvironment(options.profile);
+  if (built !== null && (await canImport(built))) return built;
+
+  const chosen = await findBase(BASE_CANDIDATES);
+  if (chosen === null) {
+    throw new Error(
+      'physics mode needs an interpreter with mujoco, this machine has no environment that has one, and none of the base interpreters tried is in the window this build supports. Install a Python between 3.10 and 3.13 and run the build again.',
+    );
+  }
+  return buildEnvironment({ root: options.profile, base: chosen.base, backend: true }, options.report ?? (() => undefined));
 }
 
 /** How a command is run, injected so a test can watch it without installing anything. */
@@ -216,17 +258,18 @@ export async function buildEnvironment(options: BuildOptions, report: (progress:
     await run(options.base, ['-m', 'venv', staging], (line) => report({ kind: 'line', text: line }));
 
     const staged = path.join(staging, 'bin', 'python');
-    report({ kind: 'step', text: `installing ${SIM_PACKAGES.map((pin) => `${pin.name}${pin.version}`).join(', ')}` });
+    const pins = [...SIM_PACKAGES, ...(options.backend === true ? backendPins(`${process.platform}-${process.arch}`) : [])];
+    report({ kind: 'step', text: `installing ${pins.map((pin) => `${pin.name}${pin.version}`).join(', ')}` });
     await run(
       staged,
-      ['-m', 'pip', 'install', '--no-input', '--disable-pip-version-check', ...SIM_PACKAGES.map((pin) => `${pin.name}${pin.version}`)],
+      ['-m', 'pip', 'install', '--no-input', '--disable-pip-version-check', ...pins.map((pin) => `${pin.name}${pin.version}`)],
       (line) => report({ kind: 'line', text: line }),
     );
 
     /** The marker is written before the move: an environment is complete or it is not present. */
     const marker: EnvironmentMarker = {
       python: path.join(location.folder, 'bin', 'python'),
-      packages: SIM_PACKAGES,
+      packages: pins,
       builtAt: now().toISOString(),
       version: '1',
     };

@@ -64,6 +64,8 @@ const trial = await runExperiment(
     episodes: Number(value('episodes', '200')),
     heldOut: Number(value('held-out', '200')),
     seed: Number(value('seed', '7')),
+    ...(value('mode') === null ? {} : { mode: value('mode') }),
+    ...(value('python') === null ? {} : { python: value('python') }),
     presence: { present: presence.present, how: presence.how },
     profile: value('profile', path.join(process.env['HOME'] ?? '', '.kepler')),
   },

@@ -353,8 +353,208 @@ function bodyXml(body: ResolvedBody, parents: ReadonlyMap<string, ResolvedBody>)
   return lines.join('\n');
 }
 
+/**
+ * The jaw's own geometry, derived from the arm's chain rather than retyped.
+ *
+ * Two facts are read out of the published model and nothing is guessed:
+ *
+ * - **Where the tool point is.** The last proxy's tip, expressed in the wrist link's frame, is where
+ *   the kinematic plan puts its grasp target; the fingers are hung around that point.
+ * - **Which way is down.** From the jaw's own origin toward that tip. It is the direction the jaw
+ *   length already points, so a jaw that hangs below its pivot gets fingers that hang below it.
+ *
+ * The finger *faces* are this build's own numbers, and they say so: the URDF carries the jaw as an
+ * STL mesh and a mesh is not a gap, which is the same sentence `SO101_GRASP` already prints for the
+ * declared opening. What is modelled here is a parallel jaw: one face fixed to the wrist, one on a
+ * prismatic carriage, the gap driven linearly by the published jaw joint through an equality
+ * constraint. The URDF's single hinge is a linkage, not a jaw, and pretending otherwise would put a
+ * finger on the hinge axis where it can rotate and touch nothing.
+ */
+export interface JawFingers {
+  /** Metres between the faces, fully open. */
+  readonly gapOpenM: number;
+  /** Metres between the faces, fully closed. Below the object's width, so the close is a squeeze. */
+  readonly gapClosedM: number;
+  /** Half thickness of a face along the closing axis. */
+  readonly halfThicknessM: number;
+  /** Half width of a face across the object. */
+  readonly halfWidthM: number;
+  /** Half length of a face along the tool axis. */
+  readonly halfLengthM: number;
+  /** How far the top of a face sits above the tool point, along the tool axis. */
+  readonly topM: number;
+  /** Mass of a face, kilograms. */
+  readonly faceMassKg: number;
+}
+
+/** Where the fingers sit, in the wrist link's frame: the tool point, the two axes, and the numbers. */
+export interface JawGeometry {
+  readonly tool: Triple;
+  readonly down: Triple;
+  readonly across: Triple;
+  readonly fingers: JawFingers;
+}
+
+/**
+ * The finger geometry for one arm and one object width.
+ *
+ * A closed gap of `2 * radius - squeeze` means the close is a 2 mm squeeze on the object rather than
+ * a gap it slides through, and an open gap of at least 50 mm means the hand can descend over it. Both
+ * numbers are functions of the object, so a wider cup gets a wider open that the arm's jaw travel
+ * still covers — and the report prints the pair it used.
+ */
+export function jawGeometry(arm: ArmModel, objectRadiusM: number): JawGeometry | null {
+  const jaw = arm.joints.find((joint) => joint.name === 'gripper');
+  const jawProxy = arm.proxies.find((proxy) => proxy.link === 'moving_jaw_so101_v1_link');
+  if (jaw === undefined || jawProxy === undefined) return null;
+  const [w, x, y, z] = quaternionFromRpy(jaw.origin.rpy);
+  const tip = rotateByQuaternion([w, x, y, z], jawProxy.tip);
+  const tool: Triple = [jaw.origin.xyz[0] + tip[0], jaw.origin.xyz[1] + tip[1], jaw.origin.xyz[2] + tip[2]];
+  /**
+   * The tool axis is the jaw's own length direction, not the line from the wrist to the tip.
+   *
+   * The jaw hangs off the wrist by two centimetres of offset, so the vector between the two origins
+   * is diagonal and fingers hung along it would grip a tilted cup diagonally. The jaw's published
+   * proxy points along its length; rotated into the wrist's frame that is the direction the fingers
+   * hang in, and at a top grasp it is straight down.
+   */
+  const length = Math.hypot(tip[0], tip[1], tip[2]);
+  if (length < 1e-6) return null;
+  const down: Triple = [tip[0] / length, tip[1] / length, tip[2] / length];
+  // The closing axis is the wrist's own x, orthogonalised against `down` so the two are a frame.
+  const seed: Triple = Math.abs(down[0]) > 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const across = normalise(cross(down, seed));
+  return {
+    tool,
+    down,
+    across,
+    fingers: {
+      /**
+       * A vessel is not a cylinder: the cup's wall is a ring of boxes, and a box's corner stands
+       * outside the radius it was placed at. A gap derived from the radius alone is 6 mm too narrow
+       * for the cup it is meant to clear, and the fingers then scrape it on the way in and carry it
+       * out on the way up — measured, not guessed: at a gap of twice the radius the cup touches both
+       * faces at full open.
+       */
+      gapOpenM: 2 * (objectRadiusM * 1.25) + 0.026,
+      /**
+       * Closed onto the vessel's own corners, not through them.
+       *
+       * The wall ring's outer corner stands a quarter of the radius outside the cylinder it
+       * approximates, so a gap of twice the radius would put each face 3.5 mm inside the shell and
+       * let the solver push the cup out sideways instead of clamping it. This closes to the corner
+       * with two millimetres of squeeze on it, which is a pinch rather than an interpenetration.
+       */
+      gapClosedM: 2 * (objectRadiusM * 1.25) - 0.002,
+      halfThicknessM: 0.004,
+      halfWidthM: 0.010,
+      halfLengthM: 0.0275,
+      topM: 0.006,
+      faceMassKg: 0.02,
+    },
+  };
+}
+
+function cross(a: Triple, b: Triple): Triple {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+function normalise(v: Triple): Triple {
+  const length = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / length, v[1] / length, v[2] / length];
+}
+
+function rotateByQuaternion(q: readonly [number, number, number, number], point: Triple): Triple {
+  const [w, x, y, z] = q;
+  const tx = 2 * (y * point[2] - z * point[1]);
+  const ty = 2 * (z * point[0] - x * point[2]);
+  const tz = 2 * (x * point[1] - y * point[0]);
+  return [
+    point[0] + w * tx + (y * tz - z * ty),
+    point[1] + w * ty + (z * tx - x * tz),
+    point[2] + w * tz + (x * ty - y * tx),
+  ];
+}
+
+/** A point along the finger axes, in the wrist link's frame. */
+function onFingers(geometry: JawGeometry, lateral: number, depth: number): Triple {
+  const { tool, down, across } = geometry;
+  return [
+    tool[0] + across[0] * lateral + down[0] * depth,
+    tool[1] + across[1] * lateral + down[1] * depth,
+    tool[2] + across[2] * lateral + down[2] * depth,
+  ];
+}
+
+/**
+ * The finger assembly, as XML, inside the wrist link's body.
+ *
+ * The faces' boxes are written with their own axes, so a box's `size` is (thickness, length, width)
+ * in an orientation whose x is the closing axis and whose y is the tool axis.
+ */
+function fingersXml(geometry: JawGeometry): string[] {
+  const { fingers, down, across } = geometry;
+  const travel = fingers.gapOpenM - fingers.gapClosedM;
+  const depth = fingers.halfLengthM - fingers.topM;
+  /**
+   * The faces are placed so that **closed** is centred on the tool axis.
+   *
+   * A pair positioned symmetrically when open cannot pinch symmetrically when one of them is the
+   * only one that moves: the pinch would land half the travel to one side of the object, one face
+   * short of it and the other through its wall. Measured on this scene, that was a jaw which closed
+   * on one side of the cup and carried it out again. So the fixed face sits where the closed pair
+   * puts it, and the carriage starts one full travel further out.
+   */
+  const closed = fingers.gapClosedM / 2 + fingers.halfThicknessM;
+  const open = closed + (fingers.gapOpenM - fingers.gapClosedM);
+  const fixed = onFingers(geometry, closed, depth);
+  const moving = onFingers(geometry, -open, depth);
+  const width = normalise(cross(down, across));
+  const frame = quaternionFromBasis(across, down, width);
+  const face = `type="box" size="${fmt(fingers.halfThicknessM)} ${fmt(fingers.halfLengthM)} ${fmt(fingers.halfWidthM)}" mass="${fmt(fingers.faceMassKg)}" rgba="0.22 0.24 0.28 1" contype="2" conaffinity="1"`;
+  return [
+    '        <body name="jaw_frame" pos="0 0 0">',
+    `          <inertial pos="0 0 0" mass="0.0001" diaginertia="1e-8 1e-8 1e-8"/>`,
+    `          <geom name="jaw_fixed_face" ${face} pos="${triple(fixed)}" quat="${quatTriple(frame)}"/>`,
+    `          <body name="jaw_carriage" pos="${triple(moving)}" quat="${quatTriple(frame)}">`,
+    `            <joint name="jaw_slide" type="slide" axis="1 0 0" range="0 ${fmt(travel)}" damping="0.4"/>`,
+    `            <inertial pos="0 0 0" mass="${fmt(fingers.faceMassKg)}" diaginertia="1e-5 1e-5 1e-5"/>`,
+    `            <geom name="jaw_moving_face" ${face}/>`,
+    '          </body>',
+    '        </body>',
+  ];
+}
+
+/** A rotation matrix's quaternion, so a finger box's frame can be written as one attribute. */
+function quaternionFromBasis(x: Triple, y: Triple, z: Triple): readonly [number, number, number, number] {
+  const m = [
+    [x[0], y[0], z[0]],
+    [x[1], y[1], z[1]],
+    [x[2], y[2], z[2]],
+  ];
+  const trace = m[0]![0]! + m[1]![1]! + m[2]![2]!;
+  if (trace > 0) {
+    const s = Math.sqrt(trace + 1) * 2;
+    return [s / 4, (m[2]![1]! - m[1]![2]!) / s, (m[0]![2]! - m[2]![0]!) / s, (m[1]![0]! - m[0]![1]!) / s];
+  }
+  if (m[0]![0]! > m[1]![1]! && m[0]![0]! > m[2]![2]!) {
+    const s = Math.sqrt(1 + m[0]![0]! - m[1]![1]! - m[2]![2]!) * 2;
+    return [(m[2]![1]! - m[1]![2]!) / s, s / 4, (m[0]![1]! + m[1]![0]!) / s, (m[0]![2]! + m[2]![0]!) / s];
+  }
+  if (m[1]![1]! > m[2]![2]!) {
+    const s = Math.sqrt(1 + m[1]![1]! - m[0]![0]! - m[2]![2]!) * 2;
+    return [(m[0]![2]! - m[2]![0]!) / s, (m[0]![1]! + m[1]![0]!) / s, s / 4, (m[1]![2]! + m[2]![1]!) / s];
+  }
+  const s = Math.sqrt(1 + m[2]![2]! - m[0]![0]! - m[1]![1]!) * 2;
+  return [(m[1]![0]! - m[0]![1]!) / s, (m[0]![2]! + m[2]![0]!) / s, (m[1]![2]! + m[2]![1]!) / s, s / 4];
+}
+
+function quatTriple(q: readonly [number, number, number, number]): string {
+  return `${fmt(q[0])} ${fmt(q[1])} ${fmt(q[2])} ${fmt(q[3])}`;
+}
+
 /** The arm as a chain of bodies, one capsule per link, its joints exactly the published ones. */
-function armXml(arm: ArmModel): string {
+function armXml(arm: ArmModel, jaw: JawGeometry | null): string {
   const base = arm.base;
   const first = arm.joints[0];
   const proxies = new Map(arm.proxies.map((proxy) => [proxy.link, proxy]));
@@ -362,24 +562,34 @@ function armXml(arm: ArmModel): string {
   const baseProxy = first === undefined ? undefined : proxies.get(first.parent);
   if (baseProxy !== undefined) {
     lines.push(
-      `      <geom name="arm_base_capsule" type="capsule" fromto="0 0 0 ${triple(baseProxy.tip)}" size="${fmt(baseProxy.radius)}" rgba="${ARM_RGBA.map(fmt).join(' ')}"/>`,
+      `      <geom name="arm_base_capsule" type="capsule" fromto="0 0 0 ${triple(baseProxy.tip)}" size="${fmt(baseProxy.radius)}" rgba="${ARM_RGBA.map(fmt).join(' ')}"${jaw === null ? '' : ' contype="2" conaffinity="1"'}/>`,
     );
   }
-  for (const joint of arm.joints) {
+  // Each link nests inside its parent, which is the whole point of a chain: a body closed in the
+  // same iteration that opened it is a limb bolted to the base, and a joint on it rotates nothing
+  // downstream. The indentation grows with depth so the file reads as the tree it is.
+  for (const [index, joint] of arm.joints.entries()) {
     const [w, x, y, z] = quaternionFromRpy(joint.origin.rpy);
     const limit = joint.limit === null ? '' : ` range="${fmt(joint.limit.lower)} ${fmt(joint.limit.upper)}"`;
+    const indent = '      ' + '  '.repeat(index);
     lines.push(
-      `      <body name="${joint.child}" pos="${triple(joint.origin.xyz)}" quat="${fmt(w)} ${fmt(x)} ${fmt(y)} ${fmt(z)}">`,
-      `        <joint name="${joint.name}" type="hinge" axis="${triple(joint.axis)}"${limit} damping="0.6" armature="0.01"/>`,
+      `${indent}<body name="${joint.child}" pos="${triple(joint.origin.xyz)}" quat="${fmt(w)} ${fmt(x)} ${fmt(y)} ${fmt(z)}">`,
+      `${indent}  <joint name="${joint.name}" type="hinge" axis="${triple(joint.axis)}"${limit} damping="0.6" armature="0.01"/>`,
     );
     const proxy = proxies.get(joint.child);
-    if (proxy !== undefined) {
+    // The modelled jaw carries no capsule of its own: its published proxy lies along the hinge axis,
+    // so a capsule there rotates in place and touches nothing. The faces below replace it.
+    const modelled = jaw !== null && joint.name === 'gripper';
+    if (proxy !== undefined && !modelled) {
       lines.push(
-        `        <geom name="${joint.child}_capsule" type="capsule" fromto="0 0 0 ${triple(proxy.tip)}" size="${fmt(proxy.radius)}" rgba="${ARM_RGBA.map(fmt).join(' ')}"/>`,
+        `${indent}  <geom name="${joint.child}_capsule" type="capsule" fromto="0 0 0 ${triple(proxy.tip)}" size="${fmt(proxy.radius)}" rgba="${ARM_RGBA.map(fmt).join(' ')}"${jaw === null ? '' : ' contype="2" conaffinity="1"'}/>`,
       );
     }
-    lines.push('      </body>');
+    if (modelled) lines.push(`${indent}  <inertial pos="0 0 0.02" mass="0.02" diaginertia="1e-5 1e-5 1e-5"/>`);
+    // The fingers hang off the wrist link, which is the body the jaw is mounted on.
+    if (jaw !== null && arm.joints[index + 1]?.name === 'gripper') lines.push(...fingersXml(jaw).map((line) => `${indent}  ${line.slice(6)}`));
   }
+  for (let depth = arm.joints.length - 1; depth >= 0; depth -= 1) lines.push('      ' + '  '.repeat(depth) + '</body>');
   lines.push('    </body>');
   return lines.join('\n');
 }
@@ -400,18 +610,52 @@ export interface CompiledScene {
  * number appears as a comment beside the body it belongs to, so the file and the surface say the
  * same thing rather than one of them being the honest copy.
  */
-export function compileScene(plan: ScenePlan, arm: ArmModel): CompiledScene {
+export interface SceneCompileOptions {
+  /** The modelled jaw, when this scene is going to be stepped rather than drawn. */
+  readonly jaw?: JawGeometry | null;
+  /**
+   * The simulator's own numbers.
+   *
+   * They live in the file as well as in the report for the same reason the plan's assumed dimensions
+   * do: a scene that is stepped at a different timestep is a different scene, and the file is what a
+   * reader opens when they want to know which one produced a number.
+   */
+  readonly physics?: {
+    readonly timestepS: number;
+    readonly solverIterations: number;
+    readonly surfaceFriction: number;
+    readonly drawerHoldKp: number;
+    /** The range the object's friction is drawn from, which is why one file steps every episode. */
+    readonly frictionRange: { readonly low: number; readonly high: number };
+  } | null;
+}
+
+export function compileScene(plan: ScenePlan, arm: ArmModel, options: SceneCompileOptions = {}): CompiledScene {
   const assumed = resolveAssumptions(plan);
   const warnings = fitWarnings(plan).map((warning) => warning.sentence);
   const bodies = resolvedBodies(plan);
   const parents = new Map(bodies.map((body) => [body.id, body]));
 
+  const jaw = options.jaw ?? null;
+  const physics = options.physics ?? null;
+  const jawJoint = arm.joints.find((joint) => joint.name === 'gripper');
+  const jawTravel = jawJoint?.limit === null || jawJoint === undefined ? 1.74533 : jawJoint.limit.upper - jawJoint.limit.lower;
+  const physical = physics === null || jaw === null
+    ? []
+    : [
+        `  stepped: dt ${physics.timestepS.toFixed(6)} s, ${physics.solverIterations} solver iterations`,
+        `  assumed: table and drawer friction ${fmt(physics.surfaceFriction)}`,
+        `  drawn: cup and jaw sliding friction ${fmt(physics.frictionRange.low)} to ${fmt(physics.frictionRange.high)}, per episode`,
+        `  assumed: jaw gap ${fmt(jaw.fingers.gapOpenM)} m open, ${fmt(jaw.fingers.gapClosedM)} m closed, driven by the published jaw joint`,
+        `  assumed: drawer rail held at its sampled opening by a ${fmt(physics.drawerHoldKp)} N m/rad servo`,
+      ];
   const header = [
     '<!--',
     `  ${plan.sentence}`,
     '',
     ...assumed.map((assumption) => `  assumed: ${assumptionLineForXml(assumption)}`),
     ...warnings.map((warning) => `  warning: ${warning}`),
+    ...physical,
     '-->',
   ].join('\n');
 
@@ -421,25 +665,49 @@ export function compileScene(plan: ScenePlan, arm: ArmModel): CompiledScene {
   });
 
   const bodyXmls = bodies.map((body) => bodyXml(body, parents)).join('\n');
+  const jointed = bodies.filter((body) => body.joint !== null);
+  /**
+   * The two sections a stepped scene needs and a drawn one does not.
+   *
+   * An equality joint drives the finger carriage from the published jaw angle, so the dataset's
+   * gripper column stays one number in radians in both modes. A hold on each jointed body keeps a
+   * drawer where the episode put it: unactuated, the first contact shoves the tray across the table
+   * and the success predicate would be scoring an accident.
+   */
+  const equality = jaw === null
+    ? null
+    : `  <equality><joint joint1="jaw_slide" joint2="gripper" polycoef="${fmt(jaw.fingers.gapOpenM - jaw.fingers.gapClosedM)} ${fmt(-(jaw.fingers.gapOpenM - jaw.fingers.gapClosedM) / jawTravel)} 0 0 0"/></equality>`;
+  const holds = physics === null
+    ? []
+    : jointed.map(
+        (body) => `    <position name="${body.id}_hold" joint="${body.id}_slide" kp="${fmt(physics.drawerHoldKp)}" ctrlrange="${fmt(body.joint?.range[0] ?? 0)} ${fmt(body.joint?.range[1] ?? 0)}"/>`,
+      );
+  const option = physics === null
+    ? '  <option timestep="0.002" integrator="implicitfast"/>'
+    : `  <option timestep="${fmt(physics.timestepS)}" integrator="implicitfast" solver="Newton" iterations="${physics.solverIterations}"/>`;
+  const geomClass = jaw === null ? '' : ' contype="1" conaffinity="3"';
+  const surfaceFriction = physics === null ? '' : ` friction="${fmt(physics.surfaceFriction)} 0.005 0.0001"`;
 
   const xml = [
     '<mujoco model="kepler-scene">',
     header,
     '  <compiler angle="radian" autolimits="true"/>',
-    '  <option timestep="0.002" integrator="implicitfast"/>',
+    option,
     '  <size njmax="400" nconmax="200"/>',
     '  <visual><global offwidth="640" offheight="480"/></visual>',
     '  <default>',
-    '    <geom friction="1.0 0.005 0.0001" condim="3"/>',
+    `    <geom friction="1.0 0.005 0.0001" condim="3"${geomClass}/>`,
     '  </default>',
     '  <worldbody>',
     '    <light name="key" pos="0.4 -0.6 2.2" dir="0 0 -1" diffuse="0.7 0.7 0.7" castshadow="false"/>',
-    '    <geom name="floor" type="plane" size="2 2 0.05" pos="0 0 0" rgba="0.32 0.32 0.35 1"/>',
+    `    <geom name="floor" type="plane" size="2 2 0.05" pos="0 0 0" rgba="0.32 0.32 0.35 1"${surfaceFriction}/>`,
     bodyXmls,
-    armXml(arm),
+    armXml(arm, jaw),
     '  </worldbody>',
+    ...(equality === null ? [] : [equality]),
     '  <actuator>',
     ...actuatorJoints,
+    ...holds,
     '  </actuator>',
     '</mujoco>',
     '',

@@ -38,11 +38,14 @@ import { SO101_JOINTS, SO101_PROXIES } from '../../renderer/src/stations/spatial
 import { writeBundle } from '../bundle/index.ts';
 import { writeClaim } from '../claim/index.ts';
 import { canonicalJson } from '../claim/index.ts';
-import { readPolicy, rollOut, type PolicyScene } from './policy.ts';
+import { readPolicy, rollOut, type PolicyEpisode, type PolicyScene } from './policy.ts';
 import { trainOnKaggle, type TrainingAnswer, type TrainingPort } from './train.ts';
 import { signingKey } from '../envelope/index.ts';
 import { hashBytes } from '../hashing/blake3.ts';
 import { generateDemonstrations, GENERATOR, CONTROLLER, type GenerationReport } from '../generate/index.ts';
+import { generatePhysicalDemonstrations, rollOutPlanPhysically, rollOutPhysics, PhysicsSession, type PhysicsReport } from '../generate/physics.ts';
+import { PHYSICS, physicsLine } from '../../shared/physics.ts';
+import { resolvePhysicsInterpreter } from '../env/index.ts';
 import { writeGeneratedDataset } from '../lerobot/write.ts';
 import { parseSentence } from './parse.ts';
 import { checkPlan, pickedObject } from './reach.ts';
@@ -178,6 +181,8 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   const episodes = request.episodes ?? 200;
   const heldOut = request.heldOut ?? 200;
   const seed = request.seed ?? 7;
+  /** Which world the run measures in. Kinematic is the default and stays the default. */
+  const mode = request.mode ?? 'kinematic';
   const profile = request.profile ?? path.join(homedir(), '.kepler');
   const record = deps.record ?? null;
   const steps: ExperimentStep[] = [];
@@ -256,29 +261,59 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   // --- 4. the demonstrations ----------------------------------------------------------------
   const demoStarted = performance.now();
   let generated: GenerationReport;
-  try {
-    generated = generateDemonstrations({ plan, episodes, seed });
-  } catch (error) {
-    stoppedAt = 'demonstrate';
-    const sentence = `this scene cannot generate demonstrations: ${error instanceof Error ? error.message : String(error)}`;
-    push(step('demonstrate', 'refused', sentence, demoStarted));
-    return finish(spec, null, [], null, sentence);
+  /**
+   * The physics session, when the run asked for it.
+   *
+   * It is opened here because this is the first step that steps anything, and it is held for the
+   * evaluation: the same scene, the same backend, one process. A run whose backend cannot be reached
+   * refuses at this step with the sentence naming the interpreter, rather than reporting a physics
+   * number it never measured.
+   */
+  let physical: PhysicsReport | null = null;
+  let session: PhysicsSession | null = null;
+  if (mode === 'physics') {
+    try {
+      const interpreter = await resolvePhysicsInterpreter({ profile, configured: request.python ?? null, root: deps.simRoot ?? process.cwd() });
+      session = new PhysicsSession({ python: interpreter, simRoot: deps.simRoot ?? process.cwd() });
+      const probed = await session.probe();
+      physical = await generatePhysicalDemonstrations({ plan, episodes, seed, session });
+      generated = physical.kinematic;
+      record?.append({ kind: 'operation', say: `physics ${probed.version} on ${probed.python}`, data: { physics: physical.timing } });
+    } catch (error) {
+      await session?.close().catch(() => undefined);
+      stoppedAt = 'demonstrate';
+      const sentence = `physics mode refused: ${error instanceof Error ? error.message : String(error)}`;
+      push(step('demonstrate', 'refused', sentence, demoStarted));
+      return finish(spec, null, [], null, sentence);
+    }
+  } else {
+    try {
+      generated = generateDemonstrations({ plan, episodes, seed });
+    } catch (error) {
+      stoppedAt = 'demonstrate';
+      const sentence = `this scene cannot generate demonstrations: ${error instanceof Error ? error.message : String(error)}`;
+      push(step('demonstrate', 'refused', sentence, demoStarted));
+      return finish(spec, null, [], null, sentence);
+    }
   }
+  const demonstrated = physical === null ? generated.episodes : physical.episodes;
   const provenance = {
     kind: 'generated' as const,
     generator: GENERATOR,
     generatorVersion: 1,
-    sampling: 'scripted-kinematic' as const,
+    sampling: physical === null ? ('scripted-kinematic' as const) : ('physics' as const),
     controller: CONTROLLER,
     seed,
-    episodes: generated.episodes.length,
-    state: 'six joint angles and the jaw, in radians; there are no images and no contact in this dataset, and the motion is a kinematic carry rather than a physical grasp',
+    episodes: demonstrated.length,
+    state: physical === null
+      ? 'six joint angles and the jaw, in radians; there are no images and no contact in this dataset, and the motion is a kinematic carry rather than a physical grasp'
+      : `six joint angles and the jaw, in radians, read out of MuJoCo after each ${(1 / 30).toFixed(4)} s frame; the object's pose is the simulator's own, so an episode whose grasp failed left the cup on the table, and the physical parameters each episode drew are carried beside the range they came from`,
     scene: { sentence: plan.sentence, planHash, mjcfHash, assumed, warnings: compiled.warnings },
-    variation: generated.coverage
+    variation: [...generated.coverage, ...(physical === null ? [] : physical.coverage)]
       .filter((coverage) => coverage.axis.unit !== 'stratum')
       .map((coverage) => ({
         name: coverage.axis.name,
-        unit: coverage.axis.unit as 'm' | 'rad',
+        unit: coverage.axis.unit,
         low: coverage.axis.low,
         high: coverage.axis.high,
         observedLow: coverage.observedLow,
@@ -286,8 +321,17 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
         strataHit: coverage.strataHit,
         strata: coverage.strata,
       })),
-    success: generated.success,
+    success: physical === null ? generated.success : physical.success,
     reach: generated.reach,
+    physics:
+      physical === null
+        ? null
+        : {
+            simulator: 'MuJoCo',
+            declared: physical.declared,
+            draws: physical.episodes.map((episode) => ({ index: episode.index, ...episode.draw })),
+            graspFailures: physical.graspFailures,
+          },
   };
   const datasetFolder = path.join(folder, 'dataset');
   await writeGeneratedDataset({
@@ -296,7 +340,7 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
     task: plan.sentence,
     fps: 30,
     jointNames: SO101_JOINTS.map((joint) => joint.name),
-    episodes: generated.episodes.map((episode) => ({
+    episodes: demonstrated.map((episode) => ({
       index: episode.index,
       timestamps: episode.frames.map((frame) => frame.timestamp),
       states: episode.frames.map((frame) => frame.state),
@@ -308,19 +352,24 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
     provenance,
   });
   const covered = generated.coverage.map((coverage) => `${coverage.axis.name} ${coverage.strataHit} of ${coverage.strata}`).join(', ');
+  const demonstratedSuccess = physical === null ? generated.success : physical.success;
+  const physicsSentence =
+    physical === null
+      ? ''
+      : ` · ${physicsLine()} · stepped ${physical.timing.perEpisodeMs} ms per episode over ${physical.timing.steps} steps (${(physical.timing.wallMs / 1000).toFixed(1)} s wall, load ${(physical.timing.load[0] ?? 0).toFixed(2)} on ${physical.timing.cores} cores) · ${physical.graspFailures} of ${physical.episodes.length} grasps failed to lift the cup`;
   push(
     step(
       'demonstrate',
       'ran',
-      `${generated.episodes.length} demonstrations, ${generated.success.succeeded} of them succeeding at the scene's own predicate · generated by ${GENERATOR} with ${CONTROLLER}, seed ${seed} · variation: ${covered}${generated.warnings.length === 0 ? '' : ` · ${generated.warnings.join('; ')}`}`,
+      `${demonstrated.length} demonstrations, ${demonstratedSuccess.succeeded} of them succeeding at the scene's own predicate · generated by ${GENERATOR} with ${CONTROLLER}, seed ${seed} · variation: ${covered}${generated.warnings.length === 0 ? '' : ` · ${generated.warnings.join('; ')}`}${physicsSentence}`,
       demoStarted,
-      { dataset: datasetFolder, generated: provenance, refusedDraws: generated.refused },
+      { dataset: datasetFolder, generated: provenance, refusedDraws: generated.refused, ...(physical === null ? {} : { physics: physical.timing, graspFailures: physical.graspFailures }) },
     ),
   );
 
   // --- 5. the evaluation, fixed before training ---------------------------------------------
   const designStarted = performance.now();
-  const trainingDraw = { successes: generated.success.succeeded, trials: generated.success.total, rate: generated.success.total === 0 ? 0 : generated.success.succeeded / generated.success.total };
+  const trainingDraw = { successes: demonstratedSuccess.succeeded, trials: demonstratedSuccess.total, rate: demonstratedSuccess.total === 0 ? 0 : demonstratedSuccess.succeeded / demonstratedSuccess.total };
   const family = 'this run: the held-out draw against the demonstration draw, same scripted controller (1 test)';
   const seal: DesignSeal = await sealDesign({ plan, planHash, heldOut, seed: seed + 1_000_003, baselineRate: trainingDraw.rate, family });
   const sealFile = await writeSeal(folder, seal);
@@ -357,6 +406,8 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   const sealed = await readSeal(sealFile, seal.digest, planHash);
   if (!sealed.ok) {
     stoppedAt = 'evaluate';
+    await session?.close();
+    session = null;
     push(step('evaluate', 'refused', sealed.sentence, evalStarted));
     return finish(spec, null, [], null, sealed.sentence);
   }
@@ -374,9 +425,26 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   const scenes: PolicyScene[] = held.episodes
     .filter((episode) => episode.notRun === null && episode.start.length > 0)
     .map((episode) => ({ index: episode.index, scene: episode.scene, cupStart: episode.cupStart, drawerOpen: episode.drawerOpen, start: episode.start }));
-  const rolled = reading !== null && reading.ok && scenes.length > 0 ? rollOut({ plan, policy: reading.policy, scenes }) : null;
+  /**
+   * Which arm is stepped on the sealed scenes.
+   *
+   * In kinematic mode this is `rollOut`, unchanged. In physics mode both arms go through the
+   * simulator: a checkpoint is a closed loop of its own outputs, and with no checkpoint the scripted
+   * plan is executed on scenes it was not fitted to — which is the untrained baseline in a world that
+   * can drop the cup, rather than the plan's own intent read back to it.
+   */
+  let rolled: PolicyEpisode[] | null = null;
+  if (mode === 'physics' && session !== null && scenes.length > 0) {
+    rolled = reading !== null && reading.ok
+      ? await rollOutPhysics({ plan, policy: reading.policy, scenes, seed: seed + 1_000_003, session })
+      : await rollOutPlanPhysically({ plan, scenes, seed: seed + 1_000_003, session });
+  } else if (reading !== null && reading.ok && scenes.length > 0) {
+    rolled = rollOut({ plan, policy: reading.policy, scenes });
+  }
   const evaluated = rolled ?? held.episodes;
-  const trained = rolled !== null;
+  const trained = rolled !== null && reading !== null && reading.ok;
+  await session?.close();
+  session = null;
   const rate = await rateOf(evaluated, 'scene');
   const comparisons = await compare(rate, trainingDraw, family);
   const drawMs = Math.round(performance.now() - drawStarted);
@@ -385,21 +453,34 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   const hardware = training.run === null ? null : (typeof training.run['card'] === 'string' ? (training.run['card'] as string) : `${String(training.run['device'] ?? 'a device')} (${String(training.run['backend'] ?? 'unknown')})`);
   const result: ExperimentResult = {
     metric: trained
-      ? `held-out success rate of the trained policy${reading !== null && reading.ok ? ` (${reading.policy.backend} on ${reading.policy.card ?? reading.policy.device})` : ''}, rolled out closed loop on the sealed scenes`
-      : 'held-out success rate of the scripted controller, which is the untrained baseline: no learned weights were evaluated',
+      ? `held-out success rate of the trained policy${reading !== null && reading.ok ? ` (${reading.policy.backend} on ${reading.policy.card ?? reading.policy.device})` : ''}, rolled out closed loop on the sealed scenes${physical === null ? '' : ', stepped in MuJoCo'}`
+      : physical === null
+        ? 'held-out success rate of the scripted controller, which is the untrained baseline: no learned weights were evaluated'
+        : 'held-out success rate of the scripted controller stepped in MuJoCo on the sealed scenes, which is the untrained baseline: no learned weights were evaluated',
     rate,
     policy: trained
       ? { name: training.policyName, kind: 'trained', checkpoint: training.checkpointHash }
       : { name: `${GENERATOR} ${CONTROLLER} (untrained baseline)`, kind: 'untrained-baseline', checkpoint: null },
-    environment: {
-      kind: 'kinematic-simulation',
-      simulator: `${GENERATOR} version 1`,
-      models: trained
-        ? 'a fitted joint-space policy driving the SO-101 chain one frame at a time, with the grasped object carried when its own jaw is closed: the scene is still kinematic, so the number says what the learned policy does inside it and not what a physical arm would do'
-        : 'a scripted joint-space spline solved against the SO-101 chain, with the grasped object carried kinematically: no contact, no friction, no physics stepping, and no images',
-      physicsStepped: false,
-      hardware,
-    },
+    environment:
+      physical === null
+        ? {
+            kind: 'kinematic-simulation',
+            simulator: `${GENERATOR} version 1`,
+            models: trained
+              ? 'a fitted joint-space policy driving the SO-101 chain one frame at a time, with the grasped object carried when its own jaw is closed: the scene is still kinematic, so the number says what the learned policy does inside it and not what a physical arm would do'
+              : 'a scripted joint-space spline solved against the SO-101 chain, with the grasped object carried kinematically: no contact, no friction, no physics stepping, and no images',
+            physicsStepped: false,
+            hardware,
+          }
+        : {
+            kind: 'physics-simulation',
+            simulator: `MuJoCo, stepping scene.mjcf at ${(PHYSICS.timestepS * 1000).toFixed(3)} ms per step, ${PHYSICS.substepsPerFrame} steps per written frame`,
+            models: trained
+              ? 'a fitted joint-space policy commanding a position servo per joint inside MuJoCo, with the jaw closing on the cup through contact and friction: what an episode shows is what the simulator did, so a policy that cannot see the object slip does not get told about it'
+              : 'the scripted joint-space spline commanding a position servo per joint inside MuJoCo, with a two-finger jaw closing on the cup through contact and friction: the plan is the same plan the kinematic mode plays back, and the cup moves only because a hand is holding it',
+            physicsStepped: true,
+            hardware,
+          },
     heldOut: { scenes: new Set(evaluated.map((episode) => episode.scene)).size, episodes: evaluated.length, notRun },
     trainingDraw,
     comparisons,
@@ -559,7 +640,8 @@ async function fileClaim(options: {
     controller: CONTROLLER,
     generator: GENERATOR,
     planHash: options.planHash,
-    sampling: 'scripted-kinematic',
+    // The sampler is the environment's own answer rather than a second flag that could disagree.
+    sampling: options.result.environment.physicsStepped ? 'physics' : 'scripted-kinematic',
     note: 'this is the controller definition that produced both the demonstrations and the held-out outcomes; it is not a set of learned weights, and no model was trained in this run',
   };
   const rigRecord = {
