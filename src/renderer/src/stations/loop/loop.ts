@@ -92,7 +92,13 @@ export interface Label {
 
 export function honestyOf(result: ExperimentResult): readonly Label[] {
   const labels: Label[] = [
-    { id: 'simulated', name: 'simulated', sentence: `${result.environment.simulator} · ${result.environment.models}` },
+    {
+      id: 'simulated',
+      name: 'simulated',
+      // A free tier is a piece of hardware and the number depends on it being named, so the card the
+      // fit ran on travels with the environment rather than living in the training row alone.
+      sentence: `${result.environment.simulator} · ${result.environment.models}${result.environment.hardware === null ? '' : ` · fitted on ${result.environment.hardware}`}`,
+    },
   ];
   if (result.policy.kind === 'untrained-baseline') {
     labels.push({ id: 'untrained-baseline', name: 'untrained baseline', sentence: result.metric });

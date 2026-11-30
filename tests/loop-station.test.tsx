@@ -59,6 +59,7 @@ const RESULT: ExperimentResult = {
     simulator: 'scene/1',
     models: 'a scripted joint-space spline solved against the SO-101 chain: no contact, no friction, no physics stepping, and no images',
     physicsStepped: false,
+    hardware: null,
   },
   heldOut: { scenes: 200, episodes: 200, notRun: 4 },
   trainingDraw: { successes: 196, trials: 200, rate: 0.98 },
