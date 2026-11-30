@@ -140,9 +140,9 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 - **The cup's inertia no longer compounds.** `sim/physics.py` scaled the *current* inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. A reset now scales the compiled base, so every episode starts from one world.
 - **The fixes are measured, not argued.** Same seed, same 200 sealed scenes, three runs: the scripted controller in physics **100.0% [98.1, 100.0]**; the trained policy in kinematic **100.0% [98.1, 100.0]**; the trained policy in physics **35.5% [29.2, 42.3]**. The pre-fix numbers (27.5% scripted, 99.0% kinematic, 5.0% physics) are history, in KEPL-122's commit. The jaw fix raised the scripted number; the inertia fix roughly doubled the trained policy's.
 - **The local fit's floor is torch, not numpy.** The same 400-epoch recipe on numpy lands at 0 of 200; on torch (CPU) it lands at 200 of 200 in kinematic. The app's environment pins do not include torch yet.
+- **The signature completes in the package.** The verifier runs from `Contents/Resources/app/bin`; the presence dialog was answered **Sign**; the bundle it wrote verifies `verdict ok` — 4 of 4 files, 7 of 7 pins, human present. Re-running the same verifier from the bundle prints the same line.
 
 **Still open:**
-- **Signature in the package.** The packaged verifier runs and refuses a bundle with no person; the last step is a click, and this branch has not yet had that click.
 - **Kaggle upload.** The stored credential is a legacy key: it reads (datasets list 200) but the upload API answers 401. A `KGAT_` token is needed before a fit can travel.
 - **Trained policy still loses to its own script in physics** — 35.5% against the script's 100%, at one seed and 200 scenes. That is physics, not a reader defect.
 - **The three audit checks** (solver ejection, objects spawned inside support, objects stuck to the gripper) are not started; the backend does not yet emit contact pairs or solver events.
@@ -164,11 +164,11 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 
 1. ~~**Fix physics seeding**~~ — done: the fit is seeded, the inertia no longer compounds, and three runs at one seed give one number (see above).
 2. ~~**Merge grasp fix (#183)**~~ — merged with KEPL-122, on `kepl/physics-determinism`.
-3. **Finish the signature in the packaged build** — the verifier runs from the bundle and refuses an unsigned claim; the remaining step is a person pressing **Sign** in the DMG, then recording `verdict ok`.
+3. ~~**Finish the signature in the packaged build**~~ — done: the packaged app asked, a person pressed **Sign**, and the verifier printed `verdict ok` over a complete claim.
 4. **Build the three audit checks** — solver-ejection check, objects-spawned-inside-support check, objects-stuck-to-gripper check. About a day each. Arithmetic over the step log already written. Replay is free because the sim is seeded.
 5. **Paired evaluation against scripted baseline with confidence interval** — this is the specific thing a Figure AI staff engineer would notice in 10 minutes.
 
-Do not start anything else until steps 1-3 are done. The number being wrong is worse than no number.
+Steps 1-3 are closed. The number is deterministic, the jaw fix is merged, and the package signs. The next work is step 4.
 
 ---
 

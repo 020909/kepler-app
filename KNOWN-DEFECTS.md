@@ -1005,6 +1005,11 @@ is unsigned and says so, which is the honest state. The same signature from a te
 without the application, is `pnpm experiment --sign-only <path>` in a checkout — the documented path
 rather than a workaround, and the one to quote to a stranger.
 
+**Proven on 30 November.** The packaged application asked, a person pressed **Sign**, and the bundle
+it wrote verifies: `verdict ok`, 4 of 4 files, 7 of 7 pins, a signed statement naming the machine's
+user and fingerprint, human present. The verifier re-run from the bundle prints the same line. What
+has not changed is what the signature means: a key this machine holds, not a notarised identity.
+
 ## The physics number is deterministic now, and the floor that measures it needs torch
 
 Two things made one seed produce different physics numbers: the fit was unseeded (`torch.manual_seed` was missing, so two fits of one dataset drew different weights), and `sim/physics.py` multiplied the cup's **current** inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. Both are fixed on `kepl/physics-determinism` (commit `cad65191`): two 400-epoch fits of one dataset hash the same, and three 200-scene runs at seed 7 give one number in each arm.
