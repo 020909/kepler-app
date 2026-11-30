@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { STATION_IDS, STATIONS, stationById, TEMPOS } from '../src/renderer/src/design/shell.ts';
 import { STORAGE_KEY, useKeplerStore } from '../src/renderer/src/state/store.ts';
 
-describe('the six stations', () => {
-  it('are permanent and in the spec order', () => {
+describe('the stations', () => {
+  it('are permanent and in the spec order, with the loop last because it composes them', () => {
     expect(STATIONS.map((station) => station.id)).toEqual([
       'code',
       'record',
@@ -11,8 +11,9 @@ describe('the six stations', () => {
       'visualise',
       'replay',
       'evaluate',
+      'loop',
     ]);
-    expect(STATION_IDS).toHaveLength(6);
+    expect(STATION_IDS).toHaveLength(7);
   });
 
   it('each give a reason rather than a blank panel', () => {
@@ -23,7 +24,7 @@ describe('the six stations', () => {
     }
   });
 
-  it('resolve by id, and refuse an id that is not one of the six', () => {
+  it('resolve by id, and refuse an id that is not one of the seven', () => {
     expect(stationById('evaluate').title).toBe('Evaluate');
     expect(() => stationById('dashboard' as never)).toThrow(/Unknown station/);
   });
@@ -39,10 +40,12 @@ describe('the shell store', () => {
     useKeplerStore.setState({ station: 'code', tempo: 'take' });
   });
 
-  it('starts on Code, on Take', () => {
-    const state = useKeplerStore.getState();
-    expect(state.station).toBe('code');
-    expect(state.tempo).toBe('take');
+  it('opens on the loop, on Take', () => {
+    // The initial state rather than whatever this file set last: the application's first screen is
+    // the sentence field, and a person should not have to find the product on a rail.
+    const initial = useKeplerStore.getInitialState();
+    expect(initial.station).toBe('loop');
+    expect(initial.tempo).toBe('take');
   });
 
   it('moves between stations without losing the tempo', () => {
@@ -69,6 +72,8 @@ describe('the shell store', () => {
     );
     void useKeplerStore.persist.rehydrate();
     const state = useKeplerStore.getState();
+    // An unknown station is discarded and the store keeps the one it already had (`code` here,
+    // from this file's own setup), rather than being handed an id no body answers.
     expect(state.station).toBe('code');
     expect(state.tempo).toBe('fit');
   });

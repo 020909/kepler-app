@@ -186,8 +186,13 @@ export const useKeplerStore = create<KeplerState>()(
     (set, get) => ({
       ...createEpisodeSlice(set, get),
       ...createFossilSlice(set as (partial: Partial<FossilSlice>) => void),
-      station: 'code',
-      stationBehind: 'code',
+      /**
+       * The loop is where the application opens: a person's first screen is the sentence field and
+       * the nine rows it fills, not a station they have to find first. The record's layer sits
+       * behind the same station until somebody moves, so `Cmd 2` still covers what was on screen.
+       */
+      station: 'loop',
+      stationBehind: 'loop',
       iterationId: null,
       replayDebug: false,
       terminalOpen: false,

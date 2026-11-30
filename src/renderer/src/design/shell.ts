@@ -1,6 +1,6 @@
 import { PLATFORMS, type KeplerBridge, type Platform } from '../../../shared/bridge.ts';
 
-export type StationId = 'code' | 'record' | 'train' | 'visualise' | 'replay' | 'evaluate';
+export type StationId = 'code' | 'record' | 'train' | 'visualise' | 'replay' | 'evaluate' | 'loop';
 
 export const STATION_IDS: readonly StationId[] = [
   'code',
@@ -9,6 +9,7 @@ export const STATION_IDS: readonly StationId[] = [
   'visualise',
   'replay',
   'evaluate',
+  'loop',
 ];
 
 export interface Station {
@@ -64,6 +65,16 @@ export const STATIONS: readonly Station[] = [
     statement: 'The number and its design, together, with the statistics to say when nothing happened.',
     action: 'Point Kepler at an evaluation output',
     arrivesAt: 'step 7 of 18',
+  },
+  // The last glyph is the call that composes the other six: it is here rather than first because
+  // the rail's order is the argument the product makes about its own parts, and because moving a
+  // station named by a digit would move six keys, every demo and every render with them.
+  {
+    id: 'loop',
+    title: 'Loop',
+    statement: 'One sentence in, nine steps watched, and a claim a stranger can check without Kepler.',
+    action: 'Type what the arm should do',
+    arrivesAt: 'now, on this machine',
   },
 ];
 

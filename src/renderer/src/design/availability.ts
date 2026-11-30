@@ -84,6 +84,11 @@ export function availabilityOf(station: StationId, state: AvailabilityState): Av
         `no evaluation of ${name} yet \u00b7 run one, or press E to build a set from the last fit`,
       );
     }
+    case 'loop':
+      // Live on a machine with nothing open: the loop's only input is a sentence and it writes to
+      // the profile's own experiment folder, which is why the refusal that names the jaw and the
+      // cup is the first thing a person can meet rather than the last thing they can reach.
+      return live(true, '');
   }
 }
 

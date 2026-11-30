@@ -28,6 +28,7 @@ import type {
   ExperimentClaim,
   ExperimentRequest,
   ExperimentResult,
+  ExperimentSpec,
   ExperimentStep,
   FailureGroup,
   StepName,
@@ -60,6 +61,14 @@ export interface ExperimentRecord {
 
 export interface ExperimentDeps {
   readonly record?: ExperimentRecord;
+  /**
+   * Each row as the run pushes it, before the run is over.
+   *
+   * A surface mounts on this rather than on the finished trial, because nine rows that appear when
+   * the run ends are a log rather than a run being watched. The row a surface receives here is the
+   * same row object the trial carries, so the window and the record cannot disagree.
+   */
+  readonly onStep?: (row: ExperimentStep) => void;
   /** The instant the run claims to have started, for a test that needs the same bytes twice. */
   readonly now?: () => Date;
   /** The verifier a stranger runs, which this run calls on the bundle it just wrote. */
@@ -93,6 +102,69 @@ async function findVerifier(): Promise<string | null> {
 }
 
 /**
+ * The first two steps, on their own.
+ *
+ * These are the only two steps that can answer without spending anything, so they are the only two
+ * a surface may ask for before it starts a run: a cup wider than the jaw is a fact available in the
+ * first second, and a product that discovers it after two hundred demonstrations has spent the
+ * person's ten minutes on a task it could have refused. `runExperiment` calls this rather than
+ * repeating it, which is what stops the answer given here and the answer given later from being two
+ * different answers to one sentence.
+ *
+ * Nothing is written: no folder, no scene, no dataset.
+ */
+export type SentenceReading =
+  | {
+      readonly ok: true;
+      readonly spec: ExperimentSpec;
+      readonly plan: ScenePlan;
+      readonly rows: readonly ExperimentStep[];
+      readonly sentence: string;
+    }
+  | {
+      readonly ok: false;
+      readonly spec: ExperimentSpec;
+      readonly refused: 'parse' | 'reachability';
+      readonly rows: readonly ExperimentStep[];
+      readonly sentence: string;
+    };
+
+export function readSentence(sentence: string): SentenceReading {
+  const parseStarted = performance.now();
+  const parsed = parseSentence(sentence);
+  if (!parsed.ok) {
+    return { ok: false, spec: parsed.spec, refused: 'parse', rows: [step('parse', 'refused', parsed.sentence, parseStarted)], sentence: parsed.sentence };
+  }
+  const spec = parsed.spec;
+  const planned = step(
+    'parse',
+    'ran',
+    `${spec.task} · ${spec.objects.join(', ')} · ${spec.assumed.length} assumed numbers · ${spec.readings.length} readings`,
+    parseStarted,
+    { task: spec.task, objects: spec.objects, assumed: spec.assumed, readings: spec.readings },
+  );
+
+  const reachStarted = performance.now();
+  const reach = checkPlan(parsed.plan);
+  if (reach.refused !== null) {
+    return {
+      ok: false,
+      spec,
+      refused: 'reachability',
+      rows: [planned, step('reachability', 'refused', reach.refused.sentence, reachStarted, { code: reach.refused.code, readings: reach.readings })],
+      sentence: reach.refused.sentence,
+    };
+  }
+  return {
+    ok: true,
+    spec,
+    plan: parsed.plan,
+    rows: [planned, step('reachability', 'ran', reach.sentence, reachStarted, { readings: reach.readings })],
+    sentence: reach.sentence,
+  };
+}
+
+/**
  * The run.
  *
  * Every step appends one row to the record before its result is used, because an action that cannot
@@ -117,6 +189,7 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   const push = (row: ExperimentStep): void => {
     steps.push(row);
     record?.append({ kind: row.status === 'refused' ? 'refusal' : 'operation', say: `${row.step} · ${row.sentence}`, data: { ...row.data, step: row.step, status: row.status, ms: row.ms } });
+    deps.onStep?.(row);
   };
 
   const finish = (spec: Trial['spec'], result: ExperimentResult | null, failures: readonly FailureGroup[], claim: ExperimentClaim | null, said: string): Trial => {
@@ -149,34 +222,17 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
     return trial;
   };
 
-  // --- 1. the sentence -----------------------------------------------------------------------
-  let parseStarted = performance.now();
-  const parsed = parseSentence(request.sentence);
-  if (!parsed.ok) {
-    stoppedAt = 'parse';
-    push(step('parse', 'refused', parsed.sentence, parseStarted));
-    return finish(parsed.spec, null, [], null, parsed.sentence);
+  // --- 1 and 2. the sentence, and whether it is possible -------------------------------------
+  // The same reading a surface asks for before it starts a run: one implementation, so the refusal
+  // a person sees in the first second is the refusal the run would have produced.
+  const read = readSentence(request.sentence);
+  for (const row of read.rows) push(row);
+  if (!read.ok) {
+    stoppedAt = read.refused;
+    return finish(read.spec, null, [], null, read.sentence);
   }
-  const spec = parsed.spec;
-  let plan: ScenePlan = parsed.plan;
-  push(
-    step('parse', 'ran', `${spec.task} · ${spec.objects.join(', ')} · ${spec.assumed.length} assumed numbers · ${spec.readings.length} readings`, parseStarted, {
-      task: spec.task,
-      objects: spec.objects,
-      assumed: spec.assumed,
-      readings: spec.readings,
-    }),
-  );
-
-  // --- 2. is it possible --------------------------------------------------------------------
-  const reachStarted = performance.now();
-  const reach = checkPlan(plan);
-  if (reach.refused !== null) {
-    stoppedAt = 'reachability';
-    push(step('reachability', 'refused', reach.refused.sentence, reachStarted, { code: reach.refused.code, readings: reach.readings }));
-    return finish(spec, null, [], null, reach.refused.sentence);
-  }
-  push(step('reachability', 'ran', reach.sentence, reachStarted, { readings: reach.readings }));
+  const spec = read.spec;
+  const plan: ScenePlan = read.plan;
 
   // --- 3. the scene -------------------------------------------------------------------------
   const sceneStarted = performance.now();
@@ -586,6 +642,7 @@ async function fileClaim(options: {
       bundle: null,
       verify: null,
       verified: false,
+      presence: { present: options.presence.present, how: options.presence.how },
       sentence: `no claim was written: ${written.claim.incompleteReason ?? 'the writer refused it without a reason'}`,
     };
   }
@@ -636,6 +693,7 @@ async function fileClaim(options: {
     bundle,
     verify,
     verified,
+    presence: { present: options.presence.present, how: options.presence.how },
     sentence,
   };
 }

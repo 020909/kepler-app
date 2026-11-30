@@ -7,8 +7,8 @@ import { useSelection } from '@renderer/state/selection';
 import { StationGlyph } from './Glyphs';
 
 /**
- * The rail: six stations in the order the product argues them, and the dimming that says why one
- * of them is dark.
+ * The rail: the six stations in the order the product argues them, then the loop that composes
+ * them from a sentence, and the dimming that says why one of them is dark.
  *
  * A dimmed glyph is not a disabled button with no explanation. Hovering or focusing it raises the
  * sentence that says what would make the station live and what to do now — `no evaluation of #412

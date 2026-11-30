@@ -32,6 +32,26 @@ const NOBODY =
   'no person answered at this machine, so this build will not sign: a signature made without somebody present records a key rather than a decision';
 
 /**
+ * An automated render asks nobody, and says so.
+ *
+ * `KEPLER_PRESENCE=absent` exists for a harness that drives the real window on a machine whose screen
+ * belongs to a person: a dialog raised by a render is a window on their desktop, which the build
+ * forbids. It can only ever make signing harder — there is no value that grants a signature — and the
+ * answer it records is the true one for a run nobody is sitting in front of.
+ *
+ * It is gated three ways so that it cannot be reached from a build a person is using: the process must
+ * be an automated render (`KEPLER_HIDDEN=1`, the flag that keeps a window off a screen), it must be
+ * running from a checkout rather than from a package (`process.defaultApp`, which Electron sets only
+ * when the binary is given a path), and the value must be exactly `absent`. A shipped application
+ * launched with this variable set ignores it and asks the machine, as it always did.
+ */
+function askedNone(): boolean {
+  if (process.env['KEPLER_PRESENCE'] !== 'absent') return false;
+  if (process.env['KEPLER_HIDDEN'] !== '1') return false;
+  return (process as unknown as { defaultApp?: boolean }).defaultApp === true;
+}
+
+/**
  * Asks the machine whether a person is there.
  *
  * macOS gets a real dialog, which is the prompt the specification means and the one a person can see.
@@ -42,6 +62,9 @@ export async function requestHuman(options: { readonly what?: string; readonly p
   const at = new Date().toISOString();
   const what = options.what ?? 'Kepler is about to sign a claim bundle with your key';
   const platform = options.platform ?? process.platform;
+  if (askedNone()) {
+    return { present: false, how: 'none', at, absent: `${NOBODY} (this render asked nobody, and a render may not put a dialog on a person's screen)` };
+  }
   if (platform === 'darwin') {
     try {
       const script = `display dialog ${JSON.stringify(`${what}. Only a person at this machine can authorise it.`)} buttons {"Cancel", "Sign"} default button "Sign" with title "Kepler" with icon caution`;
