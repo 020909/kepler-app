@@ -22,7 +22,7 @@ import { callOf, stateOf } from '../src/shared/operation.ts';
 import { Ledger } from '../src/main/ai/ledger.ts';
 import { CodeHost } from '../src/main/code/host.ts';
 import { createIpcRegistrars, type IpcDeps } from '../src/main/ipc/registry.ts';
-import { ScriptedProvider } from '../src/main/operation/provider.ts';
+import { ScriptedProvider, gatewayTools, providerFromGateway } from '../src/main/operation/provider.ts';
 import { readOperationRun, startOperationRun } from '../src/main/operation/runtime.ts';
 import { tool, type AgentTool } from '../src/main/operation/tools.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
@@ -341,5 +341,56 @@ describe('stopping', () => {
     const last = provider.seen[provider.seen.length - 1] ?? [];
     expect(last.some((message) => message.content === call.refusal)).toBe(true);
     expect(run.state).toBe('answered');
+  });
+});
+
+describe('the gateway is a collaborator, not a stub', () => {
+  it('adapts the catalogue to the tool shape the gateway sends a provider', () => {
+    const specs = tools.map((one) => one.spec);
+    const sent = gatewayTools(specs);
+    expect(sent).toHaveLength(specs.length);
+    for (const [at, one] of sent.entries()) {
+      const spec = specs[at]!;
+      expect(one.name).toBe(spec.name);
+      expect(one.description).toBe(spec.description);
+      // The schema travels with its arguments, so a provider is told what to send, not merely that it may.
+      expect(one.inputSchema['type']).toBe('object');
+      expect(one.inputSchema['properties']).toEqual(spec.input.properties);
+    }
+  });
+
+  it('drives a run from a completion handed over by the gateway', async () => {
+    const seen: { messages: number; tools: number }[] = [];
+    const provider = providerFromGateway({ name: 'gateway', model: 'any' }, async (messages, sent) => {
+      seen.push({ messages: messages.length, tools: sent.length });
+      if (seen.length === 1) {
+        return { text: 'Looking.', toolCalls: [{ id: 'c1', name: 'read_verdicts', arguments: { root: workspace } }] };
+      }
+      return { text: 'Nothing judged here.', toolCalls: [] };
+    });
+    const started = startOperationRun(
+      { prompt: 'Anything judged?', root: workspace },
+      { provider, tools, transcript: code.transcript, policy: POLICY },
+    );
+    const run = await started.done;
+
+    expect(run.state).toBe('answered');
+    expect(run.entries.some((entry) => entry.kind === 'prose' && entry.say === 'Looking.')).toBe(true);
+    expect(seen[0]?.tools).toBe(tools.length);
+    // The loop's second request carries the observation back to the model, which is the whole point.
+    expect(seen[1]?.messages).toBeGreaterThan(seen[0]?.messages ?? 0);
+  });
+
+  it('turns a gateway refusal into a sentence rather than a stack trace', async () => {
+    const provider = providerFromGateway({ name: 'gateway', model: 'any' }, async () => {
+      throw new Error('no key is stored for openai, so this turn was refused');
+    });
+    const started = startOperationRun(
+      { prompt: 'Anything', root: workspace },
+      { provider, tools, transcript: code.transcript, policy: POLICY },
+    );
+    const run = await started.done;
+    expect(run.state).toBe('failed');
+    expect(run.entries[run.entries.length - 1]?.say).toContain('no key is stored for openai');
   });
 });

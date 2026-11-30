@@ -6,7 +6,8 @@
  * against that shape, which is why the whole loop can be proved with a provider that replays a
  * fixed script — the same code, the same gate, the same record, and no network anywhere near it.
  */
-import type { AgentCompletion, AgentMessage, OperationToolSpec } from '../../shared/operation.ts';
+import type { AgentCompletion, AgentMessage, AgentToolCall, OperationToolSpec } from '../../shared/operation.ts';
+import type { AgentTool } from '../../shared/agent.ts';
 
 export interface AgentProviderRequest {
   readonly messages: readonly AgentMessage[];
@@ -104,4 +105,47 @@ export class ScriptedProvider implements AgentProvider {
      */
     return answer ?? { text: 'the script ended and the provider had nothing further to say', toolCalls: [] };
   }
+}
+
+/**
+ * The gateway's completion, adapted to this loop's interface.
+ *
+ * The model gateway (`src/main/agent/gateway.ts`) owns providers, keys, pricing and the four ways a
+ * turn fails; this loop owns the bounds and the record. They meet at one shape — a list of messages
+ * in, text and tool calls out — and `complete(messages, tools, options)` is exactly that shape, so
+ * nothing about a provider is invented here.
+ *
+ * Two things the adapter does *not* do, and both are its owner's to fix rather than this file's to
+ * fake: it cannot carry a `signal` into a request the gateway does not offer one on, so a stop ends
+ * the loop and abandons the promise while the socket finishes; and it does not choose a provider,
+ * because that is the gateway's configuration surface. The caller closes over its selection.
+ */
+export interface GatewayComplete {
+  (
+    messages: readonly AgentMessage[],
+    tools: readonly AgentTool[],
+    options: { readonly signal: AbortSignal },
+  ): Promise<{ readonly text: string; readonly toolCalls: readonly AgentToolCall[] }>;
+}
+
+/** The tool shape the gateway sends to a provider, built from the catalogue's own specs. */
+export function gatewayTools(tools: readonly OperationToolSpec[]): readonly AgentTool[] {
+  return tools.map((one) => ({
+    name: one.name,
+    description: one.description,
+    /** The schema is already a JSON Schema object; the gateway types it loosely, so it is widened here. */
+    inputSchema: { type: 'object', properties: one.input.properties, required: one.input.required } as Record<string, unknown>,
+  }));
+}
+
+export function providerFromGateway(identity: { readonly name: string; readonly model: string }, complete: GatewayComplete): AgentProvider {
+  return {
+    name: identity.name,
+    model: identity.model,
+    async complete(request: AgentProviderRequest): Promise<AgentCompletion> {
+      if (request.signal.aborted) throw abortedError();
+      const answer = await complete(request.messages, gatewayTools(request.tools), { signal: request.signal });
+      return { text: answer.text, toolCalls: answer.toolCalls };
+    },
+  };
 }
