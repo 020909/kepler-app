@@ -135,7 +135,7 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 - LeRobot dataset import via Hub
 - IK and reachability refusal (gripper 5cm vs cup 8cm → instant impossible answer)
 
-**Fixed on 30 November, on `kepl/physics-determinism` (commit `cad65191`):**
+**Fixed on 30 November, merged to `main` as `75e15543` (the physics fix itself is `cad65191`):**
 - **The fit is seeded.** `sim/train.py` calls `torch.manual_seed(seed)` and seeds the numpy fallback, so the same data and recipe are byte-identical weights; a different seed is different weights. Two 400-epoch fits on one dataset hashed the same.
 - **The cup's inertia no longer compounds.** `sim/physics.py` scaled the *current* inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. A reset now scales the compiled base, so every episode starts from one world.
 - **The fixes are measured, not argued.** Same seed, same 200 sealed scenes, three runs: the scripted controller in physics **100.0% [98.1, 100.0]**; the trained policy in kinematic **100.0% [98.1, 100.0]**; the trained policy in physics **35.5% [29.2, 42.3]**. The pre-fix numbers (27.5% scripted, 99.0% kinematic, 5.0% physics) are history, in KEPL-122's commit. The jaw fix raised the scripted number; the inertia fix roughly doubled the trained policy's.
@@ -162,10 +162,15 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 ## Immediate next steps (in order)
 
 1. ~~**Fix physics seeding**~~ — done: the fit is seeded, the inertia no longer compounds, and three runs at one seed give one number (see above).
-2. ~~**Merge grasp fix (#183)**~~ — merged with KEPL-122, on `kepl/physics-determinism`.
+2. ~~**Merge grasp fix (#183)**~~ — merged with KEPL-122, and the whole branch landed on `main` as `75e15543`.
 3. ~~**Finish the signature in the packaged build**~~ — done: the packaged app asked, a person pressed **Sign**, and the verifier printed `verdict ok` over a complete claim.
 4. ~~**Finish the audit checks**~~ — done: all three read the step log, and a flag counts only on a failed episode.
 5. ~~**Paired evaluation against scripted baseline with confidence interval**~~ — done: −68.5 pp [−74.5, −61.5], McNemar p < 1e-40. The next work is the moat dataset and the agent composing the loop.
+
+**Steps 1–5 are complete on `main`, merged as `75e15543` on 30 November 2026.** The local gates
+were: the statistics sidecar's build and 25 tests, `pnpm typecheck`, `pnpm tokens:check`,
+`pnpm pages:check`, the suite (2,191 passed, 1 known laptop failure, 4 skipped), the refusal
+rehearsal, and `pnpm build`. No CI was waited for.
 
 ---
 
