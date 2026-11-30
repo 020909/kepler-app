@@ -70,6 +70,13 @@ import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './termi
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
 import type { TakeLedgerView } from '../main/take-ledger/index.ts';
+import type {
+  AgentProviderWrite,
+  AgentStatus,
+  AgentTurnRequest,
+  AgentTurnResult,
+  ProviderKind,
+} from './agent.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -552,4 +559,21 @@ export interface KeplerBridge {
 
   /** Writes the design, or returns the one in force when it is the same design. */
   recordDesign(request: DesignWriteRequest): Promise<DesignRecord>;
+
+  /**
+   * The agent: which model answers, the key it uses, the meter for what it has cost, and one turn.
+   *
+   * The status is what the pane renders in every state, including the state this machine is in — no
+   * provider, or a provider with no key — and its sentence says exactly what to add and where. A key
+   * goes in through `saveAgentKey` and never comes back out: a surface that can render one will render
+   * it into a screenshot eventually, and the only fix that holds is not returning it.
+   */
+  agentStatus(): Promise<AgentStatus>;
+  configureAgent(write: AgentProviderWrite): Promise<AgentStatus>;
+  saveAgentKey(key: { readonly kind: ProviderKind; readonly key: string }): Promise<AgentStatus>;
+  forgetAgentKey(kind: ProviderKind): Promise<AgentStatus>;
+  clearAgentProvider(): Promise<AgentStatus>;
+  /** One turn, refused or answered. `turnId` tags the deltas that arrive on `onAgentDelta`. */
+  agentTurn(request: AgentTurnRequest & { readonly turnId: string }): Promise<AgentTurnResult>;
+  onAgentDelta(listener: (delta: { readonly turnId: string; readonly text: string }) => void): () => void;
 }

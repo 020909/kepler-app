@@ -23,6 +23,7 @@ import { useKeymap } from './state/keys';
 import { useAdoption } from './state/adoption';
 import { FirstLaunch } from './stations/adopt/FirstLaunch';
 import { CredentialsPanel } from './components/CredentialsPanel';
+import { AgentPane } from './components/AgentPane';
 
 /**
  * What each action invalidates, read from the registry when the surface loads it. Kept
@@ -138,7 +139,15 @@ export function App(): JSX.Element {
         <IterationStrip />
         <StationSurface />
       </div>
-      <Inspector />
+      {/*
+        The inspector and the agent share the right-hand column. The agent is not a layer over the
+        canvas and not a drawer a person summons: on a machine with no key it is where the sentence
+        saying what to add is printed, and a message behind a keystroke is a mode by another name.
+      */}
+      <div className="column-right">
+        <Inspector />
+        <AgentPane />
+      </div>
       {adopting ? (
         <div className="shell-adopt">
           <FirstLaunch
