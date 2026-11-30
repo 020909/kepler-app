@@ -6,6 +6,7 @@
  * what the dataset itself says rather than taken from its own summary.
  */
 
+import type { RecordingProvenance, RecordedTake } from './recorder.ts';
 import type { AssumedNumber } from './scene.ts';
 
 export type VideoKey = string;
@@ -79,6 +80,14 @@ export interface DatasetInfo {
    * consumer that shows a number from this dataset has to say which one it is.
    */
   readonly generated: GeneratedProvenance | null;
+  /**
+   * A session this build recorded, with the driver, cameras, clock and every take's own row.
+   *
+   * Null on a generated dataset and on an imported one. It is not the same fact as `generated` being
+   * null: an imported corpus is a recording nobody in this build made, and this is one that carries
+   * its session's provenance because the recorder wrote it down at the start.
+   */
+  readonly recorded?: (RecordingProvenance & { readonly takes: readonly RecordedTake[] }) | null;
 }
 
 export interface EpisodeVideoSpan {

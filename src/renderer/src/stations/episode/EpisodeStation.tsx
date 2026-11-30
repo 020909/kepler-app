@@ -77,6 +77,16 @@ function DatasetFacts({
             generated: true,
           },
         ]),
+    // A session this build recorded says so on its face, with the driver that drove it and what
+    // became of its takes: a dataset whose discarded takes are named cannot be read as a clean one.
+    ...(dataset.index.info.recorded == null
+      ? []
+      : [
+          {
+            text: `recorded by ${dataset.index.info.recorded.driver.name} \u00b7 ${dataset.index.info.recorded.cameras.length} camera${dataset.index.info.recorded.cameras.length === 1 ? '' : 's'} \u00b7 ${dataset.index.info.recorded.takes.filter((take) => take.status === 'kept').length} of ${dataset.index.info.recorded.takes.length} takes kept`,
+            generated: true,
+          },
+        ]),
   ];
 
   return (

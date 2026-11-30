@@ -647,3 +647,101 @@
   line-height: var(--leading-micro);
   color: var(--warn);
 }
+
+/* The recorder: three keys, the frame count, the duration and whether the predicate has fired. */
+
+.recorder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-16);
+  padding: var(--space-12) 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.recorder-line {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+.recorder[data-recorder='recording'] .recorder-line {
+  color: var(--fail);
+}
+
+.recorder-totals,
+.recorder-discards,
+.recorder-sessions {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.recorder-discards {
+  color: var(--warn);
+}
+
+.recorder-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: var(--space-4);
+}
+
+.recorder-key {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-height: var(--row-height);
+  padding: 0 var(--space-12);
+  background: var(--elevated);
+  color: var(--ink);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-body);
+  cursor: pointer;
+}
+
+.recorder-key:hover:not(:disabled) {
+  border-color: var(--brand-blue);
+}
+
+.recorder-key:disabled {
+  color: var(--ash);
+  cursor: default;
+}
+
+.recorder-key-cap {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.recorder-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+.recorder-reason select {
+  min-height: var(--row-height);
+  background: var(--elevated);
+  color: var(--ink);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+.recorder-refusal {
+  margin: var(--space-4) 0 0;
+  color: var(--fail);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}

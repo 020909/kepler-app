@@ -135,6 +135,12 @@ export async function readTakeTable(root: string, options: TakeTableOptions = {}
   }
 
   const meta = new Map(index.episodes.map((episode) => [episode.index, episode]));
+  /** What a recorded session's own rows say about each take, when this is one of its sessions. */
+  const recorded = new Map<number, string>();
+  for (const take of index.info.recorded?.takes ?? []) {
+    if (take.status === 'kept') recorded.set(take.index, 'pass');
+    else if (take.status === 'discarded' || take.status === 'incomplete') recorded.set(take.index, 'fail');
+  }
   const rows: TakeRow[] = [];
   let frames = 0;
   let stateAbsence: string | null = null;
@@ -175,7 +181,10 @@ export async function readTakeTable(root: string, options: TakeTableOptions = {}
         seconds: fps > 0 ? count / fps : 0,
         stalled: answered ? hold.frames >= STALL_MIN_FRAMES : null,
         max_joint_margin: answered ? maximum(states.flat()) : null,
-        verdict: options.verdicts?.get(episode) ?? 'none',
+        // A recorded session knows what became of each take, and wrote it into its own metadata: a
+        // take the operator discarded is a `fail` here with or without a person judging it again. A
+        // verdict a person recorded in this profile still wins, because the recorder made a fact.
+        verdict: options.verdicts?.get(episode) ?? recorded.get(episode) ?? 'none',
         worst_frame: answered && hold.frames >= STALL_MIN_FRAMES ? hold.from : null,
       });
     }

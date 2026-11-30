@@ -22,6 +22,7 @@ import type { IntakeProgress } from '../../shared/intake.ts';
 import type { SweepProgress, SweepRunner, SweepBook } from '../sweep/index.ts';
 import type { RigRecord } from '../../shared/rig.ts';
 import type { RigSession } from '../rig/session.ts';
+import type { RecorderSession } from '../recorder/session.ts';
 import type { TerminalHost } from '../terminal/index.ts';
 import type { AttemptBook } from '../attempts/index.ts';
 import { readQuota } from '../quota/index.ts';
@@ -63,6 +64,7 @@ import {
   registerProjectIpc,
   registerRehearsalIpc,
   registerRegistryIpc,
+  registerRecorderIpc,
   registerRigIpc,
   registerRunSheetIpc,
   registerSearchIpc,
@@ -114,6 +116,8 @@ export interface IpcDeps {
   readonly attempts: AttemptBook;
   readonly terminal: TerminalHost;
   readonly rigs: RigSession;
+  /** The recorder over the live rig, and the sessions it has written. */
+  readonly recorder: RecorderSession;
   readonly designs: DesignBook;
   readonly sweeps: SweepBook;
   readonly sweepRunner: SweepRunner;
@@ -202,6 +206,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'terminal', register: (ipcMain) => registerTerminalIpc(ipcMain, deps.terminal) },
     { name: 'attempt', register: (ipcMain) => registerAttemptIpc(ipcMain, deps.launcher) },
     { name: 'rig', register: (ipcMain) => registerRigIpc(ipcMain, deps.rigs) },
+    /**
+     * The recorder: a live session written as the take table the gates already read. It is mounted
+     * beside the rig because it is the thing that turns a rig into data, and it is given the
+     * application's own data directory because that is where a session folder lives.
+     */
+    { name: 'recorder', register: (ipcMain) => registerRecorderIpc(ipcMain, deps.recorder, deps.userData) },
     /**
      * The run sheet: the four keys one attempt carries, and every other attempt that shares each.
      * It reads the whole book rather than one takes folder, because the question it answers is a

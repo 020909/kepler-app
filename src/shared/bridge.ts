@@ -58,6 +58,9 @@ import type { TrialReport, TrialRequest } from './trial.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
+import type { RecorderAnswer } from '../main/recorder/session.ts';
+import type { RecordedSessionRow } from '../main/ipc/recorder.ts';
+import type { DiscardReason } from './recorder.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, PinAnswer, RegistryListing } from './registry.ts';
@@ -556,6 +559,21 @@ export interface KeplerBridge {
   /** The task card as the campaign wrote it, and where it was read from. */
   rigCard(): Promise<RigAnswer<{ readonly path: string; readonly text: string }>>;
   rigClose(): Promise<{ readonly ok: true; readonly value: null }>;
+
+  /**
+   * The recorder: a live session written as the take table the gates already read.
+   *
+   * Every call answers with the pane's whole state rather than a delta, because a start, a keep and
+   * a discard all move the take line and the session's totals at once. A discard carries its reason
+   * from the closed list, and a reason this build does not know is refused by name.
+   */
+  recorderOpen(): Promise<RecorderAnswer>;
+  recorderStart(): Promise<RecorderAnswer>;
+  recorderKeep(): Promise<RecorderAnswer>;
+  recorderDiscard(reason: DiscardReason): Promise<RecorderAnswer>;
+  recorderView(): Promise<RecorderAnswer>;
+  /** The sessions on disk, newest first: where each table is and what its takes add up to. */
+  recorderSessions(): Promise<readonly RecordedSessionRow[]>;
 
   /**
    * A fit: submit records before it sends, poll asks once, and the queue is one read over every
