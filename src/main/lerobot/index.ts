@@ -8,8 +8,11 @@ import type {
   DatasetVerifyResult,
   Episode,
   EpisodeVideoSpan,
+  GeneratedProvenance,
+  VariationCoverage,
   VideoKey,
 } from '../../shared/lerobot.ts';
+import type { AssumedNumber } from '../../shared/scene.ts';
 import { expandTemplate, fileExists, listChunkFiles } from './paths.ts';
 import {
   hasColumn,
@@ -70,6 +73,104 @@ export function parseInfo(raw: unknown, root: string): DatasetInfo {
     videoKeys: Object.entries(features)
       .filter(([, feature]) => feature.isVideo)
       .map(([name]) => name),
+    generated: parseGenerated(info['kepler']),
+  };
+}
+
+function objectAt(value: unknown, what: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    fail(`${INFO_PATH} carries ${what}, and it is not an object`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function textAt(value: unknown, what: string): string {
+  if (typeof value !== 'string' || value.trim() === '') {
+    fail(`${INFO_PATH} carries ${what} with no text in it`);
+  }
+  return value;
+}
+
+function numberAt(value: unknown, what: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    fail(`${INFO_PATH} carries ${what} with no number in it`);
+  }
+  return value;
+}
+
+function assumedAt(value: unknown): AssumedNumber[] {
+  if (!Array.isArray(value)) fail(`${INFO_PATH} carries a kepler.scene.assumed that is not a list`);
+  return (value as unknown[]).map((entry) => {
+    const record = objectAt(entry, 'a kepler.scene.assumed entry');
+    return {
+      object: textAt(record['object'], 'a kepler.scene.assumed entry object'),
+      field: textAt(record['field'], 'a kepler.scene.assumed entry field'),
+      at: textAt(record['at'], 'a kepler.scene.assumed entry name'),
+      what: textAt(record['what'], 'a kepler.scene.assumed entry name'),
+      because: textAt(record['because'], 'a kepler.scene.assumed entry reason'),
+      value: numberAt(record['value'], 'a kepler.scene.assumed entry value'),
+      unit: (record['unit'] === 'm' || record['unit'] === 'kg' || record['unit'] === 'rad' ? record['unit'] : 'unitless') as AssumedNumber['unit'],
+    };
+  });
+}
+
+function coverageAt(value: unknown): VariationCoverage[] {
+  if (!Array.isArray(value)) fail(`${INFO_PATH} carries a kepler.variation that is not a list`);
+  return (value as unknown[]).map((entry) => {
+    const record = objectAt(entry, 'a kepler.variation entry');
+    return {
+      name: textAt(record['name'], 'a kepler.variation entry name'),
+      unit: record['unit'] === 'rad' ? 'rad' : 'm',
+      low: numberAt(record['low'], 'a kepler.variation entry low'),
+      high: numberAt(record['high'], 'a kepler.variation entry high'),
+      observedLow: numberAt(record['observedLow'], 'a kepler.variation entry observed low'),
+      observedHigh: numberAt(record['observedHigh'], 'a kepler.variation entry observed high'),
+      strataHit: numberAt(record['strataHit'], 'a kepler.variation entry strata hit'),
+      strata: numberAt(record['strata'], 'a kepler.variation entry strata'),
+    };
+  });
+}
+
+/**
+ * The generated label, or a refusal naming the field.
+ *
+ * A dataset with no `kepler` block is a recording and reads as one. A dataset that says it is
+ * generated and cannot name its sampler, its controller or its seed is refused rather than shown
+ * as a recording — the label is the thing this function exists to keep honest, so a half-written
+ * one is a defect rather than an absence.
+ */
+function parseGenerated(raw: unknown): GeneratedProvenance | null {
+  if (raw === undefined || raw === null) return null;
+  const block = objectAt(raw, 'a kepler block');
+  if (block['kind'] !== 'generated') return null;
+  const scene = objectAt(block['scene'], 'a kepler.scene');
+  const success = objectAt(block['success'], 'a kepler.success');
+  const reach = objectAt(block['reach'], 'a kepler.reach');
+  return {
+    kind: 'generated',
+    generator: textAt(block['generator'], 'kepler.generator'),
+    generatorVersion: numberAt(block['generatorVersion'], 'kepler.generatorVersion'),
+    sampling: block['sampling'] === 'scripted-kinematic' ? 'scripted-kinematic' : fail('kepler.sampling is not a sampler this build knows'),
+    controller: textAt(block['controller'], 'kepler.controller'),
+    seed: numberAt(block['seed'], 'kepler.seed'),
+    episodes: numberAt(block['episodes'], 'kepler.episodes'),
+    state: textAt(block['state'], 'kepler.state'),
+    scene: {
+      sentence: textAt(scene['sentence'], 'kepler.scene.sentence'),
+      planHash: textAt(scene['planHash'], 'kepler.scene.planHash'),
+      mjcfHash: typeof scene['mjcfHash'] === 'string' ? scene['mjcfHash'] : null,
+      assumed: assumedAt(scene['assumed']),
+      warnings: Array.isArray(scene['warnings']) ? (scene['warnings'] as unknown[]).map((warning) => String(warning)) : [],
+    },
+    variation: coverageAt(block['variation']),
+    success: {
+      succeeded: numberAt(success['succeeded'], 'kepler.success.succeeded'),
+      total: numberAt(success['total'], 'kepler.success.total'),
+    },
+    reach: {
+      worstPositionM: numberAt(reach['worstPositionM'], 'kepler.reach.worstPositionM'),
+      worstAxisRad: numberAt(reach['worstAxisRad'], 'kepler.reach.worstAxisRad'),
+    },
   };
 }
 

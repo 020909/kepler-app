@@ -49,6 +49,25 @@
   color: var(--body);
 }
 
+/* A dataset nothing generated is a recording; one that was generated says so in the
+   warning colour, because "a person drove this" and "a controller produced this" are
+   different claims about every number below it. */
+.episode-fact.generated {
+  color: var(--warn);
+}
+
+.episode-assumed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  margin: 0;
+  flex: none;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
 /* A separator is legible text, not decoration: stone sits below the information
    floor, and a middle dot at 2:1 is a smudge rather than a separator. */
 .episode-sep {

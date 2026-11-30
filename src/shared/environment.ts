@@ -32,6 +32,43 @@ export const SIM_PACKAGES: readonly PackagePin[] = [
 export const ENV_MARKER = 'kepler-environment.json';
 
 /**
+ * The simulator, pinned per platform, because the version that installs is not the same one
+ * everywhere.
+ *
+ * Measured on this machine on 30 November 2026, with `uv` on a 3.12 interpreter, by asking the
+ * resolver rather than reading a changelog:
+ *
+ * - `mujoco==3.3.7` and `mujoco==3.4.0` both install from an `x86_64` macOS wheel (`3.3.7` is
+ *   `cp312-macosx_10_16_x86_64`) and import on this laptop.
+ * - `mujoco==4.0.1` resolves to `mujoco-core` plus `mujoco-studio`, and on `macosx_x86_64` the
+ *   install **fails building from source** with `MUJOCO_PATH environment variable is not set` —
+ *   there is no wheel for this architecture.
+ *
+ * So the pin is 3.4.0 on the laptop and 4.0.1 where a wheel exists. Two research passes disagreed
+ * about 3.3.7 versus 3.4.0; both install, and 3.4.0 is the newer of the two that work here.
+ */
+export interface PlatformPin extends PackagePin {
+  /** `process.platform` and `process.arch` joined as `darwin-x64`, which is how a pin is chosen. */
+  readonly on: readonly string[];
+}
+
+export const MUJOCO_PINS: readonly PlatformPin[] = [
+  { name: 'mujoco', version: '==3.4.0', on: ['darwin-x64'] },
+  { name: 'mujoco', version: '==4.0.1', on: ['linux-x64', 'linux-arm64', 'darwin-arm64'] },
+];
+
+/** The pins this platform can install, and a refusal naming the platform when there are none. */
+export function backendPins(platform: string): readonly PackagePin[] {
+  const pins = MUJOCO_PINS.filter((pin) => pin.on.includes(platform));
+  if (pins.length === 0) {
+    throw new Error(
+      `no simulator pin for ${platform}: this build pins ${MUJOCO_PINS.map((pin) => `${pin.name}${pin.version} on ${pin.on.join(', ')}`).join(' and ')}, and guessing a version on a platform nobody measured is how a run fails on a machine the tests never saw`,
+    );
+  }
+  return pins.map((pin) => ({ name: pin.name, version: pin.version }));
+}
+
+/**
  * The interpreter versions this environment can be built from.
  *
  * Measured, not assumed. `gym-pusht` needs 3.10 or newer, and its `pygame` dependency has no

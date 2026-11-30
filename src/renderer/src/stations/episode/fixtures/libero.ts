@@ -10,7 +10,8 @@ import libero from './libero.json';
  * Two fields the real reader will carry are absent here rather than invented:
  * the index has no revision field yet (the snapshot is passed in alongside it),
  * and no episode has been scored or hashed, so the table renders `unknown` for
- * the success flag and the initial state on every row.
+ * the success flag and the initial state on every row. `generated` is null
+ * because this is a recording: a person drove the arm, and no generator did.
  *
  * The capture harness and the tests load this through the same store action the
  * reader's index reaches.
