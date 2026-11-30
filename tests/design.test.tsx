@@ -20,10 +20,10 @@ import { CompareStation } from '../src/renderer/src/stations/compare/CompareStat
 const DESIGN = DESIGN_FIXTURES.designed.design!;
 const SAMPLE = DESIGN_FIXTURES.designed.sample;
 
-describe('the design is six fields in one line', () => {
-  it('reads as the block under the number', () => {
+describe('the design is eight fields in one line', () => {
+  it('reads as the block under the number, unit and nesting included', () => {
     expect(designLine(DESIGN, 40)).toBe(
-      '50 per arm \u00b7 paired on 40 states \u00b7 Wilson 95 \u00b7 strata task 4, rig 2 \u00b7 resolves 11 pp',
+      '50 per arm \u00b7 paired on 40 states \u00b7 Wilson 95 \u00b7 strata task 4, rig 2 \u00b7 resolves 11 pp \u00b7 states nested in rigs',
     );
     // An unpaired design says so rather than borrowing the paired phrasing.
     expect(designLine({ ...DESIGN, pairing: 'unpaired' }, 40)).toContain('unpaired');
@@ -117,6 +117,16 @@ describe('the two surfaces', () => {
     expect(container.querySelector('.design')?.getAttribute('data-design')).toBe('known');
     expect(container.querySelector('.design-line')?.textContent).toBe(designLine(DESIGN, 40));
     expect(container.querySelector('[data-membership]')?.textContent).toContain('41/50 scored');
+  });
+
+  it('names the unit and the nesting in the line a person reads, and says when nobody did', () => {
+    act(() => root.render(<DesignBlock design={DESIGN} sampleCount={40} membership={null} />));
+    expect(container.querySelector('.design-line')?.textContent).toContain('states nested in rigs');
+
+    act(() =>
+      root.render(<DesignBlock design={{ ...DESIGN, unit: null, nesting: null }} sampleCount={40} membership={null} />),
+    );
+    expect(container.querySelector('.design-line')?.textContent).toContain('unit and nesting not stated');
   });
 
   it('prints why the membership is not there, instead of an empty line', () => {

@@ -88,6 +88,7 @@ export async function pairRequest(request: PairRequest): Promise<PairingReport> 
     candidateId,
     baselineId,
     ...(Number.isFinite(request.confidence) ? { confidence: request.confidence as number } : {}),
+    ...(request.clusters === undefined ? {} : { clusters: request.clusters }),
   });
 }
 

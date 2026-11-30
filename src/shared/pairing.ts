@@ -7,6 +7,9 @@
  * pairs that disagree.
  */
 
+import type { ClusterAnswer } from './cluster.ts';
+import type { FamilyCorrection } from './family.ts';
+
 export type PairingOutcome = 'candidate-better' | 'baseline-better' | 'indistinguishable';
 
 export interface PairingRefusal {
@@ -44,6 +47,21 @@ export interface PairingReport {
     readonly method: string;
   };
   readonly mcnemar: { readonly p: number; readonly method: string } | null;
+  /**
+   * The p corrected within the family the caller declared, or absent when none was declared.
+   *
+   * Absent and `applicable: false` are different facts: the first says nobody said which
+   * search this comparison belongs to, the second says the family held one comparison, and
+   * a surface prints both rather than a bare p that looks corrected when it is not.
+   */
+  readonly correction?: FamilyCorrection | null;
+  /**
+   * The candidate's rate with a cluster-robust interval, when the caller declared its clusters.
+   *
+   * Its absence means the caller declared no clustering, which is a fact about the request
+   * and not a claim that the episodes were independent.
+   */
+  readonly clustered?: ClusterAnswer | null;
   readonly outcome: PairingOutcome | null;
   readonly refusals: readonly PairingRefusal[];
   readonly caveats: readonly PairingCaveat[];

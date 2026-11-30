@@ -19,6 +19,8 @@ import type {
   StatsRequest,
 } from '../../shared/stats.ts';
 import type { SequenceAnswer, SequenceSimulation } from '../../shared/seq.ts';
+import { FAMILY_ALPHA, type FamilyAnswer } from '../../shared/family.ts';
+import type { ClusterAnswer, ClusterRequest } from '../../shared/cluster.ts';
 
 const BINARY_NAME = process.platform === 'win32' ? 'kepler-stats.exe' : 'kepler-stats';
 
@@ -249,5 +251,72 @@ export async function sequenceSimulation(input: {
     seed: answer.seed,
     sequence: { ...answer.sequence },
     naive: { ...answer.naive },
+  };
+}
+
+/**
+ * Holm–Bonferroni over the family the caller declared.
+ *
+ * The name travels to the sidecar and comes back on the answer, because the arithmetic is
+ * over a search and a search without a name is not one a reader can check. No family and no
+ * correction is an error here rather than a silent raw p: the module's own sentence says why.
+ */
+export async function holm(input: {
+  readonly family: string;
+  readonly alpha?: number;
+  readonly tests: readonly { readonly label: string; readonly p: number }[];
+}): Promise<FamilyAnswer> {
+  const answer = await runStats<FamilyAnswer>({
+    method: 'holm',
+    family: input.family.trim(),
+    alpha: input.alpha ?? FAMILY_ALPHA,
+    tests: input.tests.map((test) => ({ label: test.label, p: test.p })),
+  });
+  return {
+    method: answer.method,
+    family: answer.family,
+    alpha: answer.alpha,
+    count: answer.count,
+    applicable: answer.applicable,
+    refusal: answer.refusal,
+    survivors: answer.survivors,
+    tests: answer.tests.map((test) => ({ ...test })),
+  };
+}
+
+/**
+ * The cluster-robust interval over the unit the caller declared.
+ *
+ * A refusal comes back as a value rather than an exception, because "this corpus has two
+ * scenes and a between-scene variance needs four" is an answer a surface prints, not a
+ * failure it hides.
+ */
+export async function clusterWilson(input: ClusterRequest): Promise<ClusterAnswer> {
+  const answer = await runStats<ClusterAnswer>({
+    method: 'clusterWilson',
+    unit: input.unit,
+    nesting: input.nesting,
+    confidence: input.confidence ?? 0.95,
+    clusters: input.clusters.map((cluster) => ({
+      ...(cluster.label === undefined ? {} : { label: cluster.label }),
+      successes: cluster.successes,
+      trials: cluster.trials,
+    })),
+  });
+  return {
+    method: answer.method,
+    confidence: answer.confidence,
+    unit: answer.unit,
+    nesting: answer.nesting,
+    clusters: answer.clusters,
+    episodes: answer.episodes,
+    point: answer.point,
+    low: answer.low,
+    high: answer.high,
+    effective: answer.effective,
+    designEffect: answer.designEffect,
+    icc: answer.icc,
+    refusal: answer.refusal,
+    needed: answer.needed,
   };
 }
