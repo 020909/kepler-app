@@ -8,7 +8,7 @@ export type PhysicsCheck = 'solver-ejection' | 'spawned-inside-support' | 'stuck
 
 export interface PhysicsFlag {
   readonly check: PhysicsCheck;
-  readonly phase: 'demonstration' | 'evaluation';
+  readonly phase: 'demonstration' | 'evaluation-baseline' | 'evaluation-trained';
   readonly episode: number;
   readonly frame: number;
   /** The one sentence a person reads: what moved, how far, and which body it came out of. */

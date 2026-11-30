@@ -6,9 +6,17 @@
  * Newcombe's paired score interval (method 10), and the p value is the exact McNemar test over the
  * scenes the arms disagreed on.
  */
+export interface PairedScene {
+  readonly scene: number;
+  readonly baseline: boolean;
+  readonly trained: boolean;
+}
+
 export interface PairedResult {
   /** Scenes both arms ran; scenes either arm could not run are excluded and counted. */
   readonly scenes: number;
+  /** Every paired scene, so the 2x2, the interval and the p value can be recomputed from the claim. */
+  readonly pairs: readonly PairedScene[];
   readonly excluded: number;
   readonly both: number;
   readonly trainedOnly: number;

@@ -13,6 +13,7 @@ export class StepLog {
   readonly #folder: string;
   readonly #buffers = new Map<string, string[]>();
   readonly #pending: Promise<void>[] = [];
+  readonly #failures: string[] = [];
 
   constructor(folder: string) {
     this.#folder = folder;
@@ -36,14 +37,18 @@ export class StepLog {
     this.#pending.push(
       mkdir(this.#folder, { recursive: true })
         .then(() => writeFile(file, `${[header, ...lines].join('\n')}\n`, 'utf8'))
-        .catch(() => undefined),
+        .catch((error: unknown) => {
+          /** A log that could not be written is a hole in the audit, not a detail to swallow. */
+          this.#failures.push(`${key}: ${error instanceof Error ? error.message : String(error)}`);
+        }),
     );
   }
 
-  /** Wait for every episode file this run wrote. */
-  async flush(): Promise<void> {
+  /** Wait for every episode file this run wrote, and answer with the ones that could not be written. */
+  async flush(): Promise<readonly string[]> {
     await Promise.all(this.#pending);
     this.#pending.length = 0;
+    return [...this.#failures];
   }
 
   private static key(phase: PhysicsPhase, episode: number): string {

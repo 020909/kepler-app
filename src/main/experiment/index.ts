@@ -17,7 +17,7 @@
  * submitted leaves the untrained baseline as the first result, with an interval that says what it
  * is. What the run never does is pretend a step happened.
  */
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir, loadavg, cpus, arch, platform, totalmem } from 'node:os';
 import path from 'node:path';
 import { compileScene } from '../../shared/scene-compile.ts';
@@ -49,6 +49,7 @@ import { writeGeneratedDataset } from '../lerobot/write.ts';
 import { parseSentence } from './parse.ts';
 import { checkPlan, pickedObject } from './reach.ts';
 import { compare, drawHeldOut, rateOf, readSeal, referenceRoot, sealDesign, writeSeal, type HeldOutEpisode, type DesignSeal } from './evaluate.ts';
+import { wilson } from '../../shared/stats.ts';
 import { groupFailures, writeFailureViews } from './failures.ts';
 import { StepLog } from '../audit/step-log.ts';
 import { pairedOf, type PairArm } from './paired.ts';
@@ -190,6 +191,8 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   let stoppedAt: StepName | null = null;
 
   await mkdir(folder, { recursive: true });
+  /** A reused folder must not audit the previous run's logs as if they were this run's. */
+  if (mode === 'physics') await rm(path.join(folder, 'physics'), { recursive: true, force: true });
   /** The step log is only written when a simulator is stepped; kinematic has no contacts to read. */
   const stepLog = mode === 'physics' ? new StepLog(path.join(folder, 'physics')) : null;
   record?.append({ kind: 'run-start', say: `run ${runId}: "${request.sentence.trim()}"`, data: { folder, episodes, heldOut, seed } });
@@ -404,7 +407,8 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
     episodes,
     /** The recorded recipe is four hundred: forty on a T4 reached 0.006 loss and 0 of 200 scenes. */
     epochs: request.epochs ?? 400,
-    kernel: request.kernel ?? `${'alymaknojiya'}/kepler-fit-live`,
+    /** Empty means "this account's kernel": the trainer resolves it from the credential. */
+    kernel: request.kernel ?? '',
     elapsedMs: performance.now() - begun,
     train: deps.training ?? trainOnKaggle,
     checkpoint: request.checkpoint ?? null,
@@ -510,14 +514,20 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   const trained = rolled !== null && reading !== null && reading.ok;
   await session?.close();
   session = null;
-  await stepLog?.flush();
-  const audit = stepLog === null
+  const logFailures = stepLog === null ? [] : await stepLog.flush();
+  const readAudit = stepLog === null
     ? null
     : await auditPhysics(path.join(folder, 'physics')).catch((error: unknown) => ({
         checked: 0,
         flags: [],
-        sentence: `the physics step log could not be read, so no ejection was looked for: ${error instanceof Error ? error.message : String(error)}`,
+        sentence: `the physics step log could not be read, so no audit was run: ${error instanceof Error ? error.message : String(error)}`,
       }));
+  const audit = readAudit === null || logFailures.length === 0
+    ? readAudit
+    : {
+        ...readAudit,
+        sentence: `${readAudit.sentence} · ${logFailures.length} step log${logFailures.length === 1 ? '' : 's'} could not be written (${logFailures[0] ?? 'no reason'}), so this audit is incomplete`,
+      };
   const rate = await rateOf(evaluated, 'scene');
   const comparisons = await compare(rate, trainingDraw, family);
   const drawMs = Math.round(performance.now() - drawStarted);
@@ -807,6 +817,10 @@ async function fileClaim(options: {
     (episode) => episode.notRun === null,
   );
   const recomputed = rescored.length === 0 ? 0 : rescored.filter((episode) => episode.success).length / rescored.length;
+  /** The interval is a number too; a rate that agrees while its bounds do not is not the same result. */
+  const interval = rescored.length === 0 ? null : wilson(rescored.filter((episode) => episode.success).length, rescored.length);
+  const intervalAgrees =
+    interval !== null && Math.abs(interval.low - rate.low) <= 1e-9 && Math.abs(interval.high - rate.high) <= 1e-9;
 
   const written = await writeClaim({
     policyHash: await digestOf(policyRecord),
@@ -824,7 +838,7 @@ async function fileClaim(options: {
       method: rate.method,
       reported: rate.rate,
       recomputed,
-      agrees: Math.abs(rate.rate - recomputed) <= 1e-9,
+      agrees: Math.abs(rate.rate - recomputed) <= 1e-9 && intervalAgrees,
     },
     design: {
       pairing: options.seal.design.pairing,
@@ -855,6 +869,18 @@ async function fileClaim(options: {
     };
   }
 
+  /**
+   * The step logs the audit blamed, beside the claim that quotes them.
+   *
+   * A flag names a frame and a force; the file it was read from is what lets a stranger recompute
+   * that flag instead of taking this run's word for it. Only flagged episodes travel: a full run's
+   * logs are tens of megabytes and the other episodes are not evidence for anything the claim says.
+   */
+  const flaggedLogs: string[] = [];
+  for (const flag of options.result.audit?.flags ?? []) {
+    const file = path.join(folder, 'physics', `${flag.phase}-${String(flag.episode).padStart(4, '0')}.jsonl`);
+    if ((await stat(file).catch(() => null))?.isFile() === true && !flaggedLogs.includes(file)) flaggedLogs.push(file);
+  }
   const bundleFolder = path.join(folder, 'bundle');
   const signing = await signingKey();
   let bundle: string | null = null;
@@ -864,7 +890,7 @@ async function fileClaim(options: {
   try {
     const made = await writeBundle({
       claim: written.claim,
-      evidence: [evidenceFile, path.join(folder, 'design.sealed.json'), path.join(folder, 'scene.plan.json')],
+      evidence: [evidenceFile, path.join(folder, 'design.sealed.json'), path.join(folder, 'scene.plan.json'), ...flaggedLogs],
       egress: [],
       into: bundleFolder,
       ai: 'off',

@@ -260,11 +260,11 @@ export async function auditPhysics(folder: string): Promise<PhysicsAudit> {
   const failed = [...outcomes.values()].filter((ok) => !ok).length;
   const frames = rows.filter((row) => row.frame >= 0).length;
   const sentence =
-    failed === 0
-      ? `no failures to audit in ${episodes} physics episodes (${frames} frames): all ${episodes} succeeded`
-      : flags.length === 0
-        ? `no simulator fault in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): 0 ejections, 0 spawned inside a support, 0 stuck to the gripper, so those failures are the policy's`
-        : `${flags.length} simulator fault${flags.length === 1 ? '' : 's'} in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): ${ejections.length} ejection${ejections.length === 1 ? '' : 's'}, ${spawned.length} spawned inside a support, ${stuck.length} stuck to the gripper; the first is ${flags[0]?.detail ?? 'unnamed'}`;
+    flags.length > 0
+      ? `${flags.length} simulator fault${flags.length === 1 ? '' : 's'} in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): ${ejections.length} ejection${ejections.length === 1 ? '' : 's'}, ${spawned.length} spawned inside a support, ${stuck.length} stuck to the gripper; the first is ${flags[0]?.detail ?? 'unnamed'}`
+      : failed === 0
+        ? `no failures to audit in ${episodes} physics episodes (${frames} frames): all ${episodes} succeeded`
+        : `no simulator fault in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): 0 ejections, 0 spawned inside a support, 0 stuck to the gripper, so those failures are the policy's`;
   return { checked: episodes, flags, sentence };
 }
 

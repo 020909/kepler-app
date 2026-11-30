@@ -19,10 +19,8 @@
 
 /**
  * The shapes this build speaks. `local` covers Ollama's own API and llama.cpp's OpenAI one; `nim`
- * speaks OpenAI's shape at NVIDIA's endpoint, and exists as a kind of its own for one reason: its
- * key is never typed into a pane. The machine carries `NVIDIA_NIM_API_KEY` and the build reads it
- * where it is used, so a preset that asked a person to paste it would be asking for a secret the
- * machine already holds.
+ * speaks OpenAI's shape at NVIDIA's endpoint. Its key is stored in the login keychain like every
+ * other hosted key; `NVIDIA_NIM_API_KEY` remains a headless fallback, not the only route.
  */
 export type ProviderKind = 'anthropic' | 'openai' | 'nim' | 'local';
 

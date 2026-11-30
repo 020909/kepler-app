@@ -113,6 +113,15 @@ export async function trainOnKaggle(request: TrainingRequest, options: { readonl
     return refused('no-credential', `training did not run: ${said}`);
   }
 
+  /**
+   * The kernel is this account's, not a name baked into the build.
+   *
+   * `alymaknojiya/kepler-fit-live` is the kernel this was developed against. A stranger's account
+   * does not own it, and a push to it is a write to somebody else's namespace. An empty request
+   * means the caller has no preference, so the slug comes from the credential that was just read.
+   */
+  const kernelSlug = request.kernelSlug.trim() === '' ? `${credential.username}/kepler-fit` : request.kernelSlug;
+
   const quota: QuotaWindow = readQuota(book);
   const hours = quota.hoursPerRun;
   const quotaSentence = quotaRefusal(quota, hours, `this fine-tune (${request.epochs} epochs)`);
@@ -136,7 +145,7 @@ export async function trainOnKaggle(request: TrainingRequest, options: { readonl
 
   const scripts = simScripts({ packaged: false, root: request.simRoot });
   const driver = new KaggleDriver({
-    slug: request.kernelSlug,
+    slug: kernelSlug,
     runner: await readFile(scripts.rollout, 'utf8'),
     trainer: await readFile(scripts.train, 'utf8'),
     dataset: uploaded.ref,
@@ -220,7 +229,7 @@ export async function trainOnKaggle(request: TrainingRequest, options: { readonl
     data: {
       attempt: attemptId,
       dataset: { ref: uploaded.ref, files: uploaded.files, bytes: uploaded.bytes, generated, newVersion: uploaded.newVersion },
-      kernel: request.kernelSlug,
+      kernel: kernelSlug,
       card,
       torch: run?.['torch'] ?? null,
       run,

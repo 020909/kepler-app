@@ -57,6 +57,7 @@ export async function pairedOf(baseline: readonly PairArm[], trained: readonly P
   let neither = 0;
   let excluded = 0;
   let scenes = 0;
+  const pairs: { scene: number; baseline: boolean; trained: boolean }[] = [];
   for (const [scene, arm] of arms) {
     const other = baselineByScene.get(scene);
     if (other === undefined) {
@@ -68,6 +69,7 @@ export async function pairedOf(baseline: readonly PairArm[], trained: readonly P
       continue;
     }
     scenes += 1;
+    pairs.push({ scene, baseline: other.success, trained: arm.success });
     if (arm.success && other.success) both += 1;
     else if (arm.success) trainedOnly += 1;
     else if (other.success) baselineOnly += 1;
@@ -80,6 +82,7 @@ export async function pairedOf(baseline: readonly PairArm[], trained: readonly P
   const trainedSuccesses = both + trainedOnly;
   const summary = {
     scenes,
+    pairs,
     excluded,
     both,
     trainedOnly,

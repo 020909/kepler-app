@@ -202,6 +202,22 @@ def fit_torch(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float, scale
     # the same held-out scenes, and a number that moves with the initialisation is a number the
     # product cannot restate.
     torch.manual_seed(seed)
+    # The CPU seed is not the GPU seed. A CUDA run draws its initial weights and its input noise
+    # from the device's own generator unless that generator is seeded too, and two runs of one
+    # recipe then differ before the first epoch. cuDNN's autotuner can choose a different kernel per
+    # run, so it is pinned as well; cuBLAS is told to reserve one workspace, which is the setting
+    # its deterministic path requires. Some CUDA kernels are still not bitwise deterministic, which
+    # is a property of the hardware rather than of this seed, and the checkpoint's digest is what
+    # says whether two runs were the same.
+    if torch.cuda.is_available():
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+        torch.cuda.manual_seed_all(seed)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+        try:
+            torch.use_deterministic_algorithms(True)
+        except Exception:  # noqa: BLE001 - an older torch may not know an algorithm this build uses
+            pass
     device = "cuda" if torch.cuda.is_available() else "cpu"
     x = torch.tensor(xs, dtype=torch.float32, device=device)
     y = torch.tensor(ys, dtype=torch.float32, device=device)

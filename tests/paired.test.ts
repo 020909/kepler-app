@@ -25,6 +25,8 @@ describe('the paired evaluation', () => {
     const result = await pairedOf(baseline, trained);
     expect(result).not.toBeNull();
     expect(result?.scenes).toBe(100);
+    expect(result?.pairs).toHaveLength(100);
+    expect(result?.pairs?.[0]).toEqual({ scene: 0, baseline: true, trained: true });
     expect(result?.both).toBe(45);
     expect(result?.trainedOnly).toBe(15);
     expect(result?.baselineOnly).toBe(5);

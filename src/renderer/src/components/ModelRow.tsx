@@ -81,7 +81,7 @@ export function ModelRow(): JSX.Element {
     setBusy(true);
     setNote(null);
     void bridge
-      .saveAgentKey({ kind, key: keyDraft })
+      .saveAgentKey({ kind: keyKind, key: keyDraft })
       .then((next) => {
         setStatus(next);
         setKeyDraft('');
@@ -91,6 +91,8 @@ export function ModelRow(): JSX.Element {
   };
 
   const configured = status?.provider !== null && status?.provider !== undefined;
+  /** The saved provider, not the select: a key is stored for what is configured, not for what is being chosen. */
+  const keyKind = status?.provider?.kind ?? kind;
   const summary = status === null
     ? 'reading'
     : status.state === 'ready' && status.provider !== null
@@ -142,7 +144,7 @@ export function ModelRow(): JSX.Element {
         >
           <input
             type="password"
-            aria-label={`Key for ${kind}`}
+            aria-label={`Key for ${keyKind}`}
             value={keyDraft}
             onChange={(event) => setKeyDraft(event.target.value)}
             placeholder="paste the key; it is never shown again"

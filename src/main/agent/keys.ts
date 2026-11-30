@@ -135,8 +135,8 @@ function environmentKey(kind: ProviderKind): string | null {
 
 /**
  * The secret for a provider, or null when nobody has given one. Local providers have none and this
- * answers null for them without touching a store; a provider whose key is environment-only never
- * reaches a store at all, so a key the machine carries is never copied into a second place.
+ * answers null for them without touching a store; the environment names are a fallback after the
+ * keychain, never a second copy of a stored key.
  */
 export async function readProviderKey(kind: ProviderKind): Promise<string | null> {
   if (kind === 'local') return environmentKey('local');

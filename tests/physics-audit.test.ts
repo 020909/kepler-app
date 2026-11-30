@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { auditPhysics, solverEjections, spawnedInsideSupport, stuckToGripper, EJECTION_DEPTH_M, EJECTION_MOVE_M, JAW_OPEN_COMMAND, STUCK_FRAMES } from '../src/main/audit/physics.ts';
+import { StepLog } from '../src/main/audit/step-log.ts';
 import type { PhysicsLogRow } from '../src/main/generate/physics.ts';
 
 function row(overrides: Partial<PhysicsLogRow> = {}): PhysicsLogRow {
   return {
-    phase: 'evaluation',
+    phase: 'evaluation-trained',
     episode: 0,
     frame: 0,
     time: 0,
@@ -107,12 +108,30 @@ describe('objects stuck to the gripper', () => {
   });
 });
 
+describe('a step log that cannot be written', () => {
+  it('is reported rather than silently dropped', async () => {
+    const parent = await mkdtemp(path.join(tmpdir(), 'kepler-log-'));
+    const file = path.join(parent, 'not-a-directory');
+    await writeFile(file, 'x');
+    try {
+      const log = new StepLog(path.join(file, 'physics'));
+      log.add(row({ frame: 0 }));
+      log.endEpisode('evaluation-trained', 0, true);
+      const failures = await log.flush();
+      expect(failures).toHaveLength(1);
+      expect(failures[0]).toContain('evaluation-trained-0000');
+    } finally {
+      await rm(parent, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('the audit over a folder', () => {
   it('blames only an episode that failed, not a successful one with the same motion', async () => {
     const folder = await mkdtemp(path.join(tmpdir(), 'kepler-audit-'));
     const episode = (succeeded: boolean, episode: number): string => {
       const lines = [
-        JSON.stringify({ kind: 'episode', phase: 'evaluation', episode, succeeded }),
+        JSON.stringify({ kind: 'episode', phase: 'evaluation-trained', episode, succeeded }),
         JSON.stringify(row({ frame: -1, episode, action: [0, 0, 0, 0, 0, 1.7] })),
         JSON.stringify(row({ frame: 30, episode, action: [0, 0, 0, 0, 0, 0] })),
       ];
