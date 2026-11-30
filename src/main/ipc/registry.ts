@@ -53,6 +53,7 @@ import {
   registerEnvIpc,
   registerEventsIpc,
   registerFitIpc,
+  registerHubIpc,
   registerHypothesisIpc,
   registerLanesIpc,
   registerIntakeIpc,
@@ -73,6 +74,7 @@ import {
   registerTrialIpc,
   registerOperationIpc,
   datasetTools,
+  hubTools,
   takeTools,
   takeLedgerTools,
   preflightTools,
@@ -247,6 +249,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * them, with the paired statistic computed from the states the arms disagreed on.
      */
     { name: 'trial', register: (ipcMain) => registerTrialIpc(ipcMain) },
+    /**
+     * The Hub (layer 2): what exists out there, what one dataset's card says, and the fetch that
+     * declares every file before writing one. Named for the hub rather than for the data layer,
+     * because `dataset` is already the group that opens a folder somebody picked.
+     */
+    { name: 'dataset-hub', register: (ipcMain) => registerHubIpc(ipcMain), tools: hubTools() },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },

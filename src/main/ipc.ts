@@ -26,6 +26,7 @@ export * from './ipc/env.ts';
 export * from './ipc/events.ts';
 export * from './ipc/fit.ts';
 export * from './ipc/helpers.ts';
+export * from './ipc/hub.ts';
 export * from './ipc/hypothesis.ts';
 export * from './ipc/intake.ts';
 export * from './ipc/launch.ts';

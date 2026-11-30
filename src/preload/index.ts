@@ -36,6 +36,7 @@ import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, PinAnswer, RegistryListing } from '../shared/registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
+import type { HubDatasetInfo, HubFetchReport, HubPart, HubSearch } from '../shared/hub.ts';
 import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
@@ -627,6 +628,29 @@ const bridge: KeplerBridge = {
 
   intakeConvert(request: IntakeRequest): Promise<IntakeReport> {
     return ipcRenderer.invoke('kepler:intake:convert', request) as Promise<IntakeReport>;
+  },
+
+  /** What exists on the Hub, with a licence on every card that declares one. */
+  hubSearch(request: { query: string; limit?: number }): Promise<HubSearch> {
+    return ipcRenderer.invoke('kepler:hub:search', request) as Promise<HubSearch>;
+  },
+
+  /** One dataset's metadata, read without its data. */
+  hubInspect(request: { id: string }): Promise<HubDatasetInfo> {
+    return ipcRenderer.invoke('kepler:hub:inspect', request) as Promise<HubDatasetInfo>;
+  },
+
+  /** The part of a dataset that was asked for, verified file by file as it arrives. */
+  hubFetch(request: { id: string; folder: string; part?: readonly HubPart[]; episodes?: readonly number[] }): Promise<{
+    report: HubFetchReport;
+    sentence: string;
+  }> {
+    return ipcRenderer.invoke('kepler:hub:fetch', request) as Promise<{ report: HubFetchReport; sentence: string }>;
+  },
+
+  /** Open a fetched dataset, or the sentence saying why it cannot be opened. */
+  hubOpen(request: { folder: string }): Promise<unknown> {
+    return ipcRenderer.invoke('kepler:hub:open', request) as Promise<unknown>;
   },
 
   /** The ladder's steps, so a card shows the rung it is on rather than a spinner. */
