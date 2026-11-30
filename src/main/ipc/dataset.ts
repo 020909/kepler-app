@@ -15,7 +15,7 @@ import {registerVocabularyIpc} from './vocabulary.ts';
 import {registerSyncIpc} from './sync.ts';
 import {registerActionsIpc} from './actions.ts';
 import {registerLoopIpc} from './loop.ts';
-import {tool, type AgentTool} from '../agent/tools.ts';
+import {tool, type AgentTool} from '../operation/tools.ts';
 
 export const DATASET_OPEN = 'kepler:dataset:open';
 

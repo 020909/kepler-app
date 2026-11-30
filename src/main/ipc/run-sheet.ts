@@ -2,7 +2,7 @@ import type { IpcMain } from 'electron';
 import type { Launcher } from '../launch/index.ts';
 import { readRigs } from '../rig/index.ts';
 import { readRunSheet } from '../run-sheet/index.ts';
-import { tool, type AgentTool } from '../agent/tools.ts';
+import { tool, type AgentTool } from '../operation/tools.ts';
 
 /** The run sheet: the four keys one attempt carries, and every other attempt that shares each. */
 export const RUN_SHEET_READ = 'kepler:run-sheet:read';

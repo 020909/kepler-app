@@ -13,7 +13,7 @@
  * a trim would hide from a person that their data was rewritten.
  */
 import type { PayloadClass, ProjectPolicy } from '../../shared/ai.ts';
-import type { GateLine } from '../../shared/agent.ts';
+import type { GateLine } from '../../shared/operation.ts';
 import { allowed, classifyPayload } from '../ai/classify.ts';
 
 export interface GateDecision {

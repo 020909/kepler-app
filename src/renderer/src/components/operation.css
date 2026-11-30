@@ -1,6 +1,6 @@
-/* The agent pane: its work as rows, and the difference between what was said and what was done. */
+/* The operation pane: its work as rows, and the difference between what was said and what was done. */
 
-.agent-scrim {
+.operation-scrim {
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -24,37 +24,37 @@
   overflow: hidden;
 }
 
-.agent-head {
+.operation-head {
   display: flex;
   align-items: baseline;
   gap: var(--space-12);
 }
 
-.agent-title {
+.operation-title {
   margin: 0;
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
   color: var(--ink);
 }
 
-.agent-fact {
+.operation-fact {
   color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   font-family: var(--font-mono);
 }
 
-.agent-head .agent-secondary {
+.operation-head .operation-secondary {
   margin-left: auto;
 }
 
-.agent-form {
+.operation-form {
   display: flex;
   gap: var(--space-8);
   align-items: center;
 }
 
-.agent-prompt {
+.operation-prompt {
   flex: 1;
   min-width: 0;
   padding: var(--space-4) var(--space-8);
@@ -66,14 +66,14 @@
   font-size: var(--type-caption);
 }
 
-.agent-prompt:focus {
+.operation-prompt:focus {
   outline: none;
   border-color: var(--brand-blue);
 }
 
-.agent-primary,
-.agent-stop,
-.agent-secondary {
+.operation-primary,
+.operation-stop,
+.operation-secondary {
   border: 1px solid var(--hairline-strong);
   background: transparent;
   color: var(--body);
@@ -84,31 +84,31 @@
   cursor: pointer;
 }
 
-.agent-primary {
+.operation-primary {
   border-color: var(--brand-blue);
   color: var(--ink);
 }
 
-.agent-stop:disabled,
-.agent-primary:disabled,
-.agent-secondary:disabled {
+.operation-stop:disabled,
+.operation-primary:disabled,
+.operation-secondary:disabled {
   color: var(--charcoal);
   cursor: default;
 }
 
-.agent-absence,
-.agent-note {
+.operation-absence,
+.operation-note {
   margin: 0;
   color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
 }
 
-.agent-note {
+.operation-note {
   color: var(--warn);
 }
 
-.agent-transcript {
+.operation-transcript {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -120,7 +120,7 @@
 }
 
 /* Prose is a sentence on the page: no rule at the left, no monospace, no identifier. */
-.agent-said {
+.operation-said {
   padding: 0 var(--space-2);
   color: var(--body);
   font-size: var(--type-body);
@@ -128,7 +128,7 @@
 }
 
 /* A call is a thing that happened: ruled at the left, monospaced, with its numbers beside it. */
-.agent-call {
+.operation-call {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -138,66 +138,66 @@
   border-radius: var(--radius-xs);
 }
 
-.agent-call[data-agent-outcome='observed'] {
+.operation-call[data-agent-outcome='observed'] {
   border-left-color: var(--pass);
 }
 
-.agent-call[data-agent-outcome='blocked'],
-.agent-call[data-agent-outcome='refused'] {
+.operation-call[data-agent-outcome='blocked'],
+.operation-call[data-agent-outcome='refused'] {
   border-left-color: var(--warn);
 }
 
-.agent-call[data-agent-outcome='failed'],
-.agent-call[data-agent-outcome='timeout'] {
+.operation-call[data-agent-outcome='failed'],
+.operation-call[data-agent-outcome='timeout'] {
   border-left-color: var(--fail);
 }
 
-.agent-call[data-agent-outcome='stopped'] {
+.operation-call[data-agent-outcome='stopped'] {
   border-left-color: var(--mute);
 }
 
-.agent-call-head {
+.operation-call-head {
   display: flex;
   align-items: baseline;
   gap: var(--space-8);
 }
 
-.agent-tool {
+.operation-tool {
   font-family: var(--font-mono);
   font-size: var(--type-caption);
   color: var(--ink);
 }
 
-.agent-ms {
+.operation-ms {
   font-family: var(--font-mono);
   font-size: var(--type-micro);
   color: var(--mute);
 }
 
-.agent-gate {
+.operation-gate {
   font-family: var(--font-mono);
   font-size: var(--type-micro);
   color: var(--mute);
   margin-left: auto;
 }
 
-.agent-call[data-agent-gate='blocked'] .agent-gate {
+.operation-call[data-agent-gate='blocked'] .operation-gate {
   color: var(--warn);
 }
 
-.agent-args {
+.operation-args {
   font-family: var(--font-mono);
   font-size: var(--type-micro);
   color: var(--mute);
   overflow-wrap: anywhere;
 }
 
-.agent-surface {
+.operation-surface {
   font-size: var(--type-micro);
   color: var(--stone);
 }
 
-.agent-observed {
+.operation-observed {
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--type-micro);
@@ -209,7 +209,7 @@
   overflow-y: auto;
 }
 
-.agent-status {
+.operation-status {
   color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
@@ -217,12 +217,12 @@
   padding-top: var(--space-4);
 }
 
-.agent[data-agent-state='cancelled'] .agent-status,
-.agent[data-agent-state='failed'] .agent-status {
+.agent[data-agent-state='cancelled'] .operation-status,
+.agent[data-agent-state='failed'] .operation-status {
   color: var(--warn);
 }
 
-.agent-empty {
+.operation-empty {
   margin: 0;
   color: var(--mute);
   font-size: var(--type-micro);

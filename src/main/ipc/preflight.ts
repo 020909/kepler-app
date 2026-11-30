@@ -1,7 +1,7 @@
 import type { IpcMain } from 'electron';
 import type { PreflightReport, PreflightRequest } from '../../shared/preflight.ts';
 import { rehearse } from '../preflight/index.ts';
-import { tool, type AgentTool } from '../agent/tools.ts';
+import { tool, type AgentTool } from '../operation/tools.ts';
 
 /** The rehearsal, on its own registration because it needs nothing but the folder. */
 export const PREFLIGHT_REHEARSE = 'kepler:preflight:rehearse';

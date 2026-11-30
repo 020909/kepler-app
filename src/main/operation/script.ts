@@ -10,7 +10,7 @@
  * The script is deliberately shaped to exercise the three outcomes in one run: a read that is
  * permitted, a read whose answer is above the ceiling, and an answer with no call at all.
  */
-import type { AgentCompletion } from '../../shared/agent.ts';
+import type { AgentCompletion } from '../../shared/operation.ts';
 
 /** The calls name the folder the run was opened against, because a script cannot know it. */
 export function harnessScript(root: string | null): readonly AgentCompletion[] {

@@ -1,7 +1,7 @@
 import type { IndexAnswer, RigLine } from '../../shared/search.ts';
 import { searchAttempts, type IndexRequest, type IndexSources } from '../search/service.ts';
 import type { IpcMain } from 'electron';
-import { tool, type AgentTool } from '../agent/tools.ts';
+import { tool, type AgentTool } from '../operation/tools.ts';
 
 export const INDEX_SEARCH = 'kepler:index:search';
 

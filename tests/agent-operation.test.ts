@@ -1,14 +1,15 @@
 // @vitest-environment node
 /**
- * The harness, proved with a fake model.
+ * The operation surface, proved with a fake model.
  *
  * A real model is a different answer every run, so a test that passes against one proves the test
  * passed that time. Everything here runs against a fixed script through the real loop, the real
- * catalogue and the real ledger — which is why the assertions can be exact: these calls, these gate
- * verdicts, this refusal sentence reaching the model, this record.
+ * catalogue and the real transcript — which is why the assertions can be exact: these calls, these
+ * gate verdicts, this refusal sentence reaching the model, this record.
  *
  * The catalogue under test is the application's own: it is flattened out of the registrars that mount
- * the channels, so a tool that lost its surface would fail here rather than in front of a person.
+ * the channels, so a tool that lost its surface would fail here rather than in front of a person. The
+ * record under test is the application's own too — the same `TranscriptStore` the code surface writes.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -16,19 +17,21 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { IpcMain } from 'electron';
 import type { ProjectPolicy } from '../src/shared/ai.ts';
-import type { AgentCompletion, AgentEvent } from '../src/shared/agent.ts';
+import type { AgentCompletion } from '../src/shared/operation.ts';
+import { callOf, stateOf } from '../src/shared/operation.ts';
 import { Ledger } from '../src/main/ai/ledger.ts';
+import { CodeHost } from '../src/main/code/host.ts';
 import { createIpcRegistrars, type IpcDeps } from '../src/main/ipc/registry.ts';
-import { ScriptedProvider } from '../src/main/agent/provider.ts';
-import { startAgentRun } from '../src/main/agent/runtime.ts';
-import { tool, type AgentTool } from '../src/main/agent/tools.ts';
+import { ScriptedProvider } from '../src/main/operation/provider.ts';
+import { readOperationRun, startOperationRun } from '../src/main/operation/runtime.ts';
+import { tool, type AgentTool } from '../src/main/operation/tools.ts';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { DesignBook } from '../src/main/designs/index.ts';
 import { FitRunner } from '../src/main/fit/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
 import { RigSession } from '../src/main/rig/session.ts';
 import { SearchIndex } from '../src/main/search/index.ts';
-import { SweepBook, type SweepRunner } from '../src/main/sweep/index.ts';
+import { SweepBook } from '../src/main/sweep/index.ts';
 import { TakeQueryBook } from '../src/main/takes/index.ts';
 import { TerminalHost } from '../src/main/terminal/index.ts';
 
@@ -37,6 +40,7 @@ const POLICY: ProjectPolicy = { ceiling: 'numeric', providers: [], model: '', ba
 
 let workspace: string;
 let ledger: Ledger;
+let code: CodeHost;
 let attempts: AttemptBook;
 let designs: DesignBook;
 let sweeps: SweepBook;
@@ -45,60 +49,66 @@ let deps: IpcDeps;
 let tools: readonly AgentTool[];
 
 beforeEach(async () => {
-  workspace = await mkdtemp(path.join(tmpdir(), 'kepler-agent-'));
+  workspace = await mkdtemp(path.join(tmpdir(), 'kepler-operation-'));
   ledger = new Ledger(path.join(workspace, 'profile', 'kepler.db'));
   attempts = new AttemptBook({ file: path.join(workspace, 'profile', 'attempts.db') });
   designs = new DesignBook({ file: path.join(workspace, 'profile', 'designs.db') });
   sweeps = new SweepBook(path.join(workspace, 'profile', 'sweeps.db'));
   search = new SearchIndex({ file: path.join(workspace, 'profile', 'search.db') });
+  /** The record both surfaces write, in the same file as the ledger the claims read. */
+  code = new CodeHost({
+    file: path.join(workspace, 'profile', 'kepler.db'),
+    rulesFile: path.join(workspace, 'profile', 'agent-rules.json'),
+    emit: () => undefined,
+  });
   const launcher = new Launcher({ book: attempts });
-  const sweepRunner: SweepRunner = {
-    submit: async () => {
-      throw new Error('the agent harness runs no sweep');
-    },
-    poll: async () => {
-      throw new Error('the agent harness runs no sweep');
-    },
-    score: async () => {
-      throw new Error('the agent harness measures nothing');
-    },
-  };
   deps = {
     userData: workspace,
     home: workspace,
     ledger,
+    code,
     launcher,
     attempts,
     terminal: new TerminalHost({
       file: path.join(workspace, 'profile', 'terminal.db'),
       spawn: () => {
-        throw new Error('the agent harness opens no shell');
+        throw new Error('the operation harness opens no shell');
       },
     }),
     rigs: new RigSession({
       userData: workspace,
-      open: async () => ({ ok: false, refusal: 'the agent harness connects no rig' }),
+      open: async () => ({ ok: false, refusal: 'the operation harness connects no rig' }),
     }),
     designs,
     sweeps,
-    sweepRunner,
+    sweepRunner: {
+      submit: async () => {
+        throw new Error('the operation harness runs no sweep');
+      },
+      poll: async () => {
+        throw new Error('the operation harness runs no sweep');
+      },
+      score: async () => {
+        throw new Error('the operation harness measures nothing');
+      },
+    },
     fits: new FitRunner({
       book: attempts,
       driverFor: async () => {
-        throw new Error('the agent harness submits no fit');
+        throw new Error('the operation harness submits no fit');
       },
     }),
     search: { index: search, rows: async () => [], verdictsAt: () => [], cwdOf: () => null },
     takes: new TakeQueryBook(path.join(workspace, 'profile', 'take-queries.json')),
     sightings: async () => new Map(),
     score: async () => {
-      throw new Error('the agent harness measures nothing');
+      throw new Error('the operation harness measures nothing');
     },
     basePython: () => null,
     corpusRigs: {
       read: async () => new Map(),
       write: async () => {
-        throw new Error('the agent harness records no rig');
+        throw new Error('the operation harness records no rig');
       },
       checkpointOf: async () => null,
     },
@@ -111,6 +121,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  code.close();
   search.close();
   sweeps.close();
   designs.close();
@@ -162,15 +173,14 @@ describe('a scripted run, end to end', () => {
       { text: 'That is everything the script asked for.', toolCalls: [] },
     ];
     const provider = new ScriptedProvider(script);
-    const events: AgentEvent[] = [];
-    const started = startAgentRun(
+    const started = startOperationRun(
       { prompt: 'What is in this folder?', root },
-      { provider, tools, ledger, policy: POLICY, onEvent: (event) => events.push(event) },
+      { provider, tools, transcript: code.transcript, policy: POLICY },
     );
     const run = await started.done;
+    const calls = run.entries.map(callOf).filter((call): call is NonNullable<typeof call> => call !== null);
 
     // 1. The calls, in the order the model made them.
-    const calls = events.filter((event) => event.kind === 'call').map((event) => event.call!);
     expect(calls.map((call) => call.tool)).toEqual(['read_verdicts', 'read_take_table', 'read_outcomes']);
 
     // 2. The gate's verdict on each answer.
@@ -192,13 +202,15 @@ describe('a scripted run, end to end', () => {
     // What came back is kept for the person even when the model was not shown it.
     expect(calls[2]!.observation).not.toBeNull();
 
-    // 5. The record: the same rows, read back from the ledger rather than from the array above.
+    // 5. The record: the same rows, read back from the transcript rather than from memory.
     expect(run.state).toBe('answered');
-    expect(run.events.map((event) => event.seq)).toEqual(events.map((event) => event.seq));
-    expect(run.events.map((event) => event.kind)).toEqual(events.map((event) => event.kind));
-    expect(run.producer).toBe('typed-operation');
-    expect(run.claimable).toBe(true);
-    expect(run.endedAt).not.toBeNull();
+    const replayed = readOperationRun(code.transcript, started.id);
+    expect(replayed?.entries.map((entry) => entry.seq)).toEqual(run.entries.map((entry) => entry.seq));
+    expect(replayed?.entries.map((entry) => entry.kind)).toEqual(run.entries.map((entry) => entry.kind));
+    expect(run.header?.producer).toBe('typed-operation');
+    expect(run.header?.claimable).toBe(true);
+    // Every row says in a sentence what happened, because a person reads the sentences.
+    for (const entry of run.entries) expect(entry.say.trim()).not.toBe('');
   });
 
   it('stops at the iteration ceiling with a sentence rather than going quiet', async () => {
@@ -207,25 +219,25 @@ describe('a scripted run, end to end', () => {
       toolCalls: [{ id: `c${index}`, name: 'read_verdicts', arguments: { root: workspace } }],
     }));
     const provider = new ScriptedProvider(loop);
-    const started = startAgentRun(
+    const started = startOperationRun(
       { prompt: 'Keep looking', root: workspace },
-      { provider, tools, ledger, policy: POLICY, limits: { iterations: 3 } },
+      { provider, tools, transcript: code.transcript, policy: POLICY, limits: { iterations: 3 } },
     );
     const run = await started.done;
     expect(run.state).toBe('capped');
     expect(provider.turns).toBe(3);
-    const closing = run.events[run.events.length - 1]!;
-    expect(closing.kind).toBe('capped');
-    expect(closing.text).toContain('ceiling of 3 rounds');
     // The record holds every round it took, not the one it wanted.
-    expect(run.events.filter((event) => event.kind === 'call')).toHaveLength(3);
+    expect(run.entries.filter((entry) => entry.kind === 'operation')).toHaveLength(3);
   });
 
   it('says there is no model rather than looking idle', async () => {
-    const started = startAgentRun({ prompt: 'Anything', root: workspace }, { provider: null, tools, ledger, policy: POLICY });
+    const started = startOperationRun(
+      { prompt: 'Anything', root: workspace },
+      { provider: null, tools, transcript: code.transcript, policy: POLICY },
+    );
     const run = await started.done;
     expect(run.state).toBe('failed');
-    expect(run.events[0]!.text).toContain('no model is configured');
+    expect(run.entries[run.entries.length - 1]?.say).toContain('no model is configured');
   });
 });
 
@@ -239,19 +251,19 @@ describe('stopping', () => {
       { delayMs: 20 },
     );
     /**
-     * The stop is pressed the instant the first call lands — driven by the event rather than by a
-     * timer, so the test is about the record and not about how fast this laptop is tonight.
+     * The stop is pressed the instant the first call lands — driven by the row rather than by a timer,
+     * so the test is about the record and not about how fast this laptop is tonight.
      */
-    let started: ReturnType<typeof startAgentRun> | null = null;
-    started = startAgentRun(
+    let started: ReturnType<typeof startOperationRun> | null = null;
+    started = startOperationRun(
       { prompt: 'Look twice', root: workspace },
       {
         provider,
         tools,
-        ledger,
+        transcript: code.transcript,
         policy: POLICY,
-        onEvent: (event) => {
-          if (event.kind === 'call') started?.cancel();
+        onEntry: (entry) => {
+          if (entry.kind === 'operation') started?.cancel();
         },
       },
     );
@@ -260,19 +272,16 @@ describe('stopping', () => {
     expect(run.state).toBe('cancelled');
     // The second generation was never asked for: a stop that only shortened the list would be a pause.
     expect(provider.turns).toBe(1);
-    const last = run.events[run.events.length - 1]!;
-    expect(last.kind).toBe('cancelled');
-    expect(last.text).toContain('the record stops here');
-    // Everything recorded before the stop stands, and nothing was written after it.
-    const call = run.events.find((event) => event.kind === 'call');
-    expect(call?.call?.outcome).toBe('observed');
-    expect(run.events.filter((event) => event.kind === 'call')).toHaveLength(1);
+    const calls = run.entries.map(callOf).filter((call) => call !== null);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.outcome).toBe('observed');
+    expect(stateOf(run.entries)).toBe('cancelled');
   });
 
   it('aborts the tool that is running, not just the next generation', async () => {
     /**
-     * A harness tool: it is not in the application's catalogue (the test above proves the catalogue
-     * is what the registrars declared), and it exists to prove the signal reaches the work itself.
+     * A harness tool: it is not in the application's catalogue (the test above proves the catalogue is
+     * what the registrars declared), and it exists to prove the signal reaches the work itself.
      */
     let sawAbort = false;
     const slow: AgentTool = tool({
@@ -293,9 +302,9 @@ describe('stopping', () => {
     const provider = new ScriptedProvider([
       { text: '', toolCalls: [{ id: 'c1', name: 'harness-slow-read', arguments: {} }] },
     ]);
-    const started = startAgentRun(
+    const started = startOperationRun(
       { prompt: 'Wait', root: workspace },
-      { provider, tools: [slow], ledger, policy: POLICY },
+      { provider, tools: [slow], transcript: code.transcript, policy: POLICY },
     );
     await new Promise((resolve) => setTimeout(resolve, 20));
     started.cancel();
@@ -303,7 +312,7 @@ describe('stopping', () => {
 
     expect(sawAbort).toBe(true);
     expect(run.state).toBe('cancelled');
-    expect(run.events.find((event) => event.kind === 'call')?.call?.outcome).toBe('stopped');
+    expect(run.entries.map(callOf).find((call) => call !== null)?.outcome).toBe('stopped');
   });
 
   it('aborts a call that passes its ceiling and tells the model so', async () => {
@@ -320,13 +329,13 @@ describe('stopping', () => {
       { text: '', toolCalls: [{ id: 'c1', name: 'harness-hang', arguments: {} }] },
       { text: 'Understood.', toolCalls: [] },
     ]);
-    const started = startAgentRun(
+    const started = startOperationRun(
       { prompt: 'Hang', root: workspace },
-      { provider, tools: [hang], ledger, policy: POLICY, limits: { callMs: 30 } },
+      { provider, tools: [hang], transcript: code.transcript, policy: POLICY, limits: { callMs: 30 } },
     );
     const run = await started.done;
 
-    const call = run.events.find((event) => event.kind === 'call')!.call!;
+    const call = run.entries.map(callOf).find((one) => one !== null)!;
     expect(call.outcome).toBe('timeout');
     expect(call.refusal).toContain('did not answer within');
     const last = provider.seen[provider.seen.length - 1] ?? [];

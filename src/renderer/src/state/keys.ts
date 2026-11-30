@@ -43,7 +43,7 @@ export type Command =
   | { readonly kind: 'registry' }
   | { readonly kind: 'ladder' }
   | { readonly kind: 'intake' }
-  | { readonly kind: 'agent' }
+  | { readonly kind: 'operation' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 }
   | { readonly kind: 'replay-debug' };
@@ -143,9 +143,9 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     if (letter === 'i' && event.shiftKey === true) {
       return { kind: 'intake' };
     }
-    // J is the agent: what it asked for, what the gate said about the answer, and what came back.
+    // J is the operation surface: what it asked for, what the gate said, and what came back.
     if (letter === 'j' && event.shiftKey !== true) {
-      return { kind: 'agent' };
+      return { kind: 'operation' };
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
@@ -380,8 +380,8 @@ export function installKeymap(): void {
           useKeplerStore.getState().setIntakeOpen(!useKeplerStore.getState().intakeOpen);
           return;
         }
-        case 'agent': {
-          useKeplerStore.getState().setAgentOpen(!useKeplerStore.getState().agentOpen);
+        case 'operation': {
+          useKeplerStore.getState().setOperationOpen(!useKeplerStore.getState().operationOpen);
           return;
         }
         case 'trial': {

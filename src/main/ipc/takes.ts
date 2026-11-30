@@ -2,7 +2,7 @@ import type { IpcMain } from 'electron';
 import type { Ledger } from '../ai/ledger.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../../shared/takes.ts';
 import { readTakeTable, type TakeQueryBook } from '../takes/index.ts';
-import { tool, type AgentTool } from '../agent/tools.ts';
+import { tool, type AgentTool } from '../operation/tools.ts';
 
 export const TAKES_TABLE = 'kepler:takes:table';
 

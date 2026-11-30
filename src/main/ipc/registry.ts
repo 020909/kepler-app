@@ -31,10 +31,12 @@ import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
 import type { ProjectPolicy } from '../../shared/ai.ts';
-import type { AgentProvider } from '../agent/provider.ts';
-import type { AgentTool } from '../agent/tools.ts';
+import type { AgentProvider } from '../operation/provider.ts';
+import type { AgentTool } from '../operation/tools.ts';
 import { usableEnvironment } from '../env/index.ts';
 import { registerExpectationIpc } from '../expectation/register.ts';
+import type { CodeHost } from '../code/host.ts';
+import { registerAgentIpc } from '../code/register.ts';
 import {
   registerAdoptionIpc,
   registerAttemptIpc,
@@ -65,7 +67,7 @@ import {
   registerTakesIpc,
   registerTerminalIpc,
   registerTrialIpc,
-  registerAgentIpc,
+  registerOperationIpc,
   datasetTools,
   takeTools,
   takeLedgerTools,
@@ -128,12 +130,20 @@ export interface IpcDeps {
   /** Where an intake's lines go, same window. */
   readonly intakeProgress: (progress: readonly IntakeProgress[]) => void;
   /**
-   * The model behind the agent, and the ceiling its observations are held to.
+   * The agent's code surface: reads, proposals and commands, with the record they write. One host
+   * for the profile, so two windows on one folder share a session rather than racing each other.
+   */
+  readonly code: CodeHost;
+  /**
+   * The model behind the operation surface, and the ceiling its observations are held to.
+   *
+   * Named for the half it belongs to rather than for "the agent": two surfaces are being built at
+   * once, and a field called `agent` would be the first place they collided.
    *
    * Omitted when this build has no model: the run then records that fact rather than looking idle, and
    * the catalogue is still readable because the tools do not need a provider to exist.
    */
-  readonly agent?: {
+  readonly operation?: {
     readonly provider: (request: { readonly root: string | null }) => AgentProvider | null;
     readonly providerName: string | null;
     readonly policy: ProjectPolicy;
@@ -229,36 +239,43 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * and confirmed when a person accepts the iteration beside the number that answered it.
      */
     { name: 'expectation', register: (ipcMain) => registerExpectationIpc(ipcMain, deps.userData) },
+    /**
+     * The agent's code surface: what it read, the diff it proposed, the command it asked to run.
+     * Nothing here writes a file on its own — an accept does — so the group is one entry and the
+     * pane's seven calls are behind it.
+     */
+    { name: 'agent', register: (ipcMain) => registerAgentIpc(ipcMain, deps.code) },
   ];
 
   /**
-   * The agent, mounted last because its catalogue is the list above.
+   * The operation surface, mounted last because its catalogue is the list above.
    *
    * This is the whole "generated from the registry" claim, in one expression: every registrar that
    * declared tools contributes them, so a surface added by any lane becomes a tool the model can call
-   * without anyone editing the agent.
+   * without anyone editing the agent. It writes the same transcript the code surface writes, which is
+   * why it is handed `deps.code.transcript` rather than a store of its own.
    */
   const tools = groups.flatMap((group) => group.tools ?? []);
-  return [...groups, agentRegistrar(deps, tools)];
+  return [...groups, operationRegistrar(deps, tools)];
 }
 
 /**
- * The agent's group: the catalogue, the run, the stop, and the record.
+ * The operation surface's group: the catalogue, the run, the stop, and the record.
  *
- * A registrar rather than a special case, so `first-launch.test.ts` proves the agent's channels exist
- * on a first launch the same way it proves every other group's.
+ * A registrar rather than a special case, so `first-launch.test.ts` proves these channels exist on a
+ * first launch the same way it proves every other group's.
  */
-function agentRegistrar(deps: IpcDeps, tools: readonly AgentTool[]): IpcRegistrar {
+function operationRegistrar(deps: IpcDeps, tools: readonly AgentTool[]): IpcRegistrar {
   return {
-    name: 'agent',
+    name: 'operation-agent',
     register: (ipcMain) =>
-      registerAgentIpc(ipcMain, {
-        ledger: deps.ledger,
+      registerOperationIpc(ipcMain, {
+        transcript: deps.code.transcript,
         tools,
         policy:
-          deps.agent?.policy ?? { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
-        provider: deps.agent?.provider ?? (() => null),
-        providerName: deps.agent?.providerName ?? null,
+          deps.operation?.policy ?? { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
+        provider: deps.operation?.provider ?? (() => null),
+        providerName: deps.operation?.providerName ?? null,
       }),
   };
 }

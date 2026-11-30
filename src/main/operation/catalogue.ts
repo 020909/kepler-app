@@ -6,7 +6,7 @@
  * a list nobody wrote still needs — a view for the pane, and a check that two registrars did not
  * claim one name.
  */
-import type { AgentCatalogueView, AgentToolSpec } from '../../shared/agent.ts';
+import type { OperationCatalogueView, OperationToolSpec } from '../../shared/operation.ts';
 import type { PayloadClass } from '../../shared/ai.ts';
 import type { AgentTool } from './tools.ts';
 
@@ -15,8 +15,8 @@ export function catalogueView(
   tools: readonly AgentTool[],
   provider: { readonly name: string } | null,
   ceiling: PayloadClass,
-): AgentCatalogueView {
-  const specs: AgentToolSpec[] = tools.map((one) => one.spec);
+): OperationCatalogueView {
+  const specs: OperationToolSpec[] = tools.map((one) => one.spec);
   return { tools: specs, provider: provider?.name ?? null, ceiling };
 }
 

@@ -2,7 +2,7 @@ import type { ClaimWrite } from '../../shared/claim.ts';
 import { fileClaim, type FileClaimRequest } from '../claim/file.ts';
 import type { IpcMain } from 'electron';
 import { readClaimLedger } from '../claim/index.ts';
-import { tool, type AgentTool } from '../agent/tools.ts';
+import { tool, type AgentTool } from '../operation/tools.ts';
 
 export const CLAIMS_READ = 'kepler:claims:read';
 

@@ -3,7 +3,8 @@
  * interface needs from the main process, and nothing else.
  */
 import type { AllocateRequest, BudgetReport } from './governor.ts';
-import type { AgentCatalogueView, AgentEvent, AgentRunView } from './agent.ts';
+import type { OperationCatalogueView, OperationRun } from './operation.ts';
+import type { TranscriptEntry } from './code.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -71,6 +72,16 @@ import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './termi
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
 import type { TakeLedgerView } from '../main/take-ledger/index.ts';
+import type {
+  ApprovalRule,
+  CodeAnswer,
+  CodeEvent,
+  CodePaneState,
+  CodeProposal,
+  CodeProposeResult,
+  CodeRefusal,
+  CodeUndoResult,
+} from './code.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -112,18 +123,18 @@ export interface KeplerBridge {
   readonly version: string;
   readonly platform: Platform;
   /**
-   * The agent: what it may call, one run at a time, the stop, and the record.
+   * The operation surface: the typed operations it may call, one run at a time, the stop, the record.
    *
-   * `agentRun` returns an id at once and the run speaks through `onAgentEvent`, so a pane shows a row
-   * as it lands rather than a spinner that becomes a list. `agentRun(id)` reads the same rows back
-   * from the ledger, which is what makes a stopped run still readable after a restart.
+   * `operationRun` returns an id at once and the run speaks through `onOperationEntry`, so a pane
+   * shows a row as it lands rather than a spinner that becomes a list. `operationRecord(id)` reads the
+   * same rows back from the shared transcript, which is what makes a stopped run still readable.
    */
-  agentCatalogue(): Promise<AgentCatalogueView>;
-  agentRun(request: { readonly prompt: string; readonly root: string | null }): Promise<{ readonly id: string }>;
-  agentCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
-  agentRunRecord(id: string): Promise<AgentRunView | null>;
-  agentRuns(limit?: number): Promise<readonly AgentRunView[]>;
-  onAgentEvent(listener: (event: AgentEvent) => void): () => void;
+  operationCatalogue(): Promise<OperationCatalogueView>;
+  operationRun(request: { readonly prompt: string; readonly root: string | null }): Promise<{ readonly id: string }>;
+  operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
+  operationRecord(id: string): Promise<OperationRun | null>;
+  operationRuns(limit?: number): Promise<readonly OperationRun[]>;
+  onOperationEntry(listener: (entry: TranscriptEntry) => void): () => void;
   /** Opens a dataset folder and returns the index computed from it. */
   openDataset(root: string): Promise<DatasetIndex>;
   /** Asks the machine what it can decode at, for a set of camera tiles. */
@@ -566,4 +577,21 @@ export interface KeplerBridge {
 
   /** Writes the design, or returns the one in force when it is the same design. */
   recordDesign(request: DesignWriteRequest): Promise<DesignRecord>;
+
+  /**
+   * The agent's code surface: what it read, what it proposed and what ran.
+   *
+   * Reads and searches are the agent's own calls and land in the record; a surface here only reads
+   * them. A write is a proposal, and `acceptAgentChange` is the only call that puts one on disk.
+   * A command is an ask, and `answerAgentCommand` is the only thing that lets one start.
+   */
+  agentState(root: string): Promise<CodePaneState>;
+  acceptAgentChange(request: { readonly root: string; readonly id: string }): Promise<CodeProposal | CodeRefusal>;
+  rejectAgentChange(request: { readonly root: string; readonly id: string; readonly reason: string }): Promise<CodeProposal | CodeRefusal>;
+  editAgentChange(request: { readonly root: string; readonly id: string; readonly content: string }): Promise<CodeProposeResult>;
+  undoAgentWrite(root: string): Promise<CodeUndoResult>;
+  answerAgentCommand(request: { readonly id: string; readonly answer: CodeAnswer }): Promise<boolean>;
+  cancelAgentCommand(request: { readonly root: string; readonly id: string }): Promise<boolean>;
+  agentRules(request?: { readonly rules?: readonly ApprovalRule[] }): Promise<{ readonly rules: readonly ApprovalRule[] }>;
+  onAgentEvent(listener: (event: CodeEvent) => void): () => void;
 }

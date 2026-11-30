@@ -1,7 +1,7 @@
 import type { IpcMain } from 'electron';
 import type { Ledger } from '../ai/ledger.ts';
 import { readTakeLedger, type TakeLedgerView } from '../take-ledger/index.ts';
-import { tool, type AgentTool } from '../agent/tools.ts';
+import { tool, type AgentTool } from '../operation/tools.ts';
 
 /** What one dataset's takes add up to, with the folder's judgements joined on. */
 export const TAKE_LEDGER_READ = 'kepler:take-ledger:read';

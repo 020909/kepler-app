@@ -1,7 +1,7 @@
 import type { IpcMain } from 'electron';
 import type { ShelfReport } from '../../shared/shelf.ts';
 import { readShelf } from '../shelf/index.ts';
-import { tool, type AgentTool } from '../agent/tools.ts';
+import { tool, type AgentTool } from '../operation/tools.ts';
 
 /** The shelf: what a run left on disk, and what each checkpoint can do. */
 export const SHELF_READ = 'kepler:shelf:read';

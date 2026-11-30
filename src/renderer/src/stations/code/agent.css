@@ -1,0 +1,375 @@
+/*
+ * The agent's pane. Three shapes, three textures: a sentence, a diff, a command.
+ *
+ * Prose is the body face at its own rhythm, held off by a quote rule on the left. A diff is
+ * monospace, hairline-boxed, with counted columns and an add/del tint that belongs to the diff and
+ * not to the product's verdict colours. A command is a prompt line in a well with a state chip and
+ * the buttons that answer it. Nothing here borrows another's shape.
+ */
+
+/* The station's third view: the pane fills it, and the record scrolls inside. */
+.code-agent {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.agent-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16) var(--space-24);
+  background: var(--surface);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.agent-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-bottom: var(--space-8);
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.agent-head-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.agent-title {
+  font: var(--weight-600) var(--type-caption) / var(--leading-caption) var(--font-sans);
+  color: var(--ink);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.agent-run,
+.agent-undo-line {
+  color: var(--ash);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.agent-undo-line {
+  color: var(--mute);
+  margin-right: auto;
+}
+
+.agent-standing {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  max-width: 62ch;
+}
+
+.agent-record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.agent-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.agent-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+/* The verb is the record's own voice: a small fixed label, never a colour on its own. */
+.agent-verb {
+  flex: 0 0 auto;
+  min-width: 64px;
+  color: var(--ash);
+  font: var(--weight-500) var(--type-micro) / var(--leading-micro) var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.agent-row-say {
+  color: var(--body);
+  font-size: var(--type-micro);
+  line-height: var(--leading-caption);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 1. What the agent said: the body face, indented behind a rule. */
+.agent-prose {
+  margin: 0;
+  padding-left: var(--space-12);
+  border-left: 2px solid var(--hairline-strong);
+  color: var(--charcoal);
+  font: var(--weight-400) var(--type-body) / var(--leading-body) var(--font-sans);
+  max-width: 68ch;
+  white-space: pre-wrap;
+}
+
+.agent-row.said .agent-verb {
+  color: var(--mute);
+}
+
+.agent-row.refused .agent-row-say,
+.agent-refusal {
+  color: var(--fail);
+}
+
+.agent-refusal {
+  margin: 0;
+  font: var(--weight-400) var(--type-caption) / var(--leading-caption) var(--font-sans);
+  max-width: 68ch;
+}
+
+/* 2. What it proposed: a diff, monospace, hairline-boxed, one row per line. */
+.agent-diff {
+  display: flex;
+  flex-direction: column;
+  background: var(--well);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4) 0;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.agent-diff-row {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: var(--space-8);
+  padding: 0 var(--space-12);
+  font-size: var(--type-micro);
+  line-height: var(--leading-caption);
+  white-space: pre;
+}
+
+.agent-diff-mark {
+  color: var(--stone);
+  text-align: center;
+  user-select: none;
+}
+
+.agent-diff-text {
+  color: var(--body);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.agent-diff-row.add {
+  background: rgba(89, 212, 153, 0.08);
+}
+
+.agent-diff-row.add .agent-diff-text {
+  color: var(--pass);
+}
+
+.agent-diff-row.del {
+  background: rgba(255, 97, 97, 0.08);
+}
+
+.agent-diff-row.del .agent-diff-text {
+  color: var(--fail);
+}
+
+.agent-diff-row.hunk .agent-diff-text,
+.agent-diff-row.hunk .agent-diff-mark {
+  color: var(--info);
+}
+
+.agent-diff-row.file .agent-diff-text,
+.agent-diff-row.file .agent-diff-mark {
+  color: var(--ash);
+}
+
+.agent-diff-row.context .agent-diff-text {
+  color: var(--mute);
+}
+
+.agent-count {
+  margin-left: auto;
+  color: var(--ash);
+  font-size: var(--type-micro);
+  white-space: nowrap;
+}
+
+/* 3. What it ran: a prompt line in a well with the one question it is asking. */
+.agent-command {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  background: var(--well);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.agent-prompt {
+  display: flex;
+  gap: var(--space-8);
+  align-items: baseline;
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  overflow-wrap: anywhere;
+}
+
+.agent-prompt-mark {
+  color: var(--brand-blue);
+}
+
+.agent-chip {
+  margin-left: auto;
+  flex: 0 0 auto;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-full);
+  border: var(--border) solid var(--hairline);
+  font: var(--weight-500) var(--type-micro) / var(--leading-caption) var(--font-sans);
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.agent-chip.waiting {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.agent-chip.live {
+  color: var(--info);
+  border-color: var(--info);
+}
+
+.agent-chip.ok {
+  color: var(--pass);
+  border-color: var(--pass);
+}
+
+.agent-chip.bad {
+  color: var(--fail);
+  border-color: var(--fail);
+}
+
+.agent-output {
+  margin: 0;
+  padding: var(--space-8);
+  background: var(--canvas);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  color: var(--body);
+  font-size: var(--type-micro);
+  line-height: var(--leading-caption);
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.agent-approved,
+.agent-disposition {
+  margin: 0;
+  color: var(--ash);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+/* The decisions. A button is the only thing that writes; nothing here runs on a hover. */
+.agent-decision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.agent-button {
+  padding: var(--space-4) var(--space-12);
+  background: var(--elevated);
+  color: var(--charcoal);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  font: var(--weight-500) var(--type-micro) / var(--leading-caption) var(--font-sans);
+  cursor: pointer;
+  transition: background var(--motion-hover) var(--ease-hover);
+}
+
+.agent-button:hover {
+  background: var(--card);
+}
+
+.agent-button:disabled {
+  color: var(--stone);
+  cursor: default;
+  background: var(--surface);
+}
+
+.agent-button.primary {
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+  background: var(--card);
+}
+
+.agent-reason,
+.agent-rule,
+.agent-edit {
+  background: var(--canvas);
+  color: var(--body);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-caption);
+}
+
+.agent-reason {
+  flex: 1 1 160px;
+  min-width: 120px;
+}
+
+.agent-edit {
+  width: 100%;
+  resize: vertical;
+  white-space: pre;
+}
+
+.agent-decision-row {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.agent-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--well);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.agent-rules-note {
+  margin: 0;
+  color: var(--mute);
+  font: var(--weight-400) var(--type-micro) / var(--leading-caption) var(--font-sans);
+  max-width: 62ch;
+}
+
+.agent-rule-row {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.agent-rule {
+  flex: 1 1 auto;
+}

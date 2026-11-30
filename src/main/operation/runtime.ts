@@ -13,49 +13,52 @@
  *   to the model it is classified against the project's ceiling, and a refusal reaches the model as a
  *   sentence saying what to ask for instead.
  *
- * The request body itself is classified at the socket by `egress.send`, which is where the product
- * has always classified it. This module's gate is the second door — the one the agent opened.
+ * Every row goes to the **shared transcript** (`src/main/transcript/`), the same table the code
+ * surface writes, so one record has two producers rather than two records having one each. The
+ * request body itself is classified at the socket by `egress.send`, which is where the product has
+ * always classified it; this module's gate is the second door — the one the agent opened.
  */
 import { randomUUID } from 'node:crypto';
 import type { ProjectPolicy } from '../../shared/ai.ts';
+import type { TranscriptEntry } from '../../shared/code.ts';
 import type {
-  AgentCallRecord,
   AgentCompletion,
-  AgentEvent,
-  AgentEventKind,
   AgentMessage,
-  AgentRunState,
-  AgentRunView,
-  CallOutcome,
-} from '../../shared/agent.ts';
-import { AGENT_LIMITS, NO_PROVIDER } from '../../shared/agent.ts';
-import type { Ledger } from '../ai/ledger.ts';
+  OperationCall,
+  OperationRun,
+  OperationRunState,
+  OperationToolSpec,
+  TranscriptProducer,
+} from '../../shared/operation.ts';
+import { OPERATION_KIND, OPERATION_LIMITS, NO_PROVIDER, RUN_END_KIND, RUN_START_KIND, callOf, headerOf, stateOf } from '../../shared/operation.ts';
+import type { TranscriptStore } from '../transcript/index.ts';
 import { gateObservation } from './gate.ts';
 import { abortedError, isAbort, type AgentProvider } from './provider.ts';
 import { argumentProblem, observationText, ToolRefusal, type AgentTool } from './tools.ts';
 
-export interface AgentRunDeps {
+export interface OperationRunDeps {
   /** Null when this build has no model: the run is recorded as such rather than looking idle. */
   readonly provider: AgentProvider | null;
   readonly tools: readonly AgentTool[];
-  readonly ledger: Ledger;
+  /** The record every row lands in, shared with the code surface. */
+  readonly transcript: TranscriptStore;
   readonly policy: ProjectPolicy;
-  readonly limits?: Partial<Record<keyof typeof AGENT_LIMITS, number>>;
+  readonly limits?: Partial<Record<keyof typeof OPERATION_LIMITS, number>>;
   readonly now?: () => Date;
   readonly millis?: () => number;
-  /** Every event as it lands, which is what the pane subscribes to. */
-  readonly onEvent?: (event: AgentEvent) => void;
+  /** Every row as it lands, which is what the pane subscribes to. */
+  readonly onEntry?: (entry: TranscriptEntry) => void;
 }
 
-export interface AgentStartRequest {
+export interface OperationStartRequest {
   readonly prompt: string;
   readonly root: string | null;
   readonly runId?: string;
 }
 
-export interface StartedAgentRun {
+export interface StartedOperationRun {
   readonly id: string;
-  readonly done: Promise<AgentRunView>;
+  readonly done: Promise<OperationRun>;
   /** Stops the generation in flight and the tool in flight, and leaves the record coherent. */
   cancel(): void;
 }
@@ -103,47 +106,89 @@ export function systemPrompt(tools: readonly AgentTool[], root: string | null): 
   ].join('\n');
 }
 
-function sentenceFor(tool: AgentTool, error: unknown): { outcome: CallOutcome; sentence: string } {
+/** The one sentence an `operation` row carries, written when it happened. */
+function sayOf(call: OperationCall): string {
+  const gate =
+    call.gate === null
+      ? 'not gated'
+      : call.gate.allowed
+        ? `gate allowed it as ${call.gate.classification}`
+        : `the gate refused it: ${call.gate.classification} over ${call.gate.ceiling}`;
+  if (call.outcome === 'observed') return `${call.tool} answered in ${call.ms} ms · ${gate}`;
+  if (call.outcome === 'refused') return `${call.tool} was refused: ${call.refusal ?? 'no sentence'}`;
+  if (call.outcome === 'blocked') return `${call.tool} was read and withheld: ${call.refusal ?? 'no sentence'}`;
+  if (call.outcome === 'timeout') return `${call.tool} passed its ceiling and was aborted`;
+  if (call.outcome === 'stopped') return `${call.tool} was stopped while it was running`;
+  return `${call.tool} failed: ${call.refusal ?? 'no sentence'}`;
+}
+
+function sentenceFor(tool: AgentTool, error: unknown): { outcome: 'refused' | 'failed'; sentence: string } {
   if (error instanceof ToolRefusal) return { outcome: 'refused', sentence: error.message };
   const detail = error instanceof Error ? error.message : String(error);
   return { outcome: 'failed', sentence: tool.unexpected(detail) };
 }
 
-export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): StartedAgentRun {
-  const limits = { ...AGENT_LIMITS, ...(deps.limits ?? {}) };
+/** A run read back from the transcript, which is what replay is: the rows, in the order they happened. */
+export function readOperationRun(transcript: TranscriptStore, runId: string): OperationRun | null {
+  const entries = transcript.entries(runId);
+  if (entries.length === 0) return null;
+  const first = entries[0];
+  const last = entries[entries.length - 1];
+  return {
+    id: runId,
+    startedAt: first?.at ?? '',
+    endedAt: stateOf(entries) === 'running' ? null : (last?.at ?? null),
+    header: first === undefined ? null : headerOf(first),
+    state: stateOf(entries),
+    entries,
+  };
+}
+
+/** The newest runs, which is what a pane lists when it opens on work already done. */
+export function readOperationRuns(transcript: TranscriptStore, limit = 20): readonly OperationRun[] {
+  return transcript
+    .runs(limit)
+    .map((run) => readOperationRun(transcript, run.runId))
+    .filter((run): run is OperationRun => run !== null);
+}
+
+export function startOperationRun(request: OperationStartRequest, deps: OperationRunDeps): StartedOperationRun {
+  const limits = { ...OPERATION_LIMITS, ...(deps.limits ?? {}) };
   const now = deps.now ?? ((): Date => new Date());
   const millis = deps.millis ?? ((): number => Date.now());
-  const id = request.runId ?? `a-${randomUUID()}`;
+  const id = request.runId ?? `o-${randomUUID()}`;
   const controller = new AbortController();
   const byName = new Map(deps.tools.map((one) => [one.spec.name, one]));
+  const producer: TranscriptProducer = 'typed-operation';
 
-  deps.ledger.startAgentRun({
-    id,
+  const append = (kind: Parameters<TranscriptStore['append']>[0]['kind'], say: string, data: Record<string, unknown> = {}): TranscriptEntry => {
+    const entry = deps.transcript.append({ runId: id, kind, say, data, at: now().toISOString() });
+    deps.onEntry?.(entry);
+    return entry;
+  };
+
+  /**
+   * The header is a row, written before the first generation, so a run that was never recorded cannot
+   * exist and a run that stopped halfway still reads back with the prompt that started it.
+   */
+  append(RUN_START_KIND, `run started: ${request.prompt}`, {
     prompt: request.prompt,
     root: request.root,
     provider: deps.provider?.name ?? 'none',
     model: deps.provider?.model ?? 'none',
-    producer: 'typed-operation',
+    producer,
+    claimable: producer === 'typed-operation',
     ceiling: deps.policy.ceiling,
-    startedAt: now().toISOString(),
   });
-
-  let seq = 0;
-  const emit = (kind: AgentEventKind, text: string | null, call: AgentCallRecord | null): AgentEvent => {
-    const event: AgentEvent = { runId: id, seq: (seq += 1), at: now().toISOString(), kind, text, call };
-    deps.ledger.recordAgentEvent(id, event);
-    deps.onEvent?.(event);
-    return event;
-  };
 
   const messages: AgentMessage[] = [
     { role: 'system', content: systemPrompt(deps.tools, request.root) },
     { role: 'user', content: request.prompt },
   ];
 
-  const finish = (state: AgentRunState, endedAt: string): AgentRunView => {
-    deps.ledger.finishAgentRun(id, state, endedAt);
-    const run = deps.ledger.readAgentRun(id);
+  const finish = (state: OperationRunState, sentence: string): OperationRun => {
+    append(RUN_END_KIND, sentence, { state });
+    const run = readOperationRun(deps.transcript, id);
     if (run === null) throw new Error(`the record lost the run ${id}`);
     return run;
   };
@@ -151,12 +196,12 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
   const recordCall = (input: {
     call: { id: string; name: string; arguments: Readonly<Record<string, unknown>> };
     tool: AgentTool | null;
-    gate: AgentCallRecord['gate'];
-    outcome: CallOutcome;
+    gate: OperationCall['gate'];
+    outcome: OperationCall['outcome'];
     observation: string | null;
     refusal: string | null;
     startedAt: number;
-  }): AgentCallRecord => ({
+  }): OperationCall => ({
     id: input.call.id,
     tool: input.call.name,
     args: input.call.arguments,
@@ -169,15 +214,14 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
     ms: Math.max(0, Math.round(millis() - input.startedAt)),
   });
 
-  const done = (async (): Promise<AgentRunView> => {
+  const done = (async (): Promise<OperationRun> => {
     /**
      * No model is a recorded fact rather than an empty pane. The catalogue is still readable — that
      * is the half of this build that is finished — and the run says so in the product's words.
      */
-    if (deps.provider === null) {
-      emit('failed', NO_PROVIDER, null);
-      return finish('failed', now().toISOString());
-    }
+    if (deps.provider === null) return finish('failed', NO_PROVIDER);
+
+    const tools: readonly OperationToolSpec[] = deps.tools.map((one) => one.spec);
 
     for (let round = 0; round < limits.iterations; round += 1) {
       if (controller.signal.aborted) break;
@@ -188,32 +232,26 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
       controller.signal.addEventListener('abort', stop, { once: true });
       try {
         completion = await underDeadline(
-          () =>
-            deps.provider!.complete({ messages: [...messages], tools: deps.tools.map((one) => one.spec), signal: callController.signal }),
+          () => deps.provider!.complete({ messages: [...messages], tools, signal: callController.signal }),
           limits.generationMs,
           callController,
         );
       } catch (error) {
         controller.signal.removeEventListener('abort', stop);
         if (isAbort(error) || controller.signal.aborted) {
-          emit('cancelled', 'the run was stopped, and the record stops here: everything above it was recorded as it happened', null);
-          return finish('cancelled', now().toISOString());
+          return finish('cancelled', 'the run was stopped, and the record stops here: everything above it was recorded as it happened');
         }
         if (error instanceof Deadline) {
-          const sentence = `the model did not answer within ${Math.round(limits.generationMs / 1000)} s and the run was ended`;
-          emit('failed', sentence, null);
-          return finish('failed', now().toISOString());
+          return finish('failed', `the model did not answer within ${Math.round(limits.generationMs / 1000)} s and the run was ended`);
         }
-        emit('failed', `the model could not be reached: ${error instanceof Error ? error.message : String(error)}`, null);
-        return finish('failed', now().toISOString());
+        return finish('failed', `the model could not be reached: ${error instanceof Error ? error.message : String(error)}`);
       }
       controller.signal.removeEventListener('abort', stop);
 
-      if (completion.text.trim() !== '') emit('said', completion.text, null);
+      if (completion.text.trim() !== '') append('prose', completion.text);
 
       if (completion.toolCalls.length === 0) {
-        emit('answered', completion.text.trim() === '' ? 'the model said nothing and called nothing' : null, null);
-        return finish('answered', now().toISOString());
+        return finish('answered', completion.text.trim() === '' ? 'the model said nothing and called nothing' : completion.text);
       }
 
       messages.push({
@@ -226,8 +264,7 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
 
       for (const call of completion.toolCalls) {
         if (controller.signal.aborted) {
-          emit('cancelled', 'the run was stopped before this call ran: the model asked for it and it never left', null);
-          return finish('cancelled', now().toISOString());
+          return finish('cancelled', 'the run was stopped before this call ran: the model asked for it and it never left');
         }
         const startedAt = millis();
         const tool = byName.get(call.name) ?? null;
@@ -237,7 +274,7 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
           const names = deps.tools.map((one) => one.spec.name).join(', ');
           answer = `there is no tool called \`${call.name}\`. The catalogue is: ${names || 'empty'}`;
           const record = recordCall({ call, tool, gate: null, outcome: 'refused', observation: null, refusal: answer, startedAt });
-          emit('call', null, record);
+          append(OPERATION_KIND, sayOf(record), { ...record });
           messages.push({ role: 'tool', toolCallId: call.id, content: answer });
           continue;
         }
@@ -245,7 +282,7 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
         const problem = argumentProblem(tool.spec, call.arguments);
         if (problem !== null) {
           const record = recordCall({ call, tool, gate: null, outcome: 'refused', observation: null, refusal: problem, startedAt });
-          emit('call', null, record);
+          append(OPERATION_KIND, sayOf(record), { ...record });
           messages.push({ role: 'tool', toolCallId: call.id, content: problem });
           continue;
         }
@@ -263,7 +300,7 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
           const decision = gateObservation(observed, deps.policy);
           if (decision.sentence === null) {
             const record = recordCall({ call, tool, gate: decision.line, outcome: 'observed', observation: observed, refusal: null, startedAt });
-            emit('call', null, record);
+            append(OPERATION_KIND, sayOf(record), { ...record });
             messages.push({ role: 'tool', toolCallId: call.id, content: observed });
           } else {
             /**
@@ -272,7 +309,7 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
              * would be permitted instead.
              */
             const record = recordCall({ call, tool, gate: decision.line, outcome: 'blocked', observation: observed, refusal: decision.sentence, startedAt });
-            emit('call', null, record);
+            append(OPERATION_KIND, sayOf(record), { ...record });
             messages.push({ role: 'tool', toolCallId: call.id, content: decision.sentence });
           }
         } catch (error) {
@@ -286,20 +323,19 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
               refusal: 'the run was stopped while this call was running',
               startedAt,
             });
-            emit('call', null, record);
-            emit('cancelled', 'the run was stopped during a tool call, and the record keeps the call it interrupted', null);
-            return finish('cancelled', now().toISOString());
+            append(OPERATION_KIND, sayOf(record), { ...record });
+            return finish('cancelled', 'the run was stopped during a tool call, and the record keeps the call it interrupted');
           }
           if (error instanceof Deadline) {
             const sentence = `\`${call.name}\` did not answer within ${Math.round(limits.callMs / 1000)} s and was aborted; ask for less, or a narrower read`;
             const record = recordCall({ call, tool, gate: null, outcome: 'timeout', observation: null, refusal: sentence, startedAt });
-            emit('call', null, record);
+            append(OPERATION_KIND, sayOf(record), { ...record });
             messages.push({ role: 'tool', toolCallId: call.id, content: sentence });
             continue;
           }
           const { outcome, sentence } = sentenceFor(tool, error);
           const record = recordCall({ call, tool, gate: null, outcome, observation: null, refusal: sentence, startedAt });
-          emit('call', null, record);
+          append(OPERATION_KIND, sayOf(record), { ...record });
           messages.push({ role: 'tool', toolCallId: call.id, content: sentence });
         } finally {
           controller.signal.removeEventListener('abort', stopTool);
@@ -312,21 +348,20 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
      * and a record that called that "capped" would blame the budget for a decision somebody made.
      */
     if (controller.signal.aborted) {
-      emit('cancelled', 'the run was stopped, and the record stops here: everything above it was recorded as it happened', null);
-      return finish('cancelled', now().toISOString());
+      return finish('cancelled', 'the run was stopped, and the record stops here: everything above it was recorded as it happened');
     }
 
-    const sentence = `the run hit its ceiling of ${limits.iterations} rounds and stopped with the work unfinished; the record holds every round it took`;
-    emit('capped', sentence, null);
-    return finish('capped', now().toISOString());
-  })().catch((error: unknown): AgentRunView => {
+    return finish(
+      'capped',
+      `the run hit its ceiling of ${limits.iterations} rounds and stopped with the work unfinished; the record holds every round it took`,
+    );
+  })().catch((error: unknown): OperationRun => {
     /**
      * A harness that threw is still a run that happened, so it lands as a failed row rather than as
      * an exception the pane never hears about.
      */
     const detail = error instanceof Error ? error.message : String(error);
-    emit('failed', `the harness itself failed: ${detail}`, null);
-    return finish('failed', now().toISOString());
+    return finish('failed', `the harness itself failed: ${detail}`);
   });
 
   return {
@@ -339,7 +374,4 @@ export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): S
   };
 }
 
-/** A run read back from the record, which is what replay is: the rows, in the order they happened. */
-export function replayAgentRun(ledger: Ledger, runId: string): AgentRunView | null {
-  return ledger.readAgentRun(runId);
-}
+export { callOf, headerOf, stateOf };

@@ -2,7 +2,7 @@ import type {IpcMain} from 'electron';
 import type {Ledger} from '../ai/ledger.ts';
 import type {VerdictReadRequest, VerdictRequest} from '../../shared/verdict.ts';
 import {verdictRead, verdictRequest} from './helpers.ts';
-import { tool, type AgentTool } from '../agent/tools.ts';
+import { tool, type AgentTool } from '../operation/tools.ts';
 
 /** A person's judgement of a number, and the state it left behind. */
 export const VERDICT_RECORD = 'kepler:verdict:record';

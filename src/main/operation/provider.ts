@@ -6,11 +6,11 @@
  * against that shape, which is why the whole loop can be proved with a provider that replays a
  * fixed script — the same code, the same gate, the same record, and no network anywhere near it.
  */
-import type { AgentCompletion, AgentMessage, AgentToolSpec } from '../../shared/agent.ts';
+import type { AgentCompletion, AgentMessage, OperationToolSpec } from '../../shared/operation.ts';
 
 export interface AgentProviderRequest {
   readonly messages: readonly AgentMessage[];
-  readonly tools: readonly AgentToolSpec[];
+  readonly tools: readonly OperationToolSpec[];
   /** Aborts when a person stops the run. A provider that cannot be stopped is a run that cannot be. */
   readonly signal: AbortSignal;
 }

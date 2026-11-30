@@ -10,7 +10,7 @@
  * channel its button uses, and `tests/agent-catalogue.test.ts` refuses a tool whose channel is not
  * a registered one — a model with a private door is worse than no model.
  */
-import type { AgentToolSpec } from '../../shared/agent.ts';
+import type { OperationToolSpec } from '../../shared/operation.ts';
 
 /** A refusal a tool chose to make, in its own words, naming what to try next. */
 export class ToolRefusal extends Error {
@@ -28,7 +28,7 @@ export interface AgentToolContext {
 }
 
 export interface AgentTool {
-  readonly spec: AgentToolSpec;
+  readonly spec: OperationToolSpec;
   /** The same function the surface's channel calls. Arguments are already validated. */
   call(args: Readonly<Record<string, unknown>>, context: AgentToolContext): Promise<unknown>;
   /** The sentence a failure becomes when it is not a deliberate refusal. */
@@ -51,7 +51,7 @@ export function tool(declaration: {
   readonly call: (args: Readonly<Record<string, unknown>>, context: AgentToolContext) => Promise<unknown>;
   readonly unexpected: (detail: string) => string;
 }): AgentTool {
-  const spec: AgentToolSpec = {
+  const spec: OperationToolSpec = {
     name: declaration.name,
     description: declaration.description,
     input: { type: 'object', properties: declaration.properties, required: declaration.required ?? [] },
@@ -79,7 +79,7 @@ export function numberArg(args: Readonly<Record<string, unknown>>, name: string)
  * The message names the argument and repeats the description the model was given for it, so the
  * next attempt is a different attempt rather than the same one again.
  */
-export function argumentProblem(spec: AgentToolSpec, args: Readonly<Record<string, unknown>>): string | null {
+export function argumentProblem(spec: OperationToolSpec, args: Readonly<Record<string, unknown>>): string | null {
   for (const name of spec.input.required) {
     const property = spec.input.properties[name];
     const value = args[name];
