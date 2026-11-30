@@ -223,6 +223,23 @@ export async function uploadDataset(options: UploadOptions): Promise<DatasetUplo
   if (receipt.hasError === true || (typeof receipt.error === 'string' && receipt.error !== '')) {
     throw new Error(`Kaggle refused the dataset: ${String(receipt.error ?? 'no reason given')}`);
   }
+  /**
+   * A dataset that exists is not yet a dataset a kernel can attach.
+   *
+   * The create call returns before the service has indexed the slug, and a push in that window
+   * answers 200 with `invalidDatasetSources`: the kernel then runs without the dataset and fits on
+   * whatever it generates. Waiting for the status endpoint to answer is the difference between a
+   * fit on this run's two hundred episodes and a fit on four.
+   */
+  let readable = false;
+  for (let attempt = 0; attempt < 20 && !readable; attempt += 1) {
+    const status = await download(`${endpoint}/datasets/status/${encodeURIComponent(owner)}/${encodeURIComponent(slug)}`, { headers: auth }).catch(() => null);
+    readable = status !== null && status.ok;
+    if (!readable) await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  if (!readable) {
+    throw new Error(`Kaggle created ${owner}/${slug} but did not make it readable within 40 s, so the kernel was not pushed; a push now would run without this run's dataset`);
+  }
   return {
     ref: `${owner}/${slug}`,
     slug,

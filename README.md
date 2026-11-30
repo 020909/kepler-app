@@ -27,6 +27,10 @@ The status page every agent reads is [KEPLER_CONTEXT.md](KEPLER_CONTEXT.md).
 
 ## Layout
 
+Seven stations on the rail, in the order the product argues them: Code, Record, Train, Visualise,
+Replay, Evaluate, and Loop. Loop is where a run starts; the other six are what a person reads while
+they work.
+
 ```
 src/main       the Electron main process
 src/preload    the context bridge, which is the renderer's only door out

@@ -1,0 +1,164 @@
+import { useEffect, useState, type JSX } from 'react';
+import type { AgentStatus, ProviderKind } from '../../../shared/agent';
+import { DEFAULT_BASE_URL, PRESET_MODEL, PROVIDER_KINDS, PROVIDER_LABELS } from '../../../shared/agent';
+import { refusalSentence } from '../../../shared/refusal';
+import './model-row.css';
+
+/**
+ * The one place a model is chosen, inside the one conversation.
+ *
+ * It is deliberately small: a provider, a model, and a key when the provider needs one. The old
+ * agent pane carried a meter, an estimate and a transcript; that transcript was a second
+ * conversation, and two of them is how a person ends up not knowing which surface a request belongs
+ * in. The operation pane already owns the transcript, so this owns only the setting.
+ *
+ * The key is never shown, never returned, and never kept in this component after it is saved: the
+ * field clears, and the sentence says where it went.
+ */
+export function ModelRow(): JSX.Element {
+  const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  const [status, setStatus] = useState<AgentStatus | null>(null);
+  const [kind, setKind] = useState<ProviderKind>('anthropic');
+  const [model, setModel] = useState('');
+  const [baseUrl, setBaseUrl] = useState(DEFAULT_BASE_URL.anthropic);
+  const [keyDraft, setKeyDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (bridge?.agentStatus === undefined) {
+      setNote('this build exposes no model settings');
+      return;
+    }
+    let live = true;
+    void bridge
+      .agentStatus()
+      .then((next) => {
+        if (!live) return;
+        setStatus(next);
+        if (next.provider !== null) {
+          setKind(next.provider.kind);
+          setModel(next.provider.model);
+          setBaseUrl(next.provider.baseUrl);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (live) setNote(refusalSentence(reason));
+      });
+    return () => {
+      live = false;
+    };
+  }, [bridge]);
+
+  const choose = (next: ProviderKind): void => {
+    setKind(next);
+    setBaseUrl(DEFAULT_BASE_URL[next]);
+    setModel(PRESET_MODEL[next] ?? '');
+    setNote(null);
+  };
+
+  const save = (): void => {
+    if (bridge?.configureAgent === undefined) return;
+    setBusy(true);
+    setNote(null);
+    void bridge
+      .configureAgent({
+        kind,
+        model: model.trim(),
+        baseUrl,
+        ...(kind === 'local' ? { localShape: 'ollama' as const } : {}),
+      })
+      .then((next) => {
+        setStatus(next);
+        setKeyDraft('');
+      })
+      .catch((reason: unknown) => setNote(refusalSentence(reason)))
+      .finally(() => setBusy(false));
+  };
+
+  const saveKey = (): void => {
+    if (bridge?.saveAgentKey === undefined) return;
+    setBusy(true);
+    setNote(null);
+    void bridge
+      .saveAgentKey({ kind, key: keyDraft })
+      .then((next) => {
+        setStatus(next);
+        setKeyDraft('');
+      })
+      .catch((reason: unknown) => setNote(refusalSentence(reason)))
+      .finally(() => setBusy(false));
+  };
+
+  const configured = status?.provider !== null && status?.provider !== undefined;
+  const summary = status === null
+    ? 'reading'
+    : status.state === 'ready' && status.provider !== null
+      ? `${PROVIDER_LABELS[status.provider.kind]} · ${status.provider.model}`
+      : 'not configured';
+
+  return (
+    <details className="model-row" data-model-row data-model-state={status?.state ?? 'reading'}>
+      <summary className="model-row-summary">
+        <span className="model-row-label">Model</span>
+        <span className="model-row-value" data-model-value>{summary}</span>
+      </summary>
+      <p className="model-row-sentence" data-model-sentence>
+        {status === null ? 'reading this machine’s model settings' : status.sentence}
+      </p>
+      <form
+        className="model-row-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
+        <select aria-label="Provider" value={kind} onChange={(event) => choose(event.target.value as ProviderKind)}>
+          {PROVIDER_KINDS.map((one) => (
+            <option key={one} value={one}>
+              {PROVIDER_LABELS[one]}
+            </option>
+          ))}
+        </select>
+        <input
+          aria-label="Model"
+          value={model}
+          onChange={(event) => setModel(event.target.value)}
+          placeholder={PRESET_MODEL[kind] ?? (kind === 'local' ? 'qwen2.5-coder:1.5b' : 'the model’s name')}
+          spellCheck={false}
+          autoComplete="off"
+        />
+        <button type="submit" disabled={busy || model.trim() === ''} data-model-action="save">
+          Save
+        </button>
+      </form>
+      {configured && status?.state === 'no-key' && kind !== 'local' ? (
+        <form
+          className="model-row-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveKey();
+          }}
+        >
+          <input
+            type="password"
+            aria-label={`Key for ${kind}`}
+            value={keyDraft}
+            onChange={(event) => setKeyDraft(event.target.value)}
+            placeholder="paste the key; it is never shown again"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button type="submit" disabled={busy || keyDraft.trim() === ''} data-model-action="key">
+            Save key
+          </button>
+        </form>
+      ) : null}
+      {note === null ? null : (
+        <p className="model-row-note" role="status">
+          {note}
+        </p>
+      )}
+    </details>
+  );
+}

@@ -186,7 +186,7 @@ describe('no provider at all', () => {
     expect(model.scripted).toBe(true);
     expect(model.name).toBe('scripted');
     expect(model.sentence).toContain('script, not a model');
-    expect(model.sentence).toContain('agent pane');
+    expect(model.sentence).toContain('operations pane');
 
     const started = startOperationRun({ prompt: 'Anything?', root: workspace }, { provider: model.provider, tools, transcript: code.transcript, policy: POLICY });
     const run = await started.done;
@@ -204,7 +204,7 @@ describe('no provider at all', () => {
     const model = await resolveOperationModel({ root: workspace, ceiling: 'numeric' }, { profile: path.join(workspace, 'profile'), ledger });
     expect(model.scripted).toBe(true);
     expect(model.sentence).toContain('openai/gpt-anything is configured');
-    expect(model.sentence).toContain('agent pane');
+    expect(model.sentence).toContain('operations pane');
     expect(bodies.length).toBe(0);
   });
 });

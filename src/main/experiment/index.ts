@@ -36,8 +36,8 @@ import { SO101_JOINTS, SO101_PROXIES } from '../../renderer/src/stations/spatial
 import { writeBundle } from '../bundle/index.ts';
 import { writeClaim } from '../claim/index.ts';
 import { canonicalJson } from '../claim/index.ts';
-import { readPolicy, rollOut, type PolicyEpisode, type PolicyScene } from './policy.ts';
-import { trainOnKaggle, type TrainingAnswer, type TrainingPort } from './train.ts';
+import { canDrive, readPolicy, rollOut, type PolicyEpisode, type PolicyScene } from './policy.ts';
+import { fitLocally, readCheckpointAnswer, trainOnKaggle, type LocalFitPort, type TrainingAnswer, type TrainingPort } from './train.ts';
 import { signingKey } from '../envelope/index.ts';
 import { hashBytes } from '../hashing/blake3.ts';
 import { findVerifier, verifierOpinion } from '../verifier/index.ts';
@@ -50,6 +50,9 @@ import { parseSentence } from './parse.ts';
 import { checkPlan, pickedObject } from './reach.ts';
 import { compare, drawHeldOut, rateOf, readSeal, referenceRoot, sealDesign, writeSeal, type HeldOutEpisode, type DesignSeal } from './evaluate.ts';
 import { groupFailures, writeFailureViews } from './failures.ts';
+import { StepLog } from '../audit/step-log.ts';
+import { pairedOf, type PairArm } from './paired.ts';
+import { auditPhysics } from '../audit/physics.ts';
 
 /** The wall clock the product promises for a first result, and the number the run is judged against. */
 export const FIRST_RESULT_BUDGET_MS = 10 * 60 * 1000;
@@ -81,6 +84,14 @@ export interface ExperimentDeps {
    * name the origin of or it evaluates the untrained baseline and says so.
    */
   readonly training?: TrainingPort;
+  /**
+   * The fit on this machine, when the free tier refuses.
+   *
+   * The default runs `sim/train.py` in the interpreter the request names; a test injects a port that
+   * answers without torch. It is only reached when a fit interpreter is named, so a run with no
+   * python that can read the dataset evaluates the untrained baseline and says so.
+   */
+  readonly localFit?: LocalFitPort;
   /** The root holding `sim/`, for the kernel's two scripts. Defaults to the working directory. */
   readonly simRoot?: string;
 }
@@ -172,11 +183,15 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   /** Which world the run measures in. Kinematic is the default and stays the default. */
   const mode = request.mode ?? 'kinematic';
   const profile = request.profile ?? path.join(homedir(), '.kepler');
+  /** The interpreter the fit runs in: named by the request, else by the environment, else none. */
+  const fitPython = request.fitPython ?? process.env['KEPLER_FIT_PYTHON'] ?? null;
   const record = deps.record ?? null;
   const steps: ExperimentStep[] = [];
   let stoppedAt: StepName | null = null;
 
   await mkdir(folder, { recursive: true });
+  /** The step log is only written when a simulator is stepped; kinematic has no contacts to read. */
+  const stepLog = mode === 'physics' ? new StepLog(path.join(folder, 'physics')) : null;
   record?.append({ kind: 'run-start', say: `run ${runId}: "${request.sentence.trim()}"`, data: { folder, episodes, heldOut, seed } });
 
   const push = (row: ExperimentStep): void => {
@@ -264,7 +279,13 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
       const interpreter = await resolvePhysicsInterpreter({ profile, configured: request.python ?? null, root: deps.simRoot ?? process.cwd() });
       session = new PhysicsSession({ python: interpreter, simRoot: deps.simRoot ?? process.cwd() });
       const probed = await session.probe();
-      physical = await generatePhysicalDemonstrations({ plan, episodes, seed, session });
+      physical = await generatePhysicalDemonstrations({
+        plan,
+        episodes,
+        seed,
+        session,
+        ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode, succeeded) => stepLog.endEpisode(phase, episode, succeeded) }),
+      });
       generated = physical.kinematic;
       record?.append({ kind: 'operation', say: `physics ${probed.version} on ${probed.python}`, data: { physics: physical.timing } });
     } catch (error) {
@@ -381,10 +402,13 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
     folder,
     seed,
     episodes,
-    epochs: request.epochs ?? 40,
+    /** The recorded recipe is four hundred: forty on a T4 reached 0.006 loss and 0 of 200 scenes. */
+    epochs: request.epochs ?? 400,
     kernel: request.kernel ?? `${'alymaknojiya'}/kepler-fit-live`,
     elapsedMs: performance.now() - begun,
     train: deps.training ?? trainOnKaggle,
+    checkpoint: request.checkpoint ?? null,
+    fit: fitPython === null ? null : { python: fitPython, local: deps.localFit ?? fitLocally },
     simRoot: deps.simRoot ?? process.cwd(),
   });
   push(step('train', training.status, training.sentence, trainStarted, training.data));
@@ -409,10 +433,37 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
    * that produced the demonstrations, and the metric says `untrained baseline` rather than letting a
    * scripted number stand in for a learned one.
    */
-  const reading = training.checkpointText === null ? null : readPolicy(training.checkpointText);
   const scenes: PolicyScene[] = held.episodes
     .filter((episode) => episode.notRun === null && episode.start.length > 0)
     .map((episode) => ({ index: episode.index, scene: episode.scene, cupStart: episode.cupStart, drawerOpen: episode.drawerOpen, start: episode.start }));
+  /**
+   * Whether this run promised learned weights, and can use them.
+   *
+   * A run that named a checkpoint, or whose training step reported one, has promised a policy's
+   * number. From that promise on, every path that cannot produce the policy refuses the evaluation:
+   * absent weights, an unreadable record, an observation the rollout cannot build, a width that
+   * disagrees. The scripted controller is the honest answer only when nothing was trained — and then
+   * the metric, the policy record and the surface all say `untrained baseline`, which is a label and
+   * not a fallback. A run that scored the plan after promising a policy would be the one lie this
+   * build exists to prevent.
+   */
+  const promised = request.checkpoint !== undefined || training.status === 'ran';
+  const refuseEvaluation = async (sentence: string): Promise<Trial> => {
+    stoppedAt = 'evaluate';
+    await session?.close();
+    session = null;
+    push(step('evaluate', 'refused', sentence, evalStarted));
+    return finish(spec, null, [], null, sentence);
+  };
+  if (promised && training.checkpointText === null) {
+    return await refuseEvaluation(`the run was asked to evaluate learned weights and no checkpoint arrived: ${training.sentence}`);
+  }
+  const reading = training.checkpointText === null ? null : readPolicy(training.checkpointText);
+  if (reading !== null && !reading.ok) return await refuseEvaluation(reading.sentence);
+  if (reading !== null && reading.ok && scenes.length > 0) {
+    const usable = canDrive(reading.policy, scenes[0] as PolicyScene);
+    if (!usable.ok) return await refuseEvaluation(usable.sentence);
+  }
   /**
    * Which arm is stepped on the sealed scenes.
    *
@@ -422,17 +473,51 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
    * can drop the cup, rather than the plan's own intent read back to it.
    */
   let rolled: PolicyEpisode[] | null = null;
+  /** The scripted arm on the same scenes, when a trained arm also ran. */
+  let baselineEpisodes: readonly PairArm[] | null = null;
   if (mode === 'physics' && session !== null && scenes.length > 0) {
-    rolled = reading !== null && reading.ok
-      ? await rollOutPhysics({ plan, policy: reading.policy, scenes, seed: seed + 1_000_003, session })
-      : await rollOutPlanPhysically({ plan, scenes, seed: seed + 1_000_003, session });
+    if (reading !== null && reading.ok) {
+      baselineEpisodes = await rollOutPlanPhysically({
+        plan,
+        scenes,
+        seed: seed + 1_000_003,
+        session,
+        ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode, succeeded) => stepLog.endEpisode(phase, episode, succeeded) }),
+      });
+      rolled = await rollOutPhysics({
+        plan,
+        policy: reading.policy,
+        scenes,
+        seed: seed + 1_000_003,
+        session,
+        ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode, succeeded) => stepLog.endEpisode(phase, episode, succeeded) }),
+      });
+    } else {
+      rolled = await rollOutPlanPhysically({
+        plan,
+        scenes,
+        seed: seed + 1_000_003,
+        session,
+        ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode, succeeded) => stepLog.endEpisode(phase, episode, succeeded) }),
+      });
+    }
   } else if (reading !== null && reading.ok && scenes.length > 0) {
     rolled = rollOut({ plan, policy: reading.policy, scenes });
+    baselineEpisodes = held.episodes;
   }
+  const paired = baselineEpisodes !== null && rolled !== null ? await pairedOf(baselineEpisodes, rolled) : null;
   const evaluated = rolled ?? held.episodes;
   const trained = rolled !== null && reading !== null && reading.ok;
   await session?.close();
   session = null;
+  await stepLog?.flush();
+  const audit = stepLog === null
+    ? null
+    : await auditPhysics(path.join(folder, 'physics')).catch((error: unknown) => ({
+        checked: 0,
+        flags: [],
+        sentence: `the physics step log could not be read, so no ejection was looked for: ${error instanceof Error ? error.message : String(error)}`,
+      }));
   const rate = await rateOf(evaluated, 'scene');
   const comparisons = await compare(rate, trainingDraw, family);
   const drawMs = Math.round(performance.now() - drawStarted);
@@ -445,6 +530,8 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
       : physical === null
         ? 'held-out success rate of the scripted controller, which is the untrained baseline: no learned weights were evaluated'
         : 'held-out success rate of the scripted controller stepped in MuJoCo on the sealed scenes, which is the untrained baseline: no learned weights were evaluated, and the scenes and the demonstrations it was fitted on are both generated by this run',
+    audit,
+    paired,
     rate,
     policy: trained
       ? { name: training.policyName, kind: 'trained', checkpoint: training.checkpointHash }
@@ -481,7 +568,7 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
       'ran',
       `${rate.successes} of ${rate.trials} held-out episodes succeeded: ${(rate.rate * 100).toFixed(1)}% [${(rate.low * 100).toFixed(1)}, ${(rate.high * 100).toFixed(1)}] Wilson 95 · over ${clustered?.clusters ?? 0} scenes ${clustered === null ? 'no cluster interval' : `${(clustered.low * 100).toFixed(1)}–${(clustered.high * 100).toFixed(1)}`} · design effect ${clustered === null ? 'n/a' : clustered.designEffect.toFixed(2)} · ${drawMs} ms for the draw`,
       evalStarted,
-      { rate, comparisons, notRun: held.notRun },
+      { rate, comparisons, notRun: held.notRun, paired },
     ),
   );
 
@@ -498,7 +585,7 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
         ? 'no failure to explain: every held-out episode met the predicate'
         : `${failures.length} cause${failures.length === 1 ? '' : 's'} among ${failures.reduce((sum, group) => sum + group.count, 0)} failures · the largest is ${top?.count} (${((top?.shareOfFailures ?? 0) * 100).toFixed(0)}%): ${top?.cause} · episode ${top?.example.episode}, frame ${top?.example.frame}, ${top?.example.joint} at ${top?.example.jointValue.toFixed(2)}${views.length === 0 ? '' : ` · drawn at ${views[0]}`}`,
       failureStarted,
-      { failures, views },
+      { failures, views, audit },
     ),
   );
 
@@ -551,47 +638,97 @@ async function attemptTraining(options: {
   readonly kernel: string;
   readonly elapsedMs: number;
   readonly train: TrainingPort;
+  readonly checkpoint: string | null;
+  readonly fit: { readonly python: string; readonly local: LocalFitPort } | null;
   readonly simRoot: string;
 }): Promise<TrainingAnswer> {
+  /** A checkpoint the caller already has is the run's weights: there is nothing to train and nothing to submit. */
+  if (options.checkpoint !== null) return await readCheckpointAnswer(options.checkpoint);
+
   const elapsed = Math.round(options.elapsedMs / 1000);
+  let remote: TrainingAnswer;
   if (options.elapsedMs >= FIRST_RESULT_BUDGET_MS) {
-    return {
+    remote = {
       status: 'refused',
-      sentence: `training was not started: ${elapsed} s had already passed and the product's promise is a first result inside ten minutes. The evaluation below is the untrained baseline's`,
+      sentence: `the free-tier fit was not started: ${elapsed} s had already passed and the product's promise is a first result inside ten minutes`,
       data: { reason: 'budget', elapsedMs: Math.round(options.elapsedMs) },
-      policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
+      policyName: 'no checkpoint',
       checkpointHash: null,
       checkpointText: null,
       run: null,
       hours: null,
     };
+  } else {
+    try {
+      remote = await options.train({
+        plan: options.plan,
+        folder: options.folder,
+        kernelSlug: options.kernel,
+        /**
+         * One dataset per run, not a new version of one name.
+         *
+         * Kaggle mounts the version a kernel's dataset source was first attached to: a second run
+         * that adds version 117 of one slug still trains on version 1, so the fit silently read four
+         * episodes instead of two hundred. A fresh slug has one version and no history to be pinned
+         * to, which is what makes the dataset that travels the dataset this run generated.
+         */
+        datasetSlug: `kepler-gen-${options.planHash.slice(0, 8)}-${options.seed}-${Date.now().toString(36).slice(-6)}`,
+        epochs: options.epochs,
+        episodes: options.episodes,
+        seed: options.seed,
+        profile: options.profile,
+        simRoot: options.simRoot,
+        planHash: options.planHash,
+      });
+    } catch (error) {
+      const said = error instanceof Error ? error.message : String(error);
+      remote = {
+        status: 'refused',
+        sentence: `the free-tier fit did not run: the submission raised ${said}`,
+        data: { reason: 'threw', detail: said },
+        policyName: 'no checkpoint',
+        checkpointHash: null,
+        checkpointText: null,
+        run: null,
+        hours: null,
+      };
+    }
   }
-  try {
-    return await options.train({
-      plan: options.plan,
-      folder: options.folder,
-      kernelSlug: options.kernel,
-      datasetSlug: `kepler-gen-${options.planHash.slice(0, 8)}`,
-      epochs: options.epochs,
-      episodes: options.episodes,
-      seed: options.seed,
-      profile: options.profile,
-      simRoot: options.simRoot,
-      planHash: options.planHash,
-    });
-  } catch (error) {
-    const said = error instanceof Error ? error.message : String(error);
+  if (remote.status === 'ran') return remote;
+
+  /**
+   * The free tier refused. The fit this machine can still do is the run's own dataset on its own CPU,
+   * in a process the caller named — and it is attempted rather than assumed, so the sentence the
+   * train row carries is the one the fit printed rather than a promise that one would have worked.
+   */
+  if (options.fit === null) {
     return {
-      status: 'refused',
-      sentence: `training did not run: the submission raised ${said}. The evaluation below is the untrained baseline's, and its interval says so`,
-      data: { reason: 'threw', detail: said },
-      policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
-      checkpointHash: null,
-      checkpointText: null,
-      run: null,
-      hours: null,
+      ...remote,
+      sentence: `${remote.sentence}. No fit on this machine was attempted because no interpreter for one was named: set KEPLER_FIT_PYTHON or pass --fit-python, or the evaluation below is the untrained baseline's, and its interval says so`,
+      data: { ...remote.data, localFit: 'not attempted: no fit interpreter was named' },
     };
   }
+  const local = await options.fit.local({
+    dataset: path.join(options.folder, 'dataset'),
+    folder: options.folder,
+    python: options.fit.python,
+    simRoot: options.simRoot,
+    epochs: options.epochs,
+    hidden: 128,
+    seed: options.seed,
+  });
+  if (local.status === 'ran') {
+    return {
+      ...local,
+      sentence: `${local.sentence} · the free tier refused first: ${remote.sentence}`,
+      data: { ...local.data, freeTier: remote.data },
+    };
+  }
+  return {
+    ...local,
+    sentence: `training did not run on either path. ${remote.sentence}. On this machine: ${local.sentence}`,
+    data: { ...local.data, freeTier: remote.data },
+  };
 }
 
 /**

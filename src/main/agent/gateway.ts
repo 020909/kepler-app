@@ -33,7 +33,16 @@ import type {
   SessionMeter,
   Usage,
 } from '../../shared/agent.ts';
-import { EMPTY_METER, costOf, endpointRefusal, freeMoney, meterWith } from '../../shared/agent.ts';
+import {
+  EMPTY_METER,
+  PROVIDER_KEY_ENV,
+  PROVIDER_LABELS,
+  costOf,
+  endpointRefusal,
+  freeMoney,
+  keyFromEnvironment,
+  meterWith,
+} from '../../shared/agent.ts';
 import type { PayloadClass } from '../../shared/ai.ts';
 import { EgressRefusal, TransmitFailure, transmit, transmitStream, type TransmitRequest } from '../ai/egress.ts';
 import type { Ledger } from '../ai/ledger.ts';
@@ -154,6 +163,30 @@ function pricedCost(provider: ProviderSelection, usage: Usage): Money {
   return costOf(usage, provider.price, provider.model);
 }
 
+/**
+ * Where this provider's key lives, in the words a refusal can use.
+ *
+ * A hosted provider's key is in a store a person can replace. One whose key is environment-only has
+ * no store at all, and telling somebody to replace a key "in the key store" when the build reads a
+ * variable would send them looking for a file that does not exist.
+ */
+export function keyPlace(provider: ProviderSelection, storage: string): string {
+  if (keyFromEnvironment(provider.kind)) {
+    return `${PROVIDER_KEY_ENV[provider.kind].join(' or ')} in this process’s environment`;
+  }
+  return storage;
+}
+
+/**
+ * A provider's own name, so a refusal says who refused.
+ *
+ * Three providers can be configured in a person's week, and "the provider" alone leaves them
+ * guessing which one. The product name is what the pane shows, so it is what a sentence uses.
+ */
+function nameOf(provider: ProviderSelection): string {
+  return PROVIDER_LABELS[provider.kind];
+}
+
 function refusalForStatus(
   status: number,
   body: string,
@@ -161,12 +194,13 @@ function refusalForStatus(
   retryAfterMs: number | null,
   storage: string,
   model: string,
+  provider: string,
 ): AgentRefusal {
   const said = complaintOf(body);
   if (status === 401 || status === 403) {
     return new AgentRefusal({
       code: 'unauthorized',
-      sentence: `the provider refused the key (HTTP ${String(status)}: ${said}). The key in ${storage} may be revoked or belong to another account; replace it in the agent pane and the next turn will use the new one.`,
+      sentence: `${provider} refused the key (HTTP ${String(status)}: ${said}). The key in ${storage} may be revoked or belong to another account; replace it and the next turn will use the new one.`,
     });
   }
   if (status === 429) {
@@ -176,19 +210,19 @@ function refusalForStatus(
         : `it asked for ${String(Math.round(retryAfterMs / 1000))} s before the next request`;
     return new AgentRefusal({
       code: 'rate-limited',
-      sentence: `the provider is rate limiting this key after ${String(attempts)} ${attempts === 1 ? 'request' : 'requests'}: ${said}, and ${wait}. Waiting is the only request that does not make it worse.`,
+      sentence: `${provider} is rate limiting this key after ${String(attempts)} ${attempts === 1 ? 'request' : 'requests'}: ${said}, and ${wait}. Waiting is the only request that does not make it worse.`,
       ...(retryAfterMs === null ? {} : { retryAfterMs }),
     });
   }
   if (status >= 500) {
     return new AgentRefusal({
       code: 'unreachable',
-      sentence: `the provider could not answer (HTTP ${String(status)} after ${String(attempts)} ${attempts === 1 ? 'request' : 'requests'}): ${said}. The turn was refused rather than retried further.`,
+      sentence: `${provider} could not answer (HTTP ${String(status)} after ${String(attempts)} ${attempts === 1 ? 'request' : 'requests'}): ${said}. The turn was refused rather than retried further.`,
     });
   }
   return new AgentRefusal({
     code: 'bad-request',
-    sentence: `the provider refused the request (HTTP ${String(status)}): ${said}. Nothing about the key or this machine is wrong; the request named something ${model} does not accept.`,
+    sentence: `${provider} refused the request (HTTP ${String(status)}): ${said}. Nothing about the key or this machine is wrong; the request named something ${model} does not accept.`,
   });
 }
 
@@ -237,9 +271,12 @@ async function secretFor(options: TurnOptions, deps: GatewayDeps): Promise<strin
   const secret = await (deps.readSecret ?? readProviderKey)(options.provider.kind);
   if (secret !== null && secret.trim() !== '') return secret;
   if (options.provider.kind === 'local') return null;
+  const place = keyPlace(options.provider, options.storage ?? 'this machine’s key store');
   throw new AgentRefusal({
     code: 'no-key',
-    sentence: `${options.provider.kind}/${options.provider.model} has no key in ${options.storage ?? 'this machine’s key store'}. Add it in the agent pane, or point Kepler at a model on this machine, which needs none.`,
+    sentence: keyFromEnvironment(options.provider.kind)
+      ? `${nameOf(options.provider)} has no key: ${place} is empty, and there is no field for it in the pane because this build reads it where it is used. Set it and start Kepler from that shell.`
+      : `${nameOf(options.provider)} (${options.provider.model}) has no key in ${place}. Add it in the operations pane, or point Kepler at a model on this machine, which needs none.`,
   });
 }
 
@@ -251,7 +288,7 @@ function assertBudget(options: TurnOptions): void {
   if (spent < cap) return;
   throw new AgentRefusal({
     code: 'budget',
-    sentence: `this session has spent ${String(spent)} tokens against a cap of ${String(cap)}, so no request was made. Raise the cap in the agent pane, or restart Kepler to start a new session's count.`,
+    sentence: `this session has spent ${String(spent)} tokens against a cap of ${String(cap)}, so no request was made. Raise the cap in the operations pane, or restart Kepler to start a new session's count.`,
   });
 }
 
@@ -297,7 +334,7 @@ export async function complete(options: TurnOptions, deps: GatewayDeps): Promise
           code: error.code === 'above-ceiling' ? 'above-ceiling' : 'unreachable',
           sentence:
             error.code === 'above-ceiling'
-              ? `${error.message}. Lower the ceiling in the agent pane only if you mean to send prose; nothing was sent this turn.`
+              ? `${error.message}. Lower the ceiling in the operations pane only if you mean to send prose; nothing was sent this turn.`
               : `the request could not be made: ${error.message}`,
         });
       }
@@ -353,8 +390,9 @@ export async function complete(options: TurnOptions, deps: GatewayDeps): Promise
       answer.body,
       attempt,
       answer.retryAfterMs,
-      options.storage ?? 'this machine’s key store',
+      keyPlace(options.provider, options.storage ?? 'this machine’s key store'),
       options.provider.model,
+      nameOf(options.provider),
     );
   }
   /** The loop always returns or throws above; this line exists only so the function has no fall-through. */
@@ -423,8 +461,9 @@ export async function streamComplete(
         body,
         attempt,
         retryAfterMs,
-        options.storage ?? 'this machine’s key store',
+        keyPlace(options.provider, options.storage ?? 'this machine’s key store'),
         options.provider.model,
+        nameOf(options.provider),
       );
     }
 

@@ -36,6 +36,8 @@
 @import './stations/audit/audit.css';
 @import './stations/handoff/handoff.css';
 @import './stations/record/rig.css';
+@import './stations/adopt/adopt.css';
+@import './stations/iteration.css';
 
 /* The diagnostic a repair card hangs off, kept on screen above it. */
 .code-diagnostic {
@@ -44,5 +46,3 @@
   line-height: var(--leading-body);
   color: var(--body);
 }
-@import './stations/adopt/adopt.css';
-@import './stations/iteration.css';

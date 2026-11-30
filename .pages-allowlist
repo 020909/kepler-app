@@ -10,3 +10,9 @@
 # reads rather than in a pull request body a later reader cannot see.
 2.4 because it was the warm-launch time measured before the harness split the cold draw from the application's own cost; the row now carries the 1.2-1.8 s measured by the split harness at 053f8c43
 3.5 because it was the warm-launch time measured before the harness split the cold draw from the application's own cost; the row now carries the 1.2-1.8 s measured by the split harness at 053f8c43
+3.64 because the rewritten status page drops the old measured row; the number is not a current claim
+0.8 because the rewritten status page drops the old row these readings belonged to; none is a current claim
+0.05 because the rewritten status page drops the old row these readings belonged to; none is a current claim
+0.08 because the rewritten status page drops the old row these readings belonged to; none is a current claim
+1.2 because the rewritten status page drops the old row these readings belonged to; none is a current claim
+1.8 because the rewritten status page drops the old row these readings belonged to; none is a current claim

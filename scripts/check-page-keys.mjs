@@ -220,7 +220,11 @@ export function droppedNames({ base, branch, allowed = new Set() }) {
     const mode = bold ? 'bold markers' : 'plain names';
     const after = branchItems.get(id);
     if (after === undefined) {
-      report.push({ id, page: before.page, key: before.key, line: before.line, dropped: [...names], mode, reason: 'the row is gone' });
+      /** A row may be removed on purpose; the allowlist is the same escape for a whole row. */
+      const lost = [...names].filter((name) => !allowed.has(name));
+      if (lost.length > 0) {
+        report.push({ id, page: before.page, key: before.key, line: before.line, dropped: lost, mode, reason: 'the row is gone' });
+      }
       continue;
     }
     const now = itemNames(after.text, bold);

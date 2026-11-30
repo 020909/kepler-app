@@ -209,6 +209,10 @@ export interface FailureGroup {
 
 export interface ExperimentResult {
   readonly metric: string;
+  /** What the physics audit found, or null when the run did not step a simulator. */
+  readonly audit: import('./physics-audit.ts').PhysicsAudit | null;
+  /** Both arms on the same scenes, or null when only one arm was evaluated. */
+  readonly paired: import('./paired.ts').PairedResult | null;
   readonly rate: ExperimentRate;
   /** What produced the outcomes, named as precisely as the run can name it. */
   readonly policy: {
@@ -352,6 +356,24 @@ export interface ExperimentRequest {
   readonly epochs?: number;
   /** The kernel the fit is pushed to, `owner/name`. Defaults to the profile's own Kepler kernel. */
   readonly kernel?: string;
+  /**
+   * The interpreter the *fit* runs in, when the caller has one.
+   *
+   * Training reads the run's LeRobot dataset, so it needs an interpreter with a parquet reader (and
+   * torch for the fast path, numpy at the floor) — which is not always the interpreter MuJoCo lives
+   * in. Absent, `KEPLER_FIT_PYTHON` is read, and absent that the fit is not attempted and the
+   * evaluation says so rather than scoring a plan as if it were a policy.
+   */
+  readonly fitPython?: string;
+  /**
+   * A checkpoint to evaluate instead of one this run trains.
+   *
+   * Absent, the run trains. Present, the weights at this path are read and rolled out on the sealed
+   * held-out scenes; a path that is absent or unreadable refuses the evaluation step rather than
+   * falling back to the scripted controller, because a number about a plan is not a number about a
+   * policy and the two must never trade places quietly.
+   */
+  readonly checkpoint?: string;
 }
 
 /** The lines a person reads, in order, ending with the claim. Used by the CLI and by a surface. */

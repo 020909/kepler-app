@@ -5,7 +5,7 @@
  * by an environment variable so a harness or a headless run can point the application at a stub
  * server without writing into a person's profile. Nothing here throws on a file it cannot read: a
  * settings file that somebody hand-edited into invalid JSON must leave the application starting,
- * with the agent pane saying so.
+ * with the operations pane saying so.
  *
  * The one sentence this module exists to produce is `status().sentence`: exactly what to add and
  * where, in the state the machine is actually in. A missing key is a message, never a mode the
@@ -24,7 +24,7 @@ import type {
   ProviderSelection,
   SessionMeter,
 } from '../../shared/agent.ts';
-import { DEFAULT_BASE_URL, isProviderKind } from '../../shared/agent.ts';
+import { DEFAULT_BASE_URL, PROVIDER_KEY_ENV, PROVIDER_KINDS, isProviderKind, keyFromEnvironment } from '../../shared/agent.ts';
 import { describeProviderKey, keyStorage, storageSentence } from './keys.ts';
 
 export { DEFAULT_BASE_URL } from '../../shared/agent.ts';
@@ -75,7 +75,7 @@ export function readProvider(value: unknown): { provider: ProviderSelection | nu
   const record = value as Record<string, unknown>;
   const kind = record['kind'];
   if (!isProviderKind(kind)) {
-    return { provider: null, problem: `the saved provider kind is "${String(kind)}", and the three this build speaks are anthropic, openai and local` };
+    return { provider: null, problem: `the saved provider kind is "${String(kind)}", and the kinds this build speaks are ${PROVIDER_KINDS.join(', ')}` };
   }
   const model = typeof record['model'] === 'string' ? record['model'].trim() : '';
   if (model === '') return { provider: null, problem: `${kind} is configured without a model name, and a request needs one` };
@@ -187,7 +187,7 @@ export function clearProvider(profile: string): AgentSettings {
 }
 
 const UNCONFIGURED =
-  'no model is configured: open the agent pane and add one — an Anthropic key, any OpenAI-compatible endpoint, or a model on this machine that needs no account. Every other surface works without one.';
+  'no model is configured: open the operations pane and add one — an Anthropic key, any OpenAI-compatible endpoint, NVIDIA NIM, or a model on this machine that needs no account. Every other surface works without one.';
 
 function needsKey(kind: ProviderKind): boolean {
   return kind !== 'local';
@@ -232,12 +232,27 @@ export async function agentStatus(
     };
   }
   if (needsKey(provider.kind) && !key.present) {
-    const where = provider.kind === 'anthropic' ? 'an Anthropic key' : 'an OpenAI-compatible key';
+    if (keyFromEnvironment(provider.kind)) {
+      /** No field exists for this kind, so the sentence says where the key has to come from. */
+      const name = PROVIDER_KEY_ENV[provider.kind].join(' or ');
+      return {
+        ...base,
+        state: 'no-key',
+        key,
+        sentence: `${provider.kind}/${provider.model} is configured and ${name} is not set in this process’s environment. There is no field for it in this pane on purpose: the key is read where it is used and stored nowhere. Export ${name} and start Kepler from that shell; or switch the pane to a model on this machine, which needs no key.`,
+      };
+    }
+    const where =
+      provider.kind === 'anthropic'
+        ? 'an Anthropic key'
+        : provider.kind === 'nim'
+          ? 'an NVIDIA NIM key'
+          : 'an OpenAI-compatible key';
     return {
       ...base,
       state: 'no-key',
       key,
-      sentence: `${provider.kind}/${provider.model} is configured and ${where} is missing: paste it into the agent pane, where it goes into ${keyStorage().location}; or switch the pane to a model on this machine, which needs no key.`,
+      sentence: `${provider.kind}/${provider.model} is configured and ${where} is missing: paste it into the operations pane, where it goes into ${keyStorage().location}; or switch the pane to a model on this machine, which needs no key.`,
     };
   }
 
@@ -247,7 +262,9 @@ export async function agentStatus(
       : key.source === 'file'
         ? `a key in ${keyStorage().location}`
         : key.source === 'environment'
-          ? 'a key from this process’s environment'
+          ? keyFromEnvironment(provider.kind)
+            ? `the key this machine carries in ${PROVIDER_KEY_ENV[provider.kind].join(' or ')}`
+            : 'a key from this process’s environment'
           : 'no key, because it runs on this machine';
   return {
     ...base,

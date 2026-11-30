@@ -76,8 +76,26 @@ export function readPolicy(text: string): PolicyReading {
   if (!Array.isArray(shapes) || !Array.isArray(weights) || shapes.length !== weights.length || shapes.length === 0) {
     return { ok: false, sentence: 'the checkpoint records shapes and weight blocks that cannot be paired' };
   }
-  const numbers = (value: unknown): number[] | null =>
-    Array.isArray(value) && value.every((entry) => typeof entry === 'number' && Number.isFinite(entry)) ? (value as number[]) : null;
+  /**
+   * A block's numbers, flattened.
+   *
+   * A torch fitter writes a block flat with its shape beside it; a numpy fitter wrote the matrix
+   * itself, nested. Both are the same weights and `sim/rollout.py` already reads both, so this does
+   * too rather than making one trainer's checkpoint the only kind the loop can evaluate.
+   */
+  const numbers = (value: unknown): number[] | null => {
+    if (!Array.isArray(value)) return null;
+    const flat: number[] = [];
+    const walk = (node: unknown): boolean => {
+      if (typeof node === 'number' && Number.isFinite(node)) {
+        flat.push(node);
+        return true;
+      }
+      if (Array.isArray(node)) return node.every(walk);
+      return false;
+    };
+    return walk(value) ? flat : null;
+  };
   const blockShapes: number[][] = [];
   const blocks: number[][] = [];
   for (let index = 0; index < shapes.length; index += 1) {
@@ -281,3 +299,27 @@ export function rollOut(options: RolloutOptions): PolicyEpisode[] {
 /** The frame rate a policy rollout's timestamps read as, carried so a row says the same thing. */
 export const POLICY_FPS = DEMO_FPS;
 
+/**
+ * Whether this policy can be driven on this scene at all, checked before a single episode is scored.
+ *
+ * A checkpoint can be readable and still be the wrong policy for the world: trained on another
+ * dataset's observation, or on a width this rollout cannot build. Discovering that at frame 0 of
+ * episode 0 through an exception would turn a wiring fault into two hundred identical "not run"
+ * rows and a rate that looks like a policy that does nothing — which is why the check is here, once,
+ * and why the answer is a sentence naming the disagreement rather than a number.
+ */
+export function canDrive(policy: Policy, scene: PolicyScene): { readonly ok: true } | { readonly ok: false; readonly sentence: string } {
+  let row: number[];
+  try {
+    row = observe(policy, [...scene.start.slice(0, 5), OPEN_JAW], scene, 0);
+  } catch (error) {
+    return { ok: false, sentence: `the checkpoint names an observation this rollout cannot build: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (row.length !== policy.inputs) {
+    return {
+      ok: false,
+      sentence: `the checkpoint was trained on ${policy.inputs} inputs and this rollout builds ${row.length} from ${policy.observation.join(', ')}, which is the observation the demonstrations were written in`,
+    };
+  }
+  return { ok: true };
+}

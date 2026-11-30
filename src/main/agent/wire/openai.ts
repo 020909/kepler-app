@@ -26,6 +26,21 @@ function messageOf(message: AgentMessage): Record<string, unknown> {
   return { role: message.role, content: message.content };
 }
 
+/**
+ * The completions address for a base URL, whether or not the base already names its version.
+ *
+ * A person reading a provider's documentation copies `https://integrate.api.nvidia.com/v1`, because
+ * that is the address the documentation prints; the shape this file speaks is the root plus
+ * `/v1/chat/completions`. Appending blind produced `/v1/v1/chat/completions` and a 404 that read as
+ * "the provider is down", so a base that already ends in `/v1` is taken at its word and one that
+ * does not gets the version path added.
+ */
+export function completionsUrl(baseUrl: string): string {
+  const root = baseUrl.trim().replace(/\/+$/, '');
+  const base = root.endsWith('/v1') ? root.slice(0, -'/v1'.length) : root;
+  return `${base}/v1/chat/completions`;
+}
+
 export function buildOpenAiRequest(
   provider: ProviderSelection,
   messages: readonly AgentMessage[],
@@ -50,7 +65,7 @@ export function buildOpenAiRequest(
     ...(stream ? { stream_options: { include_usage: true } } : {}),
   };
   return {
-    url: `${provider.baseUrl.replace(/\/$/, '')}/v1/chat/completions`,
+    url: completionsUrl(provider.baseUrl),
     body: JSON.stringify(body),
     headers: {},
     auth: (secret) => ({ authorization: `Bearer ${secret}` }),

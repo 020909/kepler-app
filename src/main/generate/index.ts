@@ -28,7 +28,7 @@ import type { DatasetEpisodeRows } from '../../shared/lerobot.ts';
 import type { ScenePlan, Triple } from '../../shared/scene.ts';
 import { fitWarnings, resolveAssumptions } from '../../shared/scene.ts';
 import { interiorInWorld, resolvedBodies, sceneSuccess } from '../../shared/scene-compile.ts';
-import { solveToolPose, type ToolSolution } from './ik.ts';
+import { solveToolPose, toolAxis, type ToolSolution } from './ik.ts';
 
 /** The frame rate the generator writes at. A demonstration of a desk arm at 30 Hz is a real one. */
 export const DEMO_FPS = 30;
@@ -169,8 +169,29 @@ function smoothstep(value: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** One phase of the scripted motion: from one joint pose to another over a frame window. */
+/**
+ * One phase of the scripted motion: a **tool position**, not a joint pose.
+ *
+ * The plan used to interpolate joint angles between two solved poses, and that is not the same
+ * motion. Two postures can put the tool on the same vertical line and still carry it between them
+ * on an arc: measured on the descent onto the cup, the tool bowed 18 mm sideways and came down on
+ * the cup's rim instead of around it, so the fingers pushed the cup off its pose before closing.
+ * A phase is therefore two Cartesian waypoints and the two tool axes to hold between them, and the
+ * arm is solved frame by frame along the line.
+ */
 interface Phase {
+  readonly from: Triple;
+  readonly to: Triple;
+  readonly fromAxis: Triple;
+  readonly toAxis: Triple;
+  readonly startFrame: number;
+  readonly endFrame: number;
+  readonly fromGripper: number;
+  readonly toGripper: number;
+}
+
+/** The joint-space segment the kinematic plan still interpolates, exactly as it always has. */
+interface JointPhase {
   readonly from: readonly number[];
   readonly to: readonly number[];
   readonly startFrame: number;
@@ -179,7 +200,7 @@ interface Phase {
   readonly toGripper: number;
 }
 
-function poseAt(phase: Phase, frame: number): number[] {
+function poseAt(phase: JointPhase, frame: number): number[] {
   const span = Math.max(1, phase.endFrame - phase.startFrame);
   const t = smoothstep((frame - phase.startFrame) / span);
   const pose: number[] = [];
@@ -190,7 +211,31 @@ function poseAt(phase: Phase, frame: number): number[] {
   return clampPose(pose);
 }
 
-function gripperAt(phase: Phase, frame: number): number {
+/** How many frames one inverse-kinematics key covers on the straight path. */
+const CARTESIAN_STRIDE = 4;
+
+/** A unit vector, or the zero vector when there is no direction in the input. */
+function unit(v: Triple): Triple {
+  const length = Math.hypot(v[0], v[1], v[2]);
+  return length < 1e-9 ? [0, 0, 0] : [v[0] / length, v[1] / length, v[2] / length];
+}
+
+/** Where on the segment the frame is, and the way the tool points there. */
+function segmentAt(phase: Phase, frame: number): { position: Triple; axis: Triple } {
+  const span = Math.max(1, phase.endFrame - phase.startFrame);
+  const t = smoothstep((frame - phase.startFrame) / span);
+  const mix = (from: Triple, to: Triple): Triple => [
+    from[0] + (to[0] - from[0]) * t,
+    from[1] + (to[1] - from[1]) * t,
+    from[2] + (to[2] - from[2]) * t,
+  ];
+  return { position: mix(phase.from, phase.to), axis: unit(mix(phase.fromAxis, phase.toAxis)) };
+}
+
+function gripperAt(
+  phase: { readonly startFrame: number; readonly endFrame: number; readonly fromGripper: number; readonly toGripper: number },
+  frame: number,
+): number {
   const span = Math.max(1, phase.endFrame - phase.startFrame);
   const t = smoothstep((frame - phase.startFrame) / span);
   return phase.fromGripper + (phase.toGripper - phase.fromGripper) * t;
@@ -264,7 +309,7 @@ export interface GenerateOptions {
    * can reach and the release still happens inside the drawer.
    */
   readonly graspLiftM?: number;
-  /** How far above the container's floor the cup is released, in metres. Defaults to the plan's own. */
+  /** How far above the cup's own resting height the place pose is aimed, in metres. Defaults to the plan's own. */
   readonly placeLiftM?: number;
 }
 
@@ -373,7 +418,7 @@ export function planEpisode(options: {
   readonly placeOffset: readonly [number, number];
   /** How far above the plan's own grasp point the jaws close, in metres. */
   readonly graspLiftM?: number;
-  /** How far above the container's floor the cup is released, in metres. */
+  /** How far above the cup's own resting height the place pose is aimed, in metres. */
   readonly placeLiftM?: number;
 }): GeneratedEpisode | null {
   const { plan, index, seed, cupStart, drawerOpen, start, placeOffset } = options;
@@ -389,8 +434,13 @@ export function planEpisode(options: {
     throw new Error(`the scene's task names "${task.success.object}", which has no inside to put anything in`);
   }
   const [offsetX, offsetY] = placeOffset;
+  const liftBy = options.graspLiftM ?? 0;
+  const releaseBy = options.placeLiftM ?? 0;
   // The cup stands on the container's floor rather than floating at the middle of its inside,
-  // so the release pose is the floor plus half the cup's height — the pose a placed cup has.
+  // so the release pose is the floor plus half the cup's height — the pose a placed cup has — plus
+  // the lift the hand holds it by: the cup hangs `liftBy` below the tool, so a tool at the cup's own
+  // height would drive the cup `liftBy` into the floor. That is what the release was doing: 30 mm
+  // of grasp offset against a 25 mm release height put the cup five millimetres through the tray.
   const place: Triple = [
   inside.centre[0] + offsetX,
   inside.centre[1] + offsetY,
@@ -400,8 +450,6 @@ export function planEpisode(options: {
   // here, once. A target left in world coordinates solves to a pose half a metre away.
   const base = plan.robot.base;
   const relative = (world: Triple): Triple => [world[0] - base[0], world[1] - base[1], world[2] - base[2]];
-  const liftBy = options.graspLiftM ?? 0;
-  const releaseBy = options.placeLiftM ?? 0;
   const targets: Targets = {
   aboveCup: relative([cupStart[0], cupStart[1], cupStart[2] + 0.12 + liftBy]),
   grasp: relative([cupStart[0], cupStart[1], cupStart[2] + liftBy]),
@@ -414,20 +462,89 @@ export function planEpisode(options: {
   };
   const solved = solveTargets(targets, [...start, openGripper]);
   if (solved === null) return null;
-  const [aboveCup, grasp, lift, abovePlace, placePose, retreat] = solved.poses;
-  const phases: Phase[] = [
-  { from: [...start, openGripper], to: aboveCup, startFrame: 0, endFrame: 14, fromGripper: openGripper, toGripper: openGripper },
-  { from: aboveCup, to: grasp, startFrame: 14, endFrame: 30, fromGripper: openGripper, toGripper: openGripper },
-  { from: grasp, to: grasp, startFrame: 30, endFrame: 42, fromGripper: openGripper, toGripper: closedGripper },
-  { from: grasp, to: lift, startFrame: 42, endFrame: 58, fromGripper: closedGripper, toGripper: closedGripper },
-  { from: lift, to: abovePlace, startFrame: 58, endFrame: 86, fromGripper: closedGripper, toGripper: closedGripper },
-  { from: abovePlace, to: placePose, startFrame: 86, endFrame: 100, fromGripper: closedGripper, toGripper: closedGripper },
-  { from: placePose, to: placePose, startFrame: 100, endFrame: 110, fromGripper: closedGripper, toGripper: openGripper },
-  { from: placePose, to: retreat, startFrame: 110, endFrame: DEMO_FRAMES, fromGripper: openGripper, toGripper: openGripper },
+  const startPose = [...start, openGripper];
+  /**
+   * The path, as tool positions when the hand is carrying something and as joint poses when it is not.
+   *
+   * A kinematic carry does not care how the tool gets from one waypoint to the next: the cup rides
+   * at the tip either way. A grasp does care, because the fingers descend around an object that
+   * cannot move out of their way, and joint-space interpolation between two poses that both put the
+   * tool over the cup still bows 18 mm sideways on the way down. So the physics path holds the tool
+   * on the line and solves the arm along it; the kinematic path stays exactly what it was, so the
+   * mode that cannot fail still answers with the plan it always answered with.
+   */
+  const segments: Phase[] = [
+    { from: toolPoint(startPose), to: targets.aboveCup, fromAxis: unit(toolAxis(startPose)), toAxis: APPROACH, startFrame: 0, endFrame: 14, fromGripper: openGripper, toGripper: openGripper },
+    { from: targets.aboveCup, to: targets.grasp, fromAxis: APPROACH, toAxis: APPROACH, startFrame: 14, endFrame: 30, fromGripper: openGripper, toGripper: openGripper },
+    { from: targets.grasp, to: targets.grasp, fromAxis: APPROACH, toAxis: APPROACH, startFrame: 30, endFrame: 42, fromGripper: openGripper, toGripper: closedGripper },
+    { from: targets.grasp, to: targets.lift, fromAxis: APPROACH, toAxis: APPROACH, startFrame: 42, endFrame: 58, fromGripper: closedGripper, toGripper: closedGripper },
+    { from: targets.lift, to: targets.abovePlace, fromAxis: APPROACH, toAxis: APPROACH, startFrame: 58, endFrame: 86, fromGripper: closedGripper, toGripper: closedGripper },
+    { from: targets.abovePlace, to: targets.place, fromAxis: APPROACH, toAxis: APPROACH, startFrame: 86, endFrame: 100, fromGripper: closedGripper, toGripper: closedGripper },
+    { from: targets.place, to: targets.place, fromAxis: APPROACH, toAxis: APPROACH, startFrame: 100, endFrame: 110, fromGripper: closedGripper, toGripper: openGripper },
+    { from: targets.place, to: targets.retreat, fromAxis: APPROACH, toAxis: APPROACH, startFrame: 110, endFrame: DEMO_FRAMES, fromGripper: openGripper, toGripper: openGripper },
   ];
+  const poses: number[][] = [];
+  let worstPositionM = 0;
+  let worstAxisRad = 0;
+  if (liftBy > 0) {
+    const segmentsOf = (frame: number): Phase =>
+      segments.find((candidate) => frame >= candidate.startFrame && frame < candidate.endFrame) ?? (segments[segments.length - 1] as Phase);
+    const keys = new Map<number, number[]>();
+    let prior: readonly number[] = [...clampPose(startPose)];
+    keys.set(0, [...prior]);
+    const keysAt: number[] = [];
+    for (let frame = CARTESIAN_STRIDE; frame < DEMO_FRAMES; frame += CARTESIAN_STRIDE) keysAt.push(frame);
+    // The last frame gets its own solve: without it the tail interpolates onto the last key and the
+    // arm holds still for the final frames, which is a stall in the record rather than a motion.
+    keysAt.push(DEMO_FRAMES - 1);
+    for (const frame of keysAt) {
+      const segment = segmentAt(segmentsOf(frame), frame);
+      const solution = solveToolPose({ position: segment.position, axis: segment.axis }, prior);
+      worstPositionM = Math.max(worstPositionM, solution.positionErrorM);
+      worstAxisRad = Math.max(worstAxisRad, solution.axisErrorRad);
+      // A key the arm cannot reach holds the pose it had rather than teleporting; the miss is in the
+      // reach the report prints.
+      prior = solution.positionErrorM > REACH_POSITION_M || solution.axisErrorRad > REACH_AXIS_RAD ? [...prior] : clampPose(solution.pose);
+      keys.set(frame, [...prior]);
+    }
+    const ordered = [...keys.entries()].sort((left, right) => left[0] - right[0]) as [number, number[]][];
+    for (let frame = 0; frame < DEMO_FRAMES; frame += 1) {
+      let low = ordered[0] as [number, number[]];
+      let high = ordered[ordered.length - 1] as [number, number[]];
+      for (const entry of ordered) {
+        if (entry[0] <= frame) low = entry;
+        if (entry[0] >= frame) { high = entry; break; }
+      }
+      const span = Math.max(1, high[0] - low[0]);
+      const t = (frame - low[0]) / span;
+      const pose = clampPose(low[1].map((value, joint) => value + ((high[1][joint] ?? value) - value) * t));
+      pose[5] = gripperAt(segmentsOf(frame), frame);
+      poses.push(pose);
+    }
+  } else {
+    const [aboveCupPose, graspPose, liftPose, abovePlacePose, placeJointPose, retreatPose] = solved.poses;
+    const jointPhases: JointPhase[] = [
+      { from: startPose, to: aboveCupPose, startFrame: 0, endFrame: 14, fromGripper: openGripper, toGripper: openGripper },
+      { from: aboveCupPose, to: graspPose, startFrame: 14, endFrame: 30, fromGripper: openGripper, toGripper: openGripper },
+      { from: graspPose, to: graspPose, startFrame: 30, endFrame: 42, fromGripper: openGripper, toGripper: closedGripper },
+      { from: graspPose, to: liftPose, startFrame: 42, endFrame: 58, fromGripper: closedGripper, toGripper: closedGripper },
+      { from: liftPose, to: abovePlacePose, startFrame: 58, endFrame: 86, fromGripper: closedGripper, toGripper: closedGripper },
+      { from: abovePlacePose, to: placeJointPose, startFrame: 86, endFrame: 100, fromGripper: closedGripper, toGripper: closedGripper },
+      { from: placeJointPose, to: placeJointPose, startFrame: 100, endFrame: 110, fromGripper: closedGripper, toGripper: openGripper },
+      { from: placeJointPose, to: retreatPose, startFrame: 110, endFrame: DEMO_FRAMES, fromGripper: openGripper, toGripper: openGripper },
+    ];
+    worstPositionM = solved.worst.worstPositionM;
+    worstAxisRad = solved.worst.worstAxisRad;
+    for (let frame = 0; frame < DEMO_FRAMES; frame += 1) {
+      const phase = jointPhases.find((candidate) => frame >= candidate.startFrame && frame < candidate.endFrame) ?? (jointPhases[jointPhases.length - 1] as JointPhase);
+      const pose = poseAt(phase, frame);
+      pose[5] = gripperAt(phase, frame);
+      poses.push(pose);
+    }
+  }
   // The cup rides at the tool, so its world pose is the solved tip plus the offset between the
   // tool and the cup at the moment of the grasp. The offset is in the world; the tip is not.
-  const graspTip = toolPoint(grasp);
+  const graspTip = toolPoint(poses[30] as number[]);
   const carryOffset: Triple = [
   targets.grasp[0] - graspTip[0],
   targets.grasp[1] - graspTip[1],
@@ -442,10 +559,7 @@ export function planEpisode(options: {
   success: boolean;
   }[] = [];
   let cup: Triple = [cupStart[0], cupStart[1], cupStart[2]];
-  for (let frame = 0; frame < DEMO_FRAMES; frame += 1) {
-  const phase = phases.find((candidate) => frame >= candidate.startFrame && frame < candidate.endFrame) ?? (phases[phases.length - 1] as Phase);
-  const pose = poseAt(phase, frame);
-  pose[5] = gripperAt(phase, frame);
+  for (const [frame, pose] of poses.entries()) {
   const carried = frame >= 42 && frame <= 100;
   if (carried) {
     const tip = toolPoint(pose);
@@ -497,7 +611,7 @@ return {
   drawerOpen,
   frames: labelled,
   success: success === true,
-  reach: solved.worst,
+  reach: { worstPositionM, worstAxisRad },
 };
 }
 

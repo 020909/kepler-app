@@ -921,26 +921,48 @@ stopped once by provenance with *"this answer states 2 numbers no tool returned 
 one correction round, and the run's closing row carries the verdict either way. The loop, the gate, the
 repair policy and the record all behave; the models do not call tools.
 
-## The physics mode's hand is modelled, and the arm's own shell does not collide with the object
+## The physics mode's hand is modelled, and the object it holds is a ring of fins
 
-The stepped scene draws a two-finger parallel jaw: one face fixed to the wrist, one on a prismatic
-carriage whose position is an equality constraint on the published jaw joint. That is not the SO-101's
-gripper. The URDF carries the moving jaw as an STL mesh and gives it one hinge whose axis runs along the
-jaw's own length, so the published capsule rotates in place and touches nothing — measured on this
-machine, a jaw capsule on that hinge sweeps no point at all across its full travel. The faces, their
-sizes, their mass and the linear transmission are this build's own numbers, printed in the scene's
-header and in every episode's provenance.
+The stepped scene draws a two-finger parallel jaw: **both** faces sit on prismatic carriages whose
+positions are equalities on the published jaw joint, so the pinch is centred on the tool axis open and
+closed. That is not the SO-101's gripper. The URDF carries the moving jaw as an STL mesh and gives it
+one hinge whose axis runs along the jaw's own length, so the published capsule rotates in place and
+touches nothing. The faces, their sizes, their mass and the linear transmission are this build's own
+numbers, printed in the scene's header and in every episode's provenance.
 
-Two consequences, both printed rather than hidden:
+Three defects in the modelled hand were found on 30 November while raising the physics loop's success
+rate, and each is worth carrying rather than rediscovering:
 
-- **The arm does not collide with itself, and its link capsules do not collide with the object.** Every
-  link proxy overlaps its neighbour at the joint, so an arm that collided with itself could not move at
-  all; the collision classes keep the arm in its own class. The same classes keep the wrist and
-  forearm capsules from touching the cup. A real arm's palm and forearm would collide with a cup this
-  tall, which is why the grasp sits 30 mm above the kinematic plan's own tool point.
-- **The place pose needs 25 mm of clearance.** Released exactly on the container's floor the modelled
-  hand wedges the cup between a finger and a wall and carries it back out; released 25 mm above it, the
-  cup drops the last two centimetres and where it lands is the simulator's answer.
+- **The carriage's slide axis was written in the wrong frame.** MuJoCo resolves a body joint's axis in
+  the frame the body hangs in, not in the frame its own `quat` gives it; `axis="1 0 0"` on a face whose
+  closing direction is the jaw frame's z made the jaw *sweep sideways past* the cup instead of closing
+  on it. Every physics number before KEPL-121 was measured with a jaw that never closed. Fixed: both
+  axes are the jaw frame's z, and `tests/physics-mode.test.ts` refuses a scene whose carriages do not
+  slide along it.
+- **One face fixed to the wrist cannot work at all.** A single moving finger has to leave its fixed
+  partner where the *closed* pair puts it, which is inside the object's own width, so the finger scrapes
+  the object on the way down. Measured: the tool stalled 50 mm short of the grasp with
+  `cup_wall_07 <-> jaw_fixed_face` in contact at the rim. Both faces now move.
+- **The cup's wall is a ring of radial fins, not a wall.** `cupParts` writes each segment with
+  `axisangle = angle`, which turns the box's wide axis radial: twelve 11 mm × 4 mm slabs standing out
+  from a 20 mm circle with 6.5 mm gaps between them, a sieve rather than a vessel. Fixed it would make
+  the cup 5 mm narrower and change what every physics number measures, so it is **not** fixed here: it
+  is a scene change, and the owner's call. The grasp is closed on the object's real outline (50.27 mm
+  across) rather than on a radius, so the jaws grip the fins that exist.
+
+Two more things the physics mode states and does not do:
+
+- **The release commands the cup five millimetres through the container floor.** The place target is
+  the cup's resting centre, and the hand holds the cup `graspLiftM` (30 mm) below the tool, so the tool
+  arrives 30 mm higher than the cup's centre should be and the cup is pressed into the tray before the
+  fingers open. Adding the grasp offset back puts the retreat pose out of the arm's reach for 38 of 200
+  sealed scenes at seed 3 (measured), which trades a defect for 19 % of the evaluation not running, so
+  it is left as it is and named.
+- **The friction draw's low half never reaches a contact.** MuJoCo combines two geoms' sliding friction
+  by taking the larger, and every surface this cup touches — the table, the drawer, the jaw faces — is
+  at 1.0 in the scene's default class. Measured: with the cup's own friction forced to 0.35, the
+  cup-table contact still carries 1.0. The declared range 0.35–1.4 therefore randomises only its upper
+  end.
 
 What this means for a number: a physics-mode rate is a rate for *this* hand in *this* scene, which is
 why the claim carries the declared jaw with it. It is not a rate for an SO-101 grasped by its own mesh,
@@ -982,3 +1004,82 @@ person who presses **Sign** is the one who signed it. Until somebody does, the c
 is unsigned and says so, which is the honest state. The same signature from a terminal, unattended and
 without the application, is `pnpm experiment --sign-only <path>` in a checkout — the documented path
 rather than a workaround, and the one to quote to a stranger.
+
+**Proven on 30 November.** The packaged application asked, a person pressed **Sign**, and the bundle
+it wrote verifies: `verdict ok`, 4 of 4 files, 7 of 7 pins, a signed statement naming the machine's
+user and fingerprint, human present. The verifier re-run from the bundle prints the same line. What
+has not changed is what the signature means: a key this machine holds, not a notarised identity.
+
+## The physics number is deterministic now, and the floor that measures it needs torch
+
+Two things made one seed produce different physics numbers: the fit was unseeded (`torch.manual_seed` was missing, so two fits of one dataset drew different weights), and `sim/physics.py` multiplied the cup's **current** inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. Both are fixed on `kepl/physics-determinism` (commit `cad65191`): two 400-epoch fits of one dataset hash the same, and three 200-scene runs at seed 7 give one number in each arm.
+
+What is not fixed is the fit this machine runs without torch. The same 400-epoch recipe on the numpy floor lands at 0 of 200 held-out scenes; on torch (CPU) it lands at 200 of 200 kinematic. The application's environment pins do not include torch, so a run with no `KEPLER_FIT_PYTHON` and no working Kaggle session measures the numpy floor and reports a real 0%. Adding torch to the pins is a download and a size decision, not a code decision.
+
+
+
+## A paired number is an argument about scenes, not samples
+
+The paired evaluation joins the two arms by scene and reports Newcombe's paired score interval
+(method 10) over the 2×2 table, with the exact McNemar test on the scenes the arms disagreed on. A
+scene either arm could not run is excluded and counted, never treated as a failure.
+
+On 200 sealed scenes, seed 7: trained **63/200 (31.5% [25.5, 38.2])**, scripted **200/200 (100.0%)**,
+difference **−68.5 pp [−74.5, −61.5]**, McNemar **p < 1e-40** over 137 discordant scenes (0
+trained-only, 137 scripted-only). This is one seed and one checkpoint. It says the trained policy is
+worse than the script on these scenes; it does not say how the gap moves with another seed, another
+scene distribution, or a policy that has seen real demonstrations.
+
+The fit behind it came from Kaggle (19,200 samples, 400 epochs, T4, loss 0.0298 → 0.0014). Training
+on this laptop is not part of the product: the environment pins do not include torch. The 400-epoch
+default is the recorded recipe; the free tier's original forty epochs reached 0.006 loss and **0 of
+200** scenes, which is why the default changed.
+
+## Kaggle mounted version 1 of a dataset that had 117 versions
+
+A generated dataset was uploaded under one slug per scene, and each run added a version. The kernel
+kept attaching to the version it first saw: the fit reported **384 samples and 4 episodes** while the
+local dataset held 19,200 and 200. Two fixes: the dataset slug now carries the seed and a run suffix,
+so a run's dataset is a new dataset with one version; and the upload waits for the dataset's status
+endpoint before the kernel is pushed, because a push in the indexing window answers 200 with
+`invalidDatasetSources` and the kernel runs without the data. Attaching a version number to
+`datasetDataSources` would be the tidier fix, and the current one is the behaviour that was measured.
+
+## The audit's one simulator fault is a demonstration, not a held-out failure
+
+In the 200-scene trained run, the audit found 1 stuck-to-gripper flag among 138 failed episodes: a
+demonstration whose cup followed the retreating hand. The 137 held-out failures were the policy's.
+That is the distinction the moat needs: a failed demonstration is a training-data problem, a failed
+held-out episode is a policy problem.
+
+## The physics audit has three checks, and only a failed episode is blamed
+
+The backend writes a JSONL step log per episode: every cup contact (pair, depth, normal force), the
+solver's iteration and warning counters, the largest distance any body moved in one 1/600 s substep,
+and a header saying whether the episode succeeded. `src/main/audit/physics.ts` reads it and runs
+three checks:
+
+- **solver-ejection** — a body moved more than 3 mm in one 1/600 s substep while more than 2 mm
+  inside another body.
+- **spawned-inside-support** — at the reset frame the cup already overlaps the table, the tray or
+  the floor by more than 1 mm.
+- **stuck-to-gripper** — after the jaws were commanded near full open, the cup followed the
+  retreating tool for five frames, staying within 90 mm of it.
+
+The frame is not the threshold. A cup released 25 mm above a tray legitimately falls about 10 mm in
+a 1/30 s frame; an earlier version of the ejection check flagged every release. A released cup can
+also brush an open jaw for a few frames without being held, which is why the stuck check reads
+motion — tool and cup moving together — rather than contact alone.
+
+A flag is kept only when the episode's own header says it failed. A successful episode that contains
+the same motion has no failure to explain, and calling it a simulator fault would put a policy's
+success in the wrong column. On 200 sealed scenes (200 demonstrations and 200 held-out, 48,000
+frames): 0 ejections, 0 spawned inside a support, 1 stuck to the gripper — a demonstration whose cup
+followed the retreating hand. Every held-out failure in the trained run is the policy's.
+
+What the audit cannot see: a move under 3 mm, a contact that never involves the cup, a cup that stays
+still while stuck, and any run in kinematic mode (there is no step log). Those are limits, not passes.
+
+## The Kaggle credential was a legacy key, not a code defect
+
+The stored key was a legacy Kaggle key: `GET /api/v1/datasets/list` answered 200 with it, while `POST /api/v1/blobs/upload` answered 401 with both Basic and Bearer. A `KGAT_` token is what the upload flow reads. One is now in the login keychain, and both calls answer 200; the legacy `~/Downloads/kaggle.json` is unused and can be deleted. Kepler does not read `~/.kaggle/access_token` or `KAGGLE_API_TOKEN` — the keychain is its store, or `~/.kaggle/kaggle.json` when no keychain item exists.

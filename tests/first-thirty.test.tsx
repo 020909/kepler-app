@@ -11,7 +11,7 @@
  *   2. an absent number is a dash at the number's own size and never a zero;
  *   3. `needs you`, `working` and `nothing` are three different attributes, three different words
  *      and three different tokens, declared in one stylesheet that names no colour of its own;
- *   4. the agent pane leads with what it can do and what it needs, and its settings are closed.
+ *   4. the model row is one line until somebody opens it, and the loop does not need a model.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,6 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoopStation } from '../src/renderer/src/stations/loop/LoopStation.tsx';
-import { AgentPane } from '../src/renderer/src/components/AgentPane.tsx';
 import { IDLE_LOOP, useLoopRun } from '../src/renderer/src/state/loop-run.ts';
 import { useKeplerStore } from '../src/renderer/src/state/store.ts';
 import { agentStateOf, loopStateOf, SURFACE_STATES, stateAttributes } from '../src/renderer/src/design/states.ts';
@@ -134,7 +133,7 @@ describe('the three states, as one vocabulary', () => {
 
   it('draws every text size the two surfaces use from the registry scale', () => {
     const sizes = new Set(Object.values(typeScale).map((token) => token.size));
-    for (const sheet of ['stations/loop/loop.css', 'components/agent.css']) {
+    for (const sheet of ['stations/loop/loop.css', 'components/model-row.css']) {
       const css = readFileSync(path.join(ROOT, 'src/renderer/src', sheet), 'utf8');
       for (const match of css.matchAll(/font-size:\s*([^;]+);/g)) {
         const value = match[1]!.trim();
@@ -177,7 +176,6 @@ describe('the loop, on a machine with nothing open', () => {
 
   beforeEach(async () => {
     useLoopRun.setState({ ...IDLE_LOOP });
-    useKeplerStore.setState({ agentOpen: true });
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -258,61 +256,5 @@ describe('the loop, on a machine with nothing open', () => {
     expect(container.querySelector('[data-loop-result="none"]')).toBeNull();
     // A surface with a number carries no state word at all.
     expect(container.querySelector('[data-loop-state-word]')).toBeNull();
-  });
-});
-
-describe('the agent pane, with no model on the machine', () => {
-  let container: HTMLDivElement;
-  let root: Root;
-
-  const settle = async (): Promise<void> => {
-    await act(async () => {
-      await Promise.resolve();
-    });
-  };
-
-  beforeEach(() => {
-    useKeplerStore.setState({ agentOpen: true });
-    (globalThis as unknown as { kepler: unknown }).kepler = { agentStatus: vi.fn(async () => STATUS) };
-    container = document.createElement('div');
-    document.body.append(container);
-    root = createRoot(container);
-  });
-
-  afterEach(() => {
-    act(() => root.unmount());
-    container.remove();
-    delete (globalThis as unknown as { kepler?: unknown }).kepler;
-  });
-
-  it('leads with what it can do and what it needs, and keeps its settings closed', async () => {
-    await act(async () => root.render(<AgentPane />));
-    await settle();
-
-    const pane = container.querySelector('.agent');
-    expect(pane?.getAttribute('data-surface-state')).toBe('needs-you');
-    expect(container.querySelector('[data-agent-state-word]')?.textContent).toBe('needs you');
-
-    const facts = [...container.querySelectorAll('[data-agent-facts] .agent-fact')].map((fact) => [
-      fact.querySelector('dt')?.textContent,
-      fact.querySelector('dd')?.textContent,
-    ]);
-    expect(facts).toEqual([
-      ['can', 'answer a question in short sentences, and say which fact it would need'],
-      ['needs', 'a model: a key for a provider, or one on this machine that needs no account'],
-      ['meanwhile', 'the loop beside this pane runs without one, and its refusal costs no request'],
-    ]);
-
-    // The settings are one line until somebody opens them, and the fields are in the DOM either way.
-    const setup = container.querySelector('[data-agent-setup]') as HTMLDetailsElement;
-    expect(setup.open).toBe(false);
-    expect(setup.querySelectorAll('input, select').length).toBeGreaterThan(0);
-    expect(setup.querySelector('summary')?.textContent).toBe('add a model');
-  });
-
-  it('says what the machine said, in the pane, when nothing is configured', async () => {
-    await act(async () => root.render(<AgentPane />));
-    await settle();
-    expect(container.querySelector('[data-agent-sentence]')?.textContent).toBe(STATUS.sentence);
   });
 });
