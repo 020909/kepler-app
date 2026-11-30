@@ -33,9 +33,11 @@ import type { TakeQueryBook } from '../takes/index.ts';
 import { usableEnvironment } from '../env/index.ts';
 import { createAgentService } from '../agent/index.ts';
 import { registerExpectationIpc } from '../expectation/register.ts';
+import type { CodeHost } from '../code/host.ts';
+import { registerAgentIpc } from '../code/register.ts';
 import {
   registerAdoptionIpc,
-  registerAgentIpc,
+  registerModelAgentIpc,
   registerAttemptIpc,
   registerBisectIpc,
   registerClaimIpc,
@@ -107,6 +109,11 @@ export interface IpcDeps {
   readonly sweepProgress: (progress: SweepProgress) => void;
   /** Where an intake's lines go, same window. */
   readonly intakeProgress: (progress: readonly IntakeProgress[]) => void;
+  /**
+   * The agent's code surface: reads, proposals and commands, with the record they write. One host
+   * for the profile, so two windows on one folder share a session rather than racing each other.
+   */
+  readonly code: CodeHost;
 }
 
 export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
@@ -116,13 +123,16 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'hypothesis', register: (ipcMain) => registerHypothesisIpc(ipcMain) },
     { name: 'credential', register: (ipcMain) => registerCredentialIpc(ipcMain) },
     /**
-     * The agent (phase 0b): one interface over three provider shapes, a key in the operating system's
-     * store, and the meter beside the answer. It is mounted here with the same profile and the same
-     * ledger every other group gets, so a turn is recorded by the same gate as everything else.
+     * The model agent (phase 0b): one interface over three provider shapes, a key in the operating
+     * system's store, and the meter beside the answer. It is mounted here with the same profile and
+     * the same ledger every other group gets, so a turn is recorded by the same gate as everything
+     * else. The code surface above is the other half of the same word: that lane owns what the agent
+     * reads and proposes, this one owns which model answers and what it costs.
      */
     {
-      name: 'agent',
-      register: (ipcMain) => registerAgentIpc(ipcMain, createAgentService({ profile: deps.userData, ledger: deps.ledger })),
+      name: 'model-agent',
+      register: (ipcMain) =>
+        registerModelAgentIpc(ipcMain, createAgentService({ profile: deps.userData, ledger: deps.ledger })),
     },
     { name: 'adoption', register: (ipcMain) => registerAdoptionIpc(ipcMain, deps.home) },
     { name: 'terminal', register: (ipcMain) => registerTerminalIpc(ipcMain, deps.terminal) },
@@ -201,6 +211,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * and confirmed when a person accepts the iteration beside the number that answered it.
      */
     { name: 'expectation', register: (ipcMain) => registerExpectationIpc(ipcMain, deps.userData) },
+    /**
+     * The agent's code surface: what it read, the diff it proposed, the command it asked to run.
+     * Nothing here writes a file on its own — an accept does — so the group is one entry and the
+     * pane's seven calls are behind it.
+     */
+    { name: 'agent', register: (ipcMain) => registerAgentIpc(ipcMain, deps.code) },
   ];
 }
 

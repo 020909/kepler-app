@@ -25,7 +25,7 @@ export const AGENT_TURN = 'kepler:agent:turn';
 /** One channel carries every token as it arrives, tagged with the turn it belongs to. */
 export const AGENT_DELTA = 'kepler:agent:delta';
 
-export function registerAgentIpc(ipcMain: IpcMain, agent: AgentService): void {
+export function registerModelAgentIpc(ipcMain: IpcMain, agent: AgentService): void {
   ipcMain.handle(AGENT_STATUS, async () => agent.status());
 
   ipcMain.handle(AGENT_CONFIGURE, async (_event, write: AgentProviderWrite) => agent.configure(write));

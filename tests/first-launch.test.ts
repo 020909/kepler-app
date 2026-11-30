@@ -26,6 +26,7 @@ import { TakeQueryBook } from '../src/main/takes/index.ts';
 import { TerminalHost } from '../src/main/terminal/index.ts';
 import { Launcher } from '../src/main/launch/index.ts';
 import { RigSession } from '../src/main/rig/session.ts';
+import { CodeHost } from '../src/main/code/host.ts';
 
 const PRELOAD = 'src/preload/index.ts';
 
@@ -35,6 +36,7 @@ let registered: string[];
 let groups: readonly string[];
 let attempts: AttemptBook;
 let designs: DesignBook;
+let code: CodeHost;
 
 /**
  * The whole bridge, mounted the way the application mounts it: one list of registrars from
@@ -91,6 +93,15 @@ beforeEach(async () => {
       throw new Error('a first launch registers the fit channels without submitting anything');
     },
   });
+  /**
+   * The agent's code surface. Registering it opens no session and starts no process: a session is
+   * made when a folder is asked about, which a first launch has not done.
+   */
+  code = new CodeHost({
+    file: path.join(workspace, 'profile', 'kepler.db'),
+    rulesFile: path.join(workspace, 'profile', 'agent-rules.json'),
+    emit: () => undefined,
+  });
   const sweepRunner: SweepRunner = {
     submit: async () => {
       throw new Error('a first launch runs no sweep');
@@ -107,6 +118,7 @@ beforeEach(async () => {
     userData: workspace,
     home: workspace,
     ledger,
+    code,
     launcher,
     attempts,
     terminal,
@@ -138,6 +150,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  code.close();
   designs.close();
   attempts.close();
   ledger.close();

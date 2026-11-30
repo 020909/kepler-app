@@ -13,6 +13,8 @@ import { EMPTY_COMPOSE, type ComposeDraft } from './compose';
 import { DEMO_DIAGNOSTIC, DEMO_ROUTE, REFUSED, cannedFor } from './canned';
 import { refusalSentence } from '../../../../shared/refusal';
 import { Workbench } from './Workbench';
+import { AgentPane } from './AgentPane';
+import { useAgentRecord } from '@renderer/state/agent';
 import { scopeLine, useSelection } from '@renderer/state/selection';
 import type { RepairOutcome } from './proposal';
 
@@ -63,11 +65,29 @@ export function CodeStation(): JSX.Element {
    * a project came here to look at it; a proposal, a hash or the demo channel turns the
    * station to the change panel, which is the surface that answers a repair.
    */
-  const [view, setView] = useState<'workbench' | 'change'>(() => {
+  const [view, setView] = useState<'workbench' | 'change' | 'agent'>(() => {
     const hash = typeof window === 'undefined' ? '' : window.location.hash;
     const params = new URLSearchParams(hash.replace(/^#/, ''));
+    if (params.get('agent') !== null) return 'agent';
     return params.get('proposal') === null && params.get('change') === null ? 'workbench' : 'change';
   });
+  /**
+   * The agent's record for this folder, and one place every answer to it goes: a refused call
+   * reloads the record so the pane shows what the main process actually holds rather than what the
+   * button hoped.
+   */
+  const agent = useAgentRecord(root);
+  const answer = useCallback(
+    async (call: () => Promise<unknown>) => {
+      try {
+        await call();
+      } catch {
+        // The record is the answer either way; the refetch below shows the refusal as a row.
+      }
+      agent.refresh();
+    },
+    [agent],
+  );
   const wasOutcome = useRef<RepairOutcome | null>(outcome);
   useEffect(() => {
     // A proposal arriving is the one thing that may move a person from the editor to the
@@ -219,31 +239,41 @@ export function CodeStation(): JSX.Element {
         >
           Change
         </button>
-      </div>
-      <div className="code-views" role="tablist" aria-label="Code views">
+        {/* The agent's own record: what it read, the diff it proposed, the command it asked to run. */}
         <button
           type="button"
           role="tab"
           className="code-view"
-          aria-selected={view === 'workbench'}
-          data-code-view="workbench"
-          onClick={() => setView('workbench')}
+          aria-selected={view === 'agent'}
+          data-code-view="agent"
+          onClick={() => setView('agent')}
         >
-          Workbench
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="code-view"
-          aria-selected={view === 'change'}
-          data-code-view="change"
-          onClick={() => setView('change')}
-        >
-          Change
+          Agent
         </button>
       </div>
 
-      {view === 'workbench' ? (
+      {view === 'agent' ? (
+        <div className="code-agent" data-code-view-body="agent">
+          <AgentPane
+            state={agent.state}
+            refusal={agent.refusal}
+            onAccept={(id) => void answer(() => window.kepler.acceptAgentChange({ root: root ?? '', id }))}
+            onReject={(id, reason) => void answer(() => window.kepler.rejectAgentChange({ root: root ?? '', id, reason }))}
+            onEdit={(id, content) => void answer(() => window.kepler.editAgentChange({ root: root ?? '', id, content }))}
+            onUndo={() => void answer(() => window.kepler.undoAgentWrite(root ?? ''))}
+            onAnswer={(id, approve, reason) =>
+              void answer(() =>
+                window.kepler.answerAgentCommand({
+                  id,
+                  answer: approve ? { kind: 'approve' } : { kind: 'refuse', reason },
+                }),
+              )
+            }
+            onCancel={(id) => void answer(() => window.kepler.cancelAgentCommand({ root: root ?? '', id }))}
+            onRules={(rules) => void answer(() => window.kepler.agentRules({ rules }))}
+          />
+        </div>
+      ) : view === 'workbench' ? (
         <Workbench />
       ) : (
         <div className="code-change" data-code-view-body="change">
