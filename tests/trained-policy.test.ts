@@ -69,6 +69,25 @@ describe('reading a checkpoint', () => {
     expect(!reading.ok && reading.sentence).toContain('for a block holding 3 numbers');
   });
 
+  it('reads a block written as a matrix, because one fitter writes them nested', () => {
+    const text = JSON.parse(checkpoint({ hidden: 2, inputs: 2, outputs: 2 })) as { shapes: number[][]; weights: unknown[] };
+    text.weights = [
+      [
+        [0, 0],
+        [0, 0],
+      ],
+      [0, 0],
+      [
+        [0, 0],
+        [0, 0],
+      ],
+      [0, 0],
+    ];
+    const reading = readPolicy(JSON.stringify(text));
+    expect(reading.ok).toBe(true);
+    expect(reading.ok && reading.policy.weights[0]).toEqual([0, 0, 0, 0]);
+  });
+
   it('refuses a net it cannot read rather than reading half of it', () => {
     const text = JSON.parse(checkpoint({ inputs: 6, outputs: 6 })) as { shapes: number[][]; weights: number[][] };
     text.shapes = text.shapes.slice(0, 2);

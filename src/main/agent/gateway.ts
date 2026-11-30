@@ -276,7 +276,7 @@ async function secretFor(options: TurnOptions, deps: GatewayDeps): Promise<strin
     code: 'no-key',
     sentence: keyFromEnvironment(options.provider.kind)
       ? `${nameOf(options.provider)} has no key: ${place} is empty, and there is no field for it in the pane because this build reads it where it is used. Set it and start Kepler from that shell.`
-      : `${nameOf(options.provider)} (${options.provider.model}) has no key in ${place}. Add it in the agent pane, or point Kepler at a model on this machine, which needs none.`,
+      : `${nameOf(options.provider)} (${options.provider.model}) has no key in ${place}. Add it in the operations pane, or point Kepler at a model on this machine, which needs none.`,
   });
 }
 
@@ -288,7 +288,7 @@ function assertBudget(options: TurnOptions): void {
   if (spent < cap) return;
   throw new AgentRefusal({
     code: 'budget',
-    sentence: `this session has spent ${String(spent)} tokens against a cap of ${String(cap)}, so no request was made. Raise the cap in the agent pane, or restart Kepler to start a new session's count.`,
+    sentence: `this session has spent ${String(spent)} tokens against a cap of ${String(cap)}, so no request was made. Raise the cap in the operations pane, or restart Kepler to start a new session's count.`,
   });
 }
 
@@ -334,7 +334,7 @@ export async function complete(options: TurnOptions, deps: GatewayDeps): Promise
           code: error.code === 'above-ceiling' ? 'above-ceiling' : 'unreachable',
           sentence:
             error.code === 'above-ceiling'
-              ? `${error.message}. Lower the ceiling in the agent pane only if you mean to send prose; nothing was sent this turn.`
+              ? `${error.message}. Lower the ceiling in the operations pane only if you mean to send prose; nothing was sent this turn.`
               : `the request could not be made: ${error.message}`,
         });
       }

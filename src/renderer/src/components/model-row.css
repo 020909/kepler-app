@@ -1,6 +1,6 @@
 .model-row {
   border-top: 1px solid var(--hairline);
-  padding: var(--space-3) 0;
+  padding: var(--space-4) 0;
   font-size: var(--type-body);
   color: var(--body);
 }
@@ -45,7 +45,7 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   color: var(--ink);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   font: inherit;
   cursor: pointer;
 }
@@ -55,5 +55,5 @@
 }
 .model-row-note {
   margin: var(--space-2) 0 0;
-  color: var(--amber);
+  color: var(--warn);
 }

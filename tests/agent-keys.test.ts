@@ -147,7 +147,7 @@ describe('the three states, as sentences', () => {
     const status = await agentStatus(readSettings(profile, {}), EMPTY_METER);
     expect(status.state).toBe('unconfigured');
     expect(status.sentence).toContain('no model is configured');
-    expect(status.sentence).toContain('open the agent pane');
+    expect(status.sentence).toContain('open the operations pane');
     expect(status.sentence).toContain('Every other surface works without one');
     expect(status.meter.calls).toBe(0);
   });

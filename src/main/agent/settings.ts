@@ -5,7 +5,7 @@
  * by an environment variable so a harness or a headless run can point the application at a stub
  * server without writing into a person's profile. Nothing here throws on a file it cannot read: a
  * settings file that somebody hand-edited into invalid JSON must leave the application starting,
- * with the agent pane saying so.
+ * with the operations pane saying so.
  *
  * The one sentence this module exists to produce is `status().sentence`: exactly what to add and
  * where, in the state the machine is actually in. A missing key is a message, never a mode the
