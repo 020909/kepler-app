@@ -35,7 +35,7 @@ Its rule for **built** is the one to read with: *a person can reach it in the ap
 | Step | What it is | Status |
 |---|---|---|
 | 1 | The shell, the token layer, the rail | done; the rail now dims a station whose context is missing and answers the dimming with a sentence (`design/availability.ts`), draws a pip only from what a station reports, `W` opens Replay's debug mode once a judgement exists, and the Record draws as a layer over the station behind it |
-| 2 | The LeRobot v3 reader and the episode table | done |
+| 2 | The LeRobot v3 reader and the episode table | done; the body scrolls when the window is short and the table keeps a 200 px floor, so 1,693 rows are reachable at 1280x800 instead of the table collapsing to none (22 rows in the window there, 33 at 2560x1440) |
 | 3 | Identity: BLAKE3 tree hash and manifest root | done |
 | 4 | The ISO BMFF sample table | done |
 | 5 | The pixel budget and the named demotion | done |
