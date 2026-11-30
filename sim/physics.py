@@ -35,7 +35,14 @@ from __future__ import annotations
 import json
 import sys
 
+import numpy as np
+
 SUBSTEPS = 20
+
+# A contact deeper than this, paired with a move larger than this in one substep, is the solver
+# pushing a body out of another rather than a body moving under its own dynamics.
+EJECTION_DEPTH_M = 0.002
+EJECTION_MOVE_M = 0.003
 
 ARM_JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper")
 OBJECT = "cup"
@@ -69,6 +76,14 @@ class Sim:
         self.tool_body = None
         self.slide_joints = []
         self.jaw_faces = []
+        # The warning counters are cumulative; a delta is what says an event happened this frame.
+        self.warning_prev = []
+        # Ejections seen since the last state line, so the reader gets them with the frame they hit.
+        self.events = []
+        # The worst substep in the frame just stepped: a frame is 20 substeps, and a legitimate drop
+        # moves millimetres per frame but micrometres per substep.
+        self.step_max_move = 0.0
+        self.step_worst_depth = 0.0
 
     def probe(self, identifier: object) -> None:
         try:
@@ -99,6 +114,8 @@ class Sim:
         self.object_mass0 = float(model.body_mass[self.object_body])
         self.object_inertia0 = model.body_inertia[self.object_body].copy()
         self.tool_body = model.body(TOOL_LINK).id
+        self.warning_prev = [int(warning.number) for warning in self.data.warning]
+        self.events = []
         self.slide_joints = [
             joint
             for joint in range(model.njnt)
@@ -181,6 +198,10 @@ class Sim:
             if actuator is not None:
                 data.ctrl[actuator] = float(data.qpos[model.jnt_qposadr[joint]])
         self.mujoco.mj_forward(model, data)
+        self.warning_prev = [int(warning.number) for warning in data.warning]
+        self.events = []
+        self.step_max_move = 0.0
+        self.step_worst_depth = 0.0
         self.state(identifier)
 
     def step(self, identifier: object, command: dict) -> None:
@@ -194,8 +215,39 @@ class Sim:
             return
         for index in range(len(self.arm)):
             data.ctrl[index] = float(ctrl[index])
+        self.events = []
+        self.step_max_move = 0.0
+        self.step_worst_depth = 0.0
         for _ in range(int(command.get("frames") or 1) * SUBSTEPS):
+            before = np.array(data.xpos[self.object_body], dtype=float)
             self.mujoco.mj_step(model, data)
+            after = np.array(data.xpos[self.object_body], dtype=float)
+            move = float(np.linalg.norm(after - before))
+            self.step_max_move = max(self.step_max_move, move)
+            worst = 0.0
+            other = None
+            for index in range(data.ncon):
+                contact = data.contact[index]
+                owners = {int(model.geom_bodyid[int(contact.geom1)]), int(model.geom_bodyid[int(contact.geom2)])}
+                if self.object_body not in owners:
+                    continue
+                depth = float(contact.dist)
+                if depth < worst:
+                    worst = depth
+                    partner = int(contact.geom2) if int(model.geom_bodyid[int(contact.geom1)]) == self.object_body else int(contact.geom1)
+                    other = str(model.body(int(model.geom_bodyid[partner])).name)
+            self.step_worst_depth = min(self.step_worst_depth, worst)
+            if worst <= -EJECTION_DEPTH_M and move >= EJECTION_MOVE_M and len(self.events) < 8:
+                self.events.append(
+                    {
+                        "kind": "ejection",
+                        "body": OBJECT,
+                        "at": float(data.time),
+                        "distanceM": move,
+                        "penetrationM": worst,
+                        "withBody": other,
+                    }
+                )
         self.state(identifier)
 
     def state(self, identifier: object) -> None:
@@ -203,7 +255,7 @@ class Sim:
         qpos = [float(data.qpos[model.jnt_qposadr[joint]]) for joint in self.arm]
         cup = data.xpos[self.object_body]
         tool = data.xpos[self.tool_body] + data.xmat[self.tool_body].reshape(3, 3) @ TOOL_TIP
-        contacts = 0
+        contact_rows = []
         held = False
         for index in range(data.ncon):
             contact = data.contact[index]
@@ -211,9 +263,37 @@ class Sim:
             owners = {int(model.geom_bodyid[int(contact.geom1)]), int(model.geom_bodyid[int(contact.geom2)])}
             if self.object_body not in owners:
                 continue
-            contacts += 1
             if pair & self.jaw_faces:
                 held = True
+            force = np.zeros(6)
+            try:
+                self.mujoco.mj_contactForce(model, data, index, force)
+            except Exception:  # noqa: BLE001 - a force that cannot be read is not a reason to lose the contact
+                force = np.zeros(6)
+            contact_rows.append(
+                {
+                    "geomA": str(model.geom(int(contact.geom1)).name),
+                    "geomB": str(model.geom(int(contact.geom2)).name),
+                    "bodyA": str(model.body(int(model.geom_bodyid[int(contact.geom1)])).name),
+                    "bodyB": str(model.body(int(model.geom_bodyid[int(contact.geom2)])).name),
+                    "dist": float(contact.dist),
+                    "pos": [float(value) for value in contact.pos],
+                    "normal": [float(value) for value in contact.frame[:3]],
+                    "force": [float(value) for value in force],
+                }
+            )
+        warnings = [int(warning.number) for warning in data.warning]
+        if len(self.warning_prev) != len(warnings):
+            self.warning_prev = [0 for _ in warnings]
+        delta = [current - previous for current, previous in zip(warnings, self.warning_prev)]
+        self.warning_prev = warnings
+        solver = {
+            "iterations": int(max(data.solver_niter)) if len(data.solver_niter) > 0 else 0,
+            "nefc": int(data.nefc),
+            "ncon": int(data.ncon),
+            "warnings": warnings,
+            "warningsDelta": delta,
+        }
         slides = {}
         for joint in self.slide_joints:
             slides[str(model.joint(joint).name).rsplit("_slide", 1)[0]] = float(data.qpos[model.jnt_qposadr[joint]])
@@ -225,11 +305,19 @@ class Sim:
                 "cup": [float(cup[0]), float(cup[1]), float(cup[2])],
                 "tool": [float(tool[0]), float(tool[1]), float(tool[2])],
                 "slides": slides,
-                "contacts": contacts,
+                "contacts": len(contact_rows),
+                "contactPairs": contact_rows,
+                "solver": solver,
+                "events": self.events,
+                "maxSubstepMoveM": self.step_max_move,
+                "maxContactDepthM": self.step_worst_depth,
                 "held": held,
                 "time": float(data.time),
             }
         )
+        self.events = []
+        self.step_max_move = 0.0
+        self.step_worst_depth = 0.0
 
 
 def main() -> int:

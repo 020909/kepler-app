@@ -205,6 +205,7 @@ export function LoopStation(): JSX.Element {
 
   const view = rowsOf({ steps: rows, running: phase === 'running' || phase === 'checking' });
   const result = trial?.result ?? null;
+  const audit = result?.audit ?? null;
   const claim = trial?.claim ?? null;
   const failures = trial?.failures ?? [];
   const failureRow = rows.find((row) => row.step === 'failures')?.sentence ?? null;
@@ -448,6 +449,11 @@ export function LoopStation(): JSX.Element {
               failures that share a cause
               <span className="loop-column-count">{failures.length === 0 ? 'none' : String(failures.length)}</span>
             </p>
+            {audit === null ? null : (
+              <p className="loop-empty" data-loop-audit={audit.flags.length}>
+                {audit.sentence}
+              </p>
+            )}
             {failures.length === 0 ? (
               <p className="loop-empty" data-loop-failure="none">
                 {failureRow ?? 'No failures have been grouped yet.'}

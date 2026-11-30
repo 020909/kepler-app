@@ -178,13 +178,18 @@ describe('a policy stepped in the simulator', () => {
           tool: [episode.cup[0], episode.cup[1], episode.cup[2] + 0.03],
           slides: { drawer: 0.05 },
           contacts: 0,
+          contactPairs: [],
+          solver: { iterations: 1, nefc: 0, ncon: 0, warnings: [], warningsDelta: [] },
+          events: [],
+          maxSubstepMoveM: 0,
+          maxContactDepthM: 0,
           held: false,
           time: 0,
         };
       },
       async step(ctrl: readonly number[]): Promise<SimState> {
         transport.steps += 1;
-        return { qpos: [...ctrl], cup: [0, 0, 0], tool: [0, 0, 0], slides: { drawer: 0.05 }, contacts: 0, held: false, time: transport.steps / 30 };
+        return { qpos: [...ctrl], cup: [0, 0, 0], tool: [0, 0, 0], slides: { drawer: 0.05 }, contacts: 0, contactPairs: [], solver: { iterations: 1, nefc: 0, ncon: 0, warnings: [], warningsDelta: [] }, events: [], maxSubstepMoveM: 0, maxContactDepthM: 0, held: false, time: transport.steps / 30 };
       },
       async close() {
         return undefined;

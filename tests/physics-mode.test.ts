@@ -46,6 +46,11 @@ function fakeWorld(options: { readonly lifts: boolean; readonly place?: readonly
     tool: [cup[0], cup[1], cup[2] + 0.03],
     slides: { drawer: 0.05 },
     contacts: frame > 30 ? 2 : 1,
+    contactPairs: [],
+    solver: { iterations: 1, nefc: 0, ncon: frame > 30 ? 2 : 1, warnings: [], warningsDelta: [] },
+    events: [],
+    maxSubstepMoveM: 0,
+    maxContactDepthM: 0,
     held: frame > 30,
     time: frame / 30,
   });

@@ -209,6 +209,8 @@ export interface FailureGroup {
 
 export interface ExperimentResult {
   readonly metric: string;
+  /** What the physics audit found, or null when the run did not step a simulator. */
+  readonly audit: import('./physics-audit.ts').PhysicsAudit | null;
   readonly rate: ExperimentRate;
   /** What produced the outcomes, named as precisely as the run can name it. */
   readonly policy: {
