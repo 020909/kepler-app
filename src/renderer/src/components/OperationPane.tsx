@@ -222,7 +222,7 @@ export function OperationPane(): JSX.Element | null {
       <section className="operation" aria-label="Agent operations" data-operation="pane" data-operation-state={state ?? 'idle'} data-operation-source={source}>
         <header className="operation-head">
           <h2 className="operation-title">Operations</h2>
-          <span className="operation-fact" data-operation-provider={catalogue?.provider ?? 'none'}>
+          <span className="operation-fact" data-operation-provider={catalogue?.provider ?? 'none'} data-operation-scripted={catalogue?.scripted === true ? 'true' : 'false'}>
             {catalogue === null
               ? 'reading the catalogue'
               : `${catalogue.tools.length} tools · ${catalogue.provider ?? 'no model'} · ceiling ${catalogue.ceiling}`}
@@ -231,6 +231,16 @@ export function OperationPane(): JSX.Element | null {
             Close
           </button>
         </header>
+
+        {/*
+          What is answering, in the product's own words: a model with its source, or a script with
+          exactly what to add and where. A scripted run is never left to be read as a model's.
+        */}
+        {catalogue === null ? null : (
+          <p className="operation-model" role="status" data-operation-model={catalogue.scripted ? 'scripted' : 'model'} data-operation-model-sentence={catalogue.sentence}>
+            <strong className="operation-model-label">{catalogue.scripted ? 'Scripted run' : 'Model'}</strong> {catalogue.sentence}
+          </p>
+        )}
 
         {absence === null ? null : <p className="operation-absence" role="status">{absence}</p>}
 

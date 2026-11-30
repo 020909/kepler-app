@@ -35,7 +35,7 @@ import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
 import type { ProjectPolicy } from '../../shared/ai.ts';
 import { ConsentBook } from '../ai/consent.ts';
-import type { AgentProvider } from '../operation/provider.ts';
+import type { OperationModel } from '../operation/model.ts';
 import type { AgentTool } from '../operation/tools.ts';
 import { usableEnvironment } from '../env/index.ts';
 import { createAgentService } from '../agent/index.ts';
@@ -159,8 +159,14 @@ export interface IpcDeps {
    * the catalogue is still readable because the tools do not need a provider to exist.
    */
   readonly operation?: {
-    readonly provider: (request: { readonly root: string | null }) => AgentProvider | null;
-    readonly providerName: string | null;
+    /**
+     * What answers a run: the gateway's model when one is configured, this build's script when none
+     * is. Resolved per call, because a key can arrive while the pane is open.
+     *
+     * Omitted when this build has no model path at all: the run then records that fact rather than
+     * looking idle, and the catalogue is still readable because the tools do not need one to exist.
+     */
+    readonly model: (request: { readonly root: string | null; readonly ceiling: ProjectPolicy['ceiling'] }) => Promise<OperationModel>;
     readonly policy: ProjectPolicy;
   };
   /**
@@ -357,21 +363,27 @@ function consentRegistrar(deps: IpcDeps, tools: readonly AgentTool[], book: Cons
 }
 
 function operationRegistrar(deps: IpcDeps, tools: readonly AgentTool[], consent: ConsentBook): IpcRegistrar {
+  /**
+   * The policy as the gate applies it: the project's declaration, raised by a live consent. The
+   * grant never becomes a new default — withdrawing it puts this back to the declaration.
+   */
+  const policy = consent.policyFor(
+    deps.operation?.policy ?? { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
+  );
+  const resolve = deps.operation?.model;
   return {
     name: 'operation-agent',
     register: (ipcMain) =>
       registerOperationIpc(ipcMain, {
         transcript: deps.code.transcript,
         tools,
+        policy,
         /**
-         * The policy as the gate applies it: the project's declaration, raised by a live consent. The
-         * grant never becomes a new default — withdrawing it puts this back to the declaration.
+         * The model is resolved with this run's ceiling, so the gateway classifies a request at the
+         * same bar the loop gates its observations at. A build with no model path says so instead:
+         * the run records that fact rather than looking idle.
          */
-        policy: consent.policyFor(
-          deps.operation?.policy ?? { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
-        ),
-        provider: deps.operation?.provider ?? (() => null),
-        providerName: deps.operation?.providerName ?? null,
+        ...(resolve === undefined ? {} : { model: (request) => resolve({ ...request, ceiling: policy.ceiling }) }),
       }),
   };
 }

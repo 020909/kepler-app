@@ -135,8 +135,17 @@ export interface OperationRun {
 /** The catalogue as the pane shows it: what this build lets the agent do, and where a person can. */
 export interface OperationCatalogueView {
   readonly tools: readonly OperationToolSpec[];
-  /** Whether a model is configured. A harness with no model says so rather than looking idle. */
+  /** What answers: `scripted`, or the provider and model. Null when this build has neither. */
   readonly provider: string | null;
+  /**
+   * True when `provider` is this build's fixed script rather than a model.
+   *
+   * It is a field rather than a prefix on the name because the pane has to say it in words a person
+   * reads without knowing the vocabulary: a scripted run must never look like a model's.
+   */
+  readonly scripted: boolean;
+  /** What to add and where, or who is answering. The pane prints this under the header. */
+  readonly sentence: string;
   readonly ceiling: PayloadClass;
 }
 
@@ -144,6 +153,14 @@ export interface OperationCatalogueView {
 export interface AgentMessage {
   readonly role: 'system' | 'user' | 'assistant' | 'tool';
   readonly content: string;
+  /**
+   * On an assistant message: the calls it asked for, so the next request can carry them back.
+   *
+   * A provider that is asked for a tool result with no matching call in the history refuses the whole
+   * request, and the loop's history is what it refuses: without this field the second round of every
+   * run is a tool message answering a call the provider was never shown.
+   */
+  readonly toolCalls?: readonly AgentToolCall[];
   readonly toolCallId?: string;
 }
 

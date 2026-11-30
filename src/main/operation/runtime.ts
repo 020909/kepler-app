@@ -298,12 +298,18 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
         });
       }
 
+      /**
+       * The calls ride on the assistant message as well as in its text, because the next request has
+       * to show the provider what it asked for: a tool result answering a call the provider was
+       * never shown is a request OpenAI and Anthropic refuse outright.
+       */
       messages.push({
         role: 'assistant',
         content:
           completion.text.trim() === ''
             ? completion.toolCalls.map((one) => `call ${one.name}(${JSON.stringify(one.arguments)})`).join('\n')
             : completion.text,
+        toolCalls: completion.toolCalls,
       });
 
       for (const call of completion.toolCalls) {

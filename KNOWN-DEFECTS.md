@@ -870,3 +870,41 @@ Two consequences worth keeping:
 Until then the same evidence that cleared it for this branch is available: run
 `node_modules/.bin/electron scripts/measure-episodes.mjs` on `main` and on the branch, and compare the
 two failures rather than the two green runs.
+
+## A model on this machine answers, and none of the four here can call a tool
+
+The operation surface is now wired to the gateway, so a provider configured in `agent.json` runs the
+loop for real and the run's header row names it. Ollama 0.40.16 is installed on this laptop and four
+tool-capable models were already pulled, so the no-account path was measured rather than assumed. What
+it does today is this, and every number includes the load average it was measured at:
+
+| Model | One tool, minimal prompt, straight to Ollama | Prose answer | Whole run through the loop |
+| --- | --- | --- | --- |
+| `qwen2.5-coder:1.5b` | `content` holds `{"name": "read_take_table", "arguments": {"dataset": null, "root": null}}`, `tool_calls` empty | yes | answered in 105.5 s at load 50; first token at 51.8 s; called no tool, invented a `read_claims` CLI |
+| `qwen2.5-coder:7b` | `content` holds `{"name": "read_take_table", "arguments": {"root": "unjudged"}}`, `tool_calls` empty | yes | answered in 299.7 s at load 25; first token at 68.1 s; called no tool, invented a claim about the folder |
+| `parable/qwen3-fable:latest` (4B) | puts everything in `message.thinking` | **no** — `content` is empty | no tokens in 300 s; ended at the generation ceiling |
+| `JOSIEFIED-Qwen2.5:0.5b` | not tested: half a billion parameters | — | — |
+
+Three findings, each of them a thing to fix rather than a reason to stop:
+
+- **The qwen2.5-coder family does not use Ollama's tool channel.** Both sizes answer with the call as
+  text in `content` and leave `tool_calls` empty even with one tool and a five-word prompt, so this is
+  the model rather than the brief, the catalogue or the wire. Nothing about the harness can fix it and
+  no prompt would have: the loop sees zero calls and the provenance check then catches whatever number
+  the model invents in place of a read.
+- **A thinking model reads as a hang.** `qwen3-fable` streams its reasoning in `message.thinking`,
+  which `src/main/agent/wire/ollama.ts` does not read, so the pane shows nothing, no delta arrives, and
+  the run ends at the ceiling with an empty answer. Either the adapter should surface thinking as a
+  separate, clearly-labelled stream, or the pane should refuse a model whose capabilities include
+  `thinking`. **This one is the blocker for the no-account promise**, because a person
+  with no money will pick a small model and most current small models think.
+- **`ollama pull` cannot fetch a new model on this machine.** `ollama pull llama3.2:3b` fails with
+  `tls: failed to verify certificate: x509: OSStatus -26276` — the binary's trust store, not the
+  network. So the four models already in `~/.ollama` are the whole testable set, and the one model
+  known to have an Ollama tool template (`llama3.2`) could not be tried. Anyone repeating this needs
+  to fix that first, or nothing about the local path can be measured beyond what is above.
+
+What the run does prove is that the harness holds under a weak model: the 1.5B run's answer was
+stopped once by provenance with *"this answer states 2 numbers no tool returned — 88, 88"*, given its
+one correction round, and the run's closing row carries the verdict either way. The loop, the gate, the
+repair policy and the record all behave; the models do not call tools.

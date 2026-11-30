@@ -18,7 +18,7 @@ import type { TranscriptEntry } from '../../shared/code.ts';
 import type { OperationCatalogueView, OperationRun } from '../../shared/operation.ts';
 import type { ProjectPolicy } from '../../shared/ai.ts';
 import type { TranscriptStore } from '../transcript/index.ts';
-import type { AgentProvider } from '../operation/provider.ts';
+import type { OperationModel } from '../operation/model.ts';
 import type { AgentTool } from '../operation/tools.ts';
 import { catalogueView, duplicateToolNames } from '../operation/catalogue.ts';
 import { readOperationRun, readOperationRuns, startOperationRun, type StartedOperationRun } from '../operation/runtime.ts';
@@ -51,17 +51,22 @@ export interface OperationIpcOptions {
   /** The catalogue, built from the registrars that mount the surfaces it can reach. */
   readonly tools: readonly AgentTool[];
   readonly policy: ProjectPolicy;
-  /** Null when this build has no model behind it, in which case a run records exactly that. */
-  readonly provider: (request: { readonly root: string | null }) => AgentProvider | null;
-  /** What the catalogue prints as the provider, since a provider may be built per run. */
-  readonly providerName: string | null;
+  /**
+   * What answers this run: a model through the gateway when one is configured, this build's script
+   * when none is. Resolved per call rather than held, so a key added while the pane is open changes
+   * the next run without a restart — and so the catalogue can say what is answering right now.
+   *
+   * Omitted by a build with no model path at all: the catalogue names none, and a run records that
+   * fact rather than looking idle.
+   */
+  readonly model?: (request: { readonly root: string | null }) => Promise<OperationModel>;
   readonly limits?: { readonly iterations?: number; readonly callMs?: number; readonly generationMs?: number };
 }
 
 export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOptions): void {
   const running = new Map<string, StartedOperationRun>();
 
-  ipcMain.handle(OPERATION_CATALOGUE, (): OperationCatalogueView => {
+  ipcMain.handle(OPERATION_CATALOGUE, async (): Promise<OperationCatalogueView> => {
     /**
      * Two tools under one name is a shadowed surface, so the catalogue refuses to answer at all
      * rather than presenting a list one of whose rows would never be reachable.
@@ -70,21 +75,33 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
     if (doubled.length > 0) {
       throw new Error(`the catalogue holds ${doubled.join(', ')} twice, so one of them could never be called`);
     }
-    return catalogueView(options.tools, options.providerName === null ? null : { name: options.providerName }, options.policy.ceiling);
+    const model = options.model === undefined ? null : await options.model({ root: null });
+    return catalogueView(
+      options.tools,
+      model === null
+        ? null
+        : {
+            provider: model.scripted ? 'scripted' : `${model.name}/${model.model}`,
+            scripted: model.scripted,
+            sentence: model.sentence,
+          },
+      options.policy.ceiling,
+    );
   });
 
-  ipcMain.handle(OPERATION_RUN, (event, request: { readonly prompt?: unknown; readonly root?: unknown }): { readonly id: string } => {
+  ipcMain.handle(OPERATION_RUN, async (event, request: { readonly prompt?: unknown; readonly root?: unknown }): Promise<{ readonly id: string }> => {
     const prompt = typeof request?.prompt === 'string' ? request.prompt.trim() : '';
     if (prompt === '') {
       throw new Error('a run needs something to do: give it a sentence to work from');
     }
     const root = typeof request?.root === 'string' && request.root.trim() !== '' ? request.root : null;
+    const model = options.model === undefined ? null : await options.model({ root });
     /** The run's id, known to the delta sink before the first chunk can possibly arrive. */
     const holder: { id: string | null } = { id: null };
     const started = startOperationRun(
       { prompt, root },
       {
-        provider: options.provider({ root }),
+        provider: model?.provider ?? null,
         tools: options.tools,
         transcript: options.transcript,
         policy: options.policy,

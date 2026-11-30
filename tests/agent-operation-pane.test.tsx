@@ -27,6 +27,8 @@ const CATALOGUE: OperationCatalogueView = {
     },
   ],
   provider: 'scripted',
+  scripted: true,
+  sentence: 'this run is a script, not a model: add a key in the agent pane to run one.',
   ceiling: 'numeric',
 };
 
