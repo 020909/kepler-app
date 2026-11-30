@@ -36,6 +36,9 @@ export const DEMO_FPS = 30;
 /** How many frames one episode is. Four seconds: reach, grasp, lift, carry, place, release. */
 export const DEMO_FRAMES = 120;
 
+/** The jaw's fully open angle, from the arm's published limit rather than a literal. */
+export const SO101_GRIPPER_OPEN = SO101_JOINTS[5]?.limit?.upper ?? 1.7;
+
 /** The controller's name, written onto the record so a trajectory can be traced to its author. */
 export const CONTROLLER = 'pick-place/1';
 
@@ -52,7 +55,7 @@ const APPROACH: Triple = [0, 0, -1];
 /** One declared axis of the demonstration distribution. */
 export interface VariationAxis {
   readonly name: string;
-  readonly unit: 'm' | 'rad' | 'stratum';
+  readonly unit: 'm' | 'rad' | 'stratum' | 'friction' | 'scale' | 'N m/rad';
   readonly low: number;
   readonly high: number;
 }
@@ -251,6 +254,18 @@ export interface GenerateOptions {
   readonly plan: ScenePlan;
   readonly episodes: number;
   readonly seed: number;
+  /**
+   * How far above the plan's own grasp point the jaws actually close, in metres.
+   *
+   * A kinematic plan can put its tool point at an object's centroid because nothing collides with
+   * anything. A physical one cannot: at the centroid of a 60 mm cup this arm's wrist sits level with
+   * the rim, so the hand would arrive inside the cup. Physics mode raises the three cup-side targets
+   * by this much and leaves the place targets where the container is, so the grasp is one a real arm
+   * can reach and the release still happens inside the drawer.
+   */
+  readonly graspLiftM?: number;
+  /** How far above the container's floor the cup is released, in metres. Defaults to the plan's own. */
+  readonly placeLiftM?: number;
 }
 
 /**
@@ -271,8 +286,6 @@ export function generateDemonstrations(options: GenerateOptions): GenerationRepo
   const random = mulberry32(seed);
   const axes = [VARIATION.cupX, VARIATION.cupY, VARIATION.drawerOpen, ...VARIATION.start];
   const grid = latinHypercube(random, axes.length, options.episodes, VARIATION.strata);
-  const openGripper = SO101_JOINTS[5]?.limit?.upper ?? 1.7;
-  const closedGripper = 0.0;
 
   const episodes: GeneratedEpisode[] = [];
   let refused = 0;
@@ -291,123 +304,20 @@ export function generateDemonstrations(options: GenerateOptions): GenerationRepo
       const table = plan.objects.find((object) => object.id === 'table');
       const tableTop = table === undefined ? 0.77 : table.at[2] + (table.size?.[2] ?? 0.04) / 2;
       const cupStart: Triple = [cupX, cupY, tableTop + cupHeight / 2];
-      const inside = interior(plan, drawerOpen);
-      if (inside === null) {
-        throw new Error(`the scene's task names "${task.success.object}", which has no inside to put anything in`);
-      }
       const offsetX = (random() * 2 - 1) * VARIATION.placeOffsetM;
       const offsetY = (random() * 2 - 1) * VARIATION.placeOffsetM;
-      // The cup stands on the container's floor rather than floating at the middle of its inside,
-      // so the release pose is the floor plus half the cup's height — the pose a placed cup has.
-      const place: Triple = [
-        inside.centre[0] + offsetX,
-        inside.centre[1] + offsetY,
-        inside.centre[2] - inside.half[2] + cupHeight / 2,
-      ];
-      // The arm's forward kinematics is in its own base frame, so every target crosses into it
-      // here, once. A target left in world coordinates solves to a pose half a metre away.
-      const base = plan.robot.base;
-      const relative = (world: Triple): Triple => [world[0] - base[0], world[1] - base[1], world[2] - base[2]];
-      const targets: Targets = {
-        aboveCup: relative([cupStart[0], cupStart[1], cupStart[2] + 0.12]),
-        grasp: relative(cupStart),
-        lift: relative([cupStart[0], cupStart[1], cupStart[2] + 0.14]),
-        abovePlace: relative([place[0], place[1], place[2] + 0.14]),
-        place: relative(place),
-        retreat: relative([place[0], place[1], place[2] + 0.12]),
-        interiorCentre: relative(inside.centre),
-        interiorHalf: inside.half,
-      };
-      const solved = solveTargets(targets, [...start, openGripper]);
-      if (solved === null) {
-        refused += 1;
-        continue;
-      }
-      const [aboveCup, grasp, lift, abovePlace, placePose, retreat] = solved.poses;
-      const phases: Phase[] = [
-        { from: [...start, openGripper], to: aboveCup, startFrame: 0, endFrame: 14, fromGripper: openGripper, toGripper: openGripper },
-        { from: aboveCup, to: grasp, startFrame: 14, endFrame: 30, fromGripper: openGripper, toGripper: openGripper },
-        { from: grasp, to: grasp, startFrame: 30, endFrame: 42, fromGripper: openGripper, toGripper: closedGripper },
-        { from: grasp, to: lift, startFrame: 42, endFrame: 58, fromGripper: closedGripper, toGripper: closedGripper },
-        { from: lift, to: abovePlace, startFrame: 58, endFrame: 86, fromGripper: closedGripper, toGripper: closedGripper },
-        { from: abovePlace, to: placePose, startFrame: 86, endFrame: 100, fromGripper: closedGripper, toGripper: closedGripper },
-        { from: placePose, to: placePose, startFrame: 100, endFrame: 110, fromGripper: closedGripper, toGripper: openGripper },
-        { from: placePose, to: retreat, startFrame: 110, endFrame: DEMO_FRAMES, fromGripper: openGripper, toGripper: openGripper },
-      ];
-      // The cup rides at the tool, so its world pose is the solved tip plus the offset between the
-      // tool and the cup at the moment of the grasp. The offset is in the world; the tip is not.
-      const graspTip = toolPoint(grasp);
-      const carryOffset: Triple = [
-        targets.grasp[0] - graspTip[0],
-        targets.grasp[1] - graspTip[1],
-        targets.grasp[2] - graspTip[2],
-      ];
-      const frames: {
-        timestamp: number;
-        state: number[];
-        action: number[];
-        cup: Triple;
-        drawer: number;
-        success: boolean;
-      }[] = [];
-      let cup: Triple = [cupStart[0], cupStart[1], cupStart[2]];
-      for (let frame = 0; frame < DEMO_FRAMES; frame += 1) {
-        const phase = phases.find((candidate) => frame >= candidate.startFrame && frame < candidate.endFrame) ?? (phases[phases.length - 1] as Phase);
-        const pose = poseAt(phase, frame);
-        pose[5] = gripperAt(phase, frame);
-        const carried = frame >= 42 && frame <= 100;
-        if (carried) {
-          const tip = toolPoint(pose);
-          cup = [
-            tip[0] + plan.robot.base[0] + carryOffset[0],
-            tip[1] + plan.robot.base[1] + carryOffset[1],
-            tip[2] + plan.robot.base[2] + carryOffset[2],
-          ];
-        }
-        frames.push({
-          timestamp: frame / DEMO_FPS,
-          state: [...pose],
-          action: [...pose],
-          cup: [cup[0], cup[1], cup[2]],
-          drawer: drawerOpen,
-          success: false,
-        });
-      }
-      /**
-       * The action at a frame is the pose the controller **commands next**, not the pose it is
-       * already in.
-       *
-       * They were written from the same solve, and that made every demonstration a fixed point: a
-       * policy fitted on `(state = pose_t) -> (action = pose_t)` has one right answer for every frame,
-       * which is *be this pose*, so it learns the identity map and a closed-loop rollout of it stands
-       * still holding the cup in mid-air. The command that produced the next frame is the thing a
-       * controller does, and it is what a behavioural clone has to be fitted on. The last frame has no
-       * next frame and keeps its own pose, which is the release the plan already holds.
-       */
-      for (let frame = 0; frame < frames.length - 1; frame += 1) {
-        const next = frames[frame + 1];
-        const row = frames[frame];
-        if (next === undefined || row === undefined) continue;
-        row.action = [...next.state];
-      }
-      // The label is the predicate's answer at the last frame, not a threshold chosen here.
-      const last = frames[frames.length - 1] as (typeof frames)[number];
-      const success = sceneSuccess(plan, {
-        object: last.cup,
-        slides: { [task.success.object]: drawerOpen },
-        gripperOpen: (last.state[5] ?? 0) > openGripper * 0.5,
-      });
-      const labelled = frames.map((frame) => ({ ...frame, success: success === true }));
-      built = {
+      built = planEpisode({
+        plan,
         index,
-        seed: seed + index,
-        start,
+        seed,
         cupStart,
         drawerOpen,
-        frames: labelled,
-        success: success === true,
-        reach: solved.worst,
-      };
+        start,
+        placeOffset: [offsetX, offsetY],
+        ...(options.graspLiftM === undefined ? {} : { graspLiftM: options.graspLiftM }),
+        ...(options.placeLiftM === undefined ? {} : { placeLiftM: options.placeLiftM }),
+      });
+      if (built === null) refused += 1;
     }
     if (built === null) {
       throw new Error(`episode ${index} could not be built: twelve draws in a row were outside the arm's reach`);
@@ -441,6 +351,154 @@ export function generateDemonstrations(options: GenerateOptions): GenerationRepo
     success: { succeeded, total: episodes.length },
     reach: { worstPositionM, worstAxisRad },
   };
+}
+
+/**
+ * One episode's plan, from a scene someone else chose.
+ *
+ * This is the generator's own body, lifted out for one reason: the physics evaluation drives *the
+ * same scripted controller* on the scenes the design sealed, and a second implementation of the six
+ * poses would be a second arm. Given an object position, an opening and a ready pose it solves the
+ * same spline the demonstration draw solves, and the caller decides where those three came from — a
+ * Latin hypercube in the generator, a sealed held-out draw in the evaluation.
+ */
+export function planEpisode(options: {
+  readonly plan: ScenePlan;
+  readonly index: number;
+  readonly seed: number;
+  readonly cupStart: Triple;
+  readonly drawerOpen: number;
+  readonly start: readonly number[];
+  /** Where inside the container the cup is released, metres either side of its centre. */
+  readonly placeOffset: readonly [number, number];
+  /** How far above the plan's own grasp point the jaws close, in metres. */
+  readonly graspLiftM?: number;
+  /** How far above the container's floor the cup is released, in metres. */
+  readonly placeLiftM?: number;
+}): GeneratedEpisode | null {
+  const { plan, index, seed, cupStart, drawerOpen, start, placeOffset } = options;
+  const task = plan.task;
+  if (task === null || task.success.kind !== 'inside') {
+    throw new Error('this scene names no container to put anything in, so there is nothing to demonstrate');
+  }
+  const openGripper = SO101_GRIPPER_OPEN;
+  const closedGripper = 0.0;
+  const cupHeight = plan.objects.find((object) => object.id === 'cup')?.height ?? 0.06;
+  const inside = interior(plan, drawerOpen);
+  if (inside === null) {
+    throw new Error(`the scene's task names "${task.success.object}", which has no inside to put anything in`);
+  }
+  const [offsetX, offsetY] = placeOffset;
+  // The cup stands on the container's floor rather than floating at the middle of its inside,
+  // so the release pose is the floor plus half the cup's height — the pose a placed cup has.
+  const place: Triple = [
+  inside.centre[0] + offsetX,
+  inside.centre[1] + offsetY,
+  inside.centre[2] - inside.half[2] + cupHeight / 2,
+  ];
+  // The arm's forward kinematics is in its own base frame, so every target crosses into it
+  // here, once. A target left in world coordinates solves to a pose half a metre away.
+  const base = plan.robot.base;
+  const relative = (world: Triple): Triple => [world[0] - base[0], world[1] - base[1], world[2] - base[2]];
+  const liftBy = options.graspLiftM ?? 0;
+  const releaseBy = options.placeLiftM ?? 0;
+  const targets: Targets = {
+  aboveCup: relative([cupStart[0], cupStart[1], cupStart[2] + 0.12 + liftBy]),
+  grasp: relative([cupStart[0], cupStart[1], cupStart[2] + liftBy]),
+  lift: relative([cupStart[0], cupStart[1], cupStart[2] + 0.14 + liftBy]),
+  abovePlace: relative([place[0], place[1], place[2] + 0.14 + releaseBy]),
+  place: relative([place[0], place[1], place[2] + releaseBy]),
+  retreat: relative([place[0], place[1], place[2] + 0.12 + releaseBy]),
+  interiorCentre: relative(inside.centre),
+  interiorHalf: inside.half,
+  };
+  const solved = solveTargets(targets, [...start, openGripper]);
+  if (solved === null) return null;
+  const [aboveCup, grasp, lift, abovePlace, placePose, retreat] = solved.poses;
+  const phases: Phase[] = [
+  { from: [...start, openGripper], to: aboveCup, startFrame: 0, endFrame: 14, fromGripper: openGripper, toGripper: openGripper },
+  { from: aboveCup, to: grasp, startFrame: 14, endFrame: 30, fromGripper: openGripper, toGripper: openGripper },
+  { from: grasp, to: grasp, startFrame: 30, endFrame: 42, fromGripper: openGripper, toGripper: closedGripper },
+  { from: grasp, to: lift, startFrame: 42, endFrame: 58, fromGripper: closedGripper, toGripper: closedGripper },
+  { from: lift, to: abovePlace, startFrame: 58, endFrame: 86, fromGripper: closedGripper, toGripper: closedGripper },
+  { from: abovePlace, to: placePose, startFrame: 86, endFrame: 100, fromGripper: closedGripper, toGripper: closedGripper },
+  { from: placePose, to: placePose, startFrame: 100, endFrame: 110, fromGripper: closedGripper, toGripper: openGripper },
+  { from: placePose, to: retreat, startFrame: 110, endFrame: DEMO_FRAMES, fromGripper: openGripper, toGripper: openGripper },
+  ];
+  // The cup rides at the tool, so its world pose is the solved tip plus the offset between the
+  // tool and the cup at the moment of the grasp. The offset is in the world; the tip is not.
+  const graspTip = toolPoint(grasp);
+  const carryOffset: Triple = [
+  targets.grasp[0] - graspTip[0],
+  targets.grasp[1] - graspTip[1],
+  targets.grasp[2] - graspTip[2],
+  ];
+  const frames: {
+  timestamp: number;
+  state: number[];
+  action: number[];
+  cup: Triple;
+  drawer: number;
+  success: boolean;
+  }[] = [];
+  let cup: Triple = [cupStart[0], cupStart[1], cupStart[2]];
+  for (let frame = 0; frame < DEMO_FRAMES; frame += 1) {
+  const phase = phases.find((candidate) => frame >= candidate.startFrame && frame < candidate.endFrame) ?? (phases[phases.length - 1] as Phase);
+  const pose = poseAt(phase, frame);
+  pose[5] = gripperAt(phase, frame);
+  const carried = frame >= 42 && frame <= 100;
+  if (carried) {
+    const tip = toolPoint(pose);
+    cup = [
+      tip[0] + plan.robot.base[0] + carryOffset[0],
+      tip[1] + plan.robot.base[1] + carryOffset[1],
+      tip[2] + plan.robot.base[2] + carryOffset[2],
+    ];
+  }
+  frames.push({
+    timestamp: frame / DEMO_FPS,
+    state: [...pose],
+    action: [...pose],
+    cup: [cup[0], cup[1], cup[2]],
+    drawer: drawerOpen,
+    success: false,
+  });
+}
+/**
+ * The action at a frame is the pose the controller **commands next**, not the pose it is
+ * already in.
+ *
+ * They were written from the same solve, and that made every demonstration a fixed point: a
+ * policy fitted on `(state = pose_t) -> (action = pose_t)` has one right answer for every frame,
+ * which is *be this pose*, so it learns the identity map and a closed-loop rollout of it stands
+ * still holding the cup in mid-air. The command that produced the next frame is the thing a
+ * controller does, and it is what a behavioural clone has to be fitted on. The last frame has no
+ * next frame and keeps its own pose, which is the release the plan already holds.
+ */
+for (let frame = 0; frame < frames.length - 1; frame += 1) {
+  const next = frames[frame + 1];
+  const row = frames[frame];
+  if (next === undefined || row === undefined) continue;
+  row.action = [...next.state];
+}
+// The label is the predicate's answer at the last frame, not a threshold chosen here.
+const last = frames[frames.length - 1] as (typeof frames)[number];
+const success = sceneSuccess(plan, {
+  object: last.cup,
+  slides: { [task.success.object]: drawerOpen },
+  gripperOpen: (last.state[5] ?? 0) > openGripper * 0.5,
+});
+const labelled = frames.map((frame) => ({ ...frame, success: success === true }));
+return {
+  index,
+  seed: seed + index,
+  start,
+  cupStart,
+  drawerOpen,
+  frames: labelled,
+  success: success === true,
+  reach: solved.worst,
+};
 }
 
 /** An episode as the writer's rows: the same shape a recorder would hand it. */

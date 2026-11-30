@@ -920,3 +920,28 @@ What the run does prove is that the harness holds under a weak model: the 1.5B r
 stopped once by provenance with *"this answer states 2 numbers no tool returned — 88, 88"*, given its
 one correction round, and the run's closing row carries the verdict either way. The loop, the gate, the
 repair policy and the record all behave; the models do not call tools.
+
+## The physics mode's hand is modelled, and the arm's own shell does not collide with the object
+
+The stepped scene draws a two-finger parallel jaw: one face fixed to the wrist, one on a prismatic
+carriage whose position is an equality constraint on the published jaw joint. That is not the SO-101's
+gripper. The URDF carries the moving jaw as an STL mesh and gives it one hinge whose axis runs along the
+jaw's own length, so the published capsule rotates in place and touches nothing — measured on this
+machine, a jaw capsule on that hinge sweeps no point at all across its full travel. The faces, their
+sizes, their mass and the linear transmission are this build's own numbers, printed in the scene's
+header and in every episode's provenance.
+
+Two consequences, both printed rather than hidden:
+
+- **The arm does not collide with itself, and its link capsules do not collide with the object.** Every
+  link proxy overlaps its neighbour at the joint, so an arm that collided with itself could not move at
+  all; the collision classes keep the arm in its own class. The same classes keep the wrist and
+  forearm capsules from touching the cup. A real arm's palm and forearm would collide with a cup this
+  tall, which is why the grasp sits 30 mm above the kinematic plan's own tool point.
+- **The place pose needs 25 mm of clearance.** Released exactly on the container's floor the modelled
+  hand wedges the cup between a finger and a wall and carries it back out; released 25 mm above it, the
+  cup drops the last two centimetres and where it lands is the simulator's answer.
+
+What this means for a number: a physics-mode rate is a rate for *this* hand in *this* scene, which is
+why the claim carries the declared jaw with it. It is not a rate for an SO-101 grasped by its own mesh,
+and no row anywhere should read it as one.

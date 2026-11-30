@@ -22,7 +22,8 @@ export type VideoKey = string;
  */
 export interface VariationCoverage {
   readonly name: string;
-  readonly unit: 'm' | 'rad';
+  /** The unit the range is in: `m`, `rad`, `friction`, `scale`, `N m/rad`. Printed, never converted. */
+  readonly unit: string;
   readonly low: number;
   readonly high: number;
   readonly observedLow: number;
@@ -35,8 +36,14 @@ export interface GeneratedProvenance {
   readonly kind: 'generated';
   readonly generator: string;
   readonly generatorVersion: number;
-  /** What drove the arm. `scripted-kinematic` is not a policy and does not pretend to be one. */
-  readonly sampling: 'scripted-kinematic';
+  /**
+   * What drove the arm.
+   *
+   * `scripted-kinematic` is a plan played back with the object carried at the tool; `physics` is the
+   * same plan stepped in a simulator, where what the recorder writes is what the simulator produced.
+   * Neither is a policy, and neither pretends to be one.
+   */
+  readonly sampling: 'scripted-kinematic' | 'physics';
   /** The scripted controller's own name and version. */
   readonly controller: string;
   readonly seed: number;
@@ -53,6 +60,36 @@ export interface GeneratedProvenance {
   readonly variation: readonly VariationCoverage[];
   readonly success: { readonly succeeded: number; readonly total: number };
   readonly reach: { readonly worstPositionM: number; readonly worstAxisRad: number };
+  /**
+   * What the simulator was given, when the sampler is `physics`.
+   *
+   * The declared numbers travel with the dataset for the same reason the scene's assumed dimensions
+   * do: a dataset whose friction range is not in its own metadata is a dataset whose coverage a
+   * stranger has to take on trust. Null for a kinematic set, which has nothing to declare.
+   */
+  readonly physics: {
+    readonly simulator: string;
+    readonly declared: {
+      /** The modelled jaw's own numbers: gaps, face size, face mass. */
+      readonly jaw: {
+        readonly gapOpenM: number;
+        readonly gapClosedM: number;
+        readonly halfThicknessM: number;
+        readonly halfWidthM: number;
+        readonly halfLengthM: number;
+        readonly topM: number;
+        readonly faceMassKg: number;
+      };
+      readonly graspLiftM: number;
+      readonly timestepS: number;
+      readonly substepsPerFrame: number;
+      readonly frictionRange: { readonly low: number; readonly high: number };
+      readonly cupMassScaleRange: { readonly low: number; readonly high: number };
+      readonly gainRange: { readonly low: number; readonly high: number };
+    };
+    readonly draws: readonly { readonly index: number; readonly friction: number; readonly cupMassKg: number; readonly gain: number }[];
+    readonly graspFailures: number;
+  } | null;
 }
 
 export interface DatasetFeature {

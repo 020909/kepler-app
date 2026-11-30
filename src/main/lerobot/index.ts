@@ -116,13 +116,59 @@ function assumedAt(value: unknown): AssumedNumber[] {
   });
 }
 
+/** The physics block, when the dataset says it was stepped, or null when it was not. */
+function physicsAt(value: unknown): GeneratedProvenance['physics'] {
+  if (value === undefined || value === null) return null;
+  const block = objectAt(value, 'a kepler.physics block');
+  const declared = objectAt(block['declared'], 'a kepler.physics.declared block');
+  const range = (entry: unknown, what: string): { low: number; high: number } => {
+    const record = objectAt(entry, what);
+    return { low: numberAt(record['low'], `${what} low`), high: numberAt(record['high'], `${what} high`) };
+  };
+  return {
+    simulator: textAt(block['simulator'], 'kepler.physics.simulator'),
+    declared: {
+      jaw: (() => {
+        const jaw = objectAt(declared['jaw'], 'a kepler.physics.declared.jaw block');
+        return {
+          gapOpenM: numberAt(jaw['gapOpenM'], 'jaw.gapOpenM'),
+          gapClosedM: numberAt(jaw['gapClosedM'], 'jaw.gapClosedM'),
+          halfThicknessM: numberAt(jaw['halfThicknessM'], 'jaw.halfThicknessM'),
+          halfWidthM: numberAt(jaw['halfWidthM'], 'jaw.halfWidthM'),
+          halfLengthM: numberAt(jaw['halfLengthM'], 'jaw.halfLengthM'),
+          topM: numberAt(jaw['topM'], 'jaw.topM'),
+          faceMassKg: numberAt(jaw['faceMassKg'], 'jaw.faceMassKg'),
+        };
+      })(),
+      graspLiftM: numberAt(declared['graspLiftM'], 'kepler.physics.declared.graspLiftM'),
+      timestepS: numberAt(declared['timestepS'], 'kepler.physics.declared.timestepS'),
+      substepsPerFrame: numberAt(declared['substepsPerFrame'], 'kepler.physics.declared.substepsPerFrame'),
+      frictionRange: range(declared['frictionRange'], 'kepler.physics.declared.frictionRange'),
+      cupMassScaleRange: range(declared['cupMassScaleRange'], 'kepler.physics.declared.cupMassScaleRange'),
+      gainRange: range(declared['gainRange'], 'kepler.physics.declared.gainRange'),
+    },
+    draws: Array.isArray(block['draws'])
+      ? (block['draws'] as unknown[]).map((entry) => {
+          const record = objectAt(entry, 'a kepler.physics.draws entry');
+          return {
+            index: numberAt(record['index'], 'a draw index'),
+            friction: numberAt(record['friction'], 'a draw friction'),
+            cupMassKg: numberAt(record['cupMassKg'], 'a draw cup mass'),
+            gain: numberAt(record['gain'], 'a draw gain'),
+          };
+        })
+      : [],
+    graspFailures: numberAt(block['graspFailures'], 'kepler.physics.graspFailures'),
+  };
+}
+
 function coverageAt(value: unknown): VariationCoverage[] {
   if (!Array.isArray(value)) fail(`${INFO_PATH} carries a kepler.variation that is not a list`);
   return (value as unknown[]).map((entry) => {
     const record = objectAt(entry, 'a kepler.variation entry');
     return {
       name: textAt(record['name'], 'a kepler.variation entry name'),
-      unit: record['unit'] === 'rad' ? 'rad' : 'm',
+      unit: typeof record['unit'] === 'string' && record['unit'] !== '' ? record['unit'] : 'unitless',
       low: numberAt(record['low'], 'a kepler.variation entry low'),
       high: numberAt(record['high'], 'a kepler.variation entry high'),
       observedLow: numberAt(record['observedLow'], 'a kepler.variation entry observed low'),
@@ -152,7 +198,10 @@ function parseGenerated(raw: unknown): GeneratedProvenance | null {
     kind: 'generated',
     generator: textAt(block['generator'], 'kepler.generator'),
     generatorVersion: numberAt(block['generatorVersion'], 'kepler.generatorVersion'),
-    sampling: block['sampling'] === 'scripted-kinematic' ? 'scripted-kinematic' : fail('kepler.sampling is not a sampler this build knows'),
+    sampling:
+      block['sampling'] === 'scripted-kinematic' || block['sampling'] === 'physics'
+        ? block['sampling']
+        : fail('kepler.sampling is not a sampler this build knows'),
     controller: textAt(block['controller'], 'kepler.controller'),
     seed: numberAt(block['seed'], 'kepler.seed'),
     episodes: numberAt(block['episodes'], 'kepler.episodes'),
@@ -165,6 +214,7 @@ function parseGenerated(raw: unknown): GeneratedProvenance | null {
       warnings: Array.isArray(scene['warnings']) ? (scene['warnings'] as unknown[]).map((warning) => String(warning)) : [],
     },
     variation: coverageAt(block['variation']),
+    physics: physicsAt(block['physics']),
     success: {
       succeeded: numberAt(success['succeeded'], 'kepler.success.succeeded'),
       total: numberAt(success['total'], 'kepler.success.total'),

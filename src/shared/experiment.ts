@@ -187,7 +187,7 @@ export interface ExperimentResult {
   };
   /** The environment the number was measured in, which a claim carries and never upgrades. */
   readonly environment: {
-    readonly kind: 'kinematic-simulation';
+    readonly kind: 'kinematic-simulation' | 'physics-simulation';
     readonly simulator: string;
     /** What the simulator models, and the one thing it does not. */
     readonly models: string;
@@ -280,6 +280,22 @@ export interface ExperimentRequest {
   readonly heldOut?: number;
   /** The seed the demonstrations are generated from. Held-out scenes are drawn from its successor. */
   readonly seed?: number;
+  /**
+   * Which world the loop measures in.
+   *
+   * `kinematic` is the default and is unchanged: the plan is played back and the object is carried at
+   * the tool. `physics` steps the same plan in MuJoCo, records what the simulator produced, and reads
+   * the success predicate off the simulator's own state — so an episode can fail, and the rate it
+   * reports is a policy's reach rather than a fact about a plan meeting its own intent.
+   */
+  readonly mode?: 'kinematic' | 'physics';
+  /**
+   * The interpreter physics mode steps with, when the caller has one.
+   *
+   * Absent, the run uses the environment the application built and, if that has no simulator, builds
+   * one from a base interpreter this machine has. It never guesses a `python3`.
+   */
+  readonly python?: string;
   /**
    * Whether a person is at this machine to authorise the signature.
    *

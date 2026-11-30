@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""The physics backend: one MuJoCo model, stepped on request, spoken to in JSON lines.
+
+This is the second simulator this build has, and it is deliberately the same shape as the first one
+in `sim/rig.py` — commands in on stdin, one answer out per line on stdout — because the application
+already knows how to talk to a process that answers that way. What changes is what happens between
+the command and the answer: a real contact model, a real gripper closing on the object, and a state
+that is read out of the simulator rather than out of the plan.
+
+The protocol:
+
+    {"id": 1, "op": "probe"}                                  -> {"kind": "probed", ...}
+    {"id": 2, "op": "load", "xml": "<mujoco ...>"}            -> {"kind": "loaded", ...}
+    {"id": 3, "op": "reset", "joints": [...], "cup": [x,y,z],
+     "slides": {"drawer": 0.05},
+     "params": {"friction": 1.0, "cupMassKg": 0.12, "gain": 200}}
+                                                              -> {"kind": "state", ...}
+    {"id": 4, "op": "step", "ctrl": [...], "frames": 1}       -> {"kind": "state", ...}
+    {"id": 5, "op": "close"}                                  -> exits 0
+
+A command that cannot be honoured answers `{"id": n, "kind": "refused", "reason": "..."}`, and a
+`reset` whose joint vector does not match the model's own arm joints is refused rather than padded,
+because a reset that silently leaves one joint where the last episode left it is a dataset with a
+hidden state in it.
+
+**What the state contains, and why each field exists.** `qpos` is the arm's six joints as the
+simulator has them *after* the step: a demonstration recorded from this is what the arm did, not what
+the controller asked for. `cup` is the object's own world position, read from its free joint. `slides`
+is every other jointed body's value, so the drawer's opening is measured rather than assumed.
+`contacts` counts the contacts the object is part of, and `held` says whether any of them is with a
+jaw face — the difference between a hand that closed on the object and one that closed on air.
+"""
+from __future__ import annotations
+
+import json
+import sys
+
+SUBSTEPS = 20
+
+ARM_JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper")
+OBJECT = "cup"
+TOOL_LINK = "moving_jaw_so101_v1_link"
+# The jaw proxy's own tip, in the jaw link's frame: the point the kinematic plan calls the tool.
+TOOL_TIP = (0.0, 0.0, 0.045)
+
+
+def emit(payload: dict) -> None:
+    sys.stdout.write(json.dumps(payload, default=float) + "\n")
+    sys.stdout.flush()
+
+
+def refuse(identifier: object, reason: str) -> None:
+    emit({"id": identifier, "kind": "refused", "reason": reason})
+
+
+class Sim:
+    """The model, the data, and the small amount of state a reset has to write."""
+
+    def __init__(self) -> None:
+        self.mujoco = None
+        self.model = None
+        self.data = None
+        self.arm = []
+        self.object_body = None
+        self.tool_body = None
+        self.slide_joints = []
+        self.jaw_faces = []
+
+    def probe(self, identifier: object) -> None:
+        try:
+            import mujoco  # noqa: F401
+        except Exception as error:  # noqa: BLE001 - the message is the product
+            refuse(identifier, f"mujoco is not installed in {sys.executable}: {type(error).__name__}: {error}")
+            return
+        import mujoco
+
+        emit({"id": identifier, "kind": "probed", "simulator": "MuJoCo", "version": mujoco.__version__, "python": sys.executable})
+
+    def load(self, identifier: object, xml: str) -> None:
+        try:
+            import mujoco
+        except Exception as error:  # noqa: BLE001
+            refuse(identifier, f"mujoco is not installed in {sys.executable}: {type(error).__name__}: {error}")
+            return
+        try:
+            model = mujoco.MjModel.from_xml_string(xml)
+        except Exception as error:  # noqa: BLE001
+            refuse(identifier, f"the scene did not compile in MuJoCo: {type(error).__name__}: {error}")
+            return
+        self.mujoco = mujoco
+        self.model = model
+        self.data = mujoco.MjData(model)
+        self.arm = [model.joint(name).id for name in ARM_JOINTS]
+        self.object_body = model.body(OBJECT).id
+        self.tool_body = model.body(TOOL_LINK).id
+        self.slide_joints = [
+            joint
+            for joint in range(model.njnt)
+            if model.jnt_type[joint] == mujoco.mjtJoint.mjJNT_SLIDE and model.joint(joint).name not in ("jaw_slide",)
+        ]
+        self.jaw_faces = {model.geom(name).id for name in ("jaw_fixed_face", "jaw_moving_face") if name in self._geom_names()}
+        emit(
+            {
+                "id": identifier,
+                "kind": "loaded",
+                "bodies": int(model.nbody),
+                "nq": int(model.nq),
+                "nu": int(model.nu),
+                "timestep": float(model.opt.timestep),
+                "substeps": SUBSTEPS,
+                "joints": [str(model.joint(joint).name) for joint in self.arm],
+            }
+        )
+
+    def _geom_names(self) -> set:
+        return {self.model.geom(geom).name for geom in range(self.model.ngeom)}
+
+    def reset(self, identifier: object, command: dict) -> None:
+        model, data = self.model, self.data
+        if model is None:
+            refuse(identifier, "no scene is loaded: send load before reset")
+            return
+        joints = command.get("joints")
+        if not isinstance(joints, list) or len(joints) != len(self.arm):
+            refuse(identifier, f"a reset needs {len(self.arm)} arm joint values and this one carries {0 if not isinstance(joints, list) else len(joints)}")
+            return
+        cup = command.get("cup")
+        if not isinstance(cup, list) or len(cup) != 3:
+            refuse(identifier, "a reset needs the object's world position as three numbers")
+            return
+        params = command.get("params") or {}
+        friction = params.get("friction")
+        mass = params.get("cupMassKg")
+        gain = params.get("gain")
+        if not all(isinstance(value, (int, float)) and value > 0 for value in (friction, mass, gain)):
+            refuse(identifier, "a reset needs positive friction, cupMassKg and gain")
+            return
+        self.mujoco.mj_resetData(model, data)
+        # The draw is applied to the compiled model, not written into a second scene file: one file
+        # steps every episode and the parameters that changed are the ones the report prints.
+        for geom in range(model.ngeom):
+            if model.body(model.geom_bodyid[geom]).name == OBJECT:
+                model.geom_friction[geom][0] = float(friction)
+        model.body_mass[self.object_body] = float(mass)
+        scale = float(mass) / max(1e-9, float(command.get("nominalMassKg") or mass))
+        model.body_inertia[self.object_body] = model.body_inertia[self.object_body] * scale
+        for actuator in range(model.nu):
+            name = model.actuator(actuator).name
+            if name.endswith("_motor"):
+                model.actuator_gainprm[actuator][0] = float(gain)
+                model.actuator_biasprm[actuator][1] = -float(gain)
+                model.actuator_biasprm[actuator][2] = -float(gain) * float(params.get("dampingRatio") or 0.04)
+        for index, joint in enumerate(self.arm):
+            name = str(model.joint(joint).name)
+            if name == "gripper":
+                data.qpos[model.jnt_qposadr[joint]] = float(joints[index])
+            else:
+                data.qpos[model.jnt_qposadr[joint]] = float(joints[index])
+        free = model.jnt_qposadr[model.joint(f"{OBJECT}_free").id]
+        data.qpos[free : free + 3] = [float(cup[0]), float(cup[1]), float(cup[2])]
+        data.qpos[free + 3 : free + 7] = [1.0, 0.0, 0.0, 0.0]
+        for name, value in (command.get("slides") or {}).items():
+            joint = model.joint(f"{name}_slide").id
+            data.qpos[model.jnt_qposadr[joint]] = float(value)
+        ctrl = command.get("ctrl") or joints
+        data.ctrl[:] = 0.0
+        for index, joint in enumerate(self.arm):
+            data.ctrl[index] = float(ctrl[index])
+        for joint in self.slide_joints:
+            actuator = next((a for a in range(model.nu) if model.actuator(a).name == f"{model.joint(joint).name.rsplit('_slide', 1)[0]}_hold"), None)
+            if actuator is not None:
+                data.ctrl[actuator] = float(data.qpos[model.jnt_qposadr[joint]])
+        self.mujoco.mj_forward(model, data)
+        self.state(identifier)
+
+    def step(self, identifier: object, command: dict) -> None:
+        model, data = self.model, self.data
+        if model is None:
+            refuse(identifier, "no scene is loaded: send load before step")
+            return
+        ctrl = command.get("ctrl")
+        if not isinstance(ctrl, list) or len(ctrl) < len(self.arm):
+            refuse(identifier, f"a step needs at least {len(self.arm)} control values")
+            return
+        for index in range(len(self.arm)):
+            data.ctrl[index] = float(ctrl[index])
+        for _ in range(int(command.get("frames") or 1) * SUBSTEPS):
+            self.mujoco.mj_step(model, data)
+        self.state(identifier)
+
+    def state(self, identifier: object) -> None:
+        model, data = self.model, self.data
+        qpos = [float(data.qpos[model.jnt_qposadr[joint]]) for joint in self.arm]
+        cup = data.xpos[self.object_body]
+        tool = data.xpos[self.tool_body] + data.xmat[self.tool_body].reshape(3, 3) @ TOOL_TIP
+        contacts = 0
+        held = False
+        for index in range(data.ncon):
+            contact = data.contact[index]
+            pair = {int(contact.geom1), int(contact.geom2)}
+            owners = {int(model.geom_bodyid[int(contact.geom1)]), int(model.geom_bodyid[int(contact.geom2)])}
+            if self.object_body not in owners:
+                continue
+            contacts += 1
+            if pair & self.jaw_faces:
+                held = True
+        slides = {}
+        for joint in self.slide_joints:
+            slides[str(model.joint(joint).name).rsplit("_slide", 1)[0]] = float(data.qpos[model.jnt_qposadr[joint]])
+        emit(
+            {
+                "id": identifier,
+                "kind": "state",
+                "qpos": qpos,
+                "cup": [float(cup[0]), float(cup[1]), float(cup[2])],
+                "tool": [float(tool[0]), float(tool[1]), float(tool[2])],
+                "slides": slides,
+                "contacts": contacts,
+                "held": held,
+                "time": float(data.time),
+            }
+        )
+
+
+def main() -> int:
+    sim = Sim()
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            command = json.loads(line)
+        except json.JSONDecodeError as error:
+            refuse(None, f"not a command: {error}")
+            continue
+        identifier = command.get("id")
+        op = command.get("op")
+        try:
+            if op == "probe":
+                sim.probe(identifier)
+            elif op == "load":
+                sim.load(identifier, str(command.get("xml") or ""))
+            elif op == "reset":
+                sim.reset(identifier, command)
+            elif op == "step":
+                sim.step(identifier, command)
+            elif op == "close":
+                emit({"id": identifier, "kind": "closed"})
+                return 0
+            else:
+                refuse(identifier, f"unknown operation {op!r}")
+        except Exception as error:  # noqa: BLE001 - the message is the product
+            refuse(identifier, f"{type(error).__name__}: {error}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

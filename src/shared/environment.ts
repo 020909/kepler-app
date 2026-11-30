@@ -101,6 +101,14 @@ export interface EnvironmentRequest {
   readonly root: string;
   /** The interpreter to build from. It must exist; nothing here invents one. */
   readonly base: string;
+  /**
+   * Whether this environment is for stepping a simulator.
+   *
+   * The kinematic loop needs three packages; a stepped one needs the backend too, and it is a
+   * platform-pinned wheel rather than a version that happens to resolve. Off by default so a build
+   * that only draws a scene does not download a simulator.
+   */
+  readonly backend?: boolean;
 }
 
 /**
