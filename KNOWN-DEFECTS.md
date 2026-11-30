@@ -1004,3 +1004,11 @@ person who presses **Sign** is the one who signed it. Until somebody does, the c
 is unsigned and says so, which is the honest state. The same signature from a terminal, unattended and
 without the application, is `pnpm experiment --sign-only <path>` in a checkout — the documented path
 rather than a workaround, and the one to quote to a stranger.
+
+## The physics number is deterministic now, and the floor that measures it needs torch
+
+Two things made one seed produce different physics numbers: the fit was unseeded (`torch.manual_seed` was missing, so two fits of one dataset drew different weights), and `sim/physics.py` multiplied the cup's **current** inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. Both are fixed on `kepl/physics-determinism` (commit `cad65191`): two 400-epoch fits of one dataset hash the same, and three 200-scene runs at seed 7 give one number in each arm.
+
+What is not fixed is the fit this machine runs without torch. The same 400-epoch recipe on the numpy floor lands at 0 of 200 held-out scenes; on torch (CPU) it lands at 200 of 200 kinematic. The application's environment pins do not include torch, so a run with no `KEPLER_FIT_PYTHON` and no working Kaggle session measures the numpy floor and reports a real 0%. Adding torch to the pins is a download and a size decision, not a code decision.
+
+And the Kaggle path is blocked by the credential's shape, not by the code. The stored key is a legacy Kaggle key: `GET /api/v1/datasets/list` answers 200 with it, while `POST /api/v1/blobs/upload` answers 401 with both Basic and Bearer. A `KGAT_` token is what the upload flow reads; until one is stored, a fit falls to the local floor.

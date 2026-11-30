@@ -125,7 +125,7 @@ Never compete with Antioch on simulation fidelity. Compete on the gripper. Compe
 The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `main`.
 
 **Working:**
-- Six stations on a permanent rail (record, audit, compare, loop, train, brief)
+- Seven stations on one rail (code, record, train, visualise, replay, evaluate, loop)
 - Evidence ledger with signed claims (BLAKE3, DSSE envelope)
 - Agent with code surface (read/write files, reviewable diffs, sandboxed command runner) and operation surface (typed, gated, logged)
 - MuJoCo physics simulator as Python sidecar (sim/physics.py)
@@ -135,11 +135,17 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 - LeRobot dataset import via Hub
 - IK and reachability refusal (gripper 5cm vs cup 8cm → instant impossible answer)
 
-**Not working / broken:**
-- Physics number is not reproducible: same code and seed gave 0% then 27.5% — the per-episode physics draw (friction, cup mass, servo gain) is not seeded from the run seed. KEPL-122 proved fits were unseeded. Until this is fixed, no physics number can be quoted.
-- Grasp fix (PR #183): took physics score from 27.5% to 99.0% kinematic and exposed that the trained policy scores 5% (policy imitating a script is worse than the script). PR conflicts with main after a signing fix landed. Unmerged.
-- Signature never completes inside the packaged build — proven up to the presence gate, never past it.
-- Trained policy loses to its own scripted demonstrator: 5% vs 27.5%. This is not a bug — it is physics. The only fix is human-seeded demonstrations, not more script variants.
+**Fixed on 30 November, on `kepl/physics-determinism` (commit `cad65191`):**
+- **The fit is seeded.** `sim/train.py` calls `torch.manual_seed(seed)` and seeds the numpy fallback, so the same data and recipe are byte-identical weights; a different seed is different weights. Two 400-epoch fits on one dataset hashed the same.
+- **The cup's inertia no longer compounds.** `sim/physics.py` scaled the *current* inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. A reset now scales the compiled base, so every episode starts from one world.
+- **The fixes are measured, not argued.** Same seed, same 200 sealed scenes, three runs: the scripted controller in physics **100.0% [98.1, 100.0]**; the trained policy in kinematic **100.0% [98.1, 100.0]**; the trained policy in physics **35.5% [29.2, 42.3]**. The pre-fix numbers (27.5% scripted, 99.0% kinematic, 5.0% physics) are history, in KEPL-122's commit. The jaw fix raised the scripted number; the inertia fix roughly doubled the trained policy's.
+- **The local fit's floor is torch, not numpy.** The same 400-epoch recipe on numpy lands at 0 of 200; on torch (CPU) it lands at 200 of 200 in kinematic. The app's environment pins do not include torch yet.
+
+**Still open:**
+- **Signature in the package.** The packaged verifier runs and refuses a bundle with no person; the last step is a click, and this branch has not yet had that click.
+- **Kaggle upload.** The stored credential is a legacy key: it reads (datasets list 200) but the upload API answers 401. A `KGAT_` token is needed before a fit can travel.
+- **Trained policy still loses to its own script in physics** — 35.5% against the script's 100%, at one seed and 200 scenes. That is physics, not a reader defect.
+- **The three audit checks** (solver ejection, objects spawned inside support, objects stuck to the gripper) are not started; the backend does not yet emit contact pairs or solver events.
 
 **Not built yet (from the 16-layer plan):**
 - Real robot deployment (ROS 2, vendor SDKs, hardware connectors) — Layer 12/13
@@ -156,9 +162,9 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 
 ## Immediate next steps (in order)
 
-1. **Fix physics seeding** — the per-episode draw must be seeded from the run's seed so the same run gives the same number twice. This is KEPL-122.
-2. **Merge grasp fix** (#183) — resolve conflict with main, merge. This makes the kinematic number honest (99.0%).
-3. **Fix signature in packaged build** — get a complete signed result out of the DMG, not just out of dev mode.
+1. ~~**Fix physics seeding**~~ — done: the fit is seeded, the inertia no longer compounds, and three runs at one seed give one number (see above).
+2. ~~**Merge grasp fix (#183)**~~ — merged with KEPL-122, on `kepl/physics-determinism`.
+3. **Finish the signature in the packaged build** — the verifier runs from the bundle and refuses an unsigned claim; the remaining step is a person pressing **Sign** in the DMG, then recording `verdict ok`.
 4. **Build the three audit checks** — solver-ejection check, objects-spawned-inside-support check, objects-stuck-to-gripper check. About a day each. Arithmetic over the step log already written. Replay is free because the sim is seeded.
 5. **Paired evaluation against scripted baseline with confidence interval** — this is the specific thing a Figure AI staff engineer would notice in 10 minutes.
 
@@ -170,7 +176,7 @@ Do not start anything else until steps 1-3 are done. The number being wrong is w
 
 - **Machine:** 2020 Intel MacBook Pro, 16 GB RAM, no GPU. PyTorch pinned at 2.2.2 (last Intel Mac wheel). The app never imports torch directly — training and simulation are separate processes that emit JSON lines.
 - **Budget:** Zero. Free tools only (MIT/Apache/BSD). Heavy compute goes to Kaggle (2×T4, ~30 GPU-hours/week, 12-hour session cap with checkpoint-and-resume).
-- **Model key:** NVIDIA NIM key available — OpenAI-compatible, use as the OpenAI-compatible provider in the agent gateway.
+- **Model key:** NVIDIA NIM key is in the login keychain under the provider key store (account `nim`), not an environment variable; the model row reads it there. Kaggle's stored key is legacy: it reads, but the upload API needs a `KGAT_` token.
 - **GitHub Actions:** Out of free minutes. Merge using local gates only — do not wait for CI.
 - **Apple certificate:** $99, deferred until later. App is unsigned; first launch takes ~1 minute due to macOS verification. Known, accepted for now.
 - **Genesis:** Requires PyTorch modern — cloud only on this machine. MuJoCo is the local backend, Genesis/Isaac are cloud backends behind the same protocol.
