@@ -1,7 +1,8 @@
 import { useEffect, useMemo, type JSX } from 'react';
 import { TEMPOS, TEMPO_LABELS } from '@renderer/design/shell';
-import { useKeplerStore } from '@renderer/state/store';
+import { openRoot, useKeplerStore } from '@renderer/state/store';
 import { selectionOf } from '@renderer/state/selection';
+import { ACTIONS_EVENT } from '@renderer/state/keys';
 import { changedSince, iterationLine } from '../../../shared/iteration';
 
 /**
@@ -18,6 +19,9 @@ import { changedSince, iterationLine } from '../../../shared/iteration';
 export function IterationStrip(): JSX.Element {
   const tempo = useKeplerStore((state) => state.tempo);
   const setTempo = useKeplerStore((state) => state.setTempo);
+  const root = useKeplerStore((state) => openRoot(state));
+  const agentOpen = useKeplerStore((state) => state.operationOpen);
+  const setOperationOpen = useKeplerStore((state) => state.setOperationOpen);
   const fossils = useKeplerStore((state) => state.fossils);
   const claims = useKeplerStore((state) => state.claims);
   const runs = useKeplerStore((state) => state.runs);
@@ -44,20 +48,34 @@ export function IterationStrip(): JSX.Element {
 
   return (
     <div className="strip">
-      <div className="tempo" role="group" aria-label="Tempo">
-        {TEMPOS.map((candidate) => (
-          <button
-            key={candidate}
-            type="button"
-            className="tempo-word"
-            aria-pressed={candidate === tempo}
-            data-tempo={candidate}
-            onClick={() => setTempo(candidate)}
-          >
-            {TEMPO_LABELS[candidate]}
-          </button>
-        ))}
+      <div className="strip-brand">
+        <span className="strip-dot" aria-hidden="true" />
+        <span className="strip-wordmark">Kepler</span>
+        {root === null ? null : (
+          <>
+            <span className="strip-slash">/</span>
+            <span className="strip-station" title={root}>
+              {root.split('/').filter(Boolean).pop() ?? root}
+            </span>
+          </>
+        )}
       </div>
+      {iterations.length === 0 ? null : (
+        <div className="tempo" role="group" aria-label="Tempo">
+          {TEMPOS.map((candidate) => (
+            <button
+              key={candidate}
+              type="button"
+              className="tempo-word"
+              aria-pressed={candidate === tempo}
+              data-tempo={candidate}
+              onClick={() => setTempo(candidate)}
+            >
+              {TEMPO_LABELS[candidate]}
+            </button>
+          ))}
+        </div>
+      )}
       {iterations.length === 0 ? (
         <span className="strip-note">No iterations yet.</span>
       ) : (
@@ -84,6 +102,25 @@ export function IterationStrip(): JSX.Element {
       )}
 
       {change === null ? null : <span className="strip-change mono" data-change>{change}</span>}
+      <div className="strip-actions">
+        <button
+          type="button"
+          className="strip-action"
+          data-strip-action="actions"
+          onClick={() => window.dispatchEvent(new CustomEvent(ACTIONS_EVENT))}
+        >
+          Search <kbd>⌘K</kbd>
+        </button>
+        <button
+          type="button"
+          className="strip-action"
+          data-strip-action="agent"
+          aria-pressed={agentOpen}
+          onClick={() => setOperationOpen(!agentOpen)}
+        >
+          Agent <kbd>⌘J</kbd>
+        </button>
+      </div>
     </div>
   );
 }

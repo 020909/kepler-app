@@ -181,8 +181,10 @@ The design is Cursor-shaped: dark, hairline borders, content as the interface, o
 - **Loop** is a command bar, a live timeline and a result, not a form and a log. The nine steps are a vertical line with state nodes; the running node pulses and its clock is elapsed time. Past steps clamp to two lines; the current and refused steps open up. The number is 64px with its interval beside it; the paired delta is its own 28px figure; failures are rows, not cards.
 - **The claim** is a certificate: a state seal (verified / unsigned / not verified), the short claim id, pins, the verifier's own line, and the sign action. The top rule is green, amber or red.
 - **The agent** is a 460px right-hand sheet: fixed header with model, provider and ceiling; a scrolling thread; compact tool calls with arguments folded away; a sticky composer. Model settings fold into one line. The rail has a chat control and `⌘J` still opens it.
-- **The shell** no longer renders 320px of "not measured": the inspector appears only when a dataset or an episode is selected. The rail controls are 30px, the strip is 28px, and station padding is 16/24 instead of 24/32.
-- **Scope:** Loop, the agent and the certificate have bespoke layouts. Code, Record, Train, Visualise, Replay and Evaluate inherit the shell, spacing and type but keep their existing internal surfaces; station-specific polish is the next UI pass.
+- **First launch** is a branded read of the machine rather than a diagnostic: a wordmark, one sentence about what was read and that it stays local, a hairline scan, rows without cards, and one solid primary action.
+- **The global bar** carries the wordmark, the open folder, `Search ⌘K` and `Agent ⌘J`. Tempo appears only once an iteration exists; before that it was a control with nothing to switch. The app has its own icns, the menu says Kepler and uses the About panel, and the packaged View menu no longer exposes reload or devtools.
+- **The shell** no longer renders 320px of "not measured": the inspector appears only when a dataset or an episode is selected. The rail controls are 30px, the strip is 40px, and station padding is 16/24 instead of 24/32.
+- **Scope:** Loop, the agent, the certificate and first launch have bespoke layouts. Code, Record, Train, Visualise, Replay and Evaluate inherit the shell, spacing and type but keep their existing internal surfaces; station-specific polish is the next UI pass.
 
 ---
 

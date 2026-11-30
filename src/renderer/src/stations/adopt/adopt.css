@@ -1,42 +1,98 @@
-/* The first launch: a line across an empty window, then what was found. */
+/* The first launch: a branded read of this machine, then what was found. */
 
 .adopt {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
+  gap: var(--space-24);
+  width: min(980px, 100%);
   min-height: 100%;
-  padding: var(--space-24) var(--space-32);
+  margin: 0 auto;
+  padding: 56px 40px 32px;
   background: var(--canvas);
 }
 
+.adopt-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 720px;
+}
+
+.adopt-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.adopt-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-blue);
+}
+
+.adopt-wordmark {
+  color: var(--ink);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.01em;
+}
+
+.adopt-tag {
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.adopt-title {
+  margin: var(--space-8) 0 0;
+  color: var(--ink);
+  font-size: var(--type-verdict);
+  line-height: var(--leading-verdict);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.035em;
+}
+
+.adopt-intro {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--mute);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+}
+
+/* The scan, as a hairline rather than a 40px slab. */
 .adopt-line {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
 }
 
-/* Forty pixels of progress at the top of an otherwise empty window, which is the whole
-   of what a first launch shows while it reads. */
 .adopt-bar {
   width: 100%;
-  height: 40px;
-  background: var(--elevated);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+  height: 2px;
+  background: var(--hairline);
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
 }
 
 .adopt-bar-fill {
   height: 100%;
-  background: var(--hairline-strong);
+  background: var(--brand-blue);
   transition: width 120ms linear;
 }
 
 .adopt-source {
   margin: 0;
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
-  color: var(--mute);
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
 }
 
 .adopt-rows {
@@ -45,90 +101,88 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 0;
+  border-top: var(--border) solid var(--hairline);
 }
 
 .adopt-row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 3fr) max-content;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.6fr) minmax(0, 2.2fr) max-content;
   gap: var(--space-16);
   align-items: baseline;
-  padding: var(--space-8) var(--space-12);
-  background: var(--card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+  padding: var(--space-12) 0;
+  background: transparent;
+  border: 0;
+  border-bottom: var(--border) solid var(--hairline-soft);
+  border-radius: 0;
 }
 
 .adopt-row-label {
   margin: 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-  color: var(--ink);
 }
 
 .adopt-row-detail {
   margin: 0;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--mute);
   overflow-wrap: anywhere;
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 15px;
 }
 
 .adopt-row-inference {
   margin: 0;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
   color: var(--body);
-}
-
-/* Removing a row is removing the inference, so the control says which one and is never
-   hidden behind an icon nobody recognises. */
-.adopt-row-remove {
-  padding: var(--space-2) var(--space-8);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--body);
-  background: none;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
 }
 
 .adopt-row-acts {
   display: flex;
-  gap: var(--space-8);
+  gap: var(--space-4);
   align-items: baseline;
 }
 
-/* The one obvious next action: a dataset the scan found, that the product can open.
-   It is the first button on a row and it reads as the primary act, because it is. */
+.adopt-row-remove {
+  padding: 2px var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mute);
+  font-size: 10px;
+  line-height: 14px;
+  cursor: pointer;
+}
+
 .adopt-row-open {
-  padding: var(--space-2) var(--space-8);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--void);
+  padding: 2px var(--space-8);
+  border: var(--border) solid var(--ink);
+  border-radius: 4px;
   background: var(--ink);
-  border: 1px solid var(--ink);
-  border-radius: var(--radius-sm);
+  color: var(--canvas);
+  font-size: 10px;
+  line-height: 14px;
   cursor: pointer;
 }
 
 .adopt-row-open:hover {
-  background: var(--body);
-  border-color: var(--body);
+  opacity: 0.88;
 }
 
 .adopt-row-remove:hover {
   color: var(--warn);
-  border-color: var(--hairline-strong);
 }
 
 .adopt-row-open:focus-visible,
 .adopt-row-remove:focus-visible,
 .adopt-done:focus-visible,
 .adopt-open:focus-visible {
-  outline: 2px solid var(--brand-blue);
-  outline-offset: -2px;
+  outline: 1px solid var(--brand-blue);
+  outline-offset: 2px;
 }
 
 .adopt-skipped {
@@ -137,51 +191,73 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 2px;
 }
 
-/* What a bounded read left out, in the same ink as the rest: coverage is information. */
 .adopt-skipped-line {
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--mute);
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
 }
 
 .adopt-empty {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  padding: var(--space-12);
-  background: var(--card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
+  padding: var(--space-16) 0;
+  border-top: var(--border) solid var(--hairline);
+  border-bottom: var(--border) solid var(--hairline);
+  background: transparent;
 }
 
 .adopt-empty-line {
   margin: 0;
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
   color: var(--ink);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
 }
 
 .adopt-empty-note {
   margin: 0;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--body);
+  max-width: 64ch;
+  color: var(--mute);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
 }
 
 .adopt-open,
 .adopt-done {
-  align-self: start;
-  padding: var(--space-4) var(--space-12);
+  align-self: flex-start;
+  padding: 6px var(--space-12);
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: 5px;
+  background: none;
+  color: var(--ink);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-  color: var(--ink);
-  background: none;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
   cursor: pointer;
+}
+
+.adopt-done {
+  border-color: var(--ink);
+}
+
+.adopt-acts[data-primary='done'] .adopt-done,
+.adopt-acts[data-primary='open'] .adopt-open {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+.adopt-acts[data-primary='done'] .adopt-open,
+.adopt-acts[data-primary='open'] .adopt-done {
+  color: var(--mute);
+}
+
+.adopt-open:hover,
+.adopt-done:hover {
+  background: var(--elevated);
 }
 
 .adopt-foot {
@@ -190,20 +266,36 @@
   align-items: baseline;
   gap: var(--space-16);
   margin-top: auto;
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-12);
+  border-top: var(--border) solid var(--hairline);
 }
 
 .adopt-local {
   margin: 0;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--mute);
+  max-width: 56ch;
+  color: var(--stone);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.adopt-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
 }
 
 @media (max-width: 900px) {
+  .adopt {
+    padding: 32px 20px 24px;
+  }
+
   .adopt-row {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .adopt-title {
+    font-size: var(--type-verdict);
   }
 }
 

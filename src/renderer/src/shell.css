@@ -126,31 +126,6 @@ button {
   background: var(--brand-blue);
 }
 
-.rail-tool {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-top: var(--space-8);
-  border-radius: var(--radius-sm);
-  color: var(--stone);
-  cursor: pointer;
-  transition:
-    background-color var(--motion-hover) var(--ease-hover),
-    color var(--motion-hover) var(--ease-hover);
-}
-
-.rail-tool svg {
-  width: 16px;
-  height: 16px;
-}
-
-.rail-tool:hover,
-.rail-tool:focus-visible {
-  background: var(--card);
-  color: var(--ink);
-}
-
 .rail-foot {
   margin-top: auto;
   padding-top: var(--space-8);
@@ -171,12 +146,134 @@ button {
 .strip {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
-  height: 28px;
+  gap: var(--space-8);
+  height: 40px;
   padding: 0 var(--space-12);
   flex: none;
   background: var(--canvas);
   border-bottom: var(--border) solid var(--hairline);
+}
+
+.strip-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+}
+
+.strip-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand-blue);
+}
+
+.strip-wordmark {
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.01em;
+}
+
+.strip-slash {
+  color: var(--stone);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.strip-station {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex: none;
+}
+
+.strip-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 24px;
+  padding: 0 var(--space-8);
+  border-radius: 5px;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 14px;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-hover) var(--ease-hover),
+    color var(--motion-hover) var(--ease-hover);
+}
+
+.strip-action:hover,
+.strip-action:focus-visible,
+.strip-action[aria-pressed='true'] {
+  background: var(--elevated);
+  color: var(--ink);
+}
+
+.strip-action kbd {
+  padding: 0 3px;
+  border: var(--border) solid var(--hairline);
+  border-radius: 3px;
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 13px;
+}
+
+.strip-iterations {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.strip-iteration {
+  padding: 3px var(--space-4);
+  border-radius: 4px;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.strip-iteration:hover,
+.strip-iteration.is-selected {
+  background: var(--elevated);
+  color: var(--ink);
+}
+
+.strip-change {
+  flex: none;
+  color: var(--stone);
+  font-size: var(--type-micro);
+  line-height: 14px;
+}
+
+@media (max-width: 980px) {
+  .strip-station,
+  .strip-slash,
+  .strip-action kbd {
+    display: none;
+  }
 }
 
 .tempo {

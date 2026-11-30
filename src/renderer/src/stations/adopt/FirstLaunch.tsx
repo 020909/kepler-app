@@ -63,6 +63,21 @@ export function FirstLaunch({
 
   return (
     <section className="adopt" data-adopt={report === null ? 'reading' : empty ? 'empty' : 'found'} aria-label="Adoption">
+      <header className="adopt-head">
+        <div className="adopt-brand">
+          <span className="adopt-dot" aria-hidden="true" />
+          <span className="adopt-wordmark">Kepler</span>
+          <span className="adopt-tag">first launch</span>
+        </div>
+        <h1 className="adopt-title">
+          {report === null ? 'Reading this machine.' : empty ? 'Nothing to adopt yet.' : 'Start from what is already here.'}
+        </h1>
+        <p className="adopt-intro">
+          Kepler looked for physical AI work on this machine: datasets, runs, configs, history. Everything below stays local,
+          and a row you remove takes its inference with it.
+        </p>
+      </header>
+
       <div className="adopt-line">
         <div
           className="adopt-bar"
@@ -130,7 +145,7 @@ export function FirstLaunch({
       <footer className="adopt-foot">
         <p className="adopt-local">{STAYS_LOCAL}</p>
         {report === null ? null : (
-          <div className="adopt-acts">
+          <div className="adopt-acts" data-primary={openable ? 'done' : 'open'}>
             {/*
               One obvious next action, always. When the scan found a dataset it is that dataset's
               own button on its row; when it did not, pointing Kepler at a folder is the only useful

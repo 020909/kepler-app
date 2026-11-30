@@ -202,6 +202,12 @@ async function runSmoke(): Promise<void> {
  * something no application menu can set.
  */
 function installMenu(): void {
+  app.setAboutPanelOptions({
+    applicationName: 'Kepler',
+    applicationVersion: app.getVersion(),
+    version: app.getVersion(),
+    copyright: 'Kyros Labs',
+  });
   const openCredentials = (): void => {
     const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
     if (window !== undefined && !window.webContents.isDestroyed()) window.webContents.send(CRED_OPEN);
@@ -209,7 +215,7 @@ function installMenu(): void {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
-        label: app.name,
+        label: 'Kepler',
         submenu: [
           { role: 'about' },
           { type: 'separator' },
@@ -233,7 +239,12 @@ function installMenu(): void {
           { role: 'selectAll' },
         ],
       },
-      { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
+      {
+        label: 'View',
+        submenu: app.isPackaged
+          ? [{ role: 'togglefullscreen' }]
+          : [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'togglefullscreen' }],
+      },
       { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'front' }] },
     ]),
   );

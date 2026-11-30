@@ -99,6 +99,8 @@ export function OperationPane(): JSX.Element | null {
   const [state, setState] = useState<OperationRunState | null>(null);
   const [draft, setDraft] = useState('Read the take table and tell me how many takes are unjudged.');
   const [note, setNote] = useState<string | null>(null);
+  /** The prompt a person sent, echoed in the thread as their turn. */
+  const [asked, setAsked] = useState<string | null>(null);
   /** 'live' while the stream is writing, 'record' once the transcript was read back. */
   const [source, setSource] = useState<'live' | 'record'>('live');
   /** The run a stop is aimed at, read at the instant the entry lands rather than captured by a render. */
@@ -202,6 +204,7 @@ export function OperationPane(): JSX.Element | null {
     const channel = bridge();
     if (channel?.operationRun === undefined) return;
     setEntries([]);
+    setAsked(draft.trim() === '' ? null : draft.trim());
     setState('running');
     setSource('live');
     setNote(null);
@@ -240,6 +243,7 @@ export function OperationPane(): JSX.Element | null {
         return;
       }
       setEntries(run.entries);
+      setAsked(null);
       setState(run.state);
       setSource('record');
     });
@@ -292,6 +296,11 @@ export function OperationPane(): JSX.Element | null {
         {note === null ? null : <p className="operation-note" role="status">{note}</p>}
 
         <div className="operation-thread">
+          {asked === null ? null : (
+            <div className="operation-user" data-operation-user="true">
+              <p className="operation-user-text">{asked}</p>
+            </div>
+          )}
           {running ? (
           <p className="operation-working" role="status" data-operation-working="true" data-operation-elapsed={elapsed}>
             {entries.length === 0

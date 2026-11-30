@@ -91,6 +91,8 @@ async function main() {
   const executable = path.join(appPath, 'Contents/MacOS/Electron');
   await cp(executable, path.join(appPath, 'Contents/MacOS/Kepler'));
   await rm(executable);
+  /** The dock and the dmg carry the mark, not Electron's default icon. */
+  await cp(path.join(root, 'build/icon.icns'), path.join(appPath, 'Contents/Resources/Kepler.icns'));
 
   const plistPath = path.join(appPath, 'Contents/Info.plist');
   const plist = await readFile(plistPath, 'utf8');
@@ -107,7 +109,8 @@ async function main() {
     .replace(
       /<key>CFBundleIdentifier<\/key>\s*<string>[^<]*<\/string>/,
       '<key>CFBundleIdentifier</key><string>ai.kyros.kepler</string>',
-    );
+    )
+    .replace(/<key>CFBundleIconFile<\/key>\s*<string>[^<]*<\/string>/, '<key>CFBundleIconFile</key><string>Kepler</string>');
   await writeFile(plistPath, patched);
 
   const resources = path.join(appPath, 'Contents/Resources/app');
