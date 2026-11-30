@@ -80,6 +80,17 @@ export interface ArmModel {
 /** How many boxes a cup's wall is made of. An assumption, printed with the scene. */
 export const CUP_WALL_SEGMENTS = 12;
 
+/**
+ * The finger's own shape, in its link's frame: 55 mm long, with 6 mm of it above the tool point.
+ *
+ * These live here rather than inside `jawGeometry` because the grasp width depends on them: the
+ * jaws can only close on the part of an object that the faces actually span in height, so the band
+ * is `[grasp - fingerDepth, grasp + fingerTop]` in the object's frame.
+ */
+export const FINGER_HALF_LENGTH_M = 0.0275;
+export const FINGER_TOP_M = 0.006;
+export const FINGER_DEPTH_M = FINGER_HALF_LENGTH_M - FINGER_TOP_M;
+
 const ARM_RGBA: readonly [number, number, number, number] = [0.86, 0.72, 0.12, 1];
 
 function halfOf(size: Triple): Triple {
@@ -396,14 +407,81 @@ export interface JawGeometry {
 }
 
 /**
- * The finger geometry for one arm and one object width.
+ * How wide an object is across the narrowest horizontal direction, over the parts the jaws span.
  *
- * A closed gap of `2 * radius - squeeze` means the close is a 2 mm squeeze on the object rather than
- * a gap it slides through, and an open gap of at least 50 mm means the hand can descend over it. Both
- * numbers are functions of the object, so a wider cup gets a wider open that the arm's jaw travel
- * still covers — and the report prints the pair it used.
+ * The jaw's closed gap has to be a number the object's own surface can meet, and a radius is not
+ * that number. This cup's shell is a ring of boxes: their corners stand outside the circle they are
+ * placed on, so a gap of twice the radius closes on air, and the jaw then carries the cup only when
+ * the cup happens to be off-centre enough to be pinched. The width is read from the parts instead —
+ * the support of each part's footprint in a direction, summed with the support in the opposite
+ * direction — and only parts whose own height overlaps the finger's band can contribute, because a
+ * part below the fingertips is a part the jaw cannot close on.
  */
-export function jawGeometry(arm: ArmModel, objectRadiusM: number): JawGeometry | null {
+export function lateralWidthM(parts: readonly ResolvedGeom[], bandBottom: number, bandTop: number): number | null {
+  const reachable = parts.filter((part) => {
+    const centre = part.pos ?? [0, 0, 0];
+    const size = part.size ?? [];
+    const lift = part.type === 'cylinder' || part.type === 'sphere' ? (size[1] ?? size[0] ?? 0) : part.type === 'box' ? (size[2] ?? 0) : 0;
+    return centre[2] + lift >= bandBottom && centre[2] - lift <= bandTop;
+  });
+  if (reachable.length === 0) return null;
+  let width = Number.POSITIVE_INFINITY;
+  for (let step = 0; step < 180; step += 1) {
+    const angle = (step * Math.PI) / 180;
+    const u: Triple = [Math.cos(angle), Math.sin(angle), 0];
+    // The object is the union of its parts, so a side is the farthest *part* on that side, never the
+    // nearest: a small part that happens to sit on the axis does not make the vessel thin.
+    const front = Math.max(...reachable.map((part) => supportOf(part, u)));
+    const back = Math.max(...reachable.map((part) => supportOf(part, [-u[0], -u[1], 0])));
+    if (front + back < width) width = front + back;
+  }
+  return Number.isFinite(width) ? width : null;
+}
+
+/** A part's farthest point along one horizontal direction, from its own footprint. */
+function supportOf(part: ResolvedGeom, u: Triple): number {
+  const centre = part.pos ?? [0, 0, 0];
+  const size = part.size ?? [];
+  const reach = centre[0] * u[0] + centre[1] * u[1];
+  if (part.type === 'cylinder' || part.type === 'sphere') return reach + (size[0] ?? 0);
+  if (part.type !== 'box') {
+    // A capsule or an unhandled primitive: its bounding radius is wider than its outline, which
+    // over-reports the width and can only make the gap tighter than it needs to be.
+    return reach + Math.hypot(size[0] ?? 0, size[1] ?? 0);
+  }
+  const [halfX, halfY] = [size[0] ?? 0, size[1] ?? 0];
+  const tilt = part.axisangle ?? null;
+  if (tilt !== null && Math.abs(Math.abs(tilt.axis[2]) - 1) > 1e-6) return reach + Math.hypot(halfX, halfY);
+  const angle = tilt?.axis[2] !== undefined && tilt.axis[2] < 0 ? -tilt.angle : (tilt?.angle ?? 0);
+  // The box's local x, which is what `axisangle` rotates, and its local y a quarter turn on.
+  const along: [number, number] = [Math.cos(angle), Math.sin(angle)];
+  const across: [number, number] = [-Math.sin(angle), Math.cos(angle)];
+  return reach + halfX * Math.abs(along[0] * u[0] + along[1] * u[1]) + halfY * Math.abs(across[0] * u[0] + across[1] * u[1]);
+}
+
+/**
+ * What the jaws are asked to meet: the object's width where they close, and how far in they go.
+ *
+ * `widthM` is measured from the object's own parts (see `lateralWidthM`); the squeeze is how far
+ * inside that width each face is driven, which is what turns the close into a press rather than a
+ * slide past the shell; the clearance is how much room the open jaw leaves for the descent.
+ */
+export interface JawContact {
+  readonly widthM: number;
+  readonly squeezeM: number;
+  readonly clearanceM: number;
+}
+
+/**
+ * The finger geometry for one arm and one object.
+ *
+ * The closed gap is the object's own width across the direction the jaws close, less a squeeze on
+ * each side, so the close presses on the shell rather than meeting air; the open gap clears it by
+ * the declared clearance a side so the descent does not scrape. With no measured width — a scene
+ * that has not been resolved, or a caller that only knows a radius — the radius-based estimate is
+ * what there is, and it is stated as the estimate it is.
+ */
+export function jawGeometry(arm: ArmModel, objectRadiusM: number, contact: JawContact | null = null): JawGeometry | null {
   const jaw = arm.joints.find((joint) => joint.name === 'gripper');
   const jawProxy = arm.proxies.find((proxy) => proxy.link === 'moving_jaw_so101_v1_link');
   if (jaw === undefined || jawProxy === undefined) return null;
@@ -424,32 +502,35 @@ export function jawGeometry(arm: ArmModel, objectRadiusM: number): JawGeometry |
   // The closing axis is the wrist's own x, orthogonalised against `down` so the two are a frame.
   const seed: Triple = Math.abs(down[0]) > 0.9 ? [0, 1, 0] : [1, 0, 0];
   const across = normalise(cross(down, seed));
+  const width = contact?.widthM ?? 2 * objectRadiusM * 1.25;
+  const squeeze = contact?.squeezeM ?? 0.002;
+  const clearance = contact?.clearanceM ?? 0.015;
   return {
     tool,
     down,
     across,
     fingers: {
       /**
-       * A vessel is not a cylinder: the cup's wall is a ring of boxes, and a box's corner stands
-       * outside the radius it was placed at. A gap derived from the radius alone is 6 mm too narrow
-       * for the cup it is meant to clear, and the fingers then scrape it on the way in and carry it
-       * out on the way up — measured, not guessed: at a gap of twice the radius the cup touches both
-       * faces at full open.
-       */
-      gapOpenM: 2 * (objectRadiusM * 1.25) + 0.026,
-      /**
-       * Closed onto the vessel's own corners, not through them.
+       * The open gap is the object's width plus room to descend around it.
        *
-       * The wall ring's outer corner stands a quarter of the radius outside the cylinder it
-       * approximates, so a gap of twice the radius would put each face 3.5 mm inside the shell and
-       * let the solver push the cup out sideways instead of clamping it. This closes to the corner
-       * with two millimetres of squeeze on it, which is a pinch rather than an interpenetration.
+       * A radius is not the object's width: this cup's shell is a ring of boxes whose corners stand
+       * outside the circle they are placed on, so a gap derived from the radius alone is 6 mm too
+       * narrow for the cup it is meant to clear, and the fingers then scrape it on the way in and
+       * carry it out on the way up.
        */
-      gapClosedM: 2 * (objectRadiusM * 1.25) - 0.002,
+      gapOpenM: width + 2 * clearance,
+      /**
+       * The closed gap is narrower than the shell by the squeeze on each side, and that is the
+       * whole grasp: at `width + 1.35 mm` a side the faces meet nothing, the close is air, and the
+       * cup is carried only when it happens to sit off-centre enough to be pinched (measured: 32 of
+       * 200 episodes never lifted it). Closing inside the shell makes the servo stall against the
+       * contact, and the force it stalls at is the grip.
+       */
+      gapClosedM: width - 2 * squeeze,
       halfThicknessM: 0.004,
       halfWidthM: 0.010,
-      halfLengthM: 0.0275,
-      topM: 0.006,
+      halfLengthM: FINGER_HALF_LENGTH_M,
+      topM: FINGER_TOP_M,
       faceMassKg: 0.02,
     },
   };
@@ -494,33 +575,46 @@ function onFingers(geometry: JawGeometry, lateral: number, depth: number): Tripl
  */
 function fingersXml(geometry: JawGeometry): string[] {
   const { fingers, down, across } = geometry;
-  const travel = fingers.gapOpenM - fingers.gapClosedM;
-  const depth = fingers.halfLengthM - fingers.topM;
   /**
-   * The faces are placed so that **closed** is centred on the tool axis.
+   * Both faces move, half the gap change each, so the pinch stays centred on the tool axis at every
+   * opening.
    *
-   * A pair positioned symmetrically when open cannot pinch symmetrically when one of them is the
-   * only one that moves: the pinch would land half the travel to one side of the object, one face
-   * short of it and the other through its wall. Measured on this scene, that was a jaw which closed
-   * on one side of the cup and carried it out again. So the fixed face sits where the closed pair
-   * puts it, and the carriage starts one full travel further out.
+   * One face fixed to the wrist cannot work: it has to sit where the *closed* pair puts it, which is
+   * inside the object's own width, so the finger scrapes the object on the way down and the cup is
+   * pushed off its pose before the close begins — measured, the tool stalled 50 mm short of the grasp
+   * with `cup_wall_07 <-> jaw_fixed_face` in contact at the rim. With both faces on carriages driven
+   * by the same joint value, the open jaw clears the object on both sides and the closed jaw presses
+   * on both, and the object's own width decides the gap.
    */
+  const half = (fingers.gapOpenM - fingers.gapClosedM) / 2;
+  const depth = fingers.halfLengthM - fingers.topM;
   const closed = fingers.gapClosedM / 2 + fingers.halfThicknessM;
-  const open = closed + (fingers.gapOpenM - fingers.gapClosedM);
-  const fixed = onFingers(geometry, closed, depth);
-  const moving = onFingers(geometry, -open, depth);
+  const open = closed + half;
+  const above = onFingers(geometry, open, depth);
+  const below = onFingers(geometry, -open, depth);
   const width = normalise(cross(down, across));
   const frame = quaternionFromBasis(across, down, width);
   const face = `type="box" size="${fmt(fingers.halfThicknessM)} ${fmt(fingers.halfLengthM)} ${fmt(fingers.halfWidthM)}" mass="${fmt(fingers.faceMassKg)}" rgba="0.22 0.24 0.28 1" contype="2" conaffinity="1"`;
+  /**
+   * The slide axis is the jaw frame's own **z**, which is `across`.
+   *
+   * MuJoCo resolves a body joint's axis in the frame the body hangs in, not in the frame its own
+   * `quat` gives it, and `across` is the jaw frame's z. Written as `1 0 0` the carriage travelled
+   * sideways: the faces swept past the cup perpendicular to it, the close was a swipe, and the cup
+   * was carried only when the sweep happened to catch it.
+   */
+  const carriage = (body: string, joint: string, axis: string, at: Triple, geom: string): string[] => [
+    `          <body name="${body}" pos="${triple(at)}" quat="${quatTriple(frame)}">`,
+    `            <joint name="${joint}" type="slide" axis="${axis}" range="0 ${fmt(half)}" damping="0.4"/>`,
+    `            <inertial pos="0 0 0" mass="${fmt(fingers.faceMassKg)}" diaginertia="1e-5 1e-5 1e-5"/>`,
+    `            <geom name="${geom}" ${face}/>`,
+    '          </body>',
+  ];
   return [
     '        <body name="jaw_frame" pos="0 0 0">',
     `          <inertial pos="0 0 0" mass="0.0001" diaginertia="1e-8 1e-8 1e-8"/>`,
-    `          <geom name="jaw_fixed_face" ${face} pos="${triple(fixed)}" quat="${quatTriple(frame)}"/>`,
-    `          <body name="jaw_carriage" pos="${triple(moving)}" quat="${quatTriple(frame)}">`,
-    `            <joint name="jaw_slide" type="slide" axis="1 0 0" range="0 ${fmt(travel)}" damping="0.4"/>`,
-    `            <inertial pos="0 0 0" mass="${fmt(fingers.faceMassKg)}" diaginertia="1e-5 1e-5 1e-5"/>`,
-    `            <geom name="jaw_moving_face" ${face}/>`,
-    '          </body>',
+    ...carriage('jaw_carriage_b', 'jaw_slide_b', '0 0 1', above, 'jaw_fixed_face'),
+    ...carriage('jaw_carriage', 'jaw_slide', '0 0 -1', below, 'jaw_moving_face'),
     '        </body>',
   ];
 }
@@ -674,9 +768,13 @@ export function compileScene(plan: ScenePlan, arm: ArmModel, options: SceneCompi
    * drawer where the episode put it: unactuated, the first contact shoves the tray across the table
    * and the success predicate would be scoring an accident.
    */
+  // Each carriage travels half the gap change, driven from the published jaw joint, so the pinch is
+  // centred on the tool axis open and closed.
+  const jawHalf = jaw === null ? 0 : (jaw.fingers.gapOpenM - jaw.fingers.gapClosedM) / 2;
+  const jawPoly = `${fmt(jawHalf)} ${fmt(-jawHalf / jawTravel)} 0 0 0`;
   const equality = jaw === null
     ? null
-    : `  <equality><joint joint1="jaw_slide" joint2="gripper" polycoef="${fmt(jaw.fingers.gapOpenM - jaw.fingers.gapClosedM)} ${fmt(-(jaw.fingers.gapOpenM - jaw.fingers.gapClosedM) / jawTravel)} 0 0 0"/></equality>`;
+    : `  <equality><joint joint1="jaw_slide" joint2="gripper" polycoef="${jawPoly}"/><joint joint1="jaw_slide_b" joint2="gripper" polycoef="${jawPoly}"/></equality>`;
   const holds = physics === null
     ? []
     : jointed.map(

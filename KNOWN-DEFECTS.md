@@ -921,26 +921,48 @@ stopped once by provenance with *"this answer states 2 numbers no tool returned 
 one correction round, and the run's closing row carries the verdict either way. The loop, the gate, the
 repair policy and the record all behave; the models do not call tools.
 
-## The physics mode's hand is modelled, and the arm's own shell does not collide with the object
+## The physics mode's hand is modelled, and the object it holds is a ring of fins
 
-The stepped scene draws a two-finger parallel jaw: one face fixed to the wrist, one on a prismatic
-carriage whose position is an equality constraint on the published jaw joint. That is not the SO-101's
-gripper. The URDF carries the moving jaw as an STL mesh and gives it one hinge whose axis runs along the
-jaw's own length, so the published capsule rotates in place and touches nothing — measured on this
-machine, a jaw capsule on that hinge sweeps no point at all across its full travel. The faces, their
-sizes, their mass and the linear transmission are this build's own numbers, printed in the scene's
-header and in every episode's provenance.
+The stepped scene draws a two-finger parallel jaw: **both** faces sit on prismatic carriages whose
+positions are equalities on the published jaw joint, so the pinch is centred on the tool axis open and
+closed. That is not the SO-101's gripper. The URDF carries the moving jaw as an STL mesh and gives it
+one hinge whose axis runs along the jaw's own length, so the published capsule rotates in place and
+touches nothing. The faces, their sizes, their mass and the linear transmission are this build's own
+numbers, printed in the scene's header and in every episode's provenance.
 
-Two consequences, both printed rather than hidden:
+Three defects in the modelled hand were found on 30 November while raising the physics loop's success
+rate, and each is worth carrying rather than rediscovering:
 
-- **The arm does not collide with itself, and its link capsules do not collide with the object.** Every
-  link proxy overlaps its neighbour at the joint, so an arm that collided with itself could not move at
-  all; the collision classes keep the arm in its own class. The same classes keep the wrist and
-  forearm capsules from touching the cup. A real arm's palm and forearm would collide with a cup this
-  tall, which is why the grasp sits 30 mm above the kinematic plan's own tool point.
-- **The place pose needs 25 mm of clearance.** Released exactly on the container's floor the modelled
-  hand wedges the cup between a finger and a wall and carries it back out; released 25 mm above it, the
-  cup drops the last two centimetres and where it lands is the simulator's answer.
+- **The carriage's slide axis was written in the wrong frame.** MuJoCo resolves a body joint's axis in
+  the frame the body hangs in, not in the frame its own `quat` gives it; `axis="1 0 0"` on a face whose
+  closing direction is the jaw frame's z made the jaw *sweep sideways past* the cup instead of closing
+  on it. Every physics number before KEPL-121 was measured with a jaw that never closed. Fixed: both
+  axes are the jaw frame's z, and `tests/physics-mode.test.ts` refuses a scene whose carriages do not
+  slide along it.
+- **One face fixed to the wrist cannot work at all.** A single moving finger has to leave its fixed
+  partner where the *closed* pair puts it, which is inside the object's own width, so the finger scrapes
+  the object on the way down. Measured: the tool stalled 50 mm short of the grasp with
+  `cup_wall_07 <-> jaw_fixed_face` in contact at the rim. Both faces now move.
+- **The cup's wall is a ring of radial fins, not a wall.** `cupParts` writes each segment with
+  `axisangle = angle`, which turns the box's wide axis radial: twelve 11 mm × 4 mm slabs standing out
+  from a 20 mm circle with 6.5 mm gaps between them, a sieve rather than a vessel. Fixed it would make
+  the cup 5 mm narrower and change what every physics number measures, so it is **not** fixed here: it
+  is a scene change, and the owner's call. The grasp is closed on the object's real outline (50.27 mm
+  across) rather than on a radius, so the jaws grip the fins that exist.
+
+Two more things the physics mode states and does not do:
+
+- **The release commands the cup five millimetres through the container floor.** The place target is
+  the cup's resting centre, and the hand holds the cup `graspLiftM` (30 mm) below the tool, so the tool
+  arrives 30 mm higher than the cup's centre should be and the cup is pressed into the tray before the
+  fingers open. Adding the grasp offset back puts the retreat pose out of the arm's reach for 38 of 200
+  sealed scenes at seed 3 (measured), which trades a defect for 19 % of the evaluation not running, so
+  it is left as it is and named.
+- **The friction draw's low half never reaches a contact.** MuJoCo combines two geoms' sliding friction
+  by taking the larger, and every surface this cup touches — the table, the drawer, the jaw faces — is
+  at 1.0 in the scene's default class. Measured: with the cup's own friction forced to 0.35, the
+  cup-table contact still carries 1.0. The declared range 0.35–1.4 therefore randomises only its upper
+  end.
 
 What this means for a number: a physics-mode rate is a rate for *this* hand in *this* scene, which is
 why the claim carries the declared jaw with it. It is not a rate for an SO-101 grasped by its own mesh,

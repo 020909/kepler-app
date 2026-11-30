@@ -55,12 +55,14 @@ export const PHYSICS = {
    */
   graspLiftM: 0.03,
   /**
-   * How far above the container's floor the cup is released.
+   * How far above the cup's own resting height the place pose is aimed.
    *
-   * The modelled hand is 55 mm deep and the tray's walls stand 8 mm from the cup, so a pose that put
-   * the cup exactly on the floor would bury the fingers in it and wedge the cup between a finger and
-   * a wall — an artefact of the palm, not a fact about placing. Released this far above the floor, the
-   * cup drops the last two centimetres, and where it lands is the simulator's answer.
+   * **This is the tool's height over the cup's resting centre, not the cup's height over the floor,
+   * and the two differ by `graspLiftM`.** The hand holds the cup that far below the tool, so the cup
+   * is released `graspLiftM − placeLiftM` = 5 mm *into* the tray floor. Adding the grasp offset back
+   * would make the number mean what it says and puts the retreat pose out of the arm's reach for 38
+   * of 200 sealed scenes at seed 3 (measured), so it is left as it is, printed in the run's line, and
+   * recorded in `KNOWN-DEFECTS.md`.
    */
   placeLiftM: 0.025,
   /** Friction of the table and the drawer's own surfaces, which the cup slides against. */
@@ -75,6 +77,17 @@ export const PHYSICS = {
   drawerHoldKp: 4000,
   /** Stiffness of the fingertip servo, newton-metres per radian, converted through the jaw's travel. */
   jawServoKp: 60,
+  /**
+   * How far inside the object's own width each jaw face closes.
+   *
+   * The closed gap is `width - 2 × this`, measured against the object's real outline rather than its
+   * radius, so the close is a press on the shell. Too small and the faces meet air: at a gap 1.35 mm
+   * wider than the cup, 32 of 200 episodes closed on nothing and the cup was carried only when it
+   * happened to sit off-centre.
+   */
+  jawSqueezeM: 0.002,
+  /** How far each face clears the object with the jaw open, so the descent around it does not scrape. */
+  jawClearanceM: 0.015,
   /**
    * How far the cup may sit below the tool between the close and the end of the lift before the
    * grasp is called failed.
@@ -111,7 +124,8 @@ export function physicsLine(): string {
     `friction ${PHYSICS.frictionRange.low}–${PHYSICS.frictionRange.high}`,
     `cup mass ×${PHYSICS.cupMassScaleRange.low}–${PHYSICS.cupMassScaleRange.high}`,
     `servo gain ${PHYSICS.gainRange.low}–${PHYSICS.gainRange.high} N m/rad`,
+    `jaw closed ${(PHYSICS.jawSqueezeM * 1000).toFixed(1)} mm inside the object's width a side`,
     `grasp ${(PHYSICS.graspLiftM * 1000).toFixed(0)} mm above the plan's tool point`,
-    `release ${(PHYSICS.placeLiftM * 1000).toFixed(0)} mm above the container's floor`,
+    `place ${(PHYSICS.placeLiftM * 1000).toFixed(0)} mm over the cup's resting centre, so the cup is released ${((PHYSICS.graspLiftM - PHYSICS.placeLiftM) * 1000).toFixed(0)} mm inside the tray floor`,
   ].join(' · ');
 }

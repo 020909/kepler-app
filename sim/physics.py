@@ -96,7 +96,7 @@ class Sim:
         self.slide_joints = [
             joint
             for joint in range(model.njnt)
-            if model.jnt_type[joint] == mujoco.mjtJoint.mjJNT_SLIDE and model.joint(joint).name not in ("jaw_slide",)
+            if model.jnt_type[joint] == mujoco.mjtJoint.mjJNT_SLIDE and model.joint(joint).name not in ("jaw_slide", "jaw_slide_b")
         ]
         self.jaw_faces = {model.geom(name).id for name in ("jaw_fixed_face", "jaw_moving_face") if name in self._geom_names()}
         emit(

@@ -26,7 +26,15 @@ import path from 'node:path';
 import { SO101_JOINTS, SO101_PROXIES } from '../../renderer/src/stations/spatial/so101.ts';
 import type { ScenePlan, Triple } from '../../shared/scene.ts';
 import { sceneSuccess } from '../../shared/scene-compile.ts';
-import { compileScene, jawGeometry, type JawGeometry } from '../../shared/scene-compile.ts';
+import {
+  compileScene,
+  FINGER_DEPTH_M,
+  FINGER_TOP_M,
+  jawGeometry,
+  lateralWidthM,
+  resolvedBodies,
+  type JawGeometry,
+} from '../../shared/scene-compile.ts';
 import { PHYSICS, PHYSICS_AXES, type PhysicsDraw } from '../../shared/physics.ts';
 import { DEMO_FRAMES, mulberry32, generateDemonstrations, planEpisode, type Coverage, type GeneratedEpisode, type GenerationReport, type VariationAxis } from './index.ts';
 import { act, observe, type Policy, type PolicyEpisode, type PolicyScene } from '../experiment/policy.ts';
@@ -227,10 +235,30 @@ export function objectRadius(plan: ScenePlan): number {
   return cup?.radius ?? 0.022;
 }
 
+/**
+ * How wide the object is where the jaws close on it, from its own parts.
+ *
+ * The fingers only span `[grasp - 21.5 mm, grasp + 6 mm]` in the tool's frame, so the width is
+ * measured over exactly that band of the object: a part the fingertips do not reach — the cup's base
+ * disc, 28 mm below its centre — cannot be closed on, and letting it set the gap would drive the
+ * faces through the shell above it.
+ */
+export function graspWidthM(plan: ScenePlan): number | null {
+  const bodies = resolvedBodies(plan);
+  const body = bodies.find((candidate) => candidate.id === 'cup') ?? bodies.find((candidate) => candidate.free);
+  if (body === undefined) return null;
+  return lateralWidthM(body.geoms, PHYSICS.graspLiftM - FINGER_DEPTH_M, PHYSICS.graspLiftM + FINGER_TOP_M);
+}
+
 /** The scene, compiled for stepping rather than drawing. */
 export function physicsScene(plan: ScenePlan): { xml: string; jaw: JawGeometry; assumed: ReturnType<typeof compileScene>['assumed'] } {
   const arm = { joints: SO101_JOINTS, proxies: SO101_PROXIES, base: plan.robot.base };
-  const jaw = jawGeometry(arm, objectRadius(plan));
+  const width = graspWidthM(plan);
+  const jaw = jawGeometry(
+    arm,
+    objectRadius(plan),
+    width === null ? null : { widthM: width, squeezeM: PHYSICS.jawSqueezeM, clearanceM: PHYSICS.jawClearanceM },
+  );
   if (jaw === null) throw new Error('this arm has no jaw to model: the scene names no gripper joint or no jaw proxy');
   const compiled = compileScene(plan, arm, {
     jaw,
