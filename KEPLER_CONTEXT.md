@@ -1,7 +1,7 @@
 # Kepler: project context
 
-**Last updated:** 26 November 2026, 16:55 UTC
-**On `main` at:** `5d315f3a`
+**Last updated:** 30 November 2026, 08:00 UTC
+**On `main` at:** `5895ca09`, plus the agent gateway below
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
 **Spec of record:** `handoffs/kepler-build-spec-v3.md`
@@ -14,6 +14,7 @@ This page is the status every agent reads before touching the build. It is writt
 
 Cursor for physical AI: one desktop application where a robot learning engineer reads the data, judges a recording, prices a change, starts a run, watches the rollout, replays the failure and defends the number without opening another window. Six stations on a permanent rail, plus the record as a layer through all of them.
 
+There is a chat panel, and as of 30 November 2026 it is the front door: an agent that works the commands the stations already hold. The typed proposals, the egress gate, the ledger and the signed claims did not leave when it arrived — they are the layer beneath it, and they are the reason an agent is safe enough to ship. The model proposes; Kepler still computes, and every turn it takes is classified and recorded as it leaves.
 The natural-language agent is the core of the product: it reads the project, writes Python, runs it and answers in the window. The typed operations beneath it are the safety layer, not the surface — every action the agent takes is an argument that already exists on screen, returned as a type the application validates, shown as a diff or an ask before it happens. The model proposes; Kepler computes.
 
 ## Where the build stands
@@ -73,6 +74,7 @@ Its rule for **built** is the one to read with: *a person can reach it in the ap
 | A2 | The discriminating query (1.19) | the condition is stated in the window as a column, a comparator and a number, scored against every episode through `kepler:query:score`; the outcome half is read from the evaluation's own `per_episode` list (a new read, `src/main/fossil/rollouts.ts`), and an episode nothing measured or nothing scored stays unknown rather than counted as outside the filter or as a pass |
 | A2b | The adoption scan (1.2) | done |
 | F1b | The claim verdict control (3.8) | a claim row is judged from its own closed reason list, the value following the reason, and the row leaves the queue for the feed; `warn` and `unknown` are not reachable for a claim from this control |
+| 0b | The model gateway, any key, and no-key mode | one interface over three provider shapes — Anthropic's messages API, OpenAI's chat completions (which is also llama.cpp, vLLM and most gateways), and Ollama's own API — with the provider a value in `agent.json` rather than a branch in the code, and a stream that hands text back as it arrives. The key goes into the login keychain, or a 0600 file in `~/.kepler` on a platform with no keychain, and reaches one header and nothing else: a test greps every refusal, every console line and every ledger row for it, and a provider that quotes the key in a 401 comes back `[redacted]`. **No key is the state this machine is in**, and it is a sentence rather than a mode: every station renders, the pane prints exactly what to add and where, and adding a key changes the pane and nothing else. The meter counts tokens and money per call and per session and says `cost unknown` for a model with no recorded rate rather than zero; a turn is priced from an estimate before it is sent, and local inference reads as the zero it is. A 401, a 429, a malformed tool call, a stream that dies mid-flight and a provider that never answers are each a sentence with the next step in it, and a timeout is refused rather than retried. All of it is proven against a local stub server in `tests/agent-gateway.test.ts`; no test in this build contacts a paid API |
 | F1 | Onboarding, the first useful screen (5.x) | the scan now finds the datasets on the machine, the surface offers the one action that opens one, and a launch reaches the episode table in about two seconds on a machine too busy to judge; a first launch on a home with no dataset still ends on the picker |
 | A6 | The take as an object (A5) | done |
 | 2.8 | The Launch Form and preflight | the fit form now rehearses the run before the queue commits: seven rows over a forty-second budget — dataset, launcher config, checkpoint, interpreter, torch, policy shape, target — each answered by looking and each naming the field that failed, with the submit stopped by sentence rather than by a disabled button; over `libero` two rows pass and three could not be answered because no environment is built on this machine, and the panel says exactly that. The launcher's own config is editable through the workbench's read and write channels; there is no config tree and no diff against the last run |

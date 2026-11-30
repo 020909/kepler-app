@@ -43,6 +43,7 @@ export type Command =
   | { readonly kind: 'registry' }
   | { readonly kind: 'ladder' }
   | { readonly kind: 'intake' }
+  | { readonly kind: 'agent' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 }
   | { readonly kind: 'replay-debug' };
@@ -141,6 +142,11 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     // Shift I is the intake ladder: a foreign corpus read into the table the gates already read.
     if (letter === 'i' && event.shiftKey === true) {
       return { kind: 'intake' };
+    }
+    // Shift A is the agent pane: the sentence, the meter and the turn. It is open by default, and
+    // this key is how a person closes it to give the canvas its width back.
+    if (letter === 'a' && event.shiftKey === true) {
+      return { kind: 'agent' };
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
@@ -373,6 +379,10 @@ export function installKeymap(): void {
         }
         case 'intake': {
           useKeplerStore.getState().setIntakeOpen(!useKeplerStore.getState().intakeOpen);
+          return;
+        }
+        case 'agent': {
+          useKeplerStore.getState().setAgentOpen(!useKeplerStore.getState().agentOpen);
           return;
         }
         case 'trial': {

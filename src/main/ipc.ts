@@ -8,6 +8,7 @@
  * another lane is also editing.
  */
 export * from './ipc/actions.ts';
+export * from './ipc/model-agent.ts';
 export * from './code/register.ts';
 export * from './ipc/adoption.ts';
 export * from './ipc/attempt.ts';

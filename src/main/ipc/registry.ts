@@ -31,11 +31,13 @@ import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
 import { usableEnvironment } from '../env/index.ts';
+import { createAgentService } from '../agent/index.ts';
 import { registerExpectationIpc } from '../expectation/register.ts';
 import type { CodeHost } from '../code/host.ts';
 import { registerAgentIpc } from '../code/register.ts';
 import {
   registerAdoptionIpc,
+  registerModelAgentIpc,
   registerAttemptIpc,
   registerBisectIpc,
   registerClaimIpc,
@@ -120,6 +122,18 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'project', register: (ipcMain) => registerProjectIpc(ipcMain) },
     { name: 'hypothesis', register: (ipcMain) => registerHypothesisIpc(ipcMain) },
     { name: 'credential', register: (ipcMain) => registerCredentialIpc(ipcMain) },
+    /**
+     * The model agent (phase 0b): one interface over three provider shapes, a key in the operating
+     * system's store, and the meter beside the answer. It is mounted here with the same profile and
+     * the same ledger every other group gets, so a turn is recorded by the same gate as everything
+     * else. The code surface above is the other half of the same word: that lane owns what the agent
+     * reads and proposes, this one owns which model answers and what it costs.
+     */
+    {
+      name: 'model-agent',
+      register: (ipcMain) =>
+        registerModelAgentIpc(ipcMain, createAgentService({ profile: deps.userData, ledger: deps.ledger })),
+    },
     { name: 'adoption', register: (ipcMain) => registerAdoptionIpc(ipcMain, deps.home) },
     { name: 'terminal', register: (ipcMain) => registerTerminalIpc(ipcMain, deps.terminal) },
     { name: 'attempt', register: (ipcMain) => registerAttemptIpc(ipcMain, deps.launcher) },
