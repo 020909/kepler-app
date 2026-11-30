@@ -18,6 +18,7 @@
  * arithmetic, and a surface that filtered runs itself would be a second opinion about the record.
  */
 import type { FitRequest } from '../main/fit/index.ts';
+import { formatHours, quotaLine, type QuotaWindow } from './quota.ts';
 import {
   SWEEP_KNOBS,
   SWEEP_METRICS,
@@ -338,7 +339,7 @@ export function askLine(definition: SweepDefinition): string {
  * one a submit to the kernel the base names. A sweep that spends nothing says so, because "no GPU
  * sessions" is a fact a person is entitled to read rather than infer from silence.
  */
-export function spendLine(definition: SweepDefinition): string {
+export function spendLine(definition: SweepDefinition, quota?: QuotaWindow | null): string {
   let plans: number;
   try {
     plans = expand(definition).length;
@@ -354,6 +355,14 @@ export function spendLine(definition: SweepDefinition): string {
     return `${runs} on the CPU, so no GPU sessions: the base fit asks for none`;
   }
   const sessions = `${limit} GPU ${limit === 1 ? 'session' : 'sessions'}`;
+  /**
+   * Hours, not sessions, when the budget is known. Kaggle spends while a session is open, so the
+   * number a person needs before pressing run is the week's remaining hours and when it comes back.
+   */
+  if (quota !== undefined && quota !== null) {
+    const hours = `${formatHours(limit * quota.hoursPerRun)} h`;
+    return `${runs}, each a submit to ${definition.base.slug}: ${sessions}, about ${hours} of a week where ${quotaLine(quota)}${earlier}`;
+  }
   return `${runs}, each a submit to ${definition.base.slug}: ${sessions} of your quota, spent without being asked again${earlier}`;
 }
 
@@ -470,9 +479,10 @@ export function prunedLine(pruned: SweepPruned, metric: string): string {
 }
 
 /** The GPU sessions a record has spent so far, in words rather than a bare number. */
-export function spentLine(record: SweepRecord): string {
+export function spentLine(record: SweepRecord, quota?: QuotaWindow | null): string {
   const gpu = record.runs.filter((run) => run.gpu).length;
   if (record.runs.length === 0) return 'nothing has run yet, so nothing has been spent';
   const sessions = `${gpu} ${gpu === 1 ? 'GPU session' : 'GPU sessions'}`;
-  return gpu === 0 ? 'no GPU session has been spent: every run went to the CPU' : `${sessions} spent so far`;
+  const spent = gpu === 0 ? 'no GPU session has been spent: every run went to the CPU' : `${sessions} spent so far`;
+  return quota === undefined || quota === null ? spent : `${spent} \u00b7 ${quotaLine(quota)}`;
 }

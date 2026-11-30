@@ -24,6 +24,7 @@ import type { RigRecord } from '../../shared/rig.ts';
 import type { RigSession } from '../rig/session.ts';
 import type { TerminalHost } from '../terminal/index.ts';
 import type { AttemptBook } from '../attempts/index.ts';
+import { readQuota } from '../quota/index.ts';
 import type { Launcher } from '../launch/index.ts';
 import type { DesignBook } from '../designs/index.ts';
 import type { FitRunner } from '../fit/index.ts';
@@ -65,6 +66,7 @@ import {
   registerRunSheetIpc,
   registerSearchIpc,
   registerShelfIpc,
+  registerSpatialIpc,
   registerSuiteIpc,
   registerSweepIpc,
   registerTakeLedgerIpc,
@@ -240,6 +242,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      */
     { name: 'shelf', register: (ipcMain) => registerShelfIpc(ipcMain), tools: shelfTools() },
     /**
+     * The reachability refusal: a scene and a task in, one sentence with its numbers out, answered
+     * from geometry before any dataset, checkpoint or run exists.
+     */
+    { name: 'spatial', register: (ipcMain) => registerSpatialIpc(ipcMain) },
+    /**
      * The bisect (2.16): one protocol across the members that bracket a change, with the pairing
      * checked at each, and the first member where an episode's outcome flipped.
      */
@@ -265,7 +272,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'suite', register: (ipcMain) => registerSuiteIpc(ipcMain, deps.userData) },
     { name: 'env', register: (ipcMain) => registerEnvIpc(ipcMain, deps.userData, deps.basePython, deps.envProgress) },
     { name: 'fit', register: (ipcMain) => registerFitIpc(ipcMain, deps.fits, deps.attempts, deps.sightings, deps.score) },
-    { name: 'sweep', register: (ipcMain) => registerSweepIpc(ipcMain, deps.sweeps, deps.sweepRunner, deps.sweepProgress) },
+    {
+      name: 'sweep',
+      register: (ipcMain) =>
+        registerSweepIpc(ipcMain, deps.sweeps, deps.sweepRunner, deps.sweepProgress, () => readQuota(deps.attempts)),
+    },
     { name: 'design', register: (ipcMain) => registerDesignIpc(ipcMain, deps.designs) },
     /**
      * The expectation (1.23): three typed columns written before the run, read back by the brief,

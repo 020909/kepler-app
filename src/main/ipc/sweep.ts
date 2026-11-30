@@ -2,6 +2,7 @@ import type { FitRequest } from '../fit/index.ts';
 import type { IpcMain } from 'electron';
 import type { SweepBook, SweepProgress, SweepRunner } from '../sweep/index.ts';
 import { comparisonRefusal, type SweepDefinition, type SweepRecord } from '../../shared/sweep.ts';
+import type { QuotaWindow } from '../../shared/quota.ts';
 import { fitAttemptId } from '../fit/index.ts';
 import { runSweep } from '../sweep/index.ts';
 
@@ -22,6 +23,8 @@ export function registerSweepIpc(
   book: SweepBook,
   runner: SweepRunner,
   report: (progress: SweepProgress) => void,
+  /** The budget as this machine knows it, asked at the moment a sweep would start spending it. */
+  quota?: () => QuotaWindow,
 ): void {
   ipcMain.handle(SWEEP_SAVE, (_event, definition: SweepDefinition): SweepDefinition => {
     const refusal = comparisonRefusal(definition);
@@ -44,6 +47,7 @@ export function registerSweepIpc(
       definition,
       attemptId: (plan, index) => fitAttemptId(requestOf(definition, plan), `${stamp}-${index}`),
       report,
+      ...(quota === undefined ? {} : { quota: quota() }),
     });
   });
 

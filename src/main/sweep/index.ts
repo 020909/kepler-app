@@ -32,6 +32,7 @@ import {
   type SweepRecord,
   type SweepRun,
 } from '../../shared/sweep.ts';
+import { quotaRefusal, type QuotaWindow } from '../../shared/quota.ts';
 import { sequenceLine, type SequenceState } from '../../shared/seq.ts';
 import { sequence as readSequence } from '../stats/index.ts';
 
@@ -324,6 +325,14 @@ export async function runSweep(options: {
   /** How long to wait between polls, and how many before a run is called stuck. */
   readonly pollMs?: number;
   readonly maxPolls?: number;
+  /**
+   * The budget this sweep would spend from, when the caller knows it.
+   *
+   * The refusal happens here rather than at the kernel because it has to happen **before** the first
+   * submit: a sweep that discovers the quota is gone at run three has already spent two runs' worth of
+   * a week it cannot get back.
+   */
+  readonly quota?: QuotaWindow;
 }): Promise<SweepRecord> {
   const { definition, book, runner } = options;
   const refusal = comparisonRefusal(definition);
@@ -331,6 +340,11 @@ export async function runSweep(options: {
 
   const plans = expand(definition);
   const limit = runLimit(definition, plans.length);
+  if (options.quota !== undefined && definition.base.gpu) {
+    const needed = limit * options.quota.hoursPerRun;
+    const spent = quotaRefusal(options.quota, needed, `this sweep's ${limit} ${limit === 1 ? 'run' : 'runs'}`);
+    if (spent !== null) throw new Error(spent);
+  }
   const report = options.report ?? (() => undefined);
   const pollMs = options.pollMs ?? 20_000;
   const maxPolls = options.maxPolls ?? 90;
