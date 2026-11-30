@@ -19,6 +19,7 @@ import type {
   ExpectationWrite,
 } from '../shared/expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
+import type { ReachabilityReading, ReachabilityRequest } from '../shared/reachability.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
@@ -55,7 +56,16 @@ import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shar
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
 import type { TakeLedgerView } from '../main/take-ledger/index.ts';
+import type {
+  AgentProviderWrite,
+  AgentStatus,
+  AgentTurnRequest,
+  AgentTurnResult,
+  ProviderKind,
+} from '../shared/agent.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
+import type { OperationCatalogueView, OperationRun } from '../shared/operation.ts';
+import type { TranscriptEntry } from '../shared/code.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type {
@@ -83,6 +93,8 @@ import type {
 const ATTEMPT_EVENT = 'kepler:attempt:event';
 /** The channel the agent's surface hears about a proposal, a command and its output on. */
 const AGENT_EVENT = 'kepler:agent:event';
+/** The channel one row of the operation surface's transcript crosses on. */
+const OPERATION_EVENT = 'kepler:operation:event';
 /** The channel a setup's own lines cross on. */
 const ENV_PROGRESS = 'kepler:env:progress';
 /** The channel the ladder's own steps cross on. */
@@ -323,6 +335,9 @@ const bridge: KeplerBridge = {
   reconstructRead(request: ReconstructionReadRequest): Promise<ReconstructionRead> {
     return ipcRenderer.invoke('kepler:reconstruct:read', request) as Promise<ReconstructionRead>;
   },
+  reachability(request: ReachabilityRequest): Promise<ReachabilityReading> {
+    return ipcRenderer.invoke('kepler:spatial:reachability', request) as Promise<ReachabilityReading>;
+  },
 
   rehearse(): Promise<RehearsalReport> {
     return ipcRenderer.invoke('kepler:rehearsal:run') as Promise<RehearsalReport>;
@@ -514,6 +529,31 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:change:price', request) as Promise<ChangePrice>;
   },
 
+  agentStatus(): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:status') as Promise<AgentStatus>;
+  },
+  configureAgent(write: AgentProviderWrite): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:configure', write) as Promise<AgentStatus>;
+  },
+  saveAgentKey(key: { readonly kind: ProviderKind; readonly key: string }): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:key', key) as Promise<AgentStatus>;
+  },
+  forgetAgentKey(kind: ProviderKind): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:key-forget', kind) as Promise<AgentStatus>;
+  },
+  clearAgentProvider(): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:clear') as Promise<AgentStatus>;
+  },
+  agentTurn(request: AgentTurnRequest & { readonly turnId: string }): Promise<AgentTurnResult> {
+    return ipcRenderer.invoke('kepler:agent:turn', request) as Promise<AgentTurnResult>;
+  },
+  onAgentDelta(listener: (delta: { readonly turnId: string; readonly text: string }) => void): () => void {
+    const handler = (_event: unknown, delta: { turnId: string; text: string }): void => listener(delta);
+    ipcRenderer.on('kepler:agent:delta', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:agent:delta', handler);
+    };
+  },
   credentialStatus(): Promise<CredentialStatus> {
     return ipcRenderer.invoke('kepler:cred:status') as Promise<CredentialStatus>;
   },
@@ -607,6 +647,39 @@ const bridge: KeplerBridge = {
     ipcRenderer.on(ATTEMPT_EVENT, handler);
     return () => {
       ipcRenderer.removeListener(ATTEMPT_EVENT, handler);
+    };
+  },
+
+  /**
+   * The operation surface. A run answers with its id and then speaks through the stream below,
+   * because a pane has to show a call as it lands; the same rows are read back from the shared
+   * transcript afterwards.
+   */
+  operationCatalogue(): Promise<OperationCatalogueView> {
+    return ipcRenderer.invoke('kepler:operation:catalogue') as Promise<OperationCatalogueView>;
+  },
+
+  operationRun(request: { readonly prompt: string; readonly root: string | null }): Promise<{ readonly id: string }> {
+    return ipcRenderer.invoke('kepler:operation:run', request) as Promise<{ readonly id: string }>;
+  },
+
+  operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }> {
+    return ipcRenderer.invoke('kepler:operation:cancel', id) as Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
+  },
+
+  operationRecord(id: string): Promise<OperationRun | null> {
+    return ipcRenderer.invoke('kepler:operation:read', id) as Promise<OperationRun | null>;
+  },
+
+  operationRuns(limit?: number): Promise<readonly OperationRun[]> {
+    return ipcRenderer.invoke('kepler:operation:runs', limit) as Promise<readonly OperationRun[]>;
+  },
+
+  onOperationEntry(listener: (entry: TranscriptEntry) => void): () => void {
+    const handler = (_event: unknown, payload: TranscriptEntry): void => listener(payload);
+    ipcRenderer.on(OPERATION_EVENT, handler);
+    return () => {
+      ipcRenderer.removeListener(OPERATION_EVENT, handler);
     };
   },
 

@@ -1,0 +1,230 @@
+/* The operation pane: its work as rows, and the difference between what was said and what was done. */
+
+.operation-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-32) var(--space-16);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
+}
+
+.agent {
+  width: min(1080px, 100%);
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.operation-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.operation-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.operation-fact {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-family: var(--font-mono);
+}
+
+.operation-head .operation-secondary {
+  margin-left: auto;
+}
+
+.operation-form {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.operation-prompt {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4) var(--space-8);
+  background: var(--well);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-caption);
+}
+
+.operation-prompt:focus {
+  outline: none;
+  border-color: var(--brand-blue);
+}
+
+.operation-primary,
+.operation-stop,
+.operation-secondary {
+  border: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  font-size: var(--type-micro);
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.operation-primary {
+  border-color: var(--brand-blue);
+  color: var(--ink);
+}
+
+.operation-stop:disabled,
+.operation-primary:disabled,
+.operation-secondary:disabled {
+  color: var(--charcoal);
+  cursor: default;
+}
+
+.operation-absence,
+.operation-note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.operation-note {
+  color: var(--warn);
+}
+
+.operation-transcript {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* Prose is a sentence on the page: no rule at the left, no monospace, no identifier. */
+.operation-said {
+  padding: 0 var(--space-2);
+  color: var(--body);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+/* A call is a thing that happened: ruled at the left, monospaced, with its numbers beside it. */
+.operation-call {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-8);
+  border-left: 2px solid var(--hairline-strong);
+  background: var(--well);
+  border-radius: var(--radius-xs);
+}
+
+.operation-call[data-agent-outcome='observed'] {
+  border-left-color: var(--pass);
+}
+
+.operation-call[data-agent-outcome='blocked'],
+.operation-call[data-agent-outcome='refused'] {
+  border-left-color: var(--warn);
+}
+
+.operation-call[data-agent-outcome='failed'],
+.operation-call[data-agent-outcome='timeout'] {
+  border-left-color: var(--fail);
+}
+
+.operation-call[data-agent-outcome='stopped'] {
+  border-left-color: var(--mute);
+}
+
+.operation-call-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.operation-tool {
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  color: var(--ink);
+}
+
+.operation-ms {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.operation-gate {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--mute);
+  margin-left: auto;
+}
+
+.operation-call[data-agent-gate='blocked'] .operation-gate {
+  color: var(--warn);
+}
+
+.operation-args {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+
+.operation-surface {
+  font-size: var(--type-micro);
+  color: var(--stone);
+}
+
+.operation-observed {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.operation-status {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-4);
+}
+
+.agent[data-agent-state='cancelled'] .operation-status,
+.agent[data-agent-state='failed'] .operation-status {
+  color: var(--warn);
+}
+
+.operation-empty {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}

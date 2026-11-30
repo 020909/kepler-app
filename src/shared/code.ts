@@ -282,7 +282,14 @@ export type TranscriptKind =
   | 'command-denied'
   | 'command-exit'
   | 'command-cancelled'
-  | 'refusal';
+  | 'refusal'
+  /**
+   * The operation surface's rows: one per typed call it made, and one for how its run ended. They
+   * live in this list because both producers write one transcript, and a kind that only one side
+   * could write would have been a second record wearing a shared table's name.
+   */
+  | 'operation'
+  | 'run-end';
 
 export interface TranscriptEntry {
   readonly seq: number;

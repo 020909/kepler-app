@@ -11,6 +11,14 @@
   flex: 1 1 auto;
   min-height: 0;
   gap: var(--space-12);
+  /*
+   * The body scrolls when the window is short, because the table has a floor below and the
+   * station is what has to give. At 800 pixels tall the head, the builder, the facts, the
+   * sync line, the arrival line and the spatial band together left the table zero height and
+   * the shell's `overflow: hidden` clipped it out of reach, so the station showed no rows at
+   * all and said so. A station that scrolls is a station whose table can be looked at.
+   */
+  overflow-y: auto;
 }
 
 /* The facts line ------------------------------------------------------- */
@@ -39,6 +47,25 @@
 
 .episode-fact.mono {
   color: var(--body);
+}
+
+/* A dataset nothing generated is a recording; one that was generated says so in the
+   warning colour, because "a person drove this" and "a controller produced this" are
+   different claims about every number below it. */
+.episode-fact.generated {
+  color: var(--warn);
+}
+
+.episode-assumed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  margin: 0;
+  flex: none;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
 }
 
 /* A separator is legible text, not decoration: stone sits below the information
@@ -102,7 +129,9 @@
 .episode-scroll {
   position: relative;
   flex: 1 1 auto;
-  min-height: 0;
+  /* The floor is what keeps the table measurable in a short window: below it the scroll area
+     would shrink to nothing and the window would report that it rendered no rows at all. */
+  min-height: 200px;
   overflow-x: hidden;
   overflow-y: auto;
   outline: none;

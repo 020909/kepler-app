@@ -59,6 +59,14 @@ export class CodeHost {
     this.#rules = this.#readRules();
   }
 
+  /**
+   * The record itself, so the operation surface writes the same table rather than one of its own.
+   * A second transcript would make "one record, two producers" a sentence in a comment.
+   */
+  get transcript(): TranscriptStore {
+    return this.#transcript;
+  }
+
   /** The rules a person reads at the top of the pane. */
   get rules(): readonly ApprovalRule[] {
     return this.#rules;

@@ -9,7 +9,8 @@
  */
 import Database from 'better-sqlite3';
 import type { PairingCaveat, PairingOutcome, PairingRefusal, PairingReport } from '../../shared/pairing.ts';
-import { mcnemar, newcombe } from '../stats/index.ts';
+import type { ClusterAnswer, ClusterCount, ClusterDeclaration } from '../../shared/cluster.ts';
+import { clusterWilson, mcnemar, newcombe } from '../stats/index.ts';
 
 interface ArmRow {
   readonly id: number;
@@ -55,6 +56,53 @@ export interface PairOptions {
   readonly candidateId: number;
   readonly baselineId: number;
   readonly confidence?: number;
+  /** The clusters over the shared seeds, when the caller knows how the episodes were nested. */
+  readonly clusters?: ClusterDeclaration;
+}
+
+/**
+ * The candidate's cluster-robust interval over the shared seeds the clusters name.
+ *
+ * The counts are read off the rollouts rather than declared, and the groups have to cover the
+ * shared seeds exactly: a cluster interval over 37 of the 40 seeds the comparison was measured
+ * on would be an interval for a different number, printed beside this one.
+ */
+async function clusterOver(
+  declaration: ClusterDeclaration,
+  shared: readonly number[],
+  candidate: Map<number, boolean>,
+): Promise<ClusterAnswer> {
+  const sharedSet = new Set(shared);
+  const seen = new Map<number, string>();
+  const counts: ClusterCount[] = [];
+  for (const group of declaration.groups) {
+    let successes = 0;
+    let trials = 0;
+    for (const seed of group.seeds) {
+      if (!sharedSet.has(seed)) continue;
+      const already = seen.get(seed);
+      if (already !== undefined) {
+        throw new Error(
+          `the seed ${String(seed)} is named by two clusters, ${JSON.stringify(already)} and ${JSON.stringify(group.label)}: a seed counted in two places is a trial counted twice`,
+        );
+      }
+      seen.set(seed, group.label);
+      trials += 1;
+      if (candidate.get(seed) === true) successes += 1;
+    }
+    if (trials > 0) counts.push({ label: group.label, successes, trials });
+  }
+  const missing = shared.filter((seed) => !seen.has(seed));
+  if (missing.length > 0) {
+    throw new Error(
+      `the clusters name ${String(shared.length - missing.length)} of the ${String(shared.length)} shared seeds, so the cluster interval would be over a different number than the comparison`,
+    );
+  }
+  return clusterWilson({
+    unit: declaration.unit,
+    nesting: declaration.nesting,
+    clusters: counts,
+  });
 }
 
 export async function pairEvaluations(options: PairOptions): Promise<PairingReport> {
@@ -169,6 +217,7 @@ export async function pairEvaluations(options: PairOptions): Promise<PairingRepo
     confidence,
   );
   const test = await mcnemar(candidateOnly, baselineOnly);
+  const clustered = options.clusters === undefined ? null : await clusterOver(options.clusters, shared, candidateRollouts);
 
   const outcome: PairingOutcome =
     difference.low > 0 ? 'candidate-better' : difference.high < 0 ? 'baseline-better' : 'indistinguishable';
@@ -188,6 +237,8 @@ export async function pairEvaluations(options: PairOptions): Promise<PairingRepo
       method: difference.method,
     },
     mcnemar: { p: test.p, method: test.method },
+    correction: null,
+    clustered,
     outcome,
     refusals,
     caveats,

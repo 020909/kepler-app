@@ -5,6 +5,7 @@
 //! it is being scrubbed.
 mod exact;
 mod intervals;
+mod multiplicity;
 mod normal;
 mod power;
 mod seq;
@@ -227,6 +228,165 @@ fn handle(request: &Value) -> Result<Response, String> {
                 ok: true,
             })
         }
+        "holm" => {
+            let family = request
+                .get("family")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("");
+            if family.is_empty() {
+                return Err(
+                    "the request needs a family name: an adjusted p-value whose family is invisible \
+                     is worse than a raw one"
+                        .to_string(),
+                );
+            }
+            let alpha = match request.get("alpha") {
+                None => 0.05,
+                Some(value) => value
+                    .as_f64()
+                    .filter(|value| *value > 0.0 && *value < 1.0)
+                    .ok_or_else(|| "alpha must be between zero and one".to_string())?,
+            };
+            let tests = request
+                .get("tests")
+                .and_then(Value::as_array)
+                .ok_or_else(|| "the request needs a list of tests, each with a label and a raw p".to_string())?;
+            if tests.is_empty() {
+                return Err("the family is empty: a correction over no comparison is not a correction, and a family has to be declared before the run".to_string());
+            }
+            let mut labels: Vec<String> = Vec::with_capacity(tests.len());
+            let mut raws: Vec<f64> = Vec::with_capacity(tests.len());
+            for (at, test) in tests.iter().enumerate() {
+                let label = test.get("label").and_then(Value::as_str).map(str::trim).unwrap_or("");
+                if label.is_empty() {
+                    return Err(format!(
+                        "test {at} has no label: a comparison a reader cannot name is one they cannot check"
+                    ));
+                }
+                let p = test
+                    .get("p")
+                    .and_then(Value::as_f64)
+                    .filter(|value| value.is_finite() && *value >= 0.0 && *value <= 1.0)
+                    .ok_or_else(|| format!("test {label} needs a p between zero and one"))?;
+                labels.push(label.to_string());
+                raws.push(p);
+            }
+            let result = multiplicity::holm(&raws, alpha);
+            let corrected: Vec<Value> = (0..labels.len())
+                .map(|at| {
+                    let entry = &result.corrected[at];
+                    json!({
+                        "label": labels[at],
+                        "raw": raws[at],
+                        "adjusted": if result.applicable { Value::from(entry.adjusted) } else { Value::Null },
+                        "rank": entry.rank,
+                        "rejected": entry.rejected,
+                    })
+                })
+                .collect();
+            let survivors = match result.survivors {
+                Some(count) => Value::from(count),
+                None => Value::Null,
+            };
+            Ok(Response {
+                method: "holm-bonferroni",
+                values: json!({
+                    "family": family,
+                    "alpha": alpha,
+                    "count": result.count,
+                    "applicable": result.applicable,
+                    "refusal": result.refusal,
+                    "survivors": survivors,
+                    "tests": corrected,
+                }),
+                ok: true,
+            })
+        }
+        "clusterWilson" => {
+            let unit = request.get("unit").and_then(Value::as_str).map(str::trim).unwrap_or("");
+            let nesting = request.get("nesting").and_then(Value::as_str).map(str::trim).unwrap_or("");
+            if unit.is_empty() || nesting.is_empty() {
+                return Err(
+                    "the request needs the unit and what it is nested in: a cluster-robust interval \
+                     that does not say which cluster it used is a number a reader cannot check"
+                        .to_string(),
+                );
+            }
+            let confidence = confidence_of(request)?;
+            let list = request
+                .get("clusters")
+                .and_then(Value::as_array)
+                .ok_or_else(|| "the request needs a list of clusters, each with successes and trials".to_string())?;
+            if list.is_empty() {
+                return Err("the request carries no clusters: an interval over a unit nobody counted is not an interval".to_string());
+            }
+            let mut clusters: Vec<intervals::Cluster> = Vec::with_capacity(list.len());
+            let mut episodes = 0.0;
+            for (at, entry) in list.iter().enumerate() {
+                let label = entry
+                    .get("label")
+                    .and_then(Value::as_str)
+                    .map(|value| value.trim().to_string())
+                    .unwrap_or_else(|| format!("cluster {at}"));
+                let successes = entry
+                    .get("successes")
+                    .and_then(Value::as_f64)
+                    .ok_or_else(|| format!("{label} has no count of successes"))?;
+                let trials = entry
+                    .get("trials")
+                    .and_then(Value::as_f64)
+                    .ok_or_else(|| format!("{label} has no count of trials"))?;
+                if successes < 0.0 || trials <= 0.0 || successes > trials {
+                    return Err(format!(
+                        "{label} reports {successes} successes in {trials} trials, which is not a count of episodes"
+                    ));
+                }
+                episodes += trials;
+                clusters.push(intervals::Cluster { successes, trials });
+            }
+            let z = normal::z_for(confidence);
+            match intervals::cluster_wilson(&clusters, z) {
+                Ok(answer) => Ok(Response {
+                    method: "cluster-robust-wilson",
+                    values: json!({
+                        "confidence": confidence,
+                        "unit": unit,
+                        "nesting": nesting,
+                        "clusters": answer.clusters,
+                        "episodes": answer.episodes,
+                        "point": answer.point,
+                        "low": answer.low,
+                        "high": answer.high,
+                        "effective": answer.effective,
+                        "designEffect": answer.design_effect,
+                        "icc": answer.icc,
+                        "refusal": Value::Null,
+                        "needed": Value::Null,
+                    }),
+                    ok: true,
+                }),
+                Err(refusal) => Ok(Response {
+                    method: "cluster-robust-wilson",
+                    values: json!({
+                        "confidence": confidence,
+                        "unit": unit,
+                        "nesting": nesting,
+                        "clusters": clusters.len(),
+                        "episodes": episodes,
+                        "point": Value::Null,
+                        "low": Value::Null,
+                        "high": Value::Null,
+                        "effective": Value::Null,
+                        "designEffect": Value::Null,
+                        "icc": Value::Null,
+                        "refusal": refusal.message,
+                        "needed": refusal.needed,
+                    }),
+                    ok: true,
+                }),
+            }
+        }
         other => Err(format!("there is no method called {other}")),
     }
 }
@@ -336,5 +496,171 @@ mod tests {
         let paired = power::sample_size_mcnemar(0.65, 0.70, 0.15, 0.8, 0.95);
         assert!(paired.resolvable);
         assert!(paired.per_arm < unpaired.per_arm / 3.0);
+    }
+
+    #[test]
+    fn holm_reproduces_the_published_adjusted_values() {
+        // The worked example carried beside Holm 1979 in every reference that reproduces it:
+        // p = 0.01, 0.04, 0.03, 0.005 at a family of four gives adjusted 0.03, 0.06, 0.06, 0.02
+        // in the input order, and two rejections at five percent.
+        let result = multiplicity::holm(&[0.01, 0.04, 0.03, 0.005], 0.05);
+        assert!(result.applicable);
+        let adjusted: Vec<f64> = result.corrected.iter().map(|entry| entry.adjusted).collect();
+        close(adjusted[0], 0.03, 1e-12);
+        close(adjusted[1], 0.06, 1e-12);
+        close(adjusted[2], 0.06, 1e-12);
+        close(adjusted[3], 0.02, 1e-12);
+        let ranks: Vec<usize> = result.corrected.iter().map(|entry| entry.rank).collect();
+        assert_eq!(ranks, vec![2, 4, 3, 1]);
+        assert_eq!(result.survivors, Some(2));
+    }
+
+    #[test]
+    fn holm_changes_a_verdict_the_raw_values_would_call() {
+        // Three raw p-values below five percent, and one survives the correction. This is the
+        // case the product exists to stop printing: three findings that are one.
+        let raw = [0.01, 0.03, 0.04];
+        assert!(raw.iter().all(|p| *p < 0.05));
+        let result = multiplicity::holm(&raw, 0.05);
+        assert_eq!(result.survivors, Some(1));
+        let adjusted: Vec<f64> = result.corrected.iter().map(|entry| entry.adjusted).collect();
+        close(adjusted[0], 0.03, 1e-12);
+        close(adjusted[1], 0.06, 1e-12);
+        close(adjusted[2], 0.06, 1e-12);
+        assert!(result.corrected[0].rejected);
+        assert!(!result.corrected[1].rejected);
+        assert!(!result.corrected[2].rejected);
+    }
+
+    #[test]
+    fn a_family_of_one_is_refused_rather_than_adjusted() {
+        let result = multiplicity::holm(&[0.02], 0.05);
+        assert!(!result.applicable);
+        assert!(result.refusal.unwrap().contains("nothing to correct"));
+        assert!(result.corrected.iter().all(|entry| entry.adjusted.is_nan()));
+        assert_eq!(result.survivors, None);
+    }
+
+    #[test]
+    fn holm_is_monotone_and_never_below_its_raw_value() {
+        let raw = [0.001, 0.004, 0.009, 0.02, 0.035, 0.04, 0.049, 0.2];
+        let result = multiplicity::holm(&raw, 0.05);
+        for (at, entry) in result.corrected.iter().enumerate() {
+            assert!(entry.adjusted >= raw[at], "adjusted {} below raw {}", entry.adjusted, raw[at]);
+            assert!(entry.adjusted <= 1.0);
+        }
+        let mut by_rank: Vec<&multiplicity::Corrected> = result.corrected.iter().collect();
+        by_rank.sort_by_key(|entry| entry.rank);
+        for pair in by_rank.windows(2) {
+            assert!(pair[0].adjusted <= pair[1].adjusted, "adjusted values fell with the rank");
+        }
+        assert_eq!(result.survivors, Some(2));
+    }
+
+    fn clustered(rows: &[(f64, f64)]) -> Vec<intervals::Cluster> {
+        rows.iter()
+            .map(|(successes, trials)| intervals::Cluster {
+                successes: *successes,
+                trials: *trials,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_clustered_corpus_widens_the_interval_it_earned() {
+        // Four scenes that all succeed and four that all fail: every episode inside a scene agrees
+        // with its neighbours, which is the corpus a Wilson interval reads as 96 independent trials.
+        let rows: Vec<(f64, f64)> = (0..8)
+            .map(|scene| if scene % 2 == 0 { (12.0, 12.0) } else { (0.0, 12.0) })
+            .collect();
+        let answer = intervals::cluster_wilson(&clustered(&rows), normal::z_for(0.95)).ok().unwrap();
+        close(answer.point, 0.5, 1e-12);
+        assert!(answer.design_effect > 10.0, "design effect {}", answer.design_effect);
+        close(answer.icc, 1.0, 1e-12);
+        close(answer.effective, 7.0, 1e-9);
+        let iid = intervals::wilson(48.0, 96.0, normal::z_for(0.95));
+        let robust_width = answer.high - answer.low;
+        let iid_width = iid.high - iid.low;
+        assert!(robust_width > 2.0 * iid_width, "robust {robust_width} vs iid {iid_width}");
+        assert!(answer.low < 0.21 && answer.high > 0.79);
+    }
+
+    #[test]
+    fn an_even_corpus_is_not_narrowed_by_clustering() {
+        // Eight scenes whose counts differ only slightly: the clustering carries no information,
+        // and the effective count is capped at the episodes rather than inflated by a noisy ratio.
+        let rows: Vec<(f64, f64)> = [5.0, 7.0, 6.0, 4.0, 8.0, 6.0, 5.0, 7.0]
+            .iter()
+            .map(|successes| (*successes, 12.0))
+            .collect();
+        let answer = intervals::cluster_wilson(&clustered(&rows), normal::z_for(0.95)).ok().unwrap();
+        assert!(answer.design_effect < 1.0, "design effect {}", answer.design_effect);
+        close(answer.effective, 96.0, 1e-12);
+        let iid = intervals::wilson(48.0, 96.0, normal::z_for(0.95));
+        close(answer.low, iid.low, 1e-12);
+        close(answer.high, iid.high, 1e-12);
+        close(answer.icc, 0.0, 1e-12);
+    }
+
+    #[test]
+    fn too_few_clusters_are_refused_with_the_count_needed() {
+        let rows: Vec<(f64, f64)> = vec![(3.0, 10.0), (4.0, 10.0), (2.0, 10.0)];
+        let refusal = intervals::cluster_wilson(&clustered(&rows), normal::z_for(0.95)).err().unwrap();
+        assert_eq!(refusal.needed, Some(intervals::MIN_CLUSTERS));
+        assert!(refusal.message.contains("at least 4"));
+        assert!(refusal.message.contains("has 3"));
+    }
+
+    #[test]
+    fn the_handlers_name_the_family_and_the_unit_on_their_output() {
+        let holm = handle(&json!({
+            "method": "holm",
+            "family": "LIBERO-4 suites x 4 policies",
+            "tests": [
+                { "label": "object / B", "p": 0.003 },
+                { "label": "goal / B", "p": 0.02 },
+                { "label": "spatial / B", "p": 0.2 },
+            ],
+        }))
+        .ok()
+        .unwrap();
+        assert_eq!(holm.method, "holm-bonferroni");
+        let values = holm.values;
+        assert_eq!(values["family"], "LIBERO-4 suites x 4 policies");
+        assert_eq!(values["applicable"], true);
+        assert_eq!(values["count"], 3);
+        close(values["tests"][0]["raw"].as_f64().unwrap(), 0.003, 1e-12);
+        close(values["tests"][0]["adjusted"].as_f64().unwrap(), 0.009, 1e-12);
+
+        let cluster = handle(&json!({
+            "method": "clusterWilson",
+            "unit": "episode",
+            "nesting": "scene",
+            "clusters": [
+                { "label": "scene 1", "successes": 9, "trials": 10 },
+                { "label": "scene 2", "successes": 4, "trials": 10 },
+                { "label": "scene 3", "successes": 8, "trials": 10 },
+                { "label": "scene 4", "successes": 6, "trials": 10 },
+            ],
+        }))
+        .ok()
+        .unwrap();
+        assert_eq!(cluster.method, "cluster-robust-wilson");
+        assert_eq!(cluster.values["unit"], "episode");
+        assert_eq!(cluster.values["nesting"], "scene");
+        assert_eq!(cluster.values["clusters"], 4);
+        assert!(cluster.values["low"].as_f64().unwrap() < cluster.values["point"].as_f64().unwrap());
+    }
+
+    #[test]
+    fn a_family_with_no_name_and_a_cluster_interval_with_no_unit_are_refused() {
+        let unnamed = handle(&json!({ "method": "holm", "tests": [{ "label": "a", "p": 0.1 }] }));
+        assert!(unnamed.err().unwrap().contains("family name"));
+
+        let empty = handle(&json!({ "method": "holm", "family": "x", "tests": [] }));
+        assert!(empty.err().unwrap().contains("declared before the run"));
+
+        let unlabelled = handle(&json!({ "method": "clusterWilson", "nesting": "scene", "clusters": [] }));
+        assert!(unlabelled.err().unwrap().contains("unit and what it is nested in"));
     }
 }

@@ -32,6 +32,8 @@ import { usableEnvironment } from './env/index.ts';
 import { MEDIA_SCHEME } from '../shared/media.ts';
 import { answerMedia } from './media/index.ts';
 import { Ledger } from './ai/ledger.ts';
+import { ScriptedProvider } from './operation/provider.ts';
+import { harnessScript } from './operation/script.ts';
 
 /**
  * The scheme has to be declared before the application is ready, or the page's first request for
@@ -85,6 +87,8 @@ const FIT_LIVE = process.env['KEPLER_FIT_LIVE'] ?? null;
 const SWEEP_LIVE = process.env['KEPLER_SWEEP_LIVE'] === '1';
 /** What the installed application does on its first run, read from its own page. */
 const FIRST_RUN = process.env['KEPLER_FIRST_RUN'] === '1';
+/** A harness that needs this process's bridge and opens a window of its own: `pnpm measure` does. */
+const IPC_ONLY = process.env['KEPLER_IPC_ONLY'] === '1';
 
 /**
  * A throwaway profile for every automated launch. The shared default profile is what
@@ -105,6 +109,7 @@ const THROWAWAY =
   FIT_LIVE !== null ||
   SWEEP_LIVE ||
   FIRST_RUN ||
+  IPC_ONLY ||
   HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
 if (THROWAWAY) {
@@ -785,6 +790,16 @@ app.whenReady().then(() => {
         if (!window.webContents.isDestroyed()) window.webContents.send(SWEEP_PROGRESS, progress);
       }
     },
+    /**
+     * The operation surface's model. No provider is wired in this build — another thread owns
+     * providers and keys — so the harness runs a fixed script through the real loop, the real gate and
+     * the real record, and the run header says `scripted` so nobody mistakes it for a model that works.
+     */
+    operation: {
+      provider: ({ root }) => new ScriptedProvider(harnessScript(root)),
+      providerName: 'scripted',
+      policy: { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
+    },
     intakeProgress: (progress) => {
       const reading = progress.find((step) => step.state === 'reading');
       if (reading !== undefined) {
@@ -795,6 +810,16 @@ app.whenReady().then(() => {
       }
     },
   });
+
+  /**
+   * A harness that times a window of its own asks for the bridge and not for a second window on
+   * the frame it is measuring: `pnpm measure` sets this and then loads the renderer itself. The
+   * channels are registered above, in this process, so the window it makes answers on the same
+   * list the application uses, and this boot stops here rather than opening a window of its own.
+   */
+  if (IPC_ONLY) {
+    return;
+  }
 
   if (REOPEN_MODE) {
     createWindow((view) => {
