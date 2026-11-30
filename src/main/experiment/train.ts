@@ -21,7 +21,9 @@
  */
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import type { KaggleCredential } from '../credentials/index.ts';
 import { readKaggleCredential } from '../remote/kaggle.ts';
 import { uploadDataset, type DatasetUpload } from '../remote/dataset.ts';
@@ -235,4 +237,196 @@ export async function trainOnKaggle(request: TrainingRequest, options: { readonl
 
 function refused(reason: string, sentence: string, data: Readonly<Record<string, unknown>> = {}): TrainingAnswer {
   return { status: 'refused', sentence, data: { reason, ...data }, policyName: 'no checkpoint', checkpointHash: null, checkpointText: null, run: null, hours: null };
+}
+
+/**
+ * A fit on this machine, when the free tier cannot take the job.
+ *
+ * The promise is that a sentence becomes a trained policy. The free tier is where that fit *wants*
+ * to run, but a product whose only training path is a remote queue has no trained policy on the day
+ * the queue refuses, and this build's own record is exactly that: every physics number so far is the
+ * scripted controller's, labelled untrained, because Kaggle would not open a session. So the floor is
+ * the same floor the rest of this build stands on — `sim/train.py` on the run's own generated dataset,
+ * on this machine, on the CPU — and the sentence it returns says it is that and not a GPU.
+ *
+ * It is a separate process for the same reason the simulator is: torch does not belong in the
+ * application, and a fit that dies must not take the window with it.
+ */
+export interface LocalFitRequest {
+  /** The run's own LeRobot dataset, `folder/dataset`, which this fit reads the demonstrations from. */
+  readonly dataset: string;
+  /** The run's folder. The fit writes `fit/checkpoint.json` and `fit/run.json`, as the kernel does. */
+  readonly folder: string;
+  /** An interpreter that can read parquet and has torch, or numpy at the floor. */
+  readonly python: string;
+  readonly simRoot: string;
+  readonly epochs: number;
+  readonly hidden: number;
+  readonly seed: number;
+}
+
+export interface LocalFitPort {
+  (request: LocalFitRequest): Promise<TrainingAnswer>;
+}
+
+/**
+ * Epochs the local fit runs, which is deliberately not the free tier's forty.
+ *
+ * Forty epochs is a GPU session budget: it is what fits inside a shared card's ten minutes. On this
+ * machine the same 19,200 samples cost about eleven seconds for four hundred, and forty was measured
+ * to leave the fit at four times the loss (0.0052 against 0.0014) and a checkpoint that scored **0 of
+ * 5** held-out scenes in the kinematic rollout where the four-hundred-epoch fit scored **5 of 5**.
+ * The recipe with a recorded result behind it is four hundred epochs with 128 hidden units, lr 0.005
+ * and two hundredths of a radian of input noise; that is what this floor runs.
+ */
+export const LOCAL_FIT_EPOCHS = 400;
+
+const exec = promisify(execFile);
+
+export async function fitLocally(request: LocalFitRequest): Promise<TrainingAnswer> {
+  const out = path.join(request.folder, 'fit');
+  await mkdir(out, { recursive: true });
+  const checkpointFile = path.join(out, 'checkpoint.json');
+  const recordFile = path.join(out, 'run.json');
+  const started = Date.now();
+  let stdout = '';
+  let stderr = '';
+  try {
+    const answer = await exec(
+      request.python,
+      [
+        path.join(request.simRoot, 'sim', 'train.py'),
+        '--dataset',
+        request.dataset,
+        '--epochs',
+        String(Math.max(request.epochs, LOCAL_FIT_EPOCHS)),
+        '--hidden',
+        String(request.hidden),
+        '--lr',
+        '0.005',
+        '--input-noise',
+        '0.02',
+        '--seed',
+        String(request.seed),
+        '--out',
+        checkpointFile,
+        '--run-record',
+        recordFile,
+      ],
+      { cwd: request.simRoot, maxBuffer: 16 * 1024 * 1024 },
+    );
+    stdout = answer.stdout;
+    stderr = answer.stderr;
+  } catch (error) {
+    const said = error instanceof Error ? error.message : String(error);
+    const written = (error as { stderr?: string }).stderr ?? stderr;
+    const tail = written.trim().split('\n').filter((line) => line.trim() !== '').slice(-1)[0] ?? '';
+    return refused('local-fit-failed', `the fit on this machine did not run: ${said}${tail === '' ? '' : ` · ${tail}`}`, {
+      python: request.python,
+      dataset: request.dataset,
+    });
+  }
+
+  let start: Record<string, unknown> | null = null;
+  let done: Record<string, unknown> | null = null;
+  for (const line of stdout.split('\n')) {
+    if (line.trim() === '') continue;
+    let row: Record<string, unknown>;
+    try {
+      row = JSON.parse(line) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    if (row['kind'] === 'start') start = row;
+    if (row['kind'] === 'done') done = row;
+  }
+  const checkpoint = await readFile(checkpointFile).catch(() => null);
+  if (checkpoint === null || done === null) {
+    return refused('local-fit-failed', `the fit on this machine ran and wrote no checkpoint, so there are no weights to evaluate: ${path.relative(process.cwd(), checkpointFile)}`, {
+      python: request.python,
+      dataset: request.dataset,
+      start,
+    });
+  }
+  const runText = await readFile(recordFile, 'utf8').catch(() => null);
+  let run: Record<string, unknown> | null = null;
+  try {
+    run = runText === null ? null : (JSON.parse(runText) as Record<string, unknown>);
+  } catch {
+    run = null;
+  }
+  const backend = String(done['backend'] ?? run?.['backend'] ?? 'unknown');
+  const device = String(done['device'] ?? run?.['device'] ?? 'cpu');
+  const torch = run?.['torch'];
+  const samples = Number(run?.['samples'] ?? start?.['samples'] ?? 0);
+  const wall = Number(run?.['wallMs'] ?? Date.now() - started) / 1000;
+  const first = run?.['firstLoss'] ?? '?';
+  const last = run?.['lastLoss'] ?? done['loss'] ?? '?';
+  const place = `${backend}${typeof torch === 'string' ? ` ${torch}` : ''} on ${device}`;
+  return {
+    status: 'ran',
+    sentence: `fitted on this machine, on the run's own dataset: ${samples} samples, ${String(run?.['epochs'] ?? Math.max(request.epochs, LOCAL_FIT_EPOCHS))} epochs, loss ${String(first)} → ${String(last)}, ${wall.toFixed(1)} s · ${place} · no GPU, no network, no spend · checkpoint ${sha256(checkpoint).slice(0, 20)}…`,
+    data: {
+      machine: 'this machine',
+      python: request.python,
+      dataset: request.dataset,
+      backend,
+      device,
+      torch: torch ?? null,
+      run,
+      hours: 0,
+    },
+    policyName: `bc-mlp/1 · ${place}`,
+    checkpointHash: sha256(checkpoint),
+    checkpointText: checkpoint.toString('utf8'),
+    run,
+    hours: 0,
+  };
+}
+
+/**
+ * A checkpoint the caller already has, read as this step's answer.
+ *
+ * The evaluation may be asked to score weights this run did not train — the owner's own fit, a fit
+ * collected from an earlier run — and the one thing it must not do with a path is fall back to the
+ * scripted controller when the path is wrong. Absence is a refusal here so the evaluation step can
+ * refuse in its own words rather than score a plan and call it a policy.
+ */
+export async function readCheckpointAnswer(file: string): Promise<TrainingAnswer> {
+  const bytes = await readFile(file).catch((error: unknown) => {
+    void error;
+    return null;
+  });
+  if (bytes === null) {
+    return refused('checkpoint-absent', `the checkpoint this run was asked to evaluate is absent at ${file}: nothing is readable there`, { checkpoint: file });
+  }
+  let described: Record<string, unknown> = {};
+  try {
+    described = JSON.parse(bytes.toString('utf8')) as Record<string, unknown>;
+  } catch {
+    described = {};
+  }
+  const backend = String(described['backend'] ?? 'an unnamed backend');
+  const device = String(described['device'] ?? 'an unnamed device');
+  const card = typeof described['card'] === 'string' ? ` on ${described['card']}` : '';
+  return {
+    status: 'ran',
+    sentence: `evaluating the checkpoint at ${file} (${sha256(bytes).slice(0, 20)}…), ${backend} on ${device}${card}, which this run did not train`,
+    data: {
+      checkpoint: {
+        path: file,
+        sha256: sha256(bytes),
+        backend,
+        device,
+        observation: described['observation'] ?? null,
+        inputs: described['inputs'] ?? null,
+      },
+      hours: 0,
+    },
+    policyName: `bc-mlp/1 · ${backend} on ${device}${card}`,
+    checkpointHash: sha256(bytes),
+    checkpointText: bytes.toString('utf8'),
+    run: null,
+    hours: 0,
+  };
 }

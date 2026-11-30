@@ -43,7 +43,7 @@ if (signOnly !== null) {
 }
 
 if (sentence === null || sentence.trim() === '') {
-  console.error('usage: pnpm experiment --sentence "<what to do>" [--folder <folder>] [--episodes 200] [--held-out 200] [--seed 7] [--presence none|ask]');
+  console.error('usage: pnpm experiment --sentence "<what to do>" [--folder <folder>] [--episodes 200] [--held-out 200] [--seed 7] [--mode kinematic|physics] [--python <venv>] [--fit-python <venv>] [--checkpoint <file>] [--presence none|ask]');
   process.exit(2);
 }
 
@@ -66,6 +66,8 @@ const trial = await runExperiment(
     seed: Number(value('seed', '7')),
     ...(value('mode') === null ? {} : { mode: value('mode') }),
     ...(value('python') === null ? {} : { python: value('python') }),
+    ...(value('fit-python') === null ? {} : { fitPython: value('fit-python') }),
+    ...(value('checkpoint') === null ? {} : { checkpoint: value('checkpoint') }),
     presence: { present: presence.present, how: presence.how },
     profile: value('profile', path.join(process.env['HOME'] ?? '', '.kepler')),
   },

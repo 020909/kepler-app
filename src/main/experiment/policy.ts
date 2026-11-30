@@ -281,3 +281,27 @@ export function rollOut(options: RolloutOptions): PolicyEpisode[] {
 /** The frame rate a policy rollout's timestamps read as, carried so a row says the same thing. */
 export const POLICY_FPS = DEMO_FPS;
 
+/**
+ * Whether this policy can be driven on this scene at all, checked before a single episode is scored.
+ *
+ * A checkpoint can be readable and still be the wrong policy for the world: trained on another
+ * dataset's observation, or on a width this rollout cannot build. Discovering that at frame 0 of
+ * episode 0 through an exception would turn a wiring fault into two hundred identical "not run"
+ * rows and a rate that looks like a policy that does nothing — which is why the check is here, once,
+ * and why the answer is a sentence naming the disagreement rather than a number.
+ */
+export function canDrive(policy: Policy, scene: PolicyScene): { readonly ok: true } | { readonly ok: false; readonly sentence: string } {
+  let row: number[];
+  try {
+    row = observe(policy, [...scene.start.slice(0, 5), OPEN_JAW], scene, 0);
+  } catch (error) {
+    return { ok: false, sentence: `the checkpoint names an observation this rollout cannot build: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (row.length !== policy.inputs) {
+    return {
+      ok: false,
+      sentence: `the checkpoint was trained on ${policy.inputs} inputs and this rollout builds ${row.length} from ${policy.observation.join(', ')}, which is the observation the demonstrations were written in`,
+    };
+  }
+  return { ok: true };
+}
