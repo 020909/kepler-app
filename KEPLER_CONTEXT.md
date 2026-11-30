@@ -1,7 +1,7 @@
 # Kepler: project context
 
-**Last updated:** 26 November 2026, 16:55 UTC
-**On `main` at:** `5d315f3a`
+**Last updated:** 30 November 2026, 02:40 UTC
+**On `main` at:** `986f3005`
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
 **Plans of record:** `handoffs/BUILD-PLAN-steps.md` (eighteen steps), `handoffs/BUILD-PLAN-phase2.md` (the gesture), `handoffs/BUILD-PLAN-final.md` (everything to the beta)
 **Spec of record:** `handoffs/kepler-build-spec-v3.md`
@@ -14,7 +14,7 @@ This page is the status every agent reads before touching the build. It is writt
 
 Cursor for physical AI: one desktop application where a robot learning engineer reads the data, judges a recording, prices a change, starts a run, watches the rollout, replays the failure and defends the number without opening another window. Six stations on a permanent rail, plus the record as a layer through all of them.
 
-There is no chat panel and there never will be. Every AI action takes an argument that already exists on screen and returns a type the application already validates. The model proposes; Kepler computes.
+A natural-language agent is now the core of the product, and the typed proposals, the egress gate, the ledger and the signed claims are the safety layer beneath it. **The rule that stood here — there is no chat panel and there never will be — is dead as of 30 November 2026, by the owner's own instruction.** What replaced it is stricter than the rule it replaced: *the agent cannot do anything the person could not do by pressing a button.* Every tool in its catalogue names the channel its button uses, declares the surface a person reaches, and is refused by name if that channel is not registered. The model proposes; Kepler computes.
 
 ## Where the build stands
 
@@ -44,7 +44,7 @@ Its rule for **built** is the one to read with: *a person can reach it in the ap
 | 12 | The claim with `assisted_by` inside the id | done |
 | 13 | The bundle and `kepler verify` | done |
 | 14 | The config resolver and `_target_` | done |
-| 15 | The AI floor: one socket, one ceiling | done |
+| 15 | The AI floor: one socket, one ceiling | done; the floor now has a second door, and it is the agent's — the **operation surface** of Phase 0 in `RESEARCH-CURSOR-FOR-PHYSICAL-AI.md` (0b there; the code surface is 0a's, KEPL-104). The tool catalogue is **generated from the registrar list** rather than written beside it — 12 tools across seven registrars, each declaring the channel its button uses, the surface a person presses and the sentence it refuses with, and a test refuses a tool whose channel is not registered. The loop (`src/main/agent/`) runs plan → call → observe → decide under four bounds: a hard iteration cap that ends with a sentence, a per-call ceiling that aborts the tool, a generation ceiling, and one signal that reaches both the generation and the tool in flight. **Every observation is classified against the project ceiling before the model sees it**; a refusal reaches the model as a sentence naming what to ask for instead, and the answer stays in the record beside it. The record is two tables in the same ledger the claims read (`agent_run`, `agent_event`), written before the first generation and readable after a stop. `Cmd J` opens the pane: one row per call with what was asked, what the gate said, what came back and how long it took, prose and calls as different rows, and a stop that leaves the record standing. Proved with a scripted provider, not a model. **Not yet:** no provider is wired (the run header says `scripted`), no tool writes anything — a verdict, a claim and an exclusion stay the person's — and the code surface belongs to KEPL-104, whose runs write the same transcript with `producer: code-surface` and `claimable: false` |
 | 16 | The repair action with a real demotion | done |
 | 17 | The brief | done |
 | 18 | The unsigned dmg and the release check | done |

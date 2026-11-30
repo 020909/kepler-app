@@ -31,6 +31,8 @@ import { usableEnvironment } from './env/index.ts';
 import { MEDIA_SCHEME } from '../shared/media.ts';
 import { answerMedia } from './media/index.ts';
 import { Ledger } from './ai/ledger.ts';
+import { ScriptedProvider } from './agent/provider.ts';
+import { harnessScript } from './agent/script.ts';
 
 /**
  * The scheme has to be declared before the application is ready, or the page's first request for
@@ -766,6 +768,16 @@ app.whenReady().then(() => {
       for (const window of BrowserWindow.getAllWindows()) {
         if (!window.webContents.isDestroyed()) window.webContents.send(SWEEP_PROGRESS, progress);
       }
+    },
+    /**
+     * The agent's model. No provider is wired in this build — another thread owns providers and keys
+     * — so the harness runs a fixed script through the real loop, the real gate and the real record,
+     * and the run header says `scripted` so nobody mistakes it for a model that works.
+     */
+    agent: {
+      provider: ({ root }) => new ScriptedProvider(harnessScript(root)),
+      providerName: 'scripted',
+      policy: { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
     },
     intakeProgress: (progress) => {
       const reading = progress.find((step) => step.state === 'reading');

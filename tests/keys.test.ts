@@ -129,6 +129,8 @@ describe('the keys the demo is performed with', () => {
     }
     expect([...kinds].sort()).toEqual([
       'actions',
+      // Cmd J: the agent, its calls and the gate's verdict on each answer.
+      'agent',
       // `B`: the bisect, one protocol across the members that bracket a change (spec 2.16).
       'bisect',
       'code-proposal',

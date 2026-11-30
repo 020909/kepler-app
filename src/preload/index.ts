@@ -56,6 +56,7 @@ import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
 import type { TakeLedgerView } from '../main/take-ledger/index.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
+import type { AgentCatalogueView, AgentEvent, AgentRunView } from '../shared/agent.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type {
@@ -71,6 +72,8 @@ import type {
 
 /** The channel one parsed line from a child crosses on. Named once, used by both sides. */
 const ATTEMPT_EVENT = 'kepler:attempt:event';
+/** The channel one row of the agent's transcript crosses on. */
+const AGENT_EVENT = 'kepler:agent:event';
 /** The channel a setup's own lines cross on. */
 const ENV_PROGRESS = 'kepler:env:progress';
 /** The channel the ladder's own steps cross on. */
@@ -563,6 +566,38 @@ const bridge: KeplerBridge = {
     ipcRenderer.on(ATTEMPT_EVENT, handler);
     return () => {
       ipcRenderer.removeListener(ATTEMPT_EVENT, handler);
+    };
+  },
+
+  /**
+   * The agent. A run answers with its id and then speaks through the stream below, because a pane
+   * has to show a call as it lands; the same rows are read back from the ledger afterwards.
+   */
+  agentCatalogue(): Promise<AgentCatalogueView> {
+    return ipcRenderer.invoke('kepler:agent:catalogue') as Promise<AgentCatalogueView>;
+  },
+
+  agentRun(request: { readonly prompt: string; readonly root: string | null }): Promise<{ readonly id: string }> {
+    return ipcRenderer.invoke('kepler:agent:run', request) as Promise<{ readonly id: string }>;
+  },
+
+  agentCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }> {
+    return ipcRenderer.invoke('kepler:agent:cancel', id) as Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
+  },
+
+  agentRunRecord(id: string): Promise<AgentRunView | null> {
+    return ipcRenderer.invoke('kepler:agent:read', id) as Promise<AgentRunView | null>;
+  },
+
+  agentRuns(limit?: number): Promise<readonly AgentRunView[]> {
+    return ipcRenderer.invoke('kepler:agent:runs', limit) as Promise<readonly AgentRunView[]>;
+  },
+
+  onAgentEvent(listener: (event: AgentEvent) => void): () => void {
+    const handler = (_event: unknown, payload: AgentEvent): void => listener(payload);
+    ipcRenderer.on(AGENT_EVENT, handler);
+    return () => {
+      ipcRenderer.removeListener(AGENT_EVENT, handler);
     };
   },
 

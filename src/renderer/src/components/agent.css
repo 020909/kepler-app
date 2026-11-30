@@ -1,0 +1,230 @@
+/* The agent pane: its work as rows, and the difference between what was said and what was done. */
+
+.agent-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-32) var(--space-16);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
+}
+
+.agent {
+  width: min(1080px, 100%);
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.agent-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.agent-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.agent-fact {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-family: var(--font-mono);
+}
+
+.agent-head .agent-secondary {
+  margin-left: auto;
+}
+
+.agent-form {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.agent-prompt {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4) var(--space-8);
+  background: var(--well);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-caption);
+}
+
+.agent-prompt:focus {
+  outline: none;
+  border-color: var(--brand-blue);
+}
+
+.agent-primary,
+.agent-stop,
+.agent-secondary {
+  border: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  font-size: var(--type-micro);
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.agent-primary {
+  border-color: var(--brand-blue);
+  color: var(--ink);
+}
+
+.agent-stop:disabled,
+.agent-primary:disabled,
+.agent-secondary:disabled {
+  color: var(--charcoal);
+  cursor: default;
+}
+
+.agent-absence,
+.agent-note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.agent-note {
+  color: var(--warn);
+}
+
+.agent-transcript {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* Prose is a sentence on the page: no rule at the left, no monospace, no identifier. */
+.agent-said {
+  padding: 0 var(--space-2);
+  color: var(--body);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+/* A call is a thing that happened: ruled at the left, monospaced, with its numbers beside it. */
+.agent-call {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-8);
+  border-left: 2px solid var(--hairline-strong);
+  background: var(--well);
+  border-radius: var(--radius-xs);
+}
+
+.agent-call[data-agent-outcome='observed'] {
+  border-left-color: var(--pass);
+}
+
+.agent-call[data-agent-outcome='blocked'],
+.agent-call[data-agent-outcome='refused'] {
+  border-left-color: var(--warn);
+}
+
+.agent-call[data-agent-outcome='failed'],
+.agent-call[data-agent-outcome='timeout'] {
+  border-left-color: var(--fail);
+}
+
+.agent-call[data-agent-outcome='stopped'] {
+  border-left-color: var(--mute);
+}
+
+.agent-call-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.agent-tool {
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  color: var(--ink);
+}
+
+.agent-ms {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.agent-gate {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--mute);
+  margin-left: auto;
+}
+
+.agent-call[data-agent-gate='blocked'] .agent-gate {
+  color: var(--warn);
+}
+
+.agent-args {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+
+.agent-surface {
+  font-size: var(--type-micro);
+  color: var(--stone);
+}
+
+.agent-observed {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.agent-status {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-4);
+}
+
+.agent[data-agent-state='cancelled'] .agent-status,
+.agent[data-agent-state='failed'] .agent-status {
+  color: var(--warn);
+}
+
+.agent-empty {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}

@@ -1,0 +1,345 @@
+/**
+ * The loop: plan, call a tool, observe, decide.
+ *
+ * Four bounds and one gate, and each of them is a thing this build must not be able to skip.
+ *
+ * - **A hard iteration cap.** A model that keeps asking is a model that keeps costing; the run ends
+ *   with a sentence naming what it did, not with silence.
+ * - **A per-call ceiling.** Past it the tool is aborted, and the model is told it was, because a call
+ *   that never returned and a call that returned nothing are different facts.
+ * - **Cancellation that reaches the generation and the tool.** One signal goes to the provider and to
+ *   the tool in flight, so "stop" means stopped rather than "stopped after this one".
+ * - **A gate on every observation.** What a tool returns is data off this machine; before it is shown
+ *   to the model it is classified against the project's ceiling, and a refusal reaches the model as a
+ *   sentence saying what to ask for instead.
+ *
+ * The request body itself is classified at the socket by `egress.send`, which is where the product
+ * has always classified it. This module's gate is the second door — the one the agent opened.
+ */
+import { randomUUID } from 'node:crypto';
+import type { ProjectPolicy } from '../../shared/ai.ts';
+import type {
+  AgentCallRecord,
+  AgentCompletion,
+  AgentEvent,
+  AgentEventKind,
+  AgentMessage,
+  AgentRunState,
+  AgentRunView,
+  CallOutcome,
+} from '../../shared/agent.ts';
+import { AGENT_LIMITS, NO_PROVIDER } from '../../shared/agent.ts';
+import type { Ledger } from '../ai/ledger.ts';
+import { gateObservation } from './gate.ts';
+import { abortedError, isAbort, type AgentProvider } from './provider.ts';
+import { argumentProblem, observationText, ToolRefusal, type AgentTool } from './tools.ts';
+
+export interface AgentRunDeps {
+  /** Null when this build has no model: the run is recorded as such rather than looking idle. */
+  readonly provider: AgentProvider | null;
+  readonly tools: readonly AgentTool[];
+  readonly ledger: Ledger;
+  readonly policy: ProjectPolicy;
+  readonly limits?: Partial<Record<keyof typeof AGENT_LIMITS, number>>;
+  readonly now?: () => Date;
+  readonly millis?: () => number;
+  /** Every event as it lands, which is what the pane subscribes to. */
+  readonly onEvent?: (event: AgentEvent) => void;
+}
+
+export interface AgentStartRequest {
+  readonly prompt: string;
+  readonly root: string | null;
+  readonly runId?: string;
+}
+
+export interface StartedAgentRun {
+  readonly id: string;
+  readonly done: Promise<AgentRunView>;
+  /** Stops the generation in flight and the tool in flight, and leaves the record coherent. */
+  cancel(): void;
+}
+
+class Deadline extends Error {
+  constructor(readonly ms: number) {
+    super(`this took longer than ${Math.round(ms / 1000)} s`);
+    this.name = 'Deadline';
+  }
+}
+
+/**
+ * Runs one thing under a ceiling, and aborts it when the ceiling is crossed.
+ *
+ * The abort is the point: a race that returned early while the work kept running would report a
+ * timeout and leave a read in progress, so the controller is aborted before the rejection is raised.
+ */
+async function underDeadline<T>(work: () => Promise<T>, ms: number, controller: AbortController): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const expiry = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Deadline(ms));
+    }, ms);
+  });
+  try {
+    return await Promise.race([work(), expiry]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
+/** The system sentence a model reads once, which is where it learns what it may do and how to say it. */
+export function systemPrompt(tools: readonly AgentTool[], root: string | null): string {
+  const catalogue = tools.map((one) => `- ${one.spec.name}: ${one.spec.description}`).join('\n');
+  const folder = root === null ? 'no folder is open, so a read that needs a path will refuse' : `the open folder is ${root}`;
+  return [
+    "You operate Kepler, the IDE for physical AI, through the application's own typed operations.",
+    'Every tool below is a button a person can press in the interface: you have no path they do not have.',
+    'Call one by name with JSON arguments, or answer in prose when nothing needs calling.',
+    folder,
+    '',
+    'Tools:',
+    catalogue,
+  ].join('\n');
+}
+
+function sentenceFor(tool: AgentTool, error: unknown): { outcome: CallOutcome; sentence: string } {
+  if (error instanceof ToolRefusal) return { outcome: 'refused', sentence: error.message };
+  const detail = error instanceof Error ? error.message : String(error);
+  return { outcome: 'failed', sentence: tool.unexpected(detail) };
+}
+
+export function startAgentRun(request: AgentStartRequest, deps: AgentRunDeps): StartedAgentRun {
+  const limits = { ...AGENT_LIMITS, ...(deps.limits ?? {}) };
+  const now = deps.now ?? ((): Date => new Date());
+  const millis = deps.millis ?? ((): number => Date.now());
+  const id = request.runId ?? `a-${randomUUID()}`;
+  const controller = new AbortController();
+  const byName = new Map(deps.tools.map((one) => [one.spec.name, one]));
+
+  deps.ledger.startAgentRun({
+    id,
+    prompt: request.prompt,
+    root: request.root,
+    provider: deps.provider?.name ?? 'none',
+    model: deps.provider?.model ?? 'none',
+    producer: 'typed-operation',
+    ceiling: deps.policy.ceiling,
+    startedAt: now().toISOString(),
+  });
+
+  let seq = 0;
+  const emit = (kind: AgentEventKind, text: string | null, call: AgentCallRecord | null): AgentEvent => {
+    const event: AgentEvent = { runId: id, seq: (seq += 1), at: now().toISOString(), kind, text, call };
+    deps.ledger.recordAgentEvent(id, event);
+    deps.onEvent?.(event);
+    return event;
+  };
+
+  const messages: AgentMessage[] = [
+    { role: 'system', content: systemPrompt(deps.tools, request.root) },
+    { role: 'user', content: request.prompt },
+  ];
+
+  const finish = (state: AgentRunState, endedAt: string): AgentRunView => {
+    deps.ledger.finishAgentRun(id, state, endedAt);
+    const run = deps.ledger.readAgentRun(id);
+    if (run === null) throw new Error(`the record lost the run ${id}`);
+    return run;
+  };
+
+  const recordCall = (input: {
+    call: { id: string; name: string; arguments: Readonly<Record<string, unknown>> };
+    tool: AgentTool | null;
+    gate: AgentCallRecord['gate'];
+    outcome: CallOutcome;
+    observation: string | null;
+    refusal: string | null;
+    startedAt: number;
+  }): AgentCallRecord => ({
+    id: input.call.id,
+    tool: input.call.name,
+    args: input.call.arguments,
+    surface: input.tool?.spec.surface ?? 'no surface: this name is not in the catalogue',
+    channel: input.tool?.spec.channel ?? '',
+    gate: input.gate,
+    outcome: input.outcome,
+    observation: input.observation,
+    refusal: input.refusal,
+    ms: Math.max(0, Math.round(millis() - input.startedAt)),
+  });
+
+  const done = (async (): Promise<AgentRunView> => {
+    /**
+     * No model is a recorded fact rather than an empty pane. The catalogue is still readable — that
+     * is the half of this build that is finished — and the run says so in the product's words.
+     */
+    if (deps.provider === null) {
+      emit('failed', NO_PROVIDER, null);
+      return finish('failed', now().toISOString());
+    }
+
+    for (let round = 0; round < limits.iterations; round += 1) {
+      if (controller.signal.aborted) break;
+
+      let completion: AgentCompletion;
+      const callController = new AbortController();
+      const stop = (): void => callController.abort();
+      controller.signal.addEventListener('abort', stop, { once: true });
+      try {
+        completion = await underDeadline(
+          () =>
+            deps.provider!.complete({ messages: [...messages], tools: deps.tools.map((one) => one.spec), signal: callController.signal }),
+          limits.generationMs,
+          callController,
+        );
+      } catch (error) {
+        controller.signal.removeEventListener('abort', stop);
+        if (isAbort(error) || controller.signal.aborted) {
+          emit('cancelled', 'the run was stopped, and the record stops here: everything above it was recorded as it happened', null);
+          return finish('cancelled', now().toISOString());
+        }
+        if (error instanceof Deadline) {
+          const sentence = `the model did not answer within ${Math.round(limits.generationMs / 1000)} s and the run was ended`;
+          emit('failed', sentence, null);
+          return finish('failed', now().toISOString());
+        }
+        emit('failed', `the model could not be reached: ${error instanceof Error ? error.message : String(error)}`, null);
+        return finish('failed', now().toISOString());
+      }
+      controller.signal.removeEventListener('abort', stop);
+
+      if (completion.text.trim() !== '') emit('said', completion.text, null);
+
+      if (completion.toolCalls.length === 0) {
+        emit('answered', completion.text.trim() === '' ? 'the model said nothing and called nothing' : null, null);
+        return finish('answered', now().toISOString());
+      }
+
+      messages.push({
+        role: 'assistant',
+        content:
+          completion.text.trim() === ''
+            ? completion.toolCalls.map((one) => `call ${one.name}(${JSON.stringify(one.arguments)})`).join('\n')
+            : completion.text,
+      });
+
+      for (const call of completion.toolCalls) {
+        if (controller.signal.aborted) {
+          emit('cancelled', 'the run was stopped before this call ran: the model asked for it and it never left', null);
+          return finish('cancelled', now().toISOString());
+        }
+        const startedAt = millis();
+        const tool = byName.get(call.name) ?? null;
+        let answer: string;
+
+        if (tool === null) {
+          const names = deps.tools.map((one) => one.spec.name).join(', ');
+          answer = `there is no tool called \`${call.name}\`. The catalogue is: ${names || 'empty'}`;
+          const record = recordCall({ call, tool, gate: null, outcome: 'refused', observation: null, refusal: answer, startedAt });
+          emit('call', null, record);
+          messages.push({ role: 'tool', toolCallId: call.id, content: answer });
+          continue;
+        }
+
+        const problem = argumentProblem(tool.spec, call.arguments);
+        if (problem !== null) {
+          const record = recordCall({ call, tool, gate: null, outcome: 'refused', observation: null, refusal: problem, startedAt });
+          emit('call', null, record);
+          messages.push({ role: 'tool', toolCallId: call.id, content: problem });
+          continue;
+        }
+
+        const toolController = new AbortController();
+        const stopTool = (): void => toolController.abort();
+        controller.signal.addEventListener('abort', stopTool, { once: true });
+        try {
+          const value = await underDeadline(
+            () => tool.call(call.arguments, { root: request.root, signal: toolController.signal }),
+            limits.callMs,
+            toolController,
+          );
+          const observed = observationText(value);
+          const decision = gateObservation(observed, deps.policy);
+          if (decision.sentence === null) {
+            const record = recordCall({ call, tool, gate: decision.line, outcome: 'observed', observation: observed, refusal: null, startedAt });
+            emit('call', null, record);
+            messages.push({ role: 'tool', toolCallId: call.id, content: observed });
+          } else {
+            /**
+             * The gate's sentence is what the model reads, and the observation stays in the record.
+             * A person can see what the read found; the model is told why it cannot see it and what
+             * would be permitted instead.
+             */
+            const record = recordCall({ call, tool, gate: decision.line, outcome: 'blocked', observation: observed, refusal: decision.sentence, startedAt });
+            emit('call', null, record);
+            messages.push({ role: 'tool', toolCallId: call.id, content: decision.sentence });
+          }
+        } catch (error) {
+          if (controller.signal.aborted || (isAbort(error) && !toolController.signal.aborted)) {
+            const record = recordCall({
+              call,
+              tool,
+              gate: null,
+              outcome: 'stopped',
+              observation: null,
+              refusal: 'the run was stopped while this call was running',
+              startedAt,
+            });
+            emit('call', null, record);
+            emit('cancelled', 'the run was stopped during a tool call, and the record keeps the call it interrupted', null);
+            return finish('cancelled', now().toISOString());
+          }
+          if (error instanceof Deadline) {
+            const sentence = `\`${call.name}\` did not answer within ${Math.round(limits.callMs / 1000)} s and was aborted; ask for less, or a narrower read`;
+            const record = recordCall({ call, tool, gate: null, outcome: 'timeout', observation: null, refusal: sentence, startedAt });
+            emit('call', null, record);
+            messages.push({ role: 'tool', toolCallId: call.id, content: sentence });
+            continue;
+          }
+          const { outcome, sentence } = sentenceFor(tool, error);
+          const record = recordCall({ call, tool, gate: null, outcome, observation: null, refusal: sentence, startedAt });
+          emit('call', null, record);
+          messages.push({ role: 'tool', toolCallId: call.id, content: sentence });
+        } finally {
+          controller.signal.removeEventListener('abort', stopTool);
+        }
+      }
+    }
+
+    /**
+     * A stop that landed between rounds is not a ceiling: the loop left because a person stopped it,
+     * and a record that called that "capped" would blame the budget for a decision somebody made.
+     */
+    if (controller.signal.aborted) {
+      emit('cancelled', 'the run was stopped, and the record stops here: everything above it was recorded as it happened', null);
+      return finish('cancelled', now().toISOString());
+    }
+
+    const sentence = `the run hit its ceiling of ${limits.iterations} rounds and stopped with the work unfinished; the record holds every round it took`;
+    emit('capped', sentence, null);
+    return finish('capped', now().toISOString());
+  })().catch((error: unknown): AgentRunView => {
+    /**
+     * A harness that threw is still a run that happened, so it lands as a failed row rather than as
+     * an exception the pane never hears about.
+     */
+    const detail = error instanceof Error ? error.message : String(error);
+    emit('failed', `the harness itself failed: ${detail}`, null);
+    return finish('failed', now().toISOString());
+  });
+
+  return {
+    id,
+    done,
+    cancel: () => {
+      if (controller.signal.aborted) return;
+      controller.abort(abortedError());
+    },
+  };
+}
+
+/** A run read back from the record, which is what replay is: the rows, in the order they happened. */
+export function replayAgentRun(ledger: Ledger, runId: string): AgentRunView | null {
+  return ledger.readAgentRun(runId);
+}

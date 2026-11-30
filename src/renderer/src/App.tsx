@@ -23,6 +23,7 @@ import { useKeymap } from './state/keys';
 import { useAdoption } from './state/adoption';
 import { FirstLaunch } from './stations/adopt/FirstLaunch';
 import { CredentialsPanel } from './components/CredentialsPanel';
+import { AgentPane } from './components/AgentPane';
 
 /**
  * What each action invalidates, read from the registry when the surface loads it. Kept
@@ -178,6 +179,8 @@ export function App(): JSX.Element {
       <LadderDrawer />
       {/* And the intake: a foreign folder, what it turned out to be, and the takes it became. */}
       <IntakeDrawer />
+      {/* And the agent: its calls, the gate's verdict on each answer, and the stop. */}
+      <AgentPane />
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}

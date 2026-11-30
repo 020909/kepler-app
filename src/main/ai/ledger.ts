@@ -26,6 +26,15 @@ import type {
 } from '../../shared/ai.ts';
 import type { RepairCounts } from '../../shared/repair.ts';
 import type { Verdict, VerdictRequest, VerdictState, VerdictTarget } from '../../shared/verdict.ts';
+import type {
+  AgentCallRecord,
+  AgentEvent,
+  AgentEventKind,
+  AgentRunState,
+  AgentRunView,
+  TranscriptProducer,
+} from '../../shared/agent.ts';
+import { claimableBy } from '../../shared/agent.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS proposal (
@@ -84,6 +93,34 @@ CREATE TABLE IF NOT EXISTS spend (
   month TEXT NOT NULL,
   tokens INTEGER NOT NULL,
   at TEXT NOT NULL
+);
+/*
+ * The agent's transcript, in the same file the claims read.
+ *
+ * An agent action that cannot be shown did not happen, so a run is a row before its first
+ * generation and every row it produces is appended to it. The producer column is what separates a typed
+ * operation, which may be cited by a claim, from the code surface, which may not — the predicate is
+ * in claimableBy and the value here is derived from it rather than asserted by a caller.
+ */
+CREATE TABLE IF NOT EXISTS agent_run (
+  id TEXT PRIMARY KEY,
+  started_at TEXT NOT NULL,
+  ended_at TEXT,
+  prompt TEXT NOT NULL,
+  root TEXT,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  producer TEXT NOT NULL,
+  ceiling TEXT NOT NULL,
+  state TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS agent_event (
+  run_id TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  at TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  PRIMARY KEY (run_id, seq)
 );
 `;
 
@@ -427,6 +464,102 @@ export class Ledger {
       refused: input.refused ?? null,
       at,
     };
+  }
+
+  /**
+   * A run, written before its first generation.
+   *
+   * The same rule as a proposal row: a run that was never recorded is a run that never happened,
+   * so the id exists before anything is asked and every event below hangs off it.
+   */
+  startAgentRun(input: {
+    id: string;
+    prompt: string;
+    root: string | null;
+    provider: string;
+    model: string;
+    producer: TranscriptProducer;
+    ceiling: PayloadClass;
+    startedAt?: string;
+  }): AgentRunView {
+    const startedAt = input.startedAt ?? new Date().toISOString();
+    const claimable = claimableBy(input.producer);
+    this.#db
+      .prepare(
+        `INSERT INTO agent_run (id, started_at, ended_at, prompt, root, provider, model, producer, ceiling, state)
+         VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, 'running')`,
+      )
+      .run(input.id, startedAt, input.prompt, input.root, input.provider, input.model, input.producer, input.ceiling);
+    return {
+      id: input.id,
+      startedAt,
+      endedAt: null,
+      prompt: input.prompt,
+      root: input.root,
+      provider: input.provider,
+      model: input.model,
+      producer: input.producer,
+      claimable,
+      state: 'running',
+      events: [],
+    };
+  }
+
+  /** One row per thing the agent said or did, appended in the order it happened. */
+  recordAgentEvent(runId: string, event: AgentEvent): AgentEvent {
+    this.#db
+      .prepare('INSERT INTO agent_event (run_id, seq, at, kind, payload) VALUES (?, ?, ?, ?, ?)')
+      .run(runId, event.seq, event.at, event.kind, JSON.stringify({ text: event.text, call: event.call }));
+    return event;
+  }
+
+  finishAgentRun(runId: string, state: AgentRunState, endedAt = new Date().toISOString()): void {
+    this.#db.prepare('UPDATE agent_run SET state = ?, ended_at = ? WHERE id = ?').run(state, endedAt, runId);
+  }
+
+  /**
+   * A whole run, replayed from its rows.
+   *
+   * The events are read back rather than reconstructed from anything a caller remembers, which is
+   * what makes this a record: a run stopped halfway still reads back as the rows it produced.
+   */
+  readAgentRun(runId: string): AgentRunView | null {
+    const run = this.#db.prepare('SELECT * FROM agent_run WHERE id = ?').get(runId) as Record<string, unknown> | undefined;
+    if (run === undefined) return null;
+    const events = this.#db
+      .prepare('SELECT * FROM agent_event WHERE run_id = ? ORDER BY seq ASC')
+      .all(runId) as Record<string, unknown>[];
+    return {
+      id: String(run['id']),
+      startedAt: String(run['started_at']),
+      endedAt: run['ended_at'] === null ? null : String(run['ended_at']),
+      prompt: String(run['prompt']),
+      root: run['root'] === null ? null : String(run['root']),
+      provider: String(run['provider']),
+      model: String(run['model']),
+      producer: String(run['producer']) as TranscriptProducer,
+      claimable: claimableBy(String(run['producer']) as TranscriptProducer),
+      state: String(run['state']) as AgentRunState,
+      events: events.map((row) => {
+        const payload = JSON.parse(String(row['payload'])) as { text?: string | null; call?: AgentCallRecord | null };
+        return {
+          runId,
+          seq: Number(row['seq']),
+          at: String(row['at']),
+          kind: String(row['kind']) as AgentEventKind,
+          text: payload.text ?? null,
+          call: payload.call ?? null,
+        };
+      }),
+    };
+  }
+
+  /** The newest runs, which is what the pane lists when it opens on work already done. */
+  agentRuns(limit = 20): readonly AgentRunView[] {
+    const rows = this.#db
+      .prepare('SELECT id FROM agent_run ORDER BY started_at DESC, rowid DESC LIMIT ?')
+      .all(limit) as { id: string }[];
+    return rows.map((row) => this.readAgentRun(row.id)).filter((run): run is AgentRunView => run !== null);
   }
 
   recordSpend(month: string, tokens: number): void {
