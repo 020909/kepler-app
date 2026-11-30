@@ -35,7 +35,7 @@
  */
 import { execFile, spawn } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
-import { copyFile, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -294,11 +294,18 @@ try {
     await sleep(200);
   }
   const mountedMs = Date.now() - started;
-  let adoptState = 'reading';
+  /**
+   * `missing` means the panel has not been committed yet — it is mounted by an effect one render
+   * after `#root` first has children — so it is a state to wait through, never a verdict. Reading it
+   * as settled made this check fail on a launch that was merely slow: the first poll landed in the
+   * gap, the loop broke on `missing`, and the two adoption checks below reported a defect that was
+   * this poll's own timing.
+   */
+  let adoptState = 'missing';
   const settleDeadline = Date.now() + 60_000;
   while (mounted && Date.now() < settleDeadline) {
     adoptState = (await evaluate(`document.querySelector('[data-adopt]')?.getAttribute('data-adopt') ?? 'missing'`)) ?? 'missing';
-    if (adoptState !== 'reading') break;
+    if (adoptState === 'found' || adoptState === 'empty') break;
     await sleep(200);
   }
   const settledMs = Date.now() - started;
@@ -343,6 +350,146 @@ try {
     adoptState === 'empty' ? String(dom.progress) : `${(dom.rows ?? []).length} sources · ${String(dom.progress).slice(0, 80)}`,
   );
   check('the page needs no horizontal scroll', dom.overflowX === 0, `${dom.overflowX}px`);
+
+  /**
+   * The promise on a machine with no account: a missing key is a sentence, not a mode.
+   *
+   * This launch uses a throwaway `KEPLER_PROFILE`, so the packaged app is in the state a first
+   * launch is in — no provider configured anywhere — and holds no key. What a person must see is the
+   * application working and the agent pane naming what to add and where. Nothing here reads a
+   * screenshot: every value is a live DOM read, because a hidden window on this Mac does not repaint
+   * and a picture of it is not evidence.
+   */
+  const agentNow = () =>
+    evaluate(`(() => {
+      const pane = document.querySelector('[data-agent-state]');
+      return {
+        state: pane?.getAttribute('data-agent-state') ?? null,
+        closed: pane?.classList.contains('agent-closed') ?? null,
+        sentence: document.querySelector('[data-agent-sentence]')?.textContent?.trim() ?? null,
+        fields: [...document.querySelectorAll('[data-agent-state] ~ * [data-agent-state]')].length,
+      };
+    })()`);
+
+  /** A keystroke the way the keymap hears one: on `window`, with the modifier the product names. */
+  const press = (key, shift = false) =>
+    evaluate(`(() => {
+      const event = new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, metaKey: true, shiftKey: ${shift}, bubbles: true, cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    })()`);
+
+  const beforeAgent = await agentNow();
+  const sentence = String(beforeAgent?.sentence ?? '');
+  check('the agent pane is open on a first launch rather than hidden behind a key', beforeAgent?.closed === false, `state ${String(beforeAgent?.state)}`);
+  check(
+    'with no key the agent pane says what to add, not that it is reading',
+    beforeAgent?.state === 'unconfigured',
+    `${String(beforeAgent?.state)} · "${sentence.slice(0, 140)}"`,
+  );
+  check(
+    'the sentence names what to add and where it goes',
+    /no model is configured/i.test(sentence) && /agent pane/i.test(sentence) && /(Anthropic|OpenAI-compatible|on this machine)/i.test(sentence),
+    sentence.length > 0 ? `${sentence.length} chars` : 'the sentence is empty',
+  );
+
+  await press('A', true);
+  await sleep(250);
+  const agentClosed = await agentNow();
+  await press('A', true);
+  await sleep(250);
+  const agentOpen = await agentNow();
+  check(
+    'Cmd Shift A closes and reopens the agent pane',
+    agentClosed?.closed === true && agentOpen?.closed === false,
+    `closed ${String(agentClosed?.closed)}, reopened ${String(agentOpen?.closed)}`,
+  );
+
+  const operationNow = () =>
+    evaluate(`(() => {
+      const pane = document.querySelector('[data-operation="pane"]');
+      return {
+        open: pane !== null,
+        state: pane?.getAttribute('data-operation-state') ?? null,
+        provider: document.querySelector('[data-operation-provider]')?.getAttribute('data-operation-provider') ?? null,
+        fact: document.querySelector('[data-operation-provider]')?.textContent?.trim() ?? null,
+        absence: document.querySelector('.operation-absence')?.textContent?.trim() ?? null,
+      };
+    })()`);
+
+  const operationBefore = await operationNow();
+  await press('j');
+  await sleep(400);
+  const operationOpen = await operationNow();
+  await press('j');
+  await sleep(250);
+  const operationShut = await operationNow();
+  check(
+    'Cmd J opens the operation surface, and closes it again',
+    operationBefore?.open === false && operationOpen?.open === true && operationShut?.open === false,
+    `before ${String(operationBefore?.open)}, after ${String(operationOpen?.open)}, again ${String(operationShut?.open)}`,
+  );
+  check(
+    'the operation surface reads its catalogue with no key rather than failing',
+    operationBefore?.open === false && (operationOpen?.state ?? '') !== 'failed' && operationOpen?.absence === null,
+    `${String(operationOpen?.fact)}${operationOpen?.absence === null || operationOpen?.absence === undefined ? '' : ` · ${String(operationOpen.absence).slice(0, 120)}`}`,
+  );
+
+  /**
+   * Every station a person can reach, in the rail's own order, opened the way the keymap opens it.
+   * A station that draws a head and no body is a station that throws into an error boundary, which
+   * from outside the window looks exactly like a station that works.
+   *
+   * The rail's `aria-current` is what the store says is selected and the `.station` sections are what
+   * is drawn, so both are read: a keymap that sets the store and a surface that ignores it would be
+   * a station that opens and shows the one before it.
+   */
+  const STATION_ORDER = ['code', 'record', 'train', 'visualise', 'replay', 'evaluate'];
+  const walked = [];
+  for (const [index, id] of STATION_ORDER.entries()) {
+    await press(String(index + 1));
+    await sleep(400);
+    const one = await evaluate(`(() => {
+      const selected = document.querySelector('.rail-station[aria-current="true"]')?.getAttribute('data-station') ?? null;
+      const drawn = [...document.querySelectorAll('.station')];
+      const visible = drawn.filter((section) => !section.closest('[inert]'));
+      const where = visible[0] ?? drawn[0] ?? null;
+      const text = (where?.textContent ?? '').replace(/\\s+/g, ' ').trim();
+      return {
+        selected,
+        title: (where?.querySelector('#station-title, #record-title')?.textContent ?? '').trim() || null,
+        canvas: where?.className ?? null,
+        chars: text.length,
+        opening: text.slice(0, 180),
+      };
+    })()`);
+    walked.push({ id, ...one });
+    console.log(`smoke: station ${id} · selected ${String(one.selected)} · "${String(one.opening).slice(0, 110)}"`);
+  }
+  const unwalked = walked.filter((one) => one.selected !== one.id || (one.title ?? '') === '' || one.chars < 40);
+  check(
+    'each of the six stations opens, selects in the rail, and draws a body of its own',
+    unwalked.length === 0,
+    unwalked.length === 0
+      ? STATION_ORDER.map((id) => `${id} ${String(walked.find((one) => one.id === id)?.chars ?? 0)} chars`).join(' · ')
+      : unwalked.map((one) => `${one.id}=selected ${String(one.selected)}/${String(one.chars)} chars`).join(', '),
+  );
+  {
+    const probePath = process.env['KEPLER_SMOKE_PROBE'] ?? path.join(os.tmpdir(), 'kepler-smoke-probe.json');
+    const probe = {
+      at: new Date().toISOString(),
+      head: (await run('git', ['rev-parse', 'HEAD'], { cwd: root }).then(({ stdout }) => stdout.trim(), () => null)),
+      launch: { mountedMs, settledMs },
+      paint: dom.paint ?? null,
+      adoption: { state: adoptState, progress: dom.progress ?? null, sources: dom.rows ?? [] },
+      agent: beforeAgent,
+      operation: { before: operationBefore, open: operationOpen },
+      stations: walked,
+      load: loadNow(),
+    };
+    await writeFile(probePath, `${JSON.stringify(probe, null, 2)}\n`);
+    console.log(`smoke: probe written to ${probePath}`);
+  }
 
   /**
    * The renderer's own errors, which is the part no other check covers. A failed IPC call is a
