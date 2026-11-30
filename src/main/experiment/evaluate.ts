@@ -44,6 +44,14 @@ export interface HeldOutEpisode {
   readonly finalCup: readonly [number, number, number];
   readonly drawerOpen: number;
   /**
+   * The ready pose this scene's episode started from.
+   *
+   * It travels so a *policy* can be driven on the same scene the scripted controller was scored on:
+   * a held-out draw that could only be re-run by the scripted plan would be a sample no trained arm
+   * could ever be measured against, which is the opposite of what a held-out draw is for.
+   */
+  readonly start: readonly number[];
+  /**
    * A failed episode's frames, kept so the failure step can name the frame it goes wrong at.
    * Absent for a success, because a successful episode's frames are not evidence of anything.
    */
@@ -235,6 +243,7 @@ function heldOutOf(episode: GeneratedEpisode, index: number, scene: number): Hel
     cupStart: [episode.cupStart[0], episode.cupStart[1], episode.cupStart[2]],
     finalCup: last === undefined ? [0, 0, 0] : [last.cup[0], last.cup[1], last.cup[2]],
     drawerOpen: episode.drawerOpen,
+    start: [...episode.start],
     frames: episode.success
       ? null
       : episode.frames.map((frame) => ({
@@ -277,6 +286,7 @@ export function drawHeldOut(options: {
             cupStart: [0, 0, 0],
             finalCup: [0, 0, 0],
             drawerOpen: 0,
+            start: [],
             frames: null,
           });
           notRun.push(`episode ${start + index}: ${why}`);

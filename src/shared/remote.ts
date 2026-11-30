@@ -34,8 +34,13 @@ export type RemoteState = 'queued' | 'running' | 'complete' | 'failed' | 'lost';
  * not a take: it is a directory of weights that a name cannot describe, so it travels under a
  * declared manifest with a digest per file (`src/shared/artefact.ts`) and this pattern never sees it.
  * The two rules are separate on purpose — widening this one would be pulling gigabytes by filename.
+ *
+ * `run.json` is the third name, and it is a record rather than a result: the card, the torch build,
+ * the dataset the fit read and the wall clock. A checkpoint without it is weights somebody cannot
+ * say the origin of, so the two travel together and a fit that came back with one and not the other
+ * is a fit whose provenance is missing rather than a fit that ran.
  */
-export const OUTPUT_FILE = /^(episode-\d+|checkpoint)\.json$/;
+export const OUTPUT_FILE = /^(episode-\d+|checkpoint|run)\.json$/;
 
 export function isOutputFile(name: string): boolean {
   return OUTPUT_FILE.test(name);

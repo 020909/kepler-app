@@ -235,9 +235,14 @@ export class AttemptBook {
     /**
      * A remote attempt is never spawned, so nothing else would ever give it a start time — and a
      * session's duration is what the quota counts. It is stamped when the record first sees it
-     * running and never moved afterwards, because the first sighting is the best evidence there is.
+     * **running**, and never moved afterwards, because the first sighting is the best evidence there is.
+     *
+     * Not when it is `starting`. A free-tier GPU has a queue, and a job can sit in it for half an
+     * hour; Kaggle bills the session, and the session opens when the job starts, not when it was
+     * queued. Counting the queue as GPU time turned four minutes of card into nine-tenths of an hour
+     * in this build's own ledger, which is the kind of number a person plans a week around.
      */
-    const seen = state === 'starting' || state === 'running' ? this.clock().getTime() : null;
+    const seen = state === 'running' ? this.clock().getTime() : null;
     this.db
       .prepare('UPDATE attempt SET state = ?, note = ?, ended_at = ?, started_at = COALESCE(started_at, ?) WHERE id = ?')
       .run(state, note, ended ? this.clock().toISOString() : null, seen, id);

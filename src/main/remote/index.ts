@@ -198,11 +198,16 @@ export class RemoteLauncher {
     const same = previous !== undefined && previous.state === report.state && previous.note === note;
     const unchanged = same ? previous.unchanged + 1 : 0;
     /**
-     * Twenty identical answers is a finding, not a reason to keep asking. A one episode job that
-     * has said nothing new for three minutes is not slow, it is stuck, and the record says so
-     * rather than leaving a person watching a spinner that is billing somebody's quota.
+     * Twenty identical answers **while running** is a finding, not a reason to keep asking: a job
+     * that has said nothing new for five minutes is stuck, and the record says so rather than leaving
+     * a person watching a spinner that is billing somebody's quota.
+     *
+     * `queued` is not that. A free-tier GPU has a queue, and a job waiting its turn says `queued` for
+     * as long as the queue is long — the first real fine-tune of a generated dataset sat there for
+     * twenty-one polls and was called a stall by this rule, which turned a job that was about to run
+     * into a lost attempt. A queued job's bound is the caller's deadline, not a poll count.
      */
-    const stalled = unchanged >= STALL_POLLS && (report.state === 'queued' || report.state === 'running');
+    const stalled = unchanged >= STALL_POLLS && report.state === 'running';
     const view: RemoteView = {
       attemptId,
       service: this.driver.name,

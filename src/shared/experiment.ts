@@ -184,6 +184,13 @@ export interface ExperimentResult {
     /** What the simulator models, and the one thing it does not. */
     readonly models: string;
     readonly physicsStepped: boolean;
+    /**
+     * The card the weights were fitted on, in the job's own words, or null when nothing was trained.
+     *
+     * A free tier is a specific piece of hardware and the number depends on it being named: a fit on
+     * a T4 and a fit on a laptop CPU are the same recipe and not the same run.
+     */
+    readonly hardware: string | null;
   };
   readonly heldOut: { readonly scenes: number; readonly episodes: number; readonly notRun: number };
   readonly trainingDraw: { readonly successes: number; readonly trials: number; readonly rate: number };
@@ -243,6 +250,16 @@ export interface ExperimentRequest {
   readonly presence: { readonly present: boolean; readonly how: string };
   /** The profile folder the Kaggle credential and the signing key are read from. */
   readonly profile?: string;
+  /**
+   * Epochs the fine-tune runs for.
+   *
+   * It is the request's rather than the kernel's because a person choosing a free tier is choosing
+   * how long a GPU session burns: forty epochs on 24,000 samples is under a minute on a T4, and the
+   * quota sentence is computed from the estimate before anything is submitted.
+   */
+  readonly epochs?: number;
+  /** The kernel the fit is pushed to, `owner/name`. Defaults to the profile's own Kepler kernel. */
+  readonly kernel?: string;
 }
 
 /** The lines a person reads, in order, ending with the claim. Used by the CLI and by a surface. */

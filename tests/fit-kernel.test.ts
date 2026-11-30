@@ -8,7 +8,7 @@
  * and the episode and epoch counts in the request are the ones the kernel is told to run.
  */
 import { describe, expect, it } from 'vitest';
-import { fitKernelSource, kernelSource } from '../src/main/remote/kaggle.ts';
+import { fitKernelSource, kernelSource, KaggleDriver } from '../src/main/remote/kaggle.ts';
 import type { RemoteJob } from '../src/shared/remote.ts';
 
 const RUNNER = 'print("rollout")\n';
@@ -39,5 +39,49 @@ describe('a fit kernel', () => {
     const rollout = kernelSource(job, RUNNER);
     expect(rollout).not.toContain('train.py');
     expect(fitKernelSource(job, { rollout: RUNNER, trainer: TRAINER })).not.toBe(rollout);
+  });
+});
+
+describe('a fit kernel given a dataset', () => {
+  const withData = fitKernelSource(job, { rollout: RUNNER, trainer: TRAINER, dataset: 'aly/kepler-gen-8f2c1a' });
+
+  it('looks for the mounted dataset before it generates anything', () => {
+    const findAt = withData.indexOf('/kaggle/input/**/meta/info.json');
+    const generateAt = withData.indexOf('"rollout.py", "--episodes"');
+    expect(findAt).toBeGreaterThan(-1);
+    expect(generateAt).toBeGreaterThan(findAt);
+    expect(withData).toContain('"train.py", "--dataset", root');
+  });
+
+  it('keeps the generate-its-own path as the branch, not the path', () => {
+    expect(withData).toContain('else:');
+    expect(withData).toContain('roll = subprocess.run');
+    expect(withData).toContain('--policy", "expert');
+    expect(withData).toContain('if roll.returncode != 0: raise SystemExit(roll.returncode)');
+  });
+
+  it('records which branch ran beside the checkpoint, so a number can be traced to its input', () => {
+    expect(withData).toContain('record["input"] = source');
+    expect(withData).toContain('record["datasetRef"] = "aly/kepler-gen-8f2c1a"');
+    expect(withData).toContain('"--run-record", "run.json"');
+  });
+
+  it('names the dataset as a data source on the push, which is what mounts it', async () => {
+    const bodies: string[] = [];
+    const fetcher = (async (_url: string | URL | Request, init?: RequestInit) => {
+      bodies.push(typeof init?.body === 'string' ? init.body : '');
+      return new Response(JSON.stringify({ ref: '/code/aly/kepler-fit' }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const driver = new KaggleDriver({
+      slug: 'aly/kepler-fit',
+      runner: RUNNER,
+      trainer: TRAINER,
+      dataset: 'aly/kepler-gen-8f2c1a',
+      credential: async () => ({ username: 'aly', key: 'KGAT_probe_key_0123456789' }),
+      fetch: fetcher,
+    });
+    await driver.submit(job, '/tmp');
+    const push = JSON.parse(bodies[0] ?? '{}') as { datasetDataSources: string[] };
+    expect(push.datasetDataSources).toEqual(['aly/kepler-gen-8f2c1a']);
   });
 });
