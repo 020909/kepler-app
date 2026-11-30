@@ -17,11 +17,9 @@
  * submitted leaves the untrained baseline as the first result, with an interval that says what it
  * is. What the run never does is pretend a step happened.
  */
-import { execFile } from 'node:child_process';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir, loadavg, cpus, arch, platform, totalmem } from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import { compileScene } from '../../shared/scene-compile.ts';
 import { assumptionsLine, resolveAssumptions, stableJson, type ScenePlan } from '../../shared/scene.ts';
 import type {
@@ -42,6 +40,7 @@ import { canDrive, readPolicy, rollOut, type PolicyEpisode, type PolicyScene } f
 import { fitLocally, readCheckpointAnswer, trainOnKaggle, type LocalFitPort, type TrainingAnswer, type TrainingPort } from './train.ts';
 import { signingKey } from '../envelope/index.ts';
 import { hashBytes } from '../hashing/blake3.ts';
+import { findVerifier, verifierOpinion } from '../verifier/index.ts';
 import { generateDemonstrations, GENERATOR, CONTROLLER, type GenerationReport } from '../generate/index.ts';
 import { generatePhysicalDemonstrations, rollOutPlanPhysically, rollOutPhysics, PhysicsSession, type PhysicsReport } from '../generate/physics.ts';
 import { PHYSICS, physicsLine } from '../../shared/physics.ts';
@@ -51,8 +50,6 @@ import { parseSentence } from './parse.ts';
 import { checkPlan, pickedObject } from './reach.ts';
 import { compare, drawHeldOut, rateOf, readSeal, referenceRoot, sealDesign, writeSeal, type HeldOutEpisode, type DesignSeal } from './evaluate.ts';
 import { groupFailures, writeFailureViews } from './failures.ts';
-
-const run = promisify(execFile);
 
 /** The wall clock the product promises for a first result, and the number the run is judged against. */
 export const FIRST_RESULT_BUDGET_MS = 10 * 60 * 1000;
@@ -101,15 +98,6 @@ const digestOf = async (value: unknown): Promise<string> => `blake3-${await hash
 /** A step's row, timed from the instant it began. */
 function step(name: StepName, status: ExperimentStep['status'], sentence: string, startedAt: number, data: Record<string, unknown> = {}): ExperimentStep {
   return { step: name, status, sentence, ms: Math.round(performance.now() - startedAt), data };
-}
-
-/** Where the verifier is, from the checkout this run was started in. */
-async function findVerifier(): Promise<string | null> {
-  const candidate = path.join(process.cwd(), 'bin/kepler-verify.mjs');
-  return readFile(candidate, 'utf8').then(
-    () => candidate,
-    () => null,
-  );
 }
 
 /**
@@ -567,7 +555,7 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
     heldOutEpisodes: evaluated,
     seal,
     presence: request.presence,
-    verifier: deps.verifier === undefined ? await findVerifier() : deps.verifier,
+    verifier: deps.verifier === undefined ? findVerifier() : deps.verifier,
     startedAt,
   });
   push(step('claim', claim.verified ? 'ran' : 'refused', claim.sentence, claimStarted, { claim }));
@@ -832,16 +820,15 @@ async function fileClaim(options: {
     if (options.verifier === null) {
       sentence = `the claim is written at ${written.path} and the bundle at ${bundle}, and this machine has no verifier to check it with`;
     } else {
-      const answer = await run(process.execPath, [options.verifier, made.directory]).catch((error: { stdout?: string; stderr?: string }) => ({ stdout: error.stdout ?? '', stderr: error.stderr ?? '' }));
-      const verdict = String(answer.stdout)
-        .trim()
-        .split('\n')
-        .find((line) => line.trimStart().startsWith('verdict'));
-      verify = verdict?.trim() ?? null;
+      const opinion = await verifierOpinion(options.verifier, made.directory);
+      verify = opinion.verdict;
       verified = /verdict\s+ok$/.test(verify ?? '');
-      sentence = verified
-        ? `the claim is written at ${written.path} and its bundle verifies: ${verify}`
-        : `the claim is written at ${written.path}, and the bundle does not verify: ${verify ?? 'the verifier printed no verdict'}`;
+      sentence =
+        opinion.refused !== null
+          ? `the claim is written at ${written.path} and its bundle at ${bundle}, and this machine cannot run the verifier that would check it: ${opinion.refused}`
+          : verified
+            ? `the claim is written at ${written.path} and its bundle verifies: ${verify}`
+            : `the claim is written at ${written.path}, and the bundle does not verify: ${verify ?? 'the verifier printed no verdict'}`;
     }
   } catch (error) {
     sentence = `the claim is written at ${written.path} and was not bundled: ${error instanceof Error ? error.message : String(error)}`;
@@ -901,20 +888,19 @@ export async function signTrial(options: {
   if (options.verifier === null) {
     return { verified: false, verify: null, bundle: made.directory, sentence: `signed by ${options.presence.how}, and this machine has no verifier to check it with` };
   }
-  const answer = await run(process.execPath, [options.verifier, made.directory]).catch((error: { stdout?: string; stderr?: string }) => ({
-    stdout: error.stdout ?? '',
-    stderr: error.stderr ?? '',
-  }));
-  const verify = String(answer.stdout)
-    .trim()
-    .split('\n')
-    .find((line) => line.trimStart().startsWith('verdict'))?.trim() ?? null;
+  const opinion = await verifierOpinion(options.verifier, made.directory);
+  const verify = opinion.verdict;
   const verified = /verdict\s+ok$/.test(verify ?? '');
   return {
     verified,
     verify,
     bundle: made.directory,
-    sentence: verified ? `signed by ${options.presence.how} and verified: ${verify}` : `signed, and the verifier refused it: ${verify ?? 'no verdict printed'}`,
+    sentence:
+      opinion.refused !== null
+        ? `signed by ${options.presence.how}, and this machine cannot run the verifier that would check it: ${opinion.refused}`
+        : verified
+          ? `signed by ${options.presence.how} and verified: ${verify}`
+          : `signed, and the verifier refused it: ${verify ?? 'no verdict printed'}`,
   };
 }
 
