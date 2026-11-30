@@ -71,6 +71,16 @@ import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './termi
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
 import type { TakeLedgerView } from '../main/take-ledger/index.ts';
+import type {
+  ApprovalRule,
+  CodeAnswer,
+  CodeEvent,
+  CodePaneState,
+  CodeProposal,
+  CodeProposeResult,
+  CodeRefusal,
+  CodeUndoResult,
+} from './code.ts';
 
 export const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
 
@@ -559,4 +569,21 @@ export interface KeplerBridge {
 
   /** Writes the design, or returns the one in force when it is the same design. */
   recordDesign(request: DesignWriteRequest): Promise<DesignRecord>;
+
+  /**
+   * The agent's code surface: what it read, what it proposed and what ran.
+   *
+   * Reads and searches are the agent's own calls and land in the record; a surface here only reads
+   * them. A write is a proposal, and `acceptAgentChange` is the only call that puts one on disk.
+   * A command is an ask, and `answerAgentCommand` is the only thing that lets one start.
+   */
+  agentState(root: string): Promise<CodePaneState>;
+  acceptAgentChange(request: { readonly root: string; readonly id: string }): Promise<CodeProposal | CodeRefusal>;
+  rejectAgentChange(request: { readonly root: string; readonly id: string; readonly reason: string }): Promise<CodeProposal | CodeRefusal>;
+  editAgentChange(request: { readonly root: string; readonly id: string; readonly content: string }): Promise<CodeProposeResult>;
+  undoAgentWrite(root: string): Promise<CodeUndoResult>;
+  answerAgentCommand(request: { readonly id: string; readonly answer: CodeAnswer }): Promise<boolean>;
+  cancelAgentCommand(request: { readonly root: string; readonly id: string }): Promise<boolean>;
+  agentRules(request?: { readonly rules?: readonly ApprovalRule[] }): Promise<{ readonly rules: readonly ApprovalRule[] }>;
+  onAgentEvent(listener: (event: CodeEvent) => void): () => void;
 }
