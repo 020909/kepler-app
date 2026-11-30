@@ -20,6 +20,7 @@ import type {
 } from '../shared/expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ReachabilityReading, ReachabilityRequest } from '../shared/reachability.ts';
+import type { ExperimentRequest, Trial } from '../shared/experiment.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
@@ -338,6 +339,14 @@ const bridge: KeplerBridge = {
   },
   reachability(request: ReachabilityRequest): Promise<ReachabilityReading> {
     return ipcRenderer.invoke('kepler:spatial:reachability', request) as Promise<ReachabilityReading>;
+  },
+
+  runExperiment(request: ExperimentRequest): Promise<Trial> {
+    return ipcRenderer.invoke('kepler:experiment:run', request) as Promise<Trial>;
+  },
+
+  signExperiment(folder: string): Promise<{ verified: boolean; verify: string | null; bundle: string | null; sentence: string }> {
+    return ipcRenderer.invoke('kepler:experiment:sign', folder) as Promise<{ verified: boolean; verify: string | null; bundle: string | null; sentence: string }>;
   },
 
   rehearse(): Promise<RehearsalReport> {
