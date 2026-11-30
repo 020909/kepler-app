@@ -59,6 +59,16 @@ import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type {
+  ApprovalRule,
+  CodeAnswer,
+  CodeEvent,
+  CodePaneState,
+  CodeProposal,
+  CodeProposeResult,
+  CodeRefusal,
+  CodeUndoResult,
+} from '../shared/code.ts';
+import type {
   ProjectReadRequest,
   ProjectText,
   ProjectTree,
@@ -71,6 +81,8 @@ import type {
 
 /** The channel one parsed line from a child crosses on. Named once, used by both sides. */
 const ATTEMPT_EVENT = 'kepler:attempt:event';
+/** The channel the agent's surface hears about a proposal, a command and its output on. */
+const AGENT_EVENT = 'kepler:agent:event';
 /** The channel a setup's own lines cross on. */
 const ENV_PROGRESS = 'kepler:env:progress';
 /** The channel the ladder's own steps cross on. */
@@ -142,6 +154,38 @@ const bridge: KeplerBridge = {
   },
   takeLedger(root: string): Promise<TakeLedgerView> {
     return ipcRenderer.invoke('kepler:take-ledger:read', root) as Promise<TakeLedgerView>;
+  },
+  /** The agent's record and the two acts a person takes on it: accept a diff, answer an ask. */
+  agentState(root: string): Promise<CodePaneState> {
+    return ipcRenderer.invoke('kepler:agent:state', root) as Promise<CodePaneState>;
+  },
+  acceptAgentChange(request: { root: string; id: string }): Promise<CodeProposal | CodeRefusal> {
+    return ipcRenderer.invoke('kepler:agent:accept', request) as Promise<CodeProposal | CodeRefusal>;
+  },
+  rejectAgentChange(request: { root: string; id: string; reason: string }): Promise<CodeProposal | CodeRefusal> {
+    return ipcRenderer.invoke('kepler:agent:reject', request) as Promise<CodeProposal | CodeRefusal>;
+  },
+  editAgentChange(request: { root: string; id: string; content: string }): Promise<CodeProposeResult> {
+    return ipcRenderer.invoke('kepler:agent:edit', request) as Promise<CodeProposeResult>;
+  },
+  undoAgentWrite(root: string): Promise<CodeUndoResult> {
+    return ipcRenderer.invoke('kepler:agent:undo', { root }) as Promise<CodeUndoResult>;
+  },
+  answerAgentCommand(request: { id: string; answer: CodeAnswer }): Promise<boolean> {
+    return ipcRenderer.invoke('kepler:agent:answer', request) as Promise<boolean>;
+  },
+  cancelAgentCommand(request: { root: string; id: string }): Promise<boolean> {
+    return ipcRenderer.invoke('kepler:agent:cancel', request) as Promise<boolean>;
+  },
+  agentRules(request?: { rules?: readonly ApprovalRule[] }): Promise<{ rules: readonly ApprovalRule[] }> {
+    return ipcRenderer.invoke('kepler:agent:rules', request) as Promise<{ rules: readonly ApprovalRule[] }>;
+  },
+  onAgentEvent(listener: (event: CodeEvent) => void): () => void {
+    const handler = (_event: unknown, payload: CodeEvent): void => listener(payload);
+    ipcRenderer.on(AGENT_EVENT, handler);
+    return () => {
+      ipcRenderer.removeListener(AGENT_EVENT, handler);
+    };
   },
   onTerminalOutput(listener: (id: string, data: string) => void): () => void {
     const handler = (_event: unknown, payload: { readonly id: string; readonly data: string }): void =>

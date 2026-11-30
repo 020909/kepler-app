@@ -10,7 +10,8 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import { readRigs } from './rig/index.ts';
 import { RigSession, simulatorRig } from './rig/session.ts';
-import { CRED_OPEN, INTAKE_PROGRESS, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { AGENT_EVENT, CRED_OPEN, INTAKE_PROGRESS, SWEEP_PROGRESS, TERMINAL_OUTPUT } from './ipc.ts';
+import { CodeHost } from './code/host.ts';
 import { mountIpcRegistrars } from './ipc/registry.ts';
 import { TakeQueryBook } from './takes/index.ts';
 import { SearchIndex, searchFile } from './search/index.ts';
@@ -581,6 +582,22 @@ app.whenReady().then(() => {
     for (const id of terminal.openSessions()) terminal.close(id);
   });
   /**
+   * The agent's code surface. Its record shares the profile's ledger file, so what the agent read,
+   * proposed and ran is written beside every other row this application keeps. Every event reaches
+   * every window: a pane that opened late reads the record, and a pane that was there sees the
+   * command's output as it lands.
+   */
+  const code = new CodeHost({
+    file: ledgerFile,
+    rulesFile: join(app.getPath('userData'), 'agent-rules.json'),
+    emit: (event) => {
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.webContents.isDestroyed()) window.webContents.send(AGENT_EVENT, event);
+      }
+    },
+  });
+  app.on('will-quit', () => code.close());
+  /**
    * The rig: one connection at a time, opened on demand from the panel, and closed when the
    * application quits so no python process outlives the window that asked for it.
    */
@@ -724,6 +741,7 @@ app.whenReady().then(() => {
     userData: app.getPath('userData'),
     home: homedir(),
     ledger,
+    code,
     launcher,
     attempts,
     terminal,

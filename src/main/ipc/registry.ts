@@ -33,6 +33,8 @@ import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
 import { usableEnvironment } from '../env/index.ts';
 import { registerExpectationIpc } from '../expectation/register.ts';
+import type { CodeHost } from '../code/host.ts';
+import { registerAgentIpc } from '../code/register.ts';
 import {
   registerAdoptionIpc,
   registerAttemptIpc,
@@ -106,6 +108,11 @@ export interface IpcDeps {
   readonly sweepProgress: (progress: SweepProgress) => void;
   /** Where an intake's lines go, same window. */
   readonly intakeProgress: (progress: readonly IntakeProgress[]) => void;
+  /**
+   * The agent's code surface: reads, proposals and commands, with the record they write. One host
+   * for the profile, so two windows on one folder share a session rather than racing each other.
+   */
+  readonly code: CodeHost;
 }
 
 export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
@@ -195,6 +202,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * and confirmed when a person accepts the iteration beside the number that answered it.
      */
     { name: 'expectation', register: (ipcMain) => registerExpectationIpc(ipcMain, deps.userData) },
+    /**
+     * The agent's code surface: what it read, the diff it proposed, the command it asked to run.
+     * Nothing here writes a file on its own — an accept does — so the group is one entry and the
+     * pane's seven calls are behind it.
+     */
+    { name: 'agent', register: (ipcMain) => registerAgentIpc(ipcMain, deps.code) },
   ];
 }
 
