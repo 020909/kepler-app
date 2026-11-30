@@ -81,6 +81,7 @@
   --motion-transport: 0ms;
   --ease-transport: none;
   --row-height: 24px;
+  --field-height: 32px;
 }
 
 @media (min-width: 1440px) {

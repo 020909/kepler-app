@@ -17,6 +17,7 @@ import {
   formatMicros,
 } from '../../../shared/agent.ts';
 import { useKeplerStore } from '@renderer/state/store';
+import { SURFACE_STATES, agentStateOf, stateAttributes } from '@renderer/design/states';
 import './agent.css';
 
 /**
@@ -268,131 +269,173 @@ export function AgentPane(): JSX.Element {
     );
   }
 
+  const state = agentStateOf(status?.state ?? 'reading', busy, turns.length);
+
   return (
-    <aside className="agent" data-agent-state={status?.state ?? 'reading'} aria-label="Agent">
+    <aside className="agent" data-agent-state={status?.state ?? 'reading'} aria-label="Agent" {...stateAttributes(state)}>
       <header className="agent-head">
         <h2 className="agent-title">Agent</h2>
-        <span className={`agent-state agent-state-${status?.state ?? 'reading'}`}>
-          {status === null ? 'reading' : STATE_LABELS[status.state]}
-        </span>
+        {state === null ? null : (
+          <span className="surface-state" data-agent-state-word={state}>
+            {SURFACE_STATES[state].word}
+          </span>
+        )}
+        <span className="agent-state">{status === null ? 'reading' : STATE_LABELS[status.state]}</span>
         <button type="button" className="agent-toggle" onClick={() => setOpen(false)}>
           Hide
         </button>
       </header>
 
+      {/*
+        What it can do and what it needs, first, in the same two lines whether or not a model is
+        configured: a pane that only ever printed the refusal taught a person what was missing
+        without ever saying what the thing was for. The third line is the difference between a
+        product that is blocked and one with a second door, and it is a claim about this build
+        rather than a promise — the loop beside this pane runs the scene, the scripted controller
+        and the statistics on this machine with no model at all.
+      */}
+      {status === null || status.state === 'ready' ? null : (
+        <dl className="agent-facts" data-agent-facts>
+          <div className="agent-fact">
+            <dt>can</dt>
+            <dd>answer a question in short sentences, and say which fact it would need</dd>
+          </div>
+          <div className="agent-fact">
+            <dt>needs</dt>
+            <dd>a model: a key for a provider, or one on this machine that needs no account</dd>
+          </div>
+          <div className="agent-fact">
+            <dt>meanwhile</dt>
+            <dd>the loop beside this pane runs without one, and its refusal costs no request</dd>
+          </div>
+        </dl>
+      )}
+
       <p className="agent-sentence" data-agent-sentence>
         {status === null ? 'reading this machine’s agent settings' : status.sentence}
       </p>
 
+      {/*
+        The settings are a page a person visits, not the pane's first paragraph: closed, they are one
+        line that names what it would add, and open, they are the same fields as before. Nothing is
+        behind a mode — the form is in the DOM either way, one keystroke from open.
+      */}
       {status !== null && status.state !== 'ready' ? (
-        <form
-          className="agent-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            save();
-          }}
-        >
-          <label className="agent-field">
-            <span>Provider</span>
-            <select
-              value={draft.kind}
-              onChange={(event) => {
-                const kind = event.target.value as ProviderKind;
-                setDraft({ ...draft, kind, baseUrl: DEFAULT_BASE_URL[kind] });
+        <details className="agent-setup" data-agent-setup>
+          <summary className="agent-setup-summary">
+            {status.provider === null ? 'add a model' : `paste the key for ${status.provider.kind}`}
+          </summary>
+          {status.provider === null ? (
+            <form
+              className="agent-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                save();
               }}
             >
-              {(['anthropic', 'openai', 'local'] as const).map((kind) => (
-                <option key={kind} value={kind}>
-                  {KIND_LABELS[kind]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {draft.kind === 'local' ? (
-            <label className="agent-field">
-              <span>Local API</span>
-              <select
-                value={draft.localShape}
-                onChange={(event) => setDraft({ ...draft, localShape: event.target.value as LocalShape })}
-              >
-                <option value="ollama">Ollama (/api/chat)</option>
-                <option value="openai">llama.cpp or vLLM (/v1)</option>
-              </select>
-            </label>
+              <label className="agent-field">
+                <span>Provider</span>
+                <select
+                  value={draft.kind}
+                  onChange={(event) => {
+                    const kind = event.target.value as ProviderKind;
+                    setDraft({ ...draft, kind, baseUrl: DEFAULT_BASE_URL[kind] });
+                  }}
+                >
+                  {(['anthropic', 'openai', 'local'] as const).map((kind) => (
+                    <option key={kind} value={kind}>
+                      {KIND_LABELS[kind]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {draft.kind === 'local' ? (
+                <label className="agent-field">
+                  <span>Local API</span>
+                  <select
+                    value={draft.localShape}
+                    onChange={(event) => setDraft({ ...draft, localShape: event.target.value as LocalShape })}
+                  >
+                    <option value="ollama">Ollama (/api/chat)</option>
+                    <option value="openai">llama.cpp or vLLM (/v1)</option>
+                  </select>
+                </label>
+              ) : null}
+              <label className="agent-field">
+                <span>Model</span>
+                <input
+                  value={draft.model}
+                  onChange={(event) => setDraft({ ...draft, model: event.target.value })}
+                  placeholder={draft.kind === 'local' ? 'qwen2.5-coder:1.5b' : draft.kind === 'anthropic' ? 'claude-sonnet-5-5' : 'gpt-6-luna'}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+              </label>
+              <label className="agent-field">
+                <span>Base URL</span>
+                <input
+                  value={draft.baseUrl}
+                  onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+              </label>
+              {draft.kind === 'local' ? null : (
+                <div className="agent-prices">
+                  <label className="agent-field">
+                    <span>$/Mtok in</span>
+                    <input
+                      value={draft.inputPrice}
+                      onChange={(event) => setDraft({ ...draft, inputPrice: event.target.value })}
+                      inputMode="decimal"
+                      placeholder="unknown"
+                    />
+                  </label>
+                  <label className="agent-field">
+                    <span>$/Mtok out</span>
+                    <input
+                      value={draft.outputPrice}
+                      onChange={(event) => setDraft({ ...draft, outputPrice: event.target.value })}
+                      inputMode="decimal"
+                      placeholder="unknown"
+                    />
+                  </label>
+                </div>
+              )}
+              <button type="submit" className="agent-save" disabled={busy || draft.model.trim() === ''}>
+                Save provider
+              </button>
+            </form>
           ) : null}
-          <label className="agent-field">
-            <span>Model</span>
-            <input
-              value={draft.model}
-              onChange={(event) => setDraft({ ...draft, model: event.target.value })}
-              placeholder={draft.kind === 'local' ? 'qwen2.5-coder:1.5b' : draft.kind === 'anthropic' ? 'claude-sonnet-5-5' : 'gpt-6-luna'}
-              spellCheck={false}
-              autoComplete="off"
-            />
-          </label>
-          <label className="agent-field">
-            <span>Base URL</span>
-            <input
-              value={draft.baseUrl}
-              onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })}
-              spellCheck={false}
-              autoComplete="off"
-            />
-          </label>
-          {draft.kind === 'local' ? null : (
-            <div className="agent-prices">
-              <label className="agent-field">
-                <span>$/Mtok in</span>
-                <input
-                  value={draft.inputPrice}
-                  onChange={(event) => setDraft({ ...draft, inputPrice: event.target.value })}
-                  inputMode="decimal"
-                  placeholder="unknown"
-                />
-              </label>
-              <label className="agent-field">
-                <span>$/Mtok out</span>
-                <input
-                  value={draft.outputPrice}
-                  onChange={(event) => setDraft({ ...draft, outputPrice: event.target.value })}
-                  inputMode="decimal"
-                  placeholder="unknown"
-                />
-              </label>
-            </div>
-          )}
-          <button type="submit" className="agent-save" disabled={busy || draft.model.trim() === ''}>
-            Save provider
-          </button>
-        </form>
-      ) : null}
 
-      {status?.state === 'no-key' ? (
-        <form
-          className="agent-form agent-key"
-          onSubmit={(event) => {
-            event.preventDefault();
-            saveKey();
-          }}
-        >
-          <label className="agent-field">
-            <span>Key for {status.provider?.kind}</span>
-            <input
-              type="password"
-              value={keyDraft}
-              onChange={(event) => setKeyDraft(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="paste it here; it is never shown again"
-            />
-          </label>
-          <button type="submit" className="agent-save" disabled={busy || keyDraft.trim() === ''}>
-            Save key
-          </button>
-          <button type="button" className="agent-link" onClick={() => setDraft({ ...draft, kind: 'local', baseUrl: DEFAULT_BASE_URL.local })}>
-            Use a model on this machine instead
-          </button>
-        </form>
+          {status.state === 'no-key' ? (
+            <form
+              className="agent-form agent-key"
+              onSubmit={(event) => {
+                event.preventDefault();
+                saveKey();
+              }}
+            >
+              <label className="agent-field">
+                <span>Key for {status.provider?.kind}</span>
+                <input
+                  type="password"
+                  value={keyDraft}
+                  onChange={(event) => setKeyDraft(event.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="paste it here; it is never shown again"
+                />
+              </label>
+              <button type="submit" className="agent-save" disabled={busy || keyDraft.trim() === ''}>
+                Save key
+              </button>
+              <button type="button" className="agent-link" onClick={() => setDraft({ ...draft, kind: 'local', baseUrl: DEFAULT_BASE_URL.local })}>
+                Use a model on this machine instead
+              </button>
+            </form>
+          ) : null}
+        </details>
       ) : null}
 
       {status?.state === 'ready' ? (

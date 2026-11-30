@@ -1,0 +1,54 @@
+/*
+ * The three states, in one place.
+ *
+ * A surface in one of these states draws a two pixel rule down its own leading edge, and the rule's
+ * colour is the state. It is the one signal in this product that is read before any word is: a
+ * dense instrument panel has no room for a banner, and a colour at the edge of the surface a person
+ * is already looking at is the cheapest thing that survives a glance.
+ *
+ * The rule is drawn out of the flow, so a surface that gains or loses a state never moves a row.
+ * The token per state is declared here and nowhere else, and a test reads this file to prove it:
+ * three states, three tokens, no literal colour.
+ */
+
+[data-surface-state] {
+  position: relative;
+}
+
+[data-surface-state]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--space-2);
+  background: var(--state-rule);
+}
+
+/*
+ * The rule is transparent for `nothing` rather than a colour: an absence is not a mark. Its word
+ * stays readable at `mute` instead of `stone`, because a state a person cannot read at 2 to 1 is a
+ * state they cannot tell from the other two.
+ */
+[data-surface-state='needs-you'] {
+  --state-rule: var(--warn);
+  --state-ink: var(--warn);
+}
+
+[data-surface-state='working'] {
+  --state-rule: var(--info);
+  --state-ink: var(--info);
+}
+
+[data-surface-state='nothing'] {
+  --state-rule: transparent;
+  --state-ink: var(--mute);
+}
+
+/* The word itself. Its colour follows the state, so the two can never disagree. */
+.surface-state {
+  flex: none;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--state-ink, var(--mute));
+}

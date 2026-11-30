@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { stationById } from '@renderer/design/shell';
+import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, whatOf, UNSIGNED, type RowState } from './loop';
@@ -16,6 +17,23 @@ const STATE_WORD: Readonly<Record<RowState, string>> = {
 };
 
 const PLACEHOLDER = 'pick up the red cup and put it in the drawer';
+
+/**
+ * Two sentences under the field, because a first-run person should meet the refusal in the first
+ * minute rather than read about it.
+ *
+ * Neither chip is an illustration. `the wide cup` resolves to a cup 80 mm across, the SO-101's jaws
+ * open 50 mm, and the reachability step answers that from geometry in about forty milliseconds
+ * having written no file — so `pick up the wide cup` is a real question with a real answer, and it
+ * is the first thing the field offers. The second chip is the same loop on a sentence that can run.
+ * A chip writes its sentence into the field and presses nothing: whatever comes back is what this
+ * machine said about that sentence, and a suggestion that ran itself would be a result nobody asked
+ * for on a first launch.
+ */
+const EXAMPLES = [
+  { id: 'wide', sentence: 'pick up the wide cup' },
+  { id: 'place', sentence: 'pick up the red cup and put it in the drawer' },
+] as const;
 
 /**
  * The loop's surface: one sentence in, nine steps watched, a claim out.
@@ -128,34 +146,76 @@ export function LoopStation(): JSX.Element {
   const failureRow = rows.find((row) => row.step === 'failures')?.sentence ?? null;
   const ranCount = view.filter((row) => row.state === 'ran' || row.state === 'refused').length;
   const what = result === null ? null : whatOf(result, failures);
+  const state = loopStateOf(phase, result !== null);
+
+  /** A chip writes its sentence into the field and puts the cursor at the end. Nothing runs. */
+  const fill = (text: string): void => {
+    setSentence(text);
+    field.current?.focus();
+    field.current?.setSelectionRange(text.length, text.length);
+  };
 
   return (
-    <section className="station loop-station" aria-labelledby="loop-title" data-station-body="loop" data-loop-phase={phase}>
+    <section
+      className="station loop-station"
+      aria-labelledby="loop-title"
+      data-station-body="loop"
+      data-loop-phase={phase}
+      {...stateAttributes(state)}
+    >
       <div className="station-head">
-        <h1 className="station-title" id="loop-title">
-          {STATION.title}
-        </h1>
+        <div className="loop-head-row">
+          <h1 className="station-title" id="loop-title">
+            {STATION.title}
+          </h1>
+          {state === null ? null : (
+            <span className="surface-state" data-loop-state-word={state}>
+              {SURFACE_STATES[state].word}
+            </span>
+          )}
+        </div>
         <p className="station-statement">{STATION.statement}</p>
       </div>
 
       <form className="loop-ask" onSubmit={run} data-loop-form>
-        <label className="loop-label" htmlFor="loop-sentence">
-          what should the arm do
-        </label>
-        <input
-          id="loop-sentence"
-          ref={field}
-          className="loop-input"
-          data-loop-sentence
-          value={sentence}
-          placeholder={PLACEHOLDER}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(event) => setSentence(event.target.value)}
-        />
-        <button type="submit" className="loop-run" data-loop-run disabled={sentence.trim() === '' || phase === 'running' || phase === 'checking'}>
-          {phase === 'running' || phase === 'checking' ? 'running' : 'run'}
-        </button>
+        <div className="loop-field">
+          <label className="loop-label" htmlFor="loop-sentence">
+            what should the arm do
+          </label>
+          <input
+            id="loop-sentence"
+            ref={field}
+            className="loop-input"
+            data-loop-sentence
+            value={sentence}
+            placeholder={PLACEHOLDER}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(event) => setSentence(event.target.value)}
+          />
+          <button type="submit" className="loop-run" data-loop-run disabled={sentence.trim() === '' || phase === 'running' || phase === 'checking'}>
+            {phase === 'running' || phase === 'checking' ? 'running' : 'run'}
+          </button>
+        </div>
+        {/*
+          The refusal as something a person can press rather than something a manual describes. Each
+          chip writes its sentence into the field and runs nothing; the loop's own answer is what
+          happens next, in its own words, at its own speed.
+        */}
+        <p className="loop-try" data-loop-try>
+          <span className="loop-label">try</span>
+          {EXAMPLES.map((example) => (
+            <button
+              key={example.id}
+              type="button"
+              className="loop-chip"
+              data-loop-chip={example.id}
+              onClick={() => fill(example.sentence)}
+            >
+              {example.sentence}
+            </button>
+          ))}
+        </p>
       </form>
 
       {/*
@@ -204,7 +264,7 @@ export function LoopStation(): JSX.Element {
                     </span>
                   </p>
                   <p className="loop-step-label">{row.label}</p>
-                  {row.sentence === null ? null : <p className="loop-step-sentence" data-loop-sentence>{row.sentence}</p>}
+                  {row.sentence === null ? null : <p className="loop-step-sentence" data-loop-row-sentence>{row.sentence}</p>}
                   {row.state === 'running' ? (
                     <p className="loop-step-sentence loop-step-inflight">
                       no row yet — this clock is elapsed time since the last row, not how far along this step is
@@ -218,14 +278,26 @@ export function LoopStation(): JSX.Element {
 
         <div className="loop-result-column">
           {result === null ? (
-            <p className="loop-empty" data-loop-result="none">
-              No number yet. The first two steps are answered before anything is spent, so an
-              impossible sentence comes back as a sentence rather than as a run.
-            </p>
+            /*
+              An absent number has a place and the place is empty: a dash at the size and weight the
+              rate will have, in stone, so the screen reads "nothing measured" rather than "zero".
+              A paragraph where the number goes would make the absence look like a note about the
+              surface; a blank would make it look like a bug.
+            */
+            <div className="loop-absent" data-loop-result="none">
+              <p className="loop-absent-mark" aria-hidden="true">
+                {'\u2014'}
+              </p>
+              <p className="loop-empty" data-loop-absent-note>
+                {phase === 'refused'
+                  ? 'The sentence was answered before a demonstration was generated, so no rate was measured.'
+                  : 'The first two steps are answered before anything is spent, so an impossible sentence comes back as a sentence rather than as a run.'}
+              </p>
+            </div>
           ) : (
             <section className="loop-result" data-loop-result="present" aria-label="the result">
-              <p className="loop-rate" data-loop-rate={result.rate.rate}>
-                {pct(result.rate.rate)}
+              <p className="loop-value" data-loop-rate={result.rate.rate}>
+                <span className="loop-rate">{pct(result.rate.rate)}</span>
                 <span className="loop-interval" data-loop-interval>
                   [{pct(result.rate.low)}, {pct(result.rate.high)}]
                 </span>

@@ -237,10 +237,17 @@ export const radii = {
   full: 9999,
 } as const;
 
-/** Row height is a density decision and never a type decision. */
+/**
+ * Row height is a density decision and never a type decision.
+ *
+ * `field` is the one control that is not a row: the loop's sentence is the only thing a person has
+ * to do on the first screen, and at a row's 24 pixels it read as a filter above a table rather than
+ * as the thing to type into. A field is a different object from a row and it is one step taller.
+ */
 export const density = {
   compact: 24,
   regular: 28,
+  field: 32,
   compactBelow: 1440,
 } as const;
 
