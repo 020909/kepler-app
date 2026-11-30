@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ingestFossils } from '../src/main/fossil/index.ts';
 import { pairEvaluations } from '../src/main/pairing/index.ts';
+import { specVerdict } from '../src/shared/verdict-words.ts';
 
 /**
  * `successes` is the count in the first `successes` rollouts, which makes a
@@ -175,5 +176,84 @@ describe('pairing two evaluations over the seeds they share', () => {
     expect(report.refusals).toEqual([]);
     expect(report.caveats.map((caveat) => caveat.code)).toContain('task-set-unknown');
     expect(report.outcome).toBe('candidate-better');
+  });
+});
+
+describe('the unit of replication, declared by the caller', () => {
+  /** Four scenes of five seeds each, with the candidate's outcomes constant inside a scene. */
+  const sceneOf = (index: number): boolean => {
+    const scene = Math.floor(index / 5);
+    if (scene === 0) return true;
+    if (scene === 1) return false;
+    if (scene === 2) return true;
+    return index % 5 < 2;
+  };
+
+  const groups = [
+    { label: 'scene 1', seeds: [1000, 1001, 1002, 1003, 1004] },
+    { label: 'scene 2', seeds: [1005, 1006, 1007, 1008, 1009] },
+    { label: 'scene 3', seeds: [1010, 1011, 1012, 1013, 1014] },
+    { label: 'scene 4', seeds: [1015, 1016, 1017, 1018, 1019] },
+  ];
+
+  it('computes the candidate rate over the scenes, and says so under the verdict', async () => {
+    await writeJob('train', '2025-01-20', '13-04-11', 'pusht_1', 'train_config.json', trainConfig());
+    await writeJob('eval', '2025-01-21', '09-12-03', 'baseline', 'eval_info.json', evaluationWhere(20, 1000, (index) => index % 2 === 0));
+    await writeJob('eval', '2025-01-22', '09-12-03', 'candidate', 'eval_info.json', evaluationWhere(20, 1000, sceneOf));
+
+    const ids = await evaluationIds();
+    const report = await pairEvaluations({
+      indexFile,
+      candidateId: ids[1]!,
+      baselineId: ids[0]!,
+      clusters: { unit: 'episode', nesting: 'scene', groups },
+    });
+
+    expect(report.clustered).not.toBeNull();
+    expect(report.clustered?.unit).toBe('episode');
+    expect(report.clustered?.nesting).toBe('scene');
+    expect(report.clustered?.clusters).toBe(4);
+    expect(report.clustered?.point).toBeCloseTo(0.6, 12);
+    // Four scenes with three distinct rates: the design effect is five, so the effective count
+    // is four and the interval is the one four scenes earn rather than twenty episodes.
+    expect(report.clustered?.designEffect).toBeCloseTo(5, 6);
+    expect(report.clustered?.effective).toBeCloseTo(4, 6);
+    expect(specVerdict(report).detail).toContain('20 episodes nested in 4 scenes');
+  });
+
+  it('refuses clusters that do not name every shared seed', async () => {
+    await writeJob('train', '2025-01-20', '13-04-11', 'pusht_1', 'train_config.json', trainConfig());
+    await writeJob('eval', '2025-01-21', '09-12-03', 'baseline', 'eval_info.json', evaluationWhere(20, 1000, (index) => index % 2 === 0));
+    await writeJob('eval', '2025-01-22', '09-12-03', 'candidate', 'eval_info.json', evaluationWhere(20, 1000, sceneOf));
+
+    const ids = await evaluationIds();
+    await expect(
+      pairEvaluations({
+        indexFile,
+        candidateId: ids[1]!,
+        baselineId: ids[0]!,
+        clusters: { unit: 'episode', nesting: 'scene', groups: groups.slice(0, 3) },
+      }),
+    ).rejects.toThrow(/name 15 of the 20 shared seeds/);
+  });
+
+  it('refuses a seed named by two clusters', async () => {
+    await writeJob('train', '2025-01-20', '13-04-11', 'pusht_1', 'train_config.json', trainConfig());
+    await writeJob('eval', '2025-01-21', '09-12-03', 'baseline', 'eval_info.json', evaluationWhere(20, 1000, (index) => index % 2 === 0));
+    await writeJob('eval', '2025-01-22', '09-12-03', 'candidate', 'eval_info.json', evaluationWhere(20, 1000, sceneOf));
+
+    const ids = await evaluationIds();
+    await expect(
+      pairEvaluations({
+        indexFile,
+        candidateId: ids[1]!,
+        baselineId: ids[0]!,
+        clusters: {
+          unit: 'episode',
+          nesting: 'scene',
+          groups: [groups[0]!, { label: 'scene 2', seeds: [1004, 1005, 1006, 1007, 1008, 1009] }, groups[2]!, groups[3]!],
+        },
+      }),
+    ).rejects.toThrow(/named by two clusters/);
   });
 });

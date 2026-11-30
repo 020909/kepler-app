@@ -22,6 +22,8 @@
  */
 import type { PairingReport } from './pairing.ts';
 import { pairedSampleSize } from './stats.ts';
+import { clusterSentence } from './cluster.ts';
+import { correctionSentence, NO_FAMILY_DECLARED, pText } from './family.ts';
 
 export type VerdictWord = 'better' | 'worse' | 'inside the noise' | 'underpowered' | 'sample broken';
 
@@ -35,6 +37,30 @@ export interface SpecVerdict {
   readonly detail: string;
   /** True only for `better` and `worse`, so a surface cannot colour an unresolved run as a winner. */
   readonly decided: boolean;
+}
+
+/**
+ * The p beside the verdict, and which search it was corrected within.
+ *
+ * Every p in this product is one of three things and the line says which: corrected within a
+ * family the caller named, unreachable because the family held one comparison, or uncorrected
+ * because nobody declared the family it belongs to. A bare `p` was the fourth thing and it is
+ * what this replaces — twelve of those under one heading is the finding this phase answers.
+ */
+function pPartOf(report: PairingReport): string {
+  const p = report.mcnemar?.p ?? null;
+  if (p === null) return 'no paired test';
+  const correction = report.correction ?? null;
+  if (correction === null) return `${pText(p)} \u00b7 ${NO_FAMILY_DECLARED}`;
+  if (!correction.applicable) return `${pText(p)} \u00b7 ${correctionSentence(correction)}`;
+  return correctionSentence(correction);
+}
+
+/** The one sentence under the verdict, with the clustering it was computed over when one was declared. */
+function detailOf(report: PairingReport, sentence: string): string {
+  const clustered = report.clustered ?? null;
+  if (clustered === null) return sentence;
+  return `${sentence} \u00b7 ${clusterSentence(clustered)}`;
 }
 
 /** `−17.5 pp [−31.2, −3.8]`, with the sign kept and the unit named. */
@@ -55,7 +81,7 @@ export function specVerdict(report: PairingReport, options: { readonly effectPoi
   const discordant = report.counts.candidateOnly + report.counts.baselineOnly;
   const counts = `${String(discordant)} discordant of ${String(shared)}`;
   const p = report.mcnemar?.p ?? null;
-  const pPart = p === null ? 'no paired test' : `p ${p.toFixed(3)}`;
+  const pPart = pPartOf(report);
 
   const refusal = report.refusals[0];
   if (refusal !== undefined) {
@@ -75,10 +101,12 @@ export function specVerdict(report: PairingReport, options: { readonly effectPoi
     return {
       word: decided,
       line: `${decided} ${differenceLine(report)} · ${counts} · ${pPart}`,
-      detail:
+      detail: detailOf(
+        report,
         decided === 'better'
           ? 'the candidate separates from the baseline on the shared seeds'
           : 'the candidate ends behind the baseline on the shared seeds',
+      ),
       decided: true,
     };
   }
@@ -91,7 +119,10 @@ export function specVerdict(report: PairingReport, options: { readonly effectPoi
       return {
         word: 'underpowered',
         line: `underpowered ${differenceLine(report)} · ${counts} · ${pPart} · need ${String(Math.ceil(needed))} pairs, have ${String(shared)}`,
-        detail: `this run could not have separated a ${wanted.toFixed(1)} point effect from noise: it needs ${String(Math.ceil(needed))} shared seeds and has ${String(shared)}`,
+        detail: detailOf(
+          report,
+          `this run could not have separated a ${wanted.toFixed(1)} point effect from noise: it needs ${String(Math.ceil(needed))} shared seeds and has ${String(shared)}`,
+        ),
         decided: false,
       };
     }
@@ -101,9 +132,11 @@ export function specVerdict(report: PairingReport, options: { readonly effectPoi
   return {
     word: 'inside the noise',
     line: `inside the noise ${differenceLine(report)} · ${counts} · ${pPart}`,
-    detail:
+    detail: detailOf(
+      report,
       caveat?.message ??
-      `these runs cannot be separated by this many pairs, and the interval still admits a difference as large as ${Math.abs(report.rates.difference).toFixed(1)} points`,
+        `these runs cannot be separated by this many pairs, and the interval still admits a difference as large as ${Math.abs(report.rates.difference).toFixed(1)} points`,
+    ),
     decided: false,
   };
 }

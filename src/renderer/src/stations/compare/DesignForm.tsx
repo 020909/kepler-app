@@ -1,6 +1,7 @@
 import { useState, type JSX } from 'react';
 import { refusalSentence } from '../../../../shared/refusal';
 import type { DesignRecord } from '../../../../shared/design';
+import { NESTINGS, UNITS, pluralOf, type NestingName, type UnitName } from '../../../../shared/design';
 import { EMPTY_DESIGN, designDraftLine, designFrom, designRefusal, sampleRefFor, type DesignDraft } from './design-draft';
 
 export interface DesignFormProps {
@@ -20,9 +21,13 @@ export interface DesignFormProps {
 /**
  * Writing the design of the number, which nothing in the window could do before.
  *
- * The six fields are the six the record freezes. The book refuses a second, different design for
+ * The eight fields are the eight the record freezes. The book refuses a second, different design for
  * the same sample — that refusal is the feature, so this form prints it rather than working around
  * it — and a design written here is what the card above the number reads back.
+ *
+ * The unit and the nesting start blank rather than pre-filled. A run's independence is the claim
+ * every interval on this number will rest on, and a form that chose it for the person would be
+ * making that claim in a dropdown's default.
  */
 export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): JSX.Element {
   const [draft, setDraft] = useState<DesignDraft>(EMPTY_DESIGN);
@@ -117,6 +122,38 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
             onChange={(event) => patch({ resolvesPoints: event.target.value })}
             spellCheck={false}
           />
+        </label>
+        <label className="design-form-field">
+          <span className="design-form-label mono">one independent observation</span>
+          <select
+            className="design-form-input"
+            data-design-field="unit"
+            value={draft.unit}
+            onChange={(event) => patch({ unit: event.target.value as UnitName | '' })}
+          >
+            <option value="">not chosen</option>
+            {UNITS.map((unit) => (
+              <option key={unit} value={unit}>
+                {pluralOf(unit)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="design-form-field">
+          <span className="design-form-label mono">nested in</span>
+          <select
+            className="design-form-input"
+            data-design-field="nesting"
+            value={draft.nesting}
+            onChange={(event) => patch({ nesting: event.target.value as NestingName | '' })}
+          >
+            <option value="">not chosen</option>
+            {NESTINGS.map((nesting) => (
+              <option key={nesting} value={nesting}>
+                {pluralOf(nesting)}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
       <label className="design-form-field">
