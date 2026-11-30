@@ -21,7 +21,7 @@ import { isOutputFile, redact } from '../../shared/remote.ts';
 
 export type { KaggleCredential } from '../credentials/index.ts';
 import type { KaggleCredential } from '../credentials/index.ts';
-import { keychainCredential } from '../credentials/index.ts';
+import { keychainCredential, environmentCredential } from '../credentials/index.ts';
 import type { KeychainRun } from '../keychain/index.ts';
 
 export interface KaggleOptions {
@@ -34,6 +34,15 @@ export interface KaggleOptions {
    * upload and hands back a checkpoint.
    */
   readonly trainer?: string | undefined;
+  /**
+   * A dataset this kernel reads its episodes from, as `owner/slug`.
+   *
+   * It goes out as the push's `datasetDataSources`, which is what mounts the folder under
+   * `/kaggle/input/` on the running kernel. Without it the kernel generates its own episodes, which
+   * is the fallback and not the path: a fit that trained on the service's own draws is a fit on a
+   * different task from the one the person typed.
+   */
+  readonly dataset?: string | undefined;
   readonly title?: string | undefined;
   readonly private?: boolean | undefined;
   readonly gpu?: boolean | undefined;
@@ -82,11 +91,8 @@ export const KAGGLE_HOSTS: readonly string[] = ['www.kaggle.com', 'www.kaggleuse
  * empty, not which characters survived.
  */
 export async function readKaggleCredential(root = homedir(), run?: KeychainRun): Promise<KaggleCredential> {
-  const user = process.env['KAGGLE_USERNAME'];
-  const key = process.env['KAGGLE_KEY'];
-  if (user !== undefined && key !== undefined && user !== '' && key !== '') {
-    return { username: user, key };
-  }
+  const carried = environmentCredential();
+  if (carried !== null) return carried;
   const stored = await keychainCredential(run);
   if (stored !== null) return stored;
   const file = path.join(root, '.kaggle', 'kaggle.json');
@@ -126,25 +132,80 @@ export function kernelSource(job: RemoteJob, runnerText: string): string {
   return lines.join('\n');
 }
 
+/** What a fit kernel is given: the two scripts as source, and the dataset it should read, if any. */
+export interface FitSources {
+  readonly rollout: string;
+  readonly trainer: string;
+  /**
+   * A dataset the kernel reads its episodes from, as `owner/slug`.
+   *
+   * When this is here the kernel does not generate anything: it finds the mounted dataset under
+   * `/kaggle/input/`, checks it is a LeRobot v3 folder with `meta/info.json` in it, and trains on
+   * the episodes the person's own generator wrote. When it is absent the kernel falls back to
+   * generating its own, which is what a machine with no dataset (and no upload path) can honestly do.
+   */
+  readonly dataset?: string | undefined;
+}
+
 /**
  * The kernel a fit becomes: the same two scripts, in the order a loop runs them.
  *
- * A fit needs takes, and the takes are not on the service — pushing a person's folder as a dataset
- * is a second upload path, so the kernel generates its own episodes on the GPU it was given and
- * trains on those. Both scripts travel as source, so neither side has a second implementation of
- * what an episode or a fit is, and the checkpoint comes back as an output file like any other.
+ * Two shapes, one script. With a dataset the kernel **reads** it — the mounted folder under
+ * `/kaggle/input/` is the LeRobot v3 dataset the run generated, and the episodes the person's scene
+ * produced are what gets fitted. Without one it generates its own episodes on the GPU it was given
+ * and trains on those, which is the fallback rather than the path.
+ *
+ * Both branches run the same `sim/train.py`, so there is no second implementation of what a fit is,
+ * and both write `run.json` beside the checkpoint: the card, the torch build, the input, the
+ * dataset's own provenance and the wall clock. A record that says which branch ran is the difference
+ * between a number that came from the person's data and one that came from the service's.
  */
-export function fitKernelSource(job: RemoteJob, sources: { readonly rollout: string; readonly trainer: string }): string {
+export function fitKernelSource(job: RemoteJob, sources: FitSources): string {
   const epochs = job.params['epochs'] ?? 5;
-  return [
-    'import subprocess, sys, pathlib',
-    'subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gymnasium==1.0.0", "numpy<2", "gym-pusht==0.1.8"], check=True)',
-    `pathlib.Path("rollout.py").write_text(${JSON.stringify(sources.rollout)})`,
+  /**
+   * The width and the step the fit runs at, when the request names them.
+   *
+   * They travel as arguments rather than constants here because the same kernel is submitted by a
+   * person choosing a budget: forty epochs at the wrong learning rate is a fit that converges to a
+   * constant, which looks exactly like a policy that cannot do the task.
+   */
+  const tuning = [
+    typeof job.params['hidden'] === 'number' ? ['--hidden', String(job.params['hidden'])] : [],
+    typeof job.params['lr'] === 'number' ? ['--lr', String(job.params['lr'])] : [],
+  ]
+    .filter((pair) => pair.length === 2)
+    .flat();
+  const tail = tuning.length === 0 ? '' : `, ${tuning.map((value) => JSON.stringify(value)).join(', ')}`;
+  const dataset = sources.dataset;
+  const lines = [
+    'import glob, json, pathlib, subprocess, sys, time',
     `pathlib.Path("train.py").write_text(${JSON.stringify(sources.trainer)})`,
-    `roll = subprocess.run([sys.executable, "rollout.py", "--episodes", "${job.episodes}", "--seed", "${job.seed}", "--policy", "${job.policy}", "--out", "."])`,
-    'if roll.returncode != 0: raise SystemExit(roll.returncode)',
-    `raise SystemExit(subprocess.run([sys.executable, "train.py", "--takes", ".", "--epochs", "${epochs}", "--out", "checkpoint.json"]).returncode)`,
-  ].join('\n');
+    'started = time.time()',
+    '# A dataset is a folder with LeRobot v3 metadata, and the mount nests it one level deeper',
+    '# than the slug suggests: a dataset source arrives at /kaggle/input/datasets/<owner>/<slug>/,',
+    '# which was read off a probe kernel rather than guessed. The recursive glob covers both.',
+    'found = sorted(glob.glob("/kaggle/input/**/meta/info.json", recursive=True))',
+    'source = "dataset" if found else "generated"',
+    'if found:',
+    '    root = str(pathlib.Path(found[0]).parent.parent)',
+    `    print(json.dumps({"kind": "input", "source": "dataset", "root": root, "ref": ${JSON.stringify(dataset ?? null)}}), flush=True)`,
+    `    code = subprocess.run([sys.executable, "train.py", "--dataset", root, "--epochs", "${epochs}", "--out", "checkpoint.json", "--run-record", "run.json"${tail}]).returncode`,
+    'else:',
+    '    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gymnasium==1.0.0", "numpy<2", "gym-pusht==0.1.8"], check=True)',
+    `    pathlib.Path("rollout.py").write_text(${JSON.stringify(sources.rollout)})`,
+    '    print(json.dumps({"kind": "input", "source": "generated"}), flush=True)',
+    `    roll = subprocess.run([sys.executable, "rollout.py", "--episodes", "${job.episodes}", "--seed", "${job.seed}", "--policy", "expert", "--out", "."])`,
+    '    if roll.returncode != 0: raise SystemExit(roll.returncode)',
+    `    code = subprocess.run([sys.executable, "train.py", "--takes", ".", "--epochs", "${epochs}", "--out", "checkpoint.json", "--run-record", "run.json"${tail}]).returncode`,
+    '# The record the application reads beside the checkpoint, and the reason it exists at all.',
+    'record = json.loads(pathlib.Path("run.json").read_text()) if pathlib.Path("run.json").exists() else {}',
+    'record["input"] = source',
+    `record["datasetRef"] = ${JSON.stringify(dataset ?? null)}`,
+    'record["wallMs"] = round((time.time() - started) * 1000)',
+    'pathlib.Path("run.json").write_text(json.dumps(record, indent=2))',
+    'raise SystemExit(code)',
+  ];
+  return lines.join('\n');
 }
 
 /**
@@ -229,14 +290,26 @@ export class KaggleDriver implements RemoteDriver {
       text:
         this.options.trainer === undefined
           ? kernelSource(job, this.options.runner)
-          : fitKernelSource(job, { rollout: this.options.runner, trainer: this.options.trainer }),
+          : fitKernelSource(job, {
+              rollout: this.options.runner,
+              trainer: this.options.trainer,
+              ...(this.options.dataset === undefined ? {} : { dataset: this.options.dataset }),
+            }),
       language: 'python',
       kernelType: 'script',
       isPrivate: this.options.private ?? true,
       enableGpu: this.options.gpu ?? false,
+      /**
+       * The card, named.
+       *
+       * `enableGpu: true` was the field this build sent and the service ignored: a pushed kernel came
+       * back from `kernels/list` with `enableGpu: false` and sat in the queue without ever starting.
+       * The current API takes `machineShape`, and `NvidiaTeslaT4` is the free tier's card.
+       */
+      ...(this.options.gpu === true ? { machineShape: 'NvidiaTeslaT4' } : {}),
       /** The job installs three pinned packages before it runs anything. */
       enableInternet: true,
-      datasetDataSources: [],
+      datasetDataSources: this.options.dataset === undefined ? [] : [this.options.dataset],
     });
     const answer = await this.call('/kernels/push', { method: 'POST', body }, credential).catch((error: unknown) => {
       throw new Error(redact(`could not submit to Kaggle: ${String(error)}`, [credential.key]));
@@ -251,9 +324,25 @@ export class KaggleDriver implements RemoteDriver {
      * `newTitle: false` answers `200` and creates a kernel literally called `false` — so the field
      * that decides is `hasError`, and a wrong artefact is worse than a rejection.
      */
-    const receipt = (await answer.json().catch(() => null)) as { hasError?: unknown; error?: unknown; ref?: unknown } | null;
+    const receipt = (await answer.json().catch(() => null)) as {
+      hasError?: unknown;
+      error?: unknown;
+      ref?: unknown;
+      invalidDatasetSources?: unknown;
+    } | null;
     if (receipt !== null && receipt.hasError === true) {
       throw new Error(redact(`Kaggle refused the push: ${String(receipt.error ?? 'no reason given')}`, [credential.key]));
+    }
+    /**
+     * A dataset source the service could not attach is **not** an error line: the push answers `200`,
+     * the kernel runs without the dataset, and a fit that meant to read the person's episodes silently
+     * generates its own instead. The list is the only place it says so.
+     */
+    const invalid = Array.isArray(receipt?.invalidDatasetSources) ? (receipt?.invalidDatasetSources as unknown[]) : [];
+    if (invalid.length > 0) {
+      throw new Error(
+        `Kaggle accepted the push but could not attach ${invalid.map((entry) => String(entry)).join(', ')}, so the kernel would have run without the dataset this run generated`,
+      );
     }
     /**
      * The ref the service returns is the kernel that exists, which is not always the slug that was

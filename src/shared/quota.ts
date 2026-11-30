@@ -57,8 +57,16 @@ export function sessionsOf(records: readonly QuotaRecord[]): QuotaSession[] {
   const sessions: QuotaSession[] = [];
   for (const record of records) {
     if (!record.gpu) continue;
-    const started = record.startedAt ?? Date.parse(record.recordedAt);
-    if (!Number.isFinite(started)) continue;
+    /**
+     * A row with no start **never held a card**. The record stamps a start on the first sighting that
+     * says `running`, so a submission the service refused, or one that sat in a queue until the run
+     * gave up on it, arrives here with nothing to measure — and counting it from the time it was
+     * written turned a refused push into three seconds of GPU time, which then became the "median of
+     * the runs this machine has finished" and made every estimate zero. A session that never opened
+     * is not a session.
+     */
+    const started = record.startedAt;
+    if (started === null || !Number.isFinite(started)) continue;
     const ended = record.endedAt === null ? null : Date.parse(record.endedAt);
     sessions.push({ startedAt: started, endedAt: ended !== null && Number.isFinite(ended) ? ended : null, gpu: true });
   }

@@ -373,6 +373,23 @@ export function generateDemonstrations(options: GenerateOptions): GenerationRepo
           success: false,
         });
       }
+      /**
+       * The action at a frame is the pose the controller **commands next**, not the pose it is
+       * already in.
+       *
+       * They were written from the same solve, and that made every demonstration a fixed point: a
+       * policy fitted on `(state = pose_t) -> (action = pose_t)` has one right answer for every frame,
+       * which is *be this pose*, so it learns the identity map and a closed-loop rollout of it stands
+       * still holding the cup in mid-air. The command that produced the next frame is the thing a
+       * controller does, and it is what a behavioural clone has to be fitted on. The last frame has no
+       * next frame and keeps its own pose, which is the release the plan already holds.
+       */
+      for (let frame = 0; frame < frames.length - 1; frame += 1) {
+        const next = frames[frame + 1];
+        const row = frames[frame];
+        if (next === undefined || row === undefined) continue;
+        row.action = [...next.state];
+      }
       // The label is the predicate's answer at the last frame, not a threshold chosen here.
       const last = frames[frames.length - 1] as (typeof frames)[number];
       const success = sceneSuccess(plan, {

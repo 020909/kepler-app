@@ -54,12 +54,30 @@ function memoryRecord(): { rows: { kind: string; say: string }[]; append(row: { 
   };
 }
 
+/**
+ * The training step, replaced in every run this file makes.
+ *
+ * The real one uploads a dataset and submits a GPU job. A test that reached it would spend somebody's
+ * free tier to prove a sentence, so the port answers a refusal in its own words and the run carries on
+ * to the number it can still honestly print — which is what the refusals here are about.
+ */
+const REFUSING_TRAINING = async () => ({
+  status: 'refused' as const,
+  sentence: 'training did not run: the service refused the job: the account holds its two batch GPU sessions',
+  data: { reason: 'refused' },
+  policyName: 'no checkpoint',
+  checkpointHash: null,
+  checkpointText: null,
+  run: null,
+  hours: null,
+});
+
 describe('the nine steps', () => {
   it('runs them in order and ends with a claim a stranger verifies', async () => {
     const record = memoryRecord();
     const trial = await runExperiment(
       { sentence: SENTENCE, folder: path.join(workspace, 'run'), episodes: 6, heldOut: 8, seed: 3, presence: HUMAN, profile: workspace },
-      { record, verifier: VERIFY, now: () => new Date('2026-11-30T12:00:00.000Z') },
+      { record, verifier: VERIFY, training: REFUSING_TRAINING, now: () => new Date('2026-11-30T12:00:00.000Z') },
     );
 
     expect(trial.steps.map((step) => step.step)).toEqual([...STEPS]);
@@ -99,7 +117,7 @@ describe('the nine steps', () => {
     const record = memoryRecord();
     await runExperiment(
       { sentence: SENTENCE, folder: path.join(workspace, 'run'), episodes: 4, heldOut: 4, seed: 3, presence: NOBODY, profile: workspace },
-      { record, verifier: VERIFY },
+      { record, verifier: VERIFY, training: REFUSING_TRAINING },
     );
     const steps = record.rows.filter((row) => row.kind === 'operation' || row.kind === 'refusal');
     expect(steps[0]?.say.startsWith('parse')).toBe(true);
@@ -112,7 +130,7 @@ describe('the refusals', () => {
     const folder = path.join(workspace, 'impossible');
     const trial = await runExperiment(
       { sentence: 'make the SO-101 pick up the wide cup and put it in the drawer', folder, episodes: 200, heldOut: 200, presence: NOBODY, profile: workspace },
-      { verifier: VERIFY },
+      { verifier: VERIFY, training: REFUSING_TRAINING },
     );
 
     expect(trial.stoppedAt).toBe('reachability');
@@ -128,7 +146,7 @@ describe('the refusals', () => {
   }, 60_000);
 
   it('refuses a sentence that names no object this build can build, at step one', async () => {
-    const trial = await runExperiment({ sentence: 'pick up the elephant', folder: path.join(workspace, 'run'), presence: NOBODY, profile: workspace }, { verifier: VERIFY });
+    const trial = await runExperiment({ sentence: 'pick up the elephant', folder: path.join(workspace, 'run'), presence: NOBODY, profile: workspace }, { verifier: VERIFY, training: REFUSING_TRAINING });
     expect(trial.stoppedAt).toBe('parse');
     expect(trial.steps).toHaveLength(1);
     expect(trial.steps[0]?.sentence).toContain('names no object I can build');
@@ -137,7 +155,7 @@ describe('the refusals', () => {
   it('says why training did not run, and evaluates the untrained baseline instead', async () => {
     const trial = await runExperiment(
       { sentence: SENTENCE, folder: path.join(workspace, 'run'), episodes: 4, heldOut: 4, presence: NOBODY, profile: workspace },
-      { verifier: VERIFY },
+      { verifier: VERIFY, training: REFUSING_TRAINING },
     );
     const training = trial.steps.find((step) => step.step === 'train');
     expect(training?.status).toBe('refused');
@@ -150,7 +168,7 @@ describe('the refusals', () => {
   it('names the missing signature rather than claiming one', async () => {
     const trial = await runExperiment(
       { sentence: SENTENCE, folder: path.join(workspace, 'run'), episodes: 4, heldOut: 4, presence: NOBODY, profile: workspace },
-      { verifier: VERIFY },
+      { verifier: VERIFY, training: REFUSING_TRAINING },
     );
     expect(trial.claim?.verified).toBe(false);
     expect(trial.claim?.verify).toContain('no person was at the machine');
@@ -164,7 +182,7 @@ describe('the design, fixed before the result', () => {
     const folder = path.join(workspace, 'run');
     await runExperiment(
       { sentence: SENTENCE, folder, episodes: 4, heldOut: 4, presence: NOBODY, profile: workspace },
-      { verifier: VERIFY },
+      { verifier: VERIFY, training: REFUSING_TRAINING },
     );
     const file = path.join(folder, SEAL_FILE);
     const seal = JSON.parse(await readFile(file, 'utf8')) as { predicate: { sentence: string } };
@@ -180,7 +198,7 @@ describe('the design, fixed before the result', () => {
     const folder = path.join(workspace, 'run');
     const trial = await runExperiment(
       { sentence: SENTENCE, folder, episodes: 4, heldOut: 4, presence: NOBODY, profile: workspace },
-      { verifier: VERIFY },
+      { verifier: VERIFY, training: REFUSING_TRAINING },
     );
     const seal = JSON.parse(await readFile(path.join(folder, SEAL_FILE), 'utf8')) as { digest: string };
     const reading = await readSeal(path.join(folder, SEAL_FILE), seal.digest, 'blake3-a-different-scene');
@@ -256,7 +274,7 @@ describe('the claim', () => {
     const folder = path.join(workspace, 'run');
     const trial = await runExperiment(
       { sentence: SENTENCE, folder, episodes: 6, heldOut: 8, presence: HUMAN, profile: workspace },
-      { verifier: VERIFY },
+      { verifier: VERIFY, training: REFUSING_TRAINING },
     );
     const claim = JSON.parse(await readFile(trial.claim?.path ?? '', 'utf8')) as { status: string; pins: { name: string }[]; missing: string[] };
     expect(claim.status).toBe('complete');
@@ -274,7 +292,7 @@ describe('the claim', () => {
 
   it('labels a generated dataset as generated wherever it appears', async () => {
     const folder = path.join(workspace, 'run');
-    await runExperiment({ sentence: SENTENCE, folder, episodes: 4, heldOut: 4, presence: NOBODY, profile: workspace }, { verifier: VERIFY });
+    await runExperiment({ sentence: SENTENCE, folder, episodes: 4, heldOut: 4, presence: NOBODY, profile: workspace }, { verifier: VERIFY, training: REFUSING_TRAINING });
     /**
      * Read it back through the reader the rest of the product uses rather than through the JSON:
      * the point of the label is that a consumer meets it, and a test on the raw file would pass

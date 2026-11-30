@@ -253,3 +253,19 @@ describe('a sweep against the week', () => {
     expect(asked).toEqual(['cpu-0']);
   });
 });
+
+describe('a session that never opened', () => {
+  it('is not counted, and does not become the estimate for the next run', () => {
+    /**
+     * A refused submission has no start: the record stamps one when a job first says `running`. Before
+     * this, such a row was dated from when it was written, so three refusals gave a median run of
+     * three seconds and every estimate printed `0.0 h a run` — a budget that lets everything through.
+     */
+    const never = { startedAt: null, endedAt: '2026-11-30T11:30:00.000Z', recordedAt: '2026-11-30T11:29:57.000Z', gpu: true };
+    expect(sessionsOf([never])).toEqual([]);
+    const window = quotaWindow(sessionsOf([never]), new Date('2026-11-30T12:00:00.000Z'));
+    expect(window.spentHours).toBe(0);
+    expect(window.measuredHoursPerRun).toBe(false);
+    expect(window.hoursPerRun).toBe(DEFAULT_RUN_HOURS);
+  });
+});

@@ -126,6 +126,20 @@ describe('a job that is not a process', () => {
     expect(launcher.view('job-stall').unchanged).toBeGreaterThanOrEqual(20);
   });
 
+  it('waits out a queued job instead of calling the queue a stall', async () => {
+    /** Twenty-five polls of `queued` then a completion: a free-tier GPU queue, which is not a stall. */
+    const launcher = launcherFor(new StubDriver({ queuedFor: 25, runsFor: 1 }));
+    const out = remoteFolder(workspace, 'job-queue');
+    await launcher.submit('job-queue', job, out, path.join(workspace, 'job.json'));
+    let record = await launcher.poll('job-queue');
+    for (let poll = 0; poll < 24; poll += 1) record = await launcher.poll('job-queue');
+    expect(record.state).not.toBe('unknown');
+    expect(record.state).toBe('starting');
+    expect(launcher.view('job-queue').unchanged).toBeGreaterThanOrEqual(20);
+    expect((await launcher.poll('job-queue')).state).toBe('running');
+    expect((await launcher.poll('job-queue')).state).toBe('exited');
+  });
+
   it('turns a job nobody can see any more into unknown, not into progress', async () => {
     const launcher = launcherFor(new StubDriver({ lose: true, runsFor: 5 }));
     const out = remoteFolder(workspace, 'job-c');

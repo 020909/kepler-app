@@ -32,6 +32,13 @@ export interface StubOptions {
   readonly files?: readonly { readonly name: string; readonly text: string }[];
   /** How many polls answer `running` before the job completes. */
   readonly runsFor?: number;
+  /**
+   * How many polls answer `queued` before the job even starts.
+   *
+   * A free-tier GPU has a queue, and a job waiting its turn says the same word for as long as the
+   * queue is long. It is the shape that made a real fit look stuck, so the stub can produce it.
+   */
+  readonly queuedFor?: number;
   /** Answer every poll after the first with `lost`, to prove a job nobody can see is not progress. */
   readonly lose?: boolean;
   readonly artefact?: StubArtefact;
@@ -75,7 +82,10 @@ export class StubDriver implements RemoteDriver {
     if (this.options.lose === true && seen > 1) {
       return { state: 'lost', note: 'the service stopped answering about this job' };
     }
-    if (seen <= (this.options.runsFor ?? 1)) {
+    if (seen <= (this.options.queuedFor ?? 0)) {
+      return { state: 'queued', note: 'waiting for a GPU', lines: seen };
+    }
+    if (seen <= (this.options.queuedFor ?? 0) + (this.options.runsFor ?? 1)) {
       /** The same words every time, like a real service: a stall is identical answers. */
       return { state: 'running', note: 'still running', lines: seen };
     }

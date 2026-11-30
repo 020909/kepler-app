@@ -38,6 +38,28 @@ export interface CredentialStatus {
   readonly source: CredentialSource | null;
 }
 
+/**
+ * The credential the process was started with, when it was started with one.
+ *
+ * This is the developer's path and the headless path: a session that exports `KAGGLE_USERNAME` and
+ * `KAGGLE_KEY` (the API's `KGAT_` token) can train without anything having been written to a disk.
+ * It is deliberately the narrowest possible function — it reads two names out of an object it is
+ * given, returns them or null, and touches nothing else. The value it returns travels in an
+ * `Authorization` header and nowhere else: not into an argv, not into a record, not into a log. The
+ * redaction that enforces that is `redact` in `src/shared/remote.ts`, and the driver hands it
+ * `secrets()`.
+ *
+ * A half-configured pair (a username with no key, or a key with no username) answers null rather
+ * than a sentence naming which half is set: a refusal that quotes what is present tells somebody
+ * holding the wrong value that they are three characters closer than they are.
+ */
+export function environmentCredential(environment: NodeJS.ProcessEnv = process.env): KaggleCredential | null {
+  const username = (environment['KAGGLE_USERNAME'] ?? '').trim();
+  const key = (environment['KAGGLE_KEY'] ?? '').trim();
+  if (username === '' || key === '') return null;
+  return { username, key };
+}
+
 /** The item, or null when nobody has added one. A missing item is an answer, not an error. */
 export async function keychainCredential(run?: KeychainRun): Promise<KaggleCredential | null> {
   const owner = await describeSecret(KEYCHAIN_SERVICE, run);
@@ -67,8 +89,9 @@ export async function credentialStatus(
   environment: NodeJS.ProcessEnv = process.env,
   run?: KeychainRun,
 ): Promise<CredentialStatus> {
-  if ((environment['KAGGLE_USERNAME'] ?? '') !== '' && (environment['KAGGLE_KEY'] ?? '') !== '') {
-    return { present: true, username: String(environment['KAGGLE_USERNAME']), source: 'environment' };
+  const carried = environmentCredential(environment);
+  if (carried !== null) {
+    return { present: true, username: carried.username, source: 'environment' };
   }
   const owner = await describeSecret(KEYCHAIN_SERVICE, run);
   if (owner !== null) return { present: true, username: owner.account, source: 'keychain' };
