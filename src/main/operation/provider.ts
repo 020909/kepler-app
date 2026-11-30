@@ -24,6 +24,14 @@ export interface AgentProviderRequest {
    * and stuck.
    */
   readonly onDelta?: (text: string) => void;
+  /**
+   * Thinking as it arrives, which is not an answer and is never written as one.
+   *
+   * A thinking model can spend minutes here before it answers or calls anything. Without this the
+   * pane shows a blank box for the whole of it, and a blank box is indistinguishable from a hang —
+   * so the run looks broken for exactly as long as the model is working.
+   */
+  readonly onThinking?: (text: string) => void;
 }
 
 export interface AgentProvider {
@@ -158,6 +166,8 @@ export interface GatewayCall {
 export interface GatewayAnswer {
   readonly text: string;
   readonly toolCalls: readonly GatewayCall[];
+  readonly thinking?: string;
+  readonly unread?: readonly string[];
 }
 
 export interface GatewayComplete {
@@ -191,6 +201,7 @@ export interface GatewayStream {
     tools: readonly AgentTool[],
     options: { readonly signal: AbortSignal },
     onText: (delta: string) => void,
+    onThinking: (delta: string) => void,
   ): Promise<GatewayAnswer>;
 }
 
@@ -251,8 +262,14 @@ export function streamingFromGateway(identity: { readonly name: string; readonly
         gatewayTools(request.tools),
         { signal: request.signal },
         request.onDelta ?? ((): void => undefined),
+        request.onThinking ?? ((): void => undefined),
       );
-      return { text: answer.text, toolCalls: loopCallsOf(answer.toolCalls) };
+      return {
+        text: answer.text,
+        toolCalls: loopCallsOf(answer.toolCalls),
+        ...(answer.thinking === undefined ? {} : { thinking: answer.thinking }),
+        ...(answer.unread === undefined ? {} : { unread: answer.unread }),
+      };
     },
   };
 }
@@ -264,7 +281,12 @@ export function providerFromGateway(identity: { readonly name: string; readonly 
     async complete(request: AgentProviderRequest): Promise<AgentCompletion> {
       if (request.signal.aborted) throw abortedError();
       const answer = await complete(gatewayMessages(request.messages), gatewayTools(request.tools), { signal: request.signal });
-      return { text: answer.text, toolCalls: loopCallsOf(answer.toolCalls) };
+      return {
+        text: answer.text,
+        toolCalls: loopCallsOf(answer.toolCalls),
+        ...(answer.thinking === undefined ? {} : { thinking: answer.thinking }),
+        ...(answer.unread === undefined ? {} : { unread: answer.unread }),
+      };
     },
   };
 }

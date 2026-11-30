@@ -42,6 +42,7 @@ import { createAgentService } from '../agent/index.ts';
 import { registerExpectationIpc } from '../expectation/register.ts';
 import type { CodeHost } from '../code/host.ts';
 import { registerAgentIpc } from '../code/register.ts';
+import { codeTools } from '../code/tools.ts';
 import {
   registerAdoptionIpc,
   registerModelAgentIpc,
@@ -320,7 +321,14 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * Nothing here writes a file on its own — an accept does — so the group is one entry and the
      * pane's seven calls are behind it.
      */
-    { name: 'agent', register: (ipcMain) => registerAgentIpc(ipcMain, deps.code) },
+    /**
+     * The code surface, and the tools it contributes to the same catalogue the operations do.
+     *
+     * One list, one pane: a person should not have to know which of two panes a request belongs in,
+     * and `toolClass` on each tool is what says which half it is. The channels mounted here are the
+     * ones those tools call, so a tool cannot exist without the surface a person can press.
+     */
+    { name: 'agent', register: (ipcMain) => registerAgentIpc(ipcMain, deps.code), tools: codeTools(deps.code) },
   ];
 
   /**

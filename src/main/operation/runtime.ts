@@ -57,6 +57,8 @@ export interface OperationRunDeps {
    * like work rather than like a hang.
    */
   readonly onDelta?: (text: string) => void;
+  /** Thinking as it is written. Not a row either, and shown in its own place for the same reason. */
+  readonly onThinking?: (text: string) => void;
 }
 
 export interface OperationStartRequest {
@@ -260,6 +262,7 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
               tools,
               signal: callController.signal,
               ...(deps.onDelta === undefined ? {} : { onDelta: deps.onDelta }),
+              ...(deps.onThinking === undefined ? {} : { onThinking: deps.onThinking }),
             }),
           limits.generationMs,
           callController,
@@ -275,6 +278,21 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
         return finish('failed', `the model could not be reached: ${error instanceof Error ? error.message : String(error)}`);
       }
       controller.signal.removeEventListener('abort', stop);
+
+      /**
+       * Thinking is recorded before the prose it led to, and as its own kind. A run whose model spent
+       * four minutes thinking and then answered has a row saying so; one whose model thought and then
+       * stopped has the same row and no prose, which is the difference the pane needs to show.
+       */
+      if ((completion.thinking ?? '').trim() !== '') append('thinking', completion.thinking ?? '');
+      /**
+       * A field the provider filled in and this build does not read is named, not dropped. It is the
+       * one signal that would otherwise be invisible: an answer that looks empty because the payload
+       * went somewhere nobody was listening.
+       */
+      if ((completion.unread ?? []).length > 0) {
+        append('refusal', `the provider filled in ${(completion.unread ?? []).join(', ')}, which this build does not read, so that content was not shown to the model or kept in this record`);
+      }
 
       if (completion.text.trim() !== '') append('prose', completion.text);
 
@@ -293,9 +311,16 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
           messages.push({ role: 'user', content: correctionSentence(verdict) });
           continue;
         }
-        return finish('answered', completion.text.trim() === '' ? 'the model said nothing and called nothing' : completion.text, {
-          provenance: verdict,
-        });
+        const thought = (completion.thinking ?? '').trim() !== '';
+        return finish(
+          'answered',
+          completion.text.trim() !== ''
+            ? completion.text
+            : thought
+              ? 'the model thought and then said nothing: the thinking above is everything it wrote, and no call came from it'
+              : 'the model said nothing and called nothing',
+          { provenance: verdict },
+        );
       }
 
       /**

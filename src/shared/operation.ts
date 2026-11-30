@@ -47,10 +47,26 @@ export interface OperationSchema {
  * What a model is told about one tool: its name, its one-line purpose, its arguments, and the
  * surface a person reaches with the same button.
  */
+/**
+ * Which half of the product a tool belongs to, which is a property of the tool and not a pane.
+ *
+ * The routing rule the brief teaches is *a reviewed file edit is the code surface, a
+ * ledger-countable result is an operation*, and it is the right rule — but a person should not have
+ * to hold it in their head to know where to type. Declaring it on the tool lets one catalogue carry
+ * both and one pane offer both, and the class is what the pane prints beside the call.
+ *
+ * Nothing about the safety model changes with the class: a code tool's write is still a proposal a
+ * person accepts as a diff, and its command still runs under the sandbox profile and the approval
+ * rule. The class says where the work belongs, never what it is allowed to do.
+ */
+export type ToolClass = 'code' | 'operation';
+
 export interface OperationToolSpec {
   readonly name: string;
   readonly description: string;
   readonly input: OperationSchema;
+  /** Which half of the product this tool is, so one list can hold both without ambiguity. */
+  readonly toolClass: ToolClass;
   /** The channel behind the button, so a test can prove the surface exists. */
   readonly channel: string;
   /** Where a person presses it: a station, a drawer, a key. The sentence is the evidence. */
@@ -174,6 +190,10 @@ export interface AgentToolCall {
 export interface AgentCompletion {
   readonly text: string;
   readonly toolCalls: readonly AgentToolCall[];
+  /** What a thinking model wrote before it answered. Never the answer, and recorded as its own row. */
+  readonly thinking?: string;
+  /** Fields the provider filled in that this build does not read, by name. */
+  readonly unread?: readonly string[];
 }
 
 /**

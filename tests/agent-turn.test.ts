@@ -179,12 +179,16 @@ describe('the brief a model works from', () => {
     expect(brief).toContain('read_take_table');
   });
 
-  it('routes a verb to the right surface, and says which one this run is on', () => {
+  it('states each tool’s class, and what the class means for a verb', () => {
     const brief = systemPrompt(tools, '/a/folder');
-    expect(brief).toContain('a reviewed file edit is code');
-    expect(brief).toContain('A ledger-countable result is an operation');
-    expect(brief).toContain('You are not on this surface in this run');
-    expect(brief).toContain('Only this surface may produce something a claim cites');
+    /** The class is on the tool line, so a model reads it beside the name rather than inferring it. */
+    expect(brief).toContain(`1. ${tools[0]?.spec.name}(`);
+    expect(brief).toContain(`· ${tools[0]?.spec.toolClass ?? 'operation'}`);
+    expect(brief).toContain('a reviewed file edit is `code`');
+    expect(brief).toContain('A ledger-countable result is `operation`');
+    /** The rule that keeps a proposal from being reported as a finished change. */
+    expect(brief).toContain('it is not done until they accept');
+    expect(brief).toContain('Only an operation tool may produce something a claim cites');
   });
 
   it('carries the five honesty rules, each as an instruction rather than a mood', () => {

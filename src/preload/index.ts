@@ -71,6 +71,7 @@ import type {
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { OperationCatalogueView, OperationRun } from '../shared/operation.ts';
 import type { TranscriptEntry } from '../shared/code.ts';
+import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } from '../shared/code.ts';
 import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from '../shared/consent.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -103,6 +104,8 @@ const AGENT_EVENT = 'kepler:agent:event';
 const OPERATION_EVENT = 'kepler:operation:event';
 /** The channel prose crosses on while it is being written. */
 const OPERATION_DELTA = 'kepler:operation:delta';
+/** The channel thinking crosses on, kept apart from prose so the pane can label it. */
+const OPERATION_THINKING = 'kepler:operation:thinking';
 /** The channel a setup's own lines cross on. */
 const ENV_PROGRESS = 'kepler:env:progress';
 /** The channel the ladder's own steps cross on. */
@@ -181,6 +184,28 @@ const bridge: KeplerBridge = {
   },
   acceptAgentChange(request: { root: string; id: string }): Promise<CodeProposal | CodeRefusal> {
     return ipcRenderer.invoke('kepler:agent:accept', request) as Promise<CodeProposal | CodeRefusal>;
+  },
+  /**
+   * The five calls the agent's code tools make, reachable from a surface too.
+   *
+   * They are here rather than private to the model because a tool whose door a person could not open
+   * is a second implementation of the reader, the diff and the sandbox waiting to drift from the
+   * first. A proposal from here still writes nothing; the accept above is the only write.
+   */
+  codeRead(request: { root: string; file: string; offset?: number; limit?: number }): Promise<CodeReadResult> {
+    return ipcRenderer.invoke('kepler:agent:read', request) as Promise<CodeReadResult>;
+  },
+  codeList(request: { root: string; pattern: string; limit?: number }): Promise<CodeGlobResult> {
+    return ipcRenderer.invoke('kepler:agent:glob', request) as Promise<CodeGlobResult>;
+  },
+  codeSearch(request: { root: string; pattern: string; filePattern?: string; ignoreCase?: boolean; limit?: number }): Promise<CodeGrepResult> {
+    return ipcRenderer.invoke('kepler:agent:grep', request) as Promise<CodeGrepResult>;
+  },
+  codePropose(request: { root: string; file: string; content?: string; patch?: string; delete?: boolean }): Promise<CodeProposeResult> {
+    return ipcRenderer.invoke('kepler:agent:propose', request) as Promise<CodeProposeResult>;
+  },
+  codeRun(request: { root: string; command: string; timeoutMs?: number; network?: boolean }): Promise<CodeRunResult> {
+    return ipcRenderer.invoke('kepler:agent:run', request) as Promise<CodeRunResult>;
   },
   rejectAgentChange(request: { root: string; id: string; reason: string }): Promise<CodeProposal | CodeRefusal> {
     return ipcRenderer.invoke('kepler:agent:reject', request) as Promise<CodeProposal | CodeRefusal>;
@@ -771,6 +796,14 @@ const bridge: KeplerBridge = {
     ipcRenderer.on(OPERATION_DELTA, handler);
     return () => {
       ipcRenderer.removeListener(OPERATION_DELTA, handler);
+    };
+  },
+
+  onOperationThinking(listener: (delta: { readonly runId: string | null; readonly text: string }) => void): () => void {
+    const handler = (_event: unknown, payload: { readonly runId: string | null; readonly text: string }): void => listener(payload);
+    ipcRenderer.on(OPERATION_THINKING, handler);
+    return () => {
+      ipcRenderer.removeListener(OPERATION_THINKING, handler);
     };
   },
 

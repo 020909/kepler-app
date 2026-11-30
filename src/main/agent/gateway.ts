@@ -122,9 +122,13 @@ function readReply(provider: ProviderSelection, body: string, payload: unknown):
   return readOpenAiReply(payload, body);
 }
 
-function streamOf(provider: ProviderSelection, body: string): AnthropicStream | OpenAiStream | OllamaStream {
+function streamOf(
+  provider: ProviderSelection,
+  body: string,
+  onThinking: (delta: string) => void,
+): AnthropicStream | OpenAiStream | OllamaStream {
   if (provider.kind === 'anthropic') return new AnthropicStream(body);
-  if (provider.kind === 'local' && (provider.localShape ?? 'ollama') === 'ollama') return new OllamaStream(body);
+  if (provider.kind === 'local' && (provider.localShape ?? 'ollama') === 'ollama') return new OllamaStream(body, onThinking);
   return new OpenAiStream(body);
 }
 
@@ -263,6 +267,8 @@ function finish(provider: ProviderSelection, reply: WireReply, started: number, 
     cost,
     ms: Date.now() - started,
     attempts,
+    ...(reply.thinking === undefined ? {} : { thinking: reply.thinking }),
+    ...(reply.unread === undefined ? {} : { unread: reply.unread }),
   };
 }
 
@@ -368,6 +374,7 @@ export async function streamComplete(
   options: TurnOptions,
   deps: GatewayDeps,
   onText: (delta: string) => void,
+  onThinking: (delta: string) => void = () => undefined,
 ): Promise<CompleteResult> {
   assertBudget(options);
   assertEndpoint(options.provider);
@@ -421,7 +428,7 @@ export async function streamComplete(
       );
     }
 
-    const assembler = streamOf(options.provider, wire.body);
+    const assembler = streamOf(options.provider, wire.body, onThinking);
     const reader = opened.response.body?.getReader() ?? null;
     const idleMs = options.timeoutMs ?? 60_000;
     const decoder = new TextDecoder();

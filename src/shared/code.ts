@@ -264,6 +264,11 @@ export type CodeUndoResult =
 export type TranscriptKind =
   | 'run-start'
   | 'prose'
+  /**
+   * A thinking model working. Its own kind, because a reader has to be able to tell what the model
+   * said from what it thought: one is an answer, the other is a monologue on the way to one.
+   */
+  | 'thinking'
   | 'read'
   | 'glob'
   | 'grep'
