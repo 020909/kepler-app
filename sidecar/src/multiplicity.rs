@@ -46,12 +46,13 @@ pub struct Holm {
 pub fn holm(raw: &[f64], alpha: f64) -> Holm {
     let count = raw.len();
     if count < MIN_FAMILY {
+        let what = if count == 1 { "one comparison".to_string() } else { format!("{count} comparisons") };
         return Holm {
             count,
             applicable: false,
             refusal: Some(format!(
-                "a family of {count} comparison has nothing to correct: Holm-Bonferroni is defined over \
-                 two or more, and an adjusted value here would name a correction that never ran"
+                "a family of {what} has nothing to correct: Holm-Bonferroni is defined over two or \
+                 more, and an adjusted value here would name a correction that never ran"
             )),
             survivors: None,
             corrected: raw
