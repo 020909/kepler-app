@@ -119,6 +119,13 @@ async function main() {
    * nothing, and the person holding it has no way to know why.
    */
   await cp(path.join(root, 'sim'), path.join(resources, 'sim'), { recursive: true });
+  /**
+   * The verifier travels too, because **ask this machine to sign it** runs it: it is the program that
+   * answers whether the claim a run signed is the claim the bundle carries. It sits beside `out/` and
+   * `sim/` rather than under them because it imports `hash-wasm` from the runtime modules above it,
+   * and a bundle without it is a bundle whose signing button opens nothing.
+   */
+  await cp(path.join(root, 'bin'), path.join(resources, 'bin'), { recursive: true });
   await copyRuntimeModules(path.join(root, 'node_modules'), path.join(resources, 'node_modules'));
   await writeFile(
     path.join(resources, 'package.json'),

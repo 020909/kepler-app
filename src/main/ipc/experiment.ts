@@ -21,6 +21,7 @@ import type { IpcMain } from 'electron';
 import path from 'node:path';
 import { requestHuman } from '../attestation/presence.ts';
 import { readSentence, runExperiment, signTrial } from '../experiment/index.ts';
+import { findVerifier, VERIFIER_FILE } from '../verifier/index.ts';
 import { measureMode } from '../experiment/mode.ts';
 import { tool, stringArg, numberArg, type AgentTool } from '../operation/tools.ts';
 import type {
@@ -135,8 +136,21 @@ export function registerExperimentIpc(ipcMain: IpcMain, profile: string, simRoot
     if (typeof folder !== 'string' || folder.trim() === '') {
       throw new Error('signing needs the folder a run wrote to');
     }
+    /**
+     * The verifier is found before a person is asked, so a build that cannot check a signature says
+     * so instead of asking somebody to authorise one. It is found from where this code sits, never
+     * from the working directory: an application opened from Finder has `/` for one.
+     */
+    const verifier = findVerifier();
+    if (verifier === null) {
+      return {
+        verified: false,
+        verify: null,
+        bundle: null,
+        sentence: `this build has no verifier to check a signature with: Kepler looked for bin/${VERIFIER_FILE} beside out/ and in the folder it was started from, and a packaged Kepler ships bin/ in its bundle`,
+      };
+    }
     const presence = await requestHuman({ what: 'Kepler is about to sign the claim this run wrote' });
-    const verifier = path.join(process.cwd(), 'bin/kepler-verify.mjs');
     return signTrial({ folder, presence: { present: presence.present, how: presence.how }, verifier });
   });
 }
