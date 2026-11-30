@@ -1017,20 +1017,33 @@ Two things made one seed produce different physics numbers: the fit was unseeded
 What is not fixed is the fit this machine runs without torch. The same 400-epoch recipe on the numpy floor lands at 0 of 200 held-out scenes; on torch (CPU) it lands at 200 of 200 kinematic. The application's environment pins do not include torch, so a run with no `KEPLER_FIT_PYTHON` and no working Kaggle session measures the numpy floor and reports a real 0%. Adding torch to the pins is a download and a size decision, not a code decision.
 
 
-## The solver-ejection check reads a substep, not a frame
+## The physics audit has three checks, and only a failed episode is blamed
 
-The physics backend now writes a JSONL step log per episode: every cup contact (pair, depth, normal
-force), the solver's iteration and warning counters, and the largest distance any body moved in one
-1/600 s substep. `src/main/audit/physics.ts` reads that log and calls a frame an ejection when a body
-moved more than 3 mm in one substep while more than 2 mm inside another body.
+The backend writes a JSONL step log per episode: every cup contact (pair, depth, normal force), the
+solver's iteration and warning counters, the largest distance any body moved in one 1/600 s substep,
+and a header saying whether the episode succeeded. `src/main/audit/physics.ts` reads it and runs
+three checks:
 
-The frame threshold is not the same number: a cup released 25 mm above a tray legitimately falls
-about 10 mm in a 1/30 s frame, and an earlier version of this check flagged every release. The
-substep is what separates a fall from the solver pushing a body out. On 200 sealed scenes (200
-demonstrations and 200 held-out episodes, 48,000 frames) the check found none.
+- **solver-ejection** — a body moved more than 3 mm in one 1/600 s substep while more than 2 mm
+  inside another body.
+- **spawned-inside-support** — at the reset frame the cup already overlaps the table, the tray or
+  the floor by more than 1 mm.
+- **stuck-to-gripper** — after the jaws were commanded near full open, the cup followed the
+  retreating tool for five frames, staying within 90 mm of it.
 
-What it cannot see: a move under 3 mm, a contact that never involves the cup, and any run in
-kinematic mode (there is no step log to read). Those are limits of the check, not passes.
+The frame is not the threshold. A cup released 25 mm above a tray legitimately falls about 10 mm in
+a 1/30 s frame; an earlier version of the ejection check flagged every release. A released cup can
+also brush an open jaw for a few frames without being held, which is why the stuck check reads
+motion — tool and cup moving together — rather than contact alone.
+
+A flag is kept only when the episode's own header says it failed. A successful episode that contains
+the same motion has no failure to explain, and calling it a simulator fault would put a policy's
+success in the wrong column. On 200 sealed scenes (200 demonstrations and 200 held-out, 48,000
+frames): 0 ejections, 0 spawned inside a support, 1 stuck to the gripper — a demonstration whose cup
+followed the retreating hand. Every held-out failure in the trained run is the policy's.
+
+What the audit cannot see: a move under 3 mm, a contact that never involves the cup, a cup that stays
+still while stuck, and any run in kinematic mode (there is no step log). Those are limits, not passes.
 
 ## The Kaggle credential was a legacy key, not a code defect
 

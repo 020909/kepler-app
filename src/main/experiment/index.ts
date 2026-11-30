@@ -51,7 +51,7 @@ import { checkPlan, pickedObject } from './reach.ts';
 import { compare, drawHeldOut, rateOf, readSeal, referenceRoot, sealDesign, writeSeal, type HeldOutEpisode, type DesignSeal } from './evaluate.ts';
 import { groupFailures, writeFailureViews } from './failures.ts';
 import { StepLog } from '../audit/step-log.ts';
-import { auditSolverEjection } from '../audit/physics.ts';
+import { auditPhysics } from '../audit/physics.ts';
 
 /** The wall clock the product promises for a first result, and the number the run is judged against. */
 export const FIRST_RESULT_BUDGET_MS = 10 * 60 * 1000;
@@ -283,7 +283,7 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
         episodes,
         seed,
         session,
-        ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode) => stepLog.endEpisode(phase, episode) }),
+        ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode, succeeded) => stepLog.endEpisode(phase, episode, succeeded) }),
       });
       generated = physical.kinematic;
       record?.append({ kind: 'operation', say: `physics ${probed.version} on ${probed.python}`, data: { physics: physical.timing } });
@@ -479,14 +479,14 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
           scenes,
           seed: seed + 1_000_003,
           session,
-          ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode) => stepLog.endEpisode(phase, episode) }),
+          ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode, succeeded) => stepLog.endEpisode(phase, episode, succeeded) }),
         })
       : await rollOutPlanPhysically({
           plan,
           scenes,
           seed: seed + 1_000_003,
           session,
-          ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode) => stepLog.endEpisode(phase, episode) }),
+          ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode, succeeded) => stepLog.endEpisode(phase, episode, succeeded) }),
         });
   } else if (reading !== null && reading.ok && scenes.length > 0) {
     rolled = rollOut({ plan, policy: reading.policy, scenes });
@@ -498,7 +498,7 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   await stepLog?.flush();
   const audit = stepLog === null
     ? null
-    : await auditSolverEjection(path.join(folder, 'physics')).catch((error: unknown) => ({
+    : await auditPhysics(path.join(folder, 'physics')).catch((error: unknown) => ({
         checked: 0,
         flags: [],
         sentence: `the physics step log could not be read, so no ejection was looked for: ${error instanceof Error ? error.message : String(error)}`,

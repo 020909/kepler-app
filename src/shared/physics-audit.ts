@@ -4,7 +4,7 @@
  * An audit is not a pass mark. It names a frame and the bodies at it, so a reader can open the step
  * log and see the same numbers, which is the difference between a label and a guess.
  */
-export type PhysicsCheck = 'solver-ejection';
+export type PhysicsCheck = 'solver-ejection' | 'spawned-inside-support' | 'stuck-to-gripper';
 
 export interface PhysicsFlag {
   readonly check: PhysicsCheck;

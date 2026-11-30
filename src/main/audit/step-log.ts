@@ -26,15 +26,16 @@ export class StepLog {
   }
 
   /** Write the episode that just ended and drop its buffer. */
-  endEpisode(phase: PhysicsPhase, episode: number): void {
+  endEpisode(phase: PhysicsPhase, episode: number, succeeded: boolean): void {
     const key = StepLog.key(phase, episode);
     const lines = this.#buffers.get(key);
     if (lines === undefined) return;
     this.#buffers.delete(key);
     const file = path.join(this.#folder, `${key}.jsonl`);
+    const header = JSON.stringify({ kind: 'episode', phase, episode, succeeded });
     this.#pending.push(
       mkdir(this.#folder, { recursive: true })
-        .then(() => writeFile(file, `${lines.join('\n')}\n`, 'utf8'))
+        .then(() => writeFile(file, `${[header, ...lines].join('\n')}\n`, 'utf8'))
         .catch(() => undefined),
     );
   }

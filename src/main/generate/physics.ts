@@ -214,6 +214,7 @@ export interface PhysicsLogRow {
   readonly frame: number;
   readonly time: number;
   readonly cup: Triple;
+  readonly tool: Triple;
   readonly drawer: number;
   readonly state: readonly number[];
   readonly action: readonly number[];
@@ -457,7 +458,7 @@ export async function generatePhysicalDemonstrations(options: {
   readonly session: PhysicsTransport;
   /** Every frame, for the step log the audit checks read. */
   readonly onFrame?: (row: PhysicsLogRow) => void;
-  readonly onEpisode?: (phase: PhysicsPhase, episode: number) => void;
+  readonly onEpisode?: (phase: PhysicsPhase, episode: number, succeeded: boolean) => void;
 }): Promise<PhysicsReport> {
   const { plan, seed } = options;
   const kinematic = generateDemonstrations({ plan, episodes: options.episodes, seed, graspLiftM: PHYSICS.graspLiftM, placeLiftM: PHYSICS.placeLiftM });
@@ -485,7 +486,7 @@ export async function generatePhysicalDemonstrations(options: {
     });
     const frames: { timestamp: number; state: number[]; action: number[]; cup: Triple; drawer: number; success: boolean }[] = [];
     const states: SimState[] = [state];
-    options.onFrame?.({ phase: 'demonstration', episode: planned.index, frame: -1, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: container === null ? planned.drawerOpen : (state.slides[container] ?? planned.drawerOpen), state: [...state.qpos], action: first.state.slice(0, 6), contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
+    options.onFrame?.({ phase: 'demonstration', episode: planned.index, frame: -1, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], tool: [state.tool[0], state.tool[1], state.tool[2]], drawer: container === null ? planned.drawerOpen : (state.slides[container] ?? planned.drawerOpen), state: [...state.qpos], action: first.state.slice(0, 6), contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
     for (const [frameIndex, row] of planned.frames.entries()) {
       // The command is the pose the plan asks for at this frame; what comes back is what the arm
       // did in response to it, and the pair is what a behavioural clone is fitted on.
@@ -493,7 +494,7 @@ export async function generatePhysicalDemonstrations(options: {
       state = await options.session.step(command);
       steps += 1;
       states.push(state);
-      options.onFrame?.({ phase: 'demonstration', episode: planned.index, frame: frameIndex, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: container === null ? planned.drawerOpen : (state.slides[container] ?? planned.drawerOpen), state: [...state.qpos], action: command, contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
+      options.onFrame?.({ phase: 'demonstration', episode: planned.index, frame: frameIndex, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], tool: [state.tool[0], state.tool[1], state.tool[2]], drawer: container === null ? planned.drawerOpen : (state.slides[container] ?? planned.drawerOpen), state: [...state.qpos], action: command, contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
       frames.push({
         timestamp: row.timestamp,
         // What the arm did, and what the controller asked for: a behavioural clone fits the pair.
@@ -504,7 +505,6 @@ export async function generatePhysicalDemonstrations(options: {
         success: false,
       });
     }
-    options.onEpisode?.('demonstration', planned.index);
     const last = frames[frames.length - 1];
     if (last === undefined) throw new Error(`episode ${planned.index} produced no frames`);
     const succeeded = sceneSuccess(plan, {
@@ -512,6 +512,7 @@ export async function generatePhysicalDemonstrations(options: {
       slides: { [container ?? '']: last.drawer },
       gripperOpen: (last.state[5] ?? 0) > OPEN_JAW * 0.5,
     });
+    options.onEpisode?.('demonstration', planned.index, succeeded === true);
     const rise = peakRise(states);
     const closeAt = closingFrame(planned.frames.map((row) => row.state));
     const held = rise >= 0.5 * 0.14;
@@ -573,7 +574,7 @@ export async function rollOutPhysics(options: {
   readonly seed: number;
   readonly session: PhysicsTransport;
   readonly onFrame?: (row: PhysicsLogRow) => void;
-  readonly onEpisode?: (phase: PhysicsPhase, episode: number) => void;
+  readonly onEpisode?: (phase: PhysicsPhase, episode: number, succeeded: boolean) => void;
 }): Promise<PolicyEpisode[]> {
   const { plan, policy, scenes } = options;
   const container = plan.task?.success.object ?? null;
@@ -613,7 +614,7 @@ export async function rollOutPhysics(options: {
       continue;
     }
     const trail: { cup: Triple; drawer: number; state: readonly number[] }[] = [{ cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: state.slides[container ?? ''] ?? scene.drawerOpen, state: [...state.qpos] }];
-    options.onFrame?.({ phase: 'evaluation', episode: scene.index, frame: -1, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: state.slides[container ?? ''] ?? scene.drawerOpen, state: [...state.qpos], action: [...start], contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
+    options.onFrame?.({ phase: 'evaluation', episode: scene.index, frame: -1, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], tool: [state.tool[0], state.tool[1], state.tool[2]], drawer: state.slides[container ?? ''] ?? scene.drawerOpen, state: [...state.qpos], action: [...start], contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
     for (let frame = 0; frame < DEMO_FRAMES; frame += 1) {
       let command: number[];
       try {
@@ -632,7 +633,7 @@ export async function rollOutPhysics(options: {
       });
       state = await options.session.step(clamped);
       trail.push({ cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: state.slides[container ?? ''] ?? scene.drawerOpen, state: [...state.qpos] });
-      options.onFrame?.({ phase: 'evaluation', episode: scene.index, frame, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: state.slides[container ?? ''] ?? scene.drawerOpen, state: [...state.qpos], action: clamped, contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
+      options.onFrame?.({ phase: 'evaluation', episode: scene.index, frame, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], tool: [state.tool[0], state.tool[1], state.tool[2]], drawer: state.slides[container ?? ''] ?? scene.drawerOpen, state: [...state.qpos], action: clamped, contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
     }
     const last = trail[trail.length - 1] as { cup: Triple; drawer: number; state: readonly number[] };
     const succeeded = sceneSuccess(plan, {
@@ -652,7 +653,7 @@ export async function rollOutPhysics(options: {
       finalPose: [...last.state],
       frames: fault === null && succeeded === true ? null : trail,
     });
-    options.onEpisode?.('evaluation', scene.index);
+    options.onEpisode?.('evaluation', scene.index, fault === null && succeeded === true);
   }
   return episodes;
 }
@@ -672,7 +673,7 @@ export async function rollOutPlanPhysically(options: {
   readonly seed: number;
   readonly session: PhysicsTransport;
   readonly onFrame?: (row: PhysicsLogRow) => void;
-  readonly onEpisode?: (phase: PhysicsPhase, episode: number) => void;
+  readonly onEpisode?: (phase: PhysicsPhase, episode: number, succeeded: boolean) => void;
 }): Promise<PolicyEpisode[]> {
   const { plan, scenes } = options;
   const container = plan.task?.success.object ?? null;
@@ -719,12 +720,12 @@ export async function rollOutPlanPhysically(options: {
       ctrl: first.state.slice(0, 6),
     });
     const trail: { cup: Triple; drawer: number; state: readonly number[] }[] = [{ cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: state.slides[container ?? ''] ?? planned.drawerOpen, state: [...state.qpos] }];
-    options.onFrame?.({ phase: 'evaluation', episode: scene.index, frame: -1, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: state.slides[container ?? ''] ?? planned.drawerOpen, state: [...state.qpos], action: first.state.slice(0, 6), contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
+    options.onFrame?.({ phase: 'evaluation', episode: scene.index, frame: -1, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], tool: [state.tool[0], state.tool[1], state.tool[2]], drawer: state.slides[container ?? ''] ?? planned.drawerOpen, state: [...state.qpos], action: first.state.slice(0, 6), contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
     for (const [frameIndex, row] of planned.frames.entries()) {
       const command = (row.action.length === 6 ? row.action : row.state).slice(0, 6);
       state = await options.session.step(command);
       trail.push({ cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: state.slides[container ?? ''] ?? planned.drawerOpen, state: [...state.qpos] });
-      options.onFrame?.({ phase: 'evaluation', episode: scene.index, frame: frameIndex, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], drawer: state.slides[container ?? ''] ?? planned.drawerOpen, state: [...state.qpos], action: command, contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
+      options.onFrame?.({ phase: 'evaluation', episode: scene.index, frame: frameIndex, time: state.time, cup: [state.cup[0], state.cup[1], state.cup[2]], tool: [state.tool[0], state.tool[1], state.tool[2]], drawer: state.slides[container ?? ''] ?? planned.drawerOpen, state: [...state.qpos], action: command, contacts: state.contactPairs, solver: state.solver, events: state.events, maxSubstepMoveM: state.maxSubstepMoveM, maxContactDepthM: state.maxContactDepthM });
     }
     const last = trail[trail.length - 1] as { cup: Triple; drawer: number; state: readonly number[] };
     const succeeded = sceneSuccess(plan, {
@@ -744,7 +745,7 @@ export async function rollOutPlanPhysically(options: {
       finalPose: [...last.state],
       frames: succeeded === true ? null : trail,
     });
-    options.onEpisode?.('evaluation', scene.index);
+    options.onEpisode?.('evaluation', scene.index, succeeded === true);
   }
   return episodes;
 }

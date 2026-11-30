@@ -1,14 +1,16 @@
 /**
- * The solver-ejection check.
+ * The physics audit: three ways a simulator, rather than a policy, can be why an episode failed.
  *
- * A physics episode can fail because the policy let go of the cup, or because the solver pushed the
- * cup out of the drawer it was already inside. Those are different facts about the world, and only
- * the second one is the simulator's fault — which is the distinction this product exists to record.
+ * Each check is arithmetic over the step log, so a reader can open the frame and see the same
+ * numbers. None of them is a pass mark: a check that cannot see a fault says so in its own words.
  *
- * The check is arithmetic over the step log: a frame where the cup moved further than the dynamics
- * allow while one of its contacts was deeper than the tolerance is the solver resolving a
- * penetration by moving a body, not a body moving on its own. The backend records the same event at
- * the substep it happened; this reads both and reports the first one per episode.
+ * - **solver-ejection** — a body moved further in one 1/600 s substep than dynamics allow while one
+ *   of its contacts was deeper than the tolerance. The solver resolved a penetration by moving the
+ *   body; the policy did not put it there.
+ * - **spawned-inside-support** — the cup began the episode already inside the table, the tray or the
+ *   floor. Nothing the policy does can recover a start the scene handed it.
+ * - **stuck-to-gripper** — the jaws were commanded open, and the cup stayed in contact with a jaw
+ *   face for several frames anyway. A hand that will not let go is the simulator's, not the policy's.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -17,8 +19,16 @@ import type { PhysicsAudit, PhysicsFlag } from '../../shared/physics-audit.ts';
 
 /** A contact deeper than this is a penetration the solver is resolving, not a resting touch. */
 export const EJECTION_DEPTH_M = 0.002;
-/** A body that moves this far in one frame without a command is being moved by the solver. */
+/** A body that moves this far in one substep without a command is being moved by the solver. */
 export const EJECTION_MOVE_M = 0.003;
+/** A cup that starts this far inside its support was spawned there, not placed there. */
+export const SPAWN_DEPTH_M = 0.001;
+/** Near the published 1.745 rad opening: the jaws are being commanded to let go. */
+export const JAW_OPEN_COMMAND = 1.4;
+/** A jaw contact this many frames after the open command is a hand that did not let go. */
+export const STUCK_FRAMES = 5;
+
+const SUPPORTS = /^(table|drawer|tray|floor)/;
 
 const WARNING_NAMES = [
   'inertia',
@@ -79,7 +89,7 @@ export function solverEjections(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
           phase: row.phase,
           episode: row.episode,
           frame: row.frame,
-          detail: `episode ${row.episode}, frame ${row.frame}: the simulator moved ${event.body} ${(event.distanceM * 1000).toFixed(1)} mm in one substep out of ${event.withBody ?? 'another body'} (penetration ${(Math.abs(event.penetrationM) * 1000).toFixed(1)} mm)`,
+          detail: `${row.phase} episode ${row.episode}, frame ${row.frame}: the simulator moved ${event.body} ${(event.distanceM * 1000).toFixed(1)} mm in one substep out of ${event.withBody ?? 'another body'} (penetration ${(Math.abs(event.penetrationM) * 1000).toFixed(1)} mm)`,
           evidence: { ...event, source: 'backend-event' },
         };
         break;
@@ -91,7 +101,7 @@ export function solverEjections(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
           phase: row.phase,
           episode: row.episode,
           frame: row.frame,
-          detail: `episode ${row.episode}, frame ${row.frame}: the solver reported ${WARNING_NAMES[warning] ?? `warning ${warning}`}, so its constraint buffer was exhausted and a body can be ejected rather than resolved`,
+          detail: `${row.phase} episode ${row.episode}, frame ${row.frame}: the solver reported ${WARNING_NAMES[warning] ?? `warning ${warning}`}, so its constraint buffer was exhausted and a body can be ejected rather than resolved`,
           evidence: { warning, warningsDelta: row.solver.warningsDelta, ncon: row.solver.ncon, nefc: row.solver.nefc, source: 'solver-warning' },
         };
         break;
@@ -115,7 +125,7 @@ export function solverEjections(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
           phase: current.phase,
           episode: current.episode,
           frame: current.frame,
-          detail: `episode ${current.episode}, frame ${current.frame}: the cup moved ${(current.maxSubstepMoveM * 1000).toFixed(1)} mm in one substep while ${(Math.abs(depth) * 1000).toFixed(1)} mm inside ${body ?? 'a body'} (normal force ${force.toFixed(1)} N; ${(frameMove * 1000).toFixed(1)} mm over the frame)`,
+          detail: `${current.phase} episode ${current.episode}, frame ${current.frame}: the cup moved ${(current.maxSubstepMoveM * 1000).toFixed(1)} mm in one substep while ${(Math.abs(depth) * 1000).toFixed(1)} mm inside ${body ?? 'a body'} (normal force ${force.toFixed(1)} N; ${(frameMove * 1000).toFixed(1)} mm over the frame)`,
           evidence: { substepMoveM: current.maxSubstepMoveM, penetrationM: current.maxContactDepthM, frameMoveM: frameMove, body, normalForceN: force, source: 'step-arithmetic' },
         };
       }
@@ -126,27 +136,152 @@ export function solverEjections(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
   return flags;
 }
 
-/** Every step log under a run's physics folder, checked. */
-export async function auditSolverEjection(folder: string): Promise<PhysicsAudit> {
+/** The cup starting inside the table, the tray or the floor, one flag per episode. */
+export function spawnedInsideSupport(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
+  const flags: PhysicsFlag[] = [];
+  for (const list of group(rows).values()) {
+    const reset = list.find((row) => row.frame === -1);
+    if (reset === undefined) continue;
+    const inside = reset.contacts.find((contact) => contact.dist <= -SPAWN_DEPTH_M && (SUPPORTS.test(contact.bodyA) || SUPPORTS.test(contact.bodyB)));
+    if (inside === undefined) continue;
+    const body = SUPPORTS.test(inside.bodyA) ? inside.bodyA : inside.bodyB;
+    flags.push({
+      check: 'spawned-inside-support',
+      phase: reset.phase,
+      episode: reset.episode,
+      frame: -1,
+      detail: `${reset.phase} episode ${reset.episode} began with the cup ${(Math.abs(inside.dist) * 1000).toFixed(1)} mm inside ${body}, so the first frame is already a penetration the policy did not cause`,
+      evidence: { penetrationM: inside.dist, body, geomA: inside.geomA, geomB: inside.geomB, source: 'reset-contacts' },
+    });
+  }
+  return flags;
+}
+
+/**
+ * A cup that follows the tool after the jaws were commanded open.
+ *
+ * Contact alone is not the signal: a cup released into a narrow tray can brush an open jaw for a few
+ * frames, and calling that a simulator fault would put a policy's failure in the simulator's column.
+ * The signal is motion — the tool retreats and the cup goes with it, staying at the same small
+ * distance — which is a hand that did not let go.
+ */
+export function stuckToGripper(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
+  const flags: PhysicsFlag[] = [];
+  for (const list of group(rows).values()) {
+    let closed = false;
+    let follow = 0;
+    let firstOpen: PhysicsLogRow | null = null;
+    let previous: PhysicsLogRow | null = null;
+    for (const row of list) {
+      if (row.frame < 0) {
+        previous = row;
+        continue;
+      }
+      const jaw = row.action[5] ?? 0;
+      if (jaw <= 0.2) {
+        closed = true;
+        follow = 0;
+        firstOpen = null;
+        previous = row;
+        continue;
+      }
+      if (!closed || jaw < JAW_OPEN_COMMAND) {
+        previous = row;
+        continue;
+      }
+      if (firstOpen === null) firstOpen = row;
+      if (previous !== null) {
+        const toolMove = distance(row.tool, previous.tool);
+        const cupMove = distance(row.cup, previous.cup);
+        const gap = distance(row.cup, row.tool);
+        if (toolMove >= 0.002 && gap <= 0.09 && cupMove >= 0.5 * toolMove) follow += 1;
+        else follow = 0;
+      }
+      if (follow >= STUCK_FRAMES) {
+        flags.push({
+          check: 'stuck-to-gripper',
+          phase: row.phase,
+          episode: row.episode,
+          frame: firstOpen.frame,
+          detail: `${row.phase} episode ${row.episode}: the jaws were commanded open at frame ${firstOpen.frame} and the cup followed the tool for ${follow} frames, staying ${(distance(row.cup, row.tool) * 1000).toFixed(0)} mm from it (frame ${row.frame}), so the hand did not let go`,
+          evidence: { firstOpenFrame: firstOpen.frame, lastFrame: row.frame, followFrames: follow, gapM: distance(row.cup, row.tool), jawCommand: jaw, source: 'follows-tool-after-open' },
+        });
+        break;
+      }
+      previous = row;
+    }
+  }
+  return flags;
+}
+
+interface ReadRows {
+  readonly rows: PhysicsLogRow[];
+  readonly files: number;
+  /** The episode's own outcome, from its header line. Absent in logs written before outcomes. */
+  readonly outcomes: ReadonlyMap<string, boolean>;
+}
+
+async function readRows(folder: string): Promise<ReadRows> {
   const names = await readdir(folder).catch(() => [] as string[]);
   const files = names.filter((name) => name.endsWith('.jsonl')).sort();
-  if (files.length === 0) {
-    return { checked: 0, flags: [], sentence: 'no physics step log was written, so no solver ejection was looked for' };
-  }
   const rows: PhysicsLogRow[] = [];
+  const outcomes = new Map<string, boolean>();
   for (const name of files) {
     const text = await readFile(path.join(folder, name), 'utf8');
     for (const line of text.split('\n')) {
       if (line.trim() === '') continue;
-      rows.push(JSON.parse(line) as PhysicsLogRow);
+      const parsed = JSON.parse(line) as PhysicsLogRow & { readonly kind?: string; readonly succeeded?: boolean };
+      if (parsed.kind === 'episode') {
+        outcomes.set(`${parsed.phase}:${parsed.episode}`, parsed.succeeded === true);
+        continue;
+      }
+      rows.push(parsed);
     }
   }
-  const flags = solverEjections(rows);
+  return { rows, files: files.length, outcomes };
+}
+
+/** A flag counts only when the episode actually failed: a successful run has no failure to blame. */
+function failedOnly(flags: readonly PhysicsFlag[], outcomes: ReadonlyMap<string, boolean>): PhysicsFlag[] {
+  return flags.filter((flag) => outcomes.get(`${flag.phase}:${flag.episode}`) !== true);
+}
+
+/** Every step log under a run's physics folder, checked by all three audits. */
+export async function auditPhysics(folder: string): Promise<PhysicsAudit> {
+  const { rows, files, outcomes } = await readRows(folder);
+  if (files === 0) {
+    return { checked: 0, flags: [], sentence: 'no physics step log was written, so no physics audit was run' };
+  }
+  const ejections = failedOnly(solverEjections(rows), outcomes);
+  const spawned = failedOnly(spawnedInsideSupport(rows), outcomes);
+  const stuck = failedOnly(stuckToGripper(rows), outcomes);
+  const flags = [...ejections, ...spawned, ...stuck];
   const episodes = group(rows).size;
+  const failed = [...outcomes.values()].filter((ok) => !ok).length;
   const frames = rows.filter((row) => row.frame >= 0).length;
   const sentence =
-    flags.length === 0
-      ? `no solver ejection in ${episodes} physics episodes (${frames} frames): the simulator did not move a body out of another, so any failure here is the policy's`
-      : `${flags.length} of ${episodes} physics episodes show the solver moving a body out of another (${frames} frames checked); the first is ${flags[0]?.detail ?? 'unnamed'}`;
+    failed === 0
+      ? `no failures to audit in ${episodes} physics episodes (${frames} frames): all ${episodes} succeeded`
+      : flags.length === 0
+        ? `no simulator fault in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): 0 ejections, 0 spawned inside a support, 0 stuck to the gripper, so those failures are the policy's`
+        : `${flags.length} simulator fault${flags.length === 1 ? '' : 's'} in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): ${ejections.length} ejection${ejections.length === 1 ? '' : 's'}, ${spawned.length} spawned inside a support, ${stuck.length} stuck to the gripper; the first is ${flags[0]?.detail ?? 'unnamed'}`;
   return { checked: episodes, flags, sentence };
+}
+
+/** The old name, kept so a caller that only wants the ejection count does not have to change. */
+export async function auditSolverEjection(folder: string): Promise<PhysicsAudit> {
+  const { rows, files, outcomes } = await readRows(folder);
+  if (files === 0) {
+    return { checked: 0, flags: [], sentence: 'no physics step log was written, so no solver ejection was looked for' };
+  }
+  const flags = failedOnly(solverEjections(rows), outcomes);
+  const episodes = group(rows).size;
+  return {
+    checked: episodes,
+    flags,
+    sentence:
+      flags.length === 0
+        ? `no solver ejection in ${episodes} physics episodes`
+        : `${flags.length} of ${episodes} physics episodes show the solver moving a body out of another; the first is ${flags[0]?.detail ?? 'unnamed'}`,
+  };
 }

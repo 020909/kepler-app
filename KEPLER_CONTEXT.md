@@ -140,12 +140,11 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 - **The cup's inertia no longer compounds.** `sim/physics.py` scaled the *current* inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. A reset now scales the compiled base, so every episode starts from one world.
 - **The fixes are measured, not argued.** Same seed, same 200 sealed scenes, three runs: the scripted controller in physics **100.0% [98.1, 100.0]**; the trained policy in kinematic **100.0% [98.1, 100.0]**; the trained policy in physics **35.5% [29.2, 42.3]**. The pre-fix numbers (27.5% scripted, 99.0% kinematic, 5.0% physics) are history, in KEPL-122's commit. The jaw fix raised the scripted number; the inertia fix roughly doubled the trained policy's.
 - **The local fit's floor is torch, not numpy.** The same 400-epoch recipe on numpy lands at 0 of 200; on torch (CPU) it lands at 200 of 200 in kinematic. The app's environment pins do not include torch yet.
-- **The solver-ejection check exists.** The physics backend now emits every cup contact (pair, depth, normal force) and the solver's iteration/warning state for each frame, and writes one JSONL step log per episode. `src/main/audit/physics.ts` reads that log: a body that moved more than 3 mm in one 1/600 s substep while more than 2 mm inside another body is the solver's doing, not the policy's. On 200 sealed scenes, 400 episodes and 48,000 frames, it found **0 ejections** — so the failures in that run are the policy's, not the simulator's.
+- **The physics audit has three checks.** The backend emits every cup contact (pair, depth, normal force), the solver's iteration/warning state, and the worst substep movement for each frame; each episode writes a JSONL step log. `src/main/audit/physics.ts` reads it: **solver-ejection** (a body moved >3 mm in one 1/600 s substep while >2 mm inside another), **spawned-inside-support** (the cup began inside the table, tray or floor), and **stuck-to-gripper** (the cup followed the retreating tool for five frames after the jaws were commanded open). A flag counts only when the episode actually failed. On 200 sealed scenes (200 demonstrations + 200 held-out, 48,000 frames): **0 ejections, 0 spawned inside a support, 1 stuck to the gripper** — a demonstration episode whose cup followed the retreating hand; every held-out failure in the trained run is the policy's.
 - **The signature completes in the package.** The verifier runs from `Contents/Resources/app/bin`; the presence dialog was answered **Sign**; the bundle it wrote verifies `verdict ok` — 4 of 4 files, 7 of 7 pins, human present. Re-running the same verifier from the bundle prints the same line.
 
 **Still open:**
 - **Trained policy still loses to its own script in physics** — 35.5% against the script's 100%, at one seed and 200 scenes. That is physics, not a reader defect.
-- **Two of the three audit checks remain** — objects spawned inside their support, and objects stuck to the gripper. The backend now emits contact pairs and solver events, so both have data to read; neither check is written yet.
 
 **Not built yet (from the 16-layer plan):**
 - Real robot deployment (ROS 2, vendor SDKs, hardware connectors) — Layer 12/13
@@ -155,7 +154,6 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 - Hardware connectors (Franka, UR, Kinova, Unitree, Dynamixel, MAVLink) — Layer 12
 - Multi-robot / humanoid support
 - Fleet view and monitoring — Layer 13
-- The three audit checks (solver-ejection, objects spawned inside support, objects stuck to gripper) — not started, about a day each
 - Kyros Labs model — planned for later, trains on Kepler's auto-labelled failure data
 
 ---
@@ -165,10 +163,8 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 1. ~~**Fix physics seeding**~~ — done: the fit is seeded, the inertia no longer compounds, and three runs at one seed give one number (see above).
 2. ~~**Merge grasp fix (#183)**~~ — merged with KEPL-122, on `kepl/physics-determinism`.
 3. ~~**Finish the signature in the packaged build**~~ — done: the packaged app asked, a person pressed **Sign**, and the verifier printed `verdict ok` over a complete claim.
-4. **Finish the audit checks** — solver-ejection is built and reads the step log; the remaining two are objects spawned inside their support and objects stuck to the gripper. About a day each, over the same log.
-5. **Paired evaluation against scripted baseline with confidence interval** — this is the specific thing a Figure AI staff engineer would notice in 10 minutes.
-
-Steps 1-3 are closed. The number is deterministic, the jaw fix is merged, and the package signs. The next work is step 4.
+4. ~~**Finish the audit checks**~~ — done: all three read the step log, and a flag counts only on a failed episode.
+5. **Paired evaluation against scripted baseline with confidence interval** — this is the specific thing a Figure AI staff engineer would notice in 10 minutes, and it is the next work.
 
 ---
 
