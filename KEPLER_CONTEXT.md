@@ -140,12 +140,12 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 - **The cup's inertia no longer compounds.** `sim/physics.py` scaled the *current* inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. A reset now scales the compiled base, so every episode starts from one world.
 - **The fixes are measured, not argued.** Same seed, same 200 sealed scenes, three runs: the scripted controller in physics **100.0% [98.1, 100.0]**; the trained policy in kinematic **100.0% [98.1, 100.0]**; the trained policy in physics **35.5% [29.2, 42.3]**. The pre-fix numbers (27.5% scripted, 99.0% kinematic, 5.0% physics) are history, in KEPL-122's commit. The jaw fix raised the scripted number; the inertia fix roughly doubled the trained policy's.
 - **The local fit's floor is torch, not numpy.** The same 400-epoch recipe on numpy lands at 0 of 200; on torch (CPU) it lands at 200 of 200 in kinematic. The app's environment pins do not include torch yet.
+- **The solver-ejection check exists.** The physics backend now emits every cup contact (pair, depth, normal force) and the solver's iteration/warning state for each frame, and writes one JSONL step log per episode. `src/main/audit/physics.ts` reads that log: a body that moved more than 3 mm in one 1/600 s substep while more than 2 mm inside another body is the solver's doing, not the policy's. On 200 sealed scenes, 400 episodes and 48,000 frames, it found **0 ejections** — so the failures in that run are the policy's, not the simulator's.
 - **The signature completes in the package.** The verifier runs from `Contents/Resources/app/bin`; the presence dialog was answered **Sign**; the bundle it wrote verifies `verdict ok` — 4 of 4 files, 7 of 7 pins, human present. Re-running the same verifier from the bundle prints the same line.
 
 **Still open:**
-- **Kaggle upload.** The stored credential is a legacy key: it reads (datasets list 200) but the upload API answers 401. A `KGAT_` token is needed before a fit can travel.
 - **Trained policy still loses to its own script in physics** — 35.5% against the script's 100%, at one seed and 200 scenes. That is physics, not a reader defect.
-- **The three audit checks** (solver ejection, objects spawned inside support, objects stuck to the gripper) are not started; the backend does not yet emit contact pairs or solver events.
+- **Two of the three audit checks remain** — objects spawned inside their support, and objects stuck to the gripper. The backend now emits contact pairs and solver events, so both have data to read; neither check is written yet.
 
 **Not built yet (from the 16-layer plan):**
 - Real robot deployment (ROS 2, vendor SDKs, hardware connectors) — Layer 12/13
@@ -165,7 +165,7 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 1. ~~**Fix physics seeding**~~ — done: the fit is seeded, the inertia no longer compounds, and three runs at one seed give one number (see above).
 2. ~~**Merge grasp fix (#183)**~~ — merged with KEPL-122, on `kepl/physics-determinism`.
 3. ~~**Finish the signature in the packaged build**~~ — done: the packaged app asked, a person pressed **Sign**, and the verifier printed `verdict ok` over a complete claim.
-4. **Build the three audit checks** — solver-ejection check, objects-spawned-inside-support check, objects-stuck-to-gripper check. About a day each. Arithmetic over the step log already written. Replay is free because the sim is seeded.
+4. **Finish the audit checks** — solver-ejection is built and reads the step log; the remaining two are objects spawned inside their support and objects stuck to the gripper. About a day each, over the same log.
 5. **Paired evaluation against scripted baseline with confidence interval** — this is the specific thing a Figure AI staff engineer would notice in 10 minutes.
 
 Steps 1-3 are closed. The number is deterministic, the jaw fix is merged, and the package signs. The next work is step 4.
@@ -176,7 +176,7 @@ Steps 1-3 are closed. The number is deterministic, the jaw fix is merged, and th
 
 - **Machine:** 2020 Intel MacBook Pro, 16 GB RAM, no GPU. PyTorch pinned at 2.2.2 (last Intel Mac wheel). The app never imports torch directly — training and simulation are separate processes that emit JSON lines.
 - **Budget:** Zero. Free tools only (MIT/Apache/BSD). Heavy compute goes to Kaggle (2×T4, ~30 GPU-hours/week, 12-hour session cap with checkpoint-and-resume).
-- **Model key:** NVIDIA NIM key is in the login keychain under the provider key store (account `nim`), not an environment variable; the model row reads it there. Kaggle's stored key is legacy: it reads, but the upload API needs a `KGAT_` token.
+- **Model key:** NVIDIA NIM key is in the login keychain under the provider key store (account `nim`), not an environment variable; the model row reads it there. Kaggle's `KGAT_` token is in the keychain under `kepler-kaggle`; the legacy file in Downloads is unused.
 - **GitHub Actions:** Out of free minutes. Merge using local gates only — do not wait for CI.
 - **Apple certificate:** $99, deferred until later. App is unsigned; first launch takes ~1 minute due to macOS verification. Known, accepted for now.
 - **Genesis:** Requires PyTorch modern — cloud only on this machine. MuJoCo is the local backend, Genesis/Isaac are cloud backends behind the same protocol.

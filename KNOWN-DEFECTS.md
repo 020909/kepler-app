@@ -1016,4 +1016,22 @@ Two things made one seed produce different physics numbers: the fit was unseeded
 
 What is not fixed is the fit this machine runs without torch. The same 400-epoch recipe on the numpy floor lands at 0 of 200 held-out scenes; on torch (CPU) it lands at 200 of 200 kinematic. The application's environment pins do not include torch, so a run with no `KEPLER_FIT_PYTHON` and no working Kaggle session measures the numpy floor and reports a real 0%. Adding torch to the pins is a download and a size decision, not a code decision.
 
-And the Kaggle path is blocked by the credential's shape, not by the code. The stored key is a legacy Kaggle key: `GET /api/v1/datasets/list` answers 200 with it, while `POST /api/v1/blobs/upload` answers 401 with both Basic and Bearer. A `KGAT_` token is what the upload flow reads; until one is stored, a fit falls to the local floor.
+
+## The solver-ejection check reads a substep, not a frame
+
+The physics backend now writes a JSONL step log per episode: every cup contact (pair, depth, normal
+force), the solver's iteration and warning counters, and the largest distance any body moved in one
+1/600 s substep. `src/main/audit/physics.ts` reads that log and calls a frame an ejection when a body
+moved more than 3 mm in one substep while more than 2 mm inside another body.
+
+The frame threshold is not the same number: a cup released 25 mm above a tray legitimately falls
+about 10 mm in a 1/30 s frame, and an earlier version of this check flagged every release. The
+substep is what separates a fall from the solver pushing a body out. On 200 sealed scenes (200
+demonstrations and 200 held-out episodes, 48,000 frames) the check found none.
+
+What it cannot see: a move under 3 mm, a contact that never involves the cup, and any run in
+kinematic mode (there is no step log to read). Those are limits of the check, not passes.
+
+## The Kaggle credential was a legacy key, not a code defect
+
+The stored key was a legacy Kaggle key: `GET /api/v1/datasets/list` answered 200 with it, while `POST /api/v1/blobs/upload` answered 401 with both Basic and Bearer. A `KGAT_` token is what the upload flow reads. One is now in the login keychain, and both calls answer 200; the legacy `~/Downloads/kaggle.json` is unused and can be deleted. Kepler does not read `~/.kaggle/access_token` or `KAGGLE_API_TOKEN` — the keychain is its store, or `~/.kaggle/kaggle.json` when no keychain item exists.
