@@ -20,7 +20,7 @@ import type {
 } from '../shared/expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ReachabilityReading, ReachabilityRequest } from '../shared/reachability.ts';
-import type { ExperimentRequest, Trial } from '../shared/experiment.ts';
+import type { ExperimentPreflight, ExperimentRunRequest, ExperimentStep, Trial } from '../shared/experiment.ts';
 import type { CorpusRow } from '../shared/corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from '../shared/takes.ts';
 import type { PreflightReport, PreflightRequest } from '../shared/preflight.ts';
@@ -343,8 +343,22 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:spatial:reachability', request) as Promise<ReachabilityReading>;
   },
 
-  runExperiment(request: ExperimentRequest): Promise<Trial> {
+  runExperiment(request: ExperimentRunRequest): Promise<Trial> {
     return ipcRenderer.invoke('kepler:experiment:run', request) as Promise<Trial>;
+  },
+
+  /** The sentence, read as far as the refusal that costs nothing. */
+  checkExperiment(sentence: string): Promise<ExperimentPreflight> {
+    return ipcRenderer.invoke('kepler:experiment:check', { sentence }) as Promise<ExperimentPreflight>;
+  },
+
+  /** Each row as the run pushes it, forwarded whole: the surface decides what a row means. */
+  onExperimentProgress(listener: (row: ExperimentStep) => void): () => void {
+    const handler = (_event: unknown, row: ExperimentStep): void => listener(row);
+    ipcRenderer.on('kepler:experiment:progress', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:experiment:progress', handler);
+    };
   },
 
   signExperiment(folder: string): Promise<{ verified: boolean; verify: string | null; bundle: string | null; sentence: string }> {

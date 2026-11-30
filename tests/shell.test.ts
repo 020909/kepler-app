@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { STATION_IDS, STATIONS, stationById, TEMPOS } from '../src/renderer/src/design/shell.ts';
 import { STORAGE_KEY, useKeplerStore } from '../src/renderer/src/state/store.ts';
 
-describe('the six stations', () => {
-  it('are permanent and in the spec order', () => {
+describe('the stations', () => {
+  it('are permanent and in the spec order, with the loop last because it composes them', () => {
     expect(STATIONS.map((station) => station.id)).toEqual([
       'code',
       'record',
@@ -11,8 +11,9 @@ describe('the six stations', () => {
       'visualise',
       'replay',
       'evaluate',
+      'loop',
     ]);
-    expect(STATION_IDS).toHaveLength(6);
+    expect(STATION_IDS).toHaveLength(7);
   });
 
   it('each give a reason rather than a blank panel', () => {
@@ -23,7 +24,7 @@ describe('the six stations', () => {
     }
   });
 
-  it('resolve by id, and refuse an id that is not one of the six', () => {
+  it('resolve by id, and refuse an id that is not one of the seven', () => {
     expect(stationById('evaluate').title).toBe('Evaluate');
     expect(() => stationById('dashboard' as never)).toThrow(/Unknown station/);
   });

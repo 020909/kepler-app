@@ -38,7 +38,7 @@ import type {
 } from './expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ReachabilityReading, ReachabilityRequest } from './reachability.ts';
-import type { ExperimentRequest, Trial } from './experiment.ts';
+import type { ExperimentPreflight, ExperimentRunRequest, ExperimentStep, Trial } from './experiment.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -318,7 +318,20 @@ export interface KeplerBridge {
    * The channel asks this machine whether a person is there before it signs, so the presence the
    * trial's claim records is an answer rather than an argument a surface can supply.
    */
-  runExperiment(request: ExperimentRequest): Promise<Trial>;
+  runExperiment(request: ExperimentRunRequest): Promise<Trial>;
+  /**
+   * The same sentence, read only as far as the reachability refusal that costs nothing.
+   *
+   * Separate from `runExperiment` rather than a flag on it, because the two answer different
+   * questions: this one is "can the arm do this at all", asked in the first second and writing no
+   * file, and a surface asks it before it spends a person's ten minutes.
+   */
+  checkExperiment(sentence: string): Promise<ExperimentPreflight>;
+  /**
+   * Each row as the run pushes it, so nine steps are watched rather than printed when the run ends.
+   * The row is the trial's own row, not a summary of it.
+   */
+  onExperimentProgress(listener: (row: ExperimentStep) => void): () => void;
   /** Finish a claim a run already wrote, now that somebody is at the machine to authorise it. */
   signExperiment(folder: string): Promise<{
     readonly verified: boolean;

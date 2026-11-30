@@ -1,0 +1,350 @@
+import { useEffect, useRef, useState, type JSX } from 'react';
+import { stationById } from '@renderer/design/shell';
+import { refusalSentence } from '../../../../shared/refusal.ts';
+import type { Trial } from '../../../../shared/experiment.ts';
+import type { ExperimentStep } from '../../../../shared/experiment.ts';
+import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, UNSIGNED, type RowState } from './loop';
+import './loop.css';
+
+const STATION = stationById('loop');
+
+/** No rows yet, hoisted: a default that allocates is a render loop in this window. */
+const NO_ROWS: readonly ExperimentStep[] = [];
+
+const STATE_WORD: Readonly<Record<RowState, string>> = {
+  waiting: 'waiting',
+  running: 'running',
+  ran: 'done',
+  refused: 'refused',
+  skipped: 'skipped',
+};
+
+type Phase = 'idle' | 'checking' | 'refused' | 'running' | 'done' | 'failed';
+
+const PLACEHOLDER = 'pick up the red cup and put it in the drawer';
+
+/**
+ * The loop's surface: one sentence in, nine steps watched, a claim out.
+ *
+ * The order of this surface is the argument the product makes about itself. The sentence goes to
+ * the reachability check first and alone, because a cup wider than the jaw is a fact available in
+ * the first second and finding it after two hundred demonstrations spends a person's ten minutes on
+ * a task the machine already knew was impossible. Only when that comes back possible does the run
+ * start, and then every row that lands is the run's own row, forwarded as it is pushed.
+ *
+ * Nothing here computes a statistic. The rate, the interval, the design effect, the grouped failures
+ * and the verifier's line are all copied from the trial, and the only number this surface produces
+ * is the clock beside the step in flight — which is why that clock is labelled as elapsed time and
+ * never drawn as a bar that would claim to know how far along the work is.
+ */
+export function LoopStation(): JSX.Element {
+  const [sentence, setSentence] = useState('');
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [asked, setAsked] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [rows, setRows] = useState<readonly ExperimentStep[]>(NO_ROWS);
+  const [trial, setTrial] = useState<Trial | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
+  const [signed, setSigned] = useState<{ readonly verify: string | null; readonly sentence: string } | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+
+  /** When the newest row landed, on this window's clock. Written by the listener, read by the tick. */
+  const landedAt = useRef(0);
+
+  /**
+   * One listener for the life of the surface.
+   *
+   * It reads nothing from the render that registered it: each row is folded into the list by an
+   * updater, so a row that arrives while the window is busy cannot be dropped or written twice.
+   */
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge?.onExperimentProgress === undefined) return undefined;
+    return bridge.onExperimentProgress((row) => {
+      landedAt.current = performance.now();
+      setElapsed(0);
+      setRows((current) => (current.some((existing) => existing.step === row.step) ? current : [...current, row]));
+    });
+  }, []);
+
+  /** The clock beside the step in flight, and only while something is in flight. */
+  useEffect(() => {
+    if (phase !== 'running') {
+      setElapsed(0);
+      return undefined;
+    }
+    const id = setInterval(() => setElapsed(performance.now() - landedAt.current), 250);
+    return () => clearInterval(id);
+  }, [phase]);
+
+  const run = async (event: { preventDefault(): void }): Promise<void> => {
+    event.preventDefault();
+    const text = sentence.trim();
+    if (text === '') return;
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge?.checkExperiment === undefined || bridge.runExperiment === undefined) {
+      setPhase('failed');
+      setDetail('this window is not attached to the main process, so no run can start here');
+      return;
+    }
+    setAsked(text);
+    setRows(NO_ROWS);
+    setTrial(null);
+    setSigned(null);
+    setAnswer(null);
+    setDetail(null);
+    setPhase('checking');
+
+    let preflight;
+    try {
+      preflight = await bridge.checkExperiment(text);
+    } catch (error) {
+      setPhase('failed');
+      setDetail(refusalSentence(error));
+      return;
+    }
+    setAnswer(preflight.sentence);
+    setRows(preflight.steps);
+    if (preflight.refused !== null) {
+      setPhase('refused');
+      return;
+    }
+
+    landedAt.current = performance.now();
+    setPhase('running');
+    try {
+      const finished = await bridge.runExperiment({ sentence: text });
+      setTrial(finished);
+      setRows(finished.steps);
+      setAnswer(finished.sentence);
+      setPhase('done');
+    } catch (error) {
+      setPhase('failed');
+      setDetail(refusalSentence(error));
+    }
+  };
+
+  const sign = async (): Promise<void> => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge?.signExperiment === undefined || trial === null) return;
+    const result = await bridge.signExperiment(trial.folder).catch((error: unknown) => ({
+      verified: false,
+      verify: null,
+      bundle: null,
+      sentence: refusalSentence(error),
+    }));
+    setSigned({ verify: result.verify, sentence: result.sentence });
+  };
+
+  const view = rowsOf({ steps: rows, running: phase === 'running' || phase === 'checking' });
+  const result = trial?.result ?? null;
+  const claim = trial?.claim ?? null;
+  const failures = trial?.failures ?? [];
+  const failureRow = rows.find((row) => row.step === 'failures')?.sentence ?? null;
+  const ranCount = view.filter((row) => row.state === 'ran' || row.state === 'refused').length;
+
+  return (
+    <section className="station loop-station" aria-labelledby="loop-title" data-station-body="loop" data-loop-phase={phase}>
+      <div className="station-head">
+        <h1 className="station-title" id="loop-title">
+          {STATION.title}
+        </h1>
+        <p className="station-statement">{STATION.statement}</p>
+      </div>
+
+      <form className="loop-ask" onSubmit={run} data-loop-form>
+        <label className="loop-label" htmlFor="loop-sentence">
+          what should the arm do
+        </label>
+        <input
+          id="loop-sentence"
+          className="loop-input"
+          data-loop-sentence
+          value={sentence}
+          placeholder={PLACEHOLDER}
+          spellCheck={false}
+          autoComplete="off"
+          onChange={(event) => setSentence(event.target.value)}
+        />
+        <button type="submit" className="loop-run" data-loop-run disabled={sentence.trim() === '' || phase === 'running' || phase === 'checking'}>
+          {phase === 'running' || phase === 'checking' ? 'running' : 'run'}
+        </button>
+      </form>
+
+      {/*
+        The refusal is the product's best moment, so it is drawn as the answer rather than as an
+        error: the sentence names the jaw's opening and the object's width, both of which were
+        already in the scene, and nothing was spent to find them.
+      */}
+      {answer === null ? null : (
+        <p className={`loop-answer`} data-loop-answer={phase} data-loop-refusal={phase === 'refused' ? 'yes' : 'no'}>
+          {answer}
+        </p>
+      )}
+      {detail === null ? null : (
+        <p className="loop-answer" data-loop-detail role="alert">
+          {detail}
+        </p>
+      )}
+
+      <div className="loop-body">
+        <div className="loop-steps-column">
+          <p className="loop-column-head">
+            nine steps
+            <span className="loop-column-count" data-loop-progress>
+              {ranCount} of {view.length}
+            </span>
+          </p>
+          <ol className="loop-steps" data-loop-steps>
+            {view.map((row, index) => (
+              <li key={row.step} className="loop-step" data-loop-step={row.step} data-state={row.state}>
+                <span className="loop-step-index" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <div className="loop-step-body">
+                  <p className="loop-step-head">
+                    <span className="loop-step-name">{row.step}</span>
+                    <span className="loop-step-state" data-loop-state={row.state}>
+                      {stateWord(row, claim, STATE_WORD)}
+                    </span>
+                    {row.note === null ? null : (
+                      <span className="loop-tag" data-loop-note={row.note}>
+                        {row.note}
+                      </span>
+                    )}
+                    <span className="loop-step-clock" data-loop-ms={row.ms === null ? 'none' : String(row.ms)}>
+                      {row.ms === null ? (row.state === 'running' ? `${seconds(elapsed)} elapsed` : '') : `${row.ms} ms`}
+                    </span>
+                  </p>
+                  <p className="loop-step-label">{row.label}</p>
+                  {row.sentence === null ? null : <p className="loop-step-sentence" data-loop-sentence>{row.sentence}</p>}
+                  {row.state === 'running' ? (
+                    <p className="loop-step-sentence loop-step-inflight">
+                      no row yet — this clock is elapsed time since the last row, not how far along this step is
+                    </p>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="loop-result-column">
+          {result === null ? (
+            <p className="loop-empty" data-loop-result="none">
+              No number yet. The first two steps are answered before anything is spent, so an
+              impossible sentence comes back as a sentence rather than as a run.
+            </p>
+          ) : (
+            <section className="loop-result" data-loop-result="present" aria-label="the result">
+              <p className="loop-rate" data-loop-rate={result.rate.rate}>
+                {pct(result.rate.rate)}
+                <span className="loop-interval" data-loop-interval>
+                  [{pct(result.rate.low)}, {pct(result.rate.high)}]
+                </span>
+              </p>
+              <p className="loop-method" data-loop-method>
+                {result.rate.successes} of {result.rate.trials} held-out episodes · {result.rate.method} at{' '}
+                {(result.rate.confidence * 100).toFixed(0)}%
+                {result.rate.clustered === null
+                  ? ' · no cluster interval'
+                  : ` · over ${result.rate.clustered.clusters} scenes ${pct(result.rate.clustered.low)}–${pct(result.rate.clustered.high)}, design effect ${result.rate.clustered.designEffect.toFixed(2)}`}
+              </p>
+              <p className="loop-policy" data-loop-policy={result.policy.kind}>
+                {result.policy.name}
+              </p>
+              <dl className="loop-labels">
+                {honestyOf(result).map((label) => (
+                  <div className="loop-label-row" key={label.id} data-loop-label={label.id}>
+                    <dt>{label.name}</dt>
+                    <dd>{label.sentence}</dd>
+                  </div>
+                ))}
+              </dl>
+              {result.comparisons.length === 0 ? null : (
+                <ul className="loop-comparisons">
+                  {result.comparisons.map((comparison) => (
+                    <li key={comparison.label} data-loop-comparison={comparison.survives ? 'survives' : 'consistent'}>
+                      {comparison.label}: {comparison.difference.toFixed(3)} [{comparison.low.toFixed(3)},{' '}
+                      {comparison.high.toFixed(3)}] · Holm {comparison.corrected.toFixed(3)} ·{' '}
+                      {comparison.survives ? 'survives the family' : 'consistent, no action'}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          <section className="loop-failures" data-loop-failures={String(failures.length)} aria-label="the failures">
+            <p className="loop-column-head">
+              failures that share a cause
+              <span className="loop-column-count">{failures.length === 0 ? 'none' : String(failures.length)}</span>
+            </p>
+            {failures.length === 0 ? (
+              <p className="loop-empty" data-loop-failure="none">
+                {failureRow ?? 'No failures have been grouped yet.'}
+              </p>
+            ) : (
+              failures.slice(0, 3).map((group) => (
+                <article className="loop-failure" key={`${group.cause}-${group.example.episode}`} data-loop-failure={group.example.episode}>
+                  <p className="loop-failure-cause">{group.cause}</p>
+                  <p className="loop-failure-fact">
+                    {group.count} of the failures ({Math.round(group.shareOfFailures * 100)}%) · episode{' '}
+                    {group.example.episode}, frame {group.example.frame}, {group.example.joint} at{' '}
+                    {group.example.jointValue.toFixed(2)} · {group.example.camera}
+                    {group.example.cameraRecorded ? '' : ', not recorded in this run'}
+                  </p>
+                  <p className="loop-failure-detail">{group.example.detail}</p>
+                </article>
+              ))
+            )}
+          </section>
+
+          {claim === null ? null : (
+            <section className="loop-claim" data-loop-claim={claimState(claim)} aria-label="the claim">
+              <p className="loop-column-head">
+                the claim
+                <span className="loop-column-count">{claim.status}</span>
+              </p>
+              <p className="loop-claim-file" data-loop-claim-path>
+                {claim.path === '' ? 'no claim file was written' : claim.path}
+              </p>
+              <p className="loop-claim-pins">
+                {claim.pins} pins · missing: {claim.missing.length === 0 ? 'none' : claim.missing.join(', ')}
+              </p>
+              <pre className="loop-verify" data-loop-verify>
+                {claim.verify ?? 'the verifier printed no verdict'}
+              </pre>
+              {claimState(claim) === 'unsigned' ? (
+                <p className="loop-unsigned" data-loop-unsigned>
+                  {UNSIGNED}
+                </p>
+              ) : null}
+              <p className="loop-claim-sentence" data-loop-claim-sentence>
+                {claim.sentence}
+              </p>
+              {claimState(claim) === 'unsigned' ? (
+                <button type="button" className="loop-sign" data-loop-sign onClick={() => void sign()}>
+                  ask this machine to sign it
+                </button>
+              ) : null}
+              {signed === null ? null : (
+                <p className="loop-claim-sentence" data-loop-signed>
+                  {signed.verify === null ? '' : `${signed.verify} · `}
+                  {signed.sentence}
+                </p>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+
+      {asked === null ? null : (
+        <p className="loop-foot" data-loop-asked>
+          last run: {asked}
+          {trial === null ? '' : ` · ${seconds(trial.wallClock.ms)} wall clock, load ${trial.wallClock.load.map((value) => value.toFixed(2)).join(' ')} on ${trial.wallClock.cores} cores, ${trial.wallClock.judged ? 'judged' : 'not judged'}`}
+        </p>
+      )}
+    </section>
+  );
+}

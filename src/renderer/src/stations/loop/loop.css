@@ -1,0 +1,476 @@
+/*
+ * The loop's surface. Two columns at the sizes this window opens at, one column when it is narrow:
+ * the nine steps on the left, the number and the claim on the right.
+ *
+ * Both columns scroll inside the frame rather than growing it, because nine rows of sentences do
+ * not fit in a 800 pixel window beside a result and the frame must never move under a person. A
+ * row that is waiting is dim rather than absent: the nine steps are the shape of the run, and a
+ * list that grows as it goes cannot be read for what is still to come.
+ */
+
+.loop-station {
+  gap: var(--space-12);
+}
+
+.loop-ask {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex: none;
+  max-width: 760px;
+}
+
+.loop-label {
+  flex: none;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.loop-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--row-height);
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  user-select: text;
+}
+
+.loop-input::placeholder {
+  color: var(--mute);
+}
+
+.loop-input:focus {
+  outline: none;
+  border-color: var(--hairline-strong);
+}
+
+.loop-run,
+.loop-sign {
+  flex: none;
+  height: var(--row-height);
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  cursor: pointer;
+  transition: color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-run:hover:enabled,
+.loop-sign:hover {
+  color: var(--brand-blue);
+}
+
+.loop-run:disabled {
+  color: var(--ash);
+  cursor: default;
+}
+
+/*
+ * The answer to the sentence. A refusal is drawn in the warning ink rather than the failure ink:
+ * `impossible` is a verdict about the arm, delivered in the first second, and painting it red would
+ * teach a person that the product had broken rather than that it had answered.
+ */
+.loop-answer {
+  flex: none;
+  margin: 0;
+  max-width: 100ch;
+  padding: var(--space-8) var(--space-12);
+  border-left: 2px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+  background: var(--well);
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  user-select: text;
+}
+
+.loop-answer[data-loop-refusal='yes'] {
+  border-left-color: var(--warn);
+  color: var(--warn);
+}
+
+.loop-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--space-24);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 1180px) {
+  .loop-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+}
+
+.loop-steps-column,
+.loop-result-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-height: 0;
+  min-width: 0;
+}
+
+.loop-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.loop-column-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  flex: none;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.loop-column-count {
+  color: var(--ash);
+  font-family: var(--font-mono);
+}
+
+.loop-step {
+  display: flex;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.loop-step[data-state='running'] {
+  border-color: var(--hairline-strong);
+  background: var(--elevated);
+}
+
+.loop-step[data-state='waiting'] {
+  background: transparent;
+  border-color: var(--hairline-soft);
+}
+
+.loop-step[data-state='refused'] {
+  border-color: var(--warn);
+}
+
+.loop-step-index {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ash);
+  padding-top: 2px;
+}
+
+.loop-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.loop-step-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  margin: 0;
+  min-width: 0;
+}
+
+.loop-step-name {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.loop-step-state {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.loop-step-state[data-loop-state='ran'] {
+  color: var(--pass);
+}
+
+.loop-step-state[data-loop-state='running'] {
+  color: var(--info);
+}
+
+.loop-step-state[data-loop-state='refused'] {
+  color: var(--warn);
+}
+
+.loop-step-clock {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.loop-tag {
+  padding: 0 var(--space-4);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.loop-step-label {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.loop-step-sentence {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+  user-select: text;
+}
+
+.loop-step[data-state='waiting'] .loop-step-label,
+.loop-step[data-state='waiting'] .loop-step-sentence {
+  color: var(--stone);
+}
+
+.loop-step-inflight {
+  color: var(--ash);
+}
+
+.loop-result-column {
+  overflow-y: auto;
+  gap: var(--space-16);
+}
+
+.loop-empty {
+  margin: 0;
+  max-width: 52ch;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.loop-rate {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  margin: 0;
+  font-size: var(--type-stat);
+  line-height: var(--leading-stat);
+  font-weight: var(--weight-600);
+  color: var(--ink);
+}
+
+.loop-interval {
+  font-family: var(--font-mono);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-400);
+  color: var(--body);
+}
+
+.loop-method,
+.loop-policy {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
+  user-select: text;
+}
+
+.loop-policy[data-loop-policy='untrained-baseline'] {
+  color: var(--warn);
+}
+
+.loop-labels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+}
+
+.loop-label-row {
+  display: flex;
+  gap: var(--space-8);
+  align-items: baseline;
+}
+
+.loop-label-row dt {
+  flex: none;
+  min-width: 11ch;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.loop-label-row dd {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+  user-select: text;
+}
+
+.loop-comparisons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.loop-failures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.loop-failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.loop-failure-cause {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  user-select: text;
+}
+
+.loop-failure-fact,
+.loop-failure-detail {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  user-select: text;
+}
+
+.loop-claim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.loop-claim[data-loop-claim='verified'] {
+  border-color: var(--pass);
+}
+
+.loop-claim-file {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.loop-claim-pins,
+.loop-claim-sentence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  user-select: text;
+}
+
+.loop-verify {
+  margin: 0;
+  padding: var(--space-8);
+  border-radius: var(--radius-xs);
+  background: var(--void);
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.loop-claim[data-loop-claim='verified'] .loop-verify {
+  color: var(--pass);
+}
+
+/*
+ * Unsigned is a statement about who was at the machine, not a failure of the run: same weight as
+ * the verify line, no red, and the sentence says what would change it.
+ */
+.loop-unsigned {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--warn);
+}
+
+.loop-sign {
+  align-self: flex-start;
+}
+
+.loop-foot {
+  flex: none;
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--stone);
+  user-select: text;
+}

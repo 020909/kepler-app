@@ -1,10 +1,17 @@
 /**
  * The loop's surface: one sentence in, one trial out.
  *
- * Two channels, and the split between them is the point. `run` takes a sentence and a folder and
- * answers with the nine rows; `sign` finishes a claim that a run already wrote, now that a person is
- * at the machine. Both go through the same composer the command line calls, so what an agent can do
- * here is exactly what a person can do from a terminal and nothing more.
+ * Three channels, and the split between them is the point. `check` answers with the first two rows
+ * and nothing else, so a sentence the arm cannot do is refused in the first second having written
+ * nothing; `run` takes the same sentence and answers with the nine rows; `sign` finishes a claim a
+ * run already wrote, now that a person is at the machine. All three go through the same composer the
+ * command line calls, so what a surface can do here is exactly what a person can do from a terminal
+ * and nothing more.
+ *
+ * `progress` is an event rather than a channel a surface calls: each row the run pushes is forwarded
+ * as it is pushed, because nine rows that appear when the run ends are a log rather than a run being
+ * watched. The row forwarded is the row object the trial carries, so the window cannot drift from
+ * the record.
  *
  * Presence is asked here rather than accepted from the caller: a channel that took `present: true`
  * from the renderer would be a channel an agent could sign with, and the whole value of the
@@ -13,34 +20,57 @@
 import type { IpcMain } from 'electron';
 import path from 'node:path';
 import { requestHuman } from '../attestation/presence.ts';
-import { runExperiment, signTrial } from '../experiment/index.ts';
+import { readSentence, runExperiment, signTrial } from '../experiment/index.ts';
 import { tool, stringArg, numberArg, type AgentTool } from '../operation/tools.ts';
-import type { ExperimentRequest, Trial } from '../../shared/experiment.ts';
+import type { ExperimentPreflight, ExperimentRequest, ExperimentStep, Trial } from '../../shared/experiment.ts';
 
+export const EXPERIMENT_CHECK = 'kepler:experiment:check';
 export const EXPERIMENT_RUN = 'kepler:experiment:run';
 export const EXPERIMENT_SIGN = 'kepler:experiment:sign';
+export const EXPERIMENT_PROGRESS = 'kepler:experiment:progress';
 
 /** Where a run writes when the caller names no folder: the profile's own experiment folder. */
 export function experimentFolder(profile: string): string {
   return path.join(profile, 'experiments');
 }
 
+/** The sentence, read as far as the refusal that costs nothing. Shared with the run itself. */
+export function preflightOf(sentence: string): ExperimentPreflight {
+  const read = readSentence(sentence);
+  return { sentence: read.sentence, refused: read.ok ? null : read.refused, steps: read.rows };
+}
+
 export function registerExperimentIpc(ipcMain: IpcMain, profile: string): void {
-  ipcMain.handle(EXPERIMENT_RUN, async (_event, request: Partial<ExperimentRequest>): Promise<Trial> => {
+  ipcMain.handle(EXPERIMENT_CHECK, (_event, request: Partial<ExperimentRequest>): ExperimentPreflight => {
+    const sentence = typeof request?.sentence === 'string' ? request.sentence.trim() : '';
+    if (sentence === '') {
+      throw new Error('a run needs a sentence: say what the arm should do, and Kepler will decide whether it can');
+    }
+    return preflightOf(sentence);
+  });
+
+  ipcMain.handle(EXPERIMENT_RUN, async (event, request: Partial<ExperimentRequest>): Promise<Trial> => {
     const sentence = typeof request.sentence === 'string' ? request.sentence.trim() : '';
     if (sentence === '') {
       throw new Error('a run needs a sentence: say what the arm should do, and Kepler will decide whether it can');
     }
     const presence = await requestHuman({ what: 'Kepler is about to sign the claim this run writes' });
-    return runExperiment({
-      sentence,
-      folder: typeof request.folder === 'string' && request.folder !== '' ? request.folder : experimentFolder(profile),
-      ...(typeof request.episodes === 'number' ? { episodes: request.episodes } : {}),
-      ...(typeof request.heldOut === 'number' ? { heldOut: request.heldOut } : {}),
-      ...(typeof request.seed === 'number' ? { seed: request.seed } : {}),
-      presence: { present: presence.present, how: presence.how },
-      profile,
-    });
+    return runExperiment(
+      {
+        sentence,
+        folder: typeof request.folder === 'string' && request.folder !== '' ? request.folder : experimentFolder(profile),
+        ...(typeof request.episodes === 'number' ? { episodes: request.episodes } : {}),
+        ...(typeof request.heldOut === 'number' ? { heldOut: request.heldOut } : {}),
+        ...(typeof request.seed === 'number' ? { seed: request.seed } : {}),
+        presence: { present: presence.present, how: presence.how },
+        profile,
+      },
+      {
+        onStep: (row: ExperimentStep) => {
+          if (!event.sender.isDestroyed()) event.sender.send(EXPERIMENT_PROGRESS, row);
+        },
+      },
+    );
   });
 
   ipcMain.handle(EXPERIMENT_SIGN, async (_event, folder: string): Promise<{ readonly verified: boolean; readonly verify: string | null; readonly bundle: string | null; readonly sentence: string }> => {

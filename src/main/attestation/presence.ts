@@ -32,6 +32,16 @@ const NOBODY =
   'no person answered at this machine, so this build will not sign: a signature made without somebody present records a key rather than a decision';
 
 /**
+ * An automated render asks nobody, and says so.
+ *
+ * `KEPLER_PRESENCE=absent` exists for a harness that drives the real window on a machine whose screen
+ * belongs to a person: a dialog raised by a render is a window on their desktop, which the build
+ * forbids. It can only ever make signing harder — there is no value that grants a signature — and the
+ * answer it records is the true one for a run nobody is sitting in front of.
+ */
+const ASKED_NONE = process.env['KEPLER_PRESENCE'] === 'absent';
+
+/**
  * Asks the machine whether a person is there.
  *
  * macOS gets a real dialog, which is the prompt the specification means and the one a person can see.
@@ -42,6 +52,9 @@ export async function requestHuman(options: { readonly what?: string; readonly p
   const at = new Date().toISOString();
   const what = options.what ?? 'Kepler is about to sign a claim bundle with your key';
   const platform = options.platform ?? process.platform;
+  if (ASKED_NONE) {
+    return { present: false, how: 'none', at, absent: `${NOBODY} (this render asked nobody, and a render may not put a dialog on a person's screen)` };
+  }
   if (platform === 'darwin') {
     try {
       const script = `display dialog ${JSON.stringify(`${what}. Only a person at this machine can authorise it.`)} buttons {"Cancel", "Sign"} default button "Sign" with title "Kepler" with icon caution`;

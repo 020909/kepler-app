@@ -143,6 +143,14 @@ export interface ExperimentClaim {
   readonly verify: string | null;
   /** True only when `kepler verify` exited zero. */
   readonly verified: boolean;
+  /**
+   * What the machine answered when it was asked whether a person was there.
+   *
+   * A surface reads it to print `unsigned` as a statement rather than as a failure: a claim nobody
+   * was present to authorise is complete and checkable, and calling that broken would teach a person
+   * to ignore the one line in the product that means something.
+   */
+  readonly presence: { readonly present: boolean; readonly how: string };
   /** Why the claim is not signed or not verified, in the sentence a person reads. */
   readonly sentence: string;
 }
@@ -219,6 +227,38 @@ export interface Trial {
   };
   /** Where the run left everything, so a person can open the record rather than ask where it is. */
   readonly folder: string;
+}
+
+/**
+ * What the loop answers before it spends anything: the two rows a run would push first.
+ *
+ * A surface types a sentence, asks this, and either shows the refusal in the first second or starts
+ * the run — so the refusal that names the jaw and the cup is the first thing a person meets rather
+ * than the last. The rows here are the run's own rows, produced by the same reading, which is what
+ * keeps the answer given here and the answer given later from being two different answers.
+ */
+export interface ExperimentPreflight {
+  /** The one line a person reads: the refusal, or what the run understood. */
+  readonly sentence: string;
+  /** The step that refused, or null when nothing did and the run can go ahead. */
+  readonly refused: StepName | null;
+  /** `parse`, then `reachability` when the sentence became a scene. Never an invented third row. */
+  readonly steps: readonly ExperimentStep[];
+}
+
+/**
+ * What a surface asks for: the sentence and the knobs, and nothing it could use to sign for somebody.
+ *
+ * Presence is missing on purpose. The channel asks this machine whether a person is there, so a
+ * request cannot carry an answer — and a surface that cannot name one cannot be an agent's way in.
+ */
+export interface ExperimentRunRequest {
+  readonly sentence: string;
+  /** Where the run writes. The channel supplies the profile's own folder when this is absent. */
+  readonly folder?: string;
+  readonly episodes?: number;
+  readonly heldOut?: number;
+  readonly seed?: number;
 }
 
 /** What a caller asks for. Everything optional has a default stated here rather than guessed. */

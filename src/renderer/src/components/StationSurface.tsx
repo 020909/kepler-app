@@ -6,6 +6,7 @@ import { CodeStation } from '@renderer/stations/code/CodeStation';
 import { CompareStation } from '@renderer/stations/compare/CompareStation';
 import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 import { TrainStation } from '@renderer/stations/train/TrainStation';
+import { LoopStation } from '@renderer/stations/loop/LoopStation';
 import { RigBoard } from '@renderer/stations/record/RigPanel';
 
 /**
@@ -71,6 +72,12 @@ function bodyFor(station: StationId): JSX.Element {
   // one transport.
   if (station === 'replay') {
     return <CompareStation />;
+  }
+
+  // The loop is the call that composes the other six: a sentence in, nine steps watched,
+  // and a claim a stranger can check.
+  if (station === 'loop') {
+    return <LoopStation />;
   }
 
   const one = stationById(station);
