@@ -14,6 +14,15 @@ export interface AgentProviderRequest {
   readonly tools: readonly OperationToolSpec[];
   /** Aborts when a person stops the run. A provider that cannot be stopped is a run that cannot be. */
   readonly signal: AbortSignal;
+  /**
+   * Prose as it arrives, so a person watching sees the answer being written rather than a spinner.
+   *
+   * It is a notification and never a record: the whole text lands as one `prose` row when the
+   * generation is done, because a transcript row per token would be a record nobody can read. What
+   * this buys is the one thing a slow model cannot otherwise give — the difference between working
+   * and stuck.
+   */
+  readonly onDelta?: (text: string) => void;
 }
 
 export interface AgentProvider {
@@ -54,6 +63,11 @@ export function sleepUnlessStopped(ms: number, signal: AbortSignal): Promise<voi
     };
     signal.addEventListener('abort', onAbort, { once: true });
   });
+}
+
+/** A script's prose, split the way a token stream splits it: at spaces, keeping them. */
+export function chunksOf(text: string): readonly string[] {
+  return text.match(/\S+\s*/g) ?? [text];
 }
 
 /**
@@ -103,7 +117,16 @@ export class ScriptedProvider implements AgentProvider {
      * A script that runs out says so rather than looping: a harness that invented an answer past the
      * end of its script would hide exactly the bug it exists to find.
      */
-    return answer ?? { text: 'the script ended and the provider had nothing further to say', toolCalls: [] };
+    const reply = answer ?? { text: 'the script ended and the provider had nothing further to say', toolCalls: [] };
+    /**
+     * A scripted model streams the way a hosted one does, so the pane's path from a delta to a row is
+     * proved by the same code that runs against a network. It is a script playing a streaming model,
+     * and it says so by starting from the same word boundary the real stream does.
+     */
+    if (request.onDelta !== undefined && reply.text.trim() !== '') {
+      for (const chunk of chunksOf(reply.text)) request.onDelta(chunk);
+    }
+    return reply;
   }
 }
 
@@ -136,6 +159,34 @@ export function gatewayTools(tools: readonly OperationToolSpec[]): readonly Agen
     /** The schema is already a JSON Schema object; the gateway types it loosely, so it is widened here. */
     inputSchema: { type: 'object', properties: one.input.properties, required: one.input.required } as Record<string, unknown>,
   }));
+}
+
+/**
+ * The gateway's streaming completion, adapted to this loop's interface.
+ *
+ * `streamComplete` already exists and is the gateway's own; what this adds is the shape the loop
+ * speaks, and nothing else. The two adapters sit side by side on purpose: a loop can upgrade from
+ * complete to streaming without the gateway, the wire formats or the record learning a new habit.
+ */
+export interface GatewayStream {
+  (
+    messages: readonly AgentMessage[],
+    tools: readonly AgentTool[],
+    options: { readonly signal: AbortSignal },
+    onText: (delta: string) => void,
+  ): Promise<{ readonly text: string; readonly toolCalls: readonly AgentToolCall[] }>;
+}
+
+export function streamingFromGateway(identity: { readonly name: string; readonly model: string }, stream: GatewayStream): AgentProvider {
+  return {
+    name: identity.name,
+    model: identity.model,
+    async complete(request: AgentProviderRequest): Promise<AgentCompletion> {
+      if (request.signal.aborted) throw abortedError();
+      const answer = await stream(request.messages, gatewayTools(request.tools), { signal: request.signal }, request.onDelta ?? ((): void => undefined));
+      return { text: answer.text, toolCalls: answer.toolCalls };
+    },
+  };
 }
 
 export function providerFromGateway(identity: { readonly name: string; readonly model: string }, complete: GatewayComplete): AgentProvider {

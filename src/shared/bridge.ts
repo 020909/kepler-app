@@ -157,6 +157,12 @@ export interface KeplerBridge {
   operationRecord(id: string): Promise<OperationRun | null>;
   operationRuns(limit?: number): Promise<readonly OperationRun[]>;
   onOperationEntry(listener: (entry: TranscriptEntry) => void): () => void;
+  /**
+   * Prose as it is written, tagged with its run. Not a row and saved nowhere: the row lands once,
+   * when the generation is done, so a person sees the answer arriving without the record growing a
+   * line per token.
+   */
+  onOperationDelta(listener: (delta: { readonly runId: string | null; readonly text: string }) => void): () => void;
   /** Opens a dataset folder and returns the index computed from it. */
   openDataset(root: string): Promise<DatasetIndex>;
   /** Asks the machine what it can decode at, for a set of camera tiles. */

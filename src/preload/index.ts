@@ -97,6 +97,8 @@ const ATTEMPT_EVENT = 'kepler:attempt:event';
 const AGENT_EVENT = 'kepler:agent:event';
 /** The channel one row of the operation surface's transcript crosses on. */
 const OPERATION_EVENT = 'kepler:operation:event';
+/** The channel prose crosses on while it is being written. */
+const OPERATION_DELTA = 'kepler:operation:delta';
 /** The channel a setup's own lines cross on. */
 const ENV_PROGRESS = 'kepler:env:progress';
 /** The channel the ladder's own steps cross on. */
@@ -706,6 +708,14 @@ const bridge: KeplerBridge = {
     ipcRenderer.on(OPERATION_EVENT, handler);
     return () => {
       ipcRenderer.removeListener(OPERATION_EVENT, handler);
+    };
+  },
+
+  onOperationDelta(listener: (delta: { readonly runId: string | null; readonly text: string }) => void): () => void {
+    const handler = (_event: unknown, payload: { readonly runId: string | null; readonly text: string }): void => listener(payload);
+    ipcRenderer.on(OPERATION_DELTA, handler);
+    return () => {
+      ipcRenderer.removeListener(OPERATION_DELTA, handler);
     };
   },
 

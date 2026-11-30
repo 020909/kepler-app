@@ -228,3 +228,44 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
 }
+
+/*
+ * While a run is live: what it is doing, and how long it has been doing it.
+ *
+ * Two lines rather than a spinner, because the question a person watching actually has is "is this
+ * working or is it stuck", and a clock beside the row count answers it. The prose above the
+ * transcript is the answer arriving; it disappears the moment its row lands, so the same words are
+ * never on screen twice.
+ */
+.operation-working {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-family: var(--font-mono);
+}
+
+.operation-live {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow-y: auto;
+  border-left: 2px solid var(--hairline-strong);
+  padding-left: var(--space-8);
+}
+
+/* The answer's arithmetic: every number came from a tool, or these did not. */
+.operation-provenance {
+  margin: var(--space-4) 0 0;
+  color: var(--pass);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.operation-provenance-unbacked {
+  color: var(--warn);
+}
