@@ -56,6 +56,13 @@ import type { TerminalOpenRequest, TerminalSession, TerminalSize } from '../shar
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
 import type { TakeLedgerView } from '../main/take-ledger/index.ts';
+import type {
+  AgentProviderWrite,
+  AgentStatus,
+  AgentTurnRequest,
+  AgentTurnResult,
+  ProviderKind,
+} from '../shared/agent.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
@@ -518,6 +525,31 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:change:price', request) as Promise<ChangePrice>;
   },
 
+  agentStatus(): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:status') as Promise<AgentStatus>;
+  },
+  configureAgent(write: AgentProviderWrite): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:configure', write) as Promise<AgentStatus>;
+  },
+  saveAgentKey(key: { readonly kind: ProviderKind; readonly key: string }): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:key', key) as Promise<AgentStatus>;
+  },
+  forgetAgentKey(kind: ProviderKind): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:key-forget', kind) as Promise<AgentStatus>;
+  },
+  clearAgentProvider(): Promise<AgentStatus> {
+    return ipcRenderer.invoke('kepler:agent:clear') as Promise<AgentStatus>;
+  },
+  agentTurn(request: AgentTurnRequest & { readonly turnId: string }): Promise<AgentTurnResult> {
+    return ipcRenderer.invoke('kepler:agent:turn', request) as Promise<AgentTurnResult>;
+  },
+  onAgentDelta(listener: (delta: { readonly turnId: string; readonly text: string }) => void): () => void {
+    const handler = (_event: unknown, delta: { turnId: string; text: string }): void => listener(delta);
+    ipcRenderer.on('kepler:agent:delta', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:agent:delta', handler);
+    };
+  },
   credentialStatus(): Promise<CredentialStatus> {
     return ipcRenderer.invoke('kepler:cred:status') as Promise<CredentialStatus>;
   },

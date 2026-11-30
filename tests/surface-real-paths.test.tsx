@@ -120,7 +120,7 @@ describe('the surfaces that were only reachable from a hash', () => {
     );
   });
 
-  it('writes the design through the book, with the six fields the record freezes', async () => {
+  it('writes the design through the book, with the eight fields the record freezes', async () => {
     const recordDesign = vi.fn(async (design: unknown) => ({ id: 'blake3-design', design, recordedAt: '2026-11-25T20:41:00.000Z' }));
     (window as unknown as { kepler: unknown }).kepler = { recordDesign };
     const onWritten = vi.fn();
@@ -129,6 +129,8 @@ describe('the surfaces that were only reachable from a hash', () => {
 
     await type('perArm', '20');
     await type('resolves', '5');
+    await type('unit', 'episode');
+    await type('nesting', 'training-seed');
     await act(async () => {
       (container.querySelector('[data-design-write]') as HTMLButtonElement).click();
       await Promise.resolve();
@@ -143,6 +145,8 @@ describe('the surfaces that were only reachable from a hash', () => {
         statistic: 'Wilson 95',
         strata: [{ name: 'episode', levels: 1 }],
         resolvesPoints: 5,
+        unit: 'episode',
+        nesting: 'training-seed',
       },
       sampleCount: 40,
     });
