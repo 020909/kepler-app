@@ -63,7 +63,17 @@ export function preflightOf(sentence: string): ExperimentPreflight {
   return { sentence: read.sentence, refused: read.ok ? null : read.refused, steps: read.rows };
 }
 
-export function registerExperimentIpc(ipcMain: IpcMain, profile: string): void {
+/**
+ * `simRoot` is the folder `sim/` sits in, which is the checkout in development and the bundle's own
+ * resources once packaged.
+ *
+ * It is passed in rather than read from `process.cwd()` here: a packaged application's working
+ * directory is wherever it was launched from, so a root taken from it is right on a developer's
+ * machine and wrong on the day the dmg opens from Finder — the mode cost then refuses with a
+ * missing `sim/physics.py` and the physics button is dead in the shipped build while every test
+ * still passes. The cost, the run and the agent's tool all go through this one root.
+ */
+export function registerExperimentIpc(ipcMain: IpcMain, profile: string, simRoot: string): void {
   ipcMain.handle(EXPERIMENT_CHECK, (_event, request: Partial<ExperimentRequest>): ExperimentPreflight => {
     const sentence = typeof request?.sentence === 'string' ? request.sentence.trim() : '';
     if (sentence === '') {
@@ -90,7 +100,7 @@ export function registerExperimentIpc(ipcMain: IpcMain, profile: string): void {
       ...(typeof request?.episodes === 'number' ? { episodes: request.episodes } : {}),
       ...(typeof request?.heldOut === 'number' ? { heldOut: request.heldOut } : {}),
       profile,
-      simRoot: process.cwd(),
+      simRoot,
     });
   });
 
@@ -116,6 +126,7 @@ export function registerExperimentIpc(ipcMain: IpcMain, profile: string): void {
         onStep: (row: ExperimentStep) => {
           if (!event.sender.isDestroyed()) event.sender.send(EXPERIMENT_PROGRESS, row);
         },
+        simRoot,
       },
     );
   });
@@ -138,7 +149,8 @@ export function registerExperimentIpc(ipcMain: IpcMain, profile: string): void {
  * skip a step. The answer is the trial itself, so a model that is asked "what happened" reads the
  * record rather than a summary of it.
  */
-export function experimentTools(profile: string): readonly AgentTool[] {  return [
+export function experimentTools(profile: string, simRoot: string): readonly AgentTool[] {
+  return [
     tool({
       name: 'run_experiment',
       description:
@@ -162,7 +174,7 @@ export function experimentTools(profile: string): readonly AgentTool[] {  return
           ...(heldOut === null ? {} : { heldOut }),
           presence: { present: presence.present, how: presence.how },
           profile,
-        });
+        }, { simRoot });
       },
       unexpected: (detail) => `the experiment could not run: ${detail}`,
     }),

@@ -116,6 +116,7 @@ beforeEach(async () => {
 
   groups = mountIpcRegistrars(stub, {
     userData: workspace,
+    simRoot: workspace,
     home: workspace,
     ledger,
     code,

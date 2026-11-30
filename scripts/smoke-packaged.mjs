@@ -19,7 +19,9 @@
  *   4. Reaches into the running app over the remote debugging port and reads the DOM: the six
  *      stations and the loop in the rail, the loop's body drawn with the sentence field focused, the
  *      adoption line settled with a source and a count, the agent pane naming what to add, the first
- *      chip's refusal in the product's own words, no failed IPC call, no unhandled rejection.
+ *      chip's refusal in the product's own words, the physics world chosen from the surface with its
+ *      cost measured here and a run that names MuJoCo on its result, no failed IPC call, no
+ *      unhandled rejection.
  *   5. Prints one line per check and exits non-zero if any of them failed, so a red run says which
  *      claim broke rather than that something did.
  *
@@ -612,6 +614,114 @@ try {
   );
 
   /**
+   * The world the loop measures in, chosen from the surface rather than from a flag.
+   *
+   * Kinematic plays the plan back and carries the cup, so no episode can fail and the number is
+   * 100%. Physics closes a jaw on the cup through contact, so a grasp can fail and the number is
+   * 27.5% — the honest one. The two costs are measured on this machine before the person chooses,
+   * which is what makes the choice a trade rather than a setting.
+   *
+   * This is the check that finds a packaged application resolving `sim/` or the statistics sidecar
+   * from `process.cwd()`: on this laptop that is the checkout, and on the day the dmg opens from
+   * Finder it is `/`, so the physics button answers `cannot start here` and a run dies at the
+   * evaluation with a sentence about `pnpm stats:build`. Neither is visible in the dev tree, and
+   * both were found here.
+   */
+  const loopModeNow = () =>
+    evaluate(`(() => {
+      const group = document.querySelector('[data-loop-mode]');
+      const option = (id) => document.querySelector('[data-loop-mode-option="' + id + '"]');
+      const read = (id) => {
+        const button = option(id);
+        return {
+          state: button?.getAttribute('data-loop-mode-state') ?? null,
+          refused: button?.getAttribute('data-loop-mode-refused') ?? null,
+          ms: button?.getAttribute('data-loop-mode-ms') ?? null,
+          disabled: button?.disabled ?? null,
+          text: (button?.textContent ?? '').trim(),
+        };
+      };
+      return {
+        mode: group?.getAttribute('data-loop-mode') ?? null,
+        note: (document.querySelector('[data-loop-mode-note]')?.textContent ?? '').trim(),
+        kinematic: read('kinematic'),
+        physics: read('physics'),
+      };
+    })()`);
+
+  const modeDeadline = Date.now() + 120_000;
+  let mode = await loopModeNow();
+  while (Date.now() < modeDeadline && (mode.physics?.ms ?? 'none') === 'none') {
+    await sleep(250);
+    mode = await loopModeNow();
+  }
+  check(
+    'both worlds are on the panel with the cost measured on this machine',
+    mode.kinematic?.ms !== 'none' && mode.physics?.ms !== 'none' && mode.kinematic?.refused === 'no' && mode.physics?.refused === 'no',
+    `kinematic ${String(mode.kinematic?.ms)} ms · physics ${String(mode.physics?.ms)} ms${mode.physics?.refused === 'yes' ? ` · ${String(mode.note).slice(0, 200)}` : ''}`,
+  );
+
+  await evaluate(`(() => { document.querySelector('[data-loop-mode-option="physics"]')?.click(); return true; })()`);
+  await sleep(400);
+  const chosen = await loopModeNow();
+  check(
+    'choosing physics says what it does to the cup',
+    chosen?.mode === 'physics' && chosen?.physics?.state === 'on' && chosen?.kinematic?.state === 'off' && /a jaw closes on the cup through contact/.test(String(chosen?.note)),
+    `mode ${String(chosen?.mode)} · "${String(chosen?.note).slice(0, 140)}"`,
+  );
+
+  /**
+   * A run in that world, from the surface, printing the world it measured in.
+   *
+   * The run is the product's slowest surface — 200 demonstrations stepped in MuJoCo and 200 sealed
+   * scenes rolled out — so the ceiling is generous and the elapsed time is printed. What is asserted
+   * is not how long it took but that it started from a press, that the panel kept saying physics,
+   * and that the result names MuJoCo rather than the plan played back.
+   */
+  await evaluate(`(() => { document.querySelector('[data-loop-chip="place"]')?.click(); return true; })()`);
+  await sleep(400);
+  const physicsStarted = Date.now();
+  await evaluate(`(() => { document.querySelector('[data-loop-run]')?.click(); return true; })()`);
+  let running = null;
+  const startDeadline = Date.now() + 60_000;
+  while (Date.now() < startDeadline) {
+    running = await evaluate(`(() => ({
+      phase: document.querySelector('[data-loop-answer]')?.getAttribute('data-loop-answer') ?? null,
+      mode: document.querySelector('[data-loop-mode]')?.getAttribute('data-loop-mode') ?? null,
+      progress: (document.querySelector('[data-loop-progress]')?.textContent ?? '').trim(),
+      detail: (document.querySelector('[data-loop-detail]')?.textContent ?? '').trim(),
+    }))()`);
+    if (['running', 'done', 'failed', 'refused'].includes(running?.phase ?? '')) break;
+    await sleep(250);
+  }
+  check(
+    'a physics run starts from the surface, and the panel still says physics while it goes',
+    running?.phase === 'running' && running?.mode === 'physics',
+    `${String(running?.phase)} · mode ${String(running?.mode)} · ${String(running?.progress)}${running?.detail === '' ? '' : ` · ${String(running?.detail).slice(0, 160)}`}`,
+  );
+
+  let finished = null;
+  const runDeadline = Date.now() + 600_000;
+  while (Date.now() < runDeadline) {
+    finished = await evaluate(`(() => ({
+      phase: document.querySelector('[data-loop-answer]')?.getAttribute('data-loop-answer') ?? null,
+      resultMode: (document.querySelector('[data-loop-result-mode]')?.textContent ?? '').trim(),
+      rate: (document.querySelector('[data-loop-rate]')?.textContent ?? '').trim(),
+      what: (document.querySelector('[data-loop-what]')?.textContent ?? '').trim(),
+      progress: (document.querySelector('[data-loop-progress]')?.textContent ?? '').trim(),
+      detail: (document.querySelector('[data-loop-detail]')?.textContent ?? '').trim(),
+    }))()`);
+    if (['done', 'failed', 'refused'].includes(finished?.phase ?? '')) break;
+    await sleep(1000);
+  }
+  const runMs = Date.now() - physicsStarted;
+  check(
+    'the physics run finishes and prints the world it measured in',
+    finished?.phase === 'done' && /physics/.test(String(finished?.resultMode)) && /MuJoCo/.test(String(finished?.resultMode)) && /%/.test(String(finished?.rate)),
+    `${String(finished?.phase)} · ${(runMs / 1000).toFixed(1)} s · "${String(finished?.resultMode).slice(0, 120)}" · ${String(finished?.rate)}${finished?.detail === '' ? '' : ` · ${String(finished?.detail).slice(0, 160)}`}`,
+  );
+
+  /**
    * Every station a person can reach, in the rail's own order, opened the way the keymap opens it.
    * A station that draws a head and no body is a station that throws into an error boundary, which
    * from outside the window looks exactly like a station that works.
@@ -661,6 +771,7 @@ try {
       agent: beforeAgent,
       operation: { before: operationBefore, open: operationOpen },
       loop: { chip: chipWrote, field: afterChip, run: pressedRun, answer },
+      worlds: { measured: mode, chosen, running, finished, physicsRunMs: runMs },
       stations: walked,
       load: loadNow(),
     };

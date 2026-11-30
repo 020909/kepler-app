@@ -25,12 +25,20 @@ import type { ClusterAnswer, ClusterRequest } from '../../shared/cluster.ts';
 const BINARY_NAME = process.platform === 'win32' ? 'kepler-stats.exe' : 'kepler-stats';
 
 /**
- * The binary is found where the build puts it, then where cargo leaves it. An
+ * The binary is found beside the application's own code first, then where cargo leaves it. An
  * override exists so a test or a packaging step can point at either.
+ *
+ * `../sidecar` is the one that matters to a person who installs this: the dmg carries the built
+ * binary at `Contents/Resources/app/out/sidecar/kepler-stats`, beside `out/main`, and the working
+ * directory of an application opened from Finder is `/`. Without it every run in the shipped dmg
+ * died at the evaluation with *"Kepler cannot find the statistics sidecar"* — a sentence about a
+ * developer command, shown to somebody who has no repository. The path candidates that depend on
+ * the working directory stay for a checkout, where `pnpm stats:build` writes both places.
  */
 export function statsBinary(): string {
   const candidates = [
     process.env['KEPLER_STATS_BIN'],
+    typeof __dirname === 'string' ? path.join(__dirname, '../sidecar', BINARY_NAME) : undefined,
     typeof __dirname === 'string' ? path.join(__dirname, '../../../sidecar/target/release', BINARY_NAME) : undefined,
     typeof __dirname === 'string' ? path.join(__dirname, '../../sidecar', BINARY_NAME) : undefined,
     path.join(process.cwd(), 'sidecar/target/release', BINARY_NAME),
@@ -39,7 +47,7 @@ export function statsBinary(): string {
   const found = candidates.find((candidate) => existsSync(candidate));
   if (!found) {
     throw new Error(
-      'Kepler cannot find the statistics sidecar. Run `pnpm stats:build`, which builds sidecar/ with cargo.',
+      `Kepler cannot find the statistics sidecar beside its own code. Run \`pnpm stats:build\`, which builds sidecar/ with cargo. Looked in: ${candidates.join(', ')}`,
     );
   }
   return found;

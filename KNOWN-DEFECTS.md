@@ -967,3 +967,25 @@ Two more things the physics mode states and does not do:
 What this means for a number: a physics-mode rate is a rate for *this* hand in *this* scene, which is
 why the claim carries the declared jaw with it. It is not a rate for an SO-101 grasped by its own mesh,
 and no row anywhere should read it as one.
+
+## A claim cannot be signed, or verified, from inside the installed application
+
+Found on 30 November while proving the dmg at `e28a03eb`, and not fixed there because the
+signature is the one path that must not be improvised.
+
+`kepler:experiment:sign` builds its verifier path from `process.cwd()` —
+`bin/kepler-verify.mjs` — and runs it with `process.execPath`. In a packaged application the first
+is `/bin/kepler-verify.mjs`, which does not exist (the bundle carries `out/` and `sim/`, and `bin/`
+is not shipped), and the second is the Kepler binary itself, which relaunches the application rather
+than evaluating a script unless it is started with `ELECTRON_RUN_AS_NODE`. So the Loop's
+**ask this machine to sign it** button cannot complete in the dmg: the run's own claim step reports
+that the claim was written and that this machine has no verifier to check it with.
+
+What still works, and is what the note on the desktop says: a person at a terminal runs
+`pnpm experiment --sign-only <path>` in a checkout, which is the documented unattended-refusal path
+rather than a workaround.
+
+Two things need deciding before this is fixed rather than worked around: whether `bin/` ships in the
+bundle (it is a verifier a stranger can run, so shipping it is defensible) and whether the packaged
+application should ever hold the signing key itself, given the whole point of the presence check is
+that a model cannot reach it.
