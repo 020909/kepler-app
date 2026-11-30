@@ -8,13 +8,21 @@
  * writes the acceptance renders at each size and theme and reads the frame back
  * so a screenshot and its measurements describe the same moment.
  *
+ * The window is served by the application's own main process, booted here for its
+ * bridge and stopped before it opens a window of its own: the channels a window
+ * can call are the channels that process mounted, from `src/main/ipc/registry.ts`,
+ * and a harness that only loads the renderer answers on none of them. The boot
+ * fails by channel name if the preload invokes one the application never
+ * registered, so a lane that adds a channel without a registrar hears about it
+ * here rather than as `the episode table never rendered` twenty seconds later.
+ *
  * Prints one line, `KEPLER_MEASUREMENT=<json>`, and exits non-zero on failure.
  *
  * Usage: pnpm measure [--png <dir>]
  */
-import { app, BrowserWindow } from 'electron';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { existsSync, rmSync } from 'node:fs';
+import { app, BrowserWindow, ipcMain } from 'electron';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -25,8 +33,23 @@ import path from 'node:path';
  */
 const USER_DATA = path.join(os.tmpdir(), `kepler-measure-${process.pid}`);
 app.setPath('userData', USER_DATA);
+mkdirSync(USER_DATA, { recursive: true });
 const cleanUp = () => rmSync(USER_DATA, { recursive: true, force: true });
 process.on('exit', cleanUp);
+
+const APP_MAIN = path.resolve(import.meta.dirname, '../out/main/index.js');
+/**
+ * The preload the window below actually loads. The channels it invokes are the contract between
+ * the two processes, and they are read from this artifact rather than written down a second time.
+ */
+const PRELOAD = path.resolve(import.meta.dirname, '../out/preload/index.js');
+
+/**
+ * What the window itself said, kept so a failure names the page's reason rather than the harness's
+ * wait. `No handler registered for 'x'` is the line that cost two lanes two hours each.
+ */
+const rendererProblems = [];
+const NO_HANDLER = /No handler registered for ['"]([^'"]+)['"]/;
 
 const SIZES = [
   { width: 1280, height: 800, name: '1280x800' },
@@ -49,6 +72,104 @@ const pngDir = (() => {
 })();
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Every channel the preload invokes, read from the preload rather than written down a second time. */
+async function invokedChannels() {
+  const source = await readFile(PRELOAD, 'utf8');
+  const invoked = [...source.matchAll(/ipcRenderer\.invoke\(\s*['"]([^'"]+)['"]/g)].map((match) => match[1]);
+  return [...new Set(invoked)].sort();
+}
+
+/**
+ * The application's own main process, booted for the bridge it mounts: one registrar list,
+ * `src/main/ipc/registry.ts`, with the collaborators `src/main/index.ts` builds. No handler here
+ * is a stub and no channel is written down twice. `KEPLER_IPC_ONLY` stops the boot before it
+ * opens a window of its own; `ipcMain` handlers belong to the process, so the window below is
+ * served by them.
+ *
+ * The import has to happen before this process is ready: `src/main/index.ts` declares the media
+ * scheme privileged at module scope, and Electron refuses that declaration once `ready` has fired.
+ */
+async function bootApplicationBridge() {
+  process.env['KEPLER_PROFILE'] = USER_DATA;
+  process.env['KEPLER_IPC_ONLY'] = '1';
+  await import(APP_MAIN);
+}
+
+/** Every channel the preload invokes that this process never registered a handler for. */
+function channelsWithoutHandler(invoked, registered) {
+  return invoked.filter((channel) => !registered.includes(channel));
+}
+
+/**
+ * The assertion this harness exists for: a window is only worth loading when every channel its
+ * preload invokes has a handler here. A missing one is named before the page opens — `kepler:x` —
+ * instead of arriving as `the episode table never rendered` twenty seconds later.
+ */
+async function requireEveryChannel(invoked, registered) {
+  // The application mounts inside `app.whenReady`, whose callback can run a turn behind this one.
+  let missing = channelsWithoutHandler(invoked, registered);
+  for (let attempt = 0; attempt < 200 && missing.length > 0; attempt += 1) {
+    await sleep(25);
+    missing = channelsWithoutHandler(invoked, registered);
+  }
+  if (registered.length === 0) {
+    throw new Error("the application's main process mounted no channel: its boot failed before the bridge");
+  }
+  if (missing.length > 0) {
+    throw new Error(`the application registered no handler for ${missing.join(', ')}`);
+  }
+}
+
+/** The window's own error lines, so a failure names what the page said, not what the harness waited for. */
+function watchRenderer(webContents) {
+  // Electron 45 emits both shapes: the event object carries `level: 'error'`, and the legacy
+  // `details` argument carries `level: 3`. Either is an error line worth keeping.
+  webContents.on('console-message', (event, details) => {
+    const text = typeof details?.message === 'string' ? details.message : String(event?.message ?? '');
+    const level = typeof details?.level === 'number' ? details.level : event?.level;
+    if (level === 'error' || level === 3) rendererProblems.push(text);
+  });
+  webContents.on('preload-error', (_event, file, error) => {
+    rendererProblems.push(`the preload failed at ${file}: ${String(error)}`);
+  });
+  webContents.on('render-process-gone', (_event, details) => {
+    rendererProblems.push(`the window went away (${details.reason})`);
+  });
+}
+
+/** The channel from a `No handler registered` line, if the window has reported one. */
+function channelWithoutHandler() {
+  for (const line of rendererProblems) {
+    const match = NO_HANDLER.exec(line);
+    if (match !== null) return match[1];
+  }
+  return null;
+}
+
+function whatTheWindowSaid() {
+  return rendererProblems.length === 0 ? '' : `; the window reported: ${rendererProblems.slice(-3).join(' | ')}`;
+}
+
+/** What the page itself says it is showing, so a timeout says which screen it was stuck on. */
+async function whatThePageShows(webContents) {
+  try {
+    return await webContents.executeJavaScript(`(() => {
+      const text = (selector) => document.querySelector(selector)?.textContent?.slice(0, 120) ?? null;
+      return {
+        station: document.querySelector('[data-station-body]')?.getAttribute('data-station-body') ?? null,
+        picked: document.querySelector('[data-station][aria-current="true"]')?.getAttribute('data-station') ?? null,
+        rows: document.querySelectorAll('.episode-row').length,
+        facts: text('.episode-facts'),
+        reading: text('.episode-reading'),
+        unreadable: text('.episode-error'),
+        hash: window.location.hash,
+      };
+    })()`);
+  } catch (error) {
+    return { unreachable: String(error) };
+  }
+}
 
 function stats(deltas) {
   const sorted = [...deltas].sort((a, b) => a - b);
@@ -127,15 +248,22 @@ function probe(webContents) {
   })()`);
 }
 
-async function waitForTable(webContents) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    const ready = await webContents.executeJavaScript(
-      `document.querySelectorAll('.episode-row').length > 0`,
-    );
-    if (ready) return;
+/**
+ * Waits for something the page paints, failing first on a channel the window could not call: a
+ * missing handler is a fact about the bridge, and waiting twenty seconds for a table behind it
+ * hides the one line that says which channel it was.
+ */
+async function waitFor(webContents, expression, what) {
+  for (let attempt = 0; attempt < 150; attempt += 1) {
+    const missing = channelWithoutHandler();
+    if (missing !== null) throw new Error(`the bridge has no handler for ${missing}`);
+    if (await webContents.executeJavaScript(expression)) return;
     await sleep(100);
   }
-  throw new Error('the episode table never rendered');
+  const missing = channelWithoutHandler();
+  if (missing !== null) throw new Error(`the bridge has no handler for ${missing}`);
+  const page = await whatThePageShows(webContents);
+  throw new Error(`${what} never rendered; the page was showing ${JSON.stringify(page)}${whatTheWindowSaid()}`);
 }
 
 async function run() {
@@ -148,7 +276,7 @@ async function run() {
     height: SIZES[0].height,
     show: false,
     webPreferences: {
-      preload: path.resolve(import.meta.dirname, '../out/preload/index.js'),
+      preload: PRELOAD,
       sandbox: false,
       contextIsolation: true,
       nodeIntegration: false,
@@ -157,17 +285,36 @@ async function run() {
   });
 
   const webContents = window.webContents;
+  watchRenderer(webContents);
   // Offscreen frames are produced because something asks for them. 60 hertz is
   // the rate the acceptance is measured against.
   webContents.setFrameRate(60);
 
-  await window.loadFile(indexPath, { hash: 'capture=libero' });
+  /**
+   * `adopt=none` keeps the first launch off this frame. With the real bridge mounted the shell
+   * would run the adoption scan of this machine's home while the table is being timed, which is
+   * the laptop's work in a number about the table.
+   */
+  await window.loadFile(indexPath, { hash: 'capture=libero&adopt=none' });
   await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
-  await webContents.executeJavaScript(
-    `document.querySelector('[data-station="visualise"]')?.click()`,
-  );
-  await sleep(SETTLE_MS);
-  await waitForTable(webContents);
+  // The rail is painted by React, not by the document's load event: clicking before it exists
+  // leaves the window on a station it never opened, which reads as a table that never rendered.
+  await waitFor(webContents, `document.querySelector('[data-station="visualise"]') !== null`, 'the station rail');
+  /**
+   * The station is one click on the rail, the way a person arrives at it. The click is repeated
+   * only while the shell has not switched yet — the rail is painted before the dataset the
+   * station reads is in the store, and a click that lands in that gap leaves the window on the
+   * station it opened with.
+   */
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await webContents.executeJavaScript(`document.querySelector('[data-station="visualise"]').click()`);
+    await sleep(SETTLE_MS);
+    const onStation = await webContents.executeJavaScript(
+      `document.querySelector('[data-station-body]')?.getAttribute('data-station-body') === 'visualise'`,
+    );
+    if (onStation) break;
+  }
+  await waitFor(webContents, `document.querySelectorAll('.episode-row').length > 0`, 'the episode table');
 
   const result = { indexPath, loops: {}, renders: [], probes: {} };
 
@@ -206,6 +353,16 @@ async function run() {
         const loadBefore = os.loadavg()[0];
         const run = await measureLoop(webContents, mode);
         if (run.error) throw new Error(run.error);
+        /**
+         * A window with no rows in it has no table to time, and a frame cost of nothing is not a
+         * number about this table. The wide window hides it behind a real one, so the refusal is
+         * per size rather than once at the end.
+         */
+        if (run.rowsInDom === 0) {
+          throw new Error(
+            `the table rendered no rows at ${size.name} ${mode}: nothing was measured, so there is nothing to report`,
+          );
+        }
         const loadAfter = os.loadavg()[0];
         runs.push({
           ...stats(run.deltas.slice(5)),
@@ -228,8 +385,26 @@ async function run() {
   return result;
 }
 
+/**
+ * The channels the preload invokes, read from the built preload before anything is mounted, and
+ * the record of what `ipcMain.handle` was asked for. Electron cannot be asked what is registered,
+ * and the first question this harness answers is exactly which channels have no handler.
+ */
+const invoked = await invokedChannels();
+if (invoked.length < 5) {
+  throw new Error(`the preload's channel calls could not be read: ${invoked.length} found in ${PRELOAD}`);
+}
+const registered = [];
+const handle = ipcMain.handle.bind(ipcMain);
+ipcMain.handle = (channel, listener) => {
+  registered.push(channel);
+  return handle(channel, listener);
+};
+await bootApplicationBridge();
+
 app.whenReady().then(async () => {
   try {
+    await requireEveryChannel(invoked, registered);
     if (pngDir) {
       await mkdir(pngDir, { recursive: true });
     }

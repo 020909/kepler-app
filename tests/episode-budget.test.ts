@@ -40,7 +40,11 @@ import { describe, expect, it } from 'vitest';
  * instead of failing on a number that describes the laptop. The bound itself
  * does not move: a quiet machine still has to hold two frames.
  *
- * Sources are built first, so the number describes the code under test.
+ * Sources are built first, so the number describes the code under test. The harness boots the
+ * application's own main process for its bridge — the channels a window can call are the channels
+ * that process mounted — and refuses, by name, if the preload invokes one the application never
+ * registered, so a lane that adds a channel without a registrar fails on the channel rather than
+ * on a table that waited twenty seconds for it.
  */
 const root = path.resolve(import.meta.dirname, '..');
 const electron = path.join(root, 'node_modules', '.bin', 'electron');
@@ -69,11 +73,25 @@ interface Measurement {
 
 function measure(): Measurement {
   execFileSync('pnpm', ['build'], { cwd: root, stdio: 'pipe' });
-  const stdout = execFileSync(electron, ['scripts/measure-episodes.mjs'], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 8 * 1024 * 1024,
-  });
+  let stdout: string;
+  try {
+    stdout = execFileSync(electron, ['scripts/measure-episodes.mjs'], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 8 * 1024 * 1024,
+    });
+  } catch (error) {
+    // The harness refuses by channel name when the bridge it booted cannot answer one. That line
+    // is on stderr, and `execFileSync` keeps it there, so a failure here reads "no handler for
+    // kepler:x" rather than "Command failed" with the reason twelve lines further down.
+    const stderr = (error as { stderr?: string | Buffer }).stderr;
+    const said = (stderr === undefined ? String(error) : stderr.toString()).trim();
+    const line = said
+      .split('\n')
+      .map((entry) => entry.trim())
+      .find((entry) => entry.startsWith('measure: failed'));
+    throw new Error(line ?? `the measurement harness failed: ${said.slice(0, 600)}`);
+  }
   const line = stdout.split('\n').find((entry) => entry.startsWith('KEPLER_MEASUREMENT='));
   if (!line) {
     throw new Error(`no measurement came back: ${stdout.slice(-400)}`);
@@ -90,7 +108,10 @@ describe.skipIf(!measurable)('the episode table at speed', () => {
       for (const [mode, pacing] of Object.entries(loops)) {
         const where = `${size} ${mode}`;
         expect(pacing.frames, where).toBeGreaterThan(250);
-        // The window is virtualised, so a 1,693 row list touches a few dozen rows.
+        // The window is virtualised, so a 1,693 row list touches a few dozen rows — and it touches
+        // at least one. A cell with no rows in it measured an empty window, and `0 <= 60` would
+        // have passed on it: the numbers beside it would describe nothing and read as a pass.
+        expect(pacing.rowsInDom, where).toBeGreaterThan(0);
         expect(pacing.rowsInDom, where).toBeLessThanOrEqual(60);
         // Both repetitions must have run on a machine that was not already busy for any
         // wall clock bound below to be judged. A quiet machine still has to hold all of them.

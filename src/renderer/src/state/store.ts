@@ -79,6 +79,11 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
    */
   operationOpen: boolean;
   /**
+   * Whether the consent surface is up: the bytes that would leave, and the one decision about them.
+   * It is not a setting and it does not persist open — a person is asked when they ask.
+   */
+  consentOpen: boolean;
+  /**
    * What the record proves about the claims and the runs an iteration could be joined to.
    * Held apart from the iteration itself so the join is a pure function of what was read,
    * and so a read that fails leaves the last proven join on screen rather than blanking it.
@@ -118,6 +123,7 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   setIntakeOpen(intakeOpen: boolean): void;
   setAgentOpen(agentOpen: boolean): void;
   setOperationOpen(operationOpen: boolean): void;
+  setConsentOpen(consentOpen: boolean): void;
   /**
    * Moves the global selection one iteration earlier or later, which is what comma and
    * period do at Fit tempo. Reading the index here rather than in the listener keeps the
@@ -194,6 +200,7 @@ export const useKeplerStore = create<KeplerState>()(
       intakeOpen: false,
       agentOpen: true,
       operationOpen: false,
+      consentOpen: false,
       claims: [],
       runs: [],
       tempo: 'take',
@@ -216,6 +223,7 @@ export const useKeplerStore = create<KeplerState>()(
       setIntakeOpen: (intakeOpen) => set({ intakeOpen }),
       setAgentOpen: (agentOpen) => set({ agentOpen }),
       setOperationOpen: (operationOpen) => set({ operationOpen }),
+      setConsentOpen: (consentOpen) => set({ consentOpen }),
       attachEvidence: async () => {
         const state = get();
         const root = openRoot(state);

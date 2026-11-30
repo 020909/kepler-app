@@ -94,6 +94,14 @@ export interface AgentTool {
 
 export interface CompleteOptions {
   readonly model?: string;
+  /**
+   * Aborts the request itself, not just the caller's wait for it.
+   *
+   * A stop that leaves a socket open and a token bill running is not a stop, so the signal reaches
+   * `fetch` through the egress gate: the connection closes, the provider's meter stops, and the
+   * refusal says the turn was cancelled rather than that it failed.
+   */
+  readonly signal?: AbortSignal;
   readonly maxTokens?: number;
   readonly temperature?: number;
   readonly timeoutMs?: number;

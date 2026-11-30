@@ -25,6 +25,7 @@ import { FirstLaunch } from './stations/adopt/FirstLaunch';
 import { CredentialsPanel } from './components/CredentialsPanel';
 import { AgentPane } from './components/AgentPane';
 import { OperationPane } from './components/OperationPane';
+import { ConsentPanel } from './components/ConsentPanel';
 
 /**
  * What each action invalidates, read from the registry when the surface loads it. Kept
@@ -190,6 +191,8 @@ export function App(): JSX.Element {
       <IntakeDrawer />
       {/* And the operation surface: its calls, the gate's verdict on each answer, and the stop. */}
       <OperationPane />
+      {/* And what may leave the machine at all: the bytes, the grant, and the withdrawal. */}
+      <ConsentPanel />
       <ActionSurface
         entries={ACTION_ENTRIES}
         loadEntries={loadActions}
