@@ -1,11 +1,16 @@
 /**
- * A design, as a person writes it: six fields, and every refusal naming the field.
+ * A design, as a person writes it: eight fields, and every refusal naming the field.
  *
  * The design is frozen at the write — the record refuses a second, different design for the same
  * sample — so the surface's job is to hand it one that can be stated rather than to let a person
  * discover after a run that the number was never designed.
+ *
+ * The seventh and eighth fields are blank in an empty draft rather than defaulted to `episode`
+ * and `training-seed`: whether two rows are independent is the claim the interval rests on, and a
+ * form that guessed it would be making that claim on the person's behalf.
  */
-import type { DesignSampleRef, EvaluationDesign } from '../../../../shared/design';
+import type { DesignSampleRef, EvaluationDesign, NestingName, UnitName } from '../../../../shared/design';
+import { pluralOf } from '../../../../shared/design';
 
 export interface DesignDraft {
   readonly pairing: EvaluationDesign['pairing'];
@@ -16,6 +21,10 @@ export interface DesignDraft {
   readonly strata: string;
   /** The smallest difference the run could resolve, in points, as typed. */
   readonly resolvesPoints: string;
+  /** What one independent observation is, or blank when nobody has said. */
+  readonly unit: UnitName | '';
+  /** What it is nested inside, or blank when nobody has said. */
+  readonly nesting: NestingName | '';
 }
 
 export const EMPTY_DESIGN: DesignDraft = {
@@ -24,6 +33,8 @@ export const EMPTY_DESIGN: DesignDraft = {
   statistic: 'Wilson 95',
   strata: 'episode 1',
   resolvesPoints: '',
+  unit: '',
+  nesting: '',
 };
 
 /** The strata a draft names, or the sentence saying which line is not one. */
@@ -64,12 +75,20 @@ export function designRefusal(draft: DesignDraft): string | null {
     return 'a design names the statistic it will be read with, because a number without one cannot be checked by a reader';
   }
   const strata = strataOf(draft.strata);
-  return 'refusal' in strata ? strata.refusal : null;
+  if ('refusal' in strata) return strata.refusal;
+  if (draft.unit === '') {
+    return 'a design says what one independent observation is, because 200 episodes from one scene counted as 200 independent trials is how an interval comes out too narrow';
+  }
+  if (draft.nesting === '') {
+    return 'a design says what its unit is nested in, because a number whose rows are not independent has to say so before it is computed rather than after';
+  }
+  return null;
 }
 
 /** The design the draft describes, or null when it describes none. Only call it on a draft that passed. */
 export function designFrom(draft: DesignDraft, sample: DesignSampleRef): EvaluationDesign | null {
   if (designRefusal(draft) !== null) return null;
+  if (draft.unit === '' || draft.nesting === '') return null;
   const strata = strataOf(draft.strata);
   if ('refusal' in strata) return null;
   return {
@@ -79,6 +98,8 @@ export function designFrom(draft: DesignDraft, sample: DesignSampleRef): Evaluat
     statistic: draft.statistic.trim(),
     strata: strata.strata,
     resolvesPoints: Number(draft.resolvesPoints.trim()),
+    unit: draft.unit,
+    nesting: draft.nesting,
   };
 }
 
@@ -90,6 +111,8 @@ export function designDraftLine(draft: DesignDraft): string {
     draft.statistic.trim() === '' ? 'no statistic' : draft.statistic.trim()
   }, ${count === 1 ? '1 stratum' : `${count} strata`}, resolving ${
     draft.resolvesPoints.trim() === '' ? 'nothing yet' : `${draft.resolvesPoints.trim()} points`
+  }, ${draft.unit === '' ? 'no unit' : pluralOf(draft.unit)} nested in ${
+    draft.nesting === '' ? 'nothing yet' : pluralOf(draft.nesting)
   }`;
 }
 

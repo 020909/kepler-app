@@ -1,10 +1,15 @@
 /**
- * The design store: the six fields a number carries, written once and frozen.
+ * The design store: the eight fields a number carries, written once and frozen.
  *
- * The card composes those six fields into a sentence, and a sentence is not a record. This is
+ * The card composes those eight fields into a sentence, and a sentence is not a record. This is
  * where the row lives, keyed by the sample it was written for, so a number shown later can be
  * read back against the design that produced it rather than against whatever the card can
  * reconstruct from the shape of the run.
+ *
+ * The seventh and eighth fields arrived on 30 November 2026: what one independent observation
+ * is, and what it is nested inside. A row written before that date reads them back as null and
+ * the card says so; a row written today cannot leave them out, because whether 200 rows are 200
+ * independent trials is the fact every interval in this product rests on.
  *
  * A design is written **before** the evaluation starts and cannot change afterwards. The first
  * write wins, and a second, different design for the same sample is refused: an evaluation
@@ -13,7 +18,7 @@
 import Database from 'better-sqlite3';
 import { hashBytes } from '../hashing/blake3.ts';
 import { canonicalJson } from '../claim/index.ts';
-import type { DesignRecord, DesignSampleRef, EvaluationDesign } from '../../shared/design.ts';
+import type { DesignRecord, DesignSampleRef, EvaluationDesign, NestingName, UnitName } from '../../shared/design.ts';
 
 export type { DesignRecord };
 
@@ -29,6 +34,8 @@ CREATE TABLE IF NOT EXISTS design (
   resolves_points REAL NOT NULL,
   recorded_at TEXT NOT NULL,
   sample_count INTEGER NOT NULL DEFAULT 0,
+  unit TEXT,
+  nesting TEXT,
   PRIMARY KEY (sample_id, sample_version)
 );
 `;
@@ -44,11 +51,13 @@ interface Row {
   resolves_points: number;
   recorded_at: string;
   sample_count: number;
+  unit: string | null;
+  nesting: string | null;
 }
 
 const hexOf = (id: string): string => id.replace(/^blake3-/, '');
 
-/** The nine fields a design is, in a fixed order, so its id is its content and nothing else. */
+/** The eight fields a design is, in a fixed order, so its id is its content and nothing else. */
 function contentOf(design: EvaluationDesign): unknown {
   return {
     sample: { id: design.sample.id, version: design.sample.version },
@@ -57,6 +66,8 @@ function contentOf(design: EvaluationDesign): unknown {
     statistic: design.statistic,
     strata: design.strata.map((entry) => ({ name: entry.name, levels: entry.levels })),
     resolvesPoints: design.resolvesPoints,
+    unit: design.unit,
+    nesting: design.nesting,
   };
 }
 
@@ -65,7 +76,7 @@ export async function designId(design: EvaluationDesign): Promise<string> {
 }
 
 /**
- * Which of the six fields a second design changed.
+ * Which of the eight fields a second design changed.
  *
  * The order is the order the card prints them in, so the sentence reads like the line a person was
  * looking at when they changed their mind.
@@ -77,6 +88,8 @@ export function changedField(was: EvaluationDesign, now: EvaluationDesign): stri
   if (was.statistic !== now.statistic) return 'the statistic';
   if (canonicalJson(was.strata) !== canonicalJson(now.strata)) return 'the strata';
   if (was.resolvesPoints !== now.resolvesPoints) return 'the smallest difference it resolves';
+  if (was.unit !== now.unit) return 'what one independent observation is';
+  if (was.nesting !== now.nesting) return 'what the observation is nested in';
   return 'nothing it prints, so the two ids differ on something the card does not show';
 }
 
@@ -89,6 +102,8 @@ const recordOf = (row: Row): DesignRecord => ({
     statistic: row.statistic,
     strata: JSON.parse(row.strata) as EvaluationDesign['strata'],
     resolvesPoints: row.resolves_points,
+    unit: row.unit === null ? null : (row.unit as UnitName),
+    nesting: row.nesting === null ? null : (row.nesting as NestingName),
   },
   recordedAt: row.recorded_at,
   sampleCount: row.sample_count,
@@ -107,6 +122,16 @@ export class DesignBook {
     this.db = new Database(options.file);
     this.db.pragma('journal_mode = WAL');
     this.db.exec(SCHEMA);
+    /**
+     * A design written before 30 November 2026 has no unit and no nesting, and it keeps reading
+     * back: the columns are added when they are missing and the row's two nulls mean "this design
+     * predates the field", which the card says in words rather than filling in with a default.
+     */
+    const columns = this.db.prepare('PRAGMA table_info(design)').all() as { name: string }[];
+    if (!columns.some((column) => column.name === 'unit')) {
+      this.db.exec('ALTER TABLE design ADD COLUMN unit TEXT');
+      this.db.exec('ALTER TABLE design ADD COLUMN nesting TEXT');
+    }
     this.clock = options.clock ?? (() => new Date());
   }
 
@@ -126,6 +151,17 @@ export class DesignBook {
    * with the sentence that says which row is in force.
    */
   async record(design: EvaluationDesign, sampleCount = 0): Promise<DesignRecord> {
+    /**
+     * The seventh and eighth fields are not optional on a new row. A design that cannot say what
+     * one independent observation is cannot say whether its interval was computed over the right
+     * one, and defaulting the field to `episode` would be this store making the claim.
+     */
+    if (design.unit === null || design.nesting === null) {
+      throw new Error(
+        'a design written today states what one independent observation is and what it is nested in: ' +
+          'without them the interval cannot say whether two episodes from one scene were counted as two trials',
+      );
+    }
     const existing = this.read(design.sample);
     if (existing !== null) {
       const same = canonicalJson(contentOf(existing.design)) === canonicalJson(contentOf(design));
@@ -144,9 +180,9 @@ export class DesignBook {
     this.db
       .prepare(
         `INSERT INTO design (sample_id, sample_version, id, pairing, per_arm, statistic, strata,
-           resolves_points, recorded_at, sample_count)
+           resolves_points, recorded_at, sample_count, unit, nesting)
          VALUES (@sample_id, @sample_version, @id, @pairing, @per_arm, @statistic, @strata,
-           @resolves_points, @recorded_at, @sample_count)`,
+           @resolves_points, @recorded_at, @sample_count, @unit, @nesting)`,
       )
       .run({
         sample_id: design.sample.id,
@@ -159,6 +195,8 @@ export class DesignBook {
         resolves_points: design.resolvesPoints,
         recorded_at: at,
         sample_count: sampleCount,
+        unit: design.unit,
+        nesting: design.nesting,
       });
     return this.read(design.sample)!;
   }

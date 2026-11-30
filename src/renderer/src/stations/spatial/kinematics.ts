@@ -1,4 +1,5 @@
 import { SO101_JOINTS, SO101_PROXIES, type Pose } from './so101.ts';
+import type { UrdfJoint } from './urdf';
 
 /**
  * Forward kinematics over the arm's own joint tree, in the URDF's convention:
@@ -108,25 +109,49 @@ export function clampPose(pose: Pose): number[] {
     if (value === undefined || !Number.isFinite(value)) {
       return 0;
     }
-    const limit = joint.limit;
-    return limit === null ? value : Math.min(limit.upper, Math.max(limit.lower, value));
+    return clampTo(joint, value);
   });
+}
+
+/**
+ * Each link's frame in the world, from the root out, over any chain this build can express.
+ *
+ * `pose` carries one angle per *movable* joint in chain order; a `fixed` joint contributes its
+ * origin and no degree of freedom, which is why the chain is walked rather than indexed. The
+ * parameter exists so a solver can pose a chain the arm's own table does not name — the URDF's
+ * tool frame hangs off a fixed joint — without a second implementation of the arithmetic: a
+ * solver that unrolled its own chain would be a second arm, and the two would drift.
+ */
+export function framesForChain(chain: readonly UrdfJoint[], pose: Pose): Map<string, Matrix> {
+  const frames = new Map<string, Matrix>();
+  frames.set(chain[0]?.parent ?? 'base_link', identity());
+  let dof = 0;
+  for (const joint of chain) {
+    // From the parent's frame, not from whatever was walked last: a tree is not a list, and two
+    // joints that share a parent — the jaw and the tool frame both hang off the gripper link —
+    // would otherwise compose one onto the other and place the second where it is not.
+    let frame = frames.get(joint.parent) ?? identity();
+    frame = multiply(frame, originTransform(joint.origin.xyz, joint.origin.rpy));
+    if (joint.type !== 'fixed') {
+      const value = pose[dof];
+      dof += 1;
+      const angle = value === undefined || !Number.isFinite(value) ? 0 : clampTo(joint, value);
+      frame = multiply(frame, axisAngle(joint.axis, angle));
+    }
+    frames.set(joint.child, frame);
+  }
+  return frames;
+}
+
+/** One angle held inside one joint's published travel, which is what a pose means here. */
+function clampTo(joint: UrdfJoint, value: number): number {
+  const limit = joint.limit;
+  return limit === null ? value : Math.min(limit.upper, Math.max(limit.lower, value));
 }
 
 /** Each link's frame in the world, from the root out. */
 export function linkFrames(pose: Pose): Map<string, Matrix> {
-  const angles = clampPose(pose);
-  const frames = new Map<string, Matrix>();
-  let frame = identity();
-  let link = SO101_JOINTS[0]?.parent ?? 'base_link';
-  frames.set(link, frame);
-  SO101_JOINTS.forEach((joint, index) => {
-    frame = multiply(frame, originTransform(joint.origin.xyz, joint.origin.rpy));
-    frame = multiply(frame, axisAngle(joint.axis, angles[index] ?? 0));
-    link = joint.child;
-    frames.set(link, frame);
-  });
-  return frames;
+  return framesForChain(SO101_JOINTS, pose);
 }
 
 /** The arm's capsules in the world, which is what the picture and the sweep share. */

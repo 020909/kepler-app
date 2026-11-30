@@ -8,7 +8,10 @@
  * another lane is also editing.
  */
 export * from './ipc/actions.ts';
+export * from './ipc/model-agent.ts';
+export * from './code/register.ts';
 export * from './ipc/adoption.ts';
+export * from './ipc/operation-agent.ts';
 export * from './ipc/attempt.ts';
 export * from './ipc/bisect.ts';
 export * from './ipc/bundle-registry.ts';
@@ -37,6 +40,7 @@ export * from './ipc/rig.ts';
 export * from './ipc/run-sheet.ts';
 export * from './ipc/sample.ts';
 export * from './ipc/shelf.ts';
+export * from './ipc/spatial.ts';
 export * from './ipc/search.ts';
 export * from './ipc/suite.ts';
 export * from './ipc/sweep.ts';
