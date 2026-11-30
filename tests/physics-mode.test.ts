@@ -13,7 +13,8 @@ import { readDatasetIndex, verifyDataset } from '../src/main/lerobot/index.ts';
 import { writeGeneratedDataset } from '../src/main/lerobot/write.ts';
 import { planFromSentence, type ScenePlan } from '../src/shared/scene.ts';
 import { SO101_JOINTS, SO101_PROXIES } from '../src/renderer/src/stations/spatial/so101.ts';
-import { compileScene, interiorInWorld, jawGeometry } from '../src/shared/scene-compile.ts';
+import { compileScene, cupParts, FINGER_DEPTH_M, FINGER_TOP_M, interiorInWorld, jawGeometry, lateralWidthM } from '../src/shared/scene-compile.ts';
+import { graspWidthM } from '../src/main/generate/physics.ts';
 import { PHYSICS } from '../src/shared/physics.ts';
 import type { DatasetEpisodeRows, GeneratedProvenance } from '../src/shared/lerobot.ts';
 
@@ -126,6 +127,30 @@ describe('the scene, when it is going to be stepped', () => {
     const opens = (xml.match(/<body name="[a-z_0-9]+"/g) ?? []).length;
     const closes = (xml.match(/<\/body>/g) ?? []).length;
     expect(closes).toBe(opens);
+  });
+
+  it('measures the object across its own parts, in the band the fingers span', () => {
+    const parts = cupParts(0.022, 0.06, 0.004, [0.8, 0.06, 0.05, 1], 0.12).geoms;
+    const width = lateralWidthM(parts, PHYSICS.graspLiftM - FINGER_DEPTH_M, PHYSICS.graspLiftM + FINGER_TOP_M);
+    // The shell's box corners stand 2.7 mm outside the circle they are placed on, so the width is the
+    // ring's own 50.3 mm and not the 55 mm a radius times 1.25 would say. The base disc is 4 mm below
+    // the fingertips and cannot be closed on, so it must not set the gap either.
+    expect(width).toBeCloseTo(0.0503, 4);
+    expect(graspWidthM(plan())).toBeCloseTo(0.0503, 4);
+    // A band that misses the ring finds nothing rather than guessing.
+    expect(lateralWidthM(parts, 0.2, 0.3)).toBeNull();
+  });
+
+  it('closes inside that width on both faces, and clears it on both', () => {
+    const scene = physicsScene(plan());
+    const width = graspWidthM(plan()) ?? 0;
+    expect(scene.jaw.fingers.gapClosedM).toBeLessThan(width);
+    expect(scene.jaw.fingers.gapOpenM).toBeGreaterThan(width);
+    // Both carriages are on the published jaw joint and both slide along the closing axis. One face
+    // fixed to the wrist cannot clear the object on the way down: it must sit where the closed pair
+    // puts it, which is inside the object's width.
+    expect(scene.xml).toContain('joint1="jaw_slide_b" joint2="gripper"');
+    expect(scene.xml.match(/type="slide" axis="0 0 -?1"/g)).toHaveLength(2);
   });
 
   it('derives the jaw\u2019s opening from the object rather than from a literal', () => {
