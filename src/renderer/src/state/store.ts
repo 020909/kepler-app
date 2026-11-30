@@ -69,8 +69,13 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   /** Whether the intake ladder is over the stations: a foreign corpus, and the take table it becomes. */
   intakeOpen: boolean;
   /**
-   * Whether the operation pane is over the stations: what it asked for, what the gate said, what came
-   * back. A read of a record, so it starts closed every launch like the rest.
+   * The agent pane, which is open by default because it is where the product's core lives now: a
+   * machine with no key must see the sentence that says what to add, not discover it behind a key.
+   */
+  agentOpen: boolean;
+  /**
+   * Whether the operation pane is over the stations: what the agent asked a typed operation for, what
+   * the gate said, what came back. A read of a record, so it starts closed every launch like the rest.
    */
   operationOpen: boolean;
   /**
@@ -111,6 +116,7 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   setRegistryOpen(registryOpen: boolean): void;
   setLadderOpen(ladderOpen: boolean): void;
   setIntakeOpen(intakeOpen: boolean): void;
+  setAgentOpen(agentOpen: boolean): void;
   setOperationOpen(operationOpen: boolean): void;
   /**
    * Moves the global selection one iteration earlier or later, which is what comma and
@@ -186,6 +192,7 @@ export const useKeplerStore = create<KeplerState>()(
       registryOpen: false,
       ladderOpen: false,
       intakeOpen: false,
+      agentOpen: true,
       operationOpen: false,
       claims: [],
       runs: [],
@@ -207,6 +214,7 @@ export const useKeplerStore = create<KeplerState>()(
       setRegistryOpen: (registryOpen) => set({ registryOpen }),
       setLadderOpen: (ladderOpen) => set({ ladderOpen }),
       setIntakeOpen: (intakeOpen) => set({ intakeOpen }),
+      setAgentOpen: (agentOpen) => set({ agentOpen }),
       setOperationOpen: (operationOpen) => set({ operationOpen }),
       attachEvidence: async () => {
         const state = get();
