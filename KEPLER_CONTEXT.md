@@ -1,5 +1,7 @@
 # Kepler: project context
 
+**Last updated:** 30 November 2026, 02:40 UTC
+**On `main` at:** `986f3005`
 **Last updated:** 30 November 2026, 08:00 UTC
 **On `main` at:** `5895ca09`, plus the agent gateway below
 **Company:** Kyros Labs · **Repository:** github.com/020909/kepler-app (private)
@@ -14,6 +16,7 @@ This page is the status every agent reads before touching the build. It is writt
 
 Cursor for physical AI: one desktop application where a robot learning engineer reads the data, judges a recording, prices a change, starts a run, watches the rollout, replays the failure and defends the number without opening another window. Six stations on a permanent rail, plus the record as a layer through all of them.
 
+A natural-language agent is now the core of the product, and the typed proposals, the egress gate, the ledger and the signed claims are the safety layer beneath it. **The rule that stood here — there is no chat panel and there never will be — is dead as of 30 November 2026, by the owner's own instruction.** What replaced it is stricter than the rule it replaced: *the agent cannot do anything the person could not do by pressing a button.* Every tool in its catalogue names the channel its button uses, declares the surface a person reaches, and is refused by name if that channel is not registered. The model proposes; Kepler computes.
 There is a chat panel, and as of 30 November 2026 it is the front door: an agent that works the commands the stations already hold. The typed proposals, the egress gate, the ledger and the signed claims did not leave when it arrived — they are the layer beneath it, and they are the reason an agent is safe enough to ship. The model proposes; Kepler still computes, and every turn it takes is classified and recorded as it leaves.
 The natural-language agent is the core of the product: it reads the project, writes Python, runs it and answers in the window. The typed operations beneath it are the safety layer, not the surface — every action the agent takes is an argument that already exists on screen, returned as a type the application validates, shown as a diff or an ask before it happens. The model proposes; Kepler computes.
 
@@ -45,7 +48,7 @@ Its rule for **built** is the one to read with: *a person can reach it in the ap
 | 12 | The claim with `assisted_by` inside the id | done |
 | 13 | The bundle and `kepler verify` | done |
 | 14 | The config resolver and `_target_` | done |
-| 15 | The AI floor: one socket, one ceiling | done |
+| 15 | The AI floor: one socket, one ceiling | done; the floor now has a second door, and it is the agent's — the **operation surface** of Phase 0 in `RESEARCH-CURSOR-FOR-PHYSICAL-AI.md` (0b there; the code surface is 0a's, `src/main/code/`). The tool catalogue is **generated from the registrar list** rather than written beside it — each registrar declares its own tools where it mounts its channels, and `createIpcRegistrars` ends by flattening them into the `operation-agent` entry, so a tool cannot exist without a channel a person can press. Twelve tools, each with a typed schema, the surface it is, and the sentence it refuses with; a test refuses one whose channel is not registered. The loop (`src/main/operation/`) runs plan → call → observe → decide under four bounds: a hard iteration cap that ends with a sentence, a per-call ceiling that aborts the tool, a generation ceiling, and one signal that reaches both the generation and the tool in flight. **Every observation is classified against the project ceiling before the model sees it**; a refusal reaches the model as a sentence naming what to ask for instead, and the answer stays beside it in the record. **The record is the shared transcript** (`src/main/transcript/`, the profile's ledger file): two producers, one table, with `operation` and `run-end` rows carrying the call, its gate verdict and its milliseconds, and `claimable` derived from the producer so only the typed operation half can produce something a claim cites. `Cmd J` opens the pane: one row per call with what was asked, what the gate said, what came back and how long it took, prose and calls as different rows, and a stop that leaves the record readable. Proved with a scripted provider, not a model. **Not yet:** no provider is wired (the run header says `scripted`), no tool writes anything — a verdict, a claim and an exclusion stay the person's — and the classifier still sends prose to `raw`, so a real chat turn needs the first-run consent blocker 1 of the plan names before 0c turns a model on |
 | 16 | The repair action with a real demotion | done |
 | 17 | The brief | done |
 | 18 | The unsigned dmg and the release check | done |

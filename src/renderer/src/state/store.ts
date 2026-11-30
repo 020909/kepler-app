@@ -74,6 +74,11 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
    */
   agentOpen: boolean;
   /**
+   * Whether the operation pane is over the stations: what the agent asked a typed operation for, what
+   * the gate said, what came back. A read of a record, so it starts closed every launch like the rest.
+   */
+  operationOpen: boolean;
+  /**
    * What the record proves about the claims and the runs an iteration could be joined to.
    * Held apart from the iteration itself so the join is a pure function of what was read,
    * and so a read that fails leaves the last proven join on screen rather than blanking it.
@@ -112,6 +117,7 @@ export interface KeplerState extends EpisodeSlice, FossilSlice {
   setLadderOpen(ladderOpen: boolean): void;
   setIntakeOpen(intakeOpen: boolean): void;
   setAgentOpen(agentOpen: boolean): void;
+  setOperationOpen(operationOpen: boolean): void;
   /**
    * Moves the global selection one iteration earlier or later, which is what comma and
    * period do at Fit tempo. Reading the index here rather than in the listener keeps the
@@ -187,6 +193,7 @@ export const useKeplerStore = create<KeplerState>()(
       ladderOpen: false,
       intakeOpen: false,
       agentOpen: true,
+      operationOpen: false,
       claims: [],
       runs: [],
       tempo: 'take',
@@ -208,6 +215,7 @@ export const useKeplerStore = create<KeplerState>()(
       setLadderOpen: (ladderOpen) => set({ ladderOpen }),
       setIntakeOpen: (intakeOpen) => set({ intakeOpen }),
       setAgentOpen: (agentOpen) => set({ agentOpen }),
+      setOperationOpen: (operationOpen) => set({ operationOpen }),
       attachEvidence: async () => {
         const state = get();
         const root = openRoot(state);

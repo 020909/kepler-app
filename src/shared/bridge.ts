@@ -3,6 +3,8 @@
  * interface needs from the main process, and nothing else.
  */
 import type { AllocateRequest, BudgetReport } from './governor.ts';
+import type { OperationCatalogueView, OperationRun } from './operation.ts';
+import type { TranscriptEntry } from './code.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -130,6 +132,19 @@ export interface ComposeRequest {
 export interface KeplerBridge {
   readonly version: string;
   readonly platform: Platform;
+  /**
+   * The operation surface: the typed operations it may call, one run at a time, the stop, the record.
+   *
+   * `operationRun` returns an id at once and the run speaks through `onOperationEntry`, so a pane
+   * shows a row as it lands rather than a spinner that becomes a list. `operationRecord(id)` reads the
+   * same rows back from the shared transcript, which is what makes a stopped run still readable.
+   */
+  operationCatalogue(): Promise<OperationCatalogueView>;
+  operationRun(request: { readonly prompt: string; readonly root: string | null }): Promise<{ readonly id: string }>;
+  operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
+  operationRecord(id: string): Promise<OperationRun | null>;
+  operationRuns(limit?: number): Promise<readonly OperationRun[]>;
+  onOperationEntry(listener: (entry: TranscriptEntry) => void): () => void;
   /** Opens a dataset folder and returns the index computed from it. */
   openDataset(root: string): Promise<DatasetIndex>;
   /** Asks the machine what it can decode at, for a set of camera tiles. */

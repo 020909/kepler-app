@@ -131,6 +131,8 @@ describe('the keys the demo is performed with', () => {
       'actions',
       // Cmd Shift A: the agent pane, which is open by default and closed from the keyboard.
       'agent',
+      // Cmd J: the operation surface, its calls and the gate's verdict on each answer.
+      'operation',
       // `B`: the bisect, one protocol across the members that bracket a change (spec 2.16).
       'bisect',
       'code-proposal',
