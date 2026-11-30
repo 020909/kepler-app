@@ -363,7 +363,8 @@ describe('the failures a provider can hand back', () => {
       (error: AgentRefusal) => error,
     );
     expect(failure?.code).toBe('unauthorized');
-    expect(failure?.sentence).toContain('the provider refused the key (HTTP 401');
+    /** The provider that refused is named, because a person can have more than one configured. */
+    expect(failure?.sentence).toContain('Anthropic refused the key (HTTP 401');
     expect(failure?.sentence).toContain('this test’s key store');
     expect(failure?.sentence).not.toContain(SECRET);
     /** The provider quoted the key in its own error; the sentence must not carry it through. */

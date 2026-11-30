@@ -9,12 +9,16 @@ import type {
 } from '../../../shared/agent.ts';
 import {
   DEFAULT_BASE_URL,
+  PRESET_MODEL,
+  PROVIDER_KINDS,
+  PROVIDER_LABELS,
   describeMeter,
   describeMoney,
   estimateCost,
   estimateRequestTokens,
   formatCount,
   formatMicros,
+  keyFromEnvironment,
 } from '../../../shared/agent.ts';
 import { useKeplerStore } from '@renderer/state/store';
 import { SURFACE_STATES, agentStateOf, stateAttributes } from '@renderer/design/states';
@@ -64,10 +68,19 @@ const EMPTY_DRAFT: Draft = {
   outputPrice: '',
 };
 
-const KIND_LABELS: Readonly<Record<ProviderKind, string>> = {
-  anthropic: 'Anthropic',
-  openai: 'OpenAI-compatible',
-  local: 'On this machine',
+const KIND_LABELS: Readonly<Record<ProviderKind, string>> = PROVIDER_LABELS;
+
+/**
+ * The model each provider's own documentation names first, as a placeholder and nothing more.
+ *
+ * A placeholder is not a default: saving still needs a typed model, because a build that quietly
+ * chose a model for a person would be choosing what their tokens buy.
+ */
+const MODEL_PLACEHOLDER: Readonly<Record<ProviderKind, string>> = {
+  anthropic: 'claude-sonnet-5-5',
+  openai: 'gpt-6-luna',
+  nim: 'a tool-calling model from this account’s catalogue',
+  local: 'qwen2.5-coder:1.5b',
 };
 
 const STATE_LABELS: Readonly<Record<AgentStatus['state'], string>> = {
@@ -323,7 +336,11 @@ export function AgentPane(): JSX.Element {
       {status !== null && status.state !== 'ready' ? (
         <details className="agent-setup" data-agent-setup>
           <summary className="agent-setup-summary">
-            {status.provider === null ? 'add a model' : `paste the key for ${status.provider.kind}`}
+            {status.provider === null
+              ? 'add a model'
+              : keyFromEnvironment(status.provider.kind)
+                ? `${KIND_LABELS[status.provider.kind]} has no key on this machine`
+                : `paste the key for ${status.provider.kind}`}
           </summary>
           {status.provider === null ? (
             <form
@@ -339,10 +356,11 @@ export function AgentPane(): JSX.Element {
                   value={draft.kind}
                   onChange={(event) => {
                     const kind = event.target.value as ProviderKind;
-                    setDraft({ ...draft, kind, baseUrl: DEFAULT_BASE_URL[kind] });
+                    /** A preset brings its own model and address, so the fields are not left empty. */
+                    setDraft({ ...draft, kind, baseUrl: DEFAULT_BASE_URL[kind], model: PRESET_MODEL[kind] ?? draft.model });
                   }}
                 >
-                  {(['anthropic', 'openai', 'local'] as const).map((kind) => (
+                  {PROVIDER_KINDS.map((kind) => (
                     <option key={kind} value={kind}>
                       {KIND_LABELS[kind]}
                     </option>
@@ -366,7 +384,7 @@ export function AgentPane(): JSX.Element {
                 <input
                   value={draft.model}
                   onChange={(event) => setDraft({ ...draft, model: event.target.value })}
-                  placeholder={draft.kind === 'local' ? 'qwen2.5-coder:1.5b' : draft.kind === 'anthropic' ? 'claude-sonnet-5-5' : 'gpt-6-luna'}
+                  placeholder={MODEL_PLACEHOLDER[draft.kind]}
                   spellCheck={false}
                   autoComplete="off"
                 />
@@ -408,7 +426,17 @@ export function AgentPane(): JSX.Element {
             </form>
           ) : null}
 
-          {status.state === 'no-key' ? (
+          {/*
+            A provider whose key comes from the environment gets no field: there is nowhere to type a
+            secret this machine already carries, and a field would invite a second copy of it.
+          */}
+          {status.state === 'no-key' && status.provider !== null && keyFromEnvironment(status.provider.kind) ? (
+            <p className="agent-sentence" data-agent-env-key>
+              {status.sentence}
+            </p>
+          ) : null}
+
+          {status.state === 'no-key' && (status.provider === null || !keyFromEnvironment(status.provider.kind)) ? (
             <form
               className="agent-form agent-key"
               onSubmit={(event) => {

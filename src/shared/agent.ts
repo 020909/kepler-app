@@ -1,11 +1,11 @@
 /**
  * The agent's vocabulary: what a provider is, what a turn returns, and what a turn costs.
  *
- * Three providers speak three shapes, and everything above this file is written against one
+ * Four providers speak three shapes, and everything above this file is written against one
  * interface: `complete(messages, tools, options)` in, `{text, toolCalls, usage}` out. A provider is
  * a value in a settings file rather than a branch in the application, so a person can point Kepler
- * at Anthropic, at any OpenAI-compatible gateway, or at a model running on this machine with no
- * account anywhere.
+ * at Anthropic, at any OpenAI-compatible gateway, at NVIDIA NIM, or at a model running on this
+ * machine with no account anywhere.
  *
  * Two rules are structural here rather than documented above the code:
  *
@@ -17,17 +17,61 @@
  *   no state in which the application is stuck: every typed surface works in all four.
  */
 
-/** The three shapes this build speaks. `local` covers Ollama's own API and llama.cpp's OpenAI one. */
-export type ProviderKind = 'anthropic' | 'openai' | 'local';
+/**
+ * The shapes this build speaks. `local` covers Ollama's own API and llama.cpp's OpenAI one; `nim`
+ * speaks OpenAI's shape at NVIDIA's endpoint, and exists as a kind of its own for one reason: its
+ * key is never typed into a pane. The machine carries `NVIDIA_NIM_API_KEY` and the build reads it
+ * where it is used, so a preset that asked a person to paste it would be asking for a secret the
+ * machine already holds.
+ */
+export type ProviderKind = 'anthropic' | 'openai' | 'nim' | 'local';
 
-export const PROVIDER_KINDS: readonly ProviderKind[] = ['anthropic', 'openai', 'local'];
+export const PROVIDER_KINDS: readonly ProviderKind[] = ['anthropic', 'openai', 'nim', 'local'];
 
 /** The address each provider is reached at when nobody named another. */
 export const DEFAULT_BASE_URL: Readonly<Record<ProviderKind, string>> = {
   anthropic: 'https://api.anthropic.com',
   openai: 'https://api.openai.com',
+  nim: 'https://integrate.api.nvidia.com',
   local: 'http://127.0.0.1:11434',
 };
+
+/** What each provider is called in a pane, which is a product name rather than a wire name. */
+export const PROVIDER_LABELS: Readonly<Record<ProviderKind, string>> = {
+  anthropic: 'Anthropic',
+  openai: 'OpenAI-compatible',
+  nim: 'NVIDIA NIM',
+  local: 'On this machine',
+};
+
+/**
+ * The model a preset names, where a provider is one preset rather than a form.
+ *
+ * NIM is a preset because its key is the machine's, so it names its model too: a person choosing
+ * NVIDIA NIM is choosing the account's model as well, and the field is prefilled rather than empty.
+ * It is still editable, because the catalogue can change under us and a name is not a lock.
+ */
+export const PRESET_MODEL: Readonly<Partial<Record<ProviderKind, string>>> = {
+  nim: 'z-ai/glm-5.3-flash',
+};
+
+/** The variables a key may arrive in, tried in order. `local` has none because it needs none. */
+export const PROVIDER_KEY_ENV: Readonly<Record<ProviderKind, readonly string[]>> = {
+  anthropic: ['ANTHROPIC_API_KEY', 'KEPLER_ANTHROPIC_KEY'],
+  openai: ['OPENAI_API_KEY', 'KEPLER_OPENAI_KEY'],
+  nim: ['NVIDIA_NIM_API_KEY'],
+  local: [],
+};
+
+/**
+ * Whether a provider's key comes only from this process's environment.
+ *
+ * For such a provider the pane has no key field: there is nowhere to type a secret the machine is
+ * already carrying, and a field would invite a person to paste one into a second store.
+ */
+export function keyFromEnvironment(kind: ProviderKind): boolean {
+  return kind === 'nim';
+}
 
 /** Ollama has its own API; llama.cpp, vLLM and most gateways speak OpenAI's. */
 export type LocalShape = 'ollama' | 'openai';
