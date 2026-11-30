@@ -36,7 +36,7 @@ Its rule for **built** is the one to read with: *a person can reach it in the ap
 | 4 | The ISO BMFF sample table | done |
 | 5 | The pixel budget and the named demotion | done |
 | 6 | The fossil reader over the run history | done |
-| 7 | The statistics sidecar | done |
+| 7 | The statistics sidecar | done; the sidecar carries Holm–Bonferroni over a family the caller declares (raw and adjusted p, the family named on the output, a family of one refused rather than printed as p 1) and the cluster-robust interval over the declared unit (design effect from the cluster counts, the unit and nesting in the sentence, refused below four clusters with the count it needs) |
 | 8 | Pairing over shared seeds, or a refusal | done |
 | 9 | The audit and its checks | done |
 | 10 | The scan with its coverage stated | done |
@@ -188,7 +188,7 @@ Two decisions, both about not inventing a choice. The value follows from the rea
 
 *Expect.* The expectation used to be about attempt `413`, a number that existed in a fixture. It is about the iteration every station is a view of — or the newest attempt the record holds — and the episodes are chips from the dataset's own index. `check it against the dataset` sends the entry through `kepler.expectation` against the open folder; the live preview above stays local because the arithmetic is the same one and a keystroke should not be a request.
 
-*A design.* The Replay station writes the six fields the record freezes — pairing, episodes per arm, statistic, strata, the smallest difference it could resolve — through `recordDesign`, and reads back the frozen design with `design`. A number with no design still says `design unknown` with the sentence saying why, because a number designed badly and a number with no design at all are different facts.
+*A design.* The Replay station writes the eight fields the record freezes — pairing, episodes per arm, statistic, strata, the smallest difference it could resolve, what one independent observation is, and what it is nested in — through `recordDesign`, and reads back the frozen design with `design`. A number with no design still says `design unknown` with the sentence saying why, because a number designed badly and a number with no design at all are different facts. The last two fields are refused when a new design leaves them out, and a row written before 30 November 2026 reads them as `unit and nesting not stated` rather than being given a default nobody chose.
 
 One bug came out of building it and is worth recording: a selector that builds an array (`iterationsOf(state)`) returns a new array on every store read, so the Train station re-rendered until React refused (#185). The fix is to select the three stable values and join them once in a `useMemo` — which is the rule for every selector in this build that derives rather than reads.
 

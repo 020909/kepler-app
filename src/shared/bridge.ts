@@ -38,6 +38,7 @@ import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
 import type { PairingReport } from './pairing.ts';
+import type { ClusterDeclaration } from './cluster.ts';
 import type { DatasetIndex } from './lerobot.ts';
 import type { TakeSummary } from './take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from './claim.ts';
@@ -98,6 +99,8 @@ export interface PairRequest {
   readonly indexFile?: string;
   readonly root?: string;
   readonly confidence?: number;
+  /** How the shared seeds were clustered, when the caller knows. */
+  readonly clusters?: ClusterDeclaration;
 }
 
 export interface ComposeRequest {
