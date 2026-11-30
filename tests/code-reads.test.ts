@@ -214,7 +214,7 @@ describe('the approval rules', () => {
     expect(asked.command.state).toBe('awaiting-approval');
     expect(asked.command.approvedBy).toBeNull();
     expect(asked.command.startedAt).toBeNull();
-    expect(session.entries().map((entry) => entry.kind)).toEqual(['command-asked']);
+    expect(session.entries().map((entry) => entry.kind)).toEqual(['command-asked', 'command-sandbox']);
     expect(session.state().awaiting.command).toBe(asked.command.id);
   });
 
@@ -227,6 +227,7 @@ describe('the approval rules', () => {
     expect(answered.command.exitCode).toBeNull();
     expect(session.entries().map((entry) => entry.kind)).toEqual([
       'command-asked',
+      'command-sandbox',
       'command-refused',
     ]);
     expect(session.entries().at(-1)?.say).toBe('a person refused `make clean` — that would rebuild the environment');

@@ -45,6 +45,7 @@ import type { TranscriptKind } from '../../shared/code.ts';
 import { applyPatch, kindOf, unifiedDiff } from './diff.ts';
 import { classify, DEFAULT_RULES, ruleFor } from './policy.ts';
 import { CommandRunner, type RunOutcome } from './runner.ts';
+import { denialsIn, disposeProfile, planSandbox, type SandboxPlan } from './sandbox.ts';
 import { formatOf, glob, grep, readFile as readProjectText, resolveInside, resolveRoot, relative } from './reader.ts';
 
 /** The longest a command may run before the runner kills its group. */
@@ -97,6 +98,8 @@ export class CodeSession {
   readonly #home: string;
   readonly #state: Mutable = { proposals: new Map(), commands: new Map() };
   readonly #waiters = new Map<string, (command: CodeCommand) => void>();
+  /** The profile each live command runs under, so it can be deleted when the command ends. */
+  readonly #profiles = new Map<string, SandboxPlan>();
   #base: Promise<string> | null = null;
 
   constructor(options: CodeSessionOptions) {
@@ -421,6 +424,7 @@ export class CodeSession {
         startedAt: null,
         endedAt: this.#now().toISOString(),
         timeoutMs,
+        sandbox: { kind: 'none', network: request.network === true, note: 'the command was refused before it was planned' },
       });
       this.#record('refusal', refusal.sentence, { command, code: refusal.code, name: refusal.name });
       this.#emit({ kind: 'command', runId: this.runId, commandId: id });
@@ -428,6 +432,11 @@ export class CodeSession {
     }
 
     const id = `x-${randomUUID()}`;
+    /**
+     * The profile is planned before the ask, so what a person is asked to approve is the command
+     * *as it will run*: sandboxed, with the network off unless it said otherwise.
+     */
+    const plan = await planSandbox({ root: base, network: request.network === true });
     const rule = ruleFor(command, this.#rules);
     const ask: CodeCommandAsk = { id, runId: this.runId, command, cwd: base, rule: rule?.shows ?? null, at: this.#now().toISOString() };
     const pending: CodeCommand = {
@@ -443,6 +452,7 @@ export class CodeSession {
       startedAt: null,
       endedAt: null,
       timeoutMs,
+      sandbox: { kind: plan.kind, network: plan.network, note: plan.note },
     };
     this.#state.commands.set(id, pending);
     this.#record(
@@ -450,7 +460,14 @@ export class CodeSession {
       rule === null
         ? `asked to run \`${command}\` in the project folder, and no rule covers it, so it waits for a person`
         : `asked to run \`${command}\`, and the rule \`${rule.shows}\` covers it`,
-      { command, cwd: base, rule: rule?.shows ?? null, timeoutMs },
+      { command, cwd: base, rule: rule?.shows ?? null, timeoutMs, sandbox: plan.kind },
+    );
+    this.#record(
+      'command-sandbox',
+      plan.kind === 'sandbox-exec'
+        ? `sandboxed by \`sandbox-exec\`: writes inside the project and the temp folder only, ${plan.network ? 'network declared by the caller' : 'no network'}`
+        : (plan.note ?? 'the command ran with no sandbox'),
+      { command, kind: plan.kind, network: plan.network, note: plan.note },
     );
     this.#emit({ kind: 'command', runId: this.runId, commandId: id });
 
@@ -460,6 +477,7 @@ export class CodeSession {
     } else if (this.#approver !== undefined) {
       const answer = await this.#approver(ask).catch((): CodeAnswer => ({ kind: 'refuse', reason: 'the window went away before an answer came' }));
       if (answer.kind === 'refuse') {
+        await disposeProfile(plan);
         const rejected: CodeCommand = { ...pending, state: 'refused', refusal: null, endedAt: this.#now().toISOString() };
         this.#state.commands.set(id, rejected);
         this.#record('command-refused', `a person refused \`${command}\`${answer.reason.trim() === '' ? '' : ` — ${answer.reason.trim()}`}`, {
@@ -478,6 +496,7 @@ export class CodeSession {
        * Nobody is there to answer. The row stays `awaiting-approval` and the caller is told so by
        * the command's own state: an ask that was never answered is not an approval.
        */
+      await disposeProfile(plan);
       return { ok: true, command: pending };
     }
 
@@ -487,11 +506,13 @@ export class CodeSession {
     this.#record('command-started', `started \`${command}\` in ${base}`, { command, cwd: base, timeoutMs });
     this.#emit({ kind: 'command', runId: this.runId, commandId: id });
 
+    this.#profiles.set(id, plan);
     this.#runner.start({
       id,
       command,
       cwd: base,
       timeoutMs,
+      sandbox: plan.profileFile,
       onOutput: (chunk) => {
         const live = this.#state.commands.get(id);
         if (live === undefined) return;
@@ -555,6 +576,8 @@ export class CodeSession {
   /** Kill everything still running. The application calls this when the window goes. */
   close(): void {
     this.#runner.cancelAll();
+    for (const plan of this.#profiles.values()) void disposeProfile(plan);
+    this.#profiles.clear();
   }
 
   #finished(id: string, outcome: RunOutcome): void {
@@ -569,6 +592,21 @@ export class CodeSession {
       endedAt: this.#now().toISOString(),
     };
     this.#state.commands.set(id, done);
+    const plan = this.#profiles.get(id);
+    this.#profiles.delete(id);
+    /**
+     * A denial is recorded by the path the kernel refused, read from the command's own words. The
+     * exit code alone would say a command failed; this says what the boundary held.
+     */
+    for (const denial of denialsIn(outcome.output)) {
+      this.#record('command-denied', `the sandbox denied a write to ${denial.path}: the kernel refused it, and the command's own error names the path`, {
+        command: command.command,
+        path: denial.path,
+        denied: denial.denied,
+        sandbox: plan?.kind ?? 'none',
+      });
+    }
+    if (plan !== undefined) void disposeProfile(plan);
     if (outcome.output.trim() !== '') {
       this.#record('command-output', `\`${command.command}\` printed ${outcome.output.split('\n').filter((line) => line !== '').length} lines`, {
         command: command.command,

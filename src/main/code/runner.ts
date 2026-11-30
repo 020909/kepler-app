@@ -11,6 +11,7 @@
  * record nobody queries, and the tail is what a person needs when a command fails.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { SANDBOX_EXEC } from './sandbox.ts';
 
 /** How much output the record keeps per command, in bytes. */
 export const OUTPUT_TAIL = 8 * 1024;
@@ -23,6 +24,8 @@ export interface RunStart {
   readonly command: string;
   readonly cwd: string;
   readonly timeoutMs: number;
+  /** The profile to run the shell under, or null for the machine's own permissions. */
+  readonly sandbox: string | null;
   readonly onOutput: (chunk: string) => void;
   readonly onDone: (outcome: RunOutcome) => void;
 }
@@ -57,7 +60,9 @@ export class CommandRunner {
   }
 
   start(start: RunStart): void {
-    const child = spawn('/bin/sh', ['-lc', start.command], {
+    const file = start.sandbox === null ? '/bin/sh' : SANDBOX_EXEC;
+    const args = start.sandbox === null ? ['-lc', start.command] : ['-f', start.sandbox, '/bin/sh', '-lc', start.command];
+    const child = spawn(file, args, {
       cwd: start.cwd,
       // A group of its own: the only handle that reaches the children a shell leaves behind.
       detached: true,

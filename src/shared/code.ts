@@ -185,6 +185,20 @@ export type CommandState =
   | 'cancelled'
   | 'timed-out';
 
+/**
+ * Whether a command ran inside the kernel's boundary, and why it did not when it did not.
+ *
+ * This is a field on the command rather than a note in a log somewhere: a record that does not
+ * say whether a command was sandboxed cannot be trusted a month later about what it contained.
+ */
+export interface CommandSandbox {
+  readonly kind: 'sandbox-exec' | 'none';
+  /** Whether the caller declared the network. Off means no socket was allowed at all. */
+  readonly network: boolean;
+  /** The sentence a person reads when the sandbox did not apply, or null when it did. */
+  readonly note: string | null;
+}
+
 export interface CodeCommand {
   readonly id: string;
   readonly runId: string;
@@ -202,12 +216,18 @@ export interface CodeCommand {
   readonly endedAt: string | null;
   /** Milliseconds the runner allowed, so a timeout is a stated fact rather than an absence. */
   readonly timeoutMs: number;
+  readonly sandbox: CommandSandbox;
 }
 
 export interface CodeRunRequest {
   readonly command: string;
   /** Milliseconds before the runner kills the tree. Defaults to two minutes. */
   readonly timeoutMs?: number;
+  /**
+   * Whether this command needs to open a socket. Off by default: the profile denies the network
+   * unless the command says it needs one, and the record keeps the declaration.
+   */
+  readonly network?: boolean;
 }
 
 export type CodeRunResult =
@@ -257,7 +277,9 @@ export type TranscriptKind =
   | 'command-approved'
   | 'command-refused'
   | 'command-started'
+  | 'command-sandbox'
   | 'command-output'
+  | 'command-denied'
   | 'command-exit'
   | 'command-cancelled'
   | 'refusal'
