@@ -122,23 +122,22 @@ Never compete with Antioch on simulation fidelity. Compete on the gripper. Compe
 
 ## What is built today
 
-The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `main`.
+A real Electron desktop app (Electron 45, React 19, TypeScript, Zustand, Monaco, Three.js), a Rust statistics sidecar and two Python processes, with seven stations on one rail and one agent conversation.
 
 **Working:**
-- Seven stations on one rail (code, record, train, visualise, replay, evaluate, loop)
-- Evidence ledger with signed claims (BLAKE3, DSSE envelope)
-- Agent with code surface (read/write files, reviewable diffs, sandboxed command runner) and operation surface (typed, gated, logged)
-- MuJoCo physics simulator as Python sidecar (sim/physics.py)
-- Full loop: sentence → scene → 200 demonstrations → sealed card → train → evaluate → claim file
-- Egress gate, consent layer, provenance check on every number
-- Packaged DMG installer
-- LeRobot dataset import via Hub
-- IK and reachability refusal (gripper 5cm vs cup 8cm → instant impossible answer)
+- Seven stations on one rail: code, record, train, visualise, replay, evaluate, loop. Loop is the default.
+- Evidence ledger and signed claims (BLAKE3, Ed25519, DSSE/in-toto attestation; `bin/kepler-verify.mjs` checks one with no app installed).
+- One agent surface: code tools (read, list, search, propose a diff, run a command with approval and undo) and typed operation tools (dataset, takes, claims, experiment) in one transcript, behind one egress gate and one provenance check.
+- MuJoCo physics backend (`sim/physics.py`): contact pairs, solver counters, worst substep move, and a JSONL step log per episode.
+- Full loop: sentence → scene → 200 demonstrations → sealed design → fit (Kaggle, 400 epochs, or a supplied checkpoint) → held-out evaluation → paired comparison → three physics audits → claim → bundle → signature.
+- Egress gate, consent layer and provenance check on every number.
+- Packaged unsigned DMG (469 MB); a person signed a claim inside the packaged app and the bundle verified `verdict ok`.
+- LeRobot dataset import via the Hub, IK and the reachability refusal (gripper 5 cm vs cup 8 cm → an instant impossible answer).
 
-**Fixed on 30 November, merged to `main` as `75e15543` (the physics fix itself is `cad65191`):**
-- **The fit is seeded.** `sim/train.py` calls `torch.manual_seed(seed)` and seeds the numpy fallback, so the same data and recipe are byte-identical weights; a different seed is different weights. Two 400-epoch fits on one dataset hashed the same.
+**The state on 30 November (physics `cad65191`, merge `75e15543`, audit `81e79606`, paired `65671e62`, UI `488f959f`):**
+- **The fit is seeded.** `sim/train.py` calls `torch.manual_seed`, `cuda.manual_seed_all`, pins cuDNN and asks for deterministic algorithms, so the same data and recipe are the same weights. Two 400-epoch CPU fits on one dataset hashed the same. On CUDA some kernels still reduce in a hardware-dependent order; the checkpoint digest is the evidence that two runs were the same.
 - **The cup's inertia no longer compounds.** `sim/physics.py` scaled the *current* inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. A reset now scales the compiled base, so every episode starts from one world.
-- **The fixes are measured, not argued.** Same seed, same 200 sealed scenes, three runs: the scripted controller in physics **100.0% [98.1, 100.0]**; the trained policy in kinematic **100.0% [98.1, 100.0]**; the trained policy in physics **35.5% [29.2, 42.3]**. The pre-fix numbers (27.5% scripted, 99.0% kinematic, 5.0% physics) are history, in KEPL-122's commit. The jaw fix raised the scripted number; the inertia fix roughly doubled the trained policy's.
+- **The fixes are measured, not argued.** Same seed, same 200 sealed scenes, three runs: the scripted controller in physics **100.0% [98.1, 100.0]**; the trained policy in kinematic **100.0% [98.1, 100.0]**; the trained policy in physics **35.5% [29.2, 42.3]** on a local CPU torch fit. The product path — a Kaggle 400-epoch fit on the same data — is **31.5% [25.5, 38.2]**, and that is the number the paired result below quotes. The pre-fix numbers (27.5% scripted, 99.0% kinematic, 5.0% physics) are history, in KEPL-122's commit. The jaw fix raised the scripted number; the inertia fix roughly doubled the trained policy's.
 - **The local fit's floor is torch, not numpy.** The same 400-epoch recipe on numpy lands at 0 of 200; on torch (CPU) it lands at 200 of 200 in kinematic. The app's environment pins do not include torch yet.
 - **The paired evaluation exists, and the trained arm loses honestly.** Trained 63/200 (31.5% [25.5, 38.2]) against the scripted controller's 200/200 (100.0%) on the same sealed scenes: **−68.5 pp [−74.5, −61.5]**, Newcombe paired score interval 95%, exact McNemar p < 1e-40 over 137 discordant scenes (0 trained-only, 137 scripted-only). The fit came from Kaggle, not this laptop: 19,200 samples, 400 epochs, loss 0.0298 → 0.0014, 23.3 s on a T4, checkpoint `sha256:f9dc05f6…`.
 - **The physics audit has three checks.** The backend emits every cup contact (pair, depth, normal force), the solver's iteration/warning state, and the worst substep movement for each frame; each episode writes a JSONL step log. `src/main/audit/physics.ts` reads it: **solver-ejection** (a body moved >3 mm in one 1/600 s substep while >2 mm inside another), **spawned-inside-support** (the cup began inside the table, tray or floor), and **stuck-to-gripper** (the cup followed the retreating tool for five frames after the jaws were commanded open). A flag counts only when the episode actually failed. On 200 sealed scenes the paired run writes 600 episodes (200 demonstrations, 200 scripted, 200 trained) and 72,000 frames: **0 ejections, 0 spawned inside a support, 1 stuck to the gripper** — a demonstration whose cup followed the retreating hand. Every held-out failure in the trained run is the policy's; the one simulator fault is a training demonstration.
@@ -146,6 +145,9 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 
 **Still open:**
 - **Trained policy still loses to its own script in physics** — 31.5% against 100%, at one seed and 200 scenes, interval −74.5 to −61.5 pp. That is the finding, not a reader defect.
+- **Station-specific UI**: the shell and type are shared, but only Loop, Agent and the certificate have been redesigned. Code, Record, Train, Visualise, Replay and Evaluate still use their earlier internal layouts.
+- **The moat dataset**: the audit labels exist per run and travel in the claim, but they are not yet aggregated across runs into the dataset the Kyros Labs model needs.
+- **Agent composition**: the loop is still a fixed pipeline behind one typed operation; the agent cannot yet choose mode/episodes/seed or write the configs itself.
 
 **Not built yet (from the 16-layer plan):**
 - Real robot deployment (ROS 2, vendor SDKs, hardware connectors) — Layer 12/13
@@ -161,22 +163,32 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 
 ## Immediate next steps (in order)
 
-1. ~~**Fix physics seeding**~~ — done: the fit is seeded, the inertia no longer compounds, and three runs at one seed give one number (see above).
-2. ~~**Merge grasp fix (#183)**~~ — merged with KEPL-122, and the whole branch landed on `main` as `75e15543`.
-3. ~~**Finish the signature in the packaged build**~~ — done: the packaged app asked, a person pressed **Sign**, and the verifier printed `verdict ok` over a complete claim.
-4. ~~**Finish the audit checks**~~ — done: all three read the step log, and a flag counts only on a failed episode.
-5. ~~**Paired evaluation against scripted baseline with confidence interval**~~ — done: −68.5 pp [−74.5, −61.5], McNemar p < 1e-40. The next work is the moat dataset and the agent composing the loop.
+1. ~~**Fix physics seeding**~~ — `cad65191`: the fit is seeded (CPU and CUDA), the cup's inertia scales from the compiled base, and the checkpoint reader accepts both layouts. Merged in `75e15543`.
+2. ~~**Merge grasp fix (#183)**~~ — `75e15543`: KEPL-122, the jaw fix and the NIM preset landed together.
+3. ~~**Finish the signature in the packaged build**~~ — `ffe1ba57`: the verifier runs from the bundle; a person pressed **Sign**; `verdict ok` over a complete claim, human present.
+4. ~~**Finish the audit checks**~~ — `493df124` (step log + solver-ejection), `81e79606` (spawned-inside-support + stuck-to-gripper), `65af57df` (baseline/trained logs separated, failure-only flags, CUDA determinism flags).
+5. ~~**Paired evaluation against scripted baseline**~~ — `65671e62`: trained 63/200 (31.5% [25.5, 38.2]) vs scripted 200/200 (100.0%), **−68.5 pp [−74.5, −61.5]**, Newcombe paired, exact McNemar p < 1e-40.
+6. ~~**UI pass**~~ — `9b28ac5c` (one conversation, model row in the agent pane) and `488f959f` (loop timeline, 64px numbers, claim certificate, 460px agent sheet, hidden empty inspector).
 
-**Steps 1–5 are complete on `main`, merged as `75e15543` on 30 November 2026.** The local gates
-were: the statistics sidecar's build and 25 tests, `pnpm typecheck`, `pnpm tokens:check`,
-`pnpm pages:check`, the suite (2,191 passed, 1 known laptop failure, 4 skipped), the refusal
-rehearsal, and `pnpm build`. No CI was waited for.
+**Steps 1–5 and the UI pass are complete on `main`; the UI pass is `488f959f`.** The local gates were: the statistics sidecar's build and 25 tests, `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, the suite (**2,192 passed, 1 known laptop failure, 4 skipped**), the refusal rehearsal, and `pnpm build`. No CI was waited for.
+
+The next work, in order: station-specific UI polish; aggregate the per-run audit labels into the moat dataset; let the agent choose the loop's mode, episodes and seed and write the configs itself. Hardware connectors and world models stay out until those land.
+
+## The interface (30 November, `488f959f`)
+
+The design is Cursor-shaped: dark, hairline borders, content as the interface, one blue accent, no shadows or gradients. Geist and Geist Mono throughout; a new `type-display` token (64px) exists solely for the one number a decision rests on.
+
+- **Loop** is a command bar, a live timeline and a result, not a form and a log. The nine steps are a vertical line with state nodes; the running node pulses and its clock is elapsed time. Past steps clamp to two lines; the current and refused steps open up. The number is 64px with its interval beside it; the paired delta is its own 28px figure; failures are rows, not cards.
+- **The claim** is a certificate: a state seal (verified / unsigned / not verified), the short claim id, pins, the verifier's own line, and the sign action. The top rule is green, amber or red.
+- **The agent** is a 460px right-hand sheet: fixed header with model, provider and ceiling; a scrolling thread; compact tool calls with arguments folded away; a sticky composer. Model settings fold into one line. The rail has a chat control and `⌘J` still opens it.
+- **The shell** no longer renders 320px of "not measured": the inspector appears only when a dataset or an episode is selected. The rail controls are 30px, the strip is 28px, and station padding is 16/24 instead of 24/32.
+- **Scope:** Loop, the agent and the certificate have bespoke layouts. Code, Record, Train, Visualise, Replay and Evaluate inherit the shell, spacing and type but keep their existing internal surfaces; station-specific polish is the next UI pass.
 
 ---
 
 ## Infrastructure constraints
 
-- **Machine:** 2020 Intel MacBook Pro, 16 GB RAM, no GPU. PyTorch pinned at 2.2.2 (last Intel Mac wheel). The app never imports torch directly — training and simulation are separate processes that emit JSON lines.
+- **Machine:** 2020 Intel MacBook Pro, 16 GB RAM, no GPU. **Torch is not in the app's environment pins and training is Kaggle-only by decision.** A local CPU torch (2.2.2, the last Intel Mac wheel) was used to measure the recipe; the packaged app never imports torch — training and simulation are separate processes that emit JSON lines.
 - **Budget:** Zero. Free tools only (MIT/Apache/BSD). Heavy compute goes to Kaggle (2×T4, ~30 GPU-hours/week, 12-hour session cap with checkpoint-and-resume).
 - **Model key:** NVIDIA NIM key is in the login keychain under the provider key store (account `nim`), not an environment variable; the model row reads it there. Kaggle's `KGAT_` token is in the keychain under `kepler-kaggle`; the legacy file in Downloads is unused.
 - **GitHub Actions:** Out of free minutes. Merge using local gates only — do not wait for CI.
@@ -191,7 +203,7 @@ rehearsal, and `pnpm build`. No CI was waited for.
 ```
 User sentence
     ↓
-Agent (code surface + operation surface)
+Agent conversation (code tools + operation tools)
     ↓
 Loop: scene builder → demo generator → trainer → sealed evaluator → claim signer
     ↓
@@ -204,9 +216,9 @@ Signed claim (BLAKE3, DSSE, verifiable offline)
 Deploy: headless Linux runner → ROS 2 / vendor SDK → real robot
 ```
 
-The agent has two surfaces:
-- **Code surface:** reads and writes files, runs commands in a sandboxed shell, shows every change as a reviewable diff. This is what makes it Cursor.
-- **Operation surface:** typed, gated, logged structured operations (train, evaluateN, buildScene, signClaim, importDataset). Only operations produce signed claims — free-form code cannot.
+The agent is one conversation with two tool classes, both writing the same transcript:
+- **Code tools:** read, list, search, propose a diff, run a command under approval and undo. This is what makes it Cursor.
+- **Operation tools:** typed, gated, logged structured operations (train, evaluate, buildScene, signClaim, importDataset). Only operations produce signed claims — free-form code cannot.
 
 ---
 
@@ -241,7 +253,11 @@ If at any point the product can be described as "a better eval tool" or "a robot
 
 - `RESEARCH-CURSOR-FOR-PHYSICAL-AI.md` — the 16-layer plan, all of it
 - `RESEARCH-FINDINGS-ROUND-2.md` — Antioch analysis, PEAR integration, moat detail, Section 8 synthesis
-- `src/main/loop/index.ts` — the loop
-- `src/main/agent/index.ts` — the agent service
+- `src/main/experiment/index.ts` — the loop composer (sentence to claim)
+- `src/main/experiment/paired.ts` — Newcombe/McNemar pairing
+- `src/main/audit/physics.ts` — the three physics checks
+- `src/main/operation/runtime.ts` — the agent tool loop
+- `src/renderer/src/stations/loop/LoopStation.tsx` — the loop surface
+- `src/renderer/src/components/OperationPane.tsx` — the agent surface
 - `sim/physics.py` — the MuJoCo physics backend
 - `KNOWN-DEFECTS.md` — honest list of what is broken
