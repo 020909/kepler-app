@@ -202,7 +202,7 @@ Then the failure grouping gains a fourth bucket that is explicitly **not the pol
 
 ### 3. Test-state identity — Kepler's sealed card has a hole in it
 
-**Verifying Test-State Identity in Paired Evaluation of Vision-Language-Action Models**, arXiv [2611.00896v1](https://arxiv.org/abs/2611.00896v1), Islam. (verified, with the emulated-controller caveat corrected above)
+**Verifying Test-State Identity in Paired Evaluation of Vision-Language-Action Models**, arXiv [2611.00896v1](https://arxiv.org/abs/2611.00896v1), Islam. (verified, with the emulated-controller caveat in the appendix)
 
 The argument: matching task, seed and episode index is treated as sufficient evidence that two policies faced identical conditions, and under vectorised reset and autoreset it is not, because different termination timing changes which initial state the next episode gets. Their demonstration is blunt — mixed-horizon sync runs produced episode-id waves of [20, 5, 22, 7] against [4, 5, 6, 7] for the same nominal episodes. A homogeneous control of 16 cells produced zero mismatches, which is what makes the finding credible rather than alarmist.
 
