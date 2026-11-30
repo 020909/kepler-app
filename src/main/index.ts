@@ -757,6 +757,7 @@ app.whenReady().then(() => {
    */
   mountIpcRegistrars(ipcMain, {
     userData: app.getPath('userData'),
+    simRoot: simRoots({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, cwd: process.cwd() }).root,
     home: homedir(),
     ledger,
     code,
