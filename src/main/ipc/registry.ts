@@ -112,6 +112,13 @@ export interface IpcRegistrar {
 export interface IpcDeps {
   /** The profile folder: the ledger, the registry, the suites and the environment all live in it. */
   readonly userData: string;
+  /**
+   * Where `sim/` sits: the checkout in development, the bundle's own resources once packaged.
+   *
+   * Anything that starts a Python runner resolves it from here rather than from the working
+   * directory, which on an installed application is wherever Finder left it.
+   */
+  readonly simRoot: string;
   /** The home folder, which is where a first launch looks for datasets and rigs that already exist. */
   readonly home: string;
   readonly ledger: Ledger;
@@ -303,7 +310,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * whose tool is the product's own verb, so it is mounted here with the profile every other group
      * gets and asks the machine for a person before it signs, exactly as the command line does.
      */
-    { name: 'run-experiment', register: (ipcMain) => registerExperimentIpc(ipcMain, deps.userData), tools: experimentTools(deps.userData) },
+    {
+      name: 'run-experiment',
+      register: (ipcMain) => registerExperimentIpc(ipcMain, deps.userData, deps.simRoot),
+      tools: experimentTools(deps.userData, deps.simRoot),
+    },
     { name: 'fit', register: (ipcMain) => registerFitIpc(ipcMain, deps.fits, deps.attempts, deps.sightings, deps.score) },
     {
       name: 'sweep',
