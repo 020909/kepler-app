@@ -14,9 +14,9 @@
   - II.4 Layers 5, 6, 7 — world models, policies, training
   - II.5 Layers 8, 9, 10 — honest evaluation, debugging, perception
   - II.6 Layers 12, 13, 16 — hardware connectors, deployment, and the field map
-- **Part III — The build.** 5. The architecture · 6. Fifteen findings that reorder the build · 7. The sequence · 8. The first ten minutes · 9. What this means for the existing code · 10. Competitors · 11. What could kill this · 12. What changes next · 13. Self check
+- **Part III — The build.** 5. The architecture · 6. Nineteen findings that reorder the build · 7. The sequence · 8. The first ten minutes · 9. What this means for the existing code · 10. Competitors · 11. What could kill this · 12. What changes next · 13. Self check
 
-*If you read one thing: §1 for why the last plan came out narrow, §2 for the loop-latency insight the whole architecture rests on, §6 for the fifteen findings that reorder the work, and §7 for the phases.*
+*If you read one thing: §1 for why the last plan came out narrow, §2 for the loop-latency insight the whole architecture rests on, §6 for the nineteen findings that reorder the work, and §7 for the phases.*
 
 ---
 
@@ -2396,7 +2396,7 @@ Three decisions inside that picture matter more than the rest:
 
 ---
 
-## 6. Fifteen findings that reorder the build
+## 6. Nineteen findings that reorder the build
 
 **1. The classifier refuses a chat prompt, by design.** `src/main/ai/classify.ts:45` sends any payload containing "the" or "and" to `raw`, and the default ceiling at `src/shared/ai.ts:94` is `numeric`. A conversational turn is prose by definition, so **the first message a person types is refused by the egress gate that exists to protect them.** The gate is right and the product is wrong: chat has to be *unlocked* by a first-run consent that is itself a payload preview — the person sees what will leave the machine, once, and says yes. Not assumed, not defaulted. This is Phase 0's first real design problem and it is a consent surface, not a code change.
 
@@ -2429,6 +2429,15 @@ Three decisions inside that picture matter more than the rest:
 
 **15. Four licences constrain what can be vendored, and one of them would have been a lawsuit.** MimicGen is NVIDIA non-commercial (reimplement the idea, do not vendor the code). `usd-core` is `LicenseRef-TOST-1.0`, not an OSI licence, so USD is an export target and never a dependency. ManiSkill's shipped assets are CC BY-NC. Against that, the asset library turns out to be free after all: `mujoco_menagerie` carries `robotstudio_so101` under Apache-2.0 — **the exact arm already in `fixtures/so101`** — and ArtVIP is 476 articulated objects under Apache-2.0 on Hugging Face.
 
+
+**16. We have no multiplicity correction anywhere, on the axis we claim to own.** Verified by grep: no Holm, Bonferroni or FDR in `src/`, `sidecar/` or `tests/`. A comparison of four suites against four policies is **twelve uncorrected tests**, and the most careful published work in this space uses Bonferroni. This is the cheapest high-value gap in the document — about four weeks including a cluster-robust interval — and it belongs in Phase 1, not Phase 4, because a product whose claim is "our numbers are checkable" cannot ship twelve uncorrected p-values under one heading.
+
+**17. An interval beside a rate became table stakes in September 2026.** LeRobot's own `lerobot-eval` now reports a 95% interval at task, suite and overall level (PR #4628, merged 16 September 2026). That is good news: the field caught up to where Kepler was, which means **the differentiator has to move up** — to design-before-run, pairing, multiplicity, the nesting statement and the signature. Those five are the claim now; an interval alone is no longer an argument.
+
+**18. The perception licence picture is worse than the brief assumed, and one of them is disqualifying for the customer it named.** Read from the licence texts rather than the README badges: FoundationPose is non-commercial (§3.3), Any6D forbids commercial use outright, Ultralytics YOLO is AGPL, and **SAM 3 is not Apache-2.0 — its §1.b.v excludes military and ITAR end uses**, which is precisely the Anduril-class customer in the owner's target list. The commercially clean stack is materially weaker than the demo stack. My call, taken and noted for him rather than asked: **clean stack by default, restricted models behind a named acceptance step, and the producing stack recorded in the claim** — so a customer sees which model made the number before they rely on it. Two smaller ones: OpenVINO has discontinued macOS x86_64 support entirely, so on-device inference here is PyTorch CPU or ONNX; and `rr` is Linux-only, which does not matter because **an episode is already the recording**.
+
+**19. The artefact nobody else has is the transfer ratio.** Sim 92% and field 0.31 successes per hour is reconciled today in a slide deck, by hand, once. A stated transfer relationship with its own interval — and a refusal when the field sample is too small to support it — is the single most defensible thing this product could hand an industrial customer, because it is the question every one of them actually has and nobody answers with a number.
+
 ---
 
 **What these do to the order.** They move three things *earlier* than the brief would suggest and one thing *later*:
@@ -2457,7 +2466,7 @@ Type: *"make the SO-101 pick up the red cup and put it in the drawer."* Kepler c
 
 Every part of that exists somewhere in open source. Nobody has joined them into one action.
 
-Exit: the ten-minute constraint holds for a first result, and the claim verifies with `kepler verify` on a machine with no Kepler installed.
+Exit: the ten-minute constraint holds for a first result, and the claim verifies with `kepler verify` on a machine with no Kepler installed. **Phase 1 also carries the multiplicity correction** (§6, finding 16): Holm across the comparisons in a report and a cluster-robust interval, because a product whose promise is *checkable numbers* cannot publish twelve uncorrected tests under one heading.
 
 ### Phase 2 — The Data Engine
 
