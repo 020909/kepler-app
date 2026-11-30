@@ -38,6 +38,7 @@ import type {
 } from './expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
 import type { ReachabilityReading, ReachabilityRequest } from './reachability.ts';
+import type { ExperimentRequest, Trial } from './experiment.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -305,6 +306,20 @@ export interface KeplerBridge {
    * second when the jaws do not open that far, or when the cup is past the arm.
    */
   reachability(request: ReachabilityRequest): Promise<ReachabilityReading>;
+  /**
+   * The loop: one sentence in, one trial out, with a row per step either run or refused by name.
+   *
+   * The channel asks this machine whether a person is there before it signs, so the presence the
+   * trial's claim records is an answer rather than an argument a surface can supply.
+   */
+  runExperiment(request: ExperimentRequest): Promise<Trial>;
+  /** Finish a claim a run already wrote, now that somebody is at the machine to authorise it. */
+  signExperiment(folder: string): Promise<{
+    readonly verified: boolean;
+    readonly verify: string | null;
+    readonly bundle: string | null;
+    readonly sentence: string;
+  }>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.

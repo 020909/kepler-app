@@ -48,6 +48,7 @@
     "demo:sweep-live": "node scripts/demo-sweep-live.mjs",
     "demo:keys": "node scripts/demo-keys.mjs",
     "rehearse": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/rehearse.mjs",
+    "experiment": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/run-experiment.mjs",
     "demo:credential": "node --experimental-strip-types scripts/demo-credential.mjs",
     "demo:generate": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-demo.ts",
     "probe:generated": "electron scripts/probe-generated.mjs"
