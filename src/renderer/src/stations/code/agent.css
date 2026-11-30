@@ -277,6 +277,17 @@
   white-space: pre-wrap;
 }
 
+.agent-sandbox {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.agent-sandbox[data-agent-sandbox='none'] {
+  color: var(--warn);
+}
+
 .agent-approved,
 .agent-disposition {
   margin: 0;
