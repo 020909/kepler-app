@@ -5,6 +5,7 @@ import { factRows, rigLine, type RigRecord } from '../../../../shared/rig';
 import { refusalSentence } from '../../../../shared/refusal';
 import { BenchSheet } from './BenchSheet';
 import { CaptureStrip } from './CaptureStrip';
+import { RecorderPane, type RecorderApi } from './RecorderPane';
 import { RigEquivalence } from './RigEquivalence';
 import {
   boardVerdict,
@@ -135,17 +136,31 @@ export function RigBoard(): JSX.Element {
    */
   const resetRef = useRef(resetArm);
   resetRef.current = resetArm;
+  /** The recorder's three gestures, which this layer's one listener dispatches. */
+  const recorderRef = useRef<RecorderApi | null>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'r' && event.key !== 'R') return;
+      const key = event.key.toLowerCase();
+      if (key !== 'r' && key !== 's' && key !== 'k' && key !== 'd') return;
       // A key dispatched at the window has no element under it, so the target is only a field when
       // it is one: reading `tagName` off a window is how this handler threw on every key press.
       const target = event.target as HTMLElement | null;
       const tag = typeof target?.tagName === 'string' ? target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || target?.isContentEditable === true) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // A select is a field: `d` typed into the reason picker is choosing a reason, not discarding.
+      const tagName = typeof target?.tagName === 'string' ? target.tagName.toLowerCase() : '';
+      if (tagName === 'select') return;
       event.preventDefault();
-      void resetRef.current();
+      if (key === 'r') {
+        void resetRef.current();
+        return;
+      }
+      const recorder = recorderRef.current;
+      if (recorder === null) return;
+      if (key === 's') recorder.start();
+      else if (key === 'k') recorder.keep();
+      else recorder.discard();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -207,6 +222,10 @@ export function RigBoard(): JSX.Element {
       <p className="rig-verdict" data-rig-verdict={verdict.state}>
         {verdict.sentence}
       </p>
+
+      {/* The recorder is the layer's other half: the board says whether this rig is worth
+          recording, and this writes the takes down and says what they are. */}
+      <RecorderPane api={recorderRef} />
 
       {record === null ? null : (
         <>

@@ -12,6 +12,7 @@ import type {
   VariationCoverage,
   VideoKey,
 } from '../../shared/lerobot.ts';
+import { recordedTakesFrom, type RecordedTake, type RecordingProvenance } from '../../shared/recorder.ts';
 import type { AssumedNumber } from '../../shared/scene.ts';
 import { expandTemplate, fileExists, listChunkFiles } from './paths.ts';
 import {
@@ -74,6 +75,7 @@ export function parseInfo(raw: unknown, root: string): DatasetInfo {
       .filter(([, feature]) => feature.isVideo)
       .map(([name]) => name),
     generated: parseGenerated(info['kepler']),
+    recorded: parseRecorded(info['kepler']),
   };
 }
 
@@ -171,6 +173,56 @@ function parseGenerated(raw: unknown): GeneratedProvenance | null {
       worstPositionM: numberAt(reach['worstPositionM'], 'kepler.reach.worstPositionM'),
       worstAxisRad: numberAt(reach['worstAxisRad'], 'kepler.reach.worstAxisRad'),
     },
+  };
+}
+
+/**
+ * A recorded session's provenance, as the recorder wrote it.
+ *
+ * A `kepler` block with another kind is not this: a generated dataset carries `generated`, an import
+ * carries `kepler_intake`, and a block this function does not recognise reads as a recording nobody
+ * in this build made rather than as an error. A take row this build cannot read is the one exception
+ * — it is refused by name, because a table with one unreadable take row has counts nobody should
+ * believe.
+ */
+function parseRecorded(raw: unknown): (RecordingProvenance & { readonly takes: readonly RecordedTake[] }) | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const block = raw as Record<string, unknown>;
+  if (block['kind'] !== 'recorded') return null;
+  const takes = recordedTakesFrom(block['takes']);
+  if (takes === null) fail('kepler.takes is not a list of takes this build can read');
+  const driver = objectAt(block['driver'], 'a kepler.driver');
+  const recorder = objectAt(block['recorder'], 'a kepler.recorder');
+  const cameras = Array.isArray(block['cameras']) ? (block['cameras'] as Record<string, unknown>[]) : [];
+  return {
+    kind: 'recorded',
+    recorder: {
+      name: textAt(recorder['name'], 'kepler.recorder.name'),
+      version: numberAt(recorder['version'], 'kepler.recorder.version'),
+    },
+    session: textAt(block['session'], 'kepler.session'),
+    startedAt: textAt(block['startedAt'], 'kepler.startedAt'),
+    task: textAt(block['task'], 'kepler.task'),
+    driver: {
+      name: textAt(driver['name'], 'kepler.driver.name'),
+      simulation: driver['simulation'] === true,
+      rigId: textAt(driver['rigId'], 'kepler.driver.rigId'),
+      kind: driver['kind'] === 'device' ? 'device' : 'simulated',
+      clock: textAt(driver['clock'], 'kepler.driver.clock'),
+    },
+    cameras: cameras.map((camera) => ({
+      id: String(camera['id'] ?? ''),
+      serial: typeof camera['serial'] === 'string' ? camera['serial'] : null,
+      width: Number(camera['width'] ?? 0),
+      height: Number(camera['height'] ?? 0),
+      fps: Number(camera['fps'] ?? 0),
+      calibratedAt: typeof camera['calibratedAt'] === 'string' ? camera['calibratedAt'] : null,
+      calibrated: camera['calibrated'] === true,
+    })),
+    jointNames: Array.isArray(block['jointNames']) ? (block['jointNames'] as unknown[]).map((name) => String(name)) : [],
+    declaredFps: numberAt(block['declaredFps'], 'kepler.declaredFps'),
+    state: textAt(block['state'], 'kepler.state'),
+    takes,
   };
 }
 

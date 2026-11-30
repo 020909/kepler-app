@@ -46,7 +46,14 @@ export async function openParquet(path: string): Promise<ParquetHandle> {
       if (length > 0) {
         await handle.read(buffer, 0, length, start);
       }
-      return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + length);
+      // The bytes are copied into an array of this module's own realm rather than handing back the
+      // Buffer's backing store: hyparquet checks `instanceof ArrayBuffer`, and under jsdom that
+      // binding belongs to the window, so a node realm buffer fails the check and every read throws
+      // `parquet expected ArrayBuffer or Uint8Array`. The copy is the smallest slice the reader asks
+      // for, which is a column's page rather than the file.
+      const copy = new Uint8Array(length);
+      copy.set(buffer.subarray(0, length));
+      return copy.buffer as ArrayBuffer;
     },
     close: () => closeParquet(path),
   };

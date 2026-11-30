@@ -72,24 +72,44 @@ export async function readTakeLedger(options: TakeLedgerOptions): Promise<TakeLe
   }
 
   const verdicts = options.verdicts;
+  const index = await readDatasetIndex(root).catch(() => null);
+
+  /**
+   * A recorded session's own rows, folded in underneath a person's judgement.
+   *
+   * The recorder knows which takes it kept, which the operator threw away and which a crash cut
+   * short, and it wrote them into the dataset's metadata. Reading those here is what makes a
+   * recorded corpus count the same way an imported one does: `4 takes · 1 kept · 3 rejected`, with
+   * the reasons named rather than the three failures silently absent from the count. A person's
+   * verdict, when there is one, still wins — the recorder made a fact, not a judgement.
+   */
+  const recorded = new Map<number, { readonly value: string; readonly reason: string | null }>();
+  for (const take of index?.info.recorded?.takes ?? []) {
+    if (take.status === 'kept') recorded.set(take.index, { value: 'pass', reason: null });
+    else if (take.status === 'discarded') recorded.set(take.index, { value: 'fail', reason: take.reason ?? 'operator-discarded' });
+    else if (take.status === 'incomplete') recorded.set(take.index, { value: 'fail', reason: 'cut-short' });
+  }
+
+  /** What a take's verdict is: a person's if there is one, else what the recorder wrote, else none. */
+  const joined = new Map<number, { readonly value: string; readonly reason: string | null }>();
+  for (const [episode, verdict] of recorded) joined.set(episode, verdict);
+  for (const [episode, verdict] of verdicts ?? []) joined.set(episode, verdict);
+
   const table = await readTakeTable(root, {
     ...(options.limit === undefined ? {} : { limit: options.limit }),
     ...(options.budgetMs === undefined ? {} : { budgetMs: options.budgetMs }),
-    ...(verdicts === undefined
-      ? {}
-      : { verdicts: new Map([...verdicts].map(([episode, verdict]) => [episode, verdict.value])) }),
+    ...(joined.size === 0 ? {} : { verdicts: new Map([...joined].map(([episode, verdict]) => [episode, verdict.value])) }),
   });
 
   const takes: LedgerTake[] = table.rows.map((row) => ({
     take: row.take_id,
-    verdict: row.verdict,
-    reason: verdicts?.get(row.take_id)?.reason ?? null,
+    verdict: joined.get(row.take_id)?.value ?? row.verdict,
+    reason: joined.get(row.take_id)?.reason ?? null,
     stalled: row.stalled,
   }));
   const counts = countsOf(takes);
   const reasons = reasonsOf(takes);
 
-  const index = await readDatasetIndex(root).catch(() => null);
   const cadence =
     index === null ? [] : cadenceOf(table.rows, index.info.videoKeys, index.info.fps);
 

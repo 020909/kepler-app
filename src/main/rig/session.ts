@@ -129,6 +129,17 @@ export class RigSession {
   }
 
   /**
+   * The device facts as the rig last reported them.
+   *
+   * The recorder reads these once, when a session opens, because "which camera, calibrated when,
+   * on which clock" is provenance for the session rather than a question to ask at its end. Nothing
+   * writes through this: it is the same reading the rig record is built from.
+   */
+  get deviceNow(): RigDevice | null {
+    return this.device;
+  }
+
+  /**
    * Connects, asks the rig what it is, and writes the record.
    *
    * The previous record is read *before* this one is written, so the drift compares this connect

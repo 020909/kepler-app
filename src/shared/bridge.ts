@@ -51,6 +51,7 @@ import type { CorpusRow } from './corpus.ts';
 import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { ShelfReport } from './shelf.ts';
+import type { HubDatasetInfo, HubFetchReport, HubPart, HubSearch } from './hub.ts';
 import type { BisectReport } from './bisect.ts';
 import type { LaneReport } from './lanes.ts';
 import type { ArtefactPairRequest, DivergenceReport } from './events.ts';
@@ -58,6 +59,9 @@ import type { TrialReport, TrialRequest } from './trial.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from './search.ts';
 import type { RigRecord } from './rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
+import type { RecorderAnswer } from '../main/recorder/session.ts';
+import type { RecordedSessionRow } from '../main/ipc/recorder.ts';
+import type { DiscardReason } from './recorder.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, PinAnswer, RegistryListing } from './registry.ts';
@@ -558,6 +562,21 @@ export interface KeplerBridge {
   rigClose(): Promise<{ readonly ok: true; readonly value: null }>;
 
   /**
+   * The recorder: a live session written as the take table the gates already read.
+   *
+   * Every call answers with the pane's whole state rather than a delta, because a start, a keep and
+   * a discard all move the take line and the session's totals at once. A discard carries its reason
+   * from the closed list, and a reason this build does not know is refused by name.
+   */
+  recorderOpen(): Promise<RecorderAnswer>;
+  recorderStart(): Promise<RecorderAnswer>;
+  recorderKeep(): Promise<RecorderAnswer>;
+  recorderDiscard(reason: DiscardReason): Promise<RecorderAnswer>;
+  recorderView(): Promise<RecorderAnswer>;
+  /** The sessions on disk, newest first: where each table is and what its takes add up to. */
+  recorderSessions(): Promise<readonly RecordedSessionRow[]>;
+
+  /**
    * A fit: submit records before it sends, poll asks once, and the queue is one read over every
    * job in flight with each remote sighting folded in.
    */
@@ -612,6 +631,22 @@ export interface KeplerBridge {
   intakeDetect(root: string): Promise<IntakeDetection>;
   intakeConvert(request: IntakeRequest): Promise<IntakeReport>;
   onIntakeProgress(listener: (progress: readonly IntakeProgress[]) => void): () => void;
+
+  /**
+   * The dataset hub (layer 2): what exists out there, what one dataset's card says, and the fetch
+   * that brings part of it home. Public datasets need no account, so the search and the card work on
+   * a first launch with nothing configured.
+   */
+  hubSearch(request: { readonly query: string; readonly limit?: number }): Promise<HubSearch>;
+  hubInspect(request: { readonly id: string }): Promise<HubDatasetInfo>;
+  hubFetch(request: {
+    readonly id: string;
+    readonly folder: string;
+    readonly part?: readonly HubPart[];
+    readonly episodes?: readonly number[];
+  }): Promise<{ readonly report: HubFetchReport; readonly sentence: string }>;
+  /** Refuses a folder whose fetch record says `partial`, rather than opening part of a corpus. */
+  hubOpen(request: { readonly folder: string }): Promise<unknown>;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it

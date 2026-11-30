@@ -32,11 +32,15 @@ import type { TrialReport, TrialRequest } from '../shared/trial.ts';
 import type { IndexAnswer, IndexQuery, RigLine } from '../shared/search.ts';
 import type { RigRecord } from '../shared/rig.ts';
 import type { RigConnectReport } from '../main/rig/session.ts';
+import type { RecorderAnswer } from '../main/recorder/session.ts';
+import type { RecordedSessionRow } from '../main/ipc/recorder.ts';
+import type { DiscardReason } from '../shared/recorder.ts';
 import type { RigAnswer, RigCapabilities, RigCapture, RigFrameRef, RigReset, RigState } from '../main/rig/agent.ts';
 import type { ReferenceSetListing } from '../main/data/index.ts';
 import type { Admission, PinAnswer, RegistryListing } from '../shared/registry.ts';
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
+import type { HubDatasetInfo, HubFetchReport, HubPart, HubSearch } from '../shared/hub.ts';
 import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
@@ -458,6 +462,34 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:rig:close') as Promise<{ readonly ok: true; readonly value: null }>;
   },
 
+  /**
+   * The recorder. A session is opened against whatever driver is connected, a take is started and
+   * closed by a key, and every call comes back with the pane's whole state.
+   */
+  recorderOpen(): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:open') as Promise<RecorderAnswer>;
+  },
+
+  recorderStart(): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:start') as Promise<RecorderAnswer>;
+  },
+
+  recorderKeep(): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:keep') as Promise<RecorderAnswer>;
+  },
+
+  recorderDiscard(reason: DiscardReason): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:discard', reason) as Promise<RecorderAnswer>;
+  },
+
+  recorderView(): Promise<RecorderAnswer> {
+    return ipcRenderer.invoke('kepler:recorder:view') as Promise<RecorderAnswer>;
+  },
+
+  recorderSessions(): Promise<readonly RecordedSessionRow[]> {
+    return ipcRenderer.invoke('kepler:recorder:sessions') as Promise<readonly RecordedSessionRow[]>;
+  },
+
   /** The policies this profile has admitted, each with the report that admitted it. */
   registry(): Promise<RegistryListing> {
     return ipcRenderer.invoke('kepler:registry:list') as Promise<RegistryListing>;
@@ -639,6 +671,29 @@ const bridge: KeplerBridge = {
 
   intakeConvert(request: IntakeRequest): Promise<IntakeReport> {
     return ipcRenderer.invoke('kepler:intake:convert', request) as Promise<IntakeReport>;
+  },
+
+  /** What exists on the Hub, with a licence on every card that declares one. */
+  hubSearch(request: { query: string; limit?: number }): Promise<HubSearch> {
+    return ipcRenderer.invoke('kepler:hub:search', request) as Promise<HubSearch>;
+  },
+
+  /** One dataset's metadata, read without its data. */
+  hubInspect(request: { id: string }): Promise<HubDatasetInfo> {
+    return ipcRenderer.invoke('kepler:hub:inspect', request) as Promise<HubDatasetInfo>;
+  },
+
+  /** The part of a dataset that was asked for, verified file by file as it arrives. */
+  hubFetch(request: { id: string; folder: string; part?: readonly HubPart[]; episodes?: readonly number[] }): Promise<{
+    report: HubFetchReport;
+    sentence: string;
+  }> {
+    return ipcRenderer.invoke('kepler:hub:fetch', request) as Promise<{ report: HubFetchReport; sentence: string }>;
+  },
+
+  /** Open a fetched dataset, or the sentence saying why it cannot be opened. */
+  hubOpen(request: { folder: string }): Promise<unknown> {
+    return ipcRenderer.invoke('kepler:hub:open', request) as Promise<unknown>;
   },
 
   /** The ladder's steps, so a card shows the rung it is on rather than a spinner. */

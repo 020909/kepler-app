@@ -35,7 +35,7 @@
     "demo:run": "node scripts/demo-run.mjs",
     "release:check": "node scripts/release-check.mjs",
     "smoke:packaged": "node scripts/smoke-packaged.mjs",
-    "package": "node scripts/package.mjs",
+    "package": "pnpm build && pnpm stats:build && node scripts/package.mjs",
     "model-pass": "node scripts/model-pass.mjs",
     "demo:bundle": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo-bundle.mjs",
     "demo:edit": "node scripts/demo-edit.mjs",
@@ -51,7 +51,8 @@
     "experiment": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/run-experiment.mjs",
     "demo:credential": "node --experimental-strip-types scripts/demo-credential.mjs",
     "demo:generate": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-demo.ts",
-    "probe:generated": "electron scripts/probe-generated.mjs"
+    "probe:generated": "electron scripts/probe-generated.mjs",
+    "record:takes": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/record-takes.ts"
   },
   "dependencies": {
     "@fontsource/geist": "5.3.0",
