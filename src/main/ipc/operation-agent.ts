@@ -36,6 +36,15 @@ export const OPERATION_RUNS = 'kepler:operation:runs';
 /** The stream a pane subscribes to: one row per thing the agent said or did. */
 export const OPERATION_EVENT = 'kepler:operation:event';
 
+/**
+ * Prose as it is written, which is not a row and is saved nowhere.
+ *
+ * A generation can take half a minute, and a pane that shows nothing for half a minute cannot answer
+ * the one question a person watching has — is it working or is it stuck. The row is still written
+ * once, when the generation is done, so the record stays one row per thing said.
+ */
+export const OPERATION_DELTA = 'kepler:operation:delta';
+
 export interface OperationIpcOptions {
   /** The record every row lands in, shared with the code surface. */
   readonly transcript: TranscriptStore;
@@ -70,6 +79,8 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
       throw new Error('a run needs something to do: give it a sentence to work from');
     }
     const root = typeof request?.root === 'string' && request.root.trim() !== '' ? request.root : null;
+    /** The run's id, known to the delta sink before the first chunk can possibly arrive. */
+    const holder: { id: string | null } = { id: null };
     const started = startOperationRun(
       { prompt, root },
       {
@@ -81,8 +92,13 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
         onEntry: (entry: TranscriptEntry) => {
           if (!event.sender.isDestroyed()) event.sender.send(OPERATION_EVENT, entry);
         },
+        onDelta: (text: string) => {
+          if (event.sender.isDestroyed()) return;
+          event.sender.send(OPERATION_DELTA, { runId: holder.id, text });
+        },
       },
     );
+    holder.id = started.id;
     running.set(started.id, started);
     void started.done.then(() => {
       running.delete(started.id);
