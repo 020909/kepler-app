@@ -442,6 +442,7 @@ export async function rollOutPhysics(options: {
   const containerJoint = plan.objects.find((object) => object.id === container)?.joint ?? null;
   const nominalMassKg = plan.objects.find((object) => object.id === 'cup')?.massKg ?? 0.12;
   const draws = physicsDraws(options.seed, Math.max(1, scenes.length), nominalMassKg);
+  await options.session.load(physicsScene(plan).xml);
   const episodes: PolicyEpisode[] = [];
 
   for (const [index, scene] of scenes.entries()) {

@@ -36,8 +36,8 @@ import { SO101_JOINTS, SO101_PROXIES } from '../../renderer/src/stations/spatial
 import { writeBundle } from '../bundle/index.ts';
 import { writeClaim } from '../claim/index.ts';
 import { canonicalJson } from '../claim/index.ts';
-import { readPolicy, rollOut, type PolicyEpisode, type PolicyScene } from './policy.ts';
-import { trainOnKaggle, type TrainingAnswer, type TrainingPort } from './train.ts';
+import { canDrive, readPolicy, rollOut, type PolicyEpisode, type PolicyScene } from './policy.ts';
+import { fitLocally, readCheckpointAnswer, trainOnKaggle, type LocalFitPort, type TrainingAnswer, type TrainingPort } from './train.ts';
 import { signingKey } from '../envelope/index.ts';
 import { hashBytes } from '../hashing/blake3.ts';
 import { findVerifier, verifierOpinion } from '../verifier/index.ts';
@@ -81,6 +81,14 @@ export interface ExperimentDeps {
    * name the origin of or it evaluates the untrained baseline and says so.
    */
   readonly training?: TrainingPort;
+  /**
+   * The fit on this machine, when the free tier refuses.
+   *
+   * The default runs `sim/train.py` in the interpreter the request names; a test injects a port that
+   * answers without torch. It is only reached when a fit interpreter is named, so a run with no
+   * python that can read the dataset evaluates the untrained baseline and says so.
+   */
+  readonly localFit?: LocalFitPort;
   /** The root holding `sim/`, for the kernel's two scripts. Defaults to the working directory. */
   readonly simRoot?: string;
 }
@@ -172,6 +180,8 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   /** Which world the run measures in. Kinematic is the default and stays the default. */
   const mode = request.mode ?? 'kinematic';
   const profile = request.profile ?? path.join(homedir(), '.kepler');
+  /** The interpreter the fit runs in: named by the request, else by the environment, else none. */
+  const fitPython = request.fitPython ?? process.env['KEPLER_FIT_PYTHON'] ?? null;
   const record = deps.record ?? null;
   const steps: ExperimentStep[] = [];
   let stoppedAt: StepName | null = null;
@@ -385,6 +395,8 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
     kernel: request.kernel ?? `${'alymaknojiya'}/kepler-fit-live`,
     elapsedMs: performance.now() - begun,
     train: deps.training ?? trainOnKaggle,
+    checkpoint: request.checkpoint ?? null,
+    fit: fitPython === null ? null : { python: fitPython, local: deps.localFit ?? fitLocally },
     simRoot: deps.simRoot ?? process.cwd(),
   });
   push(step('train', training.status, training.sentence, trainStarted, training.data));
@@ -409,10 +421,37 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
    * that produced the demonstrations, and the metric says `untrained baseline` rather than letting a
    * scripted number stand in for a learned one.
    */
-  const reading = training.checkpointText === null ? null : readPolicy(training.checkpointText);
   const scenes: PolicyScene[] = held.episodes
     .filter((episode) => episode.notRun === null && episode.start.length > 0)
     .map((episode) => ({ index: episode.index, scene: episode.scene, cupStart: episode.cupStart, drawerOpen: episode.drawerOpen, start: episode.start }));
+  /**
+   * Whether this run promised learned weights, and can use them.
+   *
+   * A run that named a checkpoint, or whose training step reported one, has promised a policy's
+   * number. From that promise on, every path that cannot produce the policy refuses the evaluation:
+   * absent weights, an unreadable record, an observation the rollout cannot build, a width that
+   * disagrees. The scripted controller is the honest answer only when nothing was trained — and then
+   * the metric, the policy record and the surface all say `untrained baseline`, which is a label and
+   * not a fallback. A run that scored the plan after promising a policy would be the one lie this
+   * build exists to prevent.
+   */
+  const promised = request.checkpoint !== undefined || training.status === 'ran';
+  const refuseEvaluation = async (sentence: string): Promise<Trial> => {
+    stoppedAt = 'evaluate';
+    await session?.close();
+    session = null;
+    push(step('evaluate', 'refused', sentence, evalStarted));
+    return finish(spec, null, [], null, sentence);
+  };
+  if (promised && training.checkpointText === null) {
+    return await refuseEvaluation(`the run was asked to evaluate learned weights and no checkpoint arrived: ${training.sentence}`);
+  }
+  const reading = training.checkpointText === null ? null : readPolicy(training.checkpointText);
+  if (reading !== null && !reading.ok) return await refuseEvaluation(reading.sentence);
+  if (reading !== null && reading.ok && scenes.length > 0) {
+    const usable = canDrive(reading.policy, scenes[0] as PolicyScene);
+    if (!usable.ok) return await refuseEvaluation(usable.sentence);
+  }
   /**
    * Which arm is stepped on the sealed scenes.
    *
@@ -551,47 +590,89 @@ async function attemptTraining(options: {
   readonly kernel: string;
   readonly elapsedMs: number;
   readonly train: TrainingPort;
+  readonly checkpoint: string | null;
+  readonly fit: { readonly python: string; readonly local: LocalFitPort } | null;
   readonly simRoot: string;
 }): Promise<TrainingAnswer> {
+  /** A checkpoint the caller already has is the run's weights: there is nothing to train and nothing to submit. */
+  if (options.checkpoint !== null) return await readCheckpointAnswer(options.checkpoint);
+
   const elapsed = Math.round(options.elapsedMs / 1000);
+  let remote: TrainingAnswer;
   if (options.elapsedMs >= FIRST_RESULT_BUDGET_MS) {
-    return {
+    remote = {
       status: 'refused',
-      sentence: `training was not started: ${elapsed} s had already passed and the product's promise is a first result inside ten minutes. The evaluation below is the untrained baseline's`,
+      sentence: `the free-tier fit was not started: ${elapsed} s had already passed and the product's promise is a first result inside ten minutes`,
       data: { reason: 'budget', elapsedMs: Math.round(options.elapsedMs) },
-      policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
+      policyName: 'no checkpoint',
       checkpointHash: null,
       checkpointText: null,
       run: null,
       hours: null,
     };
+  } else {
+    try {
+      remote = await options.train({
+        plan: options.plan,
+        folder: options.folder,
+        kernelSlug: options.kernel,
+        datasetSlug: `kepler-gen-${options.planHash.slice(0, 8)}`,
+        epochs: options.epochs,
+        episodes: options.episodes,
+        seed: options.seed,
+        profile: options.profile,
+        simRoot: options.simRoot,
+        planHash: options.planHash,
+      });
+    } catch (error) {
+      const said = error instanceof Error ? error.message : String(error);
+      remote = {
+        status: 'refused',
+        sentence: `the free-tier fit did not run: the submission raised ${said}`,
+        data: { reason: 'threw', detail: said },
+        policyName: 'no checkpoint',
+        checkpointHash: null,
+        checkpointText: null,
+        run: null,
+        hours: null,
+      };
+    }
   }
-  try {
-    return await options.train({
-      plan: options.plan,
-      folder: options.folder,
-      kernelSlug: options.kernel,
-      datasetSlug: `kepler-gen-${options.planHash.slice(0, 8)}`,
-      epochs: options.epochs,
-      episodes: options.episodes,
-      seed: options.seed,
-      profile: options.profile,
-      simRoot: options.simRoot,
-      planHash: options.planHash,
-    });
-  } catch (error) {
-    const said = error instanceof Error ? error.message : String(error);
+  if (remote.status === 'ran') return remote;
+
+  /**
+   * The free tier refused. The fit this machine can still do is the run's own dataset on its own CPU,
+   * in a process the caller named — and it is attempted rather than assumed, so the sentence the
+   * train row carries is the one the fit printed rather than a promise that one would have worked.
+   */
+  if (options.fit === null) {
     return {
-      status: 'refused',
-      sentence: `training did not run: the submission raised ${said}. The evaluation below is the untrained baseline's, and its interval says so`,
-      data: { reason: 'threw', detail: said },
-      policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
-      checkpointHash: null,
-      checkpointText: null,
-      run: null,
-      hours: null,
+      ...remote,
+      sentence: `${remote.sentence}. No fit on this machine was attempted because no interpreter for one was named: set KEPLER_FIT_PYTHON or pass --fit-python, or the evaluation below is the untrained baseline's, and its interval says so`,
+      data: { ...remote.data, localFit: 'not attempted: no fit interpreter was named' },
     };
   }
+  const local = await options.fit.local({
+    dataset: path.join(options.folder, 'dataset'),
+    folder: options.folder,
+    python: options.fit.python,
+    simRoot: options.simRoot,
+    epochs: options.epochs,
+    hidden: 128,
+    seed: options.seed,
+  });
+  if (local.status === 'ran') {
+    return {
+      ...local,
+      sentence: `${local.sentence} · the free tier refused first: ${remote.sentence}`,
+      data: { ...local.data, freeTier: remote.data },
+    };
+  }
+  return {
+    ...local,
+    sentence: `training did not run on either path. ${remote.sentence}. On this machine: ${local.sentence}`,
+    data: { ...local.data, freeTier: remote.data },
+  };
 }
 
 /**

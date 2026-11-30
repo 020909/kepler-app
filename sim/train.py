@@ -185,7 +185,7 @@ def split(states: list[list[float]], actions: list[list[float]], share: float, s
     return ([states[i] for i in train], [actions[i] for i in train], [states[i] for i in val], [actions[i] for i in val])
 
 
-def fit_torch(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float, scale: float, noise: float = 0.0):
+def fit_torch(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float, scale: float, noise: float = 0.0, seed: int = 7):
     """A two-layer net, trained on the rows and on perturbed copies of them.
 
     The perturbation is the one thing here that is not plain behavioural cloning, and it exists
@@ -197,6 +197,11 @@ def fit_torch(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float, scale
     """
     import torch
 
+    # The same seed is the same fit: the weights are a property of the data and the recipe, not of
+    # the hour the run happened. Without this, two runs of one dataset landed at 99.0% and 93.0% on
+    # the same held-out scenes, and a number that moves with the initialisation is a number the
+    # product cannot restate.
+    torch.manual_seed(seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     x = torch.tensor(xs, dtype=torch.float32, device=device)
     y = torch.tensor(ys, dtype=torch.float32, device=device)
@@ -238,7 +243,7 @@ def fit_torch(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float, scale
     return device, weights, shapes, history
 
 
-def fit_numpy(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float):
+def fit_numpy(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float, seed: int = 7):
     """A two layer net with plain SGD. The floor, so a laptop without torch can still fit."""
     import numpy as np
 
@@ -246,7 +251,7 @@ def fit_numpy(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float):
     y = np.asarray(ys, dtype=np.float64)
     xv = np.asarray(xs_val, dtype=np.float64)
     yv = np.asarray(ys_val, dtype=np.float64)
-    rng = np.random.default_rng(7)
+    rng = np.random.default_rng(seed)
     w1 = rng.normal(scale=0.1, size=(x.shape[1], hidden))
     b1 = np.zeros(hidden)
     w2 = rng.normal(scale=0.1, size=(hidden, y.shape[1]))
@@ -335,9 +340,9 @@ def main(argv: list[str]) -> int:
 
     emit("start", source=source, samples=len(xs), backend=backend)
     if backend == "torch":
-        device, weights, shapes, history = fit_torch(xs, ys, xs_val, ys_val, args.epochs, args.hidden, args.lr, SCALE, args.input_noise)
+        device, weights, shapes, history = fit_torch(xs, ys, xs_val, ys_val, args.epochs, args.hidden, args.lr, SCALE, args.input_noise, args.seed)
     else:
-        device, weights, shapes, history = fit_numpy(xs, ys, xs_val, ys_val, args.epochs, args.hidden, args.lr)
+        device, weights, shapes, history = fit_numpy(xs, ys, xs_val, ys_val, args.epochs, args.hidden, args.lr, args.seed)
 
     """
     The card, named rather than assumed, because a result that does not say what it trained on is a
