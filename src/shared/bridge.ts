@@ -34,6 +34,7 @@ import type {
   ExpectationWrite,
 } from './expectation.ts';
 import type { ReconstructionRead, ReconstructionReadRequest } from '../main/reconstruct/index.ts';
+import type { ReachabilityReading, ReachabilityRequest } from './reachability.ts';
 import type { ExpectationAnswer, ExpectationRequest } from './expectation.ts';
 import type { ComposedChange, ComposedChangeRequest } from './change.ts';
 import type { Verdict, VerdictReadRequest, VerdictRequest, VerdictState } from './verdict.ts';
@@ -253,6 +254,12 @@ export interface KeplerBridge {
    * recording holds none, never with an empty pair of columns dressed as an episode.
    */
   reconstructRead(request: ReconstructionReadRequest): Promise<ReconstructionRead>;
+  /**
+   * The reachability refusal: a scene and a task in, one sentence with its numbers out, before any
+   * dataset, checkpoint or run exists. `"pick up the red cup"` comes back impossible in the first
+   * second when the jaws do not open that far, or when the cup is past the arm.
+   */
+  reachability(request: ReachabilityRequest): Promise<ReachabilityReading>;
   /**
    * The way in for a change: the text of a config file a person picked, and the same change priced in
    * one call. Both refuse by name — a way in that fails quietly looks like a way in that works.
