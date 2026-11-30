@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import math
 import os
 import random
 import sys
@@ -49,6 +50,132 @@ def load_samples(takes: str) -> tuple[list[list[float]], list[list[float]]]:
     return states, actions
 
 
+def load_dataset(root: str) -> tuple[list[list[float]], list[list[float]], dict]:
+    """Every (state, action) pair in a LeRobot v3 folder, with the provenance its metadata carries.
+
+    The dataset a scene generates is a **LeRobot v3 folder**, not a folder of takes: `meta/info.json`
+    describes it and the rows live in parquet chunks under `data/`. So this reads the chunks rather
+    than inventing a second format, and it reads the `kepler` block of the metadata to know what it is
+    fitting — a generated demonstration set, and which generator wrote it.
+
+    pyarrow is preferred and pandas is the floor. Both ship in Kaggle's images; a machine with
+    neither is refused by name rather than fitted on nothing.
+    """
+    info_path = os.path.join(root, "meta", "info.json")
+    if not os.path.isfile(info_path):
+        fail("refused", f"{root} is not a LeRobot dataset: it has no meta/info.json", 2)
+    with open(info_path, encoding="utf-8") as handle:
+        info = json.load(handle)
+    chunks = sorted(glob.glob(os.path.join(root, "data", "**", "*.parquet"), recursive=True))
+    if not chunks:
+        fail("refused", f"{root} has no parquet chunk under data/, so there is nothing to fit", 2)
+
+    states: list[list[float]] = []
+    actions: list[list[float]] = []
+    reader = None
+    if _importable("pyarrow.parquet"):
+        import pyarrow.parquet as reader  # type: ignore[no-redef]
+    elif _importable("pandas"):
+        import pandas as reader  # type: ignore[no-redef]
+    else:
+        fail("refused", "neither pyarrow nor pandas is installed, so a parquet dataset cannot be read", 2)
+
+    rows: list[dict] = []
+    for chunk in chunks:
+        if hasattr(reader, "read_table"):
+            table = reader.read_table(chunk)
+            columns = {name: table.column(name).to_pylist() for name in table.column_names}
+        else:
+            frame = reader.read_parquet(chunk)
+            columns = {name: frame[name].tolist() for name in frame.columns}
+        for index in range(len(columns["observation.state"])):
+            rows.append({name: columns[name][index] for name in columns})
+
+    # The scene every episode was drawn in, read from each episode's own first frame: the cup has
+    # not moved yet at frame 0, the drawer's slide is constant for the whole episode, and the pose the
+    # episode starts from is the one the arm holds before the plan begins.
+    scene_of: dict[int, tuple[list[float], float, list[float]]] = {}
+    for row in rows:
+        episode = int(row["episode_index"])
+        if episode in scene_of:
+            continue
+        scene_of[episode] = (
+            [float(value) for value in row["observation.cup"]],
+            _scalar(row["observation.drawer"]),
+            [float(value) for value in row["observation.state"]][:5],
+        )
+
+    for row in rows:
+        episode = int(row["episode_index"])
+        cup_start, drawer, start = scene_of[episode]
+        # The observation is the **scene** and the clock, and deliberately not the arm's own pose.
+        #
+        # That is a statement about the data rather than a shortcut. A demonstration written by a
+        # scripted generator is an open-loop trajectory: `action` is the next pose the plan commands,
+        # and nothing in it reacts to where the arm actually is. A net fitted on `(state, scene, t)`
+        # learns to answer `pose_t + one step` from `pose_t`, and in a rollout its own lag is fed back
+        # into it, so the arm follows the trajectory ten frames late and the place happens after the
+        # episode has ended — measured, not feared: 0 of 40 held-out scenes, and the arm in the air at
+        # the last frame. The maximum this data can teach is a scene-conditioned trajectory, so that is
+        # what is fitted, and the result says so. A dataset with a corrective signal in it (a real
+        # teleoperation set, or a generator that reacts to state) is what a feedback policy needs.
+        states.append(start + cup_start + [drawer, float(row["timestamp"])])
+        actions.append([float(value) for value in row["action"]])
+
+    features = ["observation.start", "observation.cupStart", "observation.drawer", "timestamp"]
+    kepler = info.get("kepler") or {}
+    provenance = {
+        "path": os.path.abspath(root),
+        "kind": str(kepler.get("kind", "unknown")),
+        "generator": kepler.get("generator"),
+        "controller": kepler.get("controller"),
+        "episodes": info.get("total_episodes"),
+        "frames": info.get("total_frames"),
+        "features": features,
+        "fps": info.get("fps"),
+        "chunks": len(chunks),
+        "codebaseVersion": info.get("codebase_version"),
+    }
+    return states, actions, provenance
+
+
+def _scalar(value: object) -> float:
+    """A one-element column reads as a list in parquet and as a number in a take."""
+    if isinstance(value, (list, tuple)):
+        return float(value[0])
+    return float(value)  # type: ignore[arg-type]
+
+
+def _importable(name: str) -> bool:
+    try:
+        __import__(name)
+        return True
+    except Exception:  # noqa: BLE001 - a missing reader is a fact, not a failure to raise here
+        return False
+
+
+def _scale_of(states: list[list[float]], actions: list[list[float]]) -> float:
+    """The largest magnitude in the data, rounded up to 1, 2 or 5 times a power of ten.
+
+    A measured scale rather than a constant: the constant was the PushT arena's and it is only right
+    for an environment whose numbers live in that arena.
+    """
+    largest = 0.0
+    for row in states:
+        for value in row:
+            largest = max(largest, abs(float(value)))
+    for row in actions:
+        for value in row:
+            largest = max(largest, abs(float(value)))
+    if largest <= 0.0:
+        return 1.0
+    magnitude = 10 ** math.floor(math.log10(largest))
+    for step in (1, 2, 5, 10):
+        if largest <= step * magnitude:
+            return float(step * magnitude)
+    return float(10 * magnitude)
+
+
 def split(states: list[list[float]], actions: list[list[float]], share: float, seed: int):
     order = list(range(len(states)))
     random.Random(seed).shuffle(order)
@@ -58,7 +185,16 @@ def split(states: list[list[float]], actions: list[list[float]], share: float, s
     return ([states[i] for i in train], [actions[i] for i in train], [states[i] for i in val], [actions[i] for i in val])
 
 
-def fit_torch(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float):
+def fit_torch(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float, scale: float, noise: float = 0.0):
+    """A two-layer net, trained on the rows and on perturbed copies of them.
+
+    The perturbation is the one thing here that is not plain behavioural cloning, and it exists
+    because a clone of an open-loop trajectory is an **integrator**: the model is fitted to reproduce
+    a pose from the pose it was given, so at rollout every little error is fed back in and the arm
+    drifts a millimetre per frame until it is a cup's width away. Adding noise to the input during
+    training teaches the same net to answer the *right* pose from a slightly wrong one, which is
+    exactly what a closed-loop rollout asks it. The amount is recorded in the checkpoint.
+    """
     import torch
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -77,7 +213,8 @@ def fit_torch(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float):
         started = time.perf_counter()
         model.train()
         optimiser.zero_grad()
-        loss = loss_fn(model(x), y)
+        seen = x if noise <= 0.0 else x + (noise / scale) * torch.randn_like(x)
+        loss = loss_fn(model(seen), y)
         loss.backward()
         optimiser.step()
         model.eval()
@@ -143,25 +280,47 @@ def fit_numpy(xs, ys, xs_val, ys_val, epochs: int, hidden: int, lr: float):
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Fit a small policy on the takes a rollout wrote.")
-    parser.add_argument("--takes", default=".")
+    parser = argparse.ArgumentParser(description="Fit a small policy on the takes a rollout wrote, or on a LeRobot dataset.")
+    parser.add_argument("--takes", default=None, help="a folder of episode-N.json takes, as a rollout writes them")
+    parser.add_argument("--dataset", default=None, help="a LeRobot v3 dataset folder, as the scene generator writes it")
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--hidden", type=int, default=64)
     parser.add_argument("--lr", type=float, default=0.001)
     parser.add_argument("--val-share", type=float, default=0.2)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--out", default="checkpoint.json")
+    parser.add_argument(
+        "--input-noise",
+        type=float,
+        default=0.02,
+        help="radians of input perturbation during training, which is what stops a clone of an open-loop trajectory from integrating its own error",
+    )
+    parser.add_argument("--run-record", default=None, help="where to write what this fit read and where it ran")
     args = parser.parse_args(argv)
 
-    states, actions = load_samples(args.takes)
+    started = time.time()
+    if args.dataset is not None:
+        states, actions, source = load_dataset(args.dataset)
+        takes = None
+    else:
+        takes = args.takes if args.takes is not None else "."
+        states, actions = load_samples(takes)
+        source = {"path": os.path.abspath(takes), "kind": "takes", "episodes": len(glob.glob(os.path.join(takes, "episode-*.json")))}
+    # The names, in order, of what one observation row is. A checkpoint that names its inputs can be
+    # driven by a reader that never saw this trainer; a checkpoint that only records a width cannot.
+    observation = source.get("features") or ["observation.state"]
     if len(states) < 10:
-        fail("refused", f"no takes to fit: {len(states)} (state, action) pairs in {args.takes}", 2)
-    # Arena coordinates are 0 to 512 and actions are absolute positions in them, so a net trained
-    # on the raw numbers diverges within three epochs: the gradient arrives enormous. Everything is
-    # divided by SCALE and the checkpoint records the scale it used.
+        fail("refused", f"no takes to fit: {len(states)} (state, action) pairs in {args.dataset or takes}", 2)
+    # The numbers are divided by a scale the checkpoint records, because a net trained on the raw
+    # values diverges: PushT's actions are absolute positions in a 512-pixel arena, and a joint
+    # trajectory is in radians. The scale used to be the arena's constant, which is right for exactly
+    # one environment and wrong for every other: on radians it divides 1.7 by 256, so the layer's
+    # input is noise and the fit learns a constant that is 2.3 rad off. So the scale is **measured**
+    # from the data it is about to divide, rounded up to a round number, and written beside the
+    # weights.
     xs, ys, xs_val, ys_val = split(states, actions, args.val_share, args.seed)
 
-    SCALE = 256.0
+    SCALE = _scale_of(states, actions)
     xs = [[value / SCALE for value in row] for row in xs]
     ys = [[value / SCALE for value in row] for row in ys]
     xs_val = [[value / SCALE for value in row] for row in xs_val]
@@ -174,19 +333,35 @@ def main(argv: list[str]) -> int:
     except Exception:  # noqa: BLE001 - the fallback is the point
         backend = "numpy"
 
-    emit("start", takes=len(glob.glob(os.path.join(args.takes, "episode-*.json"))), samples=len(xs), backend=backend)
+    emit("start", source=source, samples=len(xs), backend=backend)
     if backend == "torch":
-        device, weights, shapes, history = fit_torch(xs, ys, xs_val, ys_val, args.epochs, args.hidden, args.lr)
+        device, weights, shapes, history = fit_torch(xs, ys, xs_val, ys_val, args.epochs, args.hidden, args.lr, SCALE, args.input_noise)
     else:
         device, weights, shapes, history = fit_numpy(xs, ys, xs_val, ys_val, args.epochs, args.hidden, args.lr)
 
+    """
+    The card, named rather than assumed, because a result that does not say what it trained on is a
+    result a reader has to guess the cost of. `torch.cuda.get_device_name` is the service's own answer
+    about the hardware, and `cpu-numpy` is this build's honest floor.
+    """
+    card = None
+    torch_version = None
+    if backend == "torch":
+        import torch
+
+        torch_version = torch.__version__
+        card = torch.cuda.get_device_name(0) if device == "cuda" else None
     checkpoint = {
         "kind": "kepler-checkpoint",
         "backend": backend,
         "device": device,
+        "card": card,
+        "torch": torch_version,
         "hidden": args.hidden,
         "scale": SCALE,
         "lr": args.lr,
+        "inputNoise": args.input_noise,
+        "observation": observation,
         "inputs": len(xs[0]),
         "outputs": len(ys[0]),
         "samples": len(xs),
@@ -194,12 +369,31 @@ def main(argv: list[str]) -> int:
         "shapes": shapes,
         "weights": weights,
         "history": history,
+        "source": source,
     }
     with open(args.out, "w", encoding="utf-8") as handle:
         json.dump(checkpoint, handle)
-    params = sum(int(__import__("numpy").prod(shape)) for shape in shapes)
+    params = sum(int(math.prod(shape)) for shape in shapes)
     emit("checkpoint", path=args.out, params=params, loss=round(history[-1]["loss"], 6))
-    emit("done", epochs=args.epochs, loss=round(history[-1]["loss"], 6), backend=backend, device=device)
+    emit("done", epochs=args.epochs, loss=round(history[-1]["loss"], 6), backend=backend, device=device, card=card)
+    if args.run_record is not None:
+        record = {
+            "kind": "kepler-run",
+            "backend": backend,
+            "device": device,
+            "card": card,
+            "torch": torch_version,
+            "epochs": args.epochs,
+            "hidden": args.hidden,
+            "samples": len(xs),
+            "validationSamples": len(xs_val),
+            "source": source,
+            "firstLoss": round(history[0]["loss"], 6),
+            "lastLoss": round(history[-1]["loss"], 6),
+            "wallMs": round((time.time() - started) * 1000),
+        }
+        with open(args.run_record, "w", encoding="utf-8") as handle:
+            json.dump(record, handle, indent=2)
     return 0
 
 

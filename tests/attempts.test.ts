@@ -194,3 +194,29 @@ describe('the bill and the expectation attach by id', () => {
     expect(() => book.attach('attempt-nobody', { expectationIds: ['a'] })).toThrow(/is not an attempt/);
   });
 });
+
+describe('a remote attempt on a queued GPU', () => {
+  it('starts the quota clock when the job runs, not while it waits in the queue', () => {
+    /**
+     * A free-tier GPU has a queue and Kaggle bills the session, not the wait. The record's start is
+     * stamped on the first sighting that says `running`, so an hour in the queue is not an hour of a
+     * person's week — which is what the ledger said before this, because `starting` stamped it too.
+     */
+    const at = (seconds: number) => () => new Date(Date.UTC(2026, 10, 30, 10, 0, 0) + seconds * 1000);
+    let now = 0;
+    const timed = new AttemptBook({ file: path.join(workspace, 'queued.db'), clock: () => at(now)() });
+    const attemptId = 'experiment-queued-1';
+    timed.plan({ attemptId, argv: ['kaggle:submit', '--out', workspace], cwd: workspace, configFile: 'fit.json', gpu: true });
+    timed.observed(attemptId, 'starting', 'Kaggle says queued');
+    now = 3600;
+    timed.observed(attemptId, 'starting', 'Kaggle says queued');
+    now = 3660;
+    timed.observed(attemptId, 'running', 'Kaggle says running');
+    now = 3720;
+    const ended = timed.observed(attemptId, 'exited', 'the job finished');
+    expect(Date.parse(ended.recordedAt)).toBeGreaterThan(0);
+    const [record] = timed.gpuRecords();
+    expect(record?.startedAt).toBe(Date.UTC(2026, 10, 30, 11, 1, 0));
+    expect(record?.endedAt).toBe(new Date(Date.UTC(2026, 10, 30, 11, 2, 0)).toISOString());
+  });
+});

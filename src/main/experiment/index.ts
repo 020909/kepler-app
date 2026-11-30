@@ -38,7 +38,8 @@ import { SO101_JOINTS, SO101_PROXIES } from '../../renderer/src/stations/spatial
 import { writeBundle } from '../bundle/index.ts';
 import { writeClaim } from '../claim/index.ts';
 import { canonicalJson } from '../claim/index.ts';
-import { readKaggleCredential } from '../remote/kaggle.ts';
+import { readPolicy, rollOut, type PolicyScene } from './policy.ts';
+import { trainOnKaggle, type TrainingAnswer, type TrainingPort } from './train.ts';
 import { signingKey } from '../envelope/index.ts';
 import { hashBytes } from '../hashing/blake3.ts';
 import { generateDemonstrations, GENERATOR, CONTROLLER, type GenerationReport } from '../generate/index.ts';
@@ -72,6 +73,16 @@ export interface ExperimentDeps {
   readonly now?: () => Date;
   /** The verifier a stranger runs, which this run calls on the bundle it just wrote. */
   readonly verifier?: string | null;
+  /**
+   * The training step, when the caller wants to own it.
+   *
+   * The default is the real one — upload, submit, poll, collect — and a test injects a port that
+   * answers without a network. There is no third behaviour: a run either has a checkpoint it can
+   * name the origin of or it evaluates the untrained baseline and says so.
+   */
+  readonly training?: TrainingPort;
+  /** The root holding `sim/`, for the kernel's two scripts. Defaults to the working directory. */
+  readonly simRoot?: string;
 }
 
 const digestOf = async (value: unknown): Promise<string> => `blake3-${await hashBytes(new TextEncoder().encode(canonicalJson(value)))}`;
@@ -326,7 +337,19 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
 
   // --- 6. training ----------------------------------------------------------------------------
   const trainStarted = performance.now();
-  const training = await attemptTraining({ profile, plan, folder, elapsedMs: performance.now() - begun });
+  const training = await attemptTraining({
+    profile,
+    plan,
+    planHash,
+    folder,
+    seed,
+    episodes,
+    epochs: request.epochs ?? 40,
+    kernel: request.kernel ?? `${'alymaknojiya'}/kepler-fit-live`,
+    elapsedMs: performance.now() - begun,
+    train: deps.training ?? trainOnKaggle,
+    simRoot: deps.simRoot ?? process.cwd(),
+  });
   push(step('train', training.status, training.sentence, trainStarted, training.data));
 
   // --- 7. the evaluation ----------------------------------------------------------------------
@@ -339,27 +362,45 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   }
   const drawStarted = performance.now();
   const held = drawHeldOut({ plan: plan, scenes: heldOut, seed: seed + 1_000_003 });
-  const rate = await rateOf(held.episodes, 'scene');
+  /**
+   * The arm that is scored.
+   *
+   * When a checkpoint came home the held-out scenes are driven by **it**, closed loop, and the number
+   * is the trained policy's. When one did not, the same scenes are scored with the scripted controller
+   * that produced the demonstrations, and the metric says `untrained baseline` rather than letting a
+   * scripted number stand in for a learned one.
+   */
+  const reading = training.checkpointText === null ? null : readPolicy(training.checkpointText);
+  const scenes: PolicyScene[] = held.episodes
+    .filter((episode) => episode.notRun === null && episode.start.length > 0)
+    .map((episode) => ({ index: episode.index, scene: episode.scene, cupStart: episode.cupStart, drawerOpen: episode.drawerOpen, start: episode.start }));
+  const rolled = reading !== null && reading.ok && scenes.length > 0 ? rollOut({ plan, policy: reading.policy, scenes }) : null;
+  const evaluated = rolled ?? held.episodes;
+  const trained = rolled !== null;
+  const rate = await rateOf(evaluated, 'scene');
   const comparisons = await compare(rate, trainingDraw, family);
   const drawMs = Math.round(performance.now() - drawStarted);
   const clustered = rate.clustered;
+  const notRun = evaluated.filter((episode) => episode.notRun !== null).length;
+  const hardware = training.run === null ? null : (typeof training.run['card'] === 'string' ? (training.run['card'] as string) : `${String(training.run['device'] ?? 'a device')} (${String(training.run['backend'] ?? 'unknown')})`);
   const result: ExperimentResult = {
-    metric:
-      training.status === 'ran'
-        ? 'held-out success rate of the trained policy'
-        : 'held-out success rate of the scripted controller, which is the untrained baseline: no learned weights were evaluated',
+    metric: trained
+      ? `held-out success rate of the trained policy${reading !== null && reading.ok ? ` (${reading.policy.backend} on ${reading.policy.card ?? reading.policy.device})` : ''}, rolled out closed loop on the sealed scenes`
+      : 'held-out success rate of the scripted controller, which is the untrained baseline: no learned weights were evaluated',
     rate,
-    policy:
-      training.status === 'ran'
-        ? { name: training.policyName, kind: 'trained', checkpoint: training.checkpointHash }
-        : { name: `${GENERATOR} ${CONTROLLER} (untrained baseline)`, kind: 'untrained-baseline', checkpoint: null },
+    policy: trained
+      ? { name: training.policyName, kind: 'trained', checkpoint: training.checkpointHash }
+      : { name: `${GENERATOR} ${CONTROLLER} (untrained baseline)`, kind: 'untrained-baseline', checkpoint: null },
     environment: {
       kind: 'kinematic-simulation',
       simulator: `${GENERATOR} version 1`,
-      models: 'a scripted joint-space spline solved against the SO-101 chain, with the grasped object carried kinematically: no contact, no friction, no physics stepping, and no images',
+      models: trained
+        ? 'a fitted joint-space policy driving the SO-101 chain one frame at a time, with the grasped object carried when its own jaw is closed: the scene is still kinematic, so the number says what the learned policy does inside it and not what a physical arm would do'
+        : 'a scripted joint-space spline solved against the SO-101 chain, with the grasped object carried kinematically: no contact, no friction, no physics stepping, and no images',
       physicsStepped: false,
+      hardware,
     },
-    heldOut: { scenes: new Set(held.episodes.map((episode) => episode.scene)).size, episodes: held.episodes.length, notRun: held.notRun.length },
+    heldOut: { scenes: new Set(evaluated.map((episode) => episode.scene)).size, episodes: evaluated.length, notRun },
     trainingDraw,
     comparisons,
     family,
@@ -376,8 +417,8 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
 
   // --- 8. the failures -------------------------------------------------------------------------
   const failureStarted = performance.now();
-  const failures = groupFailures(plan, held.episodes);
-  const views = await writeFailureViews(folder, plan, failures, held.episodes);
+  const failures = groupFailures(plan, evaluated);
+  const views = await writeFailureViews(folder, plan, failures, evaluated);
   const top = failures[0];
   push(
     step(
@@ -402,7 +443,7 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
     result,
     rate,
     training,
-    heldOutEpisodes: held.episodes,
+    heldOutEpisodes: evaluated,
     seal,
     presence: request.presence,
     verifier: deps.verifier === undefined ? await findVerifier() : deps.verifier,
@@ -417,33 +458,30 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   return finish(spec, result, failures, claim, said);
 }
 
-/** What a training attempt answers: whether a checkpoint came home, or exactly why none could. */
-interface TrainingAnswer {
-  readonly status: 'ran' | 'refused';
-  readonly sentence: string;
-  readonly data: Record<string, unknown>;
-  readonly policyName: string;
-  readonly checkpointHash: string | null;
-}
-
 /**
- * The training step, which is the one step this build cannot finish honestly.
+ * The training step: the generated dataset goes up, a free-tier GPU fits it, the weights come home.
  *
- * Two facts are checked in the order a person would fix them. A machine with no Kaggle credential
- * cannot submit anything, and the sentence names the file to add. And the driver's fit kernel, as it
- * exists in this build, generates its own episodes on the service it runs on: there is no upload
- * path for the dataset this run just generated, so a fine-tune submitted today would be trained on a
- * different task than the sentence asked for. That is a gap in the path rather than in this run, and
- * it is named as one instead of being papered over with a job that would look like training.
+ * Three facts are checked in the order a person would fix them. A run that has already spent the
+ * product's ten-minute first-result promise does not start a job it cannot wait for. A machine with no
+ * credential cannot submit anything, and the sentence names all three places a credential can come
+ * from. And the quota is read from this book before a session is opened, because the free tier is a
+ * budget and a budget the product does not count is a budget the product spends.
  *
- * What the run does with the refusal is the interesting part: it evaluates anyway, and the number it
+ * What the run does with a refusal is the interesting part: it evaluates anyway, and the number it
  * reports is the untrained baseline's, labelled as such in the metric, the policy and the claim.
  */
 async function attemptTraining(options: {
   readonly profile: string;
   readonly plan: ScenePlan;
+  readonly planHash: string;
   readonly folder: string;
+  readonly seed: number;
+  readonly episodes: number;
+  readonly epochs: number;
+  readonly kernel: string;
   readonly elapsedMs: number;
+  readonly train: TrainingPort;
+  readonly simRoot: string;
 }): Promise<TrainingAnswer> {
   const elapsed = Math.round(options.elapsedMs / 1000);
   if (options.elapsedMs >= FIRST_RESULT_BUDGET_MS) {
@@ -453,26 +491,37 @@ async function attemptTraining(options: {
       data: { reason: 'budget', elapsedMs: Math.round(options.elapsedMs) },
       policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
       checkpointHash: null,
+      checkpointText: null,
+      run: null,
+      hours: null,
     };
   }
-  const credential = await readKaggleCredential(options.profile).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
-  if (credential instanceof Error) {
+  try {
+    return await options.train({
+      plan: options.plan,
+      folder: options.folder,
+      kernelSlug: options.kernel,
+      datasetSlug: `kepler-gen-${options.planHash.slice(0, 8)}`,
+      epochs: options.epochs,
+      episodes: options.episodes,
+      seed: options.seed,
+      profile: options.profile,
+      simRoot: options.simRoot,
+      planHash: options.planHash,
+    });
+  } catch (error) {
+    const said = error instanceof Error ? error.message : String(error);
     return {
       status: 'refused',
-      sentence: `training did not run: ${credential.message}. Add it at ~/.kaggle/kaggle.json on this machine, and the same run will submit a fine-tune. The evaluation below is the untrained baseline's, and its interval says so`,
-      data: { reason: 'no-credential', detail: credential.message },
+      sentence: `training did not run: the submission raised ${said}. The evaluation below is the untrained baseline's, and its interval says so`,
+      data: { reason: 'threw', detail: said },
       policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
       checkpointHash: null,
+      checkpointText: null,
+      run: null,
+      hours: null,
     };
   }
-  return {
-    status: 'refused',
-    sentence:
-      'training did not run: the Kaggle path in this build submits a fit kernel that generates its own episodes on the service, and there is no upload path for the dataset this run just generated — a fine-tune submitted today would train on a different task than the one you typed. The evaluation below is the untrained baseline\'s, over the held-out scenes from your scene',
-    data: { reason: 'no-dataset-upload', account: credential.username },
-    policyName: `${GENERATOR} ${CONTROLLER} (untrained baseline)`,
-    checkpointHash: null,
-  };
 }
 
 /**
