@@ -25,18 +25,14 @@ import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'nod
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { KeyStatus, ProviderKind } from '../../shared/agent.ts';
-import { keyAccount } from '../../shared/agent.ts';
+import { PROVIDER_KEY_ENV, keyAccount, keyFromEnvironment } from '../../shared/agent.ts';
 import { deleteKey, hasKey, readKey, storeKey } from '../ai/keychain.ts';
 
 /** The environment override a test (or a headless run) uses to keep a stray key off the real store. */
 export const KEYS_FILE_ENV = 'KEPLER_KEYS_FILE';
 
 /** The names a developer's shell may carry. Read-only, never imported into the store. */
-const ENVIRONMENT_NAMES: Record<ProviderKind, readonly string[]> = {
-  anthropic: ['ANTHROPIC_API_KEY', 'KEPLER_ANTHROPIC_KEY'],
-  openai: ['OPENAI_API_KEY', 'KEPLER_OPENAI_KEY'],
-  local: [],
-};
+const ENVIRONMENT_NAMES: Record<ProviderKind, readonly string[]> = PROVIDER_KEY_ENV;
 
 export class KeyStoreRefusal extends Error {
   readonly code: 'unreadable' | 'permissions' | 'corrupt';
@@ -139,10 +135,12 @@ function environmentKey(kind: ProviderKind): string | null {
 
 /**
  * The secret for a provider, or null when nobody has given one. Local providers have none and this
- * answers null for them without touching a store.
+ * answers null for them without touching a store; a provider whose key is environment-only never
+ * reaches a store at all, so a key the machine carries is never copied into a second place.
  */
 export async function readProviderKey(kind: ProviderKind): Promise<string | null> {
   if (kind === 'local') return environmentKey('local');
+  if (keyFromEnvironment(kind)) return environmentKey(kind);
   if (hasKeychain()) {
     try {
       return await readKey(keyAccount(kind));
@@ -157,6 +155,9 @@ export async function readProviderKey(kind: ProviderKind): Promise<string | null
 /** Whether a key exists and where it came from, without reading the secret where that is possible. */
 export async function describeProviderKey(kind: ProviderKind): Promise<KeyStatus> {
   if (kind === 'local') return { present: true, source: null };
+  if (keyFromEnvironment(kind)) {
+    return environmentKey(kind) === null ? { present: false, source: null } : { present: true, source: 'environment' };
+  }
   if (hasKeychain()) {
     if (await hasKey(keyAccount(kind)).catch(() => false)) return { present: true, source: 'keychain' };
     return environmentKey(kind) === null ? { present: false, source: null } : { present: true, source: 'environment' };
@@ -173,6 +174,12 @@ export async function saveProviderKey(kind: ProviderKind, secret: string): Promi
   if (kind === 'local') {
     throw new KeyStoreRefusal('unreadable', 'a model on this machine needs no key, so there is nothing to store');
   }
+  if (keyFromEnvironment(kind)) {
+    throw new KeyStoreRefusal(
+      'unreadable',
+      `${kind}'s key is read from ${PROVIDER_KEY_ENV[kind].join(' or ')} in this process's environment, and this build has no field for it: a second copy here would be a secret in two places for no gain`,
+    );
+  }
   if (hasKeychain()) {
     await storeKey(keyAccount(kind), trimmed);
     return;
@@ -183,7 +190,7 @@ export async function saveProviderKey(kind: ProviderKind, secret: string): Promi
 
 /** Remove a provider's key, and only that provider's. */
 export async function forgetProviderKey(kind: ProviderKind): Promise<boolean> {
-  if (kind === 'local') return false;
+  if (kind === 'local' || keyFromEnvironment(kind)) return false;
   if (hasKeychain()) {
     await deleteKey(keyAccount(kind)).catch(() => undefined);
     return true;
