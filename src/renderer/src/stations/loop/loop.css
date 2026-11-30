@@ -6,18 +6,41 @@
  * not fit in a 800 pixel window beside a result and the frame must never move under a person. A
  * row that is waiting is dim rather than absent: the nine steps are the shape of the run, and a
  * list that grows as it goes cannot be read for what is still to come.
+ *
+ * Five sizes and five jobs, and no sixth: 11 is a label, 13 is a sentence, 20 is the station's own
+ * name, 28 is a number beside the number that decides, 44 is the number that decides. `caption` and
+ * `title` are deliberately absent — the surface had six sizes for four jobs and every one of them
+ * was a decision nobody had made.
  */
 
 .loop-station {
   gap: var(--space-12);
 }
 
+.loop-head-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+/*
+ * The sentence is the thing to do, so it is a field rather than a filter: a body-sized line of prose
+ * in the interface font, 32 pixels tall, at the same weight as every other sentence on the surface.
+ * The placeholder is an example a person could have typed themselves, which is why it is the same
+ * size as what they will type over it.
+ */
 .loop-ask {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-8);
   flex: none;
   max-width: 760px;
+}
+
+.loop-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
 }
 
 .loop-label {
@@ -32,15 +55,14 @@
 .loop-input {
   flex: 1 1 auto;
   min-width: 0;
-  height: var(--row-height);
-  padding: 0 var(--space-8);
+  height: var(--field-height);
+  padding: 0 var(--space-12);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--elevated);
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   user-select: text;
 }
 
@@ -56,15 +78,23 @@
 .loop-run,
 .loop-sign {
   flex: none;
-  height: var(--row-height);
-  padding: 0 var(--space-12);
+  height: var(--field-height);
+  padding: 0 var(--space-16);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--card);
   color: var(--ink);
-  font-size: var(--type-caption);
+  font-size: var(--type-body);
   cursor: pointer;
-  transition: color var(--motion-hover) var(--ease-hover);
+  transition:
+    color var(--motion-hover) var(--ease-hover),
+    border-color var(--motion-hover) var(--ease-hover);
+}
+
+/* An enabled action is the one thing blue may mark on chrome, exactly as the agent pane does it. */
+.loop-run:enabled,
+.loop-sign {
+  border-color: var(--brand-blue);
 }
 
 .loop-run:hover:enabled,
@@ -77,6 +107,34 @@
   cursor: default;
 }
 
+/* A chip is a sentence a person could have typed: same size, one border, no fill. */
+.loop-try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.loop-chip {
+  padding: var(--space-2) var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-full);
+  color: var(--body);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  cursor: pointer;
+  transition:
+    color var(--motion-hover) var(--ease-hover),
+    border-color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-chip:hover,
+.loop-chip:focus-visible {
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+}
+
 /*
  * The answer to the sentence. A refusal is drawn in the warning ink rather than the failure ink:
  * `impossible` is a verdict about the arm, delivered in the first second, and painting it red would
@@ -87,13 +145,13 @@
   margin: 0;
   max-width: 100ch;
   padding: var(--space-8) var(--space-12);
-  border-left: 2px solid var(--hairline-strong);
+  border-left: var(--space-2) solid var(--hairline-strong);
   border-radius: var(--radius-xs);
   background: var(--well);
   color: var(--body);
   font-family: var(--font-mono);
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   user-select: text;
 }
 
@@ -152,7 +210,7 @@
 }
 
 .loop-column-count {
-  color: var(--ash);
+  color: var(--mute);
   font-family: var(--font-mono);
 }
 
@@ -251,15 +309,15 @@
 
 .loop-step-label {
   margin: 0;
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   color: var(--mute);
 }
 
 .loop-step-sentence {
   margin: 0;
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   color: var(--body);
   user-select: text;
 }
@@ -270,7 +328,7 @@
 }
 
 .loop-step-inflight {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .loop-result-column {
@@ -281,26 +339,50 @@
 .loop-empty {
   margin: 0;
   max-width: 52ch;
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   color: var(--mute);
 }
 
-.loop-rate {
+/*
+ * The absent number. A dash where the rate will be, at the rate's own size and weight, in `ash`:
+ * visible enough to be a place and nowhere near dark enough to be a value. The screen reads "nothing
+ * measured" rather than "zero", and the sentence under it says why there is nothing rather than what
+ * the surface is missing.
+ */
+.loop-absent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.loop-absent-mark {
+  margin: 0;
+  font-size: var(--type-verdict);
+  line-height: var(--leading-verdict);
+  font-weight: var(--weight-600);
+  color: var(--ash);
+}
+
+/* The number a decision rests on, and the interval it comes with, at the sizes that say so. */
+.loop-value {
   display: flex;
   align-items: baseline;
-  gap: var(--space-8);
+  gap: var(--space-12);
   margin: 0;
-  font-size: var(--type-stat);
-  line-height: var(--leading-stat);
+}
+
+.loop-rate {
+  font-size: var(--type-verdict);
+  line-height: var(--leading-verdict);
   font-weight: var(--weight-600);
   color: var(--ink);
 }
 
 .loop-interval {
   font-family: var(--font-mono);
-  font-size: var(--type-title);
-  line-height: var(--leading-title);
+  font-size: var(--type-stat);
+  line-height: var(--leading-stat);
   font-weight: var(--weight-400);
   color: var(--body);
 }
@@ -321,8 +403,8 @@
 .loop-method,
 .loop-policy {
   margin: 0;
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   color: var(--body);
   user-select: text;
 }
@@ -396,8 +478,8 @@
 
 .loop-failure-cause {
   margin: 0;
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   color: var(--ink);
   user-select: text;
 }
@@ -429,8 +511,8 @@
 .loop-claim-file {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   color: var(--ink);
   overflow-wrap: anywhere;
   user-select: text;
@@ -470,8 +552,8 @@
 .loop-unsigned {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   color: var(--warn);
 }
 

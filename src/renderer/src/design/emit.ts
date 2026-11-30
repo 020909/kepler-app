@@ -117,6 +117,7 @@ ${typeBlock()}
 ${spaceBlock()}
 ${motionBlock()}
   --row-height: ${density.compact}px;
+  --field-height: ${density.field}px;
 }
 
 @media (min-width: ${density.compactBelow}px) {

@@ -5,6 +5,7 @@
 @import '@fontsource/geist-mono/500.css';
 @import 'tailwindcss';
 @import './design/tokens.generated.css';
+@import './design/state.css';
 @import './shell.css';
 @import './components/proposal-card.css';
 @import './components/corpus.css';

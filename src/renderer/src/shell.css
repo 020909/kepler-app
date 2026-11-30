@@ -330,15 +330,20 @@ button {
   letter-spacing: 0.02em;
 }
 
-/* A dimmed station says why it is dark, right where the glyph is. */
+/*
+ * A dimmed station says why it is dark, right where the glyph is, and it stays visible while it is
+ * dark: `ash` is the registry's own word for disabled, and a glyph drawn at a hairline's opacity made
+ * a seven-station rail look like a two-station rail. A person can now count what is there and what
+ * is not, which is the only way a dimmed glyph can be honest about it.
+ */
 .rail-station[aria-disabled='true'] {
-  color: var(--hairline-strong);
+  color: var(--ash);
 }
 
 .rail-station[aria-disabled='true']:hover,
 .rail-station[aria-disabled='true']:focus-visible {
   background: var(--card);
-  color: var(--mute);
+  color: var(--ink);
 }
 
 /* Three pixels, and only when the station itself says there is something to report. */
