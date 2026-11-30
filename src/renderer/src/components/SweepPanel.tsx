@@ -33,6 +33,8 @@ import {
   winnerLine,
   type SweepEditor,
 } from '../../../shared/sweep-view';
+import type { AttemptRecord } from '../../../shared/attempt';
+import { quotaWindow, sessionsOf, type QuotaWindow } from '../../../shared/quota';
 import { sequenceAbsence, sequenceLine, sequenceReading, sequenceTies } from '../../../shared/seq';
 import { sweepFromHash, type SweepFixture } from './sweep-fixtures';
 
@@ -288,6 +290,13 @@ export function SweepPanel(): JSX.Element | null {
    * through a frame and quietly redraw the first sweep's runs under a second sweep's name.
    */
   const [standIn, setStandIn] = useState<SweepFixture | null>(null);
+  /**
+   * The week's budget, from the GPU attempts this machine has recorded.
+   *
+   * It is read from the attempt list rather than from a channel of its own: the sessions the budget
+   * counts are the sessions the book already holds, and a second source would be a second answer.
+   */
+  const [quota, setQuota] = useState<QuotaWindow | null>(null);
 
   /**
    * The runner reports each question as it is asked. The listener is installed once per open and
@@ -329,6 +338,14 @@ export function SweepPanel(): JSX.Element | null {
     }
 
     let live = true;
+    if (typeof bridge.attempts === 'function') {
+      void bridge
+        .attempts(200)
+        .catch(() => [] as readonly AttemptRecord[])
+        .then((rows) => {
+          if (live) setQuota(quotaWindow(sessionsOf(rows), new Date()));
+        });
+    }
     void bridge
       .sweeps()
       .catch(() => [] as readonly SweepDefinition[])
@@ -766,8 +783,8 @@ export function SweepPanel(): JSX.Element | null {
                 {shown === null
                   ? draft === null
                     ? 'nothing has been spent: this definition cannot run yet'
-                    : spendLine(draft)
-                  : spentLine(shown)}
+                    : spendLine(draft, quota)
+                  : spentLine(shown, quota)}
               </p>
             </div>
           </div>

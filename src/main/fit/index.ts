@@ -105,6 +105,7 @@ export class FitRunner {
         episodes: request.episodes,
         seed: 1000,
         policy: 'expert',
+        gpu: request.gpu,
         params:
           request.resumeFrom === undefined || request.resumeFrom === ''
             ? { epochs: request.epochs }

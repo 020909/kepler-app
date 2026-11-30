@@ -23,6 +23,7 @@ import type { RigRecord } from '../../shared/rig.ts';
 import type { RigSession } from '../rig/session.ts';
 import type { TerminalHost } from '../terminal/index.ts';
 import type { AttemptBook } from '../attempts/index.ts';
+import { readQuota } from '../quota/index.ts';
 import type { Launcher } from '../launch/index.ts';
 import type { DesignBook } from '../designs/index.ts';
 import type { FitRunner } from '../fit/index.ts';
@@ -204,7 +205,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     { name: 'suite', register: (ipcMain) => registerSuiteIpc(ipcMain, deps.userData) },
     { name: 'env', register: (ipcMain) => registerEnvIpc(ipcMain, deps.userData, deps.basePython, deps.envProgress) },
     { name: 'fit', register: (ipcMain) => registerFitIpc(ipcMain, deps.fits, deps.attempts, deps.sightings, deps.score) },
-    { name: 'sweep', register: (ipcMain) => registerSweepIpc(ipcMain, deps.sweeps, deps.sweepRunner, deps.sweepProgress) },
+    {
+      name: 'sweep',
+      register: (ipcMain) =>
+        registerSweepIpc(ipcMain, deps.sweeps, deps.sweepRunner, deps.sweepProgress, () => readQuota(deps.attempts)),
+    },
     { name: 'design', register: (ipcMain) => registerDesignIpc(ipcMain, deps.designs) },
     /**
      * The expectation (1.23): three typed columns written before the run, read back by the brief,

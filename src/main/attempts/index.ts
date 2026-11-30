@@ -13,6 +13,7 @@
 import Database from 'better-sqlite3';
 import { commandLine, runUses } from '../../shared/attempt.ts';
 import type { BillKey } from '../../shared/bill.ts';
+import type { QuotaRecord } from '../../shared/quota.ts';
 import type {
   AttemptAttachments,
   AttemptRecord,
@@ -41,7 +42,8 @@ CREATE TABLE IF NOT EXISTS attempt (
   note TEXT,
   dataset TEXT,
   checkpoint TEXT,
-  policy TEXT
+  policy TEXT,
+  gpu INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS attempt_recorded ON attempt(recorded_at);
 `;
@@ -66,6 +68,7 @@ interface Row {
   dataset: string | null;
   checkpoint: string | null;
   policy: string | null;
+  gpu: number;
 }
 
 const record = (row: Row): AttemptRecord => {
@@ -73,6 +76,7 @@ const record = (row: Row): AttemptRecord => {
   const named = runUses(JSON.parse(row.argv) as string[]);
   return {
     id: row.id,
+    gpu: row.gpu === 1,
     state: row.state,
     plan: {
       attemptId: row.id,
@@ -141,6 +145,14 @@ export class AttemptBook {
         write.run({ id: row.id, dataset: uses.dataset, checkpoint: uses.checkpoint, policy: uses.policy });
       }
     }
+    /**
+     * The column a budget needs. A profile written before attempts recorded their card keeps working:
+     * every older row reads `0`, which is the truth for a run whose record never said otherwise.
+     */
+    const columnsAfterGpu = this.db.prepare('PRAGMA table_info(attempt)').all() as { name: string }[];
+    if (!columnsAfterGpu.some((column) => column.name === 'gpu')) {
+      this.db.exec('ALTER TABLE attempt ADD COLUMN gpu INTEGER NOT NULL DEFAULT 0');
+    }
     this.clock = options.clock ?? (() => new Date());
   }
 
@@ -160,9 +172,9 @@ export class AttemptBook {
     this.db
       .prepare(
         `INSERT INTO attempt (id, state, argv, cwd, config_file, command_line, pid, recorded_at, started_at,
-           ended_at, exit_code, lines, take, bill_key, expectation_ids, note, dataset, checkpoint, policy)
+           ended_at, exit_code, lines, take, bill_key, expectation_ids, note, dataset, checkpoint, policy, gpu)
          VALUES (@id, @state, @argv, @cwd, @config_file, @command_line, NULL, @recorded_at, NULL, NULL, NULL, 0,
-           NULL, NULL, NULL, NULL, @dataset, @checkpoint, @policy)`,
+           NULL, NULL, NULL, NULL, @dataset, @checkpoint, @policy, @gpu)`,
       )
       .run({
         id: plan.attemptId,
@@ -176,6 +188,7 @@ export class AttemptBook {
         dataset: uses.dataset,
         checkpoint: uses.checkpoint,
         policy: uses.policy,
+        gpu: plan.gpu === true ? 1 : 0,
       });
     return this.read(plan.attemptId);
   }
@@ -219,10 +232,34 @@ export class AttemptBook {
    */
   observed(id: string, state: AttemptState, note: string | null): AttemptRecord {
     const ended = state === 'unknown' || state === 'exited' || state === 'refused';
+    /**
+     * A remote attempt is never spawned, so nothing else would ever give it a start time — and a
+     * session's duration is what the quota counts. It is stamped when the record first sees it
+     * running and never moved afterwards, because the first sighting is the best evidence there is.
+     */
+    const seen = state === 'starting' || state === 'running' ? this.clock().getTime() : null;
     this.db
-      .prepare('UPDATE attempt SET state = ?, note = ?, ended_at = ? WHERE id = ?')
-      .run(state, note, ended ? this.clock().toISOString() : null, id);
+      .prepare('UPDATE attempt SET state = ?, note = ?, ended_at = ?, started_at = COALESCE(started_at, ?) WHERE id = ?')
+      .run(state, note, ended ? this.clock().toISOString() : null, seen, id);
     return this.read(id);
+  }
+
+  /**
+   * The rows that took a GPU, for the quota arithmetic.
+   *
+   * An open row answers `endedAt: null`, which is the fact the budget turns on: quota burns while the
+   * session is open, so a row that has not ended is still spending.
+   */
+  gpuRecords(): QuotaRecord[] {
+    const rows = this.db
+      .prepare("SELECT started_at, ended_at, recorded_at FROM attempt WHERE gpu = 1")
+      .all() as { started_at: number | null; ended_at: string | null; recorded_at: string }[];
+    return rows.map((row) => ({
+      startedAt: row.started_at,
+      endedAt: row.ended_at,
+      recordedAt: row.recorded_at,
+      gpu: true,
+    }));
   }
 
   /** How much a remote job said, counted the same way a child's lines are. */

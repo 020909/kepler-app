@@ -22,6 +22,14 @@ export interface LaunchPlan {
   readonly cwd: string;
   /** The config the attempt resolves against, so the printed line is not the whole story. */
   readonly configFile: string;
+  /**
+   * Whether this attempt takes a GPU, which is what spends a person's quota.
+   *
+   * It is on the plan rather than read back off a command line because a remote job's argv says
+   * `kaggle:submit` and nothing about the card it asked for. Without it the budget cannot be counted,
+   * and a budget nobody counts is the one a free tier silently exhausts.
+   */
+  readonly gpu?: boolean;
 }
 
 export type AttemptState = 'ready' | 'starting' | 'running' | 'exited' | 'unknown' | 'refused';
@@ -109,6 +117,8 @@ export interface AttemptAttachments {
 export interface AttemptRecord extends AttemptView {
   /** The identity, for a board that lists attempts rather than one at a time. */
   readonly id: string;
+  /** True when this attempt took a GPU, so the hours it held are quota rather than local time. */
+  readonly gpu: boolean;
   /** How many lines the child has written. Zero is a process that has said nothing yet. */
   readonly lines: number;
   /** The last take the child reported, when the attempt runs a rollout. */
