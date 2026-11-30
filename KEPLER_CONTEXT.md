@@ -168,13 +168,13 @@ A real Electron desktop app (Electron 45, React 19, TypeScript, Zustand, Monaco,
 3. ~~**Finish the signature in the packaged build**~~ — `ffe1ba57`: the verifier runs from the bundle; a person pressed **Sign**; `verdict ok` over a complete claim, human present.
 4. ~~**Finish the audit checks**~~ — `493df124` (step log + solver-ejection), `81e79606` (spawned-inside-support + stuck-to-gripper), `65af57df` (baseline/trained logs separated, failure-only flags, CUDA determinism flags).
 5. ~~**Paired evaluation against scripted baseline**~~ — `65671e62`: trained 63/200 (31.5% [25.5, 38.2]) vs scripted 200/200 (100.0%), **−68.5 pp [−74.5, −61.5]**, Newcombe paired, exact McNemar p < 1e-40.
-6. ~~**UI pass**~~ — `9b28ac5c` (one conversation, model row in the agent pane) and `488f959f` (loop timeline, 64px numbers, claim certificate, 460px agent sheet, hidden empty inspector).
+6. ~~**UI pass**~~ — `9b28ac5c` (one conversation, model row in the agent pane), `488f959f` (loop timeline, 64px numbers, claim certificate, 460px agent sheet, hidden empty inspector), `90e47f20` (first-launch onboarding, global bar, app icon and menu).
 
 **Steps 1–5 and the UI pass are complete on `main`; the UI pass is `488f959f`.** The local gates were: the statistics sidecar's build and 25 tests, `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, the suite (**2,192 passed, 1 known laptop failure, 4 skipped**), the refusal rehearsal, and `pnpm build`. No CI was waited for.
 
 The next work, in order: station-specific UI polish; aggregate the per-run audit labels into the moat dataset; let the agent choose the loop's mode, episodes and seed and write the configs itself. Hardware connectors and world models stay out until those land.
 
-## The interface (30 November, `488f959f`)
+## The interface (30 November, `488f959f` and `90e47f20`)
 
 The design is Cursor-shaped: dark, hairline borders, content as the interface, one blue accent, no shadows or gradients. Geist and Geist Mono throughout; a new `type-display` token (64px) exists solely for the one number a decision rests on.
 
