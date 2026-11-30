@@ -57,12 +57,14 @@ describe('the upload', () => {
   /** A service that answers each of the three calls and records what it was told. */
   function service(options: { readonly exists?: boolean; readonly createError?: string } = {}) {
     const seen: { url: string; body: string; auth: string | null }[] = [];
+    /** A created dataset becomes readable a moment later, which is what the upload now waits for. */
+    let created = false;
     const fetcher = (async (url: string | URL | Request, init?: RequestInit) => {
       const text = String(url);
       const body = typeof init?.body === 'string' ? init.body : '';
       seen.push({ url: text, body, auth: new Headers(init?.headers).get('authorization') });
       if (text.includes('/datasets/status/')) {
-        return options.exists === true ? new Response('"ready"', { status: 200 }) : new Response('not found', { status: 404 });
+        return options.exists === true || created ? new Response('"ready"', { status: 200 }) : new Response('not found', { status: 404 });
       }
       if (text.includes('/blobs/upload')) {
         const name = (JSON.parse(body) as { name: string }).name;
@@ -71,6 +73,7 @@ describe('the upload', () => {
       if (text.startsWith('https://storage.example/')) return new Response('ok', { status: 200 });
       if (text.includes('/datasets/create/')) {
         if (options.createError !== undefined) return new Response(JSON.stringify({ error: options.createError }), { status: 200 });
+        created = true;
         return new Response(JSON.stringify({ ref: `/datasets/aly/kepler-gen-1`, url: 'https://kaggle.example/d', status: 'Ok' }), { status: 200 });
       }
       return new Response('unexpected', { status: 500 });

@@ -1017,6 +1017,41 @@ Two things made one seed produce different physics numbers: the fit was unseeded
 What is not fixed is the fit this machine runs without torch. The same 400-epoch recipe on the numpy floor lands at 0 of 200 held-out scenes; on torch (CPU) it lands at 200 of 200 kinematic. The application's environment pins do not include torch, so a run with no `KEPLER_FIT_PYTHON` and no working Kaggle session measures the numpy floor and reports a real 0%. Adding torch to the pins is a download and a size decision, not a code decision.
 
 
+
+## A paired number is an argument about scenes, not samples
+
+The paired evaluation joins the two arms by scene and reports Newcombe's paired score interval
+(method 10) over the 2×2 table, with the exact McNemar test on the scenes the arms disagreed on. A
+scene either arm could not run is excluded and counted, never treated as a failure.
+
+On 200 sealed scenes, seed 7: trained **63/200 (31.5% [25.5, 38.2])**, scripted **200/200 (100.0%)**,
+difference **−68.5 pp [−74.5, −61.5]**, McNemar **p < 1e-40** over 137 discordant scenes (0
+trained-only, 137 scripted-only). This is one seed and one checkpoint. It says the trained policy is
+worse than the script on these scenes; it does not say how the gap moves with another seed, another
+scene distribution, or a policy that has seen real demonstrations.
+
+The fit behind it came from Kaggle (19,200 samples, 400 epochs, T4, loss 0.0298 → 0.0014). Training
+on this laptop is not part of the product: the environment pins do not include torch. The 400-epoch
+default is the recorded recipe; the free tier's original forty epochs reached 0.006 loss and **0 of
+200** scenes, which is why the default changed.
+
+## Kaggle mounted version 1 of a dataset that had 117 versions
+
+A generated dataset was uploaded under one slug per scene, and each run added a version. The kernel
+kept attaching to the version it first saw: the fit reported **384 samples and 4 episodes** while the
+local dataset held 19,200 and 200. Two fixes: the dataset slug now carries the seed and a run suffix,
+so a run's dataset is a new dataset with one version; and the upload waits for the dataset's status
+endpoint before the kernel is pushed, because a push in the indexing window answers 200 with
+`invalidDatasetSources` and the kernel runs without the data. Attaching a version number to
+`datasetDataSources` would be the tidier fix, and the current one is the behaviour that was measured.
+
+## The audit's one simulator fault is a demonstration, not a held-out failure
+
+In the 200-scene trained run, the audit found 1 stuck-to-gripper flag among 138 failed episodes: a
+demonstration whose cup followed the retreating hand. The 137 held-out failures were the policy's.
+That is the distinction the moat needs: a failed demonstration is a training-data problem, a failed
+held-out episode is a policy problem.
+
 ## The physics audit has three checks, and only a failed episode is blamed
 
 The backend writes a JSONL step log per episode: every cup contact (pair, depth, normal force), the

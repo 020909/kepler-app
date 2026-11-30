@@ -211,6 +211,8 @@ export interface ExperimentResult {
   readonly metric: string;
   /** What the physics audit found, or null when the run did not step a simulator. */
   readonly audit: import('./physics-audit.ts').PhysicsAudit | null;
+  /** Both arms on the same scenes, or null when only one arm was evaluated. */
+  readonly paired: import('./paired.ts').PairedResult | null;
   readonly rate: ExperimentRate;
   /** What produced the outcomes, named as precisely as the run can name it. */
   readonly policy: {

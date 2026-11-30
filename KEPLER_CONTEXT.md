@@ -140,11 +140,12 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 - **The cup's inertia no longer compounds.** `sim/physics.py` scaled the *current* inertia by the mass ratio on every reset, so the two hundredth episode was not the same cup as the first. A reset now scales the compiled base, so every episode starts from one world.
 - **The fixes are measured, not argued.** Same seed, same 200 sealed scenes, three runs: the scripted controller in physics **100.0% [98.1, 100.0]**; the trained policy in kinematic **100.0% [98.1, 100.0]**; the trained policy in physics **35.5% [29.2, 42.3]**. The pre-fix numbers (27.5% scripted, 99.0% kinematic, 5.0% physics) are history, in KEPL-122's commit. The jaw fix raised the scripted number; the inertia fix roughly doubled the trained policy's.
 - **The local fit's floor is torch, not numpy.** The same 400-epoch recipe on numpy lands at 0 of 200; on torch (CPU) it lands at 200 of 200 in kinematic. The app's environment pins do not include torch yet.
+- **The paired evaluation exists, and the trained arm loses honestly.** Trained 63/200 (31.5% [25.5, 38.2]) against the scripted controller's 200/200 (100.0%) on the same sealed scenes: **−68.5 pp [−74.5, −61.5]**, Newcombe paired score interval 95%, exact McNemar p < 1e-40 over 137 discordant scenes (0 trained-only, 137 scripted-only). The fit came from Kaggle, not this laptop: 19,200 samples, 400 epochs, loss 0.0298 → 0.0014, 23.3 s on a T4, checkpoint `sha256:f9dc05f6…`.
 - **The physics audit has three checks.** The backend emits every cup contact (pair, depth, normal force), the solver's iteration/warning state, and the worst substep movement for each frame; each episode writes a JSONL step log. `src/main/audit/physics.ts` reads it: **solver-ejection** (a body moved >3 mm in one 1/600 s substep while >2 mm inside another), **spawned-inside-support** (the cup began inside the table, tray or floor), and **stuck-to-gripper** (the cup followed the retreating tool for five frames after the jaws were commanded open). A flag counts only when the episode actually failed. On 200 sealed scenes (200 demonstrations + 200 held-out, 48,000 frames): **0 ejections, 0 spawned inside a support, 1 stuck to the gripper** — a demonstration episode whose cup followed the retreating hand; every held-out failure in the trained run is the policy's.
 - **The signature completes in the package.** The verifier runs from `Contents/Resources/app/bin`; the presence dialog was answered **Sign**; the bundle it wrote verifies `verdict ok` — 4 of 4 files, 7 of 7 pins, human present. Re-running the same verifier from the bundle prints the same line.
 
 **Still open:**
-- **Trained policy still loses to its own script in physics** — 35.5% against the script's 100%, at one seed and 200 scenes. That is physics, not a reader defect.
+- **Trained policy still loses to its own script in physics** — 31.5% against 100%, at one seed and 200 scenes, interval −74.5 to −61.5 pp. That is the finding, not a reader defect.
 
 **Not built yet (from the 16-layer plan):**
 - Real robot deployment (ROS 2, vendor SDKs, hardware connectors) — Layer 12/13
@@ -164,7 +165,7 @@ The app is a real Electron desktop app (TypeScript/React) with ~60+ modules on `
 2. ~~**Merge grasp fix (#183)**~~ — merged with KEPL-122, on `kepl/physics-determinism`.
 3. ~~**Finish the signature in the packaged build**~~ — done: the packaged app asked, a person pressed **Sign**, and the verifier printed `verdict ok` over a complete claim.
 4. ~~**Finish the audit checks**~~ — done: all three read the step log, and a flag counts only on a failed episode.
-5. **Paired evaluation against scripted baseline with confidence interval** — this is the specific thing a Figure AI staff engineer would notice in 10 minutes, and it is the next work.
+5. ~~**Paired evaluation against scripted baseline with confidence interval**~~ — done: −68.5 pp [−74.5, −61.5], McNemar p < 1e-40. The next work is the moat dataset and the agent composing the loop.
 
 ---
 
