@@ -29,7 +29,14 @@ import { describeProviderKey, keyStorage, storageSentence } from './keys.ts';
 
 export { DEFAULT_BASE_URL } from '../../shared/agent.ts';
 
-export const DEFAULT_SETTINGS: AgentSettings = { provider: null, ceiling: 'raw', sessionTokenCap: null };
+/**
+ * The declared ceiling, before any consent.
+ *
+ * It is `numeric` and not `raw`. The previous default assumed the conversation and made the ceiling a
+ * setting nobody had to think about; a person grants prose once, having seen the bytes, and the grant
+ * is recorded. A default that already permits prose is a consent nobody gave.
+ */
+export const DEFAULT_SETTINGS: AgentSettings = { provider: null, ceiling: 'numeric', sessionTokenCap: null };
 
 export function settingsFile(profile: string): string {
   return path.join(profile, 'agent.json');

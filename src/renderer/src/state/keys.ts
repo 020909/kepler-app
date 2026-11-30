@@ -44,6 +44,7 @@ export type Command =
   | { readonly kind: 'ladder' }
   | { readonly kind: 'intake' }
   | { readonly kind: 'operation' }
+  | { readonly kind: 'consent' }
   | { readonly kind: 'agent' }
   | { readonly kind: 'step-iteration'; readonly direction: 1 | -1 }
   | { readonly kind: 'step-playhead'; readonly direction: 1 | -1 }
@@ -152,6 +153,10 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     // J is the operation surface: what it asked for, what the gate said, and what came back.
     if (letter === 'j' && event.shiftKey !== true) {
       return { kind: 'operation' };
+    }
+    // Shift P is the consent surface: the bytes that would leave, and the decision about them.
+    if (letter === 'p' && event.shiftKey === true) {
+      return { kind: 'consent' };
     }
     const station = stationForDigit(event.key);
     return station === null ? null : { kind: 'station', station };
@@ -388,6 +393,10 @@ export function installKeymap(): void {
         }
         case 'operation': {
           useKeplerStore.getState().setOperationOpen(!useKeplerStore.getState().operationOpen);
+          return;
+        }
+        case 'consent': {
+          useKeplerStore.getState().setConsentOpen(!useKeplerStore.getState().consentOpen);
           return;
         }
         case 'agent': {

@@ -66,6 +66,7 @@ import type {
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { OperationCatalogueView, OperationRun } from '../shared/operation.ts';
 import type { TranscriptEntry } from '../shared/code.ts';
+import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from '../shared/consent.ts';
 import type { FossilIndexView } from '../shared/fossil.ts';
 import type { DatasetIndex } from '../shared/lerobot.ts';
 import type {
@@ -655,6 +656,22 @@ const bridge: KeplerBridge = {
    * because a pane has to show a call as it lands; the same rows are read back from the shared
    * transcript afterwards.
    */
+  consentState(): Promise<ConsentStateView> {
+    return ipcRenderer.invoke('kepler:consent:state') as Promise<ConsentStateView>;
+  },
+
+  consentPreview(): Promise<ConsentPreview> {
+    return ipcRenderer.invoke('kepler:consent:preview') as Promise<ConsentPreview>;
+  },
+
+  consentGrant(request: ConsentGrantRequest): Promise<ConsentStateView> {
+    return ipcRenderer.invoke('kepler:consent:grant', request) as Promise<ConsentStateView>;
+  },
+
+  consentWithdraw(): Promise<ConsentStateView> {
+    return ipcRenderer.invoke('kepler:consent:withdraw') as Promise<ConsentStateView>;
+  },
+
   operationCatalogue(): Promise<OperationCatalogueView> {
     return ipcRenderer.invoke('kepler:operation:catalogue') as Promise<OperationCatalogueView>;
   },

@@ -5,6 +5,7 @@
 import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { OperationCatalogueView, OperationRun } from './operation.ts';
 import type { TranscriptEntry } from './code.ts';
+import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from './consent.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -140,6 +141,15 @@ export interface KeplerBridge {
    * shows a row as it lands rather than a spinner that becomes a list. `operationRecord(id)` reads the
    * same rows back from the shared transcript, which is what makes a stopped run still readable.
    */
+  /**
+   * What the person has agreed may leave this machine: the state, the bytes that would leave, the
+   * grant and the withdrawal. A grant is its own call rather than a settings write, because it is an
+   * event with a class, a time and a revocation.
+   */
+  consentState(): Promise<ConsentStateView>;
+  consentPreview(): Promise<ConsentPreview>;
+  consentGrant(request: ConsentGrantRequest): Promise<ConsentStateView>;
+  consentWithdraw(): Promise<ConsentStateView>;
   operationCatalogue(): Promise<OperationCatalogueView>;
   operationRun(request: { readonly prompt: string; readonly root: string | null }): Promise<{ readonly id: string }>;
   operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;

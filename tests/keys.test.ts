@@ -133,6 +133,8 @@ describe('the keys the demo is performed with', () => {
       'agent',
       // Cmd J: the operation surface, its calls and the gate's verdict on each answer.
       'operation',
+      // Cmd Shift P: the consent surface, the bytes that would leave and the decision about them.
+      'consent',
       // `B`: the bisect, one protocol across the members that bracket a change (spec 2.16).
       'bisect',
       'code-proposal',
