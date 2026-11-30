@@ -18,6 +18,7 @@ import type {
 import { endpointRefusal, isProviderKind } from '../../shared/agent.ts';
 import type { Ledger } from '../ai/ledger.ts';
 import { AgentRefusal, complete, sessionMeter, streamComplete, type TurnOptions } from './gateway.ts';
+import type { ConsentBook } from '../ai/consent.ts';
 import { forgetProviderKey, keyStorage, saveProviderKey } from './keys.ts';
 import { agentStatus, clearProvider, readSettings, writeProvider } from './settings.ts';
 
@@ -37,6 +38,11 @@ export const SYSTEM_PROMPT = [
 export interface AgentServiceOptions {
   readonly profile: string;
   readonly ledger: Ledger;
+  /**
+   * What the person has agreed may leave this machine. A turn is held to the declaration raised by a
+   * live grant and no further, so withdrawing it restores the refusal on the very next turn.
+   */
+  readonly consent?: ConsentBook;
 }
 
 export interface AgentService {
@@ -54,7 +60,7 @@ function refusalOf(error: unknown): AgentRefusalView | null {
 }
 
 export function createAgentService(options: AgentServiceOptions): AgentService {
-  const { profile, ledger } = options;
+  const { profile, ledger, consent } = options;
 
   const status = async (): Promise<AgentStatus> => agentStatus(readSettings(profile), sessionMeter());
 
@@ -110,7 +116,7 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
       const turn: TurnOptions = {
         provider: current.provider,
         messages,
-        ceiling: read.settings.ceiling,
+        ceiling: consent === undefined ? read.settings.ceiling : consent.effective(read.settings.ceiling),
         storage: keyStorage().location,
         sessionTokenCap: read.settings.sessionTokenCap,
         ...(typeof request.maxTokens === 'number' ? { maxTokens: request.maxTokens } : {}),

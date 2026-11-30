@@ -215,6 +215,7 @@ function transmitRequestOf(options: TurnOptions, wire: WireRequest, deps: Gatewa
     provider: options.provider.kind,
     model: options.provider.model,
     ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
   };
 }
 
@@ -398,6 +399,8 @@ export async function streamComplete(
       }
       throw error;
     }
+    /** A stream is the long one: a stop closes the connection rather than letting it run on. */
+    options.signal?.addEventListener('abort', () => opened?.abort(), { once: true });
 
     if (opened.response.status < 200 || opened.response.status >= 300) {
       const body = await opened.response.text().catch(() => '');

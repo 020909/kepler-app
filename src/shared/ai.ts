@@ -7,10 +7,20 @@
  * off, and a payload that leaves a lab without anybody knowing.
  */
 
-/** What a payload contains, from least to most revealing. A policy names the ceiling. */
-export type PayloadClass = 'numeric' | 'redacted' | 'raw';
+/**
+ * What a payload contains, from least to most revealing. A policy names the ceiling.
+ *
+ * `secret` is not one more rung a person can consent their way past: it is a credential or a private
+ * key found in the bytes, and **nothing grants it**. A consent that covers prose is not a consent that
+ * covers a key, which is why the class sits above `raw` rather than beside it — the ladder is what
+ * makes that sentence true in code and not only in a document.
+ */
+export type PayloadClass = 'numeric' | 'redacted' | 'raw' | 'secret';
 
-export const CLASS_ORDER: readonly PayloadClass[] = ['numeric', 'redacted', 'raw'];
+export const CLASS_ORDER: readonly PayloadClass[] = ['numeric', 'redacted', 'raw', 'secret'];
+
+/** The classes a person may grant. There is deliberately no way to name `secret` in a grant. */
+export const GRANTABLE_CLASSES: readonly PayloadClass[] = ['numeric', 'redacted', 'raw'];
 
 export type ActionId =
   | 'config-repair'

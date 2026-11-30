@@ -14,6 +14,7 @@
  * The rule this file exists to enforce: a lane adding a channel adds one entry here, and no other
  * lane's pull request conflicts with it.
  */
+import path from 'node:path';
 import type { IpcMain } from 'electron';
 import type { EnvProgress } from '../../shared/environment.ts';
 import type { RemoteView } from '../../shared/remote.ts';
@@ -31,6 +32,7 @@ import type { Ledger } from '../ai/ledger.ts';
 import type { IndexSources } from '../search/service.ts';
 import type { TakeQueryBook } from '../takes/index.ts';
 import type { ProjectPolicy } from '../../shared/ai.ts';
+import { ConsentBook } from '../ai/consent.ts';
 import type { AgentProvider } from '../operation/provider.ts';
 import type { AgentTool } from '../operation/tools.ts';
 import { usableEnvironment } from '../env/index.ts';
@@ -70,6 +72,7 @@ import {
   registerTerminalIpc,
   registerTrialIpc,
   registerOperationIpc,
+  registerConsentIpc,
   datasetTools,
   takeTools,
   takeLedgerTools,
@@ -150,6 +153,18 @@ export interface IpcDeps {
     readonly providerName: string | null;
     readonly policy: ProjectPolicy;
   };
+  /**
+   * What the person has agreed may leave this machine.
+   *
+   * Supplied rather than constructed here so the gateway, the operation surface and the consent
+   * channels read one file: two books would make "withdrawing restores the refusal" a promise rather
+   * than a fact.
+   */
+  readonly consent?: {
+    readonly book: ConsentBook;
+    /** The ceiling the project declares before any grant, which is the agent's own setting. */
+    readonly declared: () => ProjectPolicy['ceiling'];
+  };
 }
 
 export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
@@ -173,7 +188,11 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     {
       name: 'model-agent',
       register: (ipcMain) =>
-        registerModelAgentIpc(ipcMain, createAgentService({ profile: deps.userData, ledger: deps.ledger })),
+        registerModelAgentIpc(
+          ipcMain,
+          /** The one book, referenced at register time so the service and the gate cannot disagree. */
+          createAgentService({ profile: deps.userData, ledger: deps.ledger, consent }),
+        ),
     },
     { name: 'adoption', register: (ipcMain) => registerAdoptionIpc(ipcMain, deps.home) },
     { name: 'terminal', register: (ipcMain) => registerTerminalIpc(ipcMain, deps.terminal) },
@@ -270,7 +289,13 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
    * why it is handed `deps.code.transcript` rather than a store of its own.
    */
   const tools = groups.flatMap((group) => group.tools ?? []);
-  return [...groups, operationRegistrar(deps, tools)];
+  /**
+   * One consent book for the whole application: the gateway, the operation surface and the consent
+   * channels all read the same file, because two books would make "withdrawing restores the refusal"
+   * a promise rather than a fact.
+   */
+  const consent = deps.consent?.book ?? new ConsentBook(path.join(deps.userData, 'agent-consent.json'));
+  return [...groups, consentRegistrar(deps, tools, consent), operationRegistrar(deps, tools, consent)];
 }
 
 /**
@@ -279,15 +304,35 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
  * A registrar rather than a special case, so `first-launch.test.ts` proves these channels exist on a
  * first launch the same way it proves every other group's.
  */
-function operationRegistrar(deps: IpcDeps, tools: readonly AgentTool[]): IpcRegistrar {
+function consentRegistrar(deps: IpcDeps, tools: readonly AgentTool[], book: ConsentBook): IpcRegistrar {
+  return {
+    name: 'consent',
+    register: (ipcMain) =>
+      registerConsentIpc(ipcMain, {
+        book,
+        transcript: deps.code.transcript,
+        declared: () => deps.consent?.declared() ?? deps.operation?.policy.ceiling ?? 'numeric',
+        policy: () => deps.operation?.policy ?? { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
+        tools: () => tools,
+        provider: () => null,
+      }),
+  };
+}
+
+function operationRegistrar(deps: IpcDeps, tools: readonly AgentTool[], consent: ConsentBook): IpcRegistrar {
   return {
     name: 'operation-agent',
     register: (ipcMain) =>
       registerOperationIpc(ipcMain, {
         transcript: deps.code.transcript,
         tools,
-        policy:
+        /**
+         * The policy as the gate applies it: the project's declaration, raised by a live consent. The
+         * grant never becomes a new default — withdrawing it puts this back to the declaration.
+         */
+        policy: consent.policyFor(
           deps.operation?.policy ?? { ceiling: 'numeric', providers: [], model: '', baseUrl: null, dailyTokens: 0 },
+        ),
         provider: deps.operation?.provider ?? (() => null),
         providerName: deps.operation?.providerName ?? null,
       }),

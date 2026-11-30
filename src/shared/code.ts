@@ -267,7 +267,12 @@ export type TranscriptKind =
    * could write would have been a second record wearing a shared table's name.
    */
   | 'operation'
-  | 'run-end';
+  | 'run-end'
+  /**
+   * A person granting or withdrawing what may leave the machine. It is a transcript row rather than a
+   * settings file because a later reader of a record has to know what was permitted when it was made.
+   */
+  | 'consent';
 
 export interface TranscriptEntry {
   readonly seq: number;
