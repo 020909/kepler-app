@@ -91,6 +91,7 @@ export function IterationStrip(): JSX.Element {
         type="button"
         className="strip-search"
         data-strip-action="actions"
+        aria-keyshortcuts="Meta+K Control+K"
         onClick={() => window.dispatchEvent(new CustomEvent(ACTIONS_EVENT))}
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -98,6 +99,7 @@ export function IterationStrip(): JSX.Element {
           <path d="m10.5 10.5 3 3" />
         </svg>
         <span>Commands</span>
+        <kbd className="strip-key" data-strip-command-key>⌘K</kbd>
         <kbd>⌘K</kbd>
       </button>
     </div>

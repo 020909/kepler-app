@@ -811,7 +811,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K14.20 Route object selection through one module: a link, a joint, a run, a frame. · test: one id selects everywhere in a fixture
 - [ ] K14.21 Add deep links for a run, an episode and a finding. · test: three links open the right view
 - [ ] K14.22 Make the context bar's target pill show Local, Remote or Hardware, with the real state. · test: three states
-- [ ] K14.23 Add the `Command` hint and the palette shortcut in the top bar, and remove the overpromising copy. · test: the label matches the behaviour
+- [x] K14.23 Add the `Command` hint and the palette shortcut in the top bar, and remove the overpromising copy. · test: the label matches the behaviour
 - [ ] K14.24 Test the shell with 2,000 runs and 1,000 files. · test: no frame over 50 ms in the fixture
 - [ ] K14.25 Screenshot the shell at 1280x800, 1440x900 and 200% zoom. · test: three captures
 - [ ] K14.26 Write `docs/shell.md` with the layout contract and the collapse rules. · test: every rule cites a test
