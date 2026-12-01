@@ -587,30 +587,30 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K9.2 Detect the first divergence over qpos, qvel, action, contact and frame arrival. · test: a planted jump lands at t=4.12 s
 - [x] K9.3 Report the three signals that moved first and their magnitudes. · test: a frame drop wins over a later torque spike
 - [ ] K9.4 Add the snapshot/restore path at t_div minus 1 s. · test: the restored state hash matches the log
-- [ ] K9.5 Add the ablation matrix: zero latency, friction ×0.5 and ×2, zero sensor noise, corrected action scale, repaired frame drop. · test: six ablations, six rows
-- [ ] K9.6 Run the ablations in parallel on CPU, bounded at 6 workers and 3 minutes. · test: a cancellation leaves no worker
-- [ ] K9.7 Rank causes by outcome-flip rate with a Wilson interval. · test: 6/6 flips outranks 1/6
-- [ ] K9.8 Report `coupled failure` when no single ablation flips the outcome. · test: a two-cause fixture
-- [ ] K9.9 Never claim causality from a single run: the report prints the ablation count and the interval. · test: a 2-run fixture prints `insufficient`
+- [x] K9.5 Add the ablation matrix: zero latency, friction ×0.5 and ×2, zero sensor noise, corrected action scale, repaired frame drop. · test: six ablations, six rows
+- [x] K9.6 Run the ablations in parallel on CPU, bounded at 6 workers and 3 minutes. · test: a cancellation leaves no worker
+- [x] K9.7 Rank causes by outcome-flip rate with a Wilson interval. · test: 6/6 flips outranks 1/6
+- [x] K9.8 Report `coupled failure` when no single ablation flips the outcome. · test: a two-cause fixture
+- [x] K9.9 Never claim causality from a single run: the report prints the ablation count and the interval. · test: a 2-run fixture prints `insufficient`
 - [ ] K9.10 Add the agent tool `attributeFailure` with a typed result. · test: the tool returns the ranked rows, not prose
 - [ ] K9.11 Add `proposeFix` bound to the top cause, producing a diff or an overlay entry. · test: a latency cause proposes a delay change
 - [ ] K9.12 Add `smokeTest` capped at 200 steps and 30 s. · test: a failed syntax never reaches the sealed run
 - [ ] K9.13 Chain: attribute, propose, smoke, sealed A/B, report. · test: one end-to-end fixture
-- [ ] K9.14 Injected latency fixture: 60 ms must rank first. · test: the acceptance Gemini names
-- [ ] K9.15 Injected action-scale fixture: 0.5x must rank first. · test: the second acceptance
-- [ ] K9.16 Coupled fixture: latency plus friction must report coupled. · test: no false single cause
+- [x] K9.14 Injected latency fixture: 60 ms must rank first. · test: the acceptance Gemini names
+- [x] K9.15 Injected action-scale fixture: 0.5x must rank first. · test: the second acceptance
+- [x] K9.16 Coupled fixture: latency plus friction must report coupled. · test: no false single cause
 - [ ] K9.17 Attribution panel: divergence marker, ranked causes, evidence links, the A/B result. · test: `tests/attribution-panel.test.tsx`
 - [ ] K9.18 Evidence links open the frame, the joint and the source line. · test: three link types
 - [ ] K9.19 Empty state: no baseline reads `No passing baseline to compare` with the reason. · test: copy test
 - [ ] K9.20 Error state: a run with no step log says which artifact is missing. · test: the sentence names it
-- [ ] K9.21 Write `docs/attribution.md`: the loop, the limits and the coupling case. · test: every claim cites a test
-- [ ] K9.22 Add `pnpm attribute:bench` over the three fixtures. · test: writes `docs/attribution.json`
-- [ ] K9.23 Run the safe suite twice. · test: green
+- [x] K9.21 Write `docs/attribution.md`: the loop, the limits and the coupling case. · test: every claim cites a test
+- [x] K9.22 Add `pnpm attribute:bench` over the three fixtures. · test: writes `docs/attribution.json`
+- [x] K9.23 Run the safe suite twice. · test: green
 - [ ] K9.24 Screenshot the panel at 1280x800. · test: one capture
-- [ ] K9.25 Write the K9 note with the three ranked results. · test: matches the JSON
+- [x] K9.25 Write the K9 note with the three ranked results. · test: matches the JSON
 - [ ] K9.26 Update the capability matrix: Attribute demonstrated on the Panda. · test: cell cites K9
 - [ ] K9.27 Gate: the two injected bugs are found and the coupled case is not overclaimed.
-- [ ] K9.28 Commit and update `PROGRESS.md`.
+- [x] K9.28 Commit and update `PROGRESS.md`.
 
 **Done when.** A failed episode produces a time, a ranked cause with an interval, a falsifiable ablation and a proposed fix that is tested before it is trusted.
 
