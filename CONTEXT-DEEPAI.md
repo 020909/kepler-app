@@ -27,7 +27,7 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | K12 | 27 | 7 done | `src/main/code/{validate,gaming}.ts`, `tests/proposal-gate.test.ts`, `docs/agent-edits.md`; physical diff and A/B wiring open |
 | K13 | 26 | 16 done | `src/shared/deploy/types.ts`, `src/main/deploy/envelope.ts`, `docs/schemas/safety.v1.json`, `docs/deployment.md`; ONNX and Deploy station open |
 | K14 | 28 | 7 done | `src/renderer/src/components/ContextBar.tsx` and its test; rail, palette, layouts, dock, status bar open |
-| K15 | 26 | 2 done | `src/shared/settings.ts`, `tests/settings-inventory.test.ts`; the sheet and onboarding open |
+| K15 | 26 | 2 done | `EmptyState` built and used in Project; the rest of the stations open | `src/shared/settings.ts`, `tests/settings-inventory.test.ts`; the sheet and onboarding open |
 | K16-K18 | | pending | stations, polish, packaging |
 | K18 | 26 | 7 done | `src/main/update/manifest.ts`, `src/main/crash/report.ts`, `docs/updates.md`, `docs/uninstall.md`; crash wiring and dmg layout open |
 | K19 | 24 | 16 done | `docs/{index,quickstart,troubleshooting,limitations,faq}.md`, `site/index.html`, `src/main/feedback/bundle.ts`; deploy and Help menu open |

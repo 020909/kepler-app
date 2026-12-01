@@ -18,5 +18,6 @@ describe('the project station', () => {
     await act(async () => root.render(<ProjectStation />));
     expect(container.querySelector('[data-station="project"]')).not.toBeNull();
     expect(container.querySelector('#project-title')?.textContent).toBe('Project');
+    expect(container.querySelector('[data-empty-state]')?.textContent).toContain('No project');
   });
 });
