@@ -34,8 +34,6 @@ describe('dataset identity and registry', () => {
     expect(slice.datasetId).toBe('ds-1');
     expect(slice.id).toMatch(/^slice-/);
   });
-});
-
 
   it('writes a slice under a directory and reads the same record back', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'kepler-slices-'));

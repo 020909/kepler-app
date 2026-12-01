@@ -6,9 +6,9 @@
  * a download with the wrong hash is discarded, an unsigned build is `manual`, and a crash report
  * never carries the token that was in the log.
  */
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { channelFor, signManifest, verifyDownload, verifyManifest, type UpdateManifest } from '../src/main/update/manifest.ts';
+import { canonicalManifest, channelFor, verifyDownload, verifyManifest, type UpdateManifest } from '../src/main/update/manifest.ts';
 import { buildCrashReport, crashFileName } from '../src/main/crash/report.ts';
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');
@@ -16,7 +16,7 @@ const manifest: UpdateManifest = { version: '0.9.1', channel: 'stable', url: 'ht
 
 describe('the update manifest', () => {
   it('accepts its own signature and refuses a changed byte', () => {
-    const signature = signManifest(manifest, privateKey.export({ type: 'pkcs8', format: 'pem' }).toString());
+    const signature = sign(null, Buffer.from(canonicalManifest(manifest), 'utf8'), privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()).toString('base64');
     const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
     expect(verifyManifest(manifest, signature, publicPem).ok).toBe(true);
     expect(verifyManifest({ ...manifest, version: '0.9.2' }, signature, publicPem).ok).toBe(false);

@@ -38,6 +38,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 ## Log
 
+- 2026-12-01T16:38-05:00 Full suite green after three fixes: the slice test's misplaced brace, the update manifest's second `sign` call removed (signing is offline; verification stays), and station digits renumbered 1-8 to match the eight-station rail. `pnpm test:safe`: 295 files passed, 1 skipped; 2,410 passed, 4 skipped.
+
 - 2026-12-01T16:32-05:00 K15.3 closed: the sheet has All/User/Project scope buttons; switching to Project on the Editor group hides the user tab-size row and keeps the project diagnostics row. `tests/settings-sheet.test.tsx` 3/3. Rows carry one scope today; per-scope override values are part of K15.4.
 
 - 2026-12-01T16:29-05:00 K15.21 closed: `ErrorState` renders a code, a sentence and one action; the test walks twelve real codes, and `PanelBoundary` uses it for `PANEL_RENDER_FAILED`. `tests/error-state.test.tsx` and `tests/panel-boundary.test.tsx` 3/3.

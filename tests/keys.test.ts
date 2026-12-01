@@ -33,7 +33,7 @@ describe('the keys the demo is performed with', () => {
     STATION_IDS.forEach((station, index) => {
       expect(commandFor(cmd(String(index + 1)), at('code'))).toEqual({ kind: 'station', station });
     });
-    expect(commandFor(cmd('8'), at('code'))).toBeNull();
+    expect(commandFor(cmd('9'), at('code'))).toBeNull();
     expect(stationForDigit('0')).toBeNull();
     expect(stationForDigit('12')).toBeNull();
   });

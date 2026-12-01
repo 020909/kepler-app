@@ -11,8 +11,8 @@ describe('the shell shortcuts', () => {
   });
 
   it('maps a digit to its station and an unknown key to nothing', () => {
-    expect(stationForShortcut('1')).toBe('code');
-    expect(stationForShortcut('7')).toBe('loop');
+    expect(stationForShortcut('1')).toBe('project');
+    expect(stationForShortcut('8')).toBe('loop');
     expect(stationForShortcut('9')).toBeNull();
   });
 

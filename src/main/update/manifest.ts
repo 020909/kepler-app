@@ -6,7 +6,7 @@
  * dmg in Finder for a person to install. `channelFor` is the rule that an unsigned build is `manual`,
  * not `stable`, so a build cannot claim an update path it cannot secure.
  */
-import { createHash, sign, verify } from 'node:crypto';
+import { createHash, verify } from 'node:crypto';
 
 export interface UpdateManifest {
   readonly version: string;
@@ -19,10 +19,6 @@ export interface UpdateManifest {
 
 export function canonicalManifest(manifest: UpdateManifest): string {
   return JSON.stringify({ version: manifest.version, channel: manifest.channel, url: manifest.url, sha256: manifest.sha256, minimumVersion: manifest.minimumVersion, notes: manifest.notes });
-}
-
-export function signManifest(manifest: UpdateManifest, privateKeyPem: string): string {
-  return sign(null, Buffer.from(canonicalManifest(manifest), 'utf8'), privateKeyPem).toString('base64');
 }
 
 export function verifyManifest(manifest: UpdateManifest, signatureBase64: string, publicKeyPem: string): { readonly ok: boolean; readonly sentence: string } {

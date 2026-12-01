@@ -15,13 +15,14 @@ export interface Shortcut {
 }
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  { keys: '1', label: 'Code', action: 'station', station: 'code' },
-  { keys: '2', label: 'Record', action: 'station', station: 'record' },
-  { keys: '3', label: 'Train', action: 'station', station: 'train' },
-  { keys: '4', label: 'Visualise', action: 'station', station: 'visualise' },
-  { keys: '5', label: 'Replay', action: 'station', station: 'replay' },
-  { keys: '6', label: 'Evaluate', action: 'station', station: 'evaluate' },
-  { keys: '7', label: 'Loop', action: 'station', station: 'loop' },
+  { keys: '1', label: 'Project', action: 'station', station: 'project' },
+  { keys: '2', label: 'Code', action: 'station', station: 'code' },
+  { keys: '3', label: 'Record', action: 'station', station: 'record' },
+  { keys: '4', label: 'Train', action: 'station', station: 'train' },
+  { keys: '5', label: 'Visualise', action: 'station', station: 'visualise' },
+  { keys: '6', label: 'Replay', action: 'station', station: 'replay' },
+  { keys: '7', label: 'Evaluate', action: 'station', station: 'evaluate' },
+  { keys: '8', label: 'Loop', action: 'station', station: 'loop' },
   { keys: 'cmd+k', label: 'Command palette', action: 'palette' },
   { keys: 'cmd+j', label: 'Toggle dock', action: 'dock' },
   { keys: 'f8', label: 'Next finding', action: 'findings' },
