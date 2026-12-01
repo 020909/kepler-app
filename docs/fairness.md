@@ -30,4 +30,8 @@ Newcombe interval and exact McNemar test from the resulting table.
 
 `tests/fairness.test.ts` accepts the honest pair and refuses eight impostors;
 `tests/interleave.test.ts` proves the order, the 60 preparations and the 63/200 against 200/200
-table. `pnpm ab:bench` writes `docs/ab.json`: the honest pair is eligible and nine impostors are refused by their own code, and `release:check` reads that file before a release.
+table. The rigged cases live in `fixtures/fairness/cases.json`, so the bench and a reader see the same
+list. `src/main/evaluation/fairness-stats.ts` attaches the cluster-robust interval and the
+anytime-valid sequential answer from the sidecar to an eligible report. `pnpm ab:bench` writes
+`docs/ab.json`: the honest pair is eligible and every fixture impostor is refused by its own code,
+and `release:check` reads that file before a release.

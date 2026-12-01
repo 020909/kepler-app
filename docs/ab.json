@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-01T20:46:13.834Z",
+  "generatedAt": "2026-12-01T20:52:56.070Z",
   "honestEligible": true,
-  "cases": 9,
-  "refused": 9,
+  "cases": 8,
+  "refused": 8,
   "rows": [
     {
-      "code": "SUITE_DIFFERENT",
+      "code": "UNSEALED",
       "refused": true,
       "reported": [
-        "SUITE_DIFFERENT",
+        "UNSEALED",
         "SAME_POLICY"
       ]
     },
@@ -66,14 +66,6 @@
         "SAME_POLICY",
         "SEEDS_DIFFERENT",
         "INSUFFICIENT_TRIALS"
-      ]
-    },
-    {
-      "code": "UNSEALED",
-      "refused": true,
-      "reported": [
-        "UNSEALED",
-        "SAME_POLICY"
       ]
     }
   ]

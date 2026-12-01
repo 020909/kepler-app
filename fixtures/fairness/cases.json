@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    { "code": "UNSEALED", "overrides": { "referenceSetRoot": null } },
+    { "code": "SUITE_DIFFERENT", "overrides": { "suiteId": "suite-b" } },
+    { "code": "SEEDS_DIFFERENT", "overrides": { "seedCount": 20 } },
+    { "code": "ENGINE_DIFFERENT", "overrides": { "engine": "genesis" } },
+    { "code": "RIG_DIFFERENT", "overrides": { "rig": "bench-2" } },
+    { "code": "PREDICATE_CHANGED", "overrides": { "predicate": "q" } },
+    { "code": "SAME_POLICY", "overrides": { "policy": "policy-a" } },
+    { "code": "INSUFFICIENT_TRIALS", "overrides": { "pairedCount": 8 } }
+  ]
+}
