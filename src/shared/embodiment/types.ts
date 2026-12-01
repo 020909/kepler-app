@@ -307,6 +307,11 @@ export interface ToolSpec {
   readonly name: string;
   /** The link or frame at which the tool acts. */
   readonly frame: string;
+  /**
+   * The body whose frame carries the tool's tip, for a simulator that names a body rather than a
+   * frame. The SO-101's frame is the fixed tool frame; its body is the moving jaw.
+   */
+  readonly link: string;
   /** The kind of end effector. */
   readonly kind: ToolKind;
   /** The joints that move the tool, in the order the action space names them. */

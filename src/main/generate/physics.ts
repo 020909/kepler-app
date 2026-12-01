@@ -23,7 +23,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { cpus, loadavg } from 'node:os';
 import path from 'node:path';
-import { SO101_JOINTS, SO101_PROXIES } from '../../shared/embodiment/so101.ts';
+import { SO101_EMBODIMENT, SO101_JOINTS, SO101_PROXIES } from '../../shared/embodiment/so101.ts';
 import type { ScenePlan, Triple } from '../../shared/scene.ts';
 import { sceneSuccess } from '../../shared/scene-compile.ts';
 import {
@@ -60,10 +60,22 @@ interface Answer {
  * the predicate, the dataset — is the same code the real run exercises.
  */
 export interface PhysicsTransport {
-  load(xml: string): Promise<void>;
+  /** `toolLink` names the body the tool tip is measured at; an absent name is the embodiment's. */
+  load(xml: string, toolLink?: string): Promise<void>;
   reset(episode: PhysicsEpisodeSetup): Promise<SimState>;
   step(ctrl: readonly number[], frames?: number): Promise<SimState>;
   close(): Promise<void>;
+}
+
+/**
+ * The load command, with the body the tool tip is measured at.
+ *
+ * The default is deliberately the embodiment's tool link rather than a literal here: A5's point is
+ * that the process, the scene and the contract name the same body, and a second string in this file
+ * would drift from the one the parser proved.
+ */
+export function loadCommand(xml: string, toolLink: string): Record<string, unknown> {
+  return { op: 'load', xml, tool_link: toolLink };
 }
 
 /**
@@ -129,8 +141,11 @@ export class PhysicsSession implements PhysicsTransport {
     return this.request({ op: 'probe' }).then((answer) => ({ version: String(answer['version'] ?? ''), python: String(answer['python'] ?? '') }));
   }
 
-  load(xml: string): Promise<void> {
-    return this.request({ op: 'load', xml }).then(() => undefined);
+  load(
+    xml: string,
+    toolLink = SO101_EMBODIMENT.tools[0]?.link ?? 'moving_jaw_so101_v1_link',
+  ): Promise<void> {
+    return this.request(loadCommand(xml, toolLink)).then(() => undefined);
   }
 
   reset(episode: PhysicsEpisodeSetup): Promise<SimState> {

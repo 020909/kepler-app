@@ -10,13 +10,18 @@ that is read out of the simulator rather than out of the plan.
 The protocol:
 
     {"id": 1, "op": "probe"}                                  -> {"kind": "probed", ...}
-    {"id": 2, "op": "load", "xml": "<mujoco ...>"}            -> {"kind": "loaded", ...}
+    {"id": 2, "op": "load", "xml": "<mujoco ...>",
+     "tool_link": "moving_jaw_so101_v1_link"}                 -> {"kind": "loaded", ...}
     {"id": 3, "op": "reset", "joints": [...], "cup": [x,y,z],
      "slides": {"drawer": 0.05},
      "params": {"friction": 1.0, "cupMassKg": 0.12, "gain": 200}}
                                                               -> {"kind": "state", ...}
     {"id": 4, "op": "step", "ctrl": [...], "frames": 1}       -> {"kind": "state", ...}
     {"id": 5, "op": "close"}                                  -> exits 0
+
+The `tool_link` is optional and defaults to the jaw body this build has always read. The name
+must be a body in the scene; a name the scene does not contain is refused by name rather than
+quietly falling back, because a tip read off the wrong body is a number about nothing.
 
 A command that cannot be honoured answers `{"id": n, "kind": "refused", "reason": "..."}`, and a
 `reset` whose joint vector does not match the model's own arm joints is refused rather than padded,
@@ -95,7 +100,7 @@ class Sim:
 
         emit({"id": identifier, "kind": "probed", "simulator": "MuJoCo", "version": mujoco.__version__, "python": sys.executable})
 
-    def load(self, identifier: object, xml: str) -> None:
+    def load(self, identifier: object, xml: str, tool_link: object = None) -> None:
         try:
             import mujoco
         except Exception as error:  # noqa: BLE001
@@ -106,6 +111,15 @@ class Sim:
         except Exception as error:  # noqa: BLE001
             refuse(identifier, f"the scene did not compile in MuJoCo: {type(error).__name__}: {error}")
             return
+        # The caller may name the body the tool tip is measured at. An absent or empty name keeps the
+        # jaw this build has always read; a name the scene does not contain is refused by name rather
+        # than quietly falling back, because a tip read off the wrong body is a number about nothing.
+        requested = tool_link if isinstance(tool_link, str) and tool_link.strip() else TOOL_LINK
+        try:
+            tool_body = model.body(requested).id
+        except Exception:  # noqa: BLE001 - the refusal is the product
+            refuse(identifier, f"the scene has no body {requested!r} to use as the tool link")
+            return
         self.mujoco = mujoco
         self.model = model
         self.data = mujoco.MjData(model)
@@ -113,7 +127,7 @@ class Sim:
         self.object_body = model.body(OBJECT).id
         self.object_mass0 = float(model.body_mass[self.object_body])
         self.object_inertia0 = model.body_inertia[self.object_body].copy()
-        self.tool_body = model.body(TOOL_LINK).id
+        self.tool_body = tool_body
         self.warning_prev = [int(warning.number) for warning in self.data.warning]
         self.events = []
         self.slide_joints = [
@@ -337,7 +351,7 @@ def main() -> int:
             if op == "probe":
                 sim.probe(identifier)
             elif op == "load":
-                sim.load(identifier, str(command.get("xml") or ""))
+                sim.load(identifier, str(command.get("xml") or ""), command.get("tool_link"))
             elif op == "reset":
                 sim.reset(identifier, command)
             elif op == "step":

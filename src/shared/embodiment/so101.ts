@@ -327,6 +327,7 @@ const SO101_TOOLS: readonly ToolSpec[] = [
   {
     name: 'gripper',
     frame: 'gripper_frame_link',
+    link: 'moving_jaw_so101_v1_link',
     kind: 'parallel-jaw',
     joints: ['gripper'],
     opening: { min: 0, max: SO101_GRASP.opening },

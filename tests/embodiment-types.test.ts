@@ -105,6 +105,7 @@ const SAMPLE = {
     {
       name: 'jaw',
       frame: 'arm',
+      link: 'arm',
       kind: 'parallel-jaw',
       joints: ['shoulder'],
       opening: { min: 0, max: 0.05 },

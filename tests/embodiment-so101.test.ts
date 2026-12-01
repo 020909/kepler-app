@@ -57,6 +57,7 @@ describe('the SO-101 embodiment', () => {
     const tool = SO101_EMBODIMENT.tools[0];
     expect(SO101_EMBODIMENT.tools).toHaveLength(1);
     expect(tool?.frame).toBe('gripper_frame_link');
+    expect(tool?.link).toBe('moving_jaw_so101_v1_link');
     expect(tool?.kind).toBe('parallel-jaw');
     expect(tool?.joints).toEqual(['gripper']);
     expect(tool?.opening?.max).toBe(SO101_GRASP.opening);
