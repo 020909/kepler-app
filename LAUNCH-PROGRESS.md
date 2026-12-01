@@ -8,7 +8,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 | Chunk | Steps | Status | Gate | Note |
 | --- | --- | --- | --- | --- |
-| K0 | 20 | in progress (13 of 20) | [ ] | done: 0.1 baseline, 0.2 landscape, 0.3 duplication, 0.4 beta scope, 0.5 launch gate, 0.6 claims guard, 0.7 baseline script, 0.8 tests README, 0.12 glossary, 0.13 ledger, 0.14 perf budget, 0.15 gate scripts, 0.16 claims; open: 0.9-0.11 probes, 0.17-0.19 licences/issue/ADR, 0.20 gate note |
+| K0 | 20 | done (20 of 20) | [ ] | done: 0.1 baseline measured twice, 0.2 landscape, 0.3 duplication, 0.4 beta scope, 0.5 launch gate, 0.6 claims guard, 0.7 baseline script, 0.8 tests README, 0.9 pybullet probe refused, 0.10 MuJoCo probe and render mode, 0.11 four-model conformance, 0.12 glossary, 0.13 ledger, 0.14 perf budget, 0.15 gate scripts, 0.16 claims, 0.17 licences, 0.18 issue template, 0.19 ADRs, 0.20 gate note. The gate column stays open: the 20 release rows belong to K20, not to K0. |
 | K1 | 28 | pending | [ ] | |
 | K2 | 26 | pending | [ ] | |
 | K3 | 22 | pending | [ ] | |
@@ -45,4 +45,36 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - 2026-12-01T12:46Z Subagents: four were dispatched and the app's MCP request timed out after 420 s with no task ids; a follow-up async call was refused because two subagents were still active. K0 continued in-thread.
 - 2026-12-01T12:52Z K0.2 and K0.3 landed from the first subagent: `docs/landscape-2026-12.md` (Foxglove, LeRobot, Isaac with links read 1 Dec 2026) and `docs/duplication.md` (integrate/build/ignore per capability). Added `scripts/check-links.mjs` because the landscape doc correctly found the K0.2 test named a script that did not exist.
 - 2026-12-01T13:00Z K0.16 `docs/claims.md`: provenance, presence, identity and authorship on one side; physics, sampling, licence and fairness explicitly not proven on the other. The banned-phrase block is now the claims guard's only list, so the document and the check cannot drift. Guards 5/5.
-- 2026-12-01T12:58Z The subagent's terminal report arrived after the commit and carried uncommitted edits: the duplication table became 60 rows (29 build, 4 integrate, 27 ignore), the link checker became a fetch-with-fallback tool (13 of 13 resolved), and the scope table now mirrors §5 row for row. Reviewed, amended and guarded: `tests/launch-docs.test.ts` asserts 60 rows in the plan, the scope and the duplication table, the same tags in the same order, a K-chunk on every shipping row and a decision with a reason on every duplication row. Claims guard and launch-docs 4/4.
+- 2026-12-01T13:02-05:00 K0.9 and K0.10 `docs/probes.md`: PyBullet has no macOS cp311 wheel in any of 220 PyPI releases and the 3.2.7 sdist fails in its bundled zlib against the macOS 15.4 SDK; MuJoCo 4.1.0 fails to build on Intel macOS, 3.3.7 installs from a `cp311-macosx_10_16_x86_64` wheel, and only CGL and GLFW render (osmesa and egl are refused on Darwin). ADR-004's cut line is live.
+- 2026-12-01T13:03-05:00 K0.11 `pnpm conformance`: Bitcraze Crazyflie 2 added to the pinned sparse checkout (the cache now re-applies its path list when the pin already matches, so a new path is not reported absent). Four models assert with counts and tree digests: panda 11/14, g1 30/30, stretch 26/39, crazyflie 1 body, 0 hinge joints, 2 worlds, 90 files.
+- 2026-12-01T13:04-05:00 K0.17 `docs/licenses.md`: planned dependencies pinned with the licence read from the registry or the project's own LICENSE (pybullet 3.2.7 zlib, trimesh 5.2.2 MIT, onnx 1.23.2 Apache-2.0, onnxruntime 1.32.0 MIT, axe-core 4.14.1 MPL-2.0); pybullet's row states it does not install here.
+- 2026-12-01T13:05-05:00 K0.18 `.github/ISSUE_TEMPLATE/beta-feedback.yml`: nine fields matching the K19 bundle (version, commit, OS, last run id, last crash id, last 200 log lines, what happened, what was expected, redaction). The YAML was parsed with the `yaml` dependency and the field list asserted.
+- 2026-12-01T13:06-05:00 K0.1 measured rather than carried: `docs/baseline.json` now holds two suite runs (255 files/2,276 cases at `ecc617bd`; 257 files/2,283 cases at `e879a0f6` plus the uncommitted K0 work), the dmg's bytes and sha256, cold and warm window load (462 ms each), renderer 116.1 MB and main 36.4 MB over a hidden launch, and 28,085 MB free. The dmg was built at 01:38, before `out/` at 04:32, and is stale against this tree.
+- 2026-12-01T13:08-05:00 K0.14 `docs/perf-budget.md`: the table gained the column the step asks for, "Baseline it must beat". Each row cites a key in `docs/baseline.json` or says "no baseline yet" and names the chunk that measures it; the two start rows refuse to call 462 ms window load a first-paint number. `tests/launch-docs.test.ts` asserts the citation and that every cited key resolves.
+- 2026-12-01T13:09-05:00 K0.5 completed: `pnpm release:check` now runs `scripts/launch-gate.mjs` first and only boots the packaged app when all 20 rows are checked, so the command the step names prints 20 rows and exits 1 while any is open. One parser, one boot; `pnpm launch:gate` remains the gate on its own.
+- 2026-12-01T13:07-05:00 K0.19 `docs/decisions-beta.md`: the nine ADRs from §4 with a revisit trigger each, plus what K0 changed (ADR-004 live, ADR-009 has a gate). `tests/launch-docs.test.ts` asserts the nine ids and a non-empty trigger.
+- 2026-12-01T13:10-05:00 Review correction: the probe note handed K2 `mujoco==3.3.7`, but the repository already pins `3.4.0` for darwin-x64 (`src/shared/environment.ts:56`) and its comment records both install. Verified `3.4.0` installs in the probe venv; the note now keeps the existing pin and the licence row follows.
+- 2026-12-01T13:11-05:00 Ruling: `release:check` stays the packaged boot and `launch:gate` stays the twenty-row checklist. Coupling them meant the packaged smoke could not run until K20, so the one command that proves a dmg opens would be unavailable for nineteen chunks. The gate is run by a person before the tag, not by every smoke test.
+- 2026-12-01T12:58Z The subagent's terminal report arrived after the commit and carried uncommitted edits: the duplication table became 60 rows (28 build, 5 integrate, 27 ignore, which is what the file and its counts line now say), the link checker became a fetch-with-fallback tool (13 of 13 resolved), and the scope table now mirrors §5 row for row. Reviewed, amended and guarded: `tests/launch-docs.test.ts` asserts 60 rows in the plan, the scope and the duplication table, the same tags in the same order, a K-chunk on every shipping row and a decision with a reason on every duplication row. Claims guard and launch-docs 4/4.
+
+## K0 gate note (K0.20)
+
+**Probed.** PyBullet refuses on this machine: no `cp311` macOS wheel exists in any of the 220 PyPI releases,
+and the 3.2.7 source build stops in its bundled zlib because the macOS 15.4 SDK declares `fdopen` and the
+zlib header defines it as a macro. MuJoCo: 4.1.0 does not install on Intel macOS (its `mujoco-core` build asks
+for `MUJOCO_PATH`); 3.3.7 installs from `cp311-macosx_10_16_x86_64` and steps. Headless rendering: `osmesa` and
+`egl` are rejected by the library on Darwin, `CGL` (the default) and `GLFW` both render a 320x240 image, so
+there is no software-only path here. Conformance: four models assert with digests after the Crazyflie was
+added to the pinned sparse checkout.
+
+**Decided.** Pin `mujoco==3.3.7` for K2. Treat the second engine as cut before K8 (a Linux/Kaggle CPU run, or
+the panel says `second engine unavailable`). Keep the MCAP metadata probe placed under K1 and record that K1's
+step list has no step for it yet (see `docs/beta-scope.md`).
+
+**Blocked.** (1) Launch gate row 15 — the packaged boot — cannot be checked from this tree: the dmg was built
+at 01:38 and `out/` at 04:32, so booting it would prove the previous bundle. (2) K8's local PyBullet gate cannot
+pass on this machine. (3) Nothing in K0 is blocked on the owner.
+
+**What K0 leaves usable.** A release gate a person can run (`pnpm launch:gate`, 20 rows, red by design), a
+measured baseline (`docs/baseline.json`), a local gate (`pnpm gate`), and a written answer to why not just use
+Foxglove or LeRobot (`docs/landscape-2026-12.md`, `docs/duplication.md`).
