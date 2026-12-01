@@ -23,7 +23,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K12 | 27 | in progress (7 of 27) | [ ] | 3-4, 10, 12, 18-20: stage pipeline, new-lie refusal, undo reference, stale/predicate/leak refusals, docs; open smoke cap, A/B wiring, physical diff, accept dialog, bounds, gate |
 | K13 | 26 | in progress (16 of 26) | [ ] | 1-3, 6-12, 15-16, 18, 20, 22, 26: envelope, schema, supervisor with a latching watchdog, clamp, dry run, compatibility, arm gate; open ONNX, Deploy station, HALT, screenshots, gate |
 | K14 | 28 | in progress (7 of 28) | [ ] | 2 Project rail, 4 context bar, 10 dock, 11 status bar, 13 shortcut map, 17 boundary, 23 Commands hint with ⌘K; open palette results, layouts, focus, selection, deep links, tests |
-| K15 | 26 | in progress (4 of 26) | [ ] | 1 inventory, 2 sheet, 3 scope filter (all/user/project), 21 error state; EmptyState is only in Project, so 20 stays open; open per-row reset, validation, onboarding, state taxonomy |
+| K15 | 26 | in progress (5 of 26) | [ ] | 1 inventory, 2 sheet, 3 scope, 16 no-secret guard, 21 error state; EmptyState is only in Project, so 20 stays open; open reset/reveal, validation, onboarding, state taxonomy |
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
 | K18 | 26 | in progress (7 of 26) | [ ] | 13-14 manifest and signature, 16 download hash, 18 channel rule, 19 updates doc, 21 uninstall, 26 commit; open dmg links, crash wiring/safe mode, check UI, drills, screenshots, gate |
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T16:42-05:00 K15.16 closed: `tests/no-secrets.test.ts` walks `src/main/config` and fails on a key-shaped literal, and every `secret` row in the inventory must default to null. The keychain remains the only store. 2/2.
 
 - 2026-12-01T16:38-05:00 Full suite green after three fixes: the slice test's misplaced brace, the update manifest's second `sign` call removed (signing is offline; verification stays), and station digits renumbered 1-8 to match the eight-station rail. `pnpm test:safe`: 295 files passed, 1 skipped; 2,410 passed, 4 skipped.
 

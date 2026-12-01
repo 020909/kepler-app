@@ -847,7 +847,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K15.13 Privacy and permissions: redaction before the model, cloud block per project, telemetry off. · test: two toggles change the egress gate
 - [ ] K15.14 Updates and diagnostics: channel, check now, open logs, export diagnostics. · test: the check reads the signed manifest
 - [ ] K15.15 Validate on save and show the exact failure pattern from GPT's table for each integration. · test: one fixture per message
-- [ ] K15.16 Keep every secret in `safeStorage`/keychain and prove no settings file contains it. · test: a grep over the config files
+- [x] K15.16 Keep every secret in `safeStorage`/keychain and prove no settings file contains it. · test: a grep over the config files
 - [ ] K15.17 Onboarding step 1: one sentence, `Open a project` and `Open a sample`. · test: three-second screenshot
 - [ ] K15.18 Onboarding step 2: the capability report, with the unknowns and one action. · test: an empty folder gets the honest state
 - [ ] K15.19 Onboarding step 3: optional `Connect a model`, skippable, never blocking. · test: skipping leaves every station usable
