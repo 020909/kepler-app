@@ -38,6 +38,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 ## Log
 
+- 2026-12-01T16:45-05:00 Full status audit written to `docs/STATUS-AUDIT.md`. Headline: codebase green (2,410 tests), release not shippable — the dmg predates `mujoco_worker.py` and fails `release:check`, launch gate 0/20, GitHub 132 commits behind with red CI, K7/K16/K17/K20 unstarted. README corrected from seven stations to eight and from macOS/Windows/Linux to the Intel macOS beta.
+
 - 2026-12-01T16:42-05:00 K15.16 closed: `tests/no-secrets.test.ts` walks `src/main/config` and fails on a key-shaped literal, and every `secret` row in the inventory must default to null. The keychain remains the only store. 2/2.
 
 - 2026-12-01T16:38-05:00 Full suite green after three fixes: the slice test's misplaced brace, the update manifest's second `sign` call removed (signing is offline; verification stays), and station digits renumbered 1-8 to match the eight-station rail. `pnpm test:safe`: 295 files passed, 1 skipped; 2,410 passed, 4 skipped.

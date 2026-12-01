@@ -7,7 +7,7 @@ The status page every agent reads is [KEPLER_CONTEXT.md](KEPLER_CONTEXT.md).
 ## Requirements
 
 - Node 20.19 or newer, and pnpm 12.14.0 (`corepack enable`)
-- macOS, Windows or Linux. Nothing is paid and no dependency needs a licence.
+- macOS on Intel for the packaged beta: the MuJoCo pin is `darwin-x64`. Nothing is paid and no dependency needs a licence.
 
 ## Commands
 
@@ -32,9 +32,9 @@ The status page every agent reads is [KEPLER_CONTEXT.md](KEPLER_CONTEXT.md).
 
 ## Layout
 
-Seven stations on the rail, in the order the product argues them: Code, Record, Train, Visualise,
-Replay, Evaluate, and Loop. Loop is where a run starts; the other six are what a person reads while
-they work.
+Eight stations on the rail, in the order the product argues them: Project, Code, Record, Train,
+Visualise, Replay, Evaluate, and Loop. Loop is where a run starts; the others are what a person reads
+while they work.
 
 ```
 src/main       the Electron main process

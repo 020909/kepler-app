@@ -33,7 +33,7 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | K19 | 24 | 16 done | `docs/{index,quickstart,troubleshooting,limitations,faq}.md`, `site/index.html`, `src/main/feedback/bundle.ts`; deploy and Help menu open |
 | K20 | 24 | pending | release candidate |
 
-Overall: 262 of 537 steps, 275 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 262 of 537 steps, 275 left. Full audit: `docs/STATUS-AUDIT.md` (1 Dec). The packaged dmg is stale and cannot simulate; GitHub is 132 commits behind; launch gate 0/20. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 
