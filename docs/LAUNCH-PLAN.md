@@ -852,7 +852,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K15.18 Onboarding step 2: the capability report, with the unknowns and one action. · test: an empty folder gets the honest state
 - [ ] K15.19 Onboarding step 3: optional `Connect a model`, skippable, never blocking. · test: skipping leaves every station usable
 - [ ] K15.20 Add the empty-state component: title, one line, one action. · test: used by every station
-- [ ] K15.21 Add the error-state component with a code, a sentence and a next step. · test: 12 codes render
+- [x] K15.21 Add the error-state component with a code, a sentence and a next step. · test: 12 codes render
 - [ ] K15.22 Add the loading and partial states with a cancel where work is cancellable. · test: cancel leaves no worker
 - [ ] K15.23 Write `docs/states.md`: one row per surface and state, with the test that proves it. · test: every row has a test
 - [ ] K15.24 Screenshot eight states at 1280x800. · test: eight captures

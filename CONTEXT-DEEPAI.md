@@ -4,7 +4,7 @@ Updated 1 December 2026 at `d0a0f3e6`. This file is the current state, not the A
 
 ## Current step
 
-K2 26/26, K3 22/22, K4 27/28, K5 10/24, K6 24/28, K8 4/27, K9 16/28, K10 14/26, K11 13/25, K12 7/27, K13 16/26, K14 7/28, K15 2/26, K18 7/26, K19 16/24. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K4 is 27 of 28: 25 physical checks, a 14-case corpus with zero false positives, and a pre-run gate. The one open step is self-collision at zero, which the geometry contract cannot express because a shape has no pose; it is documented in `docs/lies.md`. K5 has the findings in the panel and the Monaco markers; its open half is the 3D overlays, the fix-it overlay write and the demo gate.
+K2 26/26, K3 22/22, K4 27/28, K5 10/24, K6 24/28, K8 4/27, K9 16/28, K10 14/26, K11 13/25, K12 7/27, K13 16/26, K14 7/28, K15 3/26, K18 7/26, K19 16/24. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K4 is 27 of 28: 25 physical checks, a 14-case corpus with zero false positives, and a pre-run gate. The one open step is self-collision at zero, which the geometry contract cannot express because a shape has no pose; it is documented in `docs/lies.md`. K5 has the findings in the panel and the Monaco markers; its open half is the 3D overlays, the fix-it overlay write and the demo gate.
 
 Nothing is blocked. K3 is open on four hardening steps; K4 can start while they are carried, but the plan must say so in `LAUNCH-PROGRESS.md` rather than pretend the chunk closed.
 
@@ -27,13 +27,13 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | K12 | 27 | 7 done | `src/main/code/{validate,gaming}.ts`, `tests/proposal-gate.test.ts`, `docs/agent-edits.md`; physical diff and A/B wiring open |
 | K13 | 26 | 16 done | `src/shared/deploy/types.ts`, `src/main/deploy/envelope.ts`, `docs/schemas/safety.v1.json`, `docs/deployment.md`; ONNX and Deploy station open |
 | K14 | 28 | 7 done | `src/renderer/src/components/ContextBar.tsx` and its test; rail, palette, layouts, dock, status bar open |
-| K15 | 26 | 2 done | `EmptyState` built and used in Project; the rest of the stations open | `src/shared/settings.ts`, `tests/settings-inventory.test.ts`; the sheet and onboarding open |
+| K15 | 26 | 3 done | `EmptyState` built and used in Project; the rest of the stations open | `src/shared/settings.ts`, `tests/settings-inventory.test.ts`; the sheet and onboarding open |
 | K16-K18 | | pending | stations, polish, packaging |
 | K18 | 26 | 7 done | `src/main/update/manifest.ts`, `src/main/crash/report.ts`, `docs/updates.md`, `docs/uninstall.md`; crash wiring and dmg layout open |
 | K19 | 24 | 16 done | `docs/{index,quickstart,troubleshooting,limitations,faq}.md`, `site/index.html`, `src/main/feedback/bundle.ts`; deploy and Help menu open |
 | K20 | 24 | pending | release candidate |
 
-Overall: 259 of 537 steps, 278 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 260 of 537 steps, 277 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 

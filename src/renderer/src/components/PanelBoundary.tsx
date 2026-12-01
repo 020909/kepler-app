@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type JSX, type ReactNode } from 'react';
+import { ErrorState } from './ErrorState';
 
 /**
  * One panel's failure stays that panel's failure.
@@ -31,12 +32,13 @@ export class PanelBoundary extends Component<PanelBoundaryProps, PanelBoundarySt
   override render(): JSX.Element {
     if (this.state.failed) {
       return (
-        <div className="panel-error" role="alert" data-panel-error={this.props.name}>
-          <p className="panel-error-title">{this.props.name} could not render</p>
-          <p className="panel-error-body">The rest of the window is still here. Reload to try this panel again.</p>
-          <button type="button" className="panel-error-action" onClick={() => window.location.reload()}>
-            Reload
-          </button>
+        <div data-panel-error={this.props.name}>
+          <ErrorState
+            code="PANEL_RENDER_FAILED"
+            sentence={`${this.props.name} could not render. The rest of the window is still here.`}
+            actionLabel="Reload"
+            onAction={() => window.location.reload()}
+          />
         </div>
       );
     }
