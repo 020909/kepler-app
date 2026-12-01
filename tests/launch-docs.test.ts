@@ -65,3 +65,19 @@ describe('the launch documents agree with the plan', () => {
     }
   });
 });
+
+describe('the glossary says what a word does not mean', () => {
+  it('holds the nine core terms with a positive and a negative meaning', async () => {
+    const raw = await load('docs/glossary.md');
+    const rows = raw
+      .split('\n')
+      .filter((line) => line.startsWith('| ') && !line.startsWith('| ---') && !line.includes('| Term |'))
+      .map((line) => line.split('|').slice(1, -1).map(clean));
+    expect(rows).toHaveLength(9);
+    expect(rows.map((row) => row[0])).toEqual(['workspace', 'embodiment', 'world', 'suite', 'run', 'policy', 'target', 'claim', 'receipt']);
+    for (const row of rows) {
+      expect(row[1].length, `${row[0]} needs a positive meaning`).toBeGreaterThan(30);
+      expect(row[2].length, `${row[0]} needs what it does not mean`).toBeGreaterThan(20);
+    }
+  });
+});
