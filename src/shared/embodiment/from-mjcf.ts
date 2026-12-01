@@ -53,6 +53,8 @@ export interface MjcfSource {
   readonly readInclude?: (file: string) => string | null;
   /** The machine kind the caller already knows, when it does. */
   readonly kind?: Embodiment['kind'];
+  /** The largest file this parse will accept, in characters. Defaults to 4 MB. */
+  readonly maxBytes?: number;
 }
 
 /** What the parser produced, and what it refused to represent. */
@@ -358,9 +360,24 @@ export function geometryBounds(geometry: Geometry): { min: Vec3; max: Vec3 } | n
   return null;
 }
 
+/** The union of a link's shape bounds, or null when every shape is a mesh whose bounds are unknown. */
+export function linkBounds(link: LinkSpec): { min: Vec3; max: Vec3 } | null {
+  const boxes = [...link.visuals, ...link.collisions]
+    .map((shape) => geometryBounds(shape.geometry))
+    .filter((box): box is { min: Vec3; max: Vec3 } => box !== null);
+  if (boxes.length === 0) return null;
+  return {
+    min: [Math.min(...boxes.map((box) => box.min[0])), Math.min(...boxes.map((box) => box.min[1])), Math.min(...boxes.map((box) => box.min[2]))],
+    max: [Math.max(...boxes.map((box) => box.max[0])), Math.max(...boxes.map((box) => box.max[1])), Math.max(...boxes.map((box) => box.max[2]))],
+  };
+}
 export function parseMjcf(source: MjcfSource): MjcfParseResult {
   const file = source.file;
   const notes: UnsupportedFeature[] = [];
+  const maxBytes = source.maxBytes ?? 4 * 1024 * 1024;
+  if (source.text.length > maxBytes) {
+    throw new Error(`${file}: ${source.text.length} characters is over the ${maxBytes} bound this parse accepts (MODEL_TOO_LARGE)`);
+  }
   const root = parseXml(source.text, file);
   const mujoco = root.children.find((node) => node.name === 'mujoco') ?? null;
   if (mujoco === null) throw new Error(`${file}: no <mujoco> element, so this is not an MJCF model`);
@@ -562,7 +579,27 @@ export function parseMjcf(source: MjcfSource): MjcfParseResult {
     for (const entry of actuator.children) {
       const jointName = attr(entry, 'joint');
       if (jointName === undefined) {
-        notes.push(unsupported(`actuator ${entry.name}`, 'an actuator with no joint (site or tendon driven) is reported, not converted', file, entry.line));
+        const site = attr(entry, 'site');
+        const tendon = attr(entry, 'tendon');
+        if (site !== undefined || tendon !== undefined) {
+          // A prop motor or a tendon gripper is still a channel a policy drives. The contract has no
+          // tendon or thrust joint, so the channel is 'other' with no joint and its range kept; a
+          // reader that dropped it would leave the drone with no action at all.
+          const ctrl = numbers(attr(entry, 'ctrlrange'));
+          channels.push({
+            name: attr(entry, 'name') ?? `${tendon ?? site}_${entry.name}`,
+            kind: 'other',
+            index: channels.length,
+            joint: null,
+            unit: 'unitless',
+            bounds: ctrl.length >= 2 ? { low: ctrl[0] as number, high: ctrl[1] as number } : null,
+          });
+          if (tendon !== undefined) {
+            notes.push(unsupported('tendon actuator', `the actuator drives tendon ${tendon}; its channel is kept but the tendon coupling is not modelled as a joint`, file, entry.line));
+          }
+          continue;
+        }
+        notes.push(unsupported(`actuator ${entry.name}`, 'an actuator with no joint, site or tendon is reported, not converted', file, entry.line));
         continue;
       }
       const joint = joints.find((candidate) => candidate.name === jointName);

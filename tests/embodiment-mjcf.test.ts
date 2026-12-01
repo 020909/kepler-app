@@ -8,7 +8,7 @@
  * hand-read from the fixture above each assertion.
  */
 import { describe, expect, it } from 'vitest';
-import { geometryBounds, parseMjcf } from '../src/shared/embodiment/from-mjcf.ts';
+import { geometryBounds, linkBounds, parseMjcf } from '../src/shared/embodiment/from-mjcf.ts';
 
 const SOURCE = `
 <mujoco model="probe-bot">
@@ -102,6 +102,17 @@ describe('parseMjcf reads a model without loading it', () => {
     expect(embodiment.sensors.map((sensor) => [sensor.name, sensor.kind])).toEqual([['gyro', 'imu']]);
   });
 
+
+  it('refuses a model over the byte bound and keeps a site motor as a channel', () => {
+    expect(() => parseMjcf({ file: 'heavy.xml', text: SOURCE, maxBytes: 64 })).toThrow(/MODEL_TOO_LARGE/);
+    const prop = parseMjcf({
+      file: 'drone.xml',
+      text: '<mujoco model="d"><worldbody><body name="d"><freejoint/><geom type="box" size="0.1 0.1 0.02"/></body></worldbody><actuator><motor site="prop1" ctrlrange="0 1"/></actuator></mujoco>',
+    });
+    expect(prop.embodiment.actionSpace.channels).toEqual([
+      { name: 'prop1_motor', kind: 'other', index: 0, joint: null, unit: 'unitless', bounds: { low: 0, high: 1 } },
+    ]);
+  });
   it('expands an include through the reader it is given, bounded', () => {
     const withInclude = parseMjcf({
       file: 'main.xml',
@@ -126,5 +137,7 @@ describe('geometryBounds', () => {
   it('measures a box from its full extents and refuses a mesh', () => {
     expect(geometryBounds({ kind: 'box', size: [0.1, 0.2, 0.3] })).toEqual({ min: [-0.05, -0.1, -0.15], max: [0.05, 0.1, 0.15] });
     expect(geometryBounds({ kind: 'mesh', file: 'a.stl', scale: [1, 1, 1] })).toBeNull();
+    const link = { name: 'l', role: 'dynamic' as const, inertial: null, visuals: [], collisions: [{ name: 'b', geometry: { kind: 'box' as const, size: [0.2, 0.4, 0.6] as const }, provenance: { source: 'parsed' as const, file: 'x', line: 1 } }], provenance: { source: 'parsed' as const, file: 'x', line: 1 } };
+    expect(linkBounds(link)).toEqual({ min: [-0.1, -0.2, -0.3], max: [0.1, 0.2, 0.3] });
   });
 });

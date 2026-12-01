@@ -9,9 +9,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { scanWorkspace } from '../src/main/discovery/scan.ts';
+import { parseMjcf } from '../src/shared/embodiment/from-mjcf.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CACHE = path.join(ROOT, '.cache', 'conformance');
@@ -135,6 +137,39 @@ async function main() {
     firstBodies: ['cf2'],
     firstJoints: [],
   });
+
+
+  /**
+   * The same four models through the embodiment parser, not the workspace scan. This is the lane
+   * that proves K1's reader on the real files: the counts were read by hand from the pinned XML
+   * (bodies from `<body name=`, declared joints from `<joint name=` after subtracting the class
+   * defaults, and the action channels from `<actuator>`).
+   */
+  const embodimentCases = [
+    ['franka_emika_panda', 'panda.xml', 12, 11, 8],
+    ['unitree_g1', 'g1.xml', 31, 30, 29],
+    ['hello_robot_stretch', 'stretch.xml', 27, 28, 8],
+    ['bitcraze_crazyflie_2', 'cf2.xml', 2, 1, 4],
+  ];
+  for (const [directory, file, links, joints, channels] of embodimentCases) {
+    const base = path.join(menagerie, directory);
+    const target = path.join(base, file);
+    const parsed = parseMjcf({
+      file: target,
+      text: await readFile(target, 'utf8'),
+      readInclude: (name) => {
+        try {
+          return readFileSync(path.join(base, name), 'utf8');
+        } catch {
+          return null;
+        }
+      },
+    });
+    assert.equal(parsed.embodiment.links.length, links, `${directory}: embodiment links`);
+    assert.equal(parsed.embodiment.joints.length, joints, `${directory}: embodiment joints`);
+    assert.equal(parsed.embodiment.actionSpace.channels.length, channels, `${directory}: action channels`);
+    console.log(`conformance: ${directory} embodiment ${links} links, ${joints} joints, ${channels} channels`);
+  }
 
   const urRoot = path.join(CACHE, 'ur-ros2-description');
   const urBefore = await treeDigest(urRoot);
