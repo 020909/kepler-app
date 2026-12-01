@@ -3,7 +3,7 @@
 ## Current step
 A7 is complete. The next step is A8: change `parseSentence(sentence, vocabulary)` and `planFromSentence(sentence, vocabulary)` so the vocabulary's nouns are listed dynamically and nothing desk-specific remains; add a test with a made-up shelf and bottle vocabulary.
 
-Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`. A2: `bd3f71ca`. A3: `c747470c`. A4: `434e63c3`. A5: `16477358`. A6: `c1ef4a70`.
+Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`. A2: `bd3f71ca`. A3: `c747470c`. A4: `434e63c3`. A5: `16477358`. A6: `c1ef4a70`. A7: `3883dcea`.
 
 ## Verified capability map
 Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `built` means the code path exists and is referenced by a test or the context record; `partial` means the code works for one domain or one operation and says so; `documented only` means a report or brief describes it and no implementation exists; `unverified` means nobody measured it.
@@ -60,3 +60,5 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - A5 gave `ToolSpec` a `link` body beside its `frame`. The SO-101's frame is `gripper_frame_link`; its body is `moving_jaw_so101_v1_link`. `sim/physics.py` accepts `tool_link` on `load`, defaults to the jaw, and refuses an unknown body by name. `PhysicsSession.load` sends the embodiment's `link` through `loadCommand`; `tests/physics-tool-link.test.ts` runs the Python process against a fake `mujoco` module so the test needs no simulator.
 - A6's registry returns null for an unknown id and applies `DEFAULT_EMBODIMENT_ID` only when the id is omitted. The list is frozen. Do not make an unknown id fall back to the arm; later surfaces need to render the absence.
 - A7's `SceneVocabulary` is in `scene.ts`; `DESK_V1` is in `embodiment/desk-v1.ts`. Builders are a string-keyed map receiving `SceneBuildContext`, not five fixed methods, so A8's shelf/bottle vocabulary does not need a union change. The resolver still branches on `mentionsTable`, `mentionsDrawer`, `mentionsCup`, `mentionsCube` and `mentionsTray`, and its unknown-noun sentence still lists the desk; A8 removes those branches and the literal.
+- Checkpoint after A7: typecheck pass; 242 files / 2,210 tests pass with `experiment-preflight` and `episode-budget` excluded, 4 skipped; `episode-budget` 1/1 alone in 64.3 s; `experiment-preflight` 4/5 with the 120 s test timing out, and that test 1/1 alone in 11.8 s. Do not call the default full suite green.
+- A4 exposed a stale test: `tests/agent-code-change.test.ts` copied the renderer `kinematics.ts`, now a re-export, so its deliberate error changed nothing. It now copies `src/shared/embodiment/kinematics.ts` and passes 5/5.

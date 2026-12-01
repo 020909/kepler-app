@@ -19,7 +19,7 @@ import { CodeSession } from '../src/main/code/session.ts';
 import { TranscriptStore } from '../src/main/transcript/index.ts';
 import type { CodeAnswer } from '../src/shared/code.ts';
 
-const KINEMATICS = path.resolve('src/renderer/src/stations/spatial/kinematics.ts');
+const KINEMATICS = path.resolve('src/shared/embodiment/kinematics.ts');
 
 /** The docstring a person asked for, added above the module's own header rather than inside it. */
 const NOTE = '/**\n * The arm\'s forward kinematics, read from the URDF chain rather than re-implemented here.\n */\n';
@@ -34,9 +34,9 @@ let original: string;
 beforeEach(async () => {
   workspace = await mkdtemp(path.join(tmpdir(), 'kepler-change-'));
   project = path.join(workspace, 'kepler-app');
-  await (await import('node:fs/promises')).mkdir(path.join(project, 'src/renderer/src/stations/spatial'), { recursive: true });
+  await (await import('node:fs/promises')).mkdir(path.join(project, 'src/shared/embodiment'), { recursive: true });
   original = await readFile(KINEMATICS, 'utf8');
-  target = path.join(project, 'src/renderer/src/stations/spatial/kinematics.ts');
+  target = path.join(project, 'src/shared/embodiment/kinematics.ts');
   await writeFile(target, original, 'utf8');
   store = new TranscriptStore(path.join(workspace, 'profile', 'kepler.db'));
   session = new CodeSession({
@@ -54,10 +54,10 @@ afterEach(async () => {
 
 describe('a docstring, as a diff a person reads before it lands', () => {
   it('proposes the change as a diff, and writes nothing until it is accepted', async () => {
-    const read = await session.read({ file: 'src/renderer/src/stations/spatial/kinematics.ts', limit: 3 });
+    const read = await session.read({ file: 'src/shared/embodiment/kinematics.ts', limit: 3 });
     expect(read.ok).toBe(true);
 
-    const proposed = await session.propose({ file: 'src/renderer/src/stations/spatial/kinematics.ts', content: NOTE + original });
+    const proposed = await session.propose({ file: 'src/shared/embodiment/kinematics.ts', content: NOTE + original });
     if (!proposed.ok) throw new Error(proposed.sentence);
     expect(proposed.proposal.kind).toBe('modify');
     expect(proposed.proposal.state).toBe('pending');
@@ -71,7 +71,7 @@ describe('a docstring, as a diff a person reads before it lands', () => {
   });
 
   it('accepts it, applies exactly the reviewed bytes, and undoes it byte for byte', async () => {
-    const proposed = await session.propose({ file: 'src/renderer/src/stations/spatial/kinematics.ts', content: NOTE + original });
+    const proposed = await session.propose({ file: 'src/shared/embodiment/kinematics.ts', content: NOTE + original });
     if (!proposed.ok) throw new Error(proposed.sentence);
 
     const accepted = await session.accept(proposed.proposal.id);
@@ -86,7 +86,7 @@ describe('a docstring, as a diff a person reads before it lands', () => {
 
   it('refuses a patch that does not match the file, rather than guessing at it', async () => {
     const refused = await session.propose({
-      file: 'src/renderer/src/stations/spatial/kinematics.ts',
+      file: 'src/shared/embodiment/kinematics.ts',
       patch: '--- a/kinematics.ts\n+++ b/kinematics.ts\n@@ -1,1 +1,1 @@\n-a line this file does not hold\n+a line it never will\n',
     });
     expect(refused.ok).toBe(false);
@@ -115,12 +115,12 @@ describe('a deliberate error, and the repair that closes it', () => {
     const hit = grep.hits.find((one) => one.file.includes('kinematics.ts'));
     expect(hit?.text).toContain('export function identity(Matrix {');
 
-    const read = await session.read({ file: 'src/renderer/src/stations/spatial/kinematics.ts', offset: hit!.line, limit: 1 });
+    const read = await session.read({ file: 'src/shared/embodiment/kinematics.ts', offset: hit!.line, limit: 1 });
     if (!read.ok) throw new Error(read.sentence);
     expect(read.lines[0]?.text).toBe('export function identity(Matrix {');
 
     /** One hypothesis, one change: restore the signature, and touch nothing else. */
-    const fix = await session.propose({ file: 'src/renderer/src/stations/spatial/kinematics.ts', content: original });
+    const fix = await session.propose({ file: 'src/shared/embodiment/kinematics.ts', content: original });
     if (!fix.ok) throw new Error(fix.sentence);
     expect(fix.proposal.deletions).toBe(1);
     expect(fix.proposal.additions).toBe(1);
@@ -128,7 +128,7 @@ describe('a deliberate error, and the repair that closes it', () => {
     const accepted = await session.accept(fix.proposal.id);
     expect('state' in accepted && accepted.state).toBe('accepted');
     /** The read that failed is the read that closes: the same text, in the same place. */
-    const after = await session.read({ file: 'src/renderer/src/stations/spatial/kinematics.ts', offset: hit!.line, limit: 1 });
+    const after = await session.read({ file: 'src/shared/embodiment/kinematics.ts', offset: hit!.line, limit: 1 });
     if (!after.ok) throw new Error(after.sentence);
     expect(after.lines[0]?.text).toBe('export function identity(): Matrix {');
     expect(await readFile(target, 'utf8')).toBe(original);
