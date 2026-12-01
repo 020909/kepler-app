@@ -1,0 +1,16 @@
+# Uninstall
+
+Kepler leaves things in four places. Remove them deliberately:
+
+| What | Where |
+| --- | --- |
+| the application | `/Applications/Kepler.app` |
+| the profile | `~/Library/Application Support/Kepler/` (ledger, projects, environment, logs) |
+| the cache | `~/Library/Caches/Kepler/` (media and model cache) |
+| secrets | the login keychain: `kepler-kaggle` and any model key entry |
+
+A project's own folder is not touched by uninstall. `.kepler/` inside a project holds the overlay and
+the audit log; keep it with the repository or delete it yourself.
+
+The models fetched by `pnpm conformance` live in the checkout's `.cache/` and are not part of an
+install.

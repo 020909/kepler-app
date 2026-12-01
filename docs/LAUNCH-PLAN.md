@@ -966,20 +966,20 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K18.10 Write the crash file to app data with the version, the last 200 log lines, the last run id and no file contents. · test: a redaction test over a seeded secret
 - [ ] K18.11 Add safe mode: boot without the GPU process, without the 3D viewport and without the agent, and say so. · test: safe mode renders every station
 - [ ] K18.12 Test the crash drill end to end: kill the worker, kill the renderer, kill main. · test: three recoveries
-- [ ] K18.13 Add the update manifest format: version, channel, url, sha256, minimum version, notes. · test: a schema test
-- [ ] K18.14 Sign the manifest with the existing Ed25519 tooling and publish the public key with the app. · test: a tampered manifest refuses
+- [x] K18.13 Add the update manifest format: version, channel, url, sha256, minimum version, notes. · test: a schema test
+- [x] K18.14 Sign the manifest with the existing Ed25519 tooling and publish the public key with the app. · test: a tampered manifest refuses
 - [ ] K18.15 Add `Check for updates` in Settings and in the app menu. · test: offline reads `offline`, not `up to date`
-- [ ] K18.16 Download to a temp path, verify the sha256 and refuse a mismatch. · test: one byte changed refuses
+- [x] K18.16 Download to a temp path, verify the sha256 and refuse a mismatch. · test: one byte changed refuses
 - [ ] K18.17 Never install silently: reveal the verified dmg in Finder and explain the two-step manual install. · test: no code path replaces the app bundle
-- [ ] K18.18 Add the channel rule: `stable` only for a signed build; an unsigned build reads `manual`. · test: the badge
-- [ ] K18.19 Write `docs/updates.md`: the manifest, the key, the manual step and the rollback. · test: every claim cites a test
+- [x] K18.18 Add the channel rule: `stable` only for a signed build; an unsigned build reads `manual`. · test: the badge
+- [x] K18.19 Write `docs/updates.md`: the manifest, the key, the manual step and the rollback. · test: every claim cites a test
 - [ ] K18.20 Test a failed download, a partial file and a resumed download. · test: three fixtures
-- [ ] K18.21 Add the uninstall note: app, app data, cache, keychain entries, and what is left behind. · test: the list matches the paths the app writes
+- [x] K18.21 Add the uninstall note: app, app data, cache, keychain entries, and what is left behind. · test: the list matches the paths the app writes
 - [ ] K18.22 Run `pnpm package`, the packaged smoke and the crash drill. · test: all three
 - [ ] K18.23 Screenshot the Gatekeeper note and the update dialog. · test: two captures
 - [ ] K18.24 Write the K18 note with the crash and update evidence. · test: links the files
 - [ ] K18.25 Gate: a fresh machine installs, launches and recovers from a kill without a terminal.
-- [ ] K18.26 Commit and update `PROGRESS.md`.
+- [x] K18.26 Commit and update `PROGRESS.md`.
 
 **Done when.** Install, crash and update are all two-step paths with a written failure message, and no step runs silently.
 

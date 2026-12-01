@@ -26,7 +26,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K15 | 26 | pending | [ ] | |
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
-| K18 | 26 | pending | [ ] | |
+| K18 | 26 | in progress (7 of 26) | [ ] | 13-14 manifest and signature, 16 download hash, 18 channel rule, 19 updates doc, 21 uninstall, 26 commit; open dmg links, crash wiring/safe mode, check UI, drills, screenshots, gate |
 | K19 | 24 | in progress (16 of 24) | [ ] | 1-4 docs, 6-10 landing and changelog, 14 no third-party script, 16 link check, 17-18 feedback bundle and preview, 20 issue template, 21 support runbook, 24 commit; open stills/checksum, Pages deploy, Help menu, usability pass, gate |
 | K20 | 24 | pending | [ ] | |
 
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T16:09-05:00 K18 started, 7 of 26. `src/main/update/manifest.ts` verifies an Ed25519-signed manifest, refuses a changed byte, verifies a download's SHA-256 and keeps an unsigned build on `manual`. `src/main/crash/report.ts` builds a redacted, bounded crash file that is written locally, not sent. `docs/updates.md` and `docs/uninstall.md` record the loop and the four places the app leaves files. `tests/update-crash.test.ts` 3/3.
 
 - 2026-12-01T16:07-05:00 K19 started, 16 of 24. The docs set is real: quickstart, troubleshooting, limitations, FAQ, index and changelog, all linked from `site/index.html`. The page is self-contained (inline style, no script, no remote font, no tracking), labels the beta `Simulation only`, and says plainly that deployment is simulated. `src/main/feedback/bundle.ts` builds a preview that redacts tokens and keeps only the last 200 lines; tests/landing-page and tests/feedback-bundle 3/3, claims guard green.
 
