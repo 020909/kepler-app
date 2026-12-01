@@ -5,6 +5,7 @@ import { STORAGE_KEY, useKeplerStore } from '../src/renderer/src/state/store.ts'
 describe('the stations', () => {
   it('are permanent and in the spec order, with the loop last because it composes them', () => {
     expect(STATIONS.map((station) => station.id)).toEqual([
+      'project',
       'code',
       'record',
       'train',
@@ -13,7 +14,7 @@ describe('the stations', () => {
       'evaluate',
       'loop',
     ]);
-    expect(STATION_IDS).toHaveLength(7);
+    expect(STATION_IDS).toHaveLength(8);
   });
 
   it('each give a reason rather than a blank panel', () => {
@@ -24,7 +25,7 @@ describe('the stations', () => {
     }
   });
 
-  it('resolve by id, and refuse an id that is not one of the seven', () => {
+  it('resolve by id, and refuse an id that is not one of the eight', () => {
     expect(stationById('evaluate').title).toBe('Evaluate');
     expect(() => stationById('dashboard' as never)).toThrow(/Unknown station/);
   });

@@ -56,6 +56,8 @@ export function availabilityOf(station: StationId, state: AvailabilityState): Av
   const live = (live: boolean, reason: string): Availability => ({ live, reason: live ? null : reason });
 
   switch (station) {
+    case 'project':
+      return { live: true, reason: null };
     case 'code':
       return live(state.folder !== null, `no folder is open, so there is no policy to read \u00b7 ${OPEN}`);
     case 'record':

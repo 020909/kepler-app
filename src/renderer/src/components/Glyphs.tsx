@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import type { StationId } from '@renderer/design/shell';
 
 const PATHS: Readonly<Record<StationId, readonly string[]>> = {
+  project: ['M2.5 4.5h11v8h-11z', 'M2.5 4.5 8 2l5.5 2.5'],
   code: ['M5.5 4.5 2 8l3.5 3.5', 'M10.5 4.5 14 8l-3.5 3.5'],
   record: ['M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Z', 'M10 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z'],
   train: ['M2 13.5h12', 'M3 11l3-4 2.5 2L13 3.5'],

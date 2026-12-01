@@ -8,6 +8,7 @@ import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 import { TrainStation } from '@renderer/stations/train/TrainStation';
 import { LoopStation } from '@renderer/stations/loop/LoopStation';
 import { RigBoard } from '@renderer/stations/record/RigPanel';
+import { ProjectStation } from '@renderer/stations/project/ProjectStation';
 
 /**
  * The canvas belongs to the selected station. A station with a body of its own renders it; every
@@ -46,6 +47,10 @@ export function StationSurface(): JSX.Element {
 
 /** The station's own canvas, by id. One switch, so the layer and the plane cannot disagree. */
 function bodyFor(station: StationId): JSX.Element {
+  if (station === 'project') {
+    return <ProjectStation />;
+  }
+
   if (station === 'code') {
     return <CodeStation />;
   }

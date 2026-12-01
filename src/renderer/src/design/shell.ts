@@ -1,8 +1,9 @@
 import { PLATFORMS, type KeplerBridge, type Platform } from '../../../shared/bridge.ts';
 
-export type StationId = 'code' | 'record' | 'train' | 'visualise' | 'replay' | 'evaluate' | 'loop';
+export type StationId = 'project' | 'code' | 'record' | 'train' | 'visualise' | 'replay' | 'evaluate' | 'loop';
 
 export const STATION_IDS: readonly StationId[] = [
+  'project',
   'code',
   'record',
   'train',
@@ -24,6 +25,13 @@ export interface Station {
 }
 
 export const STATIONS: readonly Station[] = [
+  {
+    id: 'project',
+    title: 'Project',
+    statement: 'What this repository is, what it can open, and what the physical checks found.',
+    action: 'Open a project',
+    arrivesAt: 'now',
+  },
   {
     id: 'code',
     title: 'Code',

@@ -22,7 +22,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K11 | 25 | in progress (13 of 25) | [ ] | 1-10, 21-23 plus slice persistence; open RLDS/rosbag hardening, Data station, import wizard, screenshots, gate | 1-3, 5-10, 21-23: identity, registry, slices, statistics, split leakage, three quality checks, docs and matrix; open slice persistence, RLDS/rosbag hardening, Data station UI, import wizard, screenshots, gate |
 | K12 | 27 | in progress (7 of 27) | [ ] | 3-4, 10, 12, 18-20: stage pipeline, new-lie refusal, undo reference, stale/predicate/leak refusals, docs; open smoke cap, A/B wiring, physical diff, accept dialog, bounds, gate |
 | K13 | 26 | in progress (16 of 26) | [ ] | 1-3, 6-12, 15-16, 18, 20, 22, 26: envelope, schema, supervisor with a latching watchdog, clamp, dry run, compatibility, arm gate; open ONNX, Deploy station, HALT, screenshots, gate |
-| K14 | 28 | in progress (5 of 28) | [ ] | 4 context bar, 10 bottom dock, 11 status bar, 13 shortcut map and docs, 17 panel boundary; open rail, palette, layouts, focus, selection, deep links, tests |
+| K14 | 28 | in progress (6 of 28) | [ ] | 2 Project rail and station, 4 context bar, 10 bottom dock, 11 status bar, 13 shortcut map, 17 panel boundary; open palette, layouts, focus, selection, deep links, tests |
 | K15 | 26 | pending | [ ] | |
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T16:20-05:00 K14.2 closed: `project` is an eighth station, first in the rail, with its own glyph, availability (always live), a `ProjectStation` that mounts the workspace report and the four-model panel, and the station-order test updated from seven to eight. `tests/shell.test.ts` and `tests/project-station.test.tsx` pass.
 
 - 2026-12-01T16:17-05:00 K14.13 closed: the shortcut map is data, Esc is reserved for the halt, and a duplicate binding fails a test before it reaches the window; `docs/shortcuts.md` is the read copy. `tests/shortcuts.test.ts` 3/3.
 
