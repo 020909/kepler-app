@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import type * as MonacoApi from 'monaco-editor';
 import { isLaunchFile, launchMarkers } from './launch-diagnostics.ts';
+import { workspaceMarkers } from './workspace-markers.ts';
 import { useWorkbench } from '@renderer/state/workbench';
+import { useWorkspaceDiagnostics } from '@renderer/state/workspace-diagnostics';
 
 /** What the editor needs from the Monaco module, loaded the first time a file is opened. */
 type EditorModule = typeof import('@renderer/editor/monaco');
@@ -48,6 +50,7 @@ export function EditorPane(): JSX.Element {
   const tab = useWorkbench((state) => state.tabs.find((candidate) => candidate.path === state.active) ?? null);
   const reveal = useWorkbench((state) => state.reveal);
   const composed = useWorkbench((state) => state.composed);
+  const workspaceDiagnostics = useWorkspaceDiagnostics((state) => state.diagnostics);
 
   useEffect(() => {
     const container = host.current;
@@ -198,6 +201,19 @@ export function EditorPane(): JSX.Element {
     }
     module.monaco.editor.setModelMarkers(model, 'kepler-targets', markers);
   }, [active, composed, loaded]);
+
+  /** The discovery scan's diagnostics for this tab, on the lines the evidence names. */
+  useEffect(() => {
+    const module = library.current;
+    if (module === null || active === null) return;
+    const model = models.current.get(active);
+    if (model === undefined) return;
+    module.monaco.editor.setModelMarkers(
+      model,
+      'kepler-workspace',
+      workspaceMarkers(workspaceDiagnostics, active, module.monaco.MarkerSeverity),
+    );
+  }, [active, loaded, workspaceDiagnostics]);
 
   /**
    * The launch reader's verdict, read from disk when a launch file is on screen: a `$(find …)`

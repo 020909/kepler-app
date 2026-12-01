@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { useWorkbench } from '@renderer/state/workbench';
+import { useWorkspaceDiagnostics } from '@renderer/state/workspace-diagnostics';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import type { WorkspaceLoadView, WorkspaceScanView } from '../../../../shared/discovery.ts';
 import type { LiveProbeStatusView } from '../../../../shared/live-probe.ts';
@@ -72,6 +73,7 @@ function loadSentence(view: WorkspaceLoadView): string {
 export function WorkspacePanel(): JSX.Element | null {
   const root = useWorkbench((state) => state.root);
   const openFile = useWorkbench((state) => state.openFile);
+  const revealAt = useWorkbench((state) => state.revealAt);
   const [view, setView] = useState<WorkspaceScanView | null>(null);
   const [state, setState] = useState<'idle' | 'scanning' | 'ready' | 'unavailable' | 'error'>('idle');
   const [sentence, setSentence] = useState<string | null>(null);
@@ -86,11 +88,13 @@ export function WorkspacePanel(): JSX.Element | null {
     }
     setState('scanning');
     setSentence(null);
+    useWorkspaceDiagnostics.getState().setDiagnostics([]);
     try {
       const next = await bridge.workspaceScan({ root });
       if (useWorkbench.getState().root !== root) return;
       setView(next);
       setState('ready');
+      useWorkspaceDiagnostics.getState().setDiagnostics(next.report.diagnostics);
     } catch (error) {
       setSentence(refusalSentence(error));
       setState('error');
@@ -102,6 +106,7 @@ export function WorkspacePanel(): JSX.Element | null {
       setView(null);
       setState('idle');
       setProbe(null);
+      useWorkspaceDiagnostics.getState().setDiagnostics([]);
       return;
     }
     void scan();
@@ -137,6 +142,7 @@ export function WorkspacePanel(): JSX.Element | null {
   if (root === null || state === 'unavailable') return null;
   const found = view === null ? [] : rowsOf(view);
   const unknowns = view?.report.unknowns ?? [];
+  const diagnostics = view?.report.diagnostics ?? [];
   const busy = state === 'scanning';
 
   return (
@@ -204,6 +210,35 @@ export function WorkspacePanel(): JSX.Element | null {
                     Load with approval
                   </button>
                 ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {diagnostics.length === 0 ? null : (
+        <ul className="workspace-rows" data-workspace-diagnostics={diagnostics.length}>
+          {diagnostics.map((diagnostic) => {
+            const evidence = diagnostic.evidence[0];
+            return (
+              <li key={diagnostic.id} data-workspace-diagnostic={diagnostic.id}>
+                <button
+                  type="button"
+                  className="workspace-row"
+                  data-workspace-row={diagnostic.id}
+                  title={diagnostic.reason}
+                  onClick={() => {
+                    if (evidence === undefined) return;
+                    void openFile(evidence.file).then(() => revealAt(evidence.file, evidence.line));
+                  }}
+                >
+                  <span className="workspace-label" data-severity={diagnostic.severity}>
+                    {diagnostic.severity} · {diagnostic.code}
+                  </span>
+                  <span className="workspace-path">
+                    {evidence === undefined ? diagnostic.id : `${evidence.file}:${evidence.line}`}
+                  </span>
+                </button>
               </li>
             );
           })}

@@ -87,6 +87,18 @@
   white-space: nowrap;
 }
 
+.workspace-label[data-severity='error'] {
+  color: var(--fail);
+}
+
+.workspace-label[data-severity='warning'] {
+  color: var(--warn);
+}
+
+.workspace-label[data-severity='info'] {
+  color: var(--info);
+}
+
 .workspace-path {
   overflow: hidden;
   color: var(--mute);

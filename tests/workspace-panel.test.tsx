@@ -50,7 +50,17 @@ const VIEW: WorkspaceScanView = {
         needed: 'executable-load',
       },
     ],
-    diagnostics: [],
+    diagnostics: [
+      {
+        id: 'diagnostic:mass',
+        status: 'found',
+        evidence: [{ file: 'project/robot.urdf', line: 44 }],
+        reason: 'a free body has no mass',
+        code: 'MASS_MISSING_DYNAMIC',
+        severity: 'error',
+        message: 'link wrist is dynamic and has no mass',
+      },
+    ],
     bounds: { filesScanned: 4, filesSkipped: 0, bytesRead: 100, seconds: 0.1, skipped: [], cancelled: false },
   },
   embodiments: [],
@@ -101,6 +111,18 @@ describe('the workspace panel', () => {
     await act(async () => row.click());
     await settle();
     expect(read).toHaveBeenCalledWith({ root: '/lab', file: 'project/robot.urdf' });
+  });
+
+  it('shows a diagnostic and opens its file at the line', async () => {
+    await act(async () => root.render(<WorkspacePanel />));
+    await settle();
+    const row = container.querySelector('[data-workspace-diagnostic="diagnostic:mass"] .workspace-row') as HTMLButtonElement;
+    expect(row.textContent).toContain('MASS_MISSING_DYNAMIC');
+    expect(row.textContent).toContain('project/robot.urdf:44');
+    await act(async () => row.click());
+    await settle();
+    expect(read).toHaveBeenCalledWith({ root: '/lab', file: 'project/robot.urdf' });
+    expect(useWorkbench.getState().reveal).toMatchObject({ file: 'project/robot.urdf', line: 44 });
   });
 
   it('rescans without touching the project and shows the unknown', async () => {
