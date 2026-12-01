@@ -1,18 +1,30 @@
 # Performance budget
 
-Measured on the beta machine: 2020 Intel MacBook Pro, 2.0 GHz i5-1038NG7, 8 cores, 16 GB, no GPU, macOS 26.5.1. A target without a measurement is a wish; this file keeps both columns and never replaces one with the other.
+Measured on the beta machine: 2020 Intel MacBook Pro, 2.0 GHz i5-1038NG7, 8 cores, 16 GB, no GPU, macOS 26.5.1.
+A target without a measurement is a wish, and a measurement without the metric it measured is a rumour. So this
+file has a column for the baseline a target must beat, a column for what was measured, and a refusal in the
+first column when there is no baseline yet. `tests/launch-docs.test.ts` reads the table: every cited baseline
+key must exist in `docs/baseline.json`, and a row with no baseline must name the chunk that will measure it.
 
-| Budget | Target | Measured | How | Chunk |
-| --- | --- | --- | --- | --- |
-| Cold start to first paint | 3.0 s | 1.2-1.8 s warm (A/B run, 053f8c43) | `scripts/launch-baseline.mjs`, then the capture harness | K0, K17 |
-| Warm start to first paint | 1.8 s | 1.2-1.8 s | the split harness | K17 |
-| Renderer RSS, demo project | 600 MB | to be measured in K17 | process sample over a 30-minute session | K17 |
-| Station first paint, cached | 150 ms | to be measured in K16 | the capture harness | K16 |
-| Viewport interaction | 60 fps, 30 fps resource mode | to be measured in K17 | frame budget print | K17 |
-| Episode list, 10,000 rows | 200 DOM nodes | to be measured in K17 | the virtualization test | K17 |
-| MuJoCo step rate, four models | recorded, not promised | to be measured in K2 | the worker's own timing | K2 |
-| A/B run, 30 states | 12 minutes | to be measured in K6 | the run's wall clock | K6 |
-| Agent smoke test p95 | 30 s | to be measured in K12 | the pipeline's own timing | K12 |
-| Deploy halt | 50 ms | to be measured in K13 | 100 iterations | K13 |
+| Budget | Target | Baseline it must beat | Measured | How | Chunk |
+| --- | --- | --- | --- | --- | --- |
+| Cold start to first paint | 3.0 s | no first-paint baseline yet; `launch.coldMs` is window load, a different metric | 462 ms window load on an empty profile | `KEPLER_SMOKE=1`, fresh profile, `windowReadyMs` | K0, K17 |
+| Warm start to first paint | 1.8 s | no first-paint baseline yet; `launch.warmMs` is window load | 462 ms window load on the same profile | the same launch, second time | K17 |
+| Renderer RSS, demo project | 600 MB | `rss.rendererBytes` is 116.1 MB on the empty shell, so a real project has 483.9 MB of room | 116.1 MB, empty shell, one renderer | hidden launch, `ps` after a 6 s settle | K17 |
+| Station first paint, cached | 150 ms | no baseline yet | not measured | the capture harness | K16 |
+| Viewport interaction | 60 fps, 30 fps resource mode | no baseline yet | not measured | frame budget print | K17 |
+| Episode list, 10,000 rows | 200 DOM nodes | no baseline yet | not measured | the virtualization test | K17 |
+| MuJoCo step rate, four models | recorded, not promised | no four-model baseline; `docs/probes.md` records 0.005 ms for a one-body model, which is not a step rate for a robot | not measured | the worker's own timing | K2 |
+| A/B run, 30 states | 12 minutes | no baseline yet | not measured | the run's wall clock | K6 |
+| Agent smoke test p95 | 30 s | no baseline yet | not measured | the pipeline's own timing | K12 |
+| Deploy halt | 50 ms | no baseline yet | not measured | 100 iterations | K13 |
 
-The baseline file `docs/baseline.json` carries the commit, the machine and the dmg bytes. The A/B warm-launch numbers are carried from `KEPLER_CONTEXT.md`, not re-measured here, and the release note says which numbers are fresh.
+`docs/baseline.json` carries the measured side: the commit, the machine, the dmg's bytes and digest, two suite
+runs, cold and warm window load, renderer and main RSS, and free disk. Its launch number is window load, not
+first paint, so the two start rows above refuse to claim a target is met until a first-paint measurement
+exists; a number that is not the target's metric is not evidence for the target.
+
+Two targets are already refused rather than guessed. MuJoCo's step rate is not promised because no four-model
+measurement exists, and the one-body probe on this machine is not a robot. The renderer's 600 MB is for the demo
+project, and the empty shell's 116 MB says nothing about a loaded scene, so K17 measures the project rather than
+carrying the shell number forward.

@@ -81,3 +81,54 @@ describe('the glossary says what a word does not mean', () => {
     }
   });
 });
+
+describe('the decisions keep their revisit triggers', () => {
+  it('seeds the nine ADRs §4 of the plan names', async () => {
+    const raw = await load('docs/decisions-beta.md');
+    const rows = raw
+      .split('\n')
+      .filter((line) => line.startsWith('| ') && !line.startsWith('| ---') && !line.includes('| ID |'))
+      .map((line) => line.split('|').slice(1, -1).map(clean));
+    expect(rows.map((row) => row[0])).toEqual([
+      'ADR-001', 'ADR-002', 'ADR-003', 'ADR-004', 'ADR-005', 'ADR-006', 'ADR-007', 'ADR-008', 'ADR-009',
+    ]);
+  });
+
+  it('gives every ADR the trigger that would reopen it', async () => {
+    const raw = await load('docs/decisions-beta.md');
+    const rows = raw
+      .split('\n')
+      .filter((line) => line.startsWith('| ') && !line.startsWith('| ---') && !line.includes('| ID |'))
+      .map((line) => line.split('|').slice(1, -1).map(clean));
+    for (const row of rows) {
+      expect(row[4]?.length, `${row[0]} needs a revisit trigger`).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe('the performance budget cites a baseline', () => {
+  it('gives every target a baseline key or an explicit refusal to claim one', async () => {
+    const raw = await load('docs/perf-budget.md');
+    const rows = raw
+      .split('\n')
+      .filter((line) => line.startsWith('| ') && !line.startsWith('| ---') && !line.includes('| Budget |'))
+      .map((line) => line.split('|').slice(1, -1).map(clean));
+    expect(rows.length).toBeGreaterThan(5);
+    for (const row of rows) {
+      const baseline = row[2] ?? '';
+      expect(baseline.length, `${row[0]} needs a baseline or a refusal`).toBeGreaterThan(10);
+      expect(/^(no |launch\.|rss\.|tests\.|disk\.)/.test(baseline), `${row[0]} must cite docs/baseline.json or start with "no "`).toBe(true);
+    }
+  });
+
+  it('resolves every baseline key it cites', async () => {
+    const baseline = JSON.parse(await load('docs/baseline.json'));
+    const raw = await load('docs/perf-budget.md');
+    const keys = [...raw.matchAll(/`((?:launch|rss|tests|dmgBytes|commit|disk)\.[A-Za-z]+)`/g)].map((match) => match[1]);
+    expect(keys.length).toBeGreaterThan(0);
+    for (const key of keys) {
+      const value = key.split('.').reduce((cursor, part) => (cursor === undefined ? undefined : cursor[part]), baseline);
+      expect(value, `${key} is cited but absent from docs/baseline.json`).not.toBeUndefined();
+    }
+  });
+});

@@ -1,6 +1,6 @@
 {
-  "commit": "ecc617bd",
-  "capturedAt": "2026-12-01T17:42:44.635Z",
+  "commit": "e879a0f6",
+  "capturedAt": "2026-12-01T18:02:00.000Z",
   "machine": {
     "model": "Intel(R) Core(TM) i5-1038NG7 CPU @ 2.00GHz",
     "cores": 8,
@@ -10,10 +10,46 @@
     "node": "v24.15.0"
   },
   "dmgBytes": 468984176,
+  "dmgBuiltAt": "2026-12-01T01:38:22Z",
+  "dmgSha256": "d3493002a00afa5bf63dba109516e9b9ec3b34ac3d951ecb8aaeb0dc4fff3a6a",
   "tests": {
-    "source": "PROGRESS.md, not measured by this run",
-    "files": 259,
-    "passed": 2273,
-    "skipped": 4
-  }
+    "source": "npx vitest run --reporter=dot --testTimeout=20000, excluding the two quarantined files; run B measured on this tree",
+    "files": 257,
+    "cases": 2283,
+    "passed": 2279,
+    "skipped": 4,
+    "runs": [
+      {
+        "at": "2026-12-01T12:43:11-05:00",
+        "commit": "ecc617bd",
+        "files": 255,
+        "cases": 2276,
+        "passed": 2272,
+        "skipped": 4,
+        "exit": 0
+      },
+      {
+        "at": "2026-12-01T13:01:00-05:00",
+        "commit": "e879a0f6 + uncommitted K0 work",
+        "files": 257,
+        "cases": 2283,
+        "passed": 2279,
+        "skipped": 4,
+        "exit": 0
+      }
+    ]
+  },
+  "launch": {
+    "coldMs": 462,
+    "warmMs": 462,
+    "sqlite": true,
+    "method": "KEPLER_SMOKE=1 against a fresh profile, then the same profile again; windowReadyMs as the app wrote it"
+  },
+  "rss": {
+    "rendererBytes": 121634816,
+    "mainBytes": 38174720,
+    "renderers": 1,
+    "method": "hidden launch, ps after a 6 s settle, renderer helpers summed"
+  },
+  "diskFreeBytes": 29448500000
 }
