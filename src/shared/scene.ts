@@ -18,6 +18,7 @@
  * table, drawer, cup, cube, tray. A model would produce the same plan object; this resolver is the
  * offline floor, and a sentence naming anything else gets a sentence back rather than a guess.
  */
+import { DESK_V1 } from './embodiment/desk-v1.ts';
 
 /** A point or a vector in metres, in the world frame: z up, the floor at z = 0. */
 export type Triple = readonly [number, number, number];
@@ -137,6 +138,96 @@ export interface SceneReading {
   readonly refusal: SceneRefusal | null;
 }
 
+/** A colour, as the plan and the plan compiler both write it: red, green, blue and alpha. */
+export type Rgba = readonly [number, number, number, number];
+
+/** What a builder is given when a sentence names its noun. */
+export interface SceneBuildContext {
+  /** The sentence being resolved, after aliases were read. */
+  readonly text: string;
+  /** The colour the sentence named, or the vocabulary's neutral default. */
+  readonly colour: Rgba;
+  /** The cup radius the sentence's size word asked for, or the noun's default. */
+  readonly radiusM: number;
+  /** The cup height the noun's default names, in metres. */
+  readonly heightM: number;
+}
+
+/** A builder, keyed by the name a noun carries. */
+export type SceneObjectBuilder = (context: SceneBuildContext) => SceneObject;
+
+/** One noun a vocabulary builds, and the words a sentence can use to name it. */
+export interface SceneNoun {
+  /** The canonical id the plan uses, such as cube. */
+  readonly id: string;
+  /** Every word that names this noun, the canonical one included. */
+  readonly words: readonly string[];
+  /** The key into the vocabulary's builders that turns this noun into a plan object. */
+  readonly builder: string;
+  /** Whether the planner can pick this noun up. */
+  readonly pickable: boolean;
+  /** Whether this noun can be the goal container of a place task. */
+  readonly container: boolean;
+  /** Whether this noun can stand under another object, as the table does. */
+  readonly support: boolean;
+  /** Whether naming this noun implies the scene needs a support under it. */
+  readonly needsSupport: boolean;
+}
+
+/** A word a sentence may use for a noun the vocabulary does not have. */
+export interface SceneAlias {
+  /** The pattern to replace, with the flags the replacement needs. */
+  readonly pattern: RegExp;
+  /** The canonical noun the alias is read as. */
+  readonly noun: string;
+  /** The word the sentence actually said, for the reading it is given. */
+  readonly said: string;
+}
+
+/** A size word and the radius it asks the cup to have. */
+export interface SceneSizeWord {
+  /** The pattern that recognises the word. */
+  readonly pattern: RegExp;
+  /** The cup radius the word asks for, in metres. */
+  readonly radiusM: number;
+  /** The word the sentence said, for the reading it is given. */
+  readonly word: string;
+}
+
+/** The builders a vocabulary declares, keyed by the name each noun carries. */
+export type SceneBuilders = Readonly<Record<string, SceneObjectBuilder>>;
+
+/**
+ * A scene vocabulary: the words a resolver knows and the builders that make them objects.
+ *
+ * A7 moves the desk's words here from the resolver and the parser. A8 gives the two functions this
+ * object as a parameter, so a second vocabulary can be tested without branching inside the resolver.
+ */
+export interface SceneVocabulary {
+  /** The vocabulary's name, such as desk-v1. */
+  readonly id: string;
+  /** The robot the scene is built for. */
+  readonly robotRef: ScenePlan['robot']['ref'];
+  /** Every noun this vocabulary can build. */
+  readonly nouns: readonly SceneNoun[];
+  /** Words that stand in for a noun the vocabulary does not have. */
+  readonly aliases: readonly SceneAlias[];
+  /** Size words and the cup radius each asks for. */
+  readonly sizeWords: readonly SceneSizeWord[];
+  /** One builder per key a noun names. A builder may use the context or ignore it. */
+  readonly builders: SceneBuilders;
+  /** The table's top height in metres, which the builders and the assumptions share. */
+  readonly tableHeightM: number;
+  /** The table top's thickness in metres. */
+  readonly tableThicknessM: number;
+  /** Where the arm stands, in the world. */
+  readonly robotBase: Triple;
+  /** How far the jaw opens, in metres. */
+  readonly jawOpeningM: number;
+  /** The wall thickness a vessel is built with, in metres. */
+  readonly wallM: number;
+}
+
 /** Which unit a path's leaf is measured in. A leaf the table does not know is a refusal. */
 const UNITS: Readonly<Record<string, AssumedUnit>> = {
   size: 'm',
@@ -231,7 +322,7 @@ export function assumptionsLine(assumed: readonly AssumedNumber[]): string {
 
 // --- the sentence resolver -------------------------------------------------------------------
 
-const COLOURS: Readonly<Record<string, readonly [number, number, number, number]>> = {
+const COLOURS: Readonly<Record<string, Rgba>> = {
   red: [0.80, 0.06, 0.05, 1],
   blue: [0.08, 0.20, 0.75, 1],
   green: [0.10, 0.55, 0.18, 1],
@@ -240,11 +331,7 @@ const COLOURS: Readonly<Record<string, readonly [number, number, number, number]
   black: [0.06, 0.06, 0.07, 1],
 };
 
-/** The nouns this resolver builds, and the word it would look for in a sentence. */
-const NOUNS = ['table', 'drawer', 'cup', 'cube', 'block', 'tray'] as const;
-type KnownNoun = (typeof NOUNS)[number];
-
-function colourOf(text: string): readonly [number, number, number, number] {
+function colourOf(text: string): Rgba {
   for (const [name, rgba] of Object.entries(COLOURS)) {
     if (new RegExp(`\\b${name}\\b`).test(text)) return rgba;
   }
@@ -258,112 +345,6 @@ function colourName(text: string): string | null {
   return null;
 }
 
-const TABLE_HEIGHT = 0.75;
-const TABLE_THICKNESS = 0.04;
-const TABLE_SIZE: Triple = [1.2, 0.6, TABLE_THICKNESS];
-const TABLE_TOP = TABLE_HEIGHT + TABLE_THICKNESS / 2;
-
-const WALL = 0.004;
-
-/**
- * The table, as a box, at a desk's height.
- *
- * The plan names the box by its centre, so the top is `height + thickness / 2`; the robot stands on
- * that top, which is the one place the compiler and the sentence must agree about "the table".
- */
-function tableObject(): SceneObject {
-  return {
-    id: 'table',
-    label: 'table',
-    prim: 'box',
-    size: TABLE_SIZE,
-    at: [0, 0, TABLE_HEIGHT],
-    static: true,
-    rgba: [0.45, 0.36, 0.28, 1],
-  };
-}
-
-/**
- * A drawer: an open tray on a slide joint, near the table's right side.
- *
- * It sits on the table rather than under it because the arm is a desk arm: a drawer under the top
- * is not reachable from above, and a scene whose goal is outside the workspace is a scene that
- * generates no demonstrations. The slide is `+y`, so the tray moves away from the robot, and its
- * interior travels with the joint — which is why success reads the joint and not the body's pose.
- */
-function drawerObject(): SceneObject {
-  return {
-    id: 'drawer',
-    label: 'drawer',
-    prim: 'tray',
-    size: [0.20, 0.16, 0.10],
-    wall: WALL,
-    at: [0.10, 0.06, TABLE_TOP + 0.05],
-    parent: 'table',
-    joint: { type: 'slide', axis: [0, 1, 0], range: [0, 0.08] },
-    massKg: 0.4,
-    rgba: [0.62, 0.56, 0.48, 1],
-  };
-}
-
-/**
- * The cup: a cylindrical vessel.
- *
- * A primitive cylinder in MJCF is a **capped surface**, so two coaxial cylinders make a solid
- * plug — the failure the research's "a cup is two cylinders" note exists to prevent. The honest
- * primitive construction is a base disc plus a ring of wall segments: open at the mouth, hollow
- * inside, and graspable. The segment count and the wall are assumptions and are printed.
- */
-function cupObject(radius: number, height: number, rgba: readonly [number, number, number, number]): SceneObject {
-  return {
-    id: 'cup',
-    label: 'cup',
-    prim: 'cup',
-    radius,
-    height,
-    wall: WALL,
-    at: [0.22, -0.09, TABLE_TOP + height / 2],
-    massKg: 0.12,
-    rgba,
-    // A cup is picked up, so it is a free body; the generator carries it and the scene can step it.
-  };
-}
-
-function cubeObject(): SceneObject {
-  return {
-    id: 'cube',
-    label: 'cube',
-    prim: 'box',
-    size: [0.04, 0.04, 0.04],
-    at: [0.22, -0.09, TABLE_TOP + 0.02],
-    massKg: 0.05,
-    rgba: [0.80, 0.10, 0.08, 1],
-  };
-}
-
-function trayObject(): SceneObject {
-  return {
-    id: 'tray',
-    label: 'tray',
-    prim: 'tray',
-    size: [0.22, 0.16, 0.08],
-    wall: WALL,
-    at: [0.16, 0.10, TABLE_TOP + 0.04],
-    parent: null,
-    joint: null,
-    massKg: 0.25,
-    rgba: [0.55, 0.55, 0.58, 1],
-  };
-}
-
-/**
- * Where the arm stands: on the table, at the edge nearest the person.
- *
- * The base is at `[0, -0.20]` rather than the table's centre so the cup and the drawer are both in
- * front of it, and its z is the table's own top — the plan does not invent a second height.
- */
-const ROBOT_BASE: Triple = [0, -0.20, TABLE_TOP];
-const JAW_OPENING = 0.05;
 
 /** The task clause: `pick up the red cup and put it in the drawer`, or nothing. */
 interface TaskClause {
@@ -378,9 +359,9 @@ function taskClauseOf(sentence: string): TaskClause | null {
   return { pickup: pickup[1] ?? '', goal: goal?.[1] ?? null };
 }
 
-function knownNounIn(text: string): KnownNoun | null {
-  for (const noun of NOUNS) {
-    if (new RegExp(`\\b${noun}\\b`, 'i').test(text)) return noun;
+function knownNounIn(text: string): string | null {
+  for (const noun of DESK_V1.nouns) {
+    if (noun.words.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(text))) return noun.id;
   }
   return null;
 }
@@ -410,13 +391,27 @@ export function planFromSentence(sentence: string): SceneReading {
   const found: string[] = [];
   const missing: string[] = [];
   const assumed: Assumption[] = [];
+  const colour = colourOf(text);
 
-  const has = (noun: KnownNoun): boolean => new RegExp(`\\b${noun}\\b`, 'i').test(text);
+  /** Build a noun through the vocabulary, so a builder and its noun cannot be chosen apart. */
+  const build = (id: string, radiusM = 0, heightM = 0): SceneObject => {
+    const noun = DESK_V1.nouns.find((candidate) => candidate.id === id);
+    const builder = noun === undefined ? undefined : DESK_V1.builders[noun.builder];
+    if (builder === undefined) {
+      throw new Error(`the desk vocabulary has no builder for ${id}`);
+    }
+    return builder({ text, colour, radiusM, heightM });
+  };
+
+  const has = (id: string): boolean => {
+    const noun = DESK_V1.nouns.find((candidate) => candidate.id === id);
+    return noun !== undefined && noun.words.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(text));
+  };
 
   const mentionsTable = has('table');
   const mentionsDrawer = has('drawer');
   const mentionsCup = has('cup');
-  const mentionsCube = has('cube') || has('block');
+  const mentionsCube = has('cube');
   const mentionsTray = has('tray');
 
   if (!mentionsTable && !mentionsDrawer && !mentionsCup && !mentionsCube && !mentionsTray) {
@@ -435,11 +430,11 @@ export function planFromSentence(sentence: string): SceneReading {
 
   // A cup or a cube needs something to stand on, so naming either one places the table under it.
   if ((mentionsCup || mentionsCube) && !mentionsTable) {
-    objects.push(tableObject());
+    objects.push(build('table'));
     found.push('table (under what is being picked up)');
   }
   if (mentionsTable) {
-    objects.push(tableObject());
+    objects.push(build('table'));
     found.push('table');
     assumed.push({
       object: 'table',
@@ -455,7 +450,7 @@ export function planFromSentence(sentence: string): SceneReading {
     });
   }
   if (mentionsDrawer) {
-    objects.push(drawerObject());
+    objects.push(build('drawer'));
     found.push('drawer');
     assumed.push({
       object: 'drawer',
@@ -468,7 +463,7 @@ export function planFromSentence(sentence: string): SceneReading {
     // The published SO-101 gripper opens 50 mm, so a cup has to be smaller than that across.
     const radius = 0.022;
     const height = 0.06;
-    objects.push(cupObject(radius, height, colourOf(text)));
+    objects.push(build('cup', radius, height));
     const colour = colourName(text);
     found.push(colour === null ? 'cup' : `${colour} cup`);
     assumed.push({
@@ -491,8 +486,8 @@ export function planFromSentence(sentence: string): SceneReading {
     });
   }
   if (mentionsCube) {
-    objects.push(cubeObject());
-    found.push(has('block') ? 'block' : 'cube');
+    objects.push(build('cube'));
+    found.push(/\bblock\b/i.test(text) ? 'block' : 'cube');
     assumed.push({
       object: 'cube',
       field: 'massKg',
@@ -501,12 +496,12 @@ export function planFromSentence(sentence: string): SceneReading {
     });
   }
   if (mentionsTray) {
-    objects.push(trayObject());
+    objects.push(build('tray'));
     found.push('tray');
   }
 
   if (!objects.some((object) => object.prim === 'box' || object.prim === 'tray')) {
-    objects.push(tableObject());
+    objects.push(build('table'));
   }
 
   assumed.push({
@@ -583,7 +578,7 @@ export function planFromSentence(sentence: string): SceneReading {
     up: 'z',
     origin: 'world',
     sentence: text,
-    robot: { ref: 'so101', base: ROBOT_BASE, jawOpeningM: JAW_OPENING },
+    robot: { ref: DESK_V1.robotRef, base: DESK_V1.robotBase, jawOpeningM: DESK_V1.jawOpeningM },
     objects,
     task,
     assumed,

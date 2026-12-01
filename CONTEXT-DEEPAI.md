@@ -1,9 +1,9 @@
 # deepAI working context
 
 ## Current step
-A6 is complete. The next step is A7: add a `SceneVocabulary` type and move the desk nouns, aliases, size words and builders into a `desk-v1` vocabulary belonging to the SO-101 scene.
+A7 is complete. The next step is A8: change `parseSentence(sentence, vocabulary)` and `planFromSentence(sentence, vocabulary)` so the vocabulary's nouns are listed dynamically and nothing desk-specific remains; add a test with a made-up shelf and bottle vocabulary.
 
-Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`. A2: `bd3f71ca`. A3: `c747470c`. A4: `434e63c3`. A5: `16477358`.
+Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`. A2: `bd3f71ca`. A3: `c747470c`. A4: `434e63c3`. A5: `16477358`. A6: `c1ef4a70`.
 
 ## Verified capability map
 Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `built` means the code path exists and is referenced by a test or the context record; `partial` means the code works for one domain or one operation and says so; `documented only` means a report or brief describes it and no implementation exists; `unverified` means nobody measured it.
@@ -14,7 +14,7 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - Statistics — `src/shared/stats.ts:98` Wilson; `src/main/pairing/index.ts:214-219` Newcombe and exact McNemar; `src/shared/cluster.ts` cluster interval · built.
 - Physics audit — `src/shared/physics-audit.ts:7`, `src/main/audit/physics.ts:75,140,168` · built. Three checks; only a failed episode is blamed, and one recorded fault is a demonstration.
 - Experiment loop — `src/main/experiment/index.ts:176` run, `:943` sign; `src/main/experiment/parse.ts:61` · built for the SO-101/desk task; partial as a universal loop.
-- English sentence and scene — `src/main/experiment/parse.ts:61`, `src/shared/scene.ts:397` · partial. SO-101 and the desk vocabulary are hard-coded; the vocabulary join reads names, not kinematics.
+- English sentence and scene — `src/main/experiment/parse.ts:61`, `src/shared/scene.ts:397`, `src/shared/embodiment/desk-v1.ts` · partial. The desk's nouns, aliases, size words and builders are a vocabulary now; the resolver still has desk-specific branches, which A8 replaces with a vocabulary parameter.
 - Boundary: main imports renderer code — none. A3 removed the SO-101 imports and A4 moved forward kinematics to `src/shared/embodiment/kinematics.ts`; `tests/main-renderer-boundary.test.ts` scans every module specifier under `src/main/` and fails on a relative or `@renderer` import · built.
 - Shared embodiment contract — `types.ts` (A1), `so101.ts` (A2), `kinematics.ts` (A4) and `registry.ts` (A6) · built. The SO-101 is an `Embodiment` with 7 joints, 8 links, a parallel jaw and a six-channel action/observation space; the registry names it as the default and returns null for an unknown id. `src/shared/adapters/` still does not exist and is A10.
 - Local simulation — `src/main/sim/index.ts:16`, `sim/rollout.py`, `sim/physics.py` · built for MuJoCo/PushT; partial across engines (no Genesis, Isaac or Gazebo adapter).
@@ -38,7 +38,7 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - Seeded SO-101: `make the SO-101 pick up the red cup and put it in the drawer`, seed 7, 200 held-out, kinematic. Result: **99.0% [96.4, 99.7]** over 200 held-out episodes (198/200), Wilson 95, 84.5 s at load 9.31, marked not judged. The fit ran on a Kaggle T4 (`sha256:0f3332184f611…`); the claim was written and the bundle refused because no person was present. Trial: `/tmp/kepler-so101-baseline-0.3/trial.json`.
 
 ## Code map
-- `src/shared/`: contracts and pure arithmetic — `identity`, `iteration`, `stats`, `paired`, `cluster`, `physics-audit`, `intake`, `lerobot`, `scene`, `adoption`, `project`, `operation`, and `embodiment/{types,urdf,so101,kinematics,registry}.ts` (A1/A2/A4/A6). Main and renderer both import from here.
+- `src/shared/`: contracts and pure arithmetic — `identity`, `iteration`, `stats`, `paired`, `cluster`, `physics-audit`, `intake`, `lerobot`, `scene`, `adoption`, `project`, `operation`, and `embodiment/{types,urdf,so101,kinematics,registry,desk-v1}.ts` (A1/A2/A4/A6/A7). Main and renderer both import from here.
 - `src/main/`: the record and the processes — `fossil` (read a folder), `experiment` (the nine-step loop), `remote/kaggle` (fit), `sim` (Python entry points), `intake` (foreign data), `code` (agent tools and sandbox), `operation` (model, egress, provenance), `envelope`/`attestation`/`verifier` (claims), `rig` (hardware record). `generate/physics.ts` owns the JSON-line physics transport and sends `tool_link` from the embodiment.
 - `src/renderer/src/`: `design/shell.ts` (stations and tokens), `state/` (Zustand store, selection), `stations/` (seven bodies), `components/` (rail, strip, agent, settings).
 - `sim/`: Python processes — `rollout.py` (MuJoCo/kinematic), `physics.py`, `train.py`, `rig.py`.
@@ -59,3 +59,4 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - A4 moved `kinematics.ts` to `src/shared/embodiment/kinematics.ts`; the renderer file is a re-export, and the four main importers read the shared module. `tests/main-renderer-boundary.test.ts` is the guard: it scans module specifiers only, so `src/main/index.ts`'s `loadFile('../renderer/index.html')` path and `code/tools.ts`'s example are not imports and are not flagged.
 - A5 gave `ToolSpec` a `link` body beside its `frame`. The SO-101's frame is `gripper_frame_link`; its body is `moving_jaw_so101_v1_link`. `sim/physics.py` accepts `tool_link` on `load`, defaults to the jaw, and refuses an unknown body by name. `PhysicsSession.load` sends the embodiment's `link` through `loadCommand`; `tests/physics-tool-link.test.ts` runs the Python process against a fake `mujoco` module so the test needs no simulator.
 - A6's registry returns null for an unknown id and applies `DEFAULT_EMBODIMENT_ID` only when the id is omitted. The list is frozen. Do not make an unknown id fall back to the arm; later surfaces need to render the absence.
+- A7's `SceneVocabulary` is in `scene.ts`; `DESK_V1` is in `embodiment/desk-v1.ts`. Builders are a string-keyed map receiving `SceneBuildContext`, not five fixed methods, so A8's shelf/bottle vocabulary does not need a union change. The resolver still branches on `mentionsTable`, `mentionsDrawer`, `mentionsCup`, `mentionsCube` and `mentionsTray`, and its unknown-noun sentence still lists the desk; A8 removes those branches and the literal.

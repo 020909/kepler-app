@@ -18,24 +18,13 @@
  * is the whole of the run's answer.
  */
 import { planFromSentence, resolveAssumptions, validatePlan, type ScenePlan } from '../../shared/scene.ts';
+import { DESK_V1 } from '../../shared/embodiment/desk-v1.ts';
 import type { ExperimentSpec, StatedAssumption } from '../../shared/experiment.ts';
 
 export type Parsed =
   | { readonly ok: true; readonly spec: ExperimentSpec; readonly plan: ScenePlan }
   | { readonly ok: false; readonly spec: ExperimentSpec; readonly sentence: string };
 
-/** What a person calls an open container, and the noun this build builds for it. */
-const CONTAINER_ALIASES: readonly [RegExp, string, string][] = [
-  [/\bbox\b/gi, 'tray', 'box'],
-  [/\bbin\b/gi, 'tray', 'bin'],
-  [/\bbasket\b/gi, 'tray', 'basket'],
-];
-
-/** The radius a size word asks for, against the resolver's own 22 mm cup. */
-const CUP_RADIUS: readonly [RegExp, number, string][] = [
-  [/\b(wide|large|big|broad|fat)\b/i, 0.04, 'wide'],
-  [/\b(small|narrow|thin|little)\b/i, 0.018, 'small'],
-];
 
 /** `cup radius 0.022 m` reads as `cup radius 0.022 m`; a cup a person sized by a word says so. */
 function sizedCup(plan: ScenePlan, word: string, radius: number, sentence: string): ScenePlan {
@@ -72,7 +61,7 @@ export function parseSentence(sentence: string): Parsed {
 
   /** What the resolver is given: the person's sentence with this build's own nouns in place. */
   let resolved = text;
-  for (const [pattern, noun, said] of CONTAINER_ALIASES) {
+  for (const { pattern, noun, said } of DESK_V1.aliases) {
     if (!pattern.test(resolved)) continue;
     resolved = resolved.replace(pattern, noun);
     readings.push(`the sentence says "${said}" and this build has no ${said}: it has a ${noun}, so the ${noun} is what "${said}" was read as`);
@@ -88,9 +77,9 @@ export function parseSentence(sentence: string): Parsed {
   }
 
   let plan = reading.plan;
-  const size = CUP_RADIUS.find(([pattern]) => pattern.test(text));
+  const size = DESK_V1.sizeWords.find(({ pattern }) => pattern.test(text));
   if (size !== undefined && plan.objects.some((object) => object.id === 'cup')) {
-    const [, radius, word] = size;
+    const { radiusM: radius, word } = size;
     plan = sizedCup(plan, word, radius, resolved);
     readings.push(
       `the sentence calls the cup "${word}", so it is ${(radius * 2000).toFixed(0)} mm across and ${(plan.objects.find((object) => object.id === 'cup')?.height ?? 0.06)} m tall; no dimension was measured`,
