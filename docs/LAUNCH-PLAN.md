@@ -801,7 +801,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K14.10 Build the bottom dock: timeline mini, jobs, diagnostics, logs. · test: four tabs, one active
 - [x] K14.11 Build the status bar: worker health, storage, job count, safety mode. · test: each item has a tooltip with the detail
 - [ ] K14.12 Define the focus model: one visible ring, no trap, restore focus on close. · test: a keyboard-only traversal
-- [ ] K14.13 Publish the keyboard map in the app and in `docs/shortcuts.md`. · test: no duplicate binding
+- [x] K14.13 Publish the keyboard map in the app and in `docs/shortcuts.md`. · test: no duplicate binding
 - [ ] K14.14 Make 1280x800 usable: collapse secondary panels before the editor narrows below 520px. · test: the viewport keeps its minimum
 - [ ] K14.15 Enforce panel minimums and a right-dock collapse at 1180px. · test: resize to 1180 and 1279
 - [ ] K14.16 Move every shell transition onto the motion tokens (120/140ms) and drop any other duration. · test: a grep finds no literal duration
