@@ -93,6 +93,9 @@ export function BuiltinModelsPanel(): JSX.Element | null {
                   {model.kind} · {model.links} links · {model.joints} joints · {model.channels} actions
                 </span>
               </div>
+              <div className="bm-caps">
+                {model.capabilities.join(' · ')}
+              </div>
               {canSimulate ? (
                 <div className="bm-run-row">
                 <button

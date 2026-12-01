@@ -14,6 +14,7 @@ export function builtinModelsView(root: string): BuiltinModelsView {
       links: embodiment.links.length,
       joints: embodiment.joints.length,
       channels: embodiment.actionSpace.channels.length,
+      capabilities: ['simulate', 'render needs a window server', 'no GPU'],
       unsupported: embodiment.unsupported.map((entry) => ({
         feature: entry.feature,
         reason: entry.reason,

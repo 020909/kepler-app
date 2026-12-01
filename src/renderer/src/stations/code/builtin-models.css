@@ -128,3 +128,8 @@
 .bm-result-fail {
   color: var(--warn);
 }
+.bm-caps {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ash);
+}

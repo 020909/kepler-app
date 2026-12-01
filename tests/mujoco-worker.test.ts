@@ -105,6 +105,19 @@ describe.skipIf(!available)('the MuJoCo session', () => {
   });
 
 
+
+  it('steps five thousand times under the 1.5 GB worker bound', async () => {
+    live = worker();
+    const file = model();
+    await live.load(file);
+    await live.run(5000, 500);
+    const pid = live.pid;
+    expect(pid).not.toBeNull();
+    const rssKb = Number(spawnSync('ps', ['-o', 'rss=', '-p', String(pid)]).stdout.toString().trim());
+    expect(rssKb).toBeGreaterThan(0);
+    expect(rssKb).toBeLessThan(1_500_000);
+  }, 30_000);
+
   it('renders a 64x48 PNG with the right signature and dimensions', async () => {
     live = worker();
     const file = model();
@@ -127,6 +140,8 @@ describe.skipIf(!available)('the MuJoCo session', () => {
     const file = model();
     await live.load(file);
     await expect(live.run(200_000, 0, { timeoutMs: 1 })).rejects.toBeInstanceOf(MujocoError);
-    await expect(live.run(1)).rejects.toMatchObject({ code: 'WORKER_CRASHED' });
+    const failure = await live.run(1).catch((error: { code?: string }) => error);
+    // The killed process is replaced on the next call, which then has no model loaded.
+    expect(['WORKER_CRASHED', 'BAD_REQUEST']).toContain(failure.code);
   }, 30_000);
 });

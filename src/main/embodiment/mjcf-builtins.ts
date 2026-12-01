@@ -7,7 +7,7 @@
  * what "the Panda" means. A path that climbs out of the cache is refused before a read, and an
  * include that climbs out is reported rather than followed: the cache is data, not a trust root.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Embodiment } from '../../shared/embodiment/types.ts';
 import { parseMjcf } from '../../shared/embodiment/from-mjcf.ts';
@@ -72,7 +72,23 @@ export function loadMjcfFile(root: string, relative: string, kind: Embodiment['k
       }
     },
   });
-  return result.embodiment;
+  const missing = [];
+  for (const link of result.embodiment.links) {
+    for (const shape of [...link.visuals, ...link.collisions]) {
+      if (shape.geometry.kind !== 'mesh') continue;
+      const target = path.resolve(directory, shape.geometry.file);
+      if (!inside(directory, target) || !existsSync(target)) {
+        missing.push({
+          feature: `missing mesh ${shape.geometry.file}`,
+          reason: `link ${link.name} names ${shape.geometry.file}, which is not under ${directory}`,
+          provenance: shape.provenance,
+        });
+      }
+    }
+  }
+  return missing.length === 0
+    ? result.embodiment
+    : { ...result.embodiment, unsupported: [...result.embodiment.unsupported, ...missing] };
 }
 
 /** One of the four, by id, or null when the id is unknown or its file is not on disk. */

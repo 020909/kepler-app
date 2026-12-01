@@ -44,6 +44,15 @@ describe('the four built-in models', () => {
     }
   });
 
+
+  it('reports a mesh the model names but the folder does not have', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'kepler-mesh-'));
+    const directory = path.join(root, 'model');
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, 'robot.xml'), '<mujoco model="m"><worldbody><body name="b"><joint name="j" type="hinge"/><geom type="mesh" file="missing.stl"/></body></worldbody></mujoco>');
+    const embodiment = loadMjcfFile(root, 'model/robot.xml');
+    expect(embodiment?.unsupported.some((entry) => entry.feature.includes('missing.stl'))).toBe(true);
+  });
   it('refuses an unknown id and a path that leaves the root', () => {
     expect(loadMjcfBuiltin('not-a-robot', CACHE)).toBeNull();
     expect(loadMjcfFile(CACHE, '../manifest.json')).toBeNull();

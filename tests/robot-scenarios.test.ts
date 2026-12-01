@@ -7,7 +7,8 @@
  * assertions that cannot be wrong, which is the same as no assertions.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runAllScenarios, runScenario } from '../src/main/sim/scenarios.ts';
@@ -34,6 +35,13 @@ describe.skipIf(!available)('the four domain scenarios', () => {
     }
   }, 120_000);
 
+
+  it('refuses a scenario whose model has no actuators', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'kepler-noact-'));
+    mkdirSync(path.join(root, 'franka_emika_panda'), { recursive: true });
+    writeFileSync(path.join(root, 'franka_emika_panda', 'scene.xml'), '<mujoco model="noact"><worldbody><body name="b"><joint name="joint1" type="hinge" range="-1 1"/><geom type="box" size="0.1 0.1 0.1"/></body></worldbody></mujoco>');
+    await expect(runScenario('panda', { ...environment, modelsRoot: root })).rejects.toThrow(/ACTUATOR_MISSING/);
+  });
   it('repeats the same scenario with the same hash', async () => {
     const first = await runScenario('panda', environment);
     const second = await runScenario('panda', environment);

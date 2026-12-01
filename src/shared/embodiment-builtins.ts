@@ -14,6 +14,7 @@ export interface BuiltinModelView {
   readonly links: number;
   readonly joints: number;
   readonly channels: number;
+  readonly capabilities: readonly string[];
   readonly unsupported: readonly BuiltinModelUnknown[];
 }
 

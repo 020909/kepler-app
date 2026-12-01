@@ -20,10 +20,12 @@ const VIEW: BuiltinModelsView = {
   models: [
     {
       id: 'panda', label: 'Franka Emika Panda', kind: 'arm', links: 12, joints: 11, channels: 8,
+      capabilities: ['simulate', 'render needs a window server', 'no GPU'],
       unsupported: [{ feature: 'tendon', reason: 'no representation', line: 252 }],
     },
     {
       id: 'crazyflie', label: 'Bitcraze Crazyflie 2', kind: 'drone', links: 2, joints: 1, channels: 4,
+      capabilities: ['simulate', 'render needs a window server', 'no GPU'],
       unsupported: [],
     },
   ],
@@ -63,6 +65,8 @@ describe('the published models panel', () => {
     const panda = container.querySelector('[data-builtin-model="panda"]');
     expect(panda?.textContent).toContain('Franka Emika Panda');
     expect(panda?.textContent).toContain('12 links');
+    expect(panda?.textContent).toContain('simulate');
+    expect(panda?.textContent).toContain('no GPU');
     expect(panda?.textContent).toContain('1 unknowns');
     expect(panda?.querySelector('.bm-unknown-feature')?.textContent).toBe('tendon');
     expect(container.querySelector('[data-builtin-model="crazyflie"]')?.textContent).toContain('No unknowns');
