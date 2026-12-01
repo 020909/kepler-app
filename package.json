@@ -18,7 +18,7 @@
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run",
     "test:safe": "vitest run --exclude \"tests/experiment-preflight.test.ts\" --exclude \"tests/episode-budget.test.ts\"",
-    "gate": "pnpm typecheck && pnpm tokens:check && pnpm pages:check && pnpm test:safe && vitest run tests/claims-guard.test.ts",
+    "gate": "pnpm typecheck && pnpm tokens:check && pnpm pages:check && pnpm test:safe && vitest run tests/claims-guard.test.ts tests/launch-docs.test.ts",
     "launch:gate": "node scripts/launch-gate.mjs",
     "links:check": "node scripts/check-links.mjs",
     "test:watch": "vitest",
