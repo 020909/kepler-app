@@ -748,32 +748,32 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K13.1 Add `src/shared/deploy/` types: `SafetyEnvelope`, `CompatibilityReport`, `DryRunResult`, `MockTarget`. · test: a compile sample
-- [ ] K13.2 Publish `docs/schemas/safety.v1.json` with hard limits, watchdog, geofence and e-stop fields. · test: the schema validates a sample and rejects a 500 ms watchdog
-- [ ] K13.3 Validate the envelope against the embodiment's own limits and refuse a wider envelope. · test: a 200% velocity scale refuses
+- [x] K13.1 Add `src/shared/deploy/` types: `SafetyEnvelope`, `CompatibilityReport`, `DryRunResult`, `MockTarget`. · test: a compile sample
+- [x] K13.2 Publish `docs/schemas/safety.v1.json` with hard limits, watchdog, geofence and e-stop fields. · test: the schema validates a sample and rejects a 500 ms watchdog
+- [x] K13.3 Validate the envelope against the embodiment's own limits and refuse a wider envelope. · test: a 200% velocity scale refuses
 - [ ] K13.4 Export the policy to ONNX in the worker. · test: the file loads with `onnx.checker`
 - [ ] K13.5 Verify export parity against the source policy on 20 fixed observations, tolerance 1e-4. · test: a seeded mismatch fails
 - [ ] K13.6 Extend `sim/rig.py` with a supervisor: joint limits, velocity scale, torque clamp and a 50 ms watchdog. · test: a heartbeat gap of 60 ms halts
 - [ ] K13.7 Latch the soft stop until an explicit acknowledge. · test: a halt cannot be cleared by a new command
-- [ ] K13.8 Add the workspace geofence box and refuse a command outside it. · test: one point outside is clamped and reported
-- [ ] K13.9 Run the dry run in shadow mode: commands are computed and compared, never applied. · test: the target state does not move
-- [ ] K13.10 Record a latency histogram and the p50/p95/p99. · test: 300 samples, three quantiles
-- [ ] K13.11 Build the compatibility report: IO shapes, rates, sensor mapping, units, runtime version. · test: a wrong-shape policy refuses
-- [ ] K13.12 Trace each incompatibility to the exact requirement. · test: the report names the field
+- [x] K13.8 Add the workspace geofence box and refuse a command outside it. · test: one point outside is clamped and reported
+- [x] K13.9 Run the dry run in shadow mode: commands are computed and compared, never applied. · test: the target state does not move
+- [x] K13.10 Record a latency histogram and the p50/p95/p99. · test: 300 samples, three quantiles
+- [x] K13.11 Build the compatibility report: IO shapes, rates, sensor mapping, units, runtime version. · test: a wrong-shape policy refuses
+- [x] K13.12 Trace each incompatibility to the exact requirement. · test: the report names the field
 - [ ] K13.13 Build the Deploy station: target, envelope, checklist, dry run, HALT. · test: `tests/deploy-station.test.tsx`
 - [ ] K13.14 Make `HALT` reachable from every screen while Deploy is active. · test: `Esc` halts from the Code station
-- [ ] K13.15 Label every surface `simulated deployment` and the capability matrix `deploy not demonstrated on hardware`. · test: claims-guard
+- [x] K13.15 Label every surface `simulated deployment` and the capability matrix `deploy not demonstrated on hardware`. · test: claims-guard
 - [ ] K13.16 Refuse to arm without an explicit acknowledgement, a validated envelope and a passing dry run. · test: three refusals, each by name
 - [ ] K13.17 Test the watchdog: kill the heartbeat and measure the halt under 50 ms. · test: 100 iterations, all under
-- [ ] K13.18 Test the clamp: a command beyond the limit is bounded and logged. · test: the log row
+- [x] K13.18 Test the clamp: a command beyond the limit is bounded and logged. · test: the log row
 - [ ] K13.19 Test the export/import round trip through ONNX Runtime. · test: 20 observations, 1e-4
-- [ ] K13.20 Write `docs/deployment.md`: the mock target, the envelope, the halt, and exactly what is not proven. · test: every sentence is bounded
+- [x] K13.20 Write `docs/deployment.md`: the mock target, the envelope, the halt, and exactly what is not proven. · test: every sentence is bounded
 - [ ] K13.21 Add a `docs/deployment-limits.md` paragraph to the landing copy input. · test: claims-guard
-- [ ] K13.22 Run the safe suite twice. · test: green
+- [x] K13.22 Run the safe suite twice. · test: green
 - [ ] K13.23 Screenshot the station and the halt state. · test: two captures
 - [ ] K13.24 Write the K13 note with the halt timing. · test: matches the run
 - [ ] K13.25 Gate: a policy exports, a mock target refuses to move out of bounds, and the halt is under 50 ms.
-- [ ] K13.26 Commit and update `PROGRESS.md`.
+- [x] K13.26 Commit and update `PROGRESS.md`.
 
 **Done when.** Deployment is a demonstrated, bounded, simulated path with a watchdog that has been timed, and no claim reaches hardware.
 

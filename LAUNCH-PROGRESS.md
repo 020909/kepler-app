@@ -21,7 +21,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K10 | 26 | in progress (14 of 26) | [ ] | 1,2,4,5,7,9-14,20-22: recipes, estimate, quota and resume refusals, taxonomy, 95% budget, one OOM retry, docs, matrix, suite; open code push, stats, 12 h cap, real fits, SSH, screenshots, note |
 | K11 | 25 | in progress (13 of 25) | [ ] | 1-10, 21-23 plus slice persistence; open RLDS/rosbag hardening, Data station, import wizard, screenshots, gate | 1-3, 5-10, 21-23: identity, registry, slices, statistics, split leakage, three quality checks, docs and matrix; open slice persistence, RLDS/rosbag hardening, Data station UI, import wizard, screenshots, gate |
 | K12 | 27 | in progress (7 of 27) | [ ] | 3-4, 10, 12, 18-20: stage pipeline, new-lie refusal, undo reference, stale/predicate/leak refusals, docs; open smoke cap, A/B wiring, physical diff, accept dialog, bounds, gate |
-| K13 | 26 | pending | [ ] | |
+| K13 | 26 | in progress (13 of 26) | [ ] | 1-3 envelope and schema, 8 clamp, 9-10 simulated dry run and histogram, 11-12 compatibility, 15 simulated label, 18 clamp test, 20 docs, 22 suite, 26 commit; open ONNX, mock controller/watchdog, Deploy station, HALT, gate |
 | K14 | 28 | pending | [ ] | |
 | K15 | 26 | pending | [ ] | |
 | K16 | 28 | pending | [ ] | |
