@@ -8,7 +8,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 | Chunk | Steps | Status | Gate | Note |
 | --- | --- | --- | --- | --- |
-| K0 | 20 | in progress (11 of 20) | [ ] | done: 0.1 baseline, 0.2 landscape, 0.3 duplication, 0.4 beta scope, 0.5 launch gate, 0.6 claims guard, 0.7 baseline script, 0.8 tests README, 0.13 ledger, 0.14 perf budget, 0.15 gate scripts; open: 0.9-0.11 probes, 0.12/0.16-0.19 docs, 0.20 gate note |
+| K0 | 20 | in progress (13 of 20) | [ ] | done: 0.1 baseline, 0.2 landscape, 0.3 duplication, 0.4 beta scope, 0.5 launch gate, 0.6 claims guard, 0.7 baseline script, 0.8 tests README, 0.12 glossary, 0.13 ledger, 0.14 perf budget, 0.15 gate scripts, 0.16 claims; open: 0.9-0.11 probes, 0.17-0.19 licences/issue/ADR, 0.20 gate note |
 | K1 | 28 | pending | [ ] | |
 | K2 | 26 | pending | [ ] | |
 | K3 | 22 | pending | [ ] | |
