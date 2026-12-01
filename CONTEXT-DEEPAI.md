@@ -4,7 +4,7 @@ Updated 1 December 2026 at `d0a0f3e6`. This file is the current state, not the A
 
 ## Current step
 
-K2 26/26, K3 22/22, K4 27/28, K5 10/24, K6 24/28, K8 4/27, K9 16/28, K10 14/26, K11 12/25. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K4 is 27 of 28: 25 physical checks, a 14-case corpus with zero false positives, and a pre-run gate. The one open step is self-collision at zero, which the geometry contract cannot express because a shape has no pose; it is documented in `docs/lies.md`. K5 has the findings in the panel and the Monaco markers; its open half is the 3D overlays, the fix-it overlay write and the demo gate.
+K2 26/26, K3 22/22, K4 27/28, K5 10/24, K6 24/28, K8 4/27, K9 16/28, K10 14/26, K11 13/25, K12 7/27. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K4 is 27 of 28: 25 physical checks, a 14-case corpus with zero false positives, and a pre-run gate. The one open step is self-collision at zero, which the geometry contract cannot express because a shape has no pose; it is documented in `docs/lies.md`. K5 has the findings in the panel and the Monaco markers; its open half is the 3D overlays, the fix-it overlay write and the demo gate.
 
 Nothing is blocked. K3 is open on four hardening steps; K4 can start while they are carried, but the plan must say so in `LAUNCH-PROGRESS.md` rather than pretend the chunk closed.
 
@@ -23,10 +23,11 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | K8 | 27 | 4 done | `src/main/sim/cross-sim.ts`, `tests/cross-sim.test.ts`, `docs/cross-sim.md`; PyBullet cut line |
 | K9 | 28 | 16 done | `src/main/attribution/{align,counterfactual}.ts`, `docs/attribution.{md,json}`, tests; agent tools and panel open |
 | K10 | 26 | 14 done | `src/main/remote/recipes.ts`, `tests/remote-recipes.test.ts`, `docs/training.md`; real fits blocked by quota |
-| K11 | 25 | 12 done | `src/main/data/datasets.ts`, `tests/datasets-registry.test.ts`, `docs/datasets.md`; Data station open |
-| K12-K20 | | pending | `docs/LAUNCH-PLAN.md` |
+| K11 | 25 | 13 done | `src/main/data/datasets.ts`, `tests/datasets-registry.test.ts`, `docs/datasets.md`; Data station open |
+| K12 | 27 | 7 done | `src/main/code/{validate,gaming}.ts`, `tests/proposal-gate.test.ts`, `docs/agent-edits.md`; physical diff and A/B wiring open |
+| K13-K20 | | pending | `docs/LAUNCH-PLAN.md` |
 
-Overall: 203 of 537 steps, 334 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 211 of 537 steps, 326 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 

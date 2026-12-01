@@ -6,7 +6,10 @@
  * being refused before a fit. The statistics are checked against a hand-computed set.
  */
 import { describe, expect, it } from 'vitest';
-import { DatasetRegistry, actionOutliers, datasetIdentity, deadCamera, declareSplit, featureStats, jointLimitViolations, sliceDataset } from '../src/main/data/datasets.ts';
+import { DatasetRegistry, actionOutliers, datasetIdentity, deadCamera, declareSplit, featureStats, jointLimitViolations, readSlice, sliceDataset, writeSlice } from '../src/main/data/datasets.ts';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 describe('dataset identity and registry', () => {
   it('keeps its id when the folder moves and changes when an episode does', () => {
@@ -30,6 +33,16 @@ describe('dataset identity and registry', () => {
     expect(slice.episodes).toEqual([1, 2, 3]);
     expect(slice.datasetId).toBe('ds-1');
     expect(slice.id).toMatch(/^slice-/);
+  });
+});
+
+
+  it('writes a slice under a directory and reads the same record back', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'kepler-slices-'));
+    const slice = sliceDataset({ datasetId: 'ds-1', episodes: [2, 1], at: '2026-12-01T00:00:00Z' });
+    const file = writeSlice(dir, slice);
+    expect(readSlice(file)).toEqual(slice);
+    expect(readSlice(path.join(dir, 'missing.json'))).toBeNull();
   });
 });
 

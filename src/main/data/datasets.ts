@@ -8,6 +8,8 @@
  * most expensive mistake in the pipeline and the cheapest to catch.
  */
 import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 
 export interface DatasetRecord {
   readonly id: string;
@@ -51,6 +53,22 @@ export function sliceDataset(input: { readonly datasetId: string; readonly episo
   const episodes = [...new Set(input.episodes)].sort((a, b) => a - b);
   const hash = createHash('sha256').update(`${input.datasetId}:${episodes.join(',')}`, 'utf8').digest('hex').slice(0, 12);
   return { id: `slice-${hash}`, datasetId: input.datasetId, episodes, createdAt: input.at };
+}
+
+export function writeSlice(dir: string, slice: DatasetSlice): string {
+  mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${slice.id}.json`);
+  writeFileSync(file, `${JSON.stringify(slice, null, 2)}\n`);
+  return file;
+}
+
+export function readSlice(file: string): DatasetSlice | null {
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as DatasetSlice;
+    return Array.isArray(parsed.episodes) && typeof parsed.datasetId === 'string' ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 export interface FeatureStats {

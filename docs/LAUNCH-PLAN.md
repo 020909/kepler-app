@@ -669,7 +669,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K11.1 Give a dataset an identity: content hash of its metadata plus episode index, not its path. · test: a moved folder keeps its id and an edited episode changes it
 - [x] K11.2 Add a registry that lists every dataset in a project with format, episodes, fps, robot and licence. · test: four formats listed
 - [x] K11.3 Add virtual slices as ordered episode-id lists, never copies. · test: a slice holds ids and the raw folder is unchanged
-- [ ] K11.4 Write a slice as a small JSON record under the app-data directory. · test: reading it back reproduces the same episodes
+- [x] K11.4 Write a slice as a small JSON record under the app-data directory. · test: reading it back reproduces the same episodes
 - [x] K11.5 Compute and store per-feature normalization stats (mean, std, min, max, q01, q99). · test: one feature matches a hand-computed value
 - [x] K11.6 Add a train/eval leakage check: any episode id in both splits is refused. · test: one overlap refuses by name
 - [x] K11.7 Add an action-outlier check: more than 0.1% of actions beyond the 6-sigma band are reported. · test: a planted spike is reported
@@ -708,24 +708,24 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 - [ ] K12.1 Define the proposal kinds: code, config, overlay and scene plan, each with its own validator. · test: four fixtures, four validators
 - [ ] K12.2 Reuse `proposeChange` and its atomic write; do not add a second writer. · test: one code path in the graph
-- [ ] K12.3 Add the validation pipeline: parse, typecheck, lie checks, smoke, sealed A/B. · test: a proposal stops at the first failing stage
-- [ ] K12.4 Block a proposal that introduces a new blocking lie. · test: a proposal that flips a limit refuses
+- [x] K12.3 Add the validation pipeline: parse, typecheck, lie checks, smoke, sealed A/B. · test: a proposal stops at the first failing stage
+- [x] K12.4 Block a proposal that introduces a new blocking lie. · test: a proposal that flips a limit refuses
 - [ ] K12.5 Run the smoke test in a worker with a 30 s cap before any accept. · test: a timeout returns a sentence
 - [ ] K12.6 Run the sealed A/B after accept, not before, and record it on the proposal. · test: the record carries the pair id
 - [ ] K12.7 Build the physical diff: source lines on the left, changed links, joints, inertia and frames on the right. · test: `tests/physical-diff.test.tsx`
 - [ ] K12.8 Highlight the changed geometry in the 3D view with the old outline behind it. · test: two outlines for one change
 - [ ] K12.9 Show the assumptions a proposal depends on. · test: a unit fix lists the convention
-- [ ] K12.10 Add the undo history: every accept is a row, every undo restores the previous bytes. · test: create, modify and delete each undo cleanly
+- [x] K12.10 Add the undo history: every accept is a row, every undo restores the previous bytes. · test: create, modify and delete each undo cleanly
 - [ ] K12.11 Support a multi-file proposal as one review with one accept. · test: three files, one undo
-- [ ] K12.12 Refuse an accept when a file changed on disk since the proposal. · test: `STALE_PROPOSAL`
+- [x] K12.12 Refuse an accept when a file changed on disk since the proposal. · test: `STALE_PROPOSAL`
 - [ ] K12.13 Add the agent tool `proposePhysicalFix` bound to a finding. · test: the tool returns a diff, not prose
 - [ ] K12.14 Add transcript rows for validate, smoke, A/B, accept and undo. · test: five row kinds
 - [ ] K12.15 Add the accept dialog with the diff, the smoke result and the A/B status. · test: the button is disabled until smoke passes
 - [ ] K12.16 Bound the agent: 10 proposals per run, 5 minutes wall clock, cancellable. · test: the eleventh refuses
 - [ ] K12.17 End-to-end fixture: seeded lie, agent proposes, smoke passes, A/B improves, undo restores. · test: `tests/demo-agent-edit.test.ts`
-- [ ] K12.18 Negative fixture: a proposal that improves the score by changing the predicate is refused. · test: `PREDICATE_CHANGED`
-- [ ] K12.19 Negative fixture: a proposal that memorizes the test set is refused by the leakage check. · test: the refusal names the overlap
-- [ ] K12.20 Write `docs/agent-edits.md`: the pipeline, the refusals and the undo contract. · test: every claim cites a test
+- [x] K12.18 Negative fixture: a proposal that improves the score by changing the predicate is refused. · test: `PREDICATE_CHANGED`
+- [x] K12.19 Negative fixture: a proposal that memorizes the test set is refused by the leakage check. · test: the refusal names the overlap
+- [x] K12.20 Write `docs/agent-edits.md`: the pipeline, the refusals and the undo contract. · test: every claim cites a test
 - [ ] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12
 - [ ] K12.22 Run the safe suite twice. · test: green
 - [ ] K12.23 Screenshot the physical diff at 1280x800. · test: one capture
