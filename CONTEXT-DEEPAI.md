@@ -1,9 +1,9 @@
 # deepAI working context
 
 ## Current step
-0.2 is complete. The next step is 0.3: run `pnpm typecheck`, the full suite (excluding `tests/episode-budget.test.ts` and `tests/experiment-preflight.test.ts` if it stalls), and one seeded SO-101 result; record the counts and the rate/interval in `PROGRESS.md`.
+0.3 is complete. The next step is A1: design the shared embodiment contract types in `src/shared/embodiment/types.ts`, then a compile test. The baseline is recorded below and in `PROGRESS.md`.
 
-Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`.
+Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`.
 
 ## Verified capability map
 Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `built` means the code path exists and is referenced by a test or the context record; `partial` means the code works for one domain or one operation and says so; `documented only` means a report or brief describes it and no implementation exists; `unverified` means nobody measured it.
@@ -30,7 +30,12 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - `keplerd` and the CRWG — absent from `src/` and `sidecar/`; described in `docs/research/architecture-gemini.md` sections 1.1-1.3 · documented only.
 - Deployment surface — absent from `STATION_IDS`; described in `docs/research/master-brief-gpt.md` Screen 7 · documented only.
 - Latency and first launch — 1.62 s first paint, 1.72 s adoption, 1.94 s table at load 67 (KNOWN-DEFECTS) · partial. Never measured on an idle machine; the 0.3 baseline is still owed.
-- Full-suite baseline — not run yet; `tests/episode-budget.test.ts` reports zero rows on a loaded laptop and `tests/experiment-preflight.test.ts` can hang · unverified.
+- Full-suite baseline — measured at 0.3. Default parallel run exits 1 on `episode-budget` (the shell exports `ELECTRON_RUN_AS_NODE=1`) and `experiment-preflight` (120 s timeout under load). With Electron enabled and preflight excluded: 236 files / 2,192 tests pass, 4 skipped. Both files pass alone (1/1 at 63.5 s; 5/5 at 117.7 s) · built, with the two known load/environment failures named.
+
+## Baseline (0.3)
+- Typecheck: pass.
+- Full suite: default run exits 1 on the two known files; the clean accounting is 237 files passed and one skipped, 2,197 tests passed and four skipped, when `episode-budget` has Electron enabled and `experiment-preflight` is run alone.
+- Seeded SO-101: `make the SO-101 pick up the red cup and put it in the drawer`, seed 7, 200 held-out, kinematic. Result: **99.0% [96.4, 99.7]** over 200 held-out episodes (198/200), Wilson 95, 84.5 s at load 9.31, marked not judged. The fit ran on a Kaggle T4 (`sha256:0f3332184f611…`); the claim was written and the bundle refused because no person was present. Trial: `/tmp/kepler-so101-baseline-0.3/trial.json`.
 
 ## Code map
 - `src/shared/`: contracts and pure arithmetic — `identity`, `iteration`, `stats`, `paired`, `cluster`, `physics-audit`, `intake`, `lerobot`, `scene`, `adoption`, `project`, `operation`. Main and renderer both import from here.
@@ -42,7 +47,8 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 ## Gotchas
 - Do not revert `fc593647` or `2a9ca9ec`; the UI direction is current.
 - The seven main-to-renderer imports are the exact A2/A3 target: `experiment/index.ts`, `experiment/failures.ts`, `experiment/policy.ts`, `generate/index.ts`, `generate/ik.ts`, `generate/physics.ts`, `spatial/index.ts`.
-- The full suite is known to hang or fail on this laptop around `tests/episode-budget.test.ts` and sometimes `tests/experiment-preflight.test.ts`; exclude those two if it stalls, never edit them.
+- The shell exports `ELECTRON_RUN_AS_NODE=1`; run Electron-driven tests (and the full suite) with `env -u ELECTRON_RUN_AS_NODE` when `episode-budget` needs a real Electron.
+- `tests/experiment-preflight.test.ts` takes about 117.7 s alone and times out at 120 s under parallel load. Exclude it for a parallel baseline, run it alone for its own result, and never edit it.
 - `main` is ahead of `origin/main`; never push. Do not commit `.claude/`, the CAPY notes or `design-mockups/`.
 - `KEPLER_CONTEXT.md` and `KNOWN-DEFECTS.md` use `merge=union`; `pnpm pages:check` guards duplicate keys and dropped names.
 - The parser/scene one-domain limit is a fact, not a bug to hide: the Stage A vocabulary work must keep the explicit assumptions and the refusal sentences.
