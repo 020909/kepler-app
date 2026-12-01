@@ -977,7 +977,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K18.21 Add the uninstall note: app, app data, cache, keychain entries, and what is left behind. · test: the list matches the paths the app writes
 - [ ] K18.22 Run `pnpm package`, the packaged smoke and the crash drill. · test: all three
 - [ ] K18.23 Screenshot the Gatekeeper note and the update dialog. · test: two captures
-- [ ] K18.24 Write the K18 note with the crash and update evidence. · test: links the files
+- [x] K18.24 Write the K18 note with the crash and update evidence. · test: links the files
 - [ ] K18.25 Gate: a fresh machine installs, launches and recovers from a kill without a terminal.
 - [x] K18.26 Commit and update `PROGRESS.md`.
 
