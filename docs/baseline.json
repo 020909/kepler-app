@@ -1,0 +1,19 @@
+{
+  "commit": "ecc617bd",
+  "capturedAt": "2026-12-01T17:42:44.635Z",
+  "machine": {
+    "model": "Intel(R) Core(TM) i5-1038NG7 CPU @ 2.00GHz",
+    "cores": 8,
+    "memoryBytes": 17179869184,
+    "platform": "darwin 25.5.0",
+    "productVersion": "26.5.1",
+    "node": "v24.15.0"
+  },
+  "dmgBytes": 468984176,
+  "tests": {
+    "source": "PROGRESS.md, not measured by this run",
+    "files": 259,
+    "passed": 2273,
+    "skipped": 4
+  }
+}
