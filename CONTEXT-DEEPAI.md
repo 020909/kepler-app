@@ -3,6 +3,20 @@
 ## Current step
 The Stage A/B run is complete; B13 final checks passed and the final report is at the end of `PROGRESS.md`. A9 remains blocked on an external quota. Two seeded SO-101 attempts were refused at `train` by `Kaggle refused the push: Maximum batch GPU session count of 2 reached`; a third on 1 December stopped before submission because Kepler's weekly Kaggle quota was exhausted (30.328 h of 30 h, 0 left, reset 5 December). Their 100.0% [98.1, 100.0] is the untrained baseline, not the 99.0% [96.4, 99.7] regression. Unblock after the reset or with `KEPLER_FIT_PYTHON`/`--fit-python`. Do not invent another step on a later continue; point at the final report.
 
+## A9 resume (blocked, not done)
+- **Why blocked:** the first two seeded attempts were refused by Kaggle (`Maximum batch GPU session count of 2 reached`); the third (2026-12-01T17:00Z) stopped before submission because Kepler's weekly Kaggle quota was exhausted: **30.328 h spent of 30 h, 0 remaining, reset 2026-12-05T00:00Z**. No checkpoint; the evaluation is the untrained **100.0% [98.1, 100.0]**, not the **99.0% [96.4, 99.7]** baseline.
+- **Exact resume command** (after the reset, or with a local torch interpreter):
+  ```sh
+  cd /Users/alymaknojiya/Desktop/kepler-app
+  rm -rf /tmp/kepler-so101-a9d
+  pnpm experiment --sentence 'make the SO-101 pick up the red cup and put it in the drawer' \
+    --folder /tmp/kepler-so101-a9d --episodes 200 --held-out 200 --seed 7 --mode kinematic
+  ```
+  For a local fit, add `--fit-python /path/to/a/python/with/torch` (or export `KEPLER_FIT_PYTHON`).
+- **What to check:** `train` must report a checkpoint, `/tmp/kepler-so101-a9d/fit` must contain it, and `result.json`/`trial.json` must show the trained evaluation. Compare the trained rate and interval to 99.0% [96.4, 99.7]; do not compare the untrained 100.0% to it.
+- **Do not** delete or reset `~/.kepler/attempts.db` to bypass the weekly quota; that would fake eligibility. Prior attempt folders `/tmp/kepler-so101-a9`, `-a9b`, `-a9c` are kept for inspection.
+- **Record:** tick A9 only after a real fit; otherwise leave `[blocked]` and update the reason. The A9 record commit is `2a5d083d`.
+
 Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`. A2: `bd3f71ca`. A3: `c747470c`. A4: `434e63c3`. A5: `16477358`. A6: `c1ef4a70`. A7: `3883dcea`. A8: `4275e232`. Checkpoint fix: `23db9b4e`. A9 blocked record: `99fc6395`. A10: `91e4b1f4`. B1: `f8ef51c9`. B2: `3acec0e4`. B3: `720d00fa`. B4: `be52a3fb`. B5: `8f926e2f`. B6: `b7df598e`. B7: `fd58dca5`. B8: `44c98f8c`. B9: `78083c28`. B10: `48e323b3`. Checkpoint fix: `db619dca`. B11: `9937fc9b`. B12: `f2a68ebb`. B8: `18472a32`. B9: `82c499f6`. B10: `5d2429eb`. B13: `3ad072b6`, final report in `PROGRESS.md`.
 
 ## Verified capability map

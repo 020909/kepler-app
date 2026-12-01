@@ -230,4 +230,16 @@ quota; no step was skipped. The commits below are the record.
 - The suite excluding `experiment-preflight` and `episode-budget` passed **255 files / 2,276 tests (2,272 passed, 4 skipped, 0 failed)**; `episode-budget` passed **1/1 in 64 s** alone. Combined: **256 files / 2,273 tests passed, 4 skipped, 0 failed**.
 - `experiment-preflight` remains the known 4/5 load-sensitive file.
 
+### A9 resume
+
+A9 is still blocked; the final report above is the state. When the Kaggle week resets (2026-12-05T00:00Z) or a local torch interpreter exists, run from the repository root:
+
+```sh
+rm -rf /tmp/kepler-so101-a9d
+pnpm experiment --sentence 'make the SO-101 pick up the red cup and put it in the drawer' \
+  --folder /tmp/kepler-so101-a9d --episodes 200 --held-out 200 --seed 7 --mode kinematic
+```
+
+Add `--fit-python /path/to/python-with-torch` for a local fit. A9 is done only after `train` produces a checkpoint and `evaluate` reports its trained rate and interval; compare that to 99.0% [96.4, 99.7]. Do not reset `~/.kepler/attempts.db` to bypass the weekly quota. The three prior folders under `/tmp/kepler-so101-a9*` are kept for inspection; the third refusal record is `2a5d083d`.
+
 The run stops here. A later continue should point at this report rather than invent another step.
