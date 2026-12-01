@@ -3,8 +3,11 @@ import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import { useLoopRun } from '@renderer/state/loop-run';
+import { useKeplerStore } from '@renderer/state/store';
+import { useSelection } from '@renderer/state/selection';
 import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, whatOf, UNSIGNED, type RowState } from './loop';
 import { SceneSketch } from './SceneSketch';
+import { RecentWork } from './RecentWork';
 import './loop.css';
 
 const STATION = stationById('loop');
@@ -93,6 +96,9 @@ export function LoopStation(): JSX.Element {
   const signature = useLoopRun((state) => state.signature);
   const mode = useLoopRun((state) => state.mode);
   const costs = useLoopRun((state) => state.costs);
+  const { iterations } = useSelection();
+  const setStation = useKeplerStore((state) => state.setStation);
+  const setIteration = useKeplerStore((state) => state.setIteration);
 
   const [sentence, setSentence] = useState('');
   const [elapsed, setElapsed] = useState(0);
@@ -324,6 +330,16 @@ export function LoopStation(): JSX.Element {
           </p>
         ) : null}
       </form>
+
+      {idle ? (
+        <RecentWork
+          iterations={iterations}
+          onOpen={(one) => {
+            setIteration(one.id);
+            setStation('evaluate');
+          }}
+        />
+      ) : null}
 
       {answer === null || result !== null ? null : (
         <p className="loop-answer" data-loop-answer={phase} data-loop-refusal={phase === 'refused' ? 'yes' : 'no'}>

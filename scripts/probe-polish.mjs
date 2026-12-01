@@ -44,7 +44,7 @@ app.whenReady().then(async () => {
       },
     });
     const webContents = window.webContents;
-    await window.loadFile(path.resolve(here, '../out/renderer/index.html'), { hash: 'launch=ready&adopt=none' });
+    await window.loadFile(path.resolve(here, '../out/renderer/index.html'), { hash: 'adopt=none' });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await sleep(2500);
 

@@ -97,7 +97,7 @@ export function IterationStrip(): JSX.Element {
           <circle cx="7" cy="7" r="4.5" />
           <path d="m10.5 10.5 3 3" />
         </svg>
-        <span>Search runs, takes and commands</span>
+        <span>Commands</span>
         <kbd>⌘K</kbd>
       </button>
     </div>

@@ -1,6 +1,35 @@
 import { useState, type JSX } from 'react';
 import { attemptLine, canStart, commandLine, nextStartStep, type AttemptView, type StartStep } from './launch';
 
+export interface LaunchAbsentProps {
+  /** Puts the cursor in the Run bar, which is the only surface that can create an attempt. */
+  readonly onCompose?: () => void;
+}
+
+/**
+ * No attempt exists because no command has been started.
+ *
+ * The old surface opened on a fixture named `attempt 414` and printed a command that no process
+ * would ever run, which is the one kind of lie this product cannot contain: a launch screen that
+ * shows a run before anybody asked for one. The honest state is four words, one line and the one
+ * action that leads somewhere, and the Run bar beside it is where a real attempt begins.
+ */
+export function LaunchAbsent({ onCompose }: LaunchAbsentProps): JSX.Element {
+  return (
+    <section className="launch launch-absent" data-launch="none" aria-label="Launch">
+      <header className="launch-head">
+        <p className="launch-attempt">No attempt yet</p>
+      </header>
+      <p className="launch-hint">A run starts from the command in Run.</p>
+      <footer className="launch-foot">
+        <button type="button" className="launch-start" onClick={() => onCompose?.()}>
+          Compose a command
+        </button>
+      </footer>
+    </section>
+  );
+}
+
 export interface LaunchPanelProps {
   readonly attempt: AttemptView;
   /** Runs the attempt. Only called from the confirm step. */

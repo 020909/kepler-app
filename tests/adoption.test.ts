@@ -170,7 +170,7 @@ describe('the whole scan', () => {
     const report = await scanAdoption({ home, repository: null, now: '2026-11-25T00:00:00Z' });
     expect(report.rows).toEqual([]);
     expect(foundNothing(report, [])).toBe(true);
-    expect(summaryLine([])).toBe('nothing here to adopt: every source came back empty');
+    expect(summaryLine([])).toBe('nothing found on this machine');
   });
 });
 
@@ -214,6 +214,6 @@ describe('the progress line names its source', () => {
   });
 
   it('says where the data went, in one sentence', () => {
-    expect(STAYS_LOCAL).toContain('nothing here leaves this machine');
+    expect(STAYS_LOCAL).toBe('Nothing leaves this machine.');
   });
 });

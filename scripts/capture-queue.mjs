@@ -96,7 +96,7 @@ app.whenReady().then(async () => {
       },
     });
     const webContents = window.webContents;
-    await window.loadFile(indexFile, { hash: 'launch=ready&adopt=none&queue=listed' });
+    await window.loadFile(indexFile, { hash: 'adopt=none&queue=listed' });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await webContents.executeJavaScript(`document.querySelector('[data-station="train"]')?.click()`);
     await sleep(SETTLE_MS + 600);

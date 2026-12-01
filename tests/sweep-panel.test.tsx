@@ -235,7 +235,7 @@ describe('the sweep surface', () => {
   });
 
   it('keeps the stand-in book when a capture selects a second saved sweep, rather than falling through to the real one', async () => {
-    window.location.hash = '#launch=ready&adopt=none&sweep=fixture';
+    window.location.hash = '#adopt=none&sweep=fixture';
     act(() => root.render(<SweepPanel />));
     await settle();
     expect(container.querySelectorAll('[data-sweep-row]')).toHaveLength(3);

@@ -54,7 +54,7 @@ app.whenReady().then(async () => {
       },
     });
     const webContents = window.webContents;
-    await window.loadFile(path.resolve(import.meta.dirname, '../out/renderer/index.html'), { hash: 'launch=ready' });
+    await window.loadFile(path.resolve(import.meta.dirname, '../out/renderer/index.html'), { hash: '' });
 
     const seen = [];
     let firstPaint = null;

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Renders the launch surface: the command it will run, the bill and the expectation
- * beside it, and the state of the attempt after it. One state per run, named by the
- * environment; the panel is read from the frame it was captured in.
+ * Renders the launch surface as it opens: no attempt yet, the honest sentence, and the
+ * Run bar that can create one. The attempt-state fixtures are gone, so there is no state
+ * to name and nothing to fake; the frame is read back from the panel it captured.
  *
- *   KEPLER_LAUNCH=running ~/.capy/work/kepler-mutex.sh launch-render npx electron scripts/capture-launch.mjs [outputDir]
+ *   npx electron scripts/capture-launch.mjs [outputDir]
  */
 import { app, BrowserWindow } from 'electron';
 import { execFileSync } from 'node:child_process';
@@ -39,14 +39,14 @@ function probe(webContents) {
       title: text('#station-title'),
       launch: panel === null ? null : {
         state: panel.getAttribute('data-launch'),
-        canStart: panel.getAttribute('data-can-start'),
         attempt: text('.launch-attempt'),
-        line: text('.launch-state'),
-        command: text('.launch-argv'),
-        cwd: text('.launch-cwd'),
+        sentence: text('.launch-hint'),
         start: text('.launch-start'),
-        confirm: text('[data-confirm="ready"]'),
-        unstarted: text('[data-unstarted]'),
+      },
+      runbar: {
+        command: document.querySelector('[data-runbar-command]')?.value ?? null,
+        argv: text('[data-runbar-argv]'),
+        start: text('[data-runbar-start]'),
       },
       bill: [...document.querySelectorAll('.bill-cell')].map((cell) => cell.textContent),
       expectation: text('.expectation-row-sentence'),
@@ -78,18 +78,12 @@ app.whenReady().then(async () => {
       },
     });
     const webContents = window.webContents;
-    const state = process.env.KEPLER_LAUNCH ?? 'ready';
-    // `confirm` is the open second act: the same ready attempt after the first press.
-    const hash = `fossils=${encodeURIComponent(root)}&launch=${state === 'confirm' ? 'ready' : state}&adopt=none`;
+    // No launch state: the surface opens on no attempt, and the Run bar is the way one begins.
+    const hash = `fossils=${encodeURIComponent(root)}&adopt=none`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await webContents.executeJavaScript(`document.querySelector('[data-station="train"]')?.click()`);
     await sleep(SETTLE_MS + 600);
-
-    if (state === 'confirm') {
-      await webContents.executeJavaScript(`document.querySelector('.launch-start')?.click()`);
-      await sleep(SETTLE_MS);
-    }
 
     mkdirSync(outputDir, { recursive: true });
     const written = [];
@@ -98,7 +92,7 @@ app.whenReady().then(async () => {
       await sleep(SETTLE_MS);
       const image = await webContents.capturePage();
       const png = image.toPNG();
-      const file = path.join(outputDir, `launch-${state}-${size.name}.png`);
+      const file = path.join(outputDir, `launch-empty-${size.name}.png`);
       writeFileSync(file, png);
       const { width, height } = image.getSize();
       written.push({ file, width, height, bytes: png.length, launch: await probe(webContents) });

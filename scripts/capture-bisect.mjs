@@ -125,7 +125,7 @@ app.whenReady().then(async () => {
       if (event.level === 'error') console.log(`kepler-renderer: ${event.message}`);
     });
 
-    await window.loadFile(indexFile, { hash: `launch=ready&adopt=none&dataset=${encodeURIComponent(root)}&fossils=${encodeURIComponent(root)}` });
+    await window.loadFile(indexFile, { hash: `adopt=none&dataset=${encodeURIComponent(root)}&fossils=${encodeURIComponent(root)}` });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await sleep(SETTLE_MS + 2500);
 

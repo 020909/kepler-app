@@ -52,6 +52,7 @@ export function FirstLaunch({
 }: FirstLaunchProps): JSX.Element {
   const [removed, setRemoved] = useState<readonly string[]>(deleted);
   const rows = useMemo(() => (report === null ? [] : visibleRows(report, removed)), [report, removed]);
+  const share = progressShare(progress);
   const empty = report === null ? false : foundNothing(report, removed);
   /** Whether a row already carries the one useful action, so the footer does not repeat it. */
   const openable = rows.some((row) => row.openRoot !== undefined);
@@ -70,12 +71,11 @@ export function FirstLaunch({
           <span className="adopt-tag">first launch</span>
         </div>
         <h1 className="adopt-title">
-          {report === null ? 'Reading this machine.' : empty ? 'Nothing to adopt yet.' : 'Start from what is already here.'}
+          {report === null ? 'Reading this machine' : empty ? 'Nothing to adopt' : 'What is already here'}
         </h1>
-        <p className="adopt-intro">
-          Kepler looked for physical AI work on this machine: datasets, runs, configs, history. Everything below stays local,
-          and a row you remove takes its inference with it.
-        </p>
+        {report === null || empty ? null : (
+          <p className="adopt-intro">Everything below is your own work, read from this disk.</p>
+        )}
       </header>
 
       <div className="adopt-line">
@@ -84,26 +84,19 @@ export function FirstLaunch({
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.round(progressShare(progress) * 100)}
-          data-share={Math.round(progressShare(progress) * 100)}
+          aria-valuenow={Math.round(share * 100)}
+          data-share={Math.round(share * 100)}
         >
-          <div className="adopt-bar-fill" style={{ width: `${progressShare(progress) * 100}%` }} />
+          <div className="adopt-bar-fill" style={{ transform: `scaleX(${share})` }} />
         </div>
-        <p className="adopt-source mono" data-progress>
-          {report === null ? progressLine(progress) : summaryLine(rows)}
+        <p className="adopt-source" data-progress>
+          {report === null || empty ? progressLine(progress) : summaryLine(rows)}
         </p>
       </div>
 
       {report === null ? null : empty ? (
         <div className="adopt-empty" data-empty>
-          <p className="adopt-empty-line">nothing to adopt on this machine</p>
-          <p className="adopt-empty-note">
-            every source came back empty. Nothing is wrong with your setup: Kepler looked in the places a physical AI
-            project usually leaves traces, and this machine has none of them yet.
-          </p>
-          <button type="button" className="adopt-open mono" onClick={() => onOpenFolder?.()}>
-            open a folder instead
-          </button>
+          <p className="adopt-empty-line">No datasets or runs were found here.</p>
         </div>
       ) : (
         <ul className="adopt-rows">
@@ -116,15 +109,20 @@ export function FirstLaunch({
                 {row.openRoot === undefined || onOpenDataset === undefined ? null : (
                   <button
                     type="button"
-                    className="adopt-row-open mono"
+                    className="adopt-row-open"
                     data-open={row.openRoot}
                     onClick={() => onOpenDataset(row.openRoot!)}
                   >
-                    {`open ${row.label.split(' · ').slice(-1)[0]}`}
+                    {`Open ${row.label.split(' · ').slice(-1)[0]}`}
                   </button>
                 )}
-                <button type="button" className="adopt-row-remove mono" onClick={() => remove(row.id)}>
-                  {`remove ${row.source}`}
+                <button
+                  type="button"
+                  className="adopt-row-remove"
+                  aria-label={`Remove ${row.source}`}
+                  onClick={() => remove(row.id)}
+                >
+                  Remove
                 </button>
               </div>
             </li>
@@ -145,7 +143,7 @@ export function FirstLaunch({
       <footer className="adopt-foot">
         <p className="adopt-local">{STAYS_LOCAL}</p>
         {report === null ? null : (
-          <div className="adopt-acts" data-primary={openable ? 'done' : 'open'}>
+          <div className="adopt-acts" data-primary={openable ? 'row' : 'open'}>
             {/*
               One obvious next action, always. When the scan found a dataset it is that dataset's
               own button on its row; when it did not, pointing Kepler at a folder is the only useful
@@ -153,12 +151,12 @@ export function FirstLaunch({
               ending on a screen that says "found 2 things" and no way to use either.
             */}
             {openable ? null : (
-              <button type="button" className="adopt-open mono" onClick={() => onOpenFolder?.()}>
-                open a folder
+              <button type="button" className="adopt-open" onClick={() => onOpenFolder?.()}>
+                Open a folder
               </button>
             )}
-            <button type="button" className="adopt-done mono" onClick={() => onDone?.()}>
-              {empty ? 'continue without it' : `keep ${rows.length} and carry on`}
+            <button type="button" className="adopt-done" onClick={() => onDone?.()}>
+              {empty ? 'Continue' : `Keep ${rows.length} and continue`}
             </button>
           </div>
         )}

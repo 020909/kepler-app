@@ -270,6 +270,8 @@ describe('the strip', () => {
     act(() => root.render(<IterationStrip />));
     expect(container.querySelector('.strip-note')?.textContent).toBe('No runs yet');
     expect(container.querySelectorAll('.strip-iteration').length).toBe(0);
+    // The top bar opens the commands palette, so it names that rather than runs it cannot find.
+    expect(container.querySelector('.strip-search span')?.textContent).toBe('Commands');
   });
 
   it('renders one row per iteration and selects the one a person presses', () => {

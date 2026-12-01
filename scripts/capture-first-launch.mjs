@@ -97,20 +97,20 @@ app.whenReady().then(async () => {
     // Each frame is a fresh document (`query: { frame }`), because a hash-only load is a
     // same-document navigation: React never remounts and the scan's effect never re-reads the
     // hash, so every frame after the first would show the first frame's state.
-    await window.loadFile(indexFile, { hash: 'launch=ready&adopt=reading', query: { frame: 'reading' } });
+    await window.loadFile(indexFile, { hash: 'adopt=reading', query: { frame: 'reading' } });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await sleep(SETTLE_MS + 900);
     for (const size of SIZES) await capture('reading', size);
 
     // What it found, with the one action a first launch needs on the row it belongs to.
-    await window.loadFile(indexFile, { hash: 'launch=ready&adopt=found', query: { frame: 'found' } });
+    await window.loadFile(indexFile, { hash: 'adopt=found', query: { frame: 'found' } });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await sleep(SETTLE_MS + 900);
     for (const size of SIZES) await capture('found', size);
 
     // The real thing: a home holding one dataset, the scan finding it, and the button pressed.
     if (STRANGER !== '') {
-      await window.loadFile(indexFile, { hash: 'launch=ready', query: { frame: 'arrived' } });
+      await window.loadFile(indexFile, { hash: '', query: { frame: 'arrived' } });
       await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
       await sleep(SETTLE_MS + 1200);
       const pressed = await webContents.executeJavaScript(

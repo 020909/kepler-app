@@ -94,7 +94,7 @@ app.whenReady().then(async () => {
       },
     });
     const webContents = window.webContents;
-    const hash = `fossils=${encodeURIComponent(root)}&launch=ready&adopt=none`;
+    const hash = `fossils=${encodeURIComponent(root)}&adopt=none`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await sleep(SETTLE_MS + 600);

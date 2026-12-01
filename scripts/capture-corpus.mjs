@@ -77,7 +77,7 @@ app.whenReady().then(async () => {
       path.resolve(import.meta.dirname, '../fixtures/demo/config/train_diffusion_unet_real_image_workspace.yaml'),
       path.resolve(import.meta.dirname, '../fixtures/demo/config/real_pusht_image.yaml'),
     ];
-    const hash = `launch=ready&adopt=none&corpus=fixture&corpusconfig=${encodeURIComponent(configs.join('|'))}`;
+    const hash = `adopt=none&corpus=fixture&corpusconfig=${encodeURIComponent(configs.join('|'))}`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await sleep(SETTLE_MS + 600);

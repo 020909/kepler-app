@@ -35,7 +35,7 @@ describe('the first launch', () => {
     expect(container.querySelector('.adopt')?.getAttribute('data-adopt')).toBe('found');
     expect(container.querySelectorAll('.adopt-row').length).toBe(ADOPTION_FIXTURES.found.rows.length);
     expect(container.querySelector('.adopt-row-label')?.textContent).toBe('137 invocations of lerobot-train');
-    expect(container.querySelector('.adopt-local')?.textContent).toContain('nothing here leaves this machine');
+    expect(container.querySelector('.adopt-local')?.textContent).toBe('Nothing leaves this machine.');
     expect(container.querySelector('[data-progress]')?.textContent).toBe('6 things found, and none of them used yet');
   });
 
@@ -68,7 +68,7 @@ describe('the first launch', () => {
     act(() => root.render(<FirstLaunch report={report} progress={[]} onOpenDataset={onOpenDataset} />));
 
     const open = container.querySelector('[data-open]') as HTMLButtonElement;
-    expect(open.textContent).toBe('open pusht');
+    expect(open.textContent).toBe('Open pusht');
     // A row with nowhere to go carries no action: the surface never offers what it cannot do.
     expect(container.querySelectorAll('[data-open]')).toHaveLength(1);
 
@@ -104,12 +104,24 @@ describe('the first launch', () => {
       root.render(<FirstLaunch report={ADOPTION_FIXTURES.empty} progress={ADOPTION_FIXTURES.empty.progress} onOpenFolder={onOpenFolder} />),
     );
     expect(container.querySelector('.adopt')?.getAttribute('data-adopt')).toBe('empty');
-    expect(container.querySelector('[data-empty]')?.textContent).toContain('nothing to adopt on this machine');
+    expect(container.querySelector('[data-empty]')?.textContent).toContain('No datasets or runs were found here.');
     expect(container.querySelectorAll('.adopt-row').length).toBe(0);
     act(() => (container.querySelector('.adopt-open') as HTMLButtonElement).click());
     expect(onOpenFolder).toHaveBeenCalledTimes(1);
     // The way out of an empty scan is not labelled as keeping anything.
-    expect(container.querySelector('.adopt-done')?.textContent).toBe('continue without it');
+    expect(container.querySelector('.adopt-done')?.textContent).toBe('Continue');
+  });
+
+  it('says one sentence before the list and names no source in a button', () => {
+    act(() => root.render(<FirstLaunch report={ADOPTION_FIXTURES.found} progress={ADOPTION_FIXTURES.found.progress} />));
+    expect(container.querySelector('.adopt-title')?.textContent).toBe('What is already here');
+    expect(container.querySelector('.adopt-intro')?.textContent).toBe(
+      'Everything below is your own work, read from this disk.',
+    );
+    const remove = container.querySelector('.adopt-row[data-source="outputs"] .adopt-row-remove');
+    expect(remove?.textContent).toBe('Remove');
+    expect(remove?.getAttribute('aria-label')).toBe('Remove outputs');
+    expect(container.textContent).not.toContain('model-cache');
   });
 
   it('carries the findings on rather than dismissing them silently', () => {
@@ -117,6 +129,6 @@ describe('the first launch', () => {
     act(() => root.render(<FirstLaunch report={ADOPTION_FIXTURES.found} progress={ADOPTION_FIXTURES.found.progress} onDone={onDone} />));
     act(() => (container.querySelector('.adopt-done') as HTMLButtonElement).click());
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(container.querySelector('.adopt-done')?.textContent).toContain('keep 6 and carry on');
+    expect(container.querySelector('.adopt-done')?.textContent).toContain('Keep 6 and continue');
   });
 });

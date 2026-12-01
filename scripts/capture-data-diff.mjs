@@ -126,7 +126,7 @@ app.whenReady().then(async () => {
     const webContents = window.webContents;
     // `adopt=none` keeps the first-launch overlay off the frame; it covers any capture that does
     // not say so, which once produced two byte-identical PNGs for two different surfaces.
-    await window.loadFile(indexFile, { hash: 'launch=ready&adopt=none' });
+    await window.loadFile(indexFile, { hash: 'adopt=none' });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     // A cold mount: the keymap installs from the app's own effect, well after the load event. At
     // 1.1 s the body is still the shell's frame and a dispatch reaches nothing; 2.5 s is enough.
@@ -154,7 +154,7 @@ app.whenReady().then(async () => {
     // rather than navigated, and its effect reads the hash again on the way in.
     await open(webContents);
     await sleep(SETTLE_MS);
-    await webContents.executeJavaScript(`(window.location.hash = 'launch=ready&adopt=none&datadiff=fixture', true)`);
+    await webContents.executeJavaScript(`(window.location.hash = 'adopt=none&datadiff=fixture', true)`);
     await open(webContents);
     await sleep(SETTLE_MS + 400);
 

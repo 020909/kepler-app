@@ -30,7 +30,7 @@ const SIZES = [
   { width: 2560, height: 1440, name: '2560x1440' },
 ];
 const SETTLE_MS = 700;
-const HASH = 'launch=ready&adopt=none';
+const HASH = 'adopt=none';
 
 const outputDir = path.resolve(process.argv[2] ?? 'renders/KEPL-82');
 const indexFile = path.resolve(here, '../out/renderer/index.html');

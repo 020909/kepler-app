@@ -122,7 +122,7 @@ app.whenReady().then(async () => {
     });
 
     /** The folder, named for the harness exactly as `#project=` names a workbench. */
-    const hash = `launch=ready&adopt=none&dataset=${encodeURIComponent(DATASET)}`;
+    const hash = `adopt=none&dataset=${encodeURIComponent(DATASET)}`;
     await window.loadFile(indexFile, { hash });
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     await sleep(SETTLE_MS + 1500);

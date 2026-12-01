@@ -20,8 +20,7 @@
 .loop-station.is-idle {
   justify-content: center;
   align-items: center;
-  padding-bottom: 12vh;
-  background: radial-gradient(720px 320px at 50% 0%, rgba(255, 255, 255, 0.025), transparent 70%);
+  padding-bottom: 8vh;
 }
 
 .loop-station.is-idle .loop-head {
@@ -201,6 +200,84 @@
   color: var(--ink);
 }
 
+/* Recent work: the record's last few runs, one row each, under the composer. */
+.loop-recent {
+  width: min(720px, 100%);
+  margin-top: var(--space-8);
+}
+
+.loop-recent-label {
+  margin: 0 0 var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-weight: var(--weight-500);
+}
+
+.loop-recent-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--border) solid var(--hairline);
+}
+
+.loop-recent-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  gap: var(--space-16);
+  align-items: center;
+  width: 100%;
+  height: var(--row-height);
+  padding: 0 var(--space-8);
+  border-bottom: var(--border) solid var(--hairline);
+  color: var(--body);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-recent-row:hover {
+  background: var(--elevated);
+}
+
+.loop-recent-id {
+  color: var(--ink);
+  font-weight: var(--weight-500);
+}
+
+.loop-recent-policy {
+  overflow: hidden;
+  color: var(--mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loop-recent-rate {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.loop-recent-meta {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .loop-recent-row {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    gap: var(--space-8);
+  }
+
+  .loop-recent-policy {
+    display: none;
+  }
+}
+
 .loop-answer {
   margin: 0;
   max-width: 72ch;
@@ -289,7 +366,7 @@
 
 .loop-step[data-state='running'] .loop-step-node {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--accent-soft);
 }
 
 .loop-step[data-state='refused'] .loop-step-node {

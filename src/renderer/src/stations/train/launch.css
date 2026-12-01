@@ -10,6 +10,15 @@
   border-radius: var(--radius-md);
 }
 
+.launch-absent .launch-foot {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.launch-absent .launch-hint {
+  color: var(--mute);
+}
+
 .launch-head {
   display: flex;
   justify-content: space-between;

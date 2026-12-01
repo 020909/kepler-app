@@ -12,12 +12,11 @@ import { FitPanel } from './FitPanel';
 import { LanesPanel } from './LanesPanel';
 import { ShelfPanel } from './ShelfPanel';
 import { shelfRootFromHash } from '../../../../shared/shelf';
-import { LaunchPanel } from './LaunchPanel';
+import { LaunchAbsent, LaunchPanel } from './LaunchPanel';
 import { RunBar } from './RunBar';
 import { TakesPanel } from './TakesPanel';
 import { takesFromHash } from './takes-fixtures';
 import { useLiveTakes } from '@renderer/state/liveTakes';
-import { LAUNCH_FIXTURES, launchFromHash } from './launch-fixtures';
 import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } from './launch';
 
 const STATION = stationById('train');
@@ -96,7 +95,10 @@ export function TrainStation(): JSX.Element {
    * keystroke; this is the same entry, held here because the write happens when the run starts.
    */
   const [typed, setTyped] = useState<EntryInput | null>(null);
-  const [attempt, setAttempt] = useState<AttemptView>(LAUNCH_FIXTURES.ready);
+  // Nothing has been launched from this window yet. The launch surface used to start on a fixture
+  // named `attempt 414`, which printed a command no process would ever run. An absent attempt is
+  // the honest state, and the Run bar beside it is the way one becomes real.
+  const [attempt, setAttempt] = useState<AttemptView | null>(null);
   // What the surface says when a start could not become an attempt. Kept as the sentence
   // rather than a flag, so the thing a person reads is the thing that was decided.
   const [unstarted, setUnstarted] = useState<string | null>(null);
@@ -104,7 +106,7 @@ export function TrainStation(): JSX.Element {
   const takes = useMemo(() => takesFromHash(window.location.hash) ?? null, []);
   // A running attempt streams its takes; a capture feeds the same panel from a fixture, so
   // the surface being rendered is the surface that runs.
-  const streamed = useLiveTakes(attempt.state === 'running' ? attempt.plan.attemptId : null);
+  const streamed = useLiveTakes(attempt?.state === 'running' ? attempt.plan.attemptId : null);
   // The rail's pip for this station: a fit is running, so there is something here to look at. It
   // is reported by the body that knows and cleared when the run ends or the station unmounts.
   const report = useReports((state) => state.report);
@@ -115,16 +117,15 @@ export function TrainStation(): JSX.Element {
 
   useEffect(() => {
     setSeed(entryFromHash(window.location.hash));
-    setAttempt(launchFromHash(window.location.hash) ?? LAUNCH_FIXTURES.ready);
   }, []);
 
   // A running attempt says how long it has been running, and that number has to move: a
   // clock stopped at the moment the page loaded is a stale number wearing a live face.
   useEffect(() => {
-    if (attempt.state !== 'running') return undefined;
+    if (attempt?.state !== 'running') return undefined;
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [attempt.state]);
+  }, [attempt?.state]);
 
   // The launcher is E2's half of step 26, and this is the one place the surface assumes
   // anything about it.
@@ -226,7 +227,13 @@ export function TrainStation(): JSX.Element {
       <RunBar />
 
       <div className="train-launch">
-        <LaunchPanel attempt={attempt} onStart={onStart} nowMs={nowMs} />
+        {attempt === null ? (
+          <LaunchAbsent
+            onCompose={() => document.querySelector<HTMLInputElement>('[data-runbar-command]')?.focus()}
+          />
+        ) : (
+          <LaunchPanel attempt={attempt} onStart={onStart} nowMs={nowMs} />
+        )}
         <div className="train-beside">
           {/*
             No price here, and the sentence says why rather than leaving a gap. The bill is priced
@@ -243,7 +250,7 @@ export function TrainStation(): JSX.Element {
           <ExpectationGate
             attemptId={attemptId === '' ? null : attemptId}
             observed={observedFor(selected)}
-            state={attempt.state === 'running' ? 'running' : selected?.rate === null ? 'unscored' : 'finished'}
+            state={attempt?.state === 'running' ? 'running' : selected?.rate === null ? 'unscored' : 'finished'}
             referenceEpisodes={referenceEpisodes ?? NO_EPISODES}
           />
         </div>

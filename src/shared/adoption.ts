@@ -105,7 +105,7 @@ export function foundNothing(report: AdoptionReport, deleted: readonly string[])
 
 /** The line a finished scan prints before it hands over to the brief. */
 export function summaryLine(rows: readonly AdoptionRow[]): string {
-  if (rows.length === 0) return 'nothing here to adopt: every source came back empty';
+  if (rows.length === 0) return 'nothing found on this machine';
   return `${rows.length} ${rows.length === 1 ? 'thing' : 'things'} found, and none of them used yet`;
 }
 
@@ -130,5 +130,4 @@ export function progressShare(progress: readonly SourceProgress[]): number {
 }
 
 /** The one sentence that says where this data went, which is nowhere. */
-export const STAYS_LOCAL =
-  'nothing here leaves this machine: no account, no key, and no network call in any of it';
+export const STAYS_LOCAL = 'Nothing leaves this machine.';
