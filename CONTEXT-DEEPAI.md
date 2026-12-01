@@ -33,7 +33,7 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | K19 | 24 | 18 done | `docs/{index,quickstart,troubleshooting,limitations,faq}.md`, `site/index.html`, `src/main/feedback/bundle.ts`; deploy and Help menu open |
 | K20 | 24 | pending | release candidate |
 
-Overall: 275 of 537 steps, 262 left. Full audit: `docs/STATUS-AUDIT.md` (1 Dec). The dmg is rebuilt (419 MB, worker, Applications link, sha256) and the packaged smoke passes in 1.8 s with SQLite open; GitHub is 132 commits behind; launch gate 0/20. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 275 of 537 steps, 262 left. Review pass fixed fatal-crash swallowing, stack redaction, narrow secrets, http updates and temp-dir leaks; the dmg predates those fixes. Full audit: `docs/STATUS-AUDIT.md` (1 Dec). The dmg is rebuilt (419 MB, worker, Applications link, sha256) and the packaged smoke passes in 1.8 s with SQLite open; GitHub is 132 commits behind; launch gate 0/20. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 
@@ -73,7 +73,7 @@ Overall: 275 of 537 steps, 262 left. Full audit: `docs/STATUS-AUDIT.md` (1 Dec).
 
 ## Gate state
 
-Measured 1 December 2026 after K15's state pass: `pnpm test:safe` 295 files passed, 1 skipped; **2,410 tests passed, 4 skipped (2,414 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
+Measured 1 December 2026 after the security review: `pnpm test:safe` 299 files passed, 1 skipped; **2,417 tests passed, 4 skipped (2,421 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
 
 Two files are excluded from `test:safe` by name: `tests/experiment-preflight.test.ts` (load-sensitive 120 s test) and `tests/episode-budget.test.ts` (needs Electron without `ELECTRON_RUN_AS_NODE`). `tests/README.md` has the measured reason; the release note must print the exclusion.
 

@@ -38,6 +38,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 ## Log
 
+- 2026-12-01T17:08-05:00 Security/stability review of the recent work. Fixed: uncaught main exceptions now exit after the report (unhandled rejections do not), stacks and full PEM blocks are redacted, the updater refuses non-https URLs and redirects, and the dmg mount / drill profile are removed. The dmg predates these fixes and needs a rebuild before release. Full suite 2,417 passed, 4 skipped; release-check green.
+
 - 2026-12-01T17:03-05:00 K19.11 closed with the three stills from the 30 November UI pass (loop empty, train preflight, record), copied into `site/stills/` and captioned with their date and the note that Project and later chrome are not in frame. `tests/landing-stills.test.ts` proves the three files exist. Also recorded: `pnpm capture` currently fails on three missing IPC handlers, so the stills are older than HEAD.
 
 - 2026-12-01T17:02-05:00 K18.10 and K18.12 closed. The packaged app throws a real error under `KEPLER_CRASH_DRILL=1`, exits 1, and leaves one redacted file under the drill profile; `scripts/crash-drill.mjs` reads it and fails if the message or kind is missing. The drill initially wrote into the real profile; the profile override now applies to the drill too, and the stray file was removed. New checksum `a92799fc…`.

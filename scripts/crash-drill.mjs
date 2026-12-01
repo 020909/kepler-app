@@ -7,7 +7,7 @@
  * turns the app into a Node script that never reaches the handler.
  */
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -29,4 +29,5 @@ const text = files.map((file) => readFileSync(path.join(profile, 'crashes', file
 const ok = files.length > 0 && text.includes('crash drill from the packaged app') && text.includes('kind main');
 console.log(`crash-drill: exit ${JSON.stringify(exit)} · ${files.length} file(s)`);
 console.log(ok ? 'crash-drill: the packaged main crash left a redacted report' : `crash-drill: FAILED\n${text}`);
+if (ok) rmSync(profile, { recursive: true, force: true });
 process.exit(ok ? 0 : 1);

@@ -12,7 +12,8 @@ describe('the crash handlers', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'kepler-crash-'));
     const proc = new EventEmitter();
     const app = new EventEmitter();
-    installCrashHandlers({ process: proc, app, dir, version: '0.9.0', commit: 'abc1234', logTail: () => ['boot', 'key sk-abcdefghijklmnop'] });
+    let exits = 0;
+    installCrashHandlers({ process: proc, app, dir, version: '0.9.0', commit: 'abc1234', logTail: () => ['boot', 'key sk-abcdefghijklmnop'], exit: () => { exits += 1; } });
 
     proc.emit('uncaughtException', new Error('boom sk-abcdefghijklmnop'));
     proc.emit('unhandledRejection', new Error('rejected'));
@@ -26,5 +27,6 @@ describe('the crash handlers', () => {
     expect(text).toContain('kind renderer');
     expect(text).toContain('kind worker');
     expect(text).not.toContain('sk-abcdefghijklmnop');
+    expect(exits).toBe(1);
   });
 });

@@ -20,6 +20,8 @@ export interface CrashHandlerOptions {
   readonly version: string;
   readonly commit: string;
   readonly logTail?: () => readonly string[];
+  /** Called after a fatal main crash is written, so the handler cannot leave a broken process alive. */
+  readonly exit?: () => void;
 }
 
 export function installCrashHandlers(options: CrashHandlerOptions): void {
@@ -36,6 +38,7 @@ export function installCrashHandlers(options: CrashHandlerOptions): void {
   options.process.on('uncaughtException', ((error: unknown) => {
     const value = error instanceof Error ? error : new Error(String(error));
     write('main', value.message, value.stack ?? null);
+    options.exit?.();
   }) as (...args: never[]) => void);
 
   options.process.on('unhandledRejection', ((reason: unknown) => {

@@ -24,11 +24,14 @@ export interface CrashReport {
   readonly redacted: number;
 }
 
-const SECRET = /(sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{20,}|Bearer\s+[A-Za-z0-9._-]{10,}|api[_-]?key\s*[:=]\s*\S+)/gi;
+const SECRET = /(sk-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{20,}|xox[bap]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{10,}|api[_-]?key\s*[:=]\s*\S+|token=[A-Za-z0-9._-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/gi;
+
+const PEM = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g;
 
 function scrub(line: string): { readonly line: string; readonly hits: number } {
+  const block = line.replace(PEM, () => { return '[redacted]'; });
   const hits = (line.match(SECRET) ?? []).length;
-  return { line: line.replace(SECRET, '[redacted]'), hits };
+  return { line: block.replace(SECRET, '[redacted]'), hits };
 }
 
 export function buildCrashReport(input: CrashInput): CrashReport {

@@ -41,18 +41,26 @@ describe('the update download', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'kepler-dl-'));
     const dest = path.join(dir, 'Kepler.dmg');
     writeFileSync(dest, payload.subarray(0, 100_000));
-    const result = await downloadUpdate({ url, dest, sha256: digest });
+    const result = await downloadUpdate({ url, dest, sha256: digest, allowInsecure: true });
     expect(result.ok).toBe(true);
     expect(result.resumed).toBe(true);
     expect(ranges).toEqual([100_000]);
     expect(readFileSync(dest).equals(payload)).toBe(true);
   });
 
+  it('refuses http unless a test explicitly allows it', async () => {
+    const { url } = await serve();
+    const dir = mkdtempSync(path.join(tmpdir(), 'kepler-dl-'));
+    const result = await downloadUpdate({ url, dest: path.join(dir, 'Kepler.dmg'), sha256: digest });
+    expect(result.ok).toBe(false);
+    expect(result.sentence).toContain('https');
+  });
+
   it('deletes a download that does not match its hash', async () => {
     const { url } = await serve();
     const dir = mkdtempSync(path.join(tmpdir(), 'kepler-dl-'));
     const dest = path.join(dir, 'Kepler.dmg');
-    const result = await downloadUpdate({ url, dest, sha256: 'a'.repeat(64) });
+    const result = await downloadUpdate({ url, dest, sha256: 'a'.repeat(64), allowInsecure: true });
     expect(result.ok).toBe(false);
     expect(existsSync(dest)).toBe(false);
   });

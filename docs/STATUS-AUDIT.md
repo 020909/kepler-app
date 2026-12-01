@@ -29,9 +29,31 @@ partial, four have not started.
 | K19 | 16/24 | docs and landing; checksum, Pages deploy, Help, usability pass open |
 | K20 | 0/24 | release candidate not started |
 
+## Review pass, after the first audit
+
+A second pass over the recent code found and fixed:
+
+1. **Fatal crashes were swallowed.** `installCrashHandlers` wrote the report and returned, leaving the
+   app alive in an undefined state. An uncaught main exception now calls `app.exit(1)` after the
+   synchronous write. An unhandled rejection is recorded but **not** fatal: killing the app on any
+   stray promise would be worse than the report.
+2. **The stack leaked a token.** The message was scrubbed and the stack was not; the crash test caught
+   it and the stack is scrubbed now.
+3. **Redaction was too narrow.** It knew `sk-…` and `ghp_…` only. It now also covers `xox[bap]-…`,
+   `AKIA…`, `Bearer …`, `api_key=…`, `token=…` query values and a whole PEM private-key block.
+4. **The update downloader accepted http.** A signed manifest must not be able to downgrade transport.
+   It refuses a non-https URL and a redirect to non-https; only a test may pass `allowInsecure`.
+5. **Temporary directories leaked.** The dmg mount and a successful crash-drill profile are removed.
+
+Full suite after these fixes: **2,417 passed, 4 skipped**; `release-check` passes.
+
+Still open from the review: the dmg was **not rebuilt** after these changes, so it predates them; the
+updater has no disk-space preflight and relies on the system TLS store rather than certificate
+pinning; and there is still no update UI.
+
 ## Green, with evidence
 
-- `pnpm test:safe`: **295 files passed, 1 skipped; 2,410 tests passed, 4 skipped.** The four skips are
+- `pnpm test:safe`: **299 files passed, 1 skipped; 2,417 tests passed, 4 skipped.** The four skips are
   environment-gated (keychain, real datasets, pinned models), not disabled assertions.
 - `pnpm typecheck` passes both projects.
 - The claims guard, page guards and token guard were green at their last run.

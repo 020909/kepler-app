@@ -151,6 +151,7 @@ async function main() {
     await run('ln', ['-s', '/Applications', path.join(mount, 'Applications')]);
   } finally {
     await run('hdiutil', ['detach', mount, '-quiet']);
+    await rm(mount, { recursive: true, force: true });
   }
   await run('hdiutil', ['convert', rw, '-format', 'UDZO', '-o', dmgPath]);
   await rm(rw, { force: true });

@@ -17,6 +17,8 @@ export interface DownloadOptions {
   readonly sha256: string;
   readonly fetchImpl?: typeof fetch;
   readonly attempts?: number;
+  /** Only a local test may allow http; the signed manifest must use https. */
+  readonly allowInsecure?: boolean;
 }
 
 export interface DownloadResult {
@@ -37,6 +39,9 @@ async function hashOf(file: string): Promise<string> {
 }
 
 export async function downloadUpdate(options: DownloadOptions): Promise<DownloadResult> {
+  if (options.allowInsecure !== true && !options.url.startsWith('https://')) {
+    return { ok: false, resumed: false, bytes: 0, sentence: 'refusing an update over anything but https' };
+  }
   const fetchImpl = options.fetchImpl ?? fetch;
   const attempts = options.attempts ?? 2;
   let lastError = 'the download did not start';
@@ -53,6 +58,9 @@ export async function downloadUpdate(options: DownloadOptions): Promise<Download
     if (!response.ok) {
       lastError = `the server answered ${response.status}`;
       continue;
+    }
+    if (options.allowInsecure !== true && !response.url.startsWith('https://')) {
+      return { ok: false, resumed: false, bytes: have, sentence: `the update redirected to ${response.url}, which is not https` };
     }
     const resumed = have > 0 && response.status === 206;
     if (!resumed) {

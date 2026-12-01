@@ -19,7 +19,7 @@ export interface FeedbackBundle {
   readonly secretsRedacted: number;
 }
 
-const SECRET = /(sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{20,}|Bearer\s+[A-Za-z0-9._-]{10,}|api[_-]?key\s*[:=]\s*\S+)/gi;
+const SECRET = /(sk-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{20,}|xox[bap]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{10,}|api[_-]?key\s*[:=]\s*\S+|token=[A-Za-z0-9._-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/gi;
 
 export function buildFeedbackBundle(input: FeedbackInput): FeedbackBundle {
   let secretsRedacted = 0;

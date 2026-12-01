@@ -532,6 +532,7 @@ app.whenReady().then(() => {
     dir: path.join(app.getPath('userData'), 'crashes'),
     version: app.getVersion(),
     commit: process.env['KEPLER_COMMIT'] ?? 'unknown',
+    exit: () => app.exit(1),
   });
   /**
    * The crash drill is a real thrown error in the packaged main process, not a simulated one. The
