@@ -753,8 +753,8 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K13.3 Validate the envelope against the embodiment's own limits and refuse a wider envelope. · test: a 200% velocity scale refuses
 - [ ] K13.4 Export the policy to ONNX in the worker. · test: the file loads with `onnx.checker`
 - [ ] K13.5 Verify export parity against the source policy on 20 fixed observations, tolerance 1e-4. · test: a seeded mismatch fails
-- [ ] K13.6 Extend `sim/rig.py` with a supervisor: joint limits, velocity scale, torque clamp and a 50 ms watchdog. · test: a heartbeat gap of 60 ms halts
-- [ ] K13.7 Latch the soft stop until an explicit acknowledge. · test: a halt cannot be cleared by a new command
+- [x] K13.6 Extend `sim/rig.py` with a supervisor: joint limits, velocity scale, torque clamp and a 50 ms watchdog. · test: a heartbeat gap of 60 ms halts
+- [x] K13.7 Latch the soft stop until an explicit acknowledge. · test: a halt cannot be cleared by a new command
 - [x] K13.8 Add the workspace geofence box and refuse a command outside it. · test: one point outside is clamped and reported
 - [x] K13.9 Run the dry run in shadow mode: commands are computed and compared, never applied. · test: the target state does not move
 - [x] K13.10 Record a latency histogram and the p50/p95/p99. · test: 300 samples, three quantiles
@@ -763,7 +763,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K13.13 Build the Deploy station: target, envelope, checklist, dry run, HALT. · test: `tests/deploy-station.test.tsx`
 - [ ] K13.14 Make `HALT` reachable from every screen while Deploy is active. · test: `Esc` halts from the Code station
 - [x] K13.15 Label every surface `simulated deployment` and the capability matrix `deploy not demonstrated on hardware`. · test: claims-guard
-- [ ] K13.16 Refuse to arm without an explicit acknowledgement, a validated envelope and a passing dry run. · test: three refusals, each by name
+- [x] K13.16 Refuse to arm without an explicit acknowledgement, a validated envelope and a passing dry run. · test: three refusals, each by name
 - [ ] K13.17 Test the watchdog: kill the heartbeat and measure the halt under 50 ms. · test: 100 iterations, all under
 - [x] K13.18 Test the clamp: a command beyond the limit is bounded and logged. · test: the log row
 - [ ] K13.19 Test the export/import round trip through ONNX Runtime. · test: 20 observations, 1e-4

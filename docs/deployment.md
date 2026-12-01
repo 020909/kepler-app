@@ -21,8 +21,9 @@ position, velocity and torque limits, a watchdog age, a geofence and a latched s
 ## What is not built
 
 - The ONNX export and its parity check (K13.4-5): no ONNX runtime is pinned in this environment.
-- The mock controller and its 50 ms halt in `sim/rig.py` (K13.6-7): the decision is tested, the
-  process is not.
+- The mock controller is `sim/supervisor.py`: a heartbeat past the watchdog latches a stop, a
+  command outside its limits is clamped, and only an acknowledgement clears the latch. The Deploy
+  station that calls it, and the global HALT, are not built.
 - The Deploy station, the armed checklist and the global HALT (K13.13-14).
 - A real robot. Never in this beta; the capability matrix says deploy is not demonstrated on hardware.
 
