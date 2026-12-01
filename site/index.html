@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kepler — the physical AI IDE</title>
+  <meta name="description" content="Kepler opens a robot project, finds the silent physical lie, and refuses a comparison that is not fair. Simulation only beta.">
+  <style>
+    :root { color-scheme: dark; --bg: #16130f; --ink: #f2ede4; --mute: #a49a8b; --line: #332c24; --accent: #e8783a; --card: #1e1a15; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+    main { max-width: 980px; margin: 0 auto; padding: 64px 24px 96px; }
+    h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 20px; }
+    h2 { font-size: 24px; margin: 56px 0 12px; letter-spacing: -0.01em; }
+    p { max-width: 68ch; color: var(--ink); }
+    .lede { font-size: 20px; color: var(--mute); max-width: 64ch; }
+    .badge { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 4px 12px; font-size: 13px; letter-spacing: 0.02em; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 20px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+    .card h3 { margin: 0 0 8px; font-size: 16px; }
+    .card p { margin: 0; color: var(--mute); font-size: 14px; }
+    a { color: var(--accent); }
+    code { background: #262019; padding: 2px 6px; border-radius: 4px; font-size: 14px; }
+    footer { margin-top: 64px; border-top: 1px solid var(--line); padding-top: 20px; color: var(--mute); font-size: 14px; }
+    .rule { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <span class="badge">Simulation only beta</span>
+  <h1>Find the lie in the robot project.</h1>
+  <p class="lede">Kepler opens an unfamiliar repository, checks the model and the run for silent physical lies, and refuses a paired comparison that is not fair. Every number opens its receipt.</p>
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card"><h3>Opens four domains</h3><p>Arm, humanoid, mobile base and drone from published MuJoCo models, with every unsupported feature named by line.</p></div>
+    <div class="card"><h3>Finds silent lies</h3><p>25 checks over the model and the run: inverted limits, degrees in a radian field, a body inside the floor, a dead camera, a non-reproducible reset.</p></div>
+    <div class="card"><h3>Refuses an unfair comparison</h3><p>Suite, seeds, engine, rig, predicate and policy must match before a paired result can be quoted. Nine impostors are refused by name.</p></div>
+    <div class="card"><h3>Names the cause</h3><p>First divergence, then single-factor ablations ranked by outcome flip rate, with a coupled verdict when no one factor explains it.</p></div>
+  </div>
+
+  <h2>What it does not do</h2>
+  <p><strong>It does not drive a robot in this beta.</strong> Deployment is simulated: a safety envelope, a latching watchdog and a mock target. No command reaches hardware. No signature here proves physical correctness.</p>
+  <p>The second simulator is a labelled MuJoCo solver variant, not a second engine. Training is Kaggle-only and blocked while the weekly quota is spent.</p>
+
+  <h2>See it</h2>
+  <p>The demo opens <code>fixtures/lies/degree-lie</code>, finds the degree lie at its file and line, opens the source, then shows a refused comparison and the four-domain matrix. The scripts are in the repository under <code>docs/demo-lies.md</code> and <code>docs/fairness.md</code>.</p>
+
+  <h2>Requirements</h2>
+  <p>macOS on Intel, 16 GB of memory, Node 20.19 or newer and pnpm 12.14.0 for the checkout. The pinned simulator is MuJoCo 3.4.0; nothing is paid and no key is needed to open a project.</p>
+
+  <h2>Download</h2>
+  <p>The beta is distributed as an unsigned dmg with a published SHA-256. The release page is <a href="https://github.com/020909/kepler-app/releases">github.com/020909/kepler-app/releases</a>. Read <a href="https://github.com/020909/kepler-app/blob/main/INSTALL.md">INSTALL.md</a> before the first launch: macOS will warn because the build is unsigned.</p>
+
+  <h2>Read</h2>
+  <p><a href="https://github.com/020909/kepler-app/blob/main/docs/index.md">Docs</a> · <a href="https://github.com/020909/kepler-app/blob/main/docs/limitations.md">Limitations</a> · <a href="https://github.com/020909/kepler-app/blob/main/docs/claims.md">What a signature proves</a> · <a href="https://github.com/020909/kepler-app/blob/main/docs/faq.md">FAQ</a></p>
+
+  <footer>
+    <p>Kepler is simulation-only in this beta. It makes no claim about hardware safety, any-robot support or production readiness. No tracking, no third-party scripts, and no font fetched remotely.</p>
+  </footer>
+</main>
+</body>
+</html>

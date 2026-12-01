@@ -27,7 +27,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
 | K18 | 26 | pending | [ ] | |
-| K19 | 24 | pending | [ ] | |
+| K19 | 24 | in progress (16 of 24) | [ ] | 1-4 docs, 6-10 landing and changelog, 14 no third-party script, 16 link check, 17-18 feedback bundle and preview, 20 issue template, 21 support runbook, 24 commit; open stills/checksum, Pages deploy, Help menu, usability pass, gate |
 | K20 | 24 | pending | [ ] | |
 
 ## K0 notes
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T16:07-05:00 K19 started, 16 of 24. The docs set is real: quickstart, troubleshooting, limitations, FAQ, index and changelog, all linked from `site/index.html`. The page is self-contained (inline style, no script, no remote font, no tracking), labels the beta `Simulation only`, and says plainly that deployment is simulated. `src/main/feedback/bundle.ts` builds a preview that redacts tokens and keeps only the last 200 lines; tests/landing-page and tests/feedback-bundle 3/3, claims guard green.
 
 - 2026-12-01T15:59-05:00 K11 started, 11 of 25. `src/main/data/datasets.ts` gives a dataset an identity from metadata plus episode ids, a registry, virtual slices, per-feature mean/std/min/max/q01/q99, a split declaration that refuses an episode in two places, and checks for six-sigma action outliers, dead cameras and joints outside their limits. `tests/datasets-registry.test.ts` 7/7; `docs/datasets.md` states what it does not read or prove.
 

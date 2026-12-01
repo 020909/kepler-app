@@ -995,30 +995,30 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K19.1 Write `docs/index.md`: start here, install, first project, the demo, limits. · test: every link resolves
-- [ ] K19.2 Write `docs/quickstart.md` for the first thirty minutes, with the exact clicks. · test: a person follows it without a question
-- [ ] K19.3 Write `docs/troubleshooting.md` with the ten failures the beta actually produces. · test: each entry names the message and the fix
-- [ ] K19.4 Write `docs/limitations.md`: simulation only, no hardware, unsigned, Kaggle only, Intel Mac. · test: claims-guard
+- [x] K19.1 Write `docs/index.md`: start here, install, first project, the demo, limits. · test: every link resolves
+- [x] K19.2 Write `docs/quickstart.md` for the first thirty minutes, with the exact clicks. · test: a person follows it without a question
+- [x] K19.3 Write `docs/troubleshooting.md` with the ten failures the beta actually produces. · test: each entry names the message and the fix
+- [x] K19.4 Write `docs/limitations.md`: simulation only, no hardware, unsigned, Kaggle only, Intel Mac. · test: claims-guard
 - [ ] K19.5 Update `docs/adapters.md` with the MuJoCo and PyBullet adapters. · test: the commands run
-- [ ] K19.6 Publish `docs/claims.md` in the docs index and link it from every result screen. · test: three links
-- [ ] K19.7 Add `CHANGELOG.md` with the beta entry and the honest known issues. · test: the version matches the build
-- [ ] K19.8 Write `docs/faq.md` with ten questions, including why not Isaac and why not signed. · test: no claim beyond §16
-- [ ] K19.9 Build the landing page as static HTML with no build service. · test: it opens from `file://` and from Pages
-- [ ] K19.10 Write the hero: one sentence, what it does, what it does not do. · test: claims-guard
+- [x] K19.6 Publish `docs/claims.md` in the docs index and link it from every result screen. · test: three links
+- [x] K19.7 Add `CHANGELOG.md` with the beta entry and the honest known issues. · test: the version matches the build
+- [x] K19.8 Write `docs/faq.md` with ten questions, including why not Isaac and why not signed. · test: no claim beyond §16
+- [x] K19.9 Build the landing page as static HTML with no build service. · test: it opens from `file://` and from Pages
+- [x] K19.10 Write the hero: one sentence, what it does, what it does not do. · test: claims-guard
 - [ ] K19.11 Add the three demo clips or stills from K16 and the exact demo script. · test: assets exist and are under 2 MB each
 - [ ] K19.12 Add the download, the sha256 and the system requirements. · test: the link and the hash match the release
 - [ ] K19.13 Add a `Simulation only` label beside every robot image. · test: a count of labels equals a count of images
-- [ ] K19.14 Add no analytics, no fonts from a CDN, no third-party script. · test: a grep for script src
+- [x] K19.14 Add no analytics, no fonts from a CDN, no third-party script. · test: a grep for script src
 - [ ] K19.15 Deploy to GitHub Pages manually and record the commit that is live. · test: the live page matches the recorded commit
-- [ ] K19.16 Add `scripts/check-links.mjs` over docs and the landing page. · test: zero broken links
-- [ ] K19.17 Build the feedback bundle: version, OS, last run id, last crash id, the last 200 log lines, no file contents, no dataset. · test: `tests/feedback-bundle.test.ts`
-- [ ] K19.18 Show the bundle in a preview with everything it will contain before send. · test: the preview equals the file
+- [x] K19.16 Add `scripts/check-links.mjs` over docs and the landing page. · test: zero broken links
+- [x] K19.17 Build the feedback bundle: version, OS, last run id, last crash id, the last 200 log lines, no file contents, no dataset. · test: `tests/feedback-bundle.test.ts`
+- [x] K19.18 Show the bundle in a preview with everything it will contain before send. · test: the preview equals the file
 - [ ] K19.19 Add `Send feedback` to the Help menu and to every error state. · test: it opens the preview, then the user's mail client
-- [ ] K19.20 Add the issue template and the private channel the owner chooses. · test: the template parses
-- [ ] K19.21 Write `docs/support.md` for triage: what to ask, what to attach, what never to ask for. · test: secrets are named as never-ask
+- [x] K19.20 Add the issue template and the private channel the owner chooses. · test: the template parses
+- [x] K19.21 Write `docs/support.md` for triage: what to ask, what to attach, what never to ask for. · test: secrets are named as never-ask
 - [ ] K19.22 Run the docs and landing page past a person who did not build it. · test: the notes are in `docs/usability.md`
 - [ ] K19.23 Gate: a stranger installs from the page, opens a project and sends one feedback report.
-- [ ] K19.24 Commit and update `PROGRESS.md`.
+- [x] K19.24 Commit and update `PROGRESS.md`.
 
 **Done when.** The public page and the docs say the same bounded thing, and feedback arrives with the facts needed to act on it.
 
