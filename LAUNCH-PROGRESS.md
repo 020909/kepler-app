@@ -16,7 +16,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K5 | 24 | in progress (10 of 24) | [ ] | 3 markers, 10 F8 through filtered findings, 11 severity filters, 12 empty state, 17-19 fixtures and demo, 21 suite, 22 note; open 3D overlays, fix-it overlay write, grouping, screenshots, perf, gate |
 | K6 | 28 | in progress (20 of 28) | [ ] | 1-10, 13, 18, 21-28: seal, fairness gate, nine impostors, interleaved runner, 30-pair and 30-state budgets, docs, gate; open cluster/sequential statistic, rigged fixtures as files, claim bundle, stale-on-edit, reproduce |
 | K7 | 22 | pending | [ ] | |
-| K8 | 27 | pending | [ ] | cut line: if the gate misses, report and continue at K9 |
+| K8 | 27 | in progress (4 of 27) | [ ] | cut line. 16, 19, 20, 26: the labelled solver-variant comparison on one MuJoCo model, deterministic against itself and reporting a finite divergence between two configurations; PyBullet is unavailable (`docs/probes.md`); URDF load, per-link diff, loss report and panel open |
 | K9 | 28 | pending | [ ] | |
 | K10 | 26 | pending | [ ] | Kaggle quota may block the real fit |
 | K11 | 25 | pending | [ ] | |
@@ -38,6 +38,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 ## Log
 
+- 2026-12-01T15:52-05:00 K8 started at its cut line, 4 of 27. PyBullet is unavailable, so the implemented comparison is MuJoCo against itself under two numerical configurations: Newton/Euler/100 versus CG/RK4/20, aligned at 10 ms, with `maxDivergence` and `firstDivergenceT`. It is labelled `solver-variant` everywhere and says `not a second engine`. `tests/cross-sim.test.ts` 2/2 on the Panda scene; `docs/cross-sim.md` states what it cannot prove.
 - 2026-12-01T15:45-05:00 K6 8 of 28. `src/main/evaluation/interleave.ts` runs even scenes candidate-first and odd baseline-first, and calls `prepare(scene)` before each arm, so the second arm starts from the restored state; an arm that throws is excluded, not scored as a failure. `tests/interleave.test.ts` proves 60 preparations for 30 scenes, the alternating order, the exclusion, and reproduces the product's 63/200 against 200/200 at −68.5 pp with McNemar p < 1e-30. `docs/fairness.md` records the rules and what the gate cannot see.
 - 2026-12-01T15:43-05:00 K6 started, 2 of 28. `src/main/evaluation/fairness.ts` decides whether a paired result may be quoted: suite, version, reference root, seeds, engine, rig, predicate and policy must match, at least 30 pairs, and every paired scene must be in the declared seeds. It names every refusal, not the first. `tests/fairness.test.ts` accepts the honest pair and refuses eight impostors by their own code.
 - 2026-12-01T15:36-05:00 Suite stabilised after K5's panel work: a hooks-order bug in the panel (an early return before the F8 effect) crashed every component that mounts it, caught by the full suite and fixed; and the last flakes were CPU starvation, so `vitest.config.ts` now caps at four workers with a 20 s timeout. Abort now waits for the stub to accept the request before aborting. Full suite **2,348 passed, 4 skipped (2,352 cases)**.

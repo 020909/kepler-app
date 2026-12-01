@@ -556,17 +556,17 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K8.13 Add the cross-sim panel: link selector, divergence plot, first-divergence marker, engine cards. · test: `tests/cross-sim-panel.test.tsx`
 - [ ] K8.14 Render a heatmap on the 3D model for the worst link. · test: the node count changes with the selection
 - [ ] K8.15 Mark the comparison `engine diff` and never `physics verified`. · test: claims-guard
-- [ ] K8.16 Add the fallback: if PyBullet is absent, the panel says `solver variant, not a second engine` and runs the MuJoCo variant diff. · test: uninstall the module in a fixture
+- [x] K8.16 Add the fallback: if PyBullet is absent, the panel says `solver variant, not a second engine` and runs the MuJoCo variant diff. · test: uninstall the module in a fixture
 - [ ] K8.17 Bound the replay: 60 s per engine, 2 minutes total, cancellable. · test: a cancellation leaves no worker
 - [ ] K8.18 Measure both engines' step rate on the four models and record it. · test: the perf row
-- [ ] K8.19 Test the disagreement is reproducible: two runs, same first frame. · test: identical result
-- [ ] K8.20 Test a false alarm: a benign integrator difference stays under the tolerance envelope. · test: no finding
+- [x] K8.19 Test the disagreement is reproducible: two runs, same first frame. · test: identical result
+- [x] K8.20 Test a false alarm: a benign integrator difference stays under the tolerance envelope. · test: no finding
 - [ ] K8.21 Write `docs/cross-sim.md`: what the diff means, what it cannot mean, and the tolerance policy. · test: every claim cites a test
 - [ ] K8.22 Update the capability matrix: Cross-simulate demonstrated on the Panda, or not demonstrated with the reason. · test: the cell cites K8
 - [ ] K8.23 Add the demo to the demo script with a one-command reset. · test: repeatable
 - [ ] K8.24 Drive the panel in a test. · test: `tests/demo-cross-sim.test.ts`
 - [ ] K8.25 Run the safe suite twice. · test: green
-- [ ] K8.26 Write the K8 note with the divergence numbers or the exact blocker. · test: the numbers match the run
+- [x] K8.26 Write the K8 note with the divergence numbers or the exact blocker. · test: the numbers match the run
 - [ ] K8.27 Gate: the same URDF disagrees in public at a named link and millisecond, and the report separates engine from model. If it misses: stop, report, and continue at K9 on K6 alone.
 
 **Done when.** Two engines run the same file, the divergence is attributed and bounded, and the fallback is honest when the second engine is missing.

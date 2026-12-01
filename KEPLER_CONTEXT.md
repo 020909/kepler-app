@@ -11,7 +11,7 @@
 
 New modules: `src/shared/embodiment/from-mjcf.ts`, `src/shared/invariants/{runtime,lies}.ts`, `src/main/embodiment/{mjcf-builtins,cache,builtins-view}.ts`, `src/main/sim/{mujoco,supervisor,step-log,adapter,desk,registry,run,scenarios}.ts`, `sim/mujoco_worker.py`. Protocol: `docs/protocol-v2.md`. Evidence: `docs/any-robot.md`, `docs/robots.json`, `docs/lies.json`, `docs/lies.md`.
 
-K4's one open step is self-collision at the zero pose: the geometry contract carries no shape position or rotation, so a check would be a guess. It is written down in `docs/lies.md` and carried. K5 is 8 of 24: physical findings from discovery now appear in the panel and the Monaco markers, with two lie fixtures and a demo; the 3D overlays and the fix-it overlay write are still open.
+K4's one open step is self-collision at the zero pose, because the geometry contract has no shape pose; it is in `docs/lies.md`. K5 is 10 of 24: findings are in the panel with F8 and severity filters, but the 3D overlays and fix-it are open. K6 is 20 of 28: the fairness gate, suite seal, interleaved runner and nine rigged impostors are proven. K8 is 4 of 27: PyBullet is unavailable, so the implemented comparison is a labelled MuJoCo solver variant, not a second engine.
 
 ---
 

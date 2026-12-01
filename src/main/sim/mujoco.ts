@@ -142,8 +142,12 @@ export class MujocoWorker {
     });
   }
 
-  async load(path: string, timeoutMs = this.options.timeoutMs): Promise<MujocoLoad> {
-    return (await this.request({ op: 'load', path }, timeoutMs)) as unknown as MujocoLoad;
+  async load(
+    path: string,
+    timeoutMs = this.options.timeoutMs,
+    options?: { readonly solver?: 'newton' | 'cg'; readonly integrator?: 'euler' | 'rk4'; readonly iterations?: number; readonly timestep?: number },
+  ): Promise<MujocoLoad> {
+    return (await this.request({ op: 'load', path, ...(options === undefined ? {} : { options }) }, timeoutMs)) as unknown as MujocoLoad;
   }
 
   async run(

@@ -14,6 +14,7 @@ session and does not replace it.
 | `op` | string | `load`, `run`, `reset`, `snapshot`, `restore`, `contacts`, `sensors`, `render`, `close`. |
 | `timeout_ms` | number, optional | The worker arms `SIGALRM` for the duration of the operation. |
 | `path` | string, `load` | An MJCF or URDF file, absolute. |
+| `options` | object, `load` | `{solver: newton\|cg, integrator: euler\|rk4, iterations, timestep}`; used by the solver-variant comparison. |
 | `steps` | number, `run` | How many `mj_step` calls. Bounded at 200,000. |
 | `sample_every` | number, `run` | Keep one frame every N steps. Bounded at 10,000 frames. |
 | `keyframe` | number, `reset` | A keyframe index, or omitted for `qpos0`. |

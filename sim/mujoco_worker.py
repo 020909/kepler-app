@@ -69,12 +69,31 @@ class Session:
             raise Refusal("BAD_REQUEST", "no model is loaded; send load first")
         return self.data
 
-    def load(self, path: str) -> dict:
+    def load(self, path: str, options: Any = None) -> dict:
         mujoco = self.mujoco
         try:
             model = mujoco.MjModel.from_xml_path(path)
         except Exception as error:  # noqa: BLE001 - the model library raises its own types
             raise Refusal("MODEL_INVALID", f"{path} did not load: {error}") from error
+        if isinstance(options, dict):
+            solver = options.get("solver")
+            integrator = options.get("integrator")
+            if solver == "newton":
+                model.opt.solver = mujoco.mjtSolver.mjSOL_NEWTON
+            elif solver == "cg":
+                model.opt.solver = mujoco.mjtSolver.mjSOL_CG
+            elif solver is not None:
+                raise Refusal("BAD_REQUEST", f"solver {solver!r} is not newton or cg")
+            if integrator == "euler":
+                model.opt.integrator = mujoco.mjtIntegrator.mjINT_EULER
+            elif integrator == "rk4":
+                model.opt.integrator = mujoco.mjtIntegrator.mjINT_RK4
+            elif integrator is not None:
+                raise Refusal("BAD_REQUEST", f"integrator {integrator!r} is not euler or rk4")
+            if isinstance(options.get("iterations"), int):
+                model.opt.iterations = int(options["iterations"])
+            if isinstance(options.get("timestep"), (int, float)):
+                model.opt.timestep = float(options["timestep"])
         self.model = model
         self.data = mujoco.MjData(model)
         self.keyframe = 0 if model.nkey > 0 else None
@@ -287,7 +306,7 @@ def handle(session: Session, request: dict) -> None:
         signal.setitimer(signal.ITIMER_REAL, float(timeout) / 1000.0)
     try:
         if operation == "load":
-            answer = session.load(str(request.get("path", "")))
+            answer = session.load(str(request.get("path", "")), request.get("options"))
         elif operation == "run":
             answer = session.run(request.get("steps"), request.get("sample_every"), request.get("ctrl"), request.get("tool_body"), request.get("ctrl_mode"), request.get("ctrl_offset"))
         elif operation == "reset":
