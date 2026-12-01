@@ -1,5 +1,6 @@
 import { useEffect, useState, type JSX } from 'react';
 import type { BuiltinModelsView } from '../../../../shared/embodiment-builtins.ts';
+import type { SimulateResult } from '../../../../shared/mujoco.ts';
 import './builtin-models.css';
 
 /**
@@ -9,9 +10,26 @@ import './builtin-models.css';
  * without a run. The unknowns are a disclosure rather than a paragraph, because they matter when
  * someone is checking a model and are noise when they are not.
  */
+function ResultLine({ result }: { readonly result: SimulateResult | undefined }): JSX.Element | null {
+  if (result === undefined) return null;
+  if (result.ok) {
+    return (
+      <span className="bm-result" data-builtin-result={result.id}>
+        {result.frames} frames · {result.contacts} contacts · {result.hash} · {Math.round(result.ms)} ms
+      </span>
+    );
+  }
+  return (
+    <span className="bm-result bm-result-fail" data-builtin-result="failed">
+      {result.code}: {result.sentence}
+    </span>
+  );
+}
 export function BuiltinModelsPanel(): JSX.Element | null {
   const [view, setView] = useState<BuiltinModelsView | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'error'>('idle');
+  const [running, setRunning] = useState<string | null>(null);
+  const [results, setResults] = useState<Readonly<Record<string, SimulateResult>>>({});
 
   useEffect(() => {
     const bridge = window.kepler;
@@ -36,6 +54,18 @@ export function BuiltinModelsPanel(): JSX.Element | null {
     };
   }, []);
 
+  const simulate = async (id: string): Promise<void> => {
+    const bridge = window.kepler;
+    if (typeof bridge?.simulateModel !== 'function') return;
+    setRunning(id);
+    try {
+      const result = await bridge.simulateModel({ id });
+      setResults((held) => ({ ...held, [id]: result }));
+    } finally {
+      setRunning(null);
+    }
+  };
+
   if (state === 'unavailable' || state === 'idle') return null;
 
   return (
@@ -58,6 +88,18 @@ export function BuiltinModelsPanel(): JSX.Element | null {
                 <span className="bm-meta">
                   {model.kind} · {model.links} links · {model.joints} joints · {model.channels} actions
                 </span>
+              </div>
+              <div className="bm-run-row">
+                <button
+                  type="button"
+                  className="bm-run"
+                  data-builtin-simulate={model.id}
+                  disabled={running !== null}
+                  onClick={() => void simulate(model.id)}
+                >
+                  {running === model.id ? 'Simulating' : 'Simulate 10 s'}
+                </button>
+                <ResultLine result={results[model.id]} />
               </div>
               <details className="bm-more">
                 <summary>{model.unsupported.length === 0 ? 'No unknowns' : `${model.unsupported.length} unknowns`}</summary>

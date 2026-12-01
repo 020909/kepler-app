@@ -1,0 +1,36 @@
+// @vitest-environment node
+/**
+ * The Simulate operation, on the real worker.
+ *
+ * This is the gate the plan names: a model steps for ten seconds, writes a bounded step log, and
+ * returns a hash with no NaN. The panda is the arm the whole product argues from, so its run is the
+ * one that has to be real rather than mocked.
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { simulateModel } from '../src/main/sim/run.ts';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const PYTHON = process.env.KEPLER_PYTHON ?? path.join(ROOT, '.venv', 'bin', 'python');
+const MODELS = path.join(ROOT, '.cache', 'conformance', 'mujoco-menagerie');
+const available = existsSync(PYTHON) && existsSync(MODELS) && spawnSync(PYTHON, ['-c', 'import mujoco'], { timeout: 10_000 }).status === 0;
+
+describe.skipIf(!available)('the ten-second diagnostic run', () => {
+  it('steps the panda for ten seconds, logs the frames and returns a hash', async () => {
+    const logDir = mkdtempSync(path.join(tmpdir(), 'kepler-sim-run-'));
+    const result = await simulateModel('panda', { python: PYTHON, script: path.join(ROOT, 'sim', 'mujoco_worker.py'), modelsRoot: MODELS, logDir });
+    expect(result.ok, result.ok ? '' : result.sentence).toBe(true);
+    if (!result.ok) return;
+    expect(result.steps).toBeGreaterThan(1000);
+    expect(result.frames).toBeGreaterThan(100);
+    expect(result.rate).toBeGreaterThan(0);
+    expect(result.finalQpos.every(Number.isFinite)).toBe(true);
+    const lines = readFileSync(result.logPath, 'utf8').trim().split('\n');
+    expect(lines).toHaveLength(result.frames);
+    expect(JSON.parse(lines[0] ?? '{}')).toHaveProperty('hash');
+    console.log(`panda: ${result.steps} steps, ${result.ms} ms, ${result.rate} steps/s, ${result.frames} frames, ${result.logBytes} bytes`);
+  }, 60_000);
+});

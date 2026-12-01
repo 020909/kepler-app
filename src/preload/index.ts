@@ -8,6 +8,7 @@ import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../sha
 import type { WorkspaceLoadRequestView, WorkspaceLoadView, WorkspaceScanView } from '../shared/discovery.ts';
 import type { LiveProbeStatusView } from '../shared/live-probe.ts';
 import type { BuiltinModelsView } from '../shared/embodiment-builtins.ts';
+import type { SimulateResult } from '../shared/mujoco.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
@@ -149,6 +150,10 @@ const bridge: KeplerBridge = {
 
   embodimentBuiltins(): Promise<BuiltinModelsView> {
     return ipcRenderer.invoke('kepler:embodiment:builtins') as Promise<BuiltinModelsView>;
+  },
+
+  simulateModel(request: { readonly id: string }): Promise<SimulateResult> {
+    return ipcRenderer.invoke('kepler:sim:simulate', request) as Promise<SimulateResult>;
   },
 
   readProjectFile(request: ProjectReadRequest): Promise<ProjectText> {

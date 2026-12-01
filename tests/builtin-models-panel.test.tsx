@@ -10,6 +10,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BuiltinModelsPanel } from '../src/renderer/src/stations/code/BuiltinModelsPanel.tsx';
 import type { BuiltinModelsView } from '../src/shared/embodiment-builtins.ts';
+import type { SimulateResult } from '../src/shared/mujoco.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -32,10 +33,15 @@ describe('the published models panel', () => {
   let container: HTMLDivElement;
   let root: Root;
   let builtins: ReturnType<typeof vi.fn>;
+  let simulate: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     builtins = vi.fn(async () => VIEW);
-    (window as unknown as { kepler: unknown }).kepler = { embodimentBuiltins: builtins };
+    simulate = vi.fn(async (request: { id: string }): Promise<SimulateResult> => ({
+      ok: true, id: request.id, frames: 300, contacts: 12, hash: 'abcdef0123456789', ms: 1234, steps: 5000, rate: 4000,
+      logPath: '/tmp/log.jsonl', logBytes: 100, truncated: false, finalQpos: [0], tool: [0, 0, 0], sentence: 'ran',
+    }));
+    (window as unknown as { kepler: unknown }).kepler = { embodimentBuiltins: builtins, simulateModel: simulate };
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -60,6 +66,22 @@ describe('the published models panel', () => {
     expect(panda?.textContent).toContain('1 unknowns');
     expect(panda?.querySelector('.bm-unknown-feature')?.textContent).toBe('tendon');
     expect(container.querySelector('[data-builtin-model="mjcf-crazyflie"]')?.textContent).toContain('No unknowns');
+  });
+
+
+  it('runs one model for ten seconds and prints the frame, contact and hash line', async () => {
+    await act(async () => root.render(<BuiltinModelsPanel />));
+    await settle();
+    const button = container.querySelector('[data-builtin-simulate="mjcf-panda"]') as HTMLButtonElement;
+    expect(button.textContent).toBe('Simulate 10 s');
+    await act(async () => button.click());
+    await settle();
+    expect(simulate).toHaveBeenCalledWith({ id: 'mjcf-panda' });
+    const line = container.querySelector('[data-builtin-result="mjcf-panda"]');
+    expect(line?.textContent).toContain('300 frames');
+    expect(line?.textContent).toContain('12 contacts');
+    expect(line?.textContent).toContain('abcdef0123456789');
+    expect(line?.textContent).toContain('1234 ms');
   });
 
   it('shows the sentence when the cache is empty, not a zero-row table', async () => {

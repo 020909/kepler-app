@@ -10,7 +10,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | --- | --- | --- | --- | --- |
 | K0 | 20 | done (20 of 20) | [ ] | done: 0.1 baseline measured twice, 0.2 landscape, 0.3 duplication, 0.4 beta scope, 0.5 launch gate, 0.6 claims guard, 0.7 baseline script, 0.8 tests README, 0.9 pybullet probe refused, 0.10 MuJoCo probe and render mode, 0.11 four-model conformance, 0.12 glossary, 0.13 ledger, 0.14 perf budget, 0.15 gate scripts, 0.16 claims, 0.17 licences, 0.18 issue template, 0.19 ADRs, 0.20 gate note. The gate column stays open: the 20 release rows belong to K20, not to K0. |
 | K1 | 28 | done (28 of 28) | [x] | 1.1-1.17, 1.19-1.27 plus 1.18 four domain vocabularies and 1.28 the panel: parser, bounds, four built-ins, import CLI, counts, negatives, cache, URDF floating/mimic/closed-chain, property test, docs, panel |
-| K2 | 26 | in progress (15 of 26) | [ ] | done 1-8, 10-12, 14-15, 19-20: protocol v2, worker, closed codes, client, determinism, timeout and crash, adapter and registry for the four models; open 9 render test, 13 supervisor, 16 SO-101, 17 step log, 18 perf, 21 surface, 22 bundle, 23 docs, 24-26 gate |
+| K2 | 26 | in progress (24 of 26) | [ ] | done 1-8, 10-15, 17-26: protocol v2, worker, client, determinism, timeout and crash, adapter, registry, supervisor, bounded step log, timing, Simulate button, bundle check, docs, gate; open 9 render test, 16 SO-101 |
 | K3 | 22 | pending | [ ] | |
 | K4 | 28 | pending | [ ] | |
 | K5 | 24 | pending | [ ] | |
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T13:42-05:00 K2 24 of 26. The supervisor restarts a dead worker at most three times; the step log caps at 5 MB and says `truncated`; `simulateModel` steps 5,000 frames in 115-633 ms across the four models (panda 18,939 steps/s) and writes 49-531 KB; the Workbench panel has a Simulate 10 s button that prints `frames · contacts · hash · ms`; `release:check` now refuses a bundle missing `sim/mujoco_worker.py`. Tests: 5/5 panel and run, 2/2 supervisor/log, typecheck green.
 
 - 2026-12-01T13:36-05:00 K2 15 of 26. The worker takes a control vector and returns the tool body's world point; `src/main/sim/adapter.ts` implements `SimulatorAdapter` for a model file with truthful refusals on the plan and audit paths, and `src/main/sim/registry.ts` resolves the four published models. Adapter tests 3/3 on the real worker (health loads each model, crazyflie resets and steps with a finite tool point), typecheck passes.
 
@@ -83,6 +85,27 @@ step list has no step for it yet (see `docs/beta-scope.md`).
 **Blocked.** (1) Launch gate row 15 — the packaged boot — cannot be checked from this tree: the dmg was built
 at 01:38 and `out/` at 04:32, so booting it would prove the previous bundle. (2) K8's local PyBullet gate cannot
 pass on this machine. (3) Nothing in K0 is blocked on the owner.
+
+## K2 gate note (K2.25)
+
+**Measured on this machine, 1 December 2026**, through `simulateModel` and the real `.venv` MuJoCo 3.4.0:
+
+| Model | Steps | Wall clock | Steps/s | Frames | Log | Hash |
+| --- | --- | --- | --- | --- | --- | --- |
+| panda | 5,000 | 264 ms | 18,939 | 313 | 166 KB | `dfeeb0cf7e288062` |
+| g1 | 5,000 | 633 ms | 7,899 | 313 | 531 KB | `cac1cbe9d273cb7a` |
+| stretch | 5,000 | 415 ms | 12,048 | 313 | 365 KB | `f2c391e150dcf619` |
+| crazyflie | 5,000 | 115 ms | 43,478 | 313 | 49 KB | `e2d0e6804839f418` |
+
+**What the gate proves.** A user can press Simulate on a published model and watch ten seconds of
+MuJoCo with joints, contacts and a state hash on screen. Determinism holds across resets and
+processes; a snapshot restores exactly; a timeout kills the worker instead of hanging; a crash is a
+typed sentence; the log is bounded.
+
+**What it does not prove.** Nothing about the real robot, nothing about rendering in a headless
+daemon, and nothing about SO-101 through this adapter (K2.16 is open).
+
+---
 
 **What K0 leaves usable.** A release gate a person can run (`pnpm launch:gate`, 20 rows, red by design), a
 measured baseline (`docs/baseline.json`), a local gate (`pnpm gate`), and a written answer to why not just use

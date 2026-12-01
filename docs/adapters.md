@@ -117,3 +117,21 @@ npx vitest run tests/embodiment-urdf.test.ts tests/embodiment-cache.test.ts
 
 The parser is also asserted in `pnpm conformance`, so a model that changes at the pin is caught
 twice: once by the workspace scan and once by this reader.
+## The simulator adapter
+
+`src/main/sim/adapter.ts` implements the simulator family over MuJoCo: `probe` checks that the
+model file is inside the folder it was given, `capabilities` says simulation is supported, render
+needs a window server, and GPU is refused, `health` loads the model and closes the worker, and
+`loadModel` returns a session whose `reset` and `step` speak the contract's `SimulatorState`.
+
+`load(plan)` and `audit(folder)` refuse with their reason: the plan compiler is the desk path,
+and the step log reader lands with K2.17. A refusal with a sentence is the contract's answer; an
+empty success would be a lie.
+
+`src/main/sim/registry.ts` resolves the four published models by id. `src/main/sim/supervisor.ts`
+restarts a crashed worker at most three times and keeps its stderr tail for a crash file.
+`src/main/sim/run.ts` is the ten-second diagnostic the Simulate button calls; it writes a bounded
+JSONL step log through `src/main/sim/step-log.ts`.
+
+Protocol 2 is in `docs/protocol-v2.md`. The tests are `tests/mujoco-worker.test.ts`,
+`tests/simulator-adapter.test.ts`, `tests/sim-supervisor.test.ts` and `tests/simulate-run.test.ts`.

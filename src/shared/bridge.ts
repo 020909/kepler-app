@@ -10,6 +10,7 @@ import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from './co
 import type { WorkspaceLoadRequestView, WorkspaceLoadView, WorkspaceScanView } from './discovery.ts';
 import type { LiveProbeStatusView } from './live-probe.ts';
 import type { BuiltinModelsView } from './embodiment-builtins.ts';
+import type { SimulateResult } from './mujoco.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -209,6 +210,8 @@ export interface KeplerBridge {
   workspaceProbeStatus(request: { readonly root: string }): Promise<LiveProbeStatusView>;
   /** The four published models, with their counts and the features the parser could not hold. */
   embodimentBuiltins(): Promise<BuiltinModelsView>;
+  /** One ten-second diagnostic run of a published model, with its step log. */
+  simulateModel(request: { readonly id: string }): Promise<SimulateResult>;
   readProjectFile(request: ProjectReadRequest): Promise<ProjectText>;
   writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText>;
   /** Every place one symbol is named: its definition and the `_target_` values that name it. */

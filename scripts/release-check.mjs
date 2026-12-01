@@ -61,7 +61,7 @@ if (missingCsp.length > 0) {
  * a run from being handed to anybody. Checked as a file the packaged application would launch, from
  * the packaged resources rather than the checkout, because the two are different trees.
  */
-for (const script of ['sim/rollout.py', 'sim/train.py']) {
+for (const script of ['sim/rollout.py', 'sim/train.py', 'sim/mujoco_worker.py', 'sim/load.py']) {
   const packed = await stat(path.join(root, 'dist/Kepler.app/Contents/Resources/app', script)).catch(() => null);
   if (packed === null || !packed.isFile()) {
     console.error(

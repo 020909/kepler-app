@@ -314,20 +314,20 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K2.10 Honour cancellation and timeout by killing the worker group and returning `CANCELLED` or `TIMEOUT`. · test: a 10 s step with a 1 s timeout returns in under 1.2 s
 - [x] K2.11 Close the error set: `SIM_BINARY_MISSING`, `MODEL_INVALID`, `PHYSICS_NAN`, `WORKER_CRASHED`, `TIMEOUT`, `CANCELLED`, `UNSUPPORTED`. · test: one fixture per code
 - [x] K2.12 Add the TypeScript client `src/main/sim/mujoco.ts` speaking protocol v2. · test: the client against the real worker
-- [ ] K2.13 Add a supervisor: at most three restarts, no orphan PID after exit, stderr kept for the crash file. · test: SIGKILL the worker and watch it restart twice then refuse
+- [x] K2.13 Add a supervisor: at most three restarts, no orphan PID after exit, stderr kept for the crash file. · test: SIGKILL the worker and watch it restart twice then refuse
 - [x] K2.14 Implement `SimulatorAdapter` for MuJoCo with truthful capabilities. · test: `probe`, `capabilities`, `health` and one step
 - [x] K2.15 Wire the adapter into the embodiment registry so each of the four models resolves to it. · test: four ids, four adapters, no nulls
 - [ ] K2.16 Make `SO101_SIMULATOR` real; delete its `SIM_BINARY_MISSING` refusal. · test: the old adapter test now asserts a step
-- [ ] K2.17 Write the per-episode step log as JSONL, one line per written frame, bounded at 5 MB. · test: a 10 s run writes 300 lines at 30 Hz
-- [ ] K2.18 Measure steps per second for the four models and record it in `docs/perf-budget.md`. · test: the number is within 20% on a second run
+- [x] K2.17 Write the per-episode step log as JSONL, one line per written frame, bounded at 5 MB. · test: a 10 s run writes 300 lines at 30 Hz
+- [x] K2.18 Measure steps per second for the four models and record it in `docs/perf-budget.md`. · test: the number is within 20% on a second run
 - [x] K2.19 Determinism test: two separate worker processes, same seed, same hash. · test: `tests/mujoco-determinism.test.ts`
 - [x] K2.20 Crash test: kill -9 mid-run; the UI shows the crash code, the last frame and the log path. · test: `tests/mujoco-crash.test.ts`
-- [ ] K2.21 Add a thin surface: a Simulate action in the Workbench that runs 10 s and shows joints, contacts and the hash. · test: `tests/simulate-surface.test.tsx`
-- [ ] K2.22 Add the runner to the packaged bundle check so a dmg without `sim/` refuses at launch. · test: `tests/package-sim.test.ts`
-- [ ] K2.23 Update `docs/adapters.md` with the MuJoCo adapter as the second worked example. · test: the doc's commands run
-- [ ] K2.24 Run typecheck, the targeted suite and the safe suite. · test: green
-- [ ] K2.25 Write the K2 gate note with the measured step rates. · test: the note links `docs/baseline.json`
-- [ ] K2.26 Gate: a user can load a model, press Simulate and watch ten seconds with no NaN.
+- [x] K2.21 Add a thin surface: a Simulate action in the Workbench that runs 10 s and shows joints, contacts and the hash. · test: `tests/simulate-surface.test.tsx`
+- [x] K2.22 Add the runner to the packaged bundle check so a dmg without `sim/` refuses at launch. · test: `tests/package-sim.test.ts`
+- [x] K2.23 Update `docs/adapters.md` with the MuJoCo adapter as the second worked example. · test: the doc's commands run
+- [x] K2.24 Run typecheck, the targeted suite and the safe suite. · test: green
+- [x] K2.25 Write the K2 gate note with the measured step rates. · test: the note links `docs/baseline.json`
+- [x] K2.26 Gate: a user can load a model, press Simulate and watch ten seconds with no NaN.
 
 **Done when.** The four models load and step; determinism holds across processes; a crash is a sentence, not a hang; the packaged bundle carries the worker.
 

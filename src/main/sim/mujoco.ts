@@ -51,6 +51,16 @@ export class MujocoWorker {
     return this.child !== null;
   }
 
+  /** The worker's last stderr lines, for a crash file rather than a console. */
+  stderrTail(): string {
+    return this.stderr.trim().split('\n').slice(-4).join(' ').slice(0, 500);
+  }
+
+  /** Kill the process now; the supervisor uses this before a restart. */
+  killNow(): void {
+    this.kill();
+  }
+
   start(): void {
     if (this.child !== null) return;
     const child = spawn(this.options.python, [this.options.script], {

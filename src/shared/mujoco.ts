@@ -1,6 +1,6 @@
 /** The vocabulary of simulator protocol 2, shared so a caller and a test cannot disagree. */
 
-export type MujocoCode = 'BAD_REQUEST' | 'MODEL_INVALID' | 'PHYSICS_NAN' | 'TIMEOUT' | 'UNSUPPORTED' | 'BOUND_REACHED' | 'WORKER_CRASHED' | 'CANCELLED';
+export type MujocoCode = 'BAD_REQUEST' | 'MODEL_INVALID' | 'PHYSICS_NAN' | 'TIMEOUT' | 'UNSUPPORTED' | 'BOUND_REACHED' | 'WORKER_CRASHED' | 'CANCELLED' | 'SIM_BINARY_MISSING';
 
 export interface MujocoFrame {
   readonly t: number;
@@ -50,3 +50,21 @@ export interface MujocoContact {
 export type MujocoAnswer =
   | { readonly kind: 'ok'; readonly [field: string]: unknown }
   | { readonly kind: 'refused'; readonly code: MujocoCode; readonly reason: string };
+export type SimulateResult =
+  | {
+      readonly ok: true;
+      readonly id: string;
+      readonly frames: number;
+      readonly contacts: number;
+      readonly hash: string;
+      readonly ms: number;
+      readonly steps: number;
+      readonly rate: number;
+      readonly logPath: string;
+      readonly logBytes: number;
+      readonly truncated: boolean;
+      readonly finalQpos: readonly number[];
+      readonly tool: readonly number[];
+      readonly sentence: string;
+    }
+  | { readonly ok: false; readonly code: MujocoCode; readonly sentence: string };

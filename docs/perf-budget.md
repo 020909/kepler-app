@@ -14,7 +14,7 @@ key must exist in `docs/baseline.json`, and a row with no baseline must name the
 | Station first paint, cached | 150 ms | no baseline yet | not measured | the capture harness | K16 |
 | Viewport interaction | 60 fps, 30 fps resource mode | no baseline yet | not measured | frame budget print | K17 |
 | Episode list, 10,000 rows | 200 DOM nodes | no baseline yet | not measured | the virtualization test | K17 |
-| MuJoCo step rate, four models | recorded, not promised | no four-model baseline; `docs/probes.md` records 0.005 ms for a one-body model, which is not a step rate for a robot | not measured | the worker's own timing | K2 |
+| MuJoCo 10 s diagnostic, four models | 30 fps of kept frames, no NaN | tests.simulate-run is the evidence; no four-model baseline before K2 | panda 5,000 steps in 264 ms (18,939 steps/s), g1 633 ms (7,899), stretch 415 ms (12,048), crazyflie 115 ms (43,478); 313 frames each | `simulateModel` on `.venv` MuJoCo 3.4.0, 1 December 2026 | K2 |
 | A/B run, 30 states | 12 minutes | no baseline yet | not measured | the run's wall clock | K6 |
 | Agent smoke test p95 | 30 s | no baseline yet | not measured | the pipeline's own timing | K12 |
 | Deploy halt | 50 ms | no baseline yet | not measured | 100 iterations | K13 |
