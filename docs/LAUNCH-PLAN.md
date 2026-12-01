@@ -583,9 +583,9 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K9.1 Add `src/main/attribution/align.ts`: align a failed run to a passing baseline by phase, not by raw time. · test: a shifted fixture aligns to the same phase
-- [ ] K9.2 Detect the first divergence over qpos, qvel, action, contact and frame arrival. · test: a planted jump lands at t=4.12 s
-- [ ] K9.3 Report the three signals that moved first and their magnitudes. · test: a frame drop wins over a later torque spike
+- [x] K9.1 Add `src/main/attribution/align.ts`: align a failed run to a passing baseline by phase, not by raw time. · test: a shifted fixture aligns to the same phase
+- [x] K9.2 Detect the first divergence over qpos, qvel, action, contact and frame arrival. · test: a planted jump lands at t=4.12 s
+- [x] K9.3 Report the three signals that moved first and their magnitudes. · test: a frame drop wins over a later torque spike
 - [ ] K9.4 Add the snapshot/restore path at t_div minus 1 s. · test: the restored state hash matches the log
 - [ ] K9.5 Add the ablation matrix: zero latency, friction ×0.5 and ×2, zero sensor noise, corrected action scale, repaired frame drop. · test: six ablations, six rows
 - [ ] K9.6 Run the ablations in parallel on CPU, bounded at 6 workers and 3 minutes. · test: a cancellation leaves no worker

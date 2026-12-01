@@ -17,7 +17,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K6 | 28 | in progress (24 of 28) | [ ] | 1-15, 18, 21-28: seal, fairness gate, fixture impostors, interleaved runner, cluster and sequential statistics, budgets, docs, gate; open 16-17 claim bundle and refusal, 19 stale-on-edit, 20 bundle reproduction |
 | K7 | 22 | pending | [ ] | |
 | K8 | 27 | in progress (4 of 27) | [ ] | cut line. 16, 19, 20, 26: the labelled solver-variant comparison on one MuJoCo model, deterministic against itself and reporting a finite divergence between two configurations; PyBullet is unavailable (`docs/probes.md`); URDF load, per-link diff, loss report and panel open |
-| K9 | 28 | pending | [ ] | |
+| K9 | 28 | in progress (3 of 28) | [ ] | 1-3: first divergence over qpos, qvel, contact and frame arrival, with the planted 4.12 s case; open phase alignment, counterfactuals, ranking, the agent tools and the panel |
 | K10 | 26 | pending | [ ] | Kaggle quota may block the real fit |
 | K11 | 25 | pending | [ ] | |
 | K12 | 27 | pending | [ ] | |
@@ -38,6 +38,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 ## Log
 
+- 2026-12-01T15:54-05:00 K9 started, 3 of 28. `src/main/attribution/align.ts` joins two runs on one clock and reports the first qpos, qvel, contact or frame-arrival divergence with its joint, frame and magnitude; a planted 0.4 rad jump at 4.12 s is found at 4.12 s. A pair with no overlap says `no overlapping frames` rather than no divergence.
 - 2026-12-01T15:52-05:00 K8 started at its cut line, 4 of 27. PyBullet is unavailable, so the implemented comparison is MuJoCo against itself under two numerical configurations: Newton/Euler/100 versus CG/RK4/20, aligned at 10 ms, with `maxDivergence` and `firstDivergenceT`. It is labelled `solver-variant` everywhere and says `not a second engine`. `tests/cross-sim.test.ts` 2/2 on the Panda scene; `docs/cross-sim.md` states what it cannot prove.
 - 2026-12-01T15:45-05:00 K6 8 of 28. `src/main/evaluation/interleave.ts` runs even scenes candidate-first and odd baseline-first, and calls `prepare(scene)` before each arm, so the second arm starts from the restored state; an arm that throws is excluded, not scored as a failure. `tests/interleave.test.ts` proves 60 preparations for 30 scenes, the alternating order, the exclusion, and reproduces the product's 63/200 against 200/200 at −68.5 pp with McNemar p < 1e-30. `docs/fairness.md` records the rules and what the gate cannot see.
 - 2026-12-01T15:43-05:00 K6 started, 2 of 28. `src/main/evaluation/fairness.ts` decides whether a paired result may be quoted: suite, version, reference root, seeds, engine, rig, predicate and policy must match, at least 30 pairs, and every paired scene must be in the declared seeds. It names every refusal, not the first. `tests/fairness.test.ts` accepts the honest pair and refuses eight impostors by their own code.
