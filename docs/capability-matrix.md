@@ -1,0 +1,37 @@
+# Kepler capability matrix
+
+Last updated: 1 December 2026. This is progress reported as demonstrated operations, never as a
+percentage. A cell either names the test that would fail if the operation stopped working, or says
+**not demonstrated**. A fixture that exists only to make a screenshot is not a demonstration.
+
+Legend:
+- **Demonstrated** — the named test exercises the operation on the described input.
+- **Not demonstrated** — there is no test that exercises it, whatever the type or UI says.
+
+| Robot or domain | Open | View | Check | Simulate | Train | Evaluate | Deploy |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **SO-101 fixed-base arm** | `tests/embodiment-so101.test.ts`, `tests/so101-urdf.test.ts` — the published URDF tree, limits, jaw and quaternion conversion | `tests/spatial-view.test.tsx` — the arm and its proxies in the viewport | `tests/invariants.test.ts`, `tests/semantic-diff.test.ts` — physical invariants and the expansion diff | `tests/physics-mode.test.ts` — the kinematic/physics mode through the test transport; not MuJoCo | Not demonstrated — A9's seeded fit is blocked on the Kaggle quota | `tests/run-experiment.test.ts` — the nine-step trial and rate in the test transport; `tests/evaluation-integrity.test.ts` — the seal/reset/paired gate | Not demonstrated — the adapter declares `SIM_BINARY_MISSING`/no deployment path |
+| **LeRobot v3 dataset** | `tests/lerobot.test.ts` — `meta/info.json`, features, episode index | `tests/episode-table.test.tsx` — episodes in the table | `tests/audit.test.ts`, `tests/audit-row.test.tsx` — the frame audit and its rows | Not demonstrated | Not demonstrated | Not demonstrated | Not demonstrated |
+| **Project workspace (discovery)** | `tests/workspace-manifests.test.ts`, `tests/workspace-assets.test.ts` — Stage 1 and Stage 2 over a real folder tree | `tests/workspace-panel.test.tsx` — found rows, evidence paths and unknowns | `tests/workspace-schema.test.ts`, `tests/workspace-cache.test.ts` — schema facts and cache invalidation | Not demonstrated | Not demonstrated | Not demonstrated | Not demonstrated |
+
+## What the cells deliberately do not claim
+
+- **Simulate** is not a working MuJoCo session. The SO-101 simulator adapter answers `SIM_BINARY_MISSING`
+  until a backend is attached (`tests/adapters.test.ts`); the physics mode test uses an injected transport.
+- **Train** is not a real remote fit. The only seeded run is recorded in `PROGRESS.md` §0.3, and A9
+  repeated it only as an untrained baseline because Kaggle refused the push.
+- **Deploy** has only contracts and a simulator-backed rig. No physical robot run, ROS 2 bridge or
+  deployment adapter is demonstrated.
+- Multi-robot, floating-base, closed-chain, mimic/passive and cross-simulator support are represented in
+  the `Embodiment`/adapter types but are not demonstrated by an operation.
+
+## Reproduce the demonstrations
+
+```sh
+npx vitest run tests/embodiment-so101.test.ts tests/so101-urdf.test.ts tests/spatial-view.test.tsx \
+  tests/invariants.test.ts tests/semantic-diff.test.ts tests/physics-mode.test.ts \
+  tests/run-experiment.test.ts tests/evaluation-integrity.test.ts
+npx vitest run tests/lerobot.test.ts tests/episode-table.test.tsx tests/audit.test.ts tests/audit-row.test.tsx
+npx vitest run tests/workspace-manifests.test.ts tests/workspace-assets.test.ts \
+  tests/workspace-panel.test.tsx tests/workspace-schema.test.ts tests/workspace-cache.test.ts
+```
