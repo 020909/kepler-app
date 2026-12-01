@@ -162,6 +162,16 @@ export interface SceneNoun {
   readonly id: string;
   /** Every word that names this noun, the canonical one included. */
   readonly words: readonly string[];
+  /** The singular name a sentence and a refusal read, such as cup. */
+  readonly label: string;
+  /** The default radius a builder may use, in metres, or null when the noun has none. */
+  readonly radiusM: number | null;
+  /** The default height a builder may use, in metres, or null when the noun has none. */
+  readonly heightM: number | null;
+  /** Whether a colour word in the sentence belongs on this noun's found label. */
+  readonly colorable: boolean;
+  /** Every number this noun contributes to the plan's assumption list when it is named. */
+  readonly assumptions: readonly Assumption[];
   /** The key into the vocabulary's builders that turns this noun into a plan object. */
   readonly builder: string;
   /** Whether the planner can pick this noun up. */
@@ -188,7 +198,9 @@ export interface SceneAlias {
 export interface SceneSizeWord {
   /** The pattern that recognises the word. */
   readonly pattern: RegExp;
-  /** The cup radius the word asks for, in metres. */
+  /** The noun this size word sizes. */
+  readonly noun: string;
+  /** The radius the word asks for, in metres. */
   readonly radiusM: number;
   /** The word the sentence said, for the reading it is given. */
   readonly word: string;
@@ -216,6 +228,8 @@ export interface SceneVocabulary {
   readonly sizeWords: readonly SceneSizeWord[];
   /** One builder per key a noun names. A builder may use the context or ignore it. */
   readonly builders: SceneBuilders;
+  /** The robot's own assumed numbers, added to every plan this vocabulary resolves. */
+  readonly robotAssumptions: readonly Assumption[];
   /** The table's top height in metres, which the builders and the assumptions share. */
   readonly tableHeightM: number;
   /** The table top's thickness in metres. */
@@ -359,23 +373,30 @@ function taskClauseOf(sentence: string): TaskClause | null {
   return { pickup: pickup[1] ?? '', goal: goal?.[1] ?? null };
 }
 
-function knownNounIn(text: string): string | null {
-  for (const noun of DESK_V1.nouns) {
-    if (noun.words.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(text))) return noun.id;
+function nounIn(text: string, vocabulary: SceneVocabulary): SceneNoun | null {
+  for (const noun of vocabulary.nouns) {
+    if (noun.words.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(text))) return noun;
   }
   return null;
 }
 
+/** `a table, a drawer, a cup, a cube and a tray`, for a refusal that names what it knows. */
+function knownNouns(vocabulary: SceneVocabulary): string {
+  const labels = vocabulary.nouns.map((noun) => `a ${noun.label}`);
+  if (labels.length <= 1) return labels[0] ?? 'nothing';
+  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
+}
+
 /**
- * A sentence, resolved to a scene plan.
+ * A sentence, resolved to a plan in a vocabulary's own nouns.
  *
- * The grammar is deliberately shallow: the objects are a table, a drawer, a cup, a cube and a tray,
- * each optionally coloured; the task is `pick up <object>` and optionally `put it in <object>`. A
- * sentence naming a noun outside the list is refused by name rather than approximated — the model's
- * job is to map a richer sentence onto this plan, and this resolver is what runs when there is no
- * model, which is the state of this build.
+ * The grammar is deliberately shallow: the objects are the vocabulary's nouns, each optionally
+ * coloured; the task is `pick up <object>` and optionally `put it in <object>`. A sentence naming
+ * a noun outside the vocabulary is refused by name with the vocabulary's own list, never
+ * approximated. A8 gives this function the vocabulary; `DESK_V1` is the default, so the desk
+ * caller and its tests keep the plan they had.
  */
-export function planFromSentence(sentence: string): SceneReading {
+export function planFromSentence(sentence: string, vocabulary: SceneVocabulary = DESK_V1): SceneReading {
   const text = sentence.trim();
   if (text === '') {
     return {
@@ -394,27 +415,19 @@ export function planFromSentence(sentence: string): SceneReading {
   const colour = colourOf(text);
 
   /** Build a noun through the vocabulary, so a builder and its noun cannot be chosen apart. */
-  const build = (id: string, radiusM = 0, heightM = 0): SceneObject => {
-    const noun = DESK_V1.nouns.find((candidate) => candidate.id === id);
-    const builder = noun === undefined ? undefined : DESK_V1.builders[noun.builder];
+  const build = (noun: SceneNoun): SceneObject => {
+    const builder = vocabulary.builders[noun.builder];
     if (builder === undefined) {
-      throw new Error(`the desk vocabulary has no builder for ${id}`);
+      throw new Error(`the ${vocabulary.id} vocabulary has no builder for ${noun.id}`);
     }
-    return builder({ text, colour, radiusM, heightM });
+    return builder({ text, colour, radiusM: noun.radiusM ?? 0, heightM: noun.heightM ?? 0 });
   };
 
-  const has = (id: string): boolean => {
-    const noun = DESK_V1.nouns.find((candidate) => candidate.id === id);
-    return noun !== undefined && noun.words.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(text));
-  };
+  const mentioned = vocabulary.nouns.filter((noun) =>
+    noun.words.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(text)),
+  );
 
-  const mentionsTable = has('table');
-  const mentionsDrawer = has('drawer');
-  const mentionsCup = has('cup');
-  const mentionsCube = has('cube');
-  const mentionsTray = has('tray');
-
-  if (!mentionsTable && !mentionsDrawer && !mentionsCup && !mentionsCube && !mentionsTray) {
+  if (mentioned.length === 0) {
     const capitalised = /\bthe\s+([a-z]+)\b/i.exec(text)?.[1] ?? /\b([a-z]{3,})\b/i.exec(text)?.[1] ?? 'that';
     return {
       plan: null,
@@ -423,105 +436,52 @@ export function planFromSentence(sentence: string): SceneReading {
       missing: [capitalised],
       refusal: {
         code: 'unknown-noun',
-        sentence: `this sentence names no object I can build: I know a table, a drawer, a cup, a cube and a tray, and "${capitalised}" is not one of them`,
+        sentence: `this sentence names no object I can build: I know ${knownNouns(vocabulary)}, and "${capitalised}" is not one of them`,
       },
     };
   }
 
-  // A cup or a cube needs something to stand on, so naming either one places the table under it.
-  if ((mentionsCup || mentionsCube) && !mentionsTable) {
-    objects.push(build('table'));
-    found.push('table (under what is being picked up)');
-  }
-  if (mentionsTable) {
-    objects.push(build('table'));
-    found.push('table');
-    assumed.push({
-      object: 'table',
-      field: 'at[2]',
-      what: 'table height',
-      because: 'a desk is 0.75 m high; nothing in the sentence measured this one',
-    });
-    assumed.push({
-      object: 'table',
-      field: 'size[2]',
-      what: 'table thickness',
-      because: 'a desk top is 40 mm thick; the sentence did not say',
-    });
-  }
-  if (mentionsDrawer) {
-    objects.push(build('drawer'));
-    found.push('drawer');
-    assumed.push({
-      object: 'drawer',
-      field: 'joint.range[1]',
-      what: 'drawer travel',
-      because: 'a desk drawer runs 80 mm on this table; the sentence did not say',
-    });
-  }
-  if (mentionsCup) {
-    // The published SO-101 gripper opens 50 mm, so a cup has to be smaller than that across.
-    const radius = 0.022;
-    const height = 0.06;
-    objects.push(build('cup', radius, height));
-    const colour = colourName(text);
-    found.push(colour === null ? 'cup' : `${colour} cup`);
-    assumed.push({
-      object: 'cup',
-      field: 'radius',
-      what: 'cup radius',
-      because: 'a 44 mm cup fits a 50 mm jaw; a cup of the 40 mm radius in the research plan does not, and the fitability check says so',
-    });
-    assumed.push({
-      object: 'cup',
-      field: 'height',
-      what: 'cup height',
-      because: 'a cup 60 mm tall is what this jaw can reach past; the sentence did not say',
-    });
-    assumed.push({
-      object: 'cup',
-      field: 'massKg',
-      what: 'cup mass',
-      because: 'no scale was used: 120 g is what a paper cup of this size weighs',
-    });
-  }
-  if (mentionsCube) {
-    objects.push(build('cube'));
-    found.push(/\bblock\b/i.test(text) ? 'block' : 'cube');
-    assumed.push({
-      object: 'cube',
-      field: 'massKg',
-      what: 'cube mass',
-      because: 'no scale was used: a 40 mm printed cube weighs about 50 g',
-    });
-  }
-  if (mentionsTray) {
-    objects.push(build('tray'));
-    found.push('tray');
+  const support = vocabulary.nouns.find((noun) => noun.support);
+  const supportNamed = mentioned.some((noun) => noun.support);
+  const containerNamed = mentioned.some((noun) => noun.container);
+
+  // A cup or a cube needs something to stand on, so naming one places the vocabulary's support
+  // under it before the object itself. The support is not assumed about on its own account: the
+  // existing desk plan never printed the table's thickness when the table was implied by a cup.
+  if (!supportNamed && support !== undefined && mentioned.some((noun) => noun.needsSupport)) {
+    objects.push(build(support));
+    found.push(`${support.label} (under what is being picked up)`);
   }
 
-  if (!objects.some((object) => object.prim === 'box' || object.prim === 'tray')) {
-    objects.push(build('table'));
+  const labelFor = (noun: SceneNoun): string => {
+    const word = noun.words.find((candidate) => new RegExp(`\\b${candidate}\\b`, 'i').test(text)) ?? noun.label;
+    const colourWord = noun.colorable ? colourName(text) : null;
+    return colourWord === null ? word : `${colourWord} ${word}`;
+  };
+
+  for (const noun of mentioned) {
+    objects.push(build(noun));
+    found.push(labelFor(noun));
+    assumed.push(...noun.assumptions);
   }
 
-  assumed.push({
-    object: 'robot',
-    field: 'base[2]',
-    what: 'robot base height',
-    because: 'the arm stands on the table, so its base is the table top',
-  });
-  assumed.push({
-    object: 'robot',
-    field: 'jawOpeningM',
-    what: 'jaw opening',
-    because: 'the URDF gives the gripper joint an angle, not a distance; 50 mm is the published opening',
-  });
+  // A scene whose objects have no surface under them would float. A container is already a
+  // surface in the desk vocabulary, so it does not get the table added behind it.
+  if (
+    support !== undefined &&
+    !objects.some((object) => object.id === support.id) &&
+    !containerNamed
+  ) {
+    objects.push(build(support));
+    found.push(support.label);
+  }
+
+  assumed.push(...vocabulary.robotAssumptions);
 
   const clause = taskClauseOf(text);
   let task: SceneTask | null = null;
   if (clause !== null) {
-    const pickup = knownNounIn(clause.pickup);
-    const goal = clause.goal === null ? null : knownNounIn(clause.goal);
+    const pickup = nounIn(clause.pickup, vocabulary);
     if (pickup === null) {
       return {
         plan: null,
@@ -534,32 +494,31 @@ export function planFromSentence(sentence: string): SceneReading {
         },
       };
     }
-    const target = objects.find((object) => object.id === 'cup' && pickup === 'cup')
-      ?? objects.find((object) => object.id === 'cube' && (pickup === 'cube' || pickup === 'block'))
-      ?? objects.find((object) => object.id === pickup);
+    const target = objects.find((object) => object.id === pickup.id);
     if (target === undefined) {
       return {
         plan: null,
         sentence,
         found,
-        missing: [pickup],
+        missing: [pickup.id],
         refusal: {
           code: 'no-task-object',
-          sentence: `this sentence asks to pick up "${pickup}", and no such object is in the scene it describes`,
+          sentence: `this sentence asks to pick up "${pickup.label}", and no such object is in the scene it describes`,
         },
       };
     }
+    const goal = clause.goal === null ? null : nounIn(clause.goal, vocabulary);
     if (goal !== null) {
-      const container = objects.find((object) => object.prim === 'tray' && (goal === 'drawer' || goal === 'tray'));
+      const container = goal.container ? objects.find((object) => object.id === goal.id) : undefined;
       if (container === undefined) {
         return {
           plan: null,
           sentence,
           found,
-          missing: [goal],
+          missing: [goal.label],
           refusal: {
             code: 'not-a-container',
-            sentence: `this sentence asks to put something in "${goal}", and nothing in this scene is an open container`,
+            sentence: `this sentence asks to put something in "${goal.label}", and nothing in this scene is an open container`,
           },
         };
       }
@@ -578,7 +537,7 @@ export function planFromSentence(sentence: string): SceneReading {
     up: 'z',
     origin: 'world',
     sentence: text,
-    robot: { ref: DESK_V1.robotRef, base: DESK_V1.robotBase, jawOpeningM: DESK_V1.jawOpeningM },
+    robot: { ref: vocabulary.robotRef, base: vocabulary.robotBase, jawOpeningM: vocabulary.jawOpeningM },
     objects,
     task,
     assumed,
@@ -589,7 +548,6 @@ export function planFromSentence(sentence: string): SceneReading {
     ? { plan, sentence, found, missing, refusal: null }
     : { plan: null, sentence, found, missing, refusal };
 }
-
 // --- validation ------------------------------------------------------------------------------
 
 function finite(value: unknown): value is number {

@@ -17,7 +17,7 @@
  * names no object I can build: I know a table, a drawer, a cup, a cube and a tray`, and that sentence
  * is the whole of the run's answer.
  */
-import { planFromSentence, resolveAssumptions, validatePlan, type ScenePlan } from '../../shared/scene.ts';
+import { planFromSentence, resolveAssumptions, validatePlan, type ScenePlan, type SceneSizeWord, type SceneVocabulary } from '../../shared/scene.ts';
 import { DESK_V1 } from '../../shared/embodiment/desk-v1.ts';
 import type { ExperimentSpec, StatedAssumption } from '../../shared/experiment.ts';
 
@@ -26,16 +26,16 @@ export type Parsed =
   | { readonly ok: false; readonly spec: ExperimentSpec; readonly sentence: string };
 
 
-/** `cup radius 0.022 m` reads as `cup radius 0.022 m`; a cup a person sized by a word says so. */
-function sizedCup(plan: ScenePlan, word: string, radius: number, sentence: string): ScenePlan {
-  const cup = plan.objects.find((object) => object.id === 'cup');
-  if (cup === undefined) return plan;
+/** The noun a size word sized, with the reading that says the word and the number. */
+function sizedObject(plan: ScenePlan, size: SceneSizeWord, label: string, sentence: string): ScenePlan {
+  const target = plan.objects.find((object) => object.id === size.noun);
+  if (target === undefined) return plan;
   const objects = plan.objects.map((object) =>
-    object.id === 'cup' ? { ...object, radius, label: `the ${word} cup` } : object,
+    object.id === size.noun ? { ...object, radius: size.radiusM, label: `the ${size.word} ${label}` } : object,
   );
   const assumed = plan.assumed.map((entry) =>
-    entry.object === 'cup' && entry.field === 'radius'
-      ? { ...entry, because: `the sentence says "${word}", so the cup is ${(radius * 2000).toFixed(0)} mm across; the sentence did not measure it` }
+    entry.object === size.noun && entry.field === 'radius'
+      ? { ...entry, because: `the sentence says "${size.word}", so the ${label} is ${(size.radiusM * 2000).toFixed(0)} mm across; the sentence did not measure it` }
       : entry,
   );
   return { ...plan, sentence, objects, assumed };
@@ -47,7 +47,7 @@ function sizedCup(plan: ScenePlan, word: string, radius: number, sentence: strin
  * The plan is the resolver's, adjusted only where the sentence said something the resolver's
  * vocabulary has no word for, and every adjustment is a reading the person reads back.
  */
-export function parseSentence(sentence: string): Parsed {
+export function parseSentence(sentence: string, vocabulary: SceneVocabulary = DESK_V1): Parsed {
   const text = sentence.trim();
   const readings: string[] = [];
 
@@ -61,13 +61,13 @@ export function parseSentence(sentence: string): Parsed {
 
   /** What the resolver is given: the person's sentence with this build's own nouns in place. */
   let resolved = text;
-  for (const { pattern, noun, said } of DESK_V1.aliases) {
+  for (const { pattern, noun, said } of vocabulary.aliases) {
     if (!pattern.test(resolved)) continue;
     resolved = resolved.replace(pattern, noun);
     readings.push(`the sentence says "${said}" and this build has no ${said}: it has a ${noun}, so the ${noun} is what "${said}" was read as`);
   }
 
-  const reading = planFromSentence(resolved);
+  const reading = planFromSentence(resolved, vocabulary);
   if (reading.plan === null) {
     return {
       ok: false,
@@ -77,20 +77,23 @@ export function parseSentence(sentence: string): Parsed {
   }
 
   let plan = reading.plan;
-  const size = DESK_V1.sizeWords.find(({ pattern }) => pattern.test(text));
-  if (size !== undefined && plan.objects.some((object) => object.id === 'cup')) {
-    const { radiusM: radius, word } = size;
-    plan = sizedCup(plan, word, radius, resolved);
-    readings.push(
-      `the sentence calls the cup "${word}", so it is ${(radius * 2000).toFixed(0)} mm across and ${(plan.objects.find((object) => object.id === 'cup')?.height ?? 0.06)} m tall; no dimension was measured`,
-    );
-    const refusal = validatePlan(plan);
-    if (refusal !== null) {
-      return {
-        ok: false,
-        spec: { sentence: text, task: 'none', objects: reading.found, missing: reading.missing, arm: 'SO-101', assumed: [], readings },
-        sentence: refusal.sentence,
-      };
+  const size = vocabulary.sizeWords.find(({ pattern }) => pattern.test(text));
+  if (size !== undefined) {
+    const sizedNoun = vocabulary.nouns.find((noun) => noun.id === size.noun);
+    const target = plan.objects.find((object) => object.id === size.noun);
+    if (sizedNoun !== undefined && target !== undefined) {
+      plan = sizedObject(plan, size, sizedNoun.label, resolved);
+      readings.push(
+        `the sentence calls the ${sizedNoun.label} "${size.word}", so it is ${(size.radiusM * 2000).toFixed(0)} mm across and ${target.height ?? 0} m tall; no dimension was measured`,
+      );
+      const refusal = validatePlan(plan);
+      if (refusal !== null) {
+        return {
+          ok: false,
+          spec: { sentence: text, task: 'none', objects: reading.found, missing: reading.missing, arm: 'SO-101', assumed: [], readings },
+          sentence: refusal.sentence,
+        };
+      }
     }
   }
 
