@@ -14,7 +14,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K3 | 22 | done (22 of 22) | [x] | 1-22: four scenarios, negatives, determinism, script, JSON, matrix, render record, release check, 1.5 GB worker bound, capability rows, actuator-missing and missing-mesh refusals |
 | K4 | 28 | in progress (27 of 28) | [x] | 1-14, 16-28: runtime checks, 14-case corpus, zero false positives, pre-run gate, bound, docs; open 15 self-collision (the geometry contract carries no shape pose) |
 | K5 | 24 | in progress (10 of 24) | [ ] | 3 markers, 10 F8 through filtered findings, 11 severity filters, 12 empty state, 17-19 fixtures and demo, 21 suite, 22 note; open 3D overlays, fix-it overlay write, grouping, screenshots, perf, gate |
-| K6 | 28 | in progress (2 of 28) | [ ] | 6-7: the fairness gate with eight refusal codes and a rigged-case test; open suite identity, runner, stat wiring, bundles, UI |
+| K6 | 28 | in progress (8 of 28) | [ ] | 6-10, 13, 18, 23: fairness gate, eight refusals, interleaved runner with restore-before-each-arm, paired Newcombe/McNemar reproduction, 30-pair policy, docs; open suite identity, claim bundle, stale-on-edit, rigged fixtures as files, bench, UI |
 | K7 | 22 | pending | [ ] | |
 | K8 | 27 | pending | [ ] | cut line: if the gate misses, report and continue at K9 |
 | K9 | 28 | pending | [ ] | |
@@ -38,6 +38,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 ## Log
 
+- 2026-12-01T15:45-05:00 K6 8 of 28. `src/main/evaluation/interleave.ts` runs even scenes candidate-first and odd baseline-first, and calls `prepare(scene)` before each arm, so the second arm starts from the restored state; an arm that throws is excluded, not scored as a failure. `tests/interleave.test.ts` proves 60 preparations for 30 scenes, the alternating order, the exclusion, and reproduces the product's 63/200 against 200/200 at −68.5 pp with McNemar p < 1e-30. `docs/fairness.md` records the rules and what the gate cannot see.
 - 2026-12-01T15:43-05:00 K6 started, 2 of 28. `src/main/evaluation/fairness.ts` decides whether a paired result may be quoted: suite, version, reference root, seeds, engine, rig, predicate and policy must match, at least 30 pairs, and every paired scene must be in the declared seeds. It names every refusal, not the first. `tests/fairness.test.ts` accepts the honest pair and refuses eight impostors by their own code.
 - 2026-12-01T15:36-05:00 Suite stabilised after K5's panel work: a hooks-order bug in the panel (an early return before the F8 effect) crashed every component that mounts it, caught by the full suite and fixed; and the last flakes were CPU starvation, so `vitest.config.ts` now caps at four workers with a 20 s timeout. Abort now waits for the stub to accept the request before aborting. Full suite **2,348 passed, 4 skipped (2,352 cases)**.
 - 2026-12-01T15:25-05:00 K5 10 of 24. Findings step with F8 and Shift+F8 through the visible list, and filter by severity with live counts (`All n · Errors n · Warnings n`); the panel keeps the empty state and now says `No warning findings` when a filter is empty. `tests/workspace-panel.test.tsx` 5/5.

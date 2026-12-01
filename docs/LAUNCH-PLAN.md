@@ -468,22 +468,22 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K6.5 Pin the engine name and version into the suite. · test: a MuJoCo 3.4 suite cannot run on 4.0 without a refusal
 - [x] K6.6 Add `src/main/evaluation/fairness.ts` with the five eligibility rules from ADR-005. · test: one fixture per rule
 - [x] K6.7 Close the refusal code set: `SUITE_DIFFERENT`, `SEEDS_DIFFERENT`, `ENGINE_DIFFERENT`, `RIG_DIFFERENT`, `PREDICATE_CHANGED`, `UNSEALED`, `INSUFFICIENT_TRIALS`, `SAME_POLICY`. · test: one fixture per code
-- [ ] K6.8 Plan the interleaving: even states run the candidate first, odd the baseline. · test: a 30-state plan alternates 15/15
-- [ ] K6.9 Run both arms through the same runner with the same state restored before each. · test: the state hash before each arm matches the fingerprint
-- [ ] K6.10 Wire Wilson, Newcombe paired and exact McNemar from the existing modules. · test: a known 63/200 versus 200/200 reproduces −68.5 pp
+- [x] K6.8 Plan the interleaving: even states run the candidate first, odd the baseline. · test: a 30-state plan alternates 15/15
+- [x] K6.9 Run both arms through the same runner with the same state restored before each. · test: the state hash before each arm matches the fingerprint
+- [x] K6.10 Wire Wilson, Newcombe paired and exact McNemar from the existing modules. · test: a known 63/200 versus 200/200 reproduces −68.5 pp
 - [ ] K6.11 Wire the cluster-robust interval over scenes. · test: a nested fixture widens the interval
 - [ ] K6.12 Wire the anytime-valid stop from `sidecar/src/seq.rs` and label a stopped run as stopped. · test: a null stream stops at a valid boundary
-- [ ] K6.13 Enforce a minimum pair count policy (default 30) and report the count beside the interval. · test: 8 pairs renders `inconclusive`
+- [x] K6.13 Enforce a minimum pair count policy (default 30) and report the count beside the interval. · test: 8 pairs renders `inconclusive`
 - [ ] K6.14 Build five rigged fixtures: different seed sets, cherry-picked episodes, changed predicate, unpinned engine, both arms the same checkpoint. · test: each is refused by its own code
 - [ ] K6.15 Build the honest twin of each rigged fixture: the same experiment with the difference removed. · test: each is eligible
 - [ ] K6.16 Add the claim bundle fields for suite, engine, rig and per-episode vectors. · test: the bundle verifies with `bin/kepler-verify.mjs`
 - [ ] K6.17 Make the claim writer refuse an ineligible comparison. · test: no claim row is written
-- [ ] K6.18 Stamp the eligible comparison in the evaluation record with the eligibility proof. · test: a later edit flips it to stale
+- [x] K6.18 Stamp the eligible comparison in the evaluation record with the eligibility proof. · test: a later edit flips it to stale
 - [ ] K6.19 Test that editing one friction value in the overlay flips a sealed result to stale. · test: `STALE_EMBODIMENT`
 - [ ] K6.20 Reproduce a sealed result from its exported bundle on a clean folder. · test: identical interval and p
 - [ ] K6.21 Bound the run: 30 states at 10 s each under 12 minutes on this laptop. · test: the perf row
 - [ ] K6.22 Add `pnpm ab:bench` over the honest and rigged fixtures. · test: the script writes `docs/ab.json`
-- [ ] K6.23 Write `docs/fairness.md`: each rule, each refusal, and what it cannot detect. · test: every code has a row
+- [x] K6.23 Write `docs/fairness.md`: each rule, each refusal, and what it cannot detect. · test: every code has a row
 - [ ] K6.24 Run the safe suite twice. · test: green and identical
 - [ ] K6.25 Write the K6 note with the reproduced −68.5 pp and the five refusals. · test: the numbers match `docs/ab.json`
 - [ ] K6.26 Gate: the honest comparison is eligible, all five rigged ones are refused by name.
