@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { useWorkbench } from '@renderer/state/workbench';
+import { refusalSentence } from '../../../../shared/refusal.ts';
 import type { WorkspaceLoadView, WorkspaceScanView } from '../../../../shared/discovery.ts';
 import type { LiveProbeStatusView } from '../../../../shared/live-probe.ts';
 import type { WorkspaceUnknown } from '../../../../shared/workspace.ts';
@@ -91,7 +92,7 @@ export function WorkspacePanel(): JSX.Element | null {
       setView(next);
       setState('ready');
     } catch (error) {
-      setSentence(error instanceof Error ? error.message : String(error));
+      setSentence(refusalSentence(error));
       setState('error');
     }
   }, [root]);
