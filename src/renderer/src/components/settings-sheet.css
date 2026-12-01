@@ -10,3 +10,6 @@
 .settings-scope { color: var(--mute); font-size: 11px; }
 .settings-description { margin: 2px 0 6px; font-size: 12px; color: var(--mute); }
 .settings-empty, .settings-note { color: var(--mute); font-size: 12px; }
+.settings-scopes { display: flex; gap: 4px; margin-bottom: 10px; }
+.settings-scope-button { height: 22px; padding: 0 8px; border: 1px solid var(--hairline); border-radius: 5px; background: transparent; color: var(--mute); font-size: 11px; cursor: pointer; }
+.settings-scope-button[aria-pressed="true"] { color: var(--ink); background: var(--elevated); }

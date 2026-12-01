@@ -834,7 +834,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 - [x] K15.1 Inventory the eleven settings groups from GPT's table and mark which already exist. · test: the inventory has a path or `new` per row
 - [x] K15.2 Build one settings sheet with a searchable left list and a right pane. · test: `tests/settings-sheet.test.tsx`
-- [ ] K15.3 Add user and project scope, visible on every row that has both. · test: switching scope changes the values shown
+- [x] K15.3 Add user and project scope, visible on every row that has both. · test: switching scope changes the values shown
 - [ ] K15.4 Add per-row reset and a `Reveal in config` action. · test: both change only their row
 - [ ] K15.5 Appearance: density, font size, reduced motion, theme (dark only for beta). · test: each persists
 - [ ] K15.6 Editor: tab size, word wrap, minimap, diagnostics level. · test: Monaco reads them

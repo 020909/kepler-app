@@ -12,6 +12,7 @@ import './settings-sheet.css';
 export function SettingsSheet(): JSX.Element {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState(SETTINGS_GROUPS[0]?.id ?? 'appearance');
+  const [scope, setScope] = useState<'all' | 'user' | 'project'>('all');
   const visible: readonly SettingGroup[] = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (needle === '') return SETTINGS_GROUPS;
@@ -38,10 +39,15 @@ export function SettingsSheet(): JSX.Element {
         ))}
       </nav>
       <div className="settings-pane">
+        <div className="settings-scopes" role="group" aria-label="Scope">
+          {(['all', 'user', 'project'] as const).map((value) => (
+            <button key={value} type="button" className="settings-scope-button" data-settings-scope={value} aria-pressed={scope === value} onClick={() => setScope(value)}>{value}</button>
+          ))}
+        </div>
         {active === undefined ? <p className="settings-empty">No setting matches</p> : (
           <>
             <h2 className="settings-title">{active.title}</h2>
-            {active.rows.map((row: SettingRow) => (
+            {active.rows.filter((row: SettingRow) => scope === 'all' || row.scope === scope).map((row: SettingRow) => (
               <div className="settings-row" key={row.key} data-settings-row={row.key}>
                 <label className="settings-label">{row.label}<span className="settings-scope">{row.scope}</span></label>
                 <p className="settings-description">{row.description}</p>

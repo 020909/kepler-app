@@ -21,6 +21,19 @@ describe('the settings sheet', () => {
     expect(container.querySelector('[data-settings-row="robots.watchdogMs"]')?.textContent).toContain('project');
   });
 
+
+  it('shows only the chosen scope and changes the rows when the scope changes', async () => {
+    await act(async () => root.render(<SettingsSheet />));
+    const editor = container.querySelector('[data-settings-group="editor"]') as HTMLButtonElement;
+    await act(async () => editor.click());
+    expect(container.querySelector('[data-settings-row="editor.tabSize"]')).not.toBeNull();
+    expect(container.querySelector('[data-settings-row="editor.diagnostics"]')).not.toBeNull();
+    const project = container.querySelector('[data-settings-scope="project"]') as HTMLButtonElement;
+    await act(async () => project.click());
+    expect(container.querySelector('[data-settings-row="editor.tabSize"]')).toBeNull();
+    expect(container.querySelector('[data-settings-row="editor.diagnostics"]')).not.toBeNull();
+  });
+
   it('filters the rows by search and says when nothing matches', async () => {
     await act(async () => root.render(<SettingsSheet />));
     const search = container.querySelector('[data-settings-search]') as HTMLInputElement;
