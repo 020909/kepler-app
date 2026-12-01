@@ -5,8 +5,8 @@ Baseline: typecheck ok · default full suite exits 1 on two known environment/lo
 ## Checklist
 - [x] 0.1 Run `git log --oneline -3` and `git status --short`; record the starting commit; create `PROGRESS.md` and `CONTEXT-DEEPAI.md` (commit `df68dcdb`)
 - [x] 0.2 Read `KEPLER_CONTEXT.md`, `KNOWN-DEFECTS.md`, `DESIGN.md`, the three research reports, and the files named in brief 4.11; write the verified capability map (in `CONTEXT-DEEPAI.md`; commit `3af54b18`)
-- [x] 0.3 Baseline typecheck and full suite; record counts and one seeded SO-101 result. Default suite: `episode-budget` fails because the shell exports `ELECTRON_RUN_AS_NODE=1`, and `experiment-preflight` times out at 120 s under parallel load. Both pass alone. Clean accounting with Electron enabled and preflight excluded: 236 files / 2,192 tests pass, 4 skipped. Seeded SO-101: 99.0% [96.4, 99.7], 198/200 held-out, seed 7, 84.5 s at load 9.31 (not judged)
-- [ ] A1 Design the shared embodiment contract types
+- [x] 0.3 Baseline typecheck and full suite; record counts and one seeded SO-101 result. Default suite: `episode-budget` fails because the shell exports `ELECTRON_RUN_AS_NODE=1`, and `experiment-preflight` times out at 120 s under parallel load. Both pass alone. Clean accounting with Electron enabled and preflight excluded: 236 files / 2,192 tests pass, 4 skipped. Seeded SO-101: 99.0% [96.4, 99.7], 198/200 held-out, seed 7, 84.5 s at load 9.31 (not judged) (commit `de74b9dc`)
+- [x] A1 Design the shared embodiment contract types in `src/shared/embodiment/types.ts`; `tests/embodiment-types.test.ts` compiles one sample. Typecheck pass; 2/2 tests pass
 
 ## Carried in
 - `2a9ca9ec` finishes the prior UI brief: the Train `attempt 414` fixture is deleted and the empty launch is honest; first launch uses one sentence and one primary action; the top bar says Commands; Home has a recent-work strip. It was already green on `pnpm typecheck`, `tokens:check`, `pages:check`, 10 targeted test files (115 tests), `pnpm build` and `pnpm package` (447 MB dmg), so it was committed before step 0.1 rather than left to mix into every overnight commit.
@@ -17,6 +17,8 @@ Baseline: typecheck ok · default full suite exits 1 on two known environment/lo
 - 2026-12-01 Treat the starting commit as `2a9ca9ec`, with `1cb1b0d2` recorded as the inherited main tip, so the run does not hide the commit it actually starts from.
 - 2026-12-01 The shell starts with `ELECTRON_RUN_AS_NODE=1`, so `episode-budget` must be run with it unset; the default suite's failure is the harness environment, not the code.
 - 2026-12-01 `experiment-preflight` takes 117.7 s alone and times out at 120 s under parallel load. The suite stays as it is; the baseline records it as load-sensitive rather than calling the parallel run green.
+- 2026-12-01 A1 keeps the contract canonical (metres, radians, seconds, right-handed, `xyzw` with named components) and moves every source convention into a `Convention` attached per source or stream. Provenance is a discriminated union, so `inferred` and `executable-load` can say they have no line instead of inventing one.
+- 2026-12-01 A1 models `mimic` and `passive` as joint kinds, and also carries a `passive` boolean so an unactuated revolute joint keeps its motion kind instead of losing it.
 
 ## Later (out of scope ideas)
 - The architecture report's `keplerd`/CRWG proposal is a larger boundary than Stage A/B; record it as a direction, not a dependency.
@@ -25,4 +27,5 @@ Baseline: typecheck ok · default full suite exits 1 on two known environment/lo
 - 2026-12-01T06:40Z 0.1 Read the brief and section 6 templates; skimmed `docs/research/strategy-gpt.md`, `master-brief-gpt.md` and `architecture-gemini.md`; recorded git state; created both working files (commit `df68dcdb`).
 - 2026-12-01T06:52Z 0.2 Inspected the shared and main contracts named in 4.11, checked the defects page for what is only partial, and wrote the verified capability map to `CONTEXT-DEEPAI.md` (commit `3af54b18`).
 - 2026-12-01T07:02Z 0.3 Typecheck passed. Default full suite exited 1 on `episode-budget` (Electron env) and `experiment-preflight` (120 s timeout). `episode-budget` passed alone with `ELECTRON_RUN_AS_NODE` unset (63.5 s); `experiment-preflight` passed alone (117.7 s, 5/5). The clean run with Electron enabled and preflight excluded passed 236 files / 2,192 tests, 4 skipped.
-- 2026-12-01T07:05Z 0.3 Seeded SO-101 experiment: 99.0% [96.4, 99.7] over 200 held-out episodes (198/200), seed 7, kinematic, 84.5 s at load 9.31, not judged. The Kaggle fit ran on a T4; the claim is written and refused at the signature because no person was present.
+- 2026-12-01T07:05Z 0.3 Seeded SO-101 experiment: 99.0% [96.4, 99.7] over 200 held-out episodes (198/200), seed 7, kinematic, 84.5 s at load 9.31, not judged. The Kaggle fit ran on a T4; the claim is written and refused at the signature because no person was present (commit `de74b9dc`).
+- 2026-12-01T07:12Z A1 Added `src/shared/embodiment/types.ts` (embodiment, link, joint, tool, sensor, action, observation, convention, transform, provenance, capability, unsupported feature) and a compile sample in `tests/embodiment-types.test.ts`. Typecheck passed; the test passed 2/2.
