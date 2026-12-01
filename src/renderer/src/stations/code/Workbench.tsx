@@ -5,6 +5,7 @@ import { EditorPane } from './EditorPane';
 import { BindingsPanel } from './BindingsPanel';
 import { VocabularyPanel } from './VocabularyPanel';
 import { WorkspacePanel } from './WorkspacePanel';
+import { BuiltinModelsPanel } from './BuiltinModelsPanel';
 import { TerminalDrawer } from '@renderer/components/TerminalDrawer';
 
 /**
@@ -117,6 +118,7 @@ export function Workbench(): JSX.Element {
           <TabStrip />
           <EditorPane />
           <WorkspacePanel />
+          <BuiltinModelsPanel />
           <VocabularyPanel />
         </div>
         <BindingsPanel />

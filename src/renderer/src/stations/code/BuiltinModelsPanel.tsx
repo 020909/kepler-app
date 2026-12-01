@@ -1,0 +1,82 @@
+import { useEffect, useState, type JSX } from 'react';
+import type { BuiltinModelsView } from '../../../../shared/embodiment-builtins.ts';
+import './builtin-models.css';
+
+/**
+ * The four published models, with what the parser held and what it refused.
+ *
+ * This is a panel, not a station: it answers "what can this build open" without a project and
+ * without a run. The unknowns are a disclosure rather than a paragraph, because they matter when
+ * someone is checking a model and are noise when they are not.
+ */
+export function BuiltinModelsPanel(): JSX.Element | null {
+  const [view, setView] = useState<BuiltinModelsView | null>(null);
+  const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'error'>('idle');
+
+  useEffect(() => {
+    const bridge = window.kepler;
+    if (typeof bridge?.embodimentBuiltins !== 'function') {
+      setState('unavailable');
+      return;
+    }
+    let live = true;
+    setState('loading');
+    bridge
+      .embodimentBuiltins()
+      .then((next) => {
+        if (!live) return;
+        setView(next);
+        setState('ready');
+      })
+      .catch(() => {
+        if (live) setState('error');
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (state === 'unavailable' || state === 'idle') return null;
+
+  return (
+    <section className="bm-panel" data-builtin-models={state}>
+      <div className="bm-head">
+        <h3 className="bm-title">Published models</h3>
+        <span className="bm-count">{view?.models.length ?? 0}</span>
+      </div>
+      {state === 'loading' ? <p className="bm-empty">Reading the cache</p> : null}
+      {state === 'error' ? <p className="bm-empty">The model list could not be read</p> : null}
+      {state === 'ready' && view !== null && view.models.length === 0 ? (
+        <p className="bm-empty" data-builtin-empty>{view.sentence}</p>
+      ) : null}
+      {state === 'ready' && view !== null && view.models.length > 0 ? (
+        <ul className="bm-list">
+          {view.models.map((model) => (
+            <li key={model.id} className="bm-model" data-builtin-model={model.id}>
+              <div className="bm-row">
+                <span className="bm-name">{model.label}</span>
+                <span className="bm-meta">
+                  {model.kind} · {model.links} links · {model.joints} joints · {model.channels} actions
+                </span>
+              </div>
+              <details className="bm-more">
+                <summary>{model.unsupported.length === 0 ? 'No unknowns' : `${model.unsupported.length} unknowns`}</summary>
+                {model.unsupported.length > 0 ? (
+                  <ul className="bm-unknowns">
+                    {model.unsupported.map((unknown, index) => (
+                      <li key={`${unknown.feature}-${index}`}>
+                        <span className="bm-unknown-feature">{unknown.feature}</span>
+                        <span className="bm-unknown-line">{unknown.line === null ? 'line unknown' : `line ${unknown.line}`}</span>
+                        <span className="bm-unknown-reason">{unknown.reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </details>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}

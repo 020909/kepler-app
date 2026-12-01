@@ -1,0 +1,98 @@
+.bm-panel {
+  border-top: 1px solid var(--hairline);
+  padding: 12px 16px 16px;
+  background: var(--surface);
+}
+
+.bm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.bm-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.bm-count {
+  font-size: 12px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.bm-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.bm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bm-model {
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.bm-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bm-name {
+  font-size: 13px;
+  color: var(--body);
+}
+
+.bm-meta {
+  font-size: 12px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.bm-more {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.bm-more summary {
+  cursor: pointer;
+}
+
+.bm-unknowns {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.bm-unknowns li {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) auto;
+  gap: 4px 12px;
+}
+
+.bm-unknown-feature {
+  color: var(--body);
+}
+
+.bm-unknown-line {
+  color: var(--ash);
+  font-variant-numeric: tabular-nums;
+}
+
+.bm-unknown-reason {
+  grid-column: 1 / -1;
+  color: var(--mute);
+}

@@ -23,6 +23,7 @@ export * from './ipc/credential.ts';
 export * from './ipc/data.ts';
 export * from './ipc/dataset.ts';
 export * from './ipc/designs.ts';
+export * from './ipc/embodiment.ts';
 export * from './ipc/env.ts';
 export * from './ipc/experiment.ts';
 export * from './ipc/events.ts';

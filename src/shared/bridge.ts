@@ -9,6 +9,7 @@ import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } fr
 import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from './consent.ts';
 import type { WorkspaceLoadRequestView, WorkspaceLoadView, WorkspaceScanView } from './discovery.ts';
 import type { LiveProbeStatusView } from './live-probe.ts';
+import type { BuiltinModelsView } from './embodiment-builtins.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -206,6 +207,8 @@ export interface KeplerBridge {
   workspaceLoad(request: WorkspaceLoadRequestView): Promise<WorkspaceLoadView>;
   /** The last live probe's status for this project, or none. Measurements stay in the cache. */
   workspaceProbeStatus(request: { readonly root: string }): Promise<LiveProbeStatusView>;
+  /** The four published models, with their counts and the features the parser could not hold. */
+  embodimentBuiltins(): Promise<BuiltinModelsView>;
   readProjectFile(request: ProjectReadRequest): Promise<ProjectText>;
   writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText>;
   /** Every place one symbol is named: its definition and the `_target_` values that name it. */

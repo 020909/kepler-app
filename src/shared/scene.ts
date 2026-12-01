@@ -108,8 +108,8 @@ export interface ScenePlan {
   readonly origin: 'world';
   readonly sentence: string;
   readonly robot: {
-    /** The one arm this build has a published model for. */
-    readonly ref: 'so101';
+    /** The embodiment id this scene is built for, such as so101 or panda. */
+    readonly ref: string;
     readonly base: Triple;
     /**
      * How far the published gripper opens. The URDF states a joint angle, not a distance, so the

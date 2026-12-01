@@ -82,6 +82,7 @@ import {
   registerOperationIpc,
   registerConsentIpc,
   registerWorkspaceIpc,
+  registerEmbodimentIpc,
   datasetTools,
   hubTools,
   takeTools,
@@ -227,6 +228,14 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
       name: 'workspace',
       register: (ipcMain) =>
         registerWorkspaceIpc(ipcMain, path.join(deps.userData, WORKSPACE_CACHE_DIR)),
+    },
+    {
+      name: 'embodiment',
+      register: (ipcMain) =>
+        registerEmbodimentIpc(
+          ipcMain,
+          () => process.env.KEPLER_MENAGERIE ?? path.join(deps.simRoot, '.cache', 'conformance', 'mujoco-menagerie'),
+        ),
     },
     { name: 'terminal', register: (ipcMain) => registerTerminalIpc(ipcMain, deps.terminal) },
     { name: 'attempt', register: (ipcMain) => registerAttemptIpc(ipcMain, deps.launcher) },

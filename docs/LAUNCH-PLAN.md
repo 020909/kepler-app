@@ -276,7 +276,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K1.15 Cache parsed embodiments under the app-data directory keyed by file hash. · test: a second parse reads the cache and the hash matches
 - [x] K1.16 Extend `from-urdf.ts` to a floating base when the root is not fixed. · test: a URDF with a floating root reports a floating base
 - [x] K1.17 Extend `from-urdf.ts` to report mimic joints and closed chains as unsupported with the joint names. · test: a mimic fixture names the joint and its source
-- [ ] K1.18 Give each domain a minimal scene vocabulary: `flat-v1` (arm), `stand-v1` (humanoid), `drive-v1` (base), `hover-v1` (drone). · test: each vocabulary has nouns and builders and no desk noun appears
+- [x] K1.18 Give each domain a minimal scene vocabulary: `flat-v1` (arm), `stand-v1` (humanoid), `drive-v1` (base), `hover-v1` (drone). · test: each vocabulary has nouns and builders and no desk noun appears
 - [x] K1.19 Add `pnpm robots:import` printing counts, joints and unsupported features for the four models. · test: the output matches the hand counts in `docs/any-robot.md`
 - [x] K1.20 Test the Panda counts (11 bodies, 14 joints) against the values read by hand from the pinned file. · test: `tests/embodiment-panda.test.ts`
 - [x] K1.21 Test the G1 counts (30 bodies, 30 joints). · test: `tests/embodiment-g1.test.ts`
@@ -286,7 +286,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K1.25 Property test: parse, serialise the contract, parse the serialised contract, and compare the two trees. · test: 100 generated models, zero mismatches
 - [x] K1.26 Bound the parser: 5 seconds and 4 MB per model, with the bound reported in the result. · test: a 4.1 MB model refuses with `MODEL_TOO_LARGE`
 - [x] K1.27 Update `docs/adapters.md` and the capability matrix rows for the four models, marking simulate not demonstrated yet. · test: the matrix cites the K1 tests
-- [ ] K1.28 Gate: the four models open in the app's Workbench and the unknowns panel names each unsupported feature. · test: `tests/workspace-mjcf-panel.test.tsx`
+- [x] K1.28 Gate: the four models open in the app's Workbench and the unknowns panel names each unsupported feature. · test: `tests/workspace-mjcf-panel.test.tsx`
 
 **Done when.** Four public models open with source-lined provenance; unsupported features are named, never dropped; no geometry is hard-coded; the parser is bounded and cancellable.
 
