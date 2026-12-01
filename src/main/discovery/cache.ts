@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from 
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { WorkspaceReport } from '../../shared/workspace.ts';
+import type { LiveProbeResult } from '../../shared/live-probe.ts';
 
 const run = promisify(execFile);
 const CACHE_VERSION = 1;
@@ -40,6 +41,18 @@ export interface WorkspaceCacheWrite {
   readonly identity: ProjectIdentity;
   readonly signature: string;
 }
+
+interface ProbeEntry {
+  readonly version: 1;
+  readonly identity: ProjectIdentity;
+  readonly cachedAt: string;
+  readonly probe: LiveProbeResult;
+}
+
+export type ProbeCacheRead =
+  | { readonly state: 'hit'; readonly probe: LiveProbeResult; readonly cachedAt: string }
+  | { readonly state: 'miss'; readonly reason: string }
+  | { readonly state: 'stale'; readonly reason: string; readonly cachedAt: string };
 
 async function gitHead(root: string): Promise<string | null> {
   try {
@@ -123,6 +136,10 @@ export class WorkspaceCache {
     return path.join(this.directory, `workspace-${keyOf(identity)}.json`);
   }
 
+  private probeFileFor(identity: ProjectIdentity): string {
+    return path.join(this.directory, `probe-${keyOf(identity)}.json`);
+  }
+
   /** Read a cache entry, or say why it is missing or stale. */
   async read(root: string): Promise<WorkspaceCacheRead> {
     let identity: ProjectIdentity;
@@ -177,6 +194,48 @@ export class WorkspaceCache {
   async clear(root: string): Promise<void> {
     const identity = await projectIdentity(root);
     await rm(this.fileFor(identity), { force: true });
+  }
+
+  /** Attach one live-probe result to the same project identity as the workspace report. */
+  async writeProbe(root: string, probe: LiveProbeResult): Promise<{ readonly file: string; readonly identity: ProjectIdentity }> {
+    const identity = await projectIdentity(root);
+    const file = this.probeFileFor(identity);
+    const temporary = `${file}.${process.pid}.part`;
+    const entry: ProbeEntry = { version: 1, identity, cachedAt: new Date().toISOString(), probe };
+    await mkdir(this.directory, { recursive: true });
+    await writeFile(temporary, `${JSON.stringify(entry, null, 2)}\n`, 'utf8');
+    await rename(temporary, file);
+    return { file, identity };
+  }
+
+  /** Read the probe attached to this project, or say that it is missing or older than the window. */
+  async readProbe(root: string, maxAgeMs = 5 * 60_000): Promise<ProbeCacheRead> {
+    let identity: ProjectIdentity;
+    try {
+      identity = await projectIdentity(root);
+    } catch (error) {
+      return { state: 'miss', reason: `the project could not be resolved: ${(error as Error).message}` };
+    }
+    let raw: string;
+    try {
+      raw = await readFile(this.probeFileFor(identity), 'utf8');
+    } catch {
+      return { state: 'miss', reason: 'no live probe has been attached to this project' };
+    }
+    let entry: ProbeEntry;
+    try {
+      entry = JSON.parse(raw) as ProbeEntry;
+    } catch (error) {
+      return { state: 'miss', reason: `the probe cache is not JSON: ${(error as Error).message}` };
+    }
+    if (entry.version !== 1 || entry.identity.root !== identity.root || entry.identity.git !== identity.git) {
+      return { state: 'miss', reason: 'the probe cache belongs to another identity or format' };
+    }
+    const age = Date.now() - Date.parse(entry.cachedAt);
+    if (!Number.isFinite(age) || age > maxAgeMs) {
+      return { state: 'stale', reason: `the last probe is older than ${Math.round(maxAgeMs / 1000)} s`, cachedAt: entry.cachedAt };
+    }
+    return { state: 'hit', probe: entry.probe, cachedAt: entry.cachedAt };
   }
 
   /**

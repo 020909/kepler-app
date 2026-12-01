@@ -62,14 +62,17 @@ describe('the workspace panel', () => {
   let scan: ReturnType<typeof vi.fn>;
   let load: ReturnType<typeof vi.fn>;
   let read: ReturnType<typeof vi.fn>;
+  let probe: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     scan = vi.fn(async () => VIEW);
     load = vi.fn(async () => ({ ok: true, sentence: 'robot.xacro loaded with xacro', code: null, provenance: null }));
     read = vi.fn(async ({ file }: { file: string }) => ({ path: file, text: 'export {};\n', bytes: 10 }));
+    probe = vi.fn(async () => ({ state: 'ok', sentence: 'the last live probe read 3 events with available calibration', checkedAt: '2026-12-01T00:00:00.000Z' }));
     (window as unknown as { kepler: unknown }).kepler = {
       workspaceScan: scan,
       workspaceLoad: load,
+      workspaceProbeStatus: probe,
       readProjectFile: read,
     };
     useWorkbench.setState({ root: '/lab', tree: null, tabs: [], active: null });
@@ -121,5 +124,8 @@ describe('the workspace panel', () => {
       expect.objectContaining({ root: '/lab', path: 'robot.xacro', format: 'xacro', approvedBy: 'a person at the machine' }),
     );
     expect(container.querySelector('[data-workspace-sentence]')?.textContent).toBe('robot.xacro loaded with xacro');
+    expect(container.querySelector('[data-workspace-probe="ok"]')?.textContent).toBe(
+      'the last live probe read 3 events with available calibration',
+    );
   });
 });

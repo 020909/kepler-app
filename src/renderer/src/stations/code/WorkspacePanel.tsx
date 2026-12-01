@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { useWorkbench } from '@renderer/state/workbench';
 import type { WorkspaceLoadView, WorkspaceScanView } from '../../../../shared/discovery.ts';
+import type { LiveProbeStatusView } from '../../../../shared/live-probe.ts';
 import type { WorkspaceUnknown } from '../../../../shared/workspace.ts';
 import './workspace.css';
 
@@ -73,6 +74,7 @@ export function WorkspacePanel(): JSX.Element | null {
   const [view, setView] = useState<WorkspaceScanView | null>(null);
   const [state, setState] = useState<'idle' | 'scanning' | 'ready' | 'unavailable' | 'error'>('idle');
   const [sentence, setSentence] = useState<string | null>(null);
+  const [probe, setProbe] = useState<LiveProbeStatusView | null>(null);
 
   const scan = useCallback(async (): Promise<void> => {
     if (root === null) return;
@@ -98,9 +100,22 @@ export function WorkspacePanel(): JSX.Element | null {
     if (root === null) {
       setView(null);
       setState('idle');
+      setProbe(null);
       return;
     }
     void scan();
+    const bridge = window.kepler;
+    if (typeof bridge?.workspaceProbeStatus !== 'function') return;
+    let cancelled = false;
+    void bridge
+      .workspaceProbeStatus({ root })
+      .then((next) => {
+        if (!cancelled) setProbe(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [root, scan]);
 
   const load = async (unknown: WorkspaceUnknown): Promise<void> => {
@@ -197,6 +212,10 @@ export function WorkspacePanel(): JSX.Element | null {
       {sentence !== null && state === 'ready' ? (
         <p className="workspace-note" data-workspace-sentence>{sentence}</p>
       ) : null}
+
+      {probe === null ? null : (
+        <p className="workspace-note" data-workspace-probe={probe.state}>{probe.sentence}</p>
+      )}
     </section>
   );
 }

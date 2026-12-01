@@ -1,5 +1,6 @@
 import type { IpcMain } from 'electron';
 import { WorkspaceCache } from '../discovery/cache.ts';
+import { probeStatus } from '../discovery/live-probe.ts';
 import { scanWorkspace } from '../discovery/scan.ts';
 import { runExecutableLoad } from '../discovery/executable-load.ts';
 import type {
@@ -7,9 +8,11 @@ import type {
   WorkspaceLoadView,
   WorkspaceScanView,
 } from '../../shared/discovery.ts';
+import type { LiveProbeStatusView } from '../../shared/live-probe.ts';
 
 export const WORKSPACE_SCAN = 'kepler:workspace:scan';
 export const WORKSPACE_LOAD = 'kepler:workspace:load';
+export const WORKSPACE_PROBE = 'kepler:workspace:probe-status';
 
 function badRequest(sentence: string): WorkspaceLoadView {
   return { ok: false, sentence, code: 'BAD_REQUEST', provenance: null };
@@ -36,6 +39,15 @@ export function registerWorkspaceIpc(ipcMain: IpcMain, cacheDirectory?: string):
     const next = await scanWorkspace(root);
     if (cache !== null) await cache.write(root, next.report).catch(() => undefined);
     return next;
+  });
+
+  ipcMain.handle(WORKSPACE_PROBE, async (_event, request: { readonly root?: unknown } | undefined): Promise<LiveProbeStatusView> => {
+    const root = request?.root;
+    if (typeof root !== 'string' || root.trim() === '') {
+      return { state: 'none', sentence: 'no project folder was named', checkedAt: null };
+    }
+    if (cacheDirectory === undefined) return { state: 'none', sentence: 'this build has no probe cache', checkedAt: null };
+    return probeStatus(root, cacheDirectory);
   });
 
   ipcMain.handle(WORKSPACE_LOAD, async (_event, request: WorkspaceLoadRequestView | undefined): Promise<WorkspaceLoadView> => {

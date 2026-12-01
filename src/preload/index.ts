@@ -6,6 +6,7 @@ import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceAction
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../shared/adoption.ts';
 import type { WorkspaceLoadRequestView, WorkspaceLoadView, WorkspaceScanView } from '../shared/discovery.ts';
+import type { LiveProbeStatusView } from '../shared/live-probe.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
@@ -139,6 +140,10 @@ const bridge: KeplerBridge = {
 
   workspaceLoad(request: WorkspaceLoadRequestView): Promise<WorkspaceLoadView> {
     return ipcRenderer.invoke('kepler:workspace:load', request) as Promise<WorkspaceLoadView>;
+  },
+
+  workspaceProbeStatus(request: { readonly root: string }): Promise<LiveProbeStatusView> {
+    return ipcRenderer.invoke('kepler:workspace:probe-status', request) as Promise<LiveProbeStatusView>;
   },
 
   readProjectFile(request: ProjectReadRequest): Promise<ProjectText> {

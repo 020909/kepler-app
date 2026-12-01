@@ -8,6 +8,7 @@ import type { TranscriptEntry } from './code.ts';
 import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } from './code.ts';
 import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from './consent.ts';
 import type { WorkspaceLoadRequestView, WorkspaceLoadView, WorkspaceScanView } from './discovery.ts';
+import type { LiveProbeStatusView } from './live-probe.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -203,6 +204,8 @@ export interface KeplerBridge {
   workspaceScan(request: { readonly root: string }): Promise<WorkspaceScanView>;
   /** The one approved executable load; the panel's button is the approval. */
   workspaceLoad(request: WorkspaceLoadRequestView): Promise<WorkspaceLoadView>;
+  /** The last live probe's status for this project, or none. Measurements stay in the cache. */
+  workspaceProbeStatus(request: { readonly root: string }): Promise<LiveProbeStatusView>;
   readProjectFile(request: ProjectReadRequest): Promise<ProjectText>;
   writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText>;
   /** Every place one symbol is named: its definition and the `_target_` values that name it. */
