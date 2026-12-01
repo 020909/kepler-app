@@ -1,9 +1,40 @@
 # Kepler: Full Context for a New Agent
 
-**Last updated:** 30 November 2026
+**Last updated:** 1 December 2026
 **Owner:** Aly Maknojiya, Kyros Labs
 **Repository:** github.com/020909/kepler-app (private)
 **Design:** read [`DESIGN.md`](DESIGN.md) before any UI change. It is the visual and copy standard for every screen.
+
+## Next session: UI (start here)
+
+**Current direction:** Claude's design pass is `fc593647`; the agent-dock fix is `ece84acd`. Read `DESIGN.md` before editing anything in `src/renderer`. Warm near-black, one flat orange accent, 232px labeled sidebar, centred Home composer, 420px docked agent, one Settings sheet. The old blue 188px shell and the 2D scene plan are gone; do not revive them.
+
+**What is still wrong, in order:**
+
+1. **Train still shows a fake `attempt 414`.** `TrainStation.tsx` initialises from `LAUNCH_FIXTURES.ready`; the command and attempt are a fixture. `DESIGN.md` rule 4 says no placeholders. Replace it with an honest empty/launch state, keep the real RunBar path, and update `tests/launch.test.tsx` (it expects “creates attempt 414”).
+2. **First launch still has the old long copy and layout.** Shorten it to the same standard as Home: one sentence, one primary action, no “remove model-cache” jargon. `FirstLaunch.tsx` and `adopt.css`.
+3. **The top-bar search overpromises.** It says “Search runs, takes and commands” but dispatches `ACTIONS_EVENT`, which is the commands palette. Either rename it “Commands” or make it search runs and takes.
+4. **Home has no recent work.** Once runs exist it stays a composer and empty space. Add a calm recent-runs/takes strip using existing store data; no new backend.
+5. **Station audit.** Code, Visualise, Replay and Evaluate have not been checked against the five rules after Claude's pass. Look at each at 1440×900; delete explainer paragraphs, uppercase labels and any remaining fixtures.
+6. **Agent no-key state.** The dock and copy are fixed, but verify the key form end to end: choosing a provider, saving a model, saving a key, then sending. The Run button must enable only when the bridge reports a provider and key.
+7. **Suite is not clean.** `episode-budget` is the known laptop failure. `experiment-preflight` and `rehearsal-run` flake under parallel load but pass alone; investigate or document the resource cause rather than calling the suite green.
+8. **Package check.** Rebuild the dmg and confirm the Kepler icon, About panel and packaged menu after the design pass.
+
+**Small prompt for the next session:**
+
+```text
+Read /Users/alymaknojiya/Desktop/kepler-app/KEPLER_CONTEXT.md and DESIGN.md.
+Continue Kepler's UI from main ece84acd. Claude's fc593647 is the current
+direction; do not revert it. Fix, in order: remove the Train attempt-414
+fixture and make the empty launch honest; bring first launch to the same
+copy standard; make the top-bar search say "Commands" or actually search
+runs and takes; add a calm recent-work strip to Home. Then audit every
+station against DESIGN.md's five rules at 1440x900. No new features, no
+placeholders, no gradients or shadows. Run typecheck, tokens:check,
+pages:check, targeted vitest, build and package; report what remains.
+```
+
+---
 
 | Step | What it is | Status |
 |---|---|---|
@@ -170,26 +201,25 @@ A real Electron desktop app (Electron 45, React 19, TypeScript, Zustand, Monaco,
 3. ~~**Finish the signature in the packaged build**~~ — `ffe1ba57`: the verifier runs from the bundle; a person pressed **Sign**; `verdict ok` over a complete claim, human present.
 4. ~~**Finish the audit checks**~~ — `493df124` (step log + solver-ejection), `81e79606` (spawned-inside-support + stuck-to-gripper), `65af57df` (baseline/trained logs separated, failure-only flags, CUDA determinism flags).
 5. ~~**Paired evaluation against scripted baseline**~~ — `65671e62`: trained 63/200 (31.5% [25.5, 38.2]) vs scripted 200/200 (100.0%), **−68.5 pp [−74.5, −61.5]**, Newcombe paired, exact McNemar p < 1e-40.
-6. ~~**UI pass**~~ — `9b28ac5c` (one conversation, model row in the agent pane), `488f959f` (loop timeline, 64px numbers, claim certificate, 460px agent sheet, hidden empty inspector), `90e47f20` (first-launch onboarding, global bar, app icon and menu).
+6. **UI pass** — `9b28ac5c` (one conversation, model row in the agent pane), `488f959f` (loop timeline, 64px numbers, claim certificate), `90e47f20` (first-launch onboarding, global bar, app icon and menu), `fc593647` (Claude: warm palette, 232px sidebar, Home composer, docked agent, Settings sheet, kit.css, DESIGN.md), `ece84acd` (agent docks beside the canvas instead of covering it; short model copy). **Not complete — see the next-session list at the top.**
 
-**Steps 1–5 and the UI pass are complete on `main`; the UI pass is `488f959f`.** The local gates were: the statistics sidecar's build and 25 tests, `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, the suite (**2,192 passed, 1 known laptop failure, 4 skipped**), the refusal rehearsal, and `pnpm build`. No CI was waited for.
+**Steps 1–5 are complete. The UI is active, not complete; the current commit is `ece84acd`.** Typecheck, tokens and pages pass. Targeted UI tests pass. The full suite still has the known `episode-budget` failure, and `experiment-preflight` / `rehearsal-run` flake under parallel load while passing alone; treat the suite as red until that is understood. The package is 462 MB.
 
-The next work, in order: station-specific UI polish; aggregate the per-run audit labels into the moat dataset; let the agent choose the loop's mode, episodes and seed and write the configs itself. Hardware connectors and world models stay out until those land.
+The next work, in order: the UI list at the top of this document; then aggregate the per-run audit labels into the moat dataset; then let the agent choose the loop's mode, episodes and seed and write the configs itself. Hardware connectors and world models stay out until those land.
 
-## The interface (30 November, `488f959f` and `90e47f20`)
+## The interface (1 December, Claude `fc593647` + dock `ece84acd`)
 
-The design is Cursor-shaped: dark, hairline borders, content as the interface, one blue accent, no shadows or gradients. Geist and Geist Mono throughout; a new `type-display` token (64px) exists solely for the one number a decision rests on.
+Claude's pass replaced the earlier blue/188px shell. The current direction is warm near-black with one flat signal orange; Geist sans for prose, mono only for code. `DESIGN.md` is the standard.
 
-- **Loop** is a command bar, a live timeline and a result, not a form and a log. The nine steps are a vertical line with state nodes; the running node pulses and its clock is elapsed time. Past steps clamp to two lines; the current and refused steps open up. The number is 64px with its interval beside it; the paired delta is its own 28px figure; failures are rows, not cards.
-- **The claim** is a certificate: a state seal (verified / unsigned / not verified), the short claim id, pins, the verifier's own line, and the sign action. The top rule is green, amber or red.
-- **The agent** is a 460px right-hand sheet: fixed header with model, provider and ceiling; a scrolling thread; compact tool calls with arguments folded away; a sticky composer. Model settings fold into one line. The rail has a chat control and `⌘J` still opens it.
-- **First launch** is a branded read of the machine rather than a diagnostic: a wordmark, one sentence about what was read and that it stays local, a hairline scan, rows without cards, and one solid primary action.
-- **The global bar** carries the wordmark, the open folder, `Search ⌘K` and `Agent ⌘J`. Tempo appears only once an iteration exists; before that it was a control with nothing to switch. The app has its own icns, the menu says Kepler and uses the About panel, and the packaged View menu no longer exposes reload or devtools.
-- **The rail** is a 188px labeled sidebar, not a 48px glyph strip. Loop is the primary station at the top; the six workbench stations sit under it. Below 1100px it collapses back to icons.
-- **The plan** is drawn from the sentence: a top-down workspace with the table's metres, the cup's radius, the drawer, the arm base and its published reach. It is labelled a schematic, not a render, and it appears before a run so the empty loop is a place rather than a blank column.
-- **Train** is a two-column workspace (expectation beside command, launch full width) instead of a vertical stack of cards; **Record** is a page over the window rather than a card laid on it. Surfaces were lifted one step out of pure black, and section heads moved from uppercase 10px to sentence-case 12px.
-- **The shell** no longer renders 320px of "not measured": the inspector appears only when a dataset or an episode is selected. The rail controls are 30px, the strip is 40px, and station padding is 16/24 instead of 24/32.
-- **Scope:** Loop, the agent, the certificate and first launch have bespoke layouts. Code, Record, Train, Visualise, Replay and Evaluate inherit the shell, spacing and type but keep their existing internal surfaces; station-specific polish is the next UI pass.
+- **Sidebar** is 232px with logo and open folder, New task, Home, the six workbench stations, and Agent/Settings pinned at the bottom. Below 1100px it collapses to icons.
+- **Top bar** is the run picker on the left and the search/commands button on the right. There is no second strip.
+- **Home** is one centred question, one composer with the Kinematic/Physics switch, an orange send button and two suggestion chips. This is the default screen.
+- **Agent** is a 420px docked panel. It gives up 428px in the canvas so the composer is never covered; below 1180px it overlays. With no key it shows “Connect a model to start” and one model form. It is hidden while first launch is up.
+- **Settings** is one centred sheet with Model and Kaggle, opened from the sidebar or the app menu.
+- **Station pages** share `kit.css`: sentence case, 24px page title, cards with 12px radius, no shadows, no gradients, no uppercase labels.
+- **Scope:** Claude restyled most shell and station surfaces, but Code, Visualise, Replay and Evaluate have not been individually audited. First launch still carries the old long-copy layout. The Train `attempt 414` fixture is still a placeholder.
+
+The old 64px-number, blue-accent, 188px-sidebar and 2D-plan description is superseded; do not resurrect it.
 
 ---
 
@@ -258,6 +288,11 @@ If at any point the product can be described as "a better eval tool" or "a robot
 
 ## Files worth reading first
 
+- `DESIGN.md` — the five UI rules, tokens, layout and copy standard
+- `src/renderer/src/design/kit.css` — the shared cards, buttons, tabs and empty states
+- `src/renderer/src/components/Rail.tsx` — the 232px sidebar
+- `src/renderer/src/components/IterationStrip.tsx` — the top bar and run picker
+- `src/renderer/src/components/OperationPane.tsx` — the docked agent
 - `RESEARCH-CURSOR-FOR-PHYSICAL-AI.md` — the 16-layer plan, all of it
 - `RESEARCH-FINDINGS-ROUND-2.md` — Antioch analysis, PEAR integration, moat detail, Section 8 synthesis
 - `src/main/experiment/index.ts` — the loop composer (sentence to claim)
