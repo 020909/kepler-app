@@ -1,0 +1,93 @@
+# The feedback path the beta uses, in the shape K19's bundle will produce.
+#
+# A free-text issue is a report with the facts missing, so the fields below are the bundle's own
+# fields: version, commit, OS, the last run id, the last crash id and the last 200 log lines, each
+# copied from the preview the user reads before anything leaves their machine. There is no telemetry
+# and no account (ADR-007); this template is the only channel, and the user attaches it.
+#
+# The required fields are the ones a maintainer cannot ask for later without a round trip. The two
+# prose fields are required because "it broke" is not reproducible. The redaction checkbox is required
+# because the log lines are the user's to review, not ours to assume.
+name: Beta feedback
+description: A problem in the Kepler beta, with the bundle the preview showed you
+title: "[beta] "
+labels: ["beta-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Kepler sends nothing on its own. Open **Help -> Send feedback**, review the bundle, and paste
+        its fields below. If a field is not in your bundle, write "not in this build" rather than
+        guessing: a wrong commit or version sends the investigation to the wrong place.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From the bundle, or About Kepler
+      placeholder: 0.9.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: The short sha the bundle names
+      placeholder: ecc617bd
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: As the bundle prints it, with the architecture
+      placeholder: macOS 26.5.1, x86_64
+    validations:
+      required: true
+  - type: input
+    id: last-run
+    attributes:
+      label: Last run id
+      description: The bundle's last run id, or "none yet"
+      placeholder: run-2026-12-01T17-42-44Z
+    validations:
+      required: true
+  - type: input
+    id: last-crash
+    attributes:
+      label: Last crash id
+      description: The bundle's last crash id, or "no crash recorded"
+      placeholder: crash-2026-12-01T17-42-44Z
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Last 200 log lines
+      description: Paste from the preview. Delete any line you do not want to share.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The steps, in order, and the sentence the app showed you
+      placeholder: "1. Opened folder X. 2. Pressed Check. 3. The panel said ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+      description: The truth you expected, not the feature you would like
+    validations:
+      required: true
+  - type: checkboxes
+    id: redaction
+    attributes:
+      label: Before submitting
+      options:
+        - label: I reviewed the bundle and removed anything I did not want to share.
+          required: true
+        - label: I understand that Kepler keeps no telemetry and this issue is the only record.
+          required: true
