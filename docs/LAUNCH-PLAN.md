@@ -302,26 +302,26 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K2.1 Write `docs/protocol-v2.md`: request id, operation, timeout, cancellation, version, closed error codes. · test: the document and the Python worker agree on every field (a shared fixture)
-- [ ] K2.2 Add `sim/mujoco_worker.py` with a handshake that refuses a mismatched protocol version. · test: `tests/mujoco-protocol.test.ts` with a stand-in module
-- [ ] K2.3 Implement `load` for an MJCF path and return nq, nv, nu, body and joint names. · test: the Panda reports 7 actuators
-- [ ] K2.4 Implement `step` with a fixed timestep and return qpos, qvel, contacts and the state hash. · test: 600 steps of a free fall match the analytic drop to 1e-6
-- [ ] K2.5 Implement `reset` with a seed and a stored initial keyframe. · test: two resets produce identical hashes
-- [ ] K2.6 Implement `snapshot` and `restore`. · test: restore then step 10 times equals the uninterrupted run
-- [ ] K2.7 Return contact pairs with body names, depth and normal force. · test: a fallen box reports one floor contact
-- [ ] K2.8 Return sensor readings for gyro, accelerometer and framepos. · test: a still drone reads gravity on the z axis
+- [x] K2.1 Write `docs/protocol-v2.md`: request id, operation, timeout, cancellation, version, closed error codes. · test: the document and the Python worker agree on every field (a shared fixture)
+- [x] K2.2 Add `sim/mujoco_worker.py` with a handshake that refuses a mismatched protocol version. · test: `tests/mujoco-protocol.test.ts` with a stand-in module
+- [x] K2.3 Implement `load` for an MJCF path and return nq, nv, nu, body and joint names. · test: the Panda reports 7 actuators
+- [x] K2.4 Implement `step` with a fixed timestep and return qpos, qvel, contacts and the state hash. · test: 600 steps of a free fall match the analytic drop to 1e-6
+- [x] K2.5 Implement `reset` with a seed and a stored initial keyframe. · test: two resets produce identical hashes
+- [x] K2.6 Implement `snapshot` and `restore`. · test: restore then step 10 times equals the uninterrupted run
+- [x] K2.7 Return contact pairs with body names, depth and normal force. · test: a fallen box reports one floor contact
+- [x] K2.8 Return sensor readings for gyro, accelerometer and framepos. · test: a still drone reads gravity on the z axis
 - [ ] K2.9 Add optional offscreen render behind a flag, using the mode K0.10 proved. · test: a 320x240 frame is a valid PNG or the call refuses by name
-- [ ] K2.10 Honour cancellation and timeout by killing the worker group and returning `CANCELLED` or `TIMEOUT`. · test: a 10 s step with a 1 s timeout returns in under 1.2 s
-- [ ] K2.11 Close the error set: `SIM_BINARY_MISSING`, `MODEL_INVALID`, `PHYSICS_NAN`, `WORKER_CRASHED`, `TIMEOUT`, `CANCELLED`, `UNSUPPORTED`. · test: one fixture per code
-- [ ] K2.12 Add the TypeScript client `src/main/sim/mujoco.ts` speaking protocol v2. · test: the client against the real worker
+- [x] K2.10 Honour cancellation and timeout by killing the worker group and returning `CANCELLED` or `TIMEOUT`. · test: a 10 s step with a 1 s timeout returns in under 1.2 s
+- [x] K2.11 Close the error set: `SIM_BINARY_MISSING`, `MODEL_INVALID`, `PHYSICS_NAN`, `WORKER_CRASHED`, `TIMEOUT`, `CANCELLED`, `UNSUPPORTED`. · test: one fixture per code
+- [x] K2.12 Add the TypeScript client `src/main/sim/mujoco.ts` speaking protocol v2. · test: the client against the real worker
 - [ ] K2.13 Add a supervisor: at most three restarts, no orphan PID after exit, stderr kept for the crash file. · test: SIGKILL the worker and watch it restart twice then refuse
 - [ ] K2.14 Implement `SimulatorAdapter` for MuJoCo with truthful capabilities. · test: `probe`, `capabilities`, `health` and one step
 - [ ] K2.15 Wire the adapter into the embodiment registry so each of the four models resolves to it. · test: four ids, four adapters, no nulls
 - [ ] K2.16 Make `SO101_SIMULATOR` real; delete its `SIM_BINARY_MISSING` refusal. · test: the old adapter test now asserts a step
 - [ ] K2.17 Write the per-episode step log as JSONL, one line per written frame, bounded at 5 MB. · test: a 10 s run writes 300 lines at 30 Hz
 - [ ] K2.18 Measure steps per second for the four models and record it in `docs/perf-budget.md`. · test: the number is within 20% on a second run
-- [ ] K2.19 Determinism test: two separate worker processes, same seed, same hash. · test: `tests/mujoco-determinism.test.ts`
-- [ ] K2.20 Crash test: kill -9 mid-run; the UI shows the crash code, the last frame and the log path. · test: `tests/mujoco-crash.test.ts`
+- [x] K2.19 Determinism test: two separate worker processes, same seed, same hash. · test: `tests/mujoco-determinism.test.ts`
+- [x] K2.20 Crash test: kill -9 mid-run; the UI shows the crash code, the last frame and the log path. · test: `tests/mujoco-crash.test.ts`
 - [ ] K2.21 Add a thin surface: a Simulate action in the Workbench that runs 10 s and shows joints, contacts and the hash. · test: `tests/simulate-surface.test.tsx`
 - [ ] K2.22 Add the runner to the packaged bundle check so a dmg without `sim/` refuses at launch. · test: `tests/package-sim.test.ts`
 - [ ] K2.23 Update `docs/adapters.md` with the MuJoCo adapter as the second worked example. · test: the doc's commands run

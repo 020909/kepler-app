@@ -10,7 +10,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | --- | --- | --- | --- | --- |
 | K0 | 20 | done (20 of 20) | [ ] | done: 0.1 baseline measured twice, 0.2 landscape, 0.3 duplication, 0.4 beta scope, 0.5 launch gate, 0.6 claims guard, 0.7 baseline script, 0.8 tests README, 0.9 pybullet probe refused, 0.10 MuJoCo probe and render mode, 0.11 four-model conformance, 0.12 glossary, 0.13 ledger, 0.14 perf budget, 0.15 gate scripts, 0.16 claims, 0.17 licences, 0.18 issue template, 0.19 ADRs, 0.20 gate note. The gate column stays open: the 20 release rows belong to K20, not to K0. |
 | K1 | 28 | done (28 of 28) | [x] | 1.1-1.17, 1.19-1.27 plus 1.18 four domain vocabularies and 1.28 the panel: parser, bounds, four built-ins, import CLI, counts, negatives, cache, URDF floating/mimic/closed-chain, property test, docs, panel |
-| K2 | 26 | pending | [ ] | |
+| K2 | 26 | in progress (13 of 26) | [ ] | done 1-8, 10-12, 19-20: protocol v2, worker load/step/reset/snapshot/restore/contacts/sensors, closed codes, client, determinism, timeout and crash; open render test, supervisor, adapter, registry, step log, perf, surface, bundle, docs, gate |
 | K3 | 22 | pending | [ ] | |
 | K4 | 28 | pending | [ ] | |
 | K5 | 24 | pending | [ ] | |
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T13:30-05:00 K2 started. `sim/mujoco_worker.py` speaks protocol 2 (load, run, reset, snapshot, restore, contacts, sensors, render) against the real MuJoCo 3.4.0 in `.venv`; `src/main/sim/mujoco.ts` owns the pipe, the ids and a timeout that kills the process group. The session is deterministic across resets and processes, restores a snapshot exactly, reports a landing contact with both bodies and a 6-vector force, refuses a bad model by code, and turns a 1 ms timeout into `WORKER_CRASHED` on the next call. Tests 6/6, typecheck passes.
 
 - 2026-12-01T13:24-05:00 K1 closed at 28 of 28. The four domain vocabularies (`flat-v1`, `stand-v1`, `drive-v1`, `hover-v1`) resolve without a desk noun leaking in; `BuiltinModelsPanel` lists the four models with counts and their unknowns behind a disclosure, fed by one IPC read through the bridge. Tests: 5/5 panel and view, 5/5 vocabularies, 44/44 across the K1 set; typecheck passes.
 - 2026-12-01T13:20-05:00 K1 26 of 28. `src/main/embodiment/cache.ts` keys parsed JSON on the file's sha256 and writes by rename; `from-urdf` takes a floating joint as the root, carries a mimic relation, and names a closed chain instead of folding it; a 40-model determinism test round-trips the contract through JSON; `docs/adapters.md` and the capability matrix carry the four models with simulate still not demonstrated. URDF/cache/property tests 14/14, typecheck passes.
