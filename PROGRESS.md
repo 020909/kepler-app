@@ -35,7 +35,7 @@ Baseline: typecheck ok · default full suite exits 1 on two known environment/lo
 - Recent commits contain no `.claude/`, CAPY notes or design mockups, make no push, and keep one step per commit.
 - [x] B11 Add `docs/capability-matrix.md`: rows for the SO-101 fixed-base arm, the LeRobot v3 dataset and project workspace discovery; columns for open, view, check, simulate, train, evaluate and deploy. Every cell names a test or says **not demonstrated**, and a closing section refuses to turn a type or a UI into a demonstration. Typecheck pass; docs only (the cited tests are in the matrix's reproduction block) (commit `9937fc9b`)
 - [x] B12 Update `KEPLER_CONTEXT.md` with the discovery modules and an explicit SO-101-only paragraph; add `docs/adapters.md` with the nine families, the SO-101 example and the steps for adding one; add `docs/licenses.md` tracking code, fonts, model/meshes, simulators, datasets and fixtures separately. Typecheck pass; pages:check pass; page/refusal guards 17/17 pass (commit `f2a68ebb`)
-- [x] B13 Final typecheck, `tokens:check`, `pages:check` and full suite: 256 files / 2,273 tests passed, 4 skipped, with the load-sensitive `experiment-preflight` excluded; `pnpm conformance` passes all B10 assertions. Final report below (commit at this step)
+- [x] B13 Final typecheck, `tokens:check`, `pages:check` and full suite: 256 files / 2,273 tests passed, 4 skipped, with the load-sensitive `experiment-preflight` excluded; `pnpm conformance` passes all B10 assertions. Final report below (commit `3ad072b6`)
 
 ## Additional work (not in the brief's Stage B checklist)
 
@@ -44,6 +44,13 @@ These were implemented while the checklist was misread. They are useful and test
 - [x] Semantic diff in `src/shared/embodiment/semantic-diff.ts` — snapshot units, frames, limits, collision provenance, assumptions and readings; `loadGate` blocks a face-value change without a correction. 6/6 tests (commit `44c98f8c`).
 - [x] Evaluation integrity in `src/main/evaluation/integrity.ts` — suite seal, reset determinism, paired validation, physics flags and preflight. 7/7 tests (commit `78083c28`).
 - [x] Bounded live probe in `src/main/discovery/live-probe.ts` — N events, timeout, cancellation, calibration and cache status. 5/5 tests (commit `48e323b3`).
+
+## Checkpoint after B13 (2026-12-01T04:20Z)
+- Typecheck: pass.
+- Full suite with the known load-sensitive `experiment-preflight` excluded (episode-budget included, Electron enabled): **256 files / 2,273 tests passed, 4 skipped, 0 failed**.
+- `experiment-preflight` alone remains 4/5; the 120 s timeout moves between its tests. No code changed since that result.
+- Recent commits (`3ad072b6`, `5d2429eb`, `82c499f6`, `18472a32`, `f2a68ebb`) touch only the final report, conformance assertions/harness, diagnostics and docs; no forbidden file, no push, no main-to-renderer import. Sections 1 and 4 are satisfied.
+- No unchecked step remains; A9 is blocked on the Kaggle quota. The final report is above.
 
 ## Checkpoint after A7 (2026-12-01T02:45Z)
 - Typecheck: pass.
@@ -120,7 +127,8 @@ These were implemented while the checklist was misread. They are useful and test
 - 2026-12-01T04:00Z Correction: the commits labelled B8/B9/B10 in this log implemented semantic diff, evaluation integrity and the live probe, which are **not** the brief's Stage B B8/B9/B10. They are recorded under Additional work; the checklist now has the brief's actual B8 done and B9/B10 open. B8 added the diagnostics list and Monaco markers (`workspace-markers.ts`, `state/workspace-diagnostics.ts`); diagnostics/panel/refusal tests 8/8 (commit `18472a32`).
 - 2026-12-01T09:10Z B9 Added `scripts/conformance.mjs` and the `conformance` package script. It initialises a sparse clone per repository, fetches the pinned SHA, verifies the licence text, and for `lerobot/pusht` downloads `meta/info.json`, the episode index and one data Parquet. The manifest is `.cache/conformance/manifest.json`; `.cache/` is ignored. Typecheck passed; two runs cached 3/3 sources (644 MB) (commit `82c499f6`).
 - 2026-12-01T04:14Z B10 Added `scripts/conformance-assert.mjs` and chained it after the B9 download. The assertions pass for the arm, humanoid, mobile, UR Xacro and `pusht` cases; they include the aborted-signal, one-file-bound/recovery and empty-folder cases and verify the tree digest is unchanged. Typecheck passed; the full `pnpm conformance` run printed `all B10 assertions passed` (commit `5d2429eb`).
-- 2026-12-01T04:16Z B13 Final checks: typecheck, `tokens:check` and `pages:check` passed; the suite passed 256 files / 2,273 tests, 4 skipped, with `experiment-preflight` excluded. The final report is below.
+- 2026-12-01T04:16Z B13 Final checks: typecheck, `tokens:check` and `pages:check` passed; the suite passed 256 files / 2,273 tests, 4 skipped, with `experiment-preflight` excluded. The final report is below (commit `3ad072b6`).
+- 2026-12-01T04:20Z Checkpoint: typecheck passed; the suite repeated at 256 files / 2,273 tests, 4 skipped, 0 failed. Recent commits comply with sections 1 and 4; no drift found and no unchecked step remains. A9 stays blocked.
 
 ## Final report
 
@@ -139,7 +147,7 @@ quota; no step was skipped. The commits below are the record.
   interpreter via `KEPLER_FIT_PYTHON` / `--fit-python`.
 - **B1–B12:** `f8ef51c9`, `3acec0e4`, `720d00fa`, `be52a3fb`, `8f926e2f`, `b7df598e`,
   `fd58dca5`, `18472a32`, `82c499f6`, `5d2429eb`, `9937fc9b`, `f2a68ebb`.
-- **B13:** this commit — final checks and this report.
+- **B13:** `3ad072b6` — final checks and this report.
 - **Additional work (explicitly not the brief's B8/B9/B10):** semantic diff `44c98f8c`; evaluation
   integrity `78083c28`; live probe `48e323b3`. The checkpoint refusal fix is `db619dca`.
 
