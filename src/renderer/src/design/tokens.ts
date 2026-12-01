@@ -29,27 +29,27 @@ export type ColorToken = {
 /** The surface ladder. Depth is a lighter surface and a hairline, never a shadow. */
 export const surfaceTokens = {
   canvas: {
-    value: '#07080A',
+    value: '#0A0A0B',
     role: 'Window and page background, the dominant surface',
   },
   well: {
-    value: '#0A0B0C',
+    value: '#08090A',
     role: 'A recess, not a rung: an inset strip or code well inside a card, darker than the surface it sits in',
   },
   surface: {
-    value: '#0D0D0D',
+    value: '#111112',
     role: 'Panels and rails, one notch above the canvas',
   },
   elevated: {
-    value: '#101111',
+    value: '#171719',
     role: 'Raised fill: focused row, popover, input',
   },
   card: {
-    value: '#121212',
+    value: '#1C1C1F',
     role: 'The top of the ladder: cards, keycaps, hovered rows',
   },
   hairline: {
-    value: '#242728',
+    value: '#2A2B2D',
     role: 'The universal one pixel border, 1px, always',
   },
   'hairline-soft': {

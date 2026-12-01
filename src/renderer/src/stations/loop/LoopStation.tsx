@@ -4,6 +4,7 @@ import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/s
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, whatOf, UNSIGNED, type RowState } from './loop';
+import { SceneSketch } from './SceneSketch';
 import './loop.css';
 
 const STATION = stationById('loop');
@@ -338,7 +339,7 @@ export function LoopStation(): JSX.Element {
       <div className="loop-body">
         <div className="loop-steps-column">
           <p className="loop-column-head">
-            nine steps
+            Steps
             <span className="loop-column-count" data-loop-progress>
               {ranCount} of {view.length}
             </span>
@@ -382,14 +383,17 @@ export function LoopStation(): JSX.Element {
               surface; a blank would make it look like a bug.
             */
             <div className="loop-absent" data-loop-result="none">
-              <p className="loop-absent-mark" aria-hidden="true">
-                {'\u2014'}
-              </p>
-              <p className="loop-empty" data-loop-absent-note>
-                {phase === 'refused'
-                  ? 'The sentence was answered before a demonstration was generated, so no rate was measured.'
-                  : 'The first two steps are answered before anything is spent, so an impossible sentence comes back as a sentence rather than as a run.'}
-              </p>
+              <SceneSketch sentence={sentence === '' ? PLACEHOLDER : sentence} example={sentence === ''} />
+              <div className="loop-absent-copy">
+                <p className="loop-absent-mark" aria-hidden="true">
+                  {'\u2014'}
+                </p>
+                <p className="loop-empty" data-loop-absent-note>
+                  {phase === 'refused'
+                    ? 'The sentence was answered before a demonstration was generated, so no rate was measured.'
+                    : 'The first two steps are answered before anything is spent, so an impossible sentence comes back as a sentence rather than as a run.'}
+                </p>
+              </div>
             </div>
           ) : (
             <section className="loop-result" data-loop-result="present" aria-label="the result">
@@ -468,7 +472,7 @@ export function LoopStation(): JSX.Element {
 
           <section className="loop-failures" data-loop-failures={String(failures.length)} aria-label="the failures">
             <p className="loop-column-head">
-              failures
+              Failures
               <span className="loop-column-count">{failures.length === 0 ? 'none' : String(failures.length)}</span>
             </p>
             {audit === null ? null : (
@@ -499,7 +503,7 @@ export function LoopStation(): JSX.Element {
           {claim === null ? null : (
             <section className="loop-claim" data-loop-claim={claimState(claim)} aria-label="the claim">
               <div className="loop-cert-head">
-                <span className="loop-column-head">certificate</span>
+                <span className="loop-column-head">Certificate</span>
                 <span className="loop-cert-state" data-loop-claim-state={claimState(claim)}>
                   {claimState(claim) === 'verified' ? 'verified' : claimState(claim) === 'unsigned' ? 'unsigned' : 'not verified'}
                 </span>

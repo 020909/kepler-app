@@ -1,0 +1,52 @@
+.scene-sketch {
+  margin: 0;
+  overflow: hidden;
+  border: var(--border) solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.scene-sketch svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.scene-sketch-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border-bottom: var(--border) solid var(--hairline);
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.scene-sketch-head span:first-child {
+  color: var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.scene-sketch figcaption {
+  padding: 6px var(--space-12);
+  border-top: var(--border) solid var(--hairline);
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.scene-sketch-empty {
+  padding: var(--space-16);
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.scene-sketch-empty p {
+  margin: 0;
+}

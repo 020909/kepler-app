@@ -7,12 +7,12 @@
 
 :root {
   color-scheme: dark;
-  --canvas: #07080A;
-  --well: #0A0B0C;
-  --surface: #0D0D0D;
-  --elevated: #101111;
-  --card: #121212;
-  --hairline: #242728;
+  --canvas: #0A0A0B;
+  --well: #08090A;
+  --surface: #111112;
+  --elevated: #171719;
+  --card: #1C1C1F;
+  --hairline: #2A2B2D;
   --hairline-soft: rgba(255, 255, 255, 0.08);
   --hairline-strong: rgba(255, 255, 255, 0.16);
   --ink: #F4F4F6;
