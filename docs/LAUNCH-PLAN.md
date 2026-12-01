@@ -799,7 +799,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K14.8 Persist panel sizes and tab order per project. · test: reopen restores them
 - [ ] K14.9 Add `Reset layout` with one confirmation. · test: the default layout returns
 - [x] K14.10 Build the bottom dock: timeline mini, jobs, diagnostics, logs. · test: four tabs, one active
-- [ ] K14.11 Build the status bar: worker health, storage, job count, safety mode. · test: each item has a tooltip with the detail
+- [x] K14.11 Build the status bar: worker health, storage, job count, safety mode. · test: each item has a tooltip with the detail
 - [ ] K14.12 Define the focus model: one visible ring, no trap, restore focus on close. · test: a keyboard-only traversal
 - [ ] K14.13 Publish the keyboard map in the app and in `docs/shortcuts.md`. · test: no duplicate binding
 - [ ] K14.14 Make 1280x800 usable: collapse secondary panels before the editor narrows below 520px. · test: the viewport keeps its minimum

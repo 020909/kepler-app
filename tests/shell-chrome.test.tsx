@@ -12,7 +12,7 @@ describe('the shell chrome', () => {
   let container: HTMLDivElement;
   let root: Root;
   beforeEach(() => { container = document.createElement('div'); document.body.append(container); root = createRoot(container); });
-  afterEach(() => { act(() => root.unmount()); container.remove(); });
+  afterEach(() => { act(() => root.unmount()); container.remove(); delete (window as unknown as { kepler?: unknown }).kepler; });
 
   it('opens the dock on a tab and shows its empty sentence', async () => {
     await act(async () => root.render(<BottomDock />));
@@ -22,8 +22,19 @@ describe('the shell chrome', () => {
     expect(container.querySelector('[data-dock-body]')?.textContent).toContain('No jobs in this project');
   });
 
-  it('always shows the simulation label in the status bar', async () => {
+  it('reads the attempt count and always shows the simulation label', async () => {
+    (window as unknown as { kepler: unknown }).kepler = { attempts: async () => [{}, {}, {}] };
     await act(async () => root.render(<StatusBar />));
+    await act(async () => { await Promise.resolve(); });
+    expect(container.querySelector('[data-status-jobs]')?.textContent).toBe('3 jobs');
+    expect(container.querySelector('[data-status-safety]')?.getAttribute('title')).toContain('no command reaches hardware');
+  });
+
+  it('says unavailable when the bridge has no attempt book', async () => {
+    (window as unknown as { kepler: unknown }).kepler = {};
+    await act(async () => root.render(<StatusBar />));
+    await act(async () => { await Promise.resolve(); });
+    expect(container.querySelector('[data-status-jobs]')?.textContent).toBe('Job count unavailable');
     expect(container.querySelector('[data-status-safety]')?.textContent).toBe('Simulation only');
     expect(container.querySelector('[data-status-worker]')?.textContent).toContain('MuJoCo 3.4.0');
   });
