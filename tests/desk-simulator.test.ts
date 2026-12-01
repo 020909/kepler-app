@@ -8,7 +8,8 @@
  * simulation is supported rather than needed.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DESK_V1 } from '../src/shared/embodiment/desk-v1.ts';
@@ -44,12 +45,16 @@ describe.skipIf(!available)('the SO-101 desk simulator', () => {
     await session.close();
   }, 60_000);
 
-  it('refuses a plan the compiler cannot turn into a jaw', async () => {
+  it('removes its temp scene when the session closes', async () => {
+    const count = (): number => readdirSync(tmpdir()).filter((name) => name.startsWith('kepler-desk-')).length;
+    const before = count();
+    const plan = planFromSentence('a table and a red cup', DESK_V1).plan;
+    if (plan === null) throw new Error('the fixture sentence did not resolve');
     const adapter = simulatorFor('so101', environment);
-    expect(adapter).not.toBeNull();
-    if (adapter === null) return;
-    const empty = { ...planFromSentence('a table and a red cup', DESK_V1).plan!, robot: { ref: 'so101', base: [9, 9, 9] as const, jawOpeningM: 0.05 } };
-    const loaded = await adapter.load(empty);
-    expect(loaded.ok || loaded.error.code === 'CONVERSION_LOSS_BLOCKER').toBe(true);
+    if (adapter === null) throw new Error('no SO-101 adapter');
+    const loaded = await adapter.load(plan);
+    expect(loaded.ok, loaded.ok ? '' : loaded.error.message).toBe(true);
+    if (loaded.ok) await loaded.value.close();
+    expect(count()).toBe(before);
   }, 30_000);
 });
