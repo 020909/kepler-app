@@ -1,9 +1,9 @@
 # deepAI working context
 
 ## Current step
-A8 is complete. The next step is A9: run the full suite and the seeded SO-101 experiment again, and record both against the step 0.3 baseline.
+A9 is blocked on an external quota. The full suite passed 243 files / 2,214 tests with the two known files excluded. Two seeded SO-101 attempts were refused at `train` by `Kaggle refused the push: Maximum batch GPU session count of 2 reached`, so their 100.0% [98.1, 100.0] is the untrained baseline, not the 99.0% [96.4, 99.7] regression. Unblock with a free Kaggle session or `KEPLER_FIT_PYTHON`/`--fit-python`. The next unchecked step is A10.
 
-Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`. A2: `bd3f71ca`. A3: `c747470c`. A4: `434e63c3`. A5: `16477358`. A6: `c1ef4a70`. A7: `3883dcea`. Checkpoint fix: `23db9b4e`.
+Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`. A2: `bd3f71ca`. A3: `c747470c`. A4: `434e63c3`. A5: `16477358`. A6: `c1ef4a70`. A7: `3883dcea`. A8: `4275e232`. Checkpoint fix: `23db9b4e`.
 
 ## Verified capability map
 Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `built` means the code path exists and is referenced by a test or the context record; `partial` means the code works for one domain or one operation and says so; `documented only` means a report or brief describes it and no implementation exists; `unverified` means nobody measured it.
@@ -36,6 +36,7 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - Typecheck: pass.
 - Full suite: default run exits 1 on the two known files; the clean accounting is 237 files passed and one skipped, 2,197 tests passed and four skipped, when `episode-budget` has Electron enabled and `experiment-preflight` is run alone.
 - Seeded SO-101: `make the SO-101 pick up the red cup and put it in the drawer`, seed 7, 200 held-out, kinematic. Result: **99.0% [96.4, 99.7]** over 200 held-out episodes (198/200), Wilson 95, 84.5 s at load 9.31, marked not judged. The fit ran on a Kaggle T4 (`sha256:0f3332184f611…`); the claim was written and the bundle refused because no person was present. Trial: `/tmp/kepler-so101-baseline-0.3/trial.json`.
+- A9's seeded regression is blocked by an external quota, not by code: two attempts both failed with `Maximum batch GPU session count of 2 reached`, so the evaluation is the untrained baseline. Do not compare that 100.0% [98.1, 100.0] to the 99.0% [96.4, 99.7] baseline. A9's suite half passed 243 files / 2,214 tests, 4 skipped, with `experiment-preflight` and `episode-budget` excluded. Unblock: free a Kaggle session or set a torch interpreter.
 
 ## Code map
 - `src/shared/`: contracts and pure arithmetic — `identity`, `iteration`, `stats`, `paired`, `cluster`, `physics-audit`, `intake`, `lerobot`, `scene`, `adoption`, `project`, `operation`, and `embodiment/{types,urdf,so101,kinematics,registry,desk-v1}.ts` (A1/A2/A4/A6/A7). Main and renderer both import from here.
