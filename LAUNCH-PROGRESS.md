@@ -10,7 +10,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | --- | --- | --- | --- | --- |
 | K0 | 20 | done (20 of 20) | [ ] | done: 0.1 baseline measured twice, 0.2 landscape, 0.3 duplication, 0.4 beta scope, 0.5 launch gate, 0.6 claims guard, 0.7 baseline script, 0.8 tests README, 0.9 pybullet probe refused, 0.10 MuJoCo probe and render mode, 0.11 four-model conformance, 0.12 glossary, 0.13 ledger, 0.14 perf budget, 0.15 gate scripts, 0.16 claims, 0.17 licences, 0.18 issue template, 0.19 ADRs, 0.20 gate note. The gate column stays open: the 20 release rows belong to K20, not to K0. |
 | K1 | 28 | done (28 of 28) | [x] | 1.1-1.17, 1.19-1.27 plus 1.18 four domain vocabularies and 1.28 the panel: parser, bounds, four built-ins, import CLI, counts, negatives, cache, URDF floating/mimic/closed-chain, property test, docs, panel |
-| K2 | 26 | in progress (25 of 26) | [ ] | done 1-15, 17-26: protocol v2, worker, client, determinism, timeout and crash, adapter, registry, supervisor, bounded step log, timing, PNG render, Simulate button, bundle check, docs, gate; open 16 SO-101 |
+| K2 | 26 | done (26 of 26) | [x] | 1-26: protocol v2, worker, client, determinism, timeout and crash, adapter, registry, supervisor, bounded step log, timing, PNG render, Simulate button, bundle check, docs, gate, and the real SO-101 desk simulator |
 | K3 | 22 | in progress (18 of 22) | [ ] | done 1-11, 13, 14, 16, 19-22: four scenarios, negatives, determinism, script, JSON, matrix, render record, release check; open 12 memory bound, 15 panel capability rows, 17 actuator-missing injection, 18 mesh-path refusal |
 | K4 | 28 | pending | [ ] | |
 | K5 | 24 | pending | [ ] | |
@@ -38,6 +38,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 ## Log
 
+- 2026-12-01T14:55-05:00 K2.16 closed: the shared `SO101_SIMULATOR` stub that answered `SIM_BINARY_MISSING` is gone; `src/main/sim/desk.ts` compiles a desk plan with `physicsScene`, loads it from a temp directory, steps it on the real worker and removes the file on close. `tests/desk-simulator.test.ts` proves a compiled plan resets, steps and closes. K2 is 26 of 26.
 - 2026-12-01T14:40-05:00 K2.9 closed: the worker encodes the offscreen RGB into a real PNG (signature and IHDR dimensions asserted at 64x48), and a keyframe's control is no longer zeroed after reset, which is what let a hovering drone fall. K2 is 25 of 26; SO-101 (K2.16) remains open.
 - 2026-12-01T14:50-05:00 K3 18 of 22. `src/main/sim/scenarios.ts` runs four domains for ten seconds each with a predicate and a genuinely failing negative twin: panda tool 0.319 m (negative 0.041), g1 pelvis 0.792 m (negative 0.140, knee driven 1.2 rad), stretch 2.456 m (negative -0.001), crazyflie drift 0.000 m with no contact (negative lands, 0.088 m with contact). `pnpm robots:verify` writes `docs/robots.json` and exits 1 if a result is the wrong way round; `release:check` reads it. K3.2 and K3.4 were amended in the plan: the arm moves its tool rather than a cube, and the base drives past a metre rather than stopping, because a cube and a stop are K6's policy subjects. Tests 2/2, determinism holds.
 
@@ -107,8 +108,9 @@ MuJoCo with joints, contacts and a state hash on screen. Determinism holds acros
 processes; a snapshot restores exactly; a timeout kills the worker instead of hanging; a crash is a
 typed sentence; the log is bounded.
 
-**What it does not prove.** Nothing about the real robot, nothing about rendering in a headless
-daemon, and nothing about SO-101 through this adapter (K2.16 is open).
+**What it does not prove.** Nothing about the real robot and nothing about rendering in a headless
+daemon. The SO-101 desk simulator is now real: it compiles a plan and steps it (`tests/desk-simulator.test.ts`),
+which is a diagnostic scene, not a trained policy.
 
 ---
 

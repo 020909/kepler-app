@@ -5,12 +5,7 @@ import type {
   HealthStatus,
   ProbeResult,
   RobotAdapter,
-  SimulatorAdapter,
-  SimulatorErrorCode,
-  SimulatorSession,
 } from './types.ts';
-import type { PhysicsAudit } from '../physics-audit.ts';
-import type { ScenePlan } from '../scene.ts';
 
 const checkedAt = (): string => new Date().toISOString();
 
@@ -67,82 +62,3 @@ export const SO101_ROBOT: RobotAdapter = {
   },
 };
 
-const SIMULATOR_CAPABILITIES: CapabilityManifest = {
-  operations: [
-    {
-      operation: 'simulate',
-      capability: {
-        state: 'needs',
-        requirement: 'a MuJoCo backend attached to the simulator adapter',
-      },
-    },
-    {
-      operation: 'audit',
-      capability: {
-        state: 'needs',
-        requirement: 'a run folder whose physics log was written by a simulator',
-      },
-    },
-  ],
-};
-
-/**
- * The SO-101 as a simulator adapter, with the missing backend named.
- *
- * The contract is implemented so a caller can ask the arm whether it can be stepped and get a
- * typed refusal rather than a process that quietly does not exist. A10 does not ship a simulator
- * process in `src/shared/`; the existing Python one lives in `sim/` and would be attached behind
- * this adapter by a later worker boundary.
- */
-export const SO101_SIMULATOR: SimulatorAdapter = {
-  kind: 'simulator',
-  id: 'so101-simulator',
-  name: 'SO-101 MuJoCo simulator',
-
-  async probe(_root: string): Promise<AdapterResult<ProbeResult, SimulatorErrorCode>> {
-    return {
-      ok: true,
-      value: {
-        found: true,
-        confidence: 0.6,
-        sentence: 'the SO-101 scene can be compiled, and no simulator backend is attached yet',
-        evidence: ['src/shared/embodiment/so101.ts', 'sim/physics.py'],
-      },
-    };
-  },
-
-  capabilities(): CapabilityManifest {
-    return SIMULATOR_CAPABILITIES;
-  },
-
-  async health(): Promise<AdapterResult<HealthStatus, SimulatorErrorCode>> {
-    return {
-      ok: true,
-      value: {
-        state: 'unavailable',
-        sentence: 'no MuJoCo backend is attached to this adapter, so it cannot step a scene',
-        checkedAt: checkedAt(),
-      },
-    };
-  },
-
-  async load(_plan: ScenePlan): Promise<AdapterResult<SimulatorSession, SimulatorErrorCode>> {
-    return {
-      ok: false,
-      error: {
-        code: 'SIM_BINARY_MISSING',
-        message: 'this adapter has no MuJoCo backend; attach one before loading a scene',
-      },
-    };
-  },
-
-  async audit(_folder: string): Promise<AdapterResult<PhysicsAudit, SimulatorErrorCode>> {
-    return {
-      ok: false,
-      error: {
-        code: 'SIM_BINARY_MISSING',
-        message: 'this adapter has no MuJoCo backend, so it cannot read a run it did not step',
-      },
-    };
-  },
-};

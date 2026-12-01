@@ -3,12 +3,12 @@
  * The adapter contracts and the one machine that implements two of them.
  *
  * A10's proof is not that nine interfaces compile: it is that the SO-101 answers the shared three
- * calls, that the simulator refuses with its own code rather than pretending, and that a policy's
- * metadata can describe a scripted controller, a chunked VLA and a reasoning policy without a
- * second shape.
+ * calls, that its robot contract names simulation as a need while the main-process desk adapter
+ * supplies the process, and that a policy's metadata can describe a scripted controller, a chunked
+ * VLA and a reasoning policy without a second shape.
  */
 import { describe, expect, it } from 'vitest';
-import { SO101_ROBOT, SO101_SIMULATOR } from '../src/shared/adapters/so101.ts';
+import { SO101_ROBOT } from '../src/shared/adapters/so101.ts';
 import type { AdapterResult, PolicyMetadata, RobotErrorCode } from '../src/shared/adapters/types.ts';
 import { SO101_EMBODIMENT } from '../src/shared/embodiment/so101.ts';
 import { planFromSentence } from '../src/shared/scene.ts';
@@ -30,22 +30,10 @@ describe('the SO-101 adapters', () => {
     expect(health.value.state).toBe('ok');
   });
 
-  it('refuses to simulate without a backend, with the code and the sentence', async () => {
-    const plan = planFromSentence('a table and a red cup').plan;
-    expect(plan).not.toBeNull();
-    const loaded = await SO101_SIMULATOR.load(plan!);
-    expect(loaded.ok).toBe(false);
-    if (loaded.ok) throw new Error('the simulator loaded without a backend');
-    expect(loaded.error.code).toBe('SIM_BINARY_MISSING');
-    expect(loaded.error.message).toContain('MuJoCo');
-
-    const health = await SO101_SIMULATOR.health();
-    expect(health.ok).toBe(true);
-    if (!health.ok) throw new Error(health.error.message);
-    expect(health.value.state).toBe('unavailable');
-    expect(SO101_SIMULATOR.capabilities().operations.find((entry) => entry.operation === 'simulate')?.capability.state).toBe(
-      'needs',
-    );
+  it('keeps simulation a named need on the robot contract until the desk adapter is asked', () => {
+    const simulate = SO101_EMBODIMENT.capabilities.find((entry) => entry.operation === 'simulate')?.capability;
+    expect(simulate?.state).toBe('needs');
+    if (simulate?.state === 'needs') expect(simulate.requirement).toContain('simulator');
   });
 
   it('has a result type that carries a robot error code, not a bare throw', () => {

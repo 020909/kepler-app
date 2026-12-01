@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { SimulatorAdapter } from '../../shared/adapters/types.ts';
 import { BUILTIN_MJCF } from '../embodiment/mjcf-builtins.ts';
 import { MuJoCoAdapter } from './adapter.ts';
+import { DeskSimulator } from './desk.ts';
 
 export interface SimulatorEnvironment {
   readonly python: string;
@@ -12,6 +13,7 @@ export interface SimulatorEnvironment {
 }
 
 export function simulatorFor(id: string, environment: SimulatorEnvironment): SimulatorAdapter | null {
+  if (id === 'so101') return new DeskSimulator({ python: environment.python, script: environment.script });
   const builtin = BUILTIN_MJCF.find((candidate) => candidate.id === id);
   if (builtin === undefined) return null;
   return new MuJoCoAdapter({

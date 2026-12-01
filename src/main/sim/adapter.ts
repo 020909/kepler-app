@@ -31,13 +31,15 @@ function mapError(error: unknown): { code: SimulatorErrorCode; message: string }
   return { code: 'CONVERSION_LOSS_BLOCKER', message: error instanceof Error ? error.message : String(error) };
 }
 
-class MuJoCoSession implements SimulatorSession {
+export class MuJoCoSession implements SimulatorSession {
   private readonly worker: MujocoWorker;
   private toolBody: string | null;
+  private readonly onClose: (() => void) | undefined;
 
-  constructor(worker: MujocoWorker, toolBody: string | null) {
+  constructor(worker: MujocoWorker, toolBody: string | null, onClose?: () => void) {
     this.worker = worker;
     this.toolBody = toolBody;
+    this.onClose = onClose;
   }
 
   private toolOf(frame: { tool?: readonly number[] } | undefined): Triple {
@@ -67,7 +69,7 @@ class MuJoCoSession implements SimulatorSession {
   async step(control: readonly number[], frames = 1): Promise<AdapterResult<SimulatorState, SimulatorErrorCode>> {
     try {
       const ran = await this.worker.run(frames, 1, {
-        ctrl: control,
+        ...(control.length === 0 ? { ctrlMode: 'zero' as const } : { ctrl: control }),
         ...(this.toolBody === null ? {} : { toolBody: this.toolBody }),
       });
       const last = ran.frames.at(-1);
@@ -80,6 +82,7 @@ class MuJoCoSession implements SimulatorSession {
 
   async close(): Promise<void> {
     await this.worker.close();
+    this.onClose?.();
   }
 }
 

@@ -84,6 +84,24 @@ describe('the published models panel', () => {
     expect(line?.textContent).toContain('1234 ms');
   });
 
+
+  it('shows a refusal when the run rejects instead of losing the click', async () => {
+    simulate.mockRejectedValueOnce(new Error('the worker died'));
+    await act(async () => root.render(<BuiltinModelsPanel />));
+    await settle();
+    await act(async () => (container.querySelector('[data-builtin-simulate="panda"]') as HTMLButtonElement).click());
+    await settle();
+    expect(container.querySelector('[data-builtin-result="failed"]')?.textContent).toContain('the worker died');
+  });
+
+  it('lists the models without a run button when the bridge has no simulator call', async () => {
+    (window as unknown as { kepler: unknown }).kepler = { embodimentBuiltins: builtins };
+    await act(async () => root.render(<BuiltinModelsPanel />));
+    await settle();
+    expect(container.querySelector('[data-builtin-model="panda"]')).not.toBeNull();
+    expect(container.querySelector('[data-builtin-simulate]')).toBeNull();
+  });
+
   it('shows the sentence when the cache is empty, not a zero-row table', async () => {
     builtins.mockResolvedValue({ models: [], root: '/lab/none', sentence: 'No published models at /lab/none. Run pnpm conformance.' });
     await act(async () => root.render(<BuiltinModelsPanel />));

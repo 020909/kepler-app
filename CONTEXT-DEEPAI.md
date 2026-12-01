@@ -4,7 +4,7 @@ Updated 1 December 2026 at `d0a0f3e6`. This file is the current state, not the A
 
 ## Current step
 
-K2 is 25 of 26 and K3 is 18 of 22. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. One K2 step remains (SO-101 through the real adapter) and four K3 steps (memory bound, panel capability rows, actuator-missing injection, missing-mesh refusal).
+K2 is 26 of 26 and K3 is 18 of 22. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. Four K3 steps remain (memory bound, panel capability rows, actuator-missing injection, missing-mesh refusal).
 
 Nothing is blocked. K3 is open on four hardening steps; K4 can start while they are carried, but the plan must say so in `LAUNCH-PROGRESS.md` rather than pretend the chunk closed.
 
@@ -14,11 +14,11 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | --- | --- | --- | --- |
 | K0 | 20 | done | `docs/landscape-2026-12.md`, `docs/launch-gate.md`, `docs/probes.md`, `docs/baseline.json` |
 | K1 | 28 | done | `src/shared/embodiment/from-mjcf.ts`, four built-ins, `tests/embodiment-*.test.ts`, `docs/any-robot.md` |
-| K2 | 26 | 25 done | `sim/mujoco_worker.py`, `src/main/sim/`, `tests/simulate-run.test.ts`, `docs/protocol-v2.md`; SO-101 open |
+| K2 | 26 | done | `sim/mujoco_worker.py`, `src/main/sim/` (including `desk.ts` for SO-101), `docs/protocol-v2.md` |
 | K3 | 22 | 18 done | `src/main/sim/scenarios.ts`, `docs/robots.json`, `tests/robot-scenarios.test.ts` |
 | K4-K20 | | pending | `docs/LAUNCH-PLAN.md` |
 
-Overall: 91 of 537 steps, 446 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 92 of 537 steps, 445 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 
@@ -49,12 +49,13 @@ Overall: 91 of 537 steps, 446 left. The plan's checkboxes are the step-level tru
 | `src/main/sim/adapter.ts` | `SimulatorAdapter` over a model file |
 | `src/main/sim/registry.ts` | four ids to adapters |
 | `src/main/sim/run.ts` | ten-second diagnostic run + log |
+| `src/main/sim/desk.ts` | SO-101: compile a plan, step it, remove the temp file |
 | `src/main/ipc/sim.ts` | `kepler:sim:simulate` |
 | `src/renderer/src/stations/code/BuiltinModelsPanel.tsx` | the four-model panel and Simulate button |
 
 ## Gate state
 
-Measured 1 December 2026 after the K3 checkpoint: `pnpm test:safe` 269 files passed, 1 skipped; **2,331 tests passed, 4 skipped (2,335 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
+Measured 1 December 2026 after the bug sweep: `pnpm test:safe` 270 files passed, 1 skipped; **2,336 tests passed, 4 skipped (2,340 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
 
 Two files are excluded from `test:safe` by name: `tests/experiment-preflight.test.ts` (load-sensitive 120 s test) and `tests/episode-budget.test.ts` (needs Electron without `ELECTRON_RUN_AS_NODE`). `tests/README.md` has the measured reason; the release note must print the exclusion.
 
@@ -65,6 +66,7 @@ Two files are excluded from `test:safe` by name: `tests/experiment-preflight.tes
 - **Menagerie root.** The app reads `KEPLER_MENAGERIE` or `<simRoot>/.cache/conformance/mujoco-menagerie`. A packaged app has no cache, so the panel shows its empty sentence, which is honest.
 - **`release:check` vs `launch:gate`.** They are separate on purpose: the packaged boot must stay runnable while the 20 release rows are open.
 - **Link check.** `scripts/check-links.mjs` fetches markdown links and needs network; it is not in `pnpm gate`.
+- **Shared adapters cannot own a process.** The SO-101 simulator lives in `src/main/sim/desk.ts`; `src/shared/adapters/so101.ts` is the robot declaration only. Do not add a spawn to shared.
 - **Subagents.** The account allows two at once and a timed-out call can leave a writer alive. Do not let a subagent write into this tree; research only, or a separate worktree.
 - **Large files.** `tools.read` caps what it returns; reading a large file and writing it back truncates it. The plan and `KEPLER_CONTEXT.md` were both damaged this way on 1 December and restored from git. Use `edit` for large files, and run `tests/launch-docs.test.ts` after touching the plan.
 - **One timing flake fixed.** `tests/agent-abort.test.ts` slept 100 ms for a socket close and failed under full-suite load; it now waits for the close event with a 2 s bound.

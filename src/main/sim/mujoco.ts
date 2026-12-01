@@ -63,6 +63,7 @@ export class MujocoWorker {
 
   start(): void {
     if (this.child !== null) return;
+    this.closing = false;
     const child = spawn(this.options.python, [this.options.script], {
       cwd: this.options.cwd,
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -126,7 +127,13 @@ export class MujocoWorker {
         reject(new MujocoError('TIMEOUT', `the simulator did not answer in ${timeoutMs} ms`));
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
-      child.stdin.write(`${JSON.stringify({ version: 2, id, timeout_ms: timeoutMs, ...payload })}\n`);
+      try {
+        child.stdin.write(`${JSON.stringify({ version: 2, id, timeout_ms: timeoutMs, ...payload })}\n`);
+      } catch (error) {
+        this.pending.delete(id);
+        clearTimeout(timer);
+        reject(new MujocoError('WORKER_CRASHED', `the simulator pipe closed: ${error instanceof Error ? error.message : String(error)}`));
+      }
     });
   }
 

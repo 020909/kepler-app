@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react';
 import type { BuiltinModelsView } from '../../../../shared/embodiment-builtins.ts';
 import type { SimulateResult } from '../../../../shared/mujoco.ts';
+import { refusalSentence } from '../../../../shared/refusal.ts';
 import './builtin-models.css';
 
 /**
@@ -30,6 +31,7 @@ export function BuiltinModelsPanel(): JSX.Element | null {
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'error'>('idle');
   const [running, setRunning] = useState<string | null>(null);
   const [results, setResults] = useState<Readonly<Record<string, SimulateResult>>>({});
+  const canSimulate = typeof window.kepler?.simulateModel === 'function';
 
   useEffect(() => {
     const bridge = window.kepler;
@@ -61,6 +63,8 @@ export function BuiltinModelsPanel(): JSX.Element | null {
     try {
       const result = await bridge.simulateModel({ id });
       setResults((held) => ({ ...held, [id]: result }));
+    } catch (error) {
+      setResults((held) => ({ ...held, [id]: { ok: false, code: 'WORKER_CRASHED', sentence: refusalSentence(error) } }));
     } finally {
       setRunning(null);
     }
@@ -89,7 +93,8 @@ export function BuiltinModelsPanel(): JSX.Element | null {
                   {model.kind} · {model.links} links · {model.joints} joints · {model.channels} actions
                 </span>
               </div>
-              <div className="bm-run-row">
+              {canSimulate ? (
+                <div className="bm-run-row">
                 <button
                   type="button"
                   className="bm-run"
@@ -101,6 +106,7 @@ export function BuiltinModelsPanel(): JSX.Element | null {
                 </button>
                 <ResultLine result={results[model.id]} />
               </div>
+              ) : null}
               <details className="bm-more">
                 <summary>{model.unsupported.length === 0 ? 'No unknowns' : `${model.unsupported.length} unknowns`}</summary>
                 {model.unsupported.length > 0 ? (

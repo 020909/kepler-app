@@ -476,7 +476,7 @@ export function parseMjcf(source: MjcfSource): MjcfParseResult {
         geometry,
         provenance: parsed(file, geom.line),
       };
-      if (isVisual(geom, defaults, cls)) visuals.push(shape);
+      if (isVisual(geom, defaults, childClass)) visuals.push(shape);
       else collisions.push(shape);
     }
     const inertial = inertialOf(node, file, notes);
@@ -516,7 +516,7 @@ export function parseMjcf(source: MjcfSource): MjcfParseResult {
       });
     } else {
       for (const joint of jointNodes) {
-        const jointAttrs = resolved(joint, defaults, cls, 'joint');
+        const jointAttrs = resolved(joint, defaults, childClass, 'joint');
         const jointName = jointAttrs['name'] ?? `${name}_joint_${joints.length}`;
         const type = jointAttrs['type'] ?? 'hinge';
         const axis = vec3(jointAttrs['axis'], [0, 0, 1]);
@@ -629,7 +629,7 @@ export function parseMjcf(source: MjcfSource): MjcfParseResult {
   if (sensorRoot !== null) {
     for (const entry of sensorRoot.children) {
       const kind = SENSOR_KINDS[entry.name] ?? 'other';
-      const frame = attr(entry, 'site') ?? attr(entry, 'objtype') ?? 'world';
+      const frame = attr(entry, 'site') ?? attr(entry, 'objname') ?? 'world';
       sensorSpecs.push({
         name: attr(entry, 'name') ?? `${kind}_${sensorSpecs.length}`,
         kind,

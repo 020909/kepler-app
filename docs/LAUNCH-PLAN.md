@@ -317,7 +317,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K2.13 Add a supervisor: at most three restarts, no orphan PID after exit, stderr kept for the crash file. · test: SIGKILL the worker and watch it restart twice then refuse
 - [x] K2.14 Implement `SimulatorAdapter` for MuJoCo with truthful capabilities. · test: `probe`, `capabilities`, `health` and one step
 - [x] K2.15 Wire the adapter into the embodiment registry so each of the four models resolves to it. · test: four ids, four adapters, no nulls
-- [ ] K2.16 Make `SO101_SIMULATOR` real; delete its `SIM_BINARY_MISSING` refusal. · test: the old adapter test now asserts a step
+- [x] K2.16 Make the SO-101 simulator real; delete the `SIM_BINARY_MISSING` refusal (the shared stub is gone, and `src/main/sim/desk.ts` compiles and steps a plan). · test: `tests/desk-simulator.test.ts` compiles, resets and steps a plan
 - [x] K2.17 Write the per-episode step log as JSONL, one line per written frame, bounded at 5 MB. · test: a 10 s run writes 300 lines at 30 Hz
 - [x] K2.18 Measure steps per second for the four models and record it in `docs/perf-budget.md`. · test: the number is within 20% on a second run
 - [x] K2.19 Determinism test: two separate worker processes, same seed, same hash. · test: `tests/mujoco-determinism.test.ts`

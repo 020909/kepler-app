@@ -124,11 +124,12 @@ model file is inside the folder it was given, `capabilities` says simulation is 
 needs a window server, and GPU is refused, `health` loads the model and closes the worker, and
 `loadModel` returns a session whose `reset` and `step` speak the contract's `SimulatorState`.
 
-`load(plan)` and `audit(folder)` refuse with their reason: the plan compiler is the desk path, and
-the audit reader over a step log lands with K4. A refusal with a sentence is the contract's answer;
-an empty success would be a lie.
+For a published model, `load(plan)` refuses because a plan is not a model file, and `audit(folder)`
+refuses until the audit reader lands in K4. The SO-101 is the opposite case: `src/main/sim/desk.ts`
+compiles a plan and steps it, so its `load(plan)` is real. A refusal with a sentence is the contract's
+answer; an empty success would be a lie.
 
-`src/main/sim/registry.ts` resolves the four published models by id. `src/main/sim/supervisor.ts`
+`src/main/sim/registry.ts` resolves the four published models by id. `src/main/sim/desk.ts` is the SO-101: it compiles a desk plan with the existing `physicsScene`, loads the file from a temp directory and removes it on close, which is what replaced the shared `SIM_BINARY_MISSING` refusal. `src/main/sim/supervisor.ts`
 restarts a crashed worker at most three times and keeps its stderr tail for a crash file.
 `src/main/sim/run.ts` is the ten-second diagnostic the Simulate button calls; it writes a bounded
 JSONL step log through `src/main/sim/step-log.ts`.

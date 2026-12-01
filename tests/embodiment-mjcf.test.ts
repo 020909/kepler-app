@@ -122,6 +122,18 @@ describe('parseMjcf reads a model without loading it', () => {
     expect(withInclude.embodiment.links.map((link) => link.name)).toContain('included');
   });
 
+
+  it('applies childclass to the body children and names a sensor by objname', () => {
+    const model = parseMjcf({
+      file: 'defaults.xml',
+      text: '<mujoco model="defaults"><default class="vis"><geom contype="0" conaffinity="0"/></default><worldbody><body name="b" childclass="vis"><joint name="j" type="hinge"/><geom name="g" type="box" size="0.01 0.01 0.01"/></body></worldbody><sensor><framepos name="tip" objtype="body" objname="b"/></sensor></mujoco>',
+    });
+    const body = model.embodiment.links.find((link) => link.name === 'b');
+    expect(body?.visuals).toHaveLength(1);
+    expect(body?.collisions).toHaveLength(0);
+    expect(model.embodiment.sensors.find((sensor) => sensor.name === 'tip')?.frame).toBe('b');
+  });
+
   it('refuses malformed XML by line, not by producing half a robot', () => {
     expect(() => parseMjcf({ file: 'bad.xml', text: '<mujoco><worldbody><body name="a"></worldbody></mujoco>' })).toThrow(/closes/);
     expect(() => parseMjcf({ file: 'bad.xml', text: '<mujoco><worldbody><body name="a">' })).toThrow(/never closed/);

@@ -10,7 +10,7 @@ Legend:
 
 | Robot or domain | Open | View | Check | Simulate | Train | Evaluate | Deploy |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **SO-101 fixed-base arm** | `tests/embodiment-so101.test.ts`, `tests/so101-urdf.test.ts` — the published URDF tree, limits, jaw and quaternion conversion | `tests/spatial-view.test.tsx` — the arm and its proxies in the viewport | `tests/invariants.test.ts`, `tests/semantic-diff.test.ts` — physical invariants and the expansion diff | `tests/physics-mode.test.ts` — the kinematic/physics mode through the test transport; not MuJoCo | Not demonstrated — A9's seeded fit is blocked on the Kaggle quota | `tests/run-experiment.test.ts` — the nine-step trial and rate in the test transport; `tests/evaluation-integrity.test.ts` — the seal/reset/paired gate | Not demonstrated — the adapter declares `SIM_BINARY_MISSING`/no deployment path |
+| **SO-101 fixed-base arm** | `tests/embodiment-so101.test.ts`, `tests/so101-urdf.test.ts` — the published URDF tree, limits, jaw and quaternion conversion | `tests/spatial-view.test.tsx` — the arm and its proxies in the viewport | `tests/invariants.test.ts`, `tests/semantic-diff.test.ts` — physical invariants and the expansion diff | `tests/desk-simulator.test.ts` — a compiled desk scene stepped by MuJoCo 3.4.0 through the real worker | Not demonstrated — A9's seeded fit is blocked on the Kaggle quota | `tests/run-experiment.test.ts` — the nine-step trial and rate in the test transport; `tests/evaluation-integrity.test.ts` — the seal/reset/paired gate | Not demonstrated — the adapter declares `SIM_BINARY_MISSING`/no deployment path |
 | **LeRobot v3 dataset** | `tests/lerobot.test.ts` — `meta/info.json`, features, episode index | `tests/episode-table.test.tsx` — episodes in the table | `tests/audit.test.ts`, `tests/audit-row.test.tsx` — the frame audit and its rows | Not demonstrated | Not demonstrated | Not demonstrated | Not demonstrated |
 | **Franka Emika Panda (MJCF, pinned)** | `tests/embodiment-mjcf-builtins.test.ts` — 12 links, 11 joints, 8 channels from the pinned file | Not demonstrated | Not demonstrated | `tests/robot-scenarios.test.ts` — ten seconds, a predicate and a failing negative twin; diagnostic only | Not demonstrated | Not demonstrated | Not demonstrated |
 | **Unitree G1 (MJCF, pinned)** | the same test — 31 links, 30 joints, 29 channels | Not demonstrated | Not demonstrated | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
@@ -21,9 +21,9 @@ Legend:
 ## What the cells deliberately do not claim
 
 - **Simulate** is a working MuJoCo diagnostic for the four published models: ten seconds, finite
-  state, a state hash and a bounded log (`tests/simulate-run.test.ts`). It is not a policy run: reset,
-  action contract and a success predicate arrive with K3, and SO-101 through this adapter is still open
-  (K2.16).
+  state, a state hash and a bounded log (`tests/simulate-run.test.ts`). K3 adds a predicate and a
+  negative twin per domain (`tests/robot-scenarios.test.ts`). It is not a policy run: the action
+  contract and a learned policy arrive later.
 - **Train** is not a real remote fit. The only seeded run is recorded in `PROGRESS.md` §0.3, and A9
   repeated it only as an untrained baseline because Kaggle refused the push.
 - **Deploy** has only contracts and a simulator-backed rig. No physical robot run, ROS 2 bridge or

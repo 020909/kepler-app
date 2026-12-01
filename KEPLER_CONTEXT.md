@@ -7,11 +7,11 @@
 
 ## Beta build track (1 December 2026)
 
-**[`docs/LAUNCH-PLAN.md`](docs/LAUNCH-PLAN.md) is the plan; [`LAUNCH-PROGRESS.md`](LAUNCH-PROGRESS.md) is the track.** K0 and K1 are done, K2 is 24 of 26, 72 of 537 steps. What is usable today: four published models (Panda, G1, Stretch, Crazyflie) open in the Workbench with their counts and unknowns, and **Simulate 10 s** steps each on MuJoCo 3.4.0 and prints frames, contacts, a state hash and the wall clock.
+**[`docs/LAUNCH-PLAN.md`](docs/LAUNCH-PLAN.md) is the plan; [`LAUNCH-PROGRESS.md`](LAUNCH-PROGRESS.md) is the track.** K0 and K1 are done, K2 is 26 of 26, K3 is 18 of 22, 92 of 537 steps. What is usable today: four published models (Panda, G1, Stretch, Crazyflie) open in the Workbench with their counts and unknowns, and **Simulate 10 s** steps each on MuJoCo 3.4.0 and prints frames, contacts, a state hash and the wall clock. The SO-101 desk simulator compiles its plan and steps it.
 
-New modules: `src/shared/embodiment/from-mjcf.ts`, `src/main/embodiment/{mjcf-builtins,cache,builtins-view}.ts`, `src/main/sim/{mujoco,supervisor,step-log,adapter,registry,run}.ts`, `sim/mujoco_worker.py`. Protocol: `docs/protocol-v2.md`. Four-model evidence: `docs/any-robot.md`.
+New modules: `src/shared/embodiment/from-mjcf.ts`, `src/main/embodiment/{mjcf-builtins,cache,builtins-view}.ts`, `src/main/sim/{mujoco,supervisor,step-log,adapter,desk,registry,run,scenarios}.ts`, `sim/mujoco_worker.py`. Protocol: `docs/protocol-v2.md`. Four-model evidence: `docs/any-robot.md`; the scenario matrix is `docs/robots.json`.
 
-The next chunks are K2's last two steps (render test, SO-101), K3's four-domain scenarios, and K4's physics lie checks. The UI list in the historical section below is now planned for K14-K17, after the features; do not start it early.
+The next chunks are K3's four hardening steps and K4's physics lie checks. The UI list in the historical section below is now planned for K14-K17, after the features; do not start it early.
 
 ---
 
