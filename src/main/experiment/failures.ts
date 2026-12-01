@@ -15,7 +15,7 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { SO101_JOINTS } from '../../renderer/src/stations/spatial/so101.ts';
+import { SO101_JOINTS } from '../../shared/embodiment/so101.ts';
 import { interiorInWorld, resolvedBodies } from '../../shared/scene-compile.ts';
 import type { ScenePlan, Triple } from '../../shared/scene.ts';
 import type { FailureGroup } from '../../shared/experiment.ts';

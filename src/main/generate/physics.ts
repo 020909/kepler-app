@@ -23,7 +23,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { cpus, loadavg } from 'node:os';
 import path from 'node:path';
-import { SO101_JOINTS, SO101_PROXIES } from '../../renderer/src/stations/spatial/so101.ts';
+import { SO101_JOINTS, SO101_PROXIES } from '../../shared/embodiment/so101.ts';
 import type { ScenePlan, Triple } from '../../shared/scene.ts';
 import { sceneSuccess } from '../../shared/scene-compile.ts';
 import {

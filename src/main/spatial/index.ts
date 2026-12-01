@@ -2,13 +2,16 @@
  * The arm the solver poses and the reachability check judges, assembled from the chain the window
  * already draws.
  *
- * The imports below reach into the renderer's spatial station on purpose, and this is the one place
- * in the build that does it. There is one SO-101 in this application: the joint table the viewport
- * draws, the sweep casts against and the labelled reconstruction replays. A main process that owned
- * its own copy for the agent's sake would be a second arm, and the two would agree until the first
- * joint correction — after which a task the agent said was reachable would be one the pane cannot
- * perform. So main borrows the chain rather than restating it, and `tests/inverse-kinematics.test.ts`
- * pins the borrowed chain to the same fixture the viewport is pinned to.
+ * The chain lives in `src/shared/embodiment/so101.ts`, so main and the window read one table rather
+ * than two copies that agree until the first joint correction. This module assembles the arm the
+ * solver poses and the reachability check judges; the forward-kinematics arithmetic still lives in
+ * the renderer's spatial station and is the remaining boundary A4 moves.
+ *
+ * There is one SO-101 in this application: the joint table the viewport draws, the sweep casts
+ * against and the labelled reconstruction replays. A main process that owned its own copy for the
+ * agent's sake would be a second arm, and a task the agent said was reachable would be one the pane
+ * cannot perform. `tests/inverse-kinematics.test.ts` pins the shared chain to the fixture the
+ * viewport is pinned to.
  *
  * The tool point is the jaw's own tip, which is the point `toolPoint` reads and the viewport draws,
  * so a pose this file solves is a pose a surface can draw without a second conversion. The chain it
@@ -16,7 +19,7 @@
  * skipped half the model would be the first step towards the second copy.
  */
 import { framesForChain, transformPoint } from '../../renderer/src/stations/spatial/kinematics.ts';
-import { SO101_GRASP, SO101_PROXIES, SO101_TOOL_CHAIN } from '../../renderer/src/stations/spatial/so101.ts';
+import { SO101_GRASP, SO101_PROXIES, SO101_TOOL_CHAIN } from '../../shared/embodiment/so101.ts';
 import { stretchedPose, type Axes, type IkForward, type IkModel } from '../../shared/inverse-kinematics.ts';
 import { checkReachability, type Arm, type ReachabilityReading, type ReachabilityRequest } from '../../shared/reachability.ts';
 

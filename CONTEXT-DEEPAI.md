@@ -1,9 +1,9 @@
 # deepAI working context
 
 ## Current step
-A2 is complete. The next step is A3: switch the seven main-process importers from `src/renderer/src/stations/spatial/so101.ts` to `src/shared/embodiment/so101.ts`, and pass an `Embodiment` where practical instead of importing SO-101 directly.
+A3 is complete. The next step is A4: add a test that fails if any file under `src/main/` imports from `src/renderer/`, and make it green. Four main files still import the renderer's `kinematics.ts` (`spatial/index.ts`, `experiment/policy.ts`, `generate/index.ts`, `generate/ik.ts`); the renderer HTML path in `src/main/index.ts` and the example string in `code/tools.ts` are not imports.
 
-Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`.
+Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`. A2: `bd3f71ca`.
 
 ## Verified capability map
 Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `built` means the code path exists and is referenced by a test or the context record; `partial` means the code works for one domain or one operation and says so; `documented only` means a report or brief describes it and no implementation exists; `unverified` means nobody measured it.
@@ -15,7 +15,7 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - Physics audit — `src/shared/physics-audit.ts:7`, `src/main/audit/physics.ts:75,140,168` · built. Three checks; only a failed episode is blamed, and one recorded fault is a demonstration.
 - Experiment loop — `src/main/experiment/index.ts:176` run, `:943` sign; `src/main/experiment/parse.ts:61` · built for the SO-101/desk task; partial as a universal loop.
 - English sentence and scene — `src/main/experiment/parse.ts:61`, `src/shared/scene.ts:397` · partial. SO-101 and the desk vocabulary are hard-coded; the vocabulary join reads names, not kinematics.
-- Boundary: main imports renderer geometry — `src/main/experiment/index.ts:35` and the six files named by `grep -rn renderer/src/stations/spatial/so101 src/main` · built, wrong boundary. A2/A3 remove it.
+- Boundary: main imports renderer code — the seven SO-101 imports were removed at A3, but `src/main/{spatial/index,experiment/policy,generate/index,generate/ik}.ts` still import the renderer's `kinematics.ts` · partial, wrong boundary. A4 moves or guards it.
 - Shared embodiment contract — `src/shared/embodiment/types.ts` (A1) and `src/shared/embodiment/so101.ts` (A2) · built. The SO-101 is an `Embodiment` with 7 joints, 8 links, a parallel jaw and a six-channel action/observation space; the renderer re-exports it. `src/shared/adapters/` still does not exist and is A10.
 - Local simulation — `src/main/sim/index.ts:16`, `sim/rollout.py`, `sim/physics.py` · built for MuJoCo/PushT; partial across engines (no Genesis, Isaac or Gazebo adapter).
 - Remote fit — `src/main/remote/kaggle.ts:225` KaggleDriver; `sim/train.py` · built. A fit has run from the application but a person has not pressed the button (KNOWN-DEFECTS); SSH and Slurm are absent.
@@ -55,4 +55,5 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - A1's contract is canonical SI/right-handed/`xyzw` with named quaternion components; source conventions live in `Convention` objects, never in a bare transform. `Provenance` is discriminated so `inferred` and `executable-load` can name a note instead of a line.
 - A1 keeps `mimic` and `passive` in `JointKind` and also carries `JointSpec.passive`; A2 must map the SO-101 without losing either fact. The compile sample is `tests/embodiment-types.test.ts`.
 - A2 keeps `SO101_JOINTS` and `SO101_TOOL_CHAIN` unchanged and builds `SO101_EMBODIMENT` from them. The contract's transforms are canonical `xyzw`; the URDF's published `rpy` is converted, not stored. `src/shared/embodiment/urdf.ts` holds the parser types so the shared table never imports the renderer.
-- The seven main-process importers still point at `src/renderer/src/stations/spatial/so101.ts`, which is now only a re-export. A3 changes those imports; until then, the boundary is not proven by `grep`.
+- A3 removed every `src/main/` import of `renderer/src/stations/spatial/so101.ts`; `grep` is empty. `src/main/generate/index.ts` and `src/main/experiment/policy.ts` read the jaw limit from `SO101_EMBODIMENT`, while the kinematic solvers keep the shared `UrdfJoint` table.
+- The remaining renderer imports are four `kinematics.ts` consumers: `src/main/spatial/index.ts`, `src/main/experiment/policy.ts`, `src/main/generate/index.ts`, `src/main/generate/ik.ts`. A4 must move that arithmetic to shared or pass the needed functions in; `src/main/index.ts`'s `loadFile('../renderer/index.html')` is a path, not an import, and `code/tools.ts` only mentions a renderer path in a tool description.

@@ -14,7 +14,7 @@
  * the caller refuses a sample over.
  */
 import { clampPose, segmentsFor, toolPoint } from '../../renderer/src/stations/spatial/kinematics.ts';
-import { SO101_JOINTS, type Pose } from '../../renderer/src/stations/spatial/so101.ts';
+import { SO101_JOINTS, type Pose } from '../../shared/embodiment/so101.ts';
 import type { Triple } from '../../shared/scene.ts';
 
 /**

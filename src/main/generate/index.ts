@@ -23,7 +23,7 @@
  *   never from a threshold invented after looking at the labels.
  */
 import { clampPose, toolPoint } from '../../renderer/src/stations/spatial/kinematics.ts';
-import { SO101_JOINTS } from '../../renderer/src/stations/spatial/so101.ts';
+import { SO101_EMBODIMENT } from '../../shared/embodiment/so101.ts';
 import type { DatasetEpisodeRows } from '../../shared/lerobot.ts';
 import type { ScenePlan, Triple } from '../../shared/scene.ts';
 import { fitWarnings, resolveAssumptions } from '../../shared/scene.ts';
@@ -36,8 +36,9 @@ export const DEMO_FPS = 30;
 /** How many frames one episode is. Four seconds: reach, grasp, lift, carry, place, release. */
 export const DEMO_FRAMES = 120;
 
-/** The jaw's fully open angle, from the arm's published limit rather than a literal. */
-export const SO101_GRIPPER_OPEN = SO101_JOINTS[5]?.limit?.upper ?? 1.7;
+/** The jaw's fully open angle, read from the embodiment's action channel rather than the table. */
+export const SO101_GRIPPER_OPEN =
+  SO101_EMBODIMENT.actionSpace.channels.find((channel) => channel.joint === 'gripper')?.bounds?.high ?? 1.7;
 
 /** The controller's name, written onto the record so a trajectory can be traced to its author. */
 export const CONTROLLER = 'pick-place/1';

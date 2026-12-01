@@ -32,7 +32,7 @@ import type {
   StepName,
   Trial,
 } from '../../shared/experiment.ts';
-import { SO101_JOINTS, SO101_PROXIES } from '../../renderer/src/stations/spatial/so101.ts';
+import { SO101_JOINTS, SO101_PROXIES } from '../../shared/embodiment/so101.ts';
 import { writeBundle } from '../bundle/index.ts';
 import { writeClaim } from '../claim/index.ts';
 import { canonicalJson } from '../claim/index.ts';

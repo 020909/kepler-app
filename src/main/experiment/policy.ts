@@ -18,13 +18,14 @@
  * 512 radians.
  */
 import { clampPose, toolPoint } from '../../renderer/src/stations/spatial/kinematics.ts';
-import { SO101_JOINTS } from '../../renderer/src/stations/spatial/so101.ts';
+import { SO101_EMBODIMENT } from '../../shared/embodiment/so101.ts';
 import type { ScenePlan, Triple } from '../../shared/scene.ts';
 import { sceneSuccess } from '../../shared/scene-compile.ts';
 import { DEMO_FRAMES, DEMO_FPS } from '../generate/index.ts';
 
 /** The jaw's open limit, which is where a rollout starts and the threshold a close is read against. */
-export const OPEN_JAW = SO101_JOINTS[5]?.limit?.upper ?? 1.7;
+export const OPEN_JAW =
+  SO101_EMBODIMENT.actionSpace.channels.find((channel) => channel.joint === 'gripper')?.bounds?.high ?? 1.7;
 
 /** A checkpoint as the trainer wrote it, checked rather than trusted. */
 export interface Policy {
