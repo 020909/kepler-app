@@ -25,7 +25,7 @@ partial, four have not started.
 | K15 | 5/26 | inventory, sheet, scope, error state, secret guard; reset, validation, onboarding, states open |
 | K16 | 0/28 | not started |
 | K17 | 0/24 | not started |
-| K18 | 14/26 | update manifest, dmg link/checksum, packaged smoke, crash handlers wired for main/renderer/worker; packaged drill and update UI open |
+| K18 | 16/26 | update manifest, dmg link/checksum, packaged smoke, crash handlers, resumable hash-checked download; packaged drill and update UI open |
 | K19 | 16/24 | docs and landing; checksum, Pages deploy, Help, usability pass open |
 | K20 | 0/24 | release candidate not started |
 
@@ -91,7 +91,7 @@ because they are load-sensitive. The safe suite is green; it is not the whole su
 - **Dock**: Diagnostics is live; Timeline, Jobs and Logs are honest empty states.
 - **Project station**: empty state exists there, not in every station.
 - **Deployment**: decisions and a mock process are tested; no Deploy surface and no armed checklist.
-- **Updates**: manifest verification and a manual channel exist; no check/download UI.
+- **Updates**: manifest verification, a manual channel and a resumable hash-checked download exist; no check/download UI.
 - **Crashes**: main, renderer and worker handlers write redacted files under the profile's `crashes/`;
   the packaged crash drill and safe mode are open.
 - **Landing**: the page is built and checked, not deployed; no checksum or stills.

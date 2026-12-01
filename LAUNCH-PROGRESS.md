@@ -26,7 +26,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K15 | 26 | in progress (5 of 26) | [ ] | 1 inventory, 2 sheet, 3 scope, 16 no-secret guard, 21 error state; EmptyState is only in Project, so 20 stays open; open reset/reveal, validation, onboarding, state taxonomy |
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
-| K18 | 26 | in progress (15 of 26) | [ ] | 1 link, 2 sha256, 5 packaged smoke, 6-9 crash handlers, 13-14 manifest, 16 hash, 18 channel, 19 docs, 21 uninstall, 24 release note, 26 commit; packaged crash drill, safe mode, update UI, fresh accounts, gate open |
+| K18 | 26 | in progress (16 of 26) | [ ] | 1 link, 2 sha256, 5 packaged smoke, 6-9 crash handlers, 13-14 manifest, 16 hash, 18 channel, 19 docs, 20 resumable download, 21 uninstall, 24 release note, 26 commit; packaged crash drill, safe mode, update UI, fresh accounts, gate open |
 | K19 | 24 | in progress (16 of 24) | [ ] | 1-4 docs, 6-10 landing and changelog, 14 no third-party script, 16 link check, 17-18 feedback bundle and preview, 20 issue template, 21 support runbook, 24 commit; open stills/checksum, Pages deploy, Help menu, usability pass, gate |
 | K20 | 24 | pending | [ ] | |
 
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T16:58-05:00 K18.20 closed. `downloadUpdate` resumes from the partial file's byte offset, refuses to trust a 200 to a ranged request, verifies the SHA-256 after the last byte, deletes a mismatch and retries a transport failure. `tests/update-download.test.ts` 2/2 with a real local HTTP server that records the range it served.
 
 - 2026-12-01T16:57-05:00 K18.24 closed: `docs/release-notes-0.9.0-beta.1.md` publishes the 419 MB artifact, its SHA-256, the unsigned/manual-update policy, what the build does and does not do, and the one packaged launch it has. It does not claim three installs or offline use.
 

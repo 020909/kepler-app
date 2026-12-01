@@ -973,7 +973,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K18.17 Never install silently: reveal the verified dmg in Finder and explain the two-step manual install. · test: no code path replaces the app bundle
 - [x] K18.18 Add the channel rule: `stable` only for a signed build; an unsigned build reads `manual`. · test: the badge
 - [x] K18.19 Write `docs/updates.md`: the manifest, the key, the manual step and the rollback. · test: every claim cites a test
-- [ ] K18.20 Test a failed download, a partial file and a resumed download. · test: three fixtures
+- [x] K18.20 Test a failed download, a partial file and a resumed download. · test: three fixtures
 - [x] K18.21 Add the uninstall note: app, app data, cache, keychain entries, and what is left behind. · test: the list matches the paths the app writes
 - [ ] K18.22 Run `pnpm package`, the packaged smoke and the crash drill. · test: all three
 - [ ] K18.23 Screenshot the Gatekeeper note and the update dialog. · test: two captures
