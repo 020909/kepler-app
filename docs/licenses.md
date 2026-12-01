@@ -14,22 +14,40 @@ isolation, not compliance.
 | Runtime | `hyparquet` | MIT | `package.json` |
 | Interface font | Geist and Geist Mono | SIL Open Font License 1.1 | `src/renderer/src/design/tokens.ts` |
 | Robot model | SO-101 URDF and meshes (TheRobotStudio / Hugging Face) | Apache-2.0 | `fixtures/so101/LICENSE` |
-| Simulator | MuJoCo | Apache-2.0 | Python dependency, not vendored in `src/` |
+| Simulator | MuJoCo 3.4.0 (the `darwin-x64` pin in `src/shared/environment.ts`; 4.x has no Intel macOS wheel, per `docs/probes.md`) | Apache-2.0 | Python dependency, not vendored in `src/` |
 | Training stack | LeRobot | Apache-2.0 | Python dependency, not vendored in `src/` |
 | Datasets | Any dataset opened from disk | the dataset's own terms | the dataset's `meta/info.json` and source page; not re-licensed by Kepler |
 | Research fixtures | `fixtures/published/` | the published evaluation's own terms | verify before redistribution; the fixture README names the source |
 
 ## Conformance sources
 
-`pnpm conformance` downloads these pinned revisions into `.cache/conformance/` (git-ignored, 644 MB
-for the three trees on 1 December 2026) and checks the licence text before writing the manifest. They
+`pnpm conformance` downloads these pinned revisions into `.cache/conformance/` (git-ignored, 670 MB
+for the four trees on 1 December 2026) and checks the licence text before writing the manifest. They
 are inputs for the B10 assertions, not files the application redistributes.
 
 | Source | Pin | Licence | Evidence |
 | --- | --- | --- | --- |
-| MuJoCo Menagerie — Franka Panda, Unitree G1, Hello Robot Stretch | `79a68d43c43bf2a2b281495be4c0fe7759506db2` | Apache-2.0 | `.cache/conformance/mujoco-menagerie/LICENSE` |
+| MuJoCo Menagerie — Franka Panda, Unitree G1, Hello Robot Stretch, Bitcraze Crazyflie 2 | `79a68d43c43bf2a2b281495be4c0fe7759506db2` | Apache-2.0 | `.cache/conformance/mujoco-menagerie/LICENSE` |
 | Universal Robots ROS 2 Description — URDF/Xacro | `0eb1a861f7772fceb38510d90fa2f98ec668070c` | BSD-3-Clause | `.cache/conformance/ur-ros2-description/LICENSE` |
 | LeRobot `lerobot/pusht` — metadata and one episode | `7628202a2180972f291ba1bc6723834921e72c19` | MIT | dataset card, `license:mit` |
+
+## Planned dependencies, pinned before they are installed
+
+These are named in the plan and probed in K0, but none is imported by the application yet. The pin and the
+licence are recorded now so a later chunk installs the version this file describes rather than whatever the
+index serves that night. The state column says whether the probe in `docs/probes.md` could install it.
+
+| Dependency | Pin | Licence | Why | State |
+| --- | --- | --- | --- | --- |
+| pybullet | `3.2.7` | zlib | the second engine over URDF, ADR-004 and K8 | **not installed**: no macOS `cp311` wheel in any of the 220 PyPI releases, and the sdist build fails in its bundled zlib on this SDK |
+| trimesh | `5.2.2` | MIT | mesh bounds and scale checks in the MJCF parser, K1 | not installed; `pip` metadata read on 1 December 2026 |
+| onnx | `1.23.2` | Apache-2.0 | policy graph inspection for the policy adapter, K10 | not installed; licence read from `onnx/onnx` on 1 December 2026 |
+| onnxruntime | `1.32.0` | MIT | running an exported policy through the adapter, K10 | not installed; `pip` metadata read on 1 December 2026 |
+| axe-core | `4.14.1` | MPL-2.0 | the accessibility gate in K17 | not installed; npm registry metadata read on 1 December 2026 |
+
+A dependency whose licence cannot be read is not installed, and a dependency that is not installed has no
+row claiming otherwise. The pybullet row is the one that matters: the plan's risk table predicted it might
+not install on Intel macOS, and K0 found that it does not.
 
 ## Rules
 

@@ -21,7 +21,7 @@ const MENAGERIE = {
   id: 'mujoco-menagerie',
   repo: 'https://github.com/google-deepmind/mujoco_menagerie.git',
   pin: '79a68d43c43bf2a2b281495be4c0fe7759506db2',
-  paths: ['franka_emika_panda', 'unitree_g1', 'hello_robot_stretch'],
+  paths: ['franka_emika_panda', 'unitree_g1', 'hello_robot_stretch', 'bitcraze_crazyflie_2'],
   license: 'Apache-2.0',
   licenseText: 'Apache License',
 };
@@ -69,6 +69,14 @@ async function syncRepository(source) {
     await git(['checkout', '--force', 'FETCH_HEAD'], directory);
     const checked = await git(['rev-parse', 'HEAD'], directory);
     if (checked !== source.pin) throw new Error(`${source.id}: expected ${source.pin}, got ${checked}`);
+  } else {
+    /**
+     * The pin matches but the path list may not: K0.11 adds a fourth robot to a cache that was
+     * fetched by an older script, and a cache that answers from the pin alone would report the new
+     * path as absent while the commit it holds already contains it. Re-applying the paths is cheap,
+     * touches no network, and makes the cache agree with this file.
+     */
+    await git(['sparse-checkout', 'set', ...source.paths], directory);
   }
   const licenseText = await readFile(path.join(directory, 'LICENSE'), 'utf8');
   if (!licenseText.includes(source.licenseText)) {

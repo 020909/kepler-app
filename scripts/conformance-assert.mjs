@@ -78,7 +78,9 @@ async function assertMjcfCase(input) {
   assert.deepEqual(source.bodyNames.slice(0, input.firstBodies.length), input.firstBodies, `${input.name}: body names`);
   assert.deepEqual(source.jointNames.slice(0, input.firstJoints.length), input.firstJoints, `${input.name}: joint names`);
   assert.equal(await treeDigest(input.directory), before, `${input.name}: scan changed the source tree`);
-  console.log(`conformance: ${input.name} ${report.worlds.length} worlds, ${source.bodies} bodies, ${source.joints} joints, ${report.bounds.filesScanned} files`);
+  console.log(
+    `conformance: ${input.name} ${report.worlds.length} worlds, ${source.bodies} bodies, ${source.joints} joints, ${report.bounds.filesScanned} files, digest ${before.slice(0, 16)}`,
+  );
   return view;
 }
 
@@ -115,6 +117,23 @@ async function main() {
     joints: 39,
     firstBodies: ['base_link', 'link_mast', 'link_head'],
     firstJoints: ['joint_right_wheel', 'joint_left_wheel', 'joint_lift'],
+  });
+
+  /**
+   * The drone is the fourth domain and the smallest model: one body, no hinge or slide joint, one
+   * `<freejoint/>` and four `<motor>` actuators on two sites. The zero is asserted rather than
+   * skipped, because a parser that invents a joint on a floating base would still pass every arm
+   * case. Counts read from `cf2.xml` at the pin on 1 December 2026.
+   */
+  await assertMjcfCase({
+    name: 'bitcraze_crazyflie_2',
+    directory: path.join(menagerie, 'bitcraze_crazyflie_2'),
+    file: 'cf2.xml',
+    worlds: ['cf2.xml', 'scene.xml'],
+    bodies: 1,
+    joints: 0,
+    firstBodies: ['cf2'],
+    firstJoints: [],
   });
 
   const urRoot = path.join(CACHE, 'ur-ros2-description');
