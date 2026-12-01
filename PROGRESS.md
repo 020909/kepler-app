@@ -25,7 +25,7 @@ Baseline: typecheck ok · default full suite exits 1 on two known environment/lo
 - [x] B7 Add `src/shared/invariants/` with the eleven physical invariants, a policy object for the four thresholds, evidence/threshold on every finding, and positive+negative tests for each rule. Typecheck pass; invariants 11/11 pass (commit `fd58dca5`)
 - [x] B8 Show discovery diagnostics in the Workbench panel and as Monaco markers where the evidence names a file and line. The panel lists severity, code, message and the path:line; the editor sets markers for the active file and clears them on a new scan. Typecheck pass; diagnostics, panel and refusal tests 8/8 pass (commit `18472a32`)
 - [x] B9 Add `pnpm conformance` and `scripts/conformance.mjs`: fetch pinned MuJoCo Menagerie (`79a68d43…`, Franka Panda/Unitree G1/Hello Robot Stretch), Universal Robots ROS 2 Description (`0eb1a861…`) and LeRobot `pusht` (`7628202a…`, metadata + one episode) into git-ignored `.cache/conformance/`; verify each licence and write a manifest. Record the three licences in `docs/licenses.md`. Typecheck pass; harness run twice, 3/3 sources cached, 644 MB (commit `82c499f6`)
-- [x] B10 Add `scripts/conformance-assert.mjs` and run it from `pnpm conformance`: each MJCF case asserts world paths and hand-counted body/joint counts and names (Panda 11/14, G1 30/30, Stretch 26/39); UR stays 8 Xacro `executable-load` unknowns; `pusht` is 206 episodes at 10 fps. Assert bounds, cancellation, a one-file bound and recovery, an empty-folder negative, field statuses/reasons, and a SHA-256 tree digest unchanged before/after. Record the workarounds in `docs/conformance-log.md`. Typecheck pass; all assertions pass
+- [x] B10 Add `scripts/conformance-assert.mjs` and run it from `pnpm conformance`: each MJCF case asserts world paths and hand-counted body/joint counts and names (Panda 11/14, G1 30/30, Stretch 26/39); UR stays 8 Xacro `executable-load` unknowns; `pusht` is 206 episodes at 10 fps. Assert bounds, cancellation, a one-file bound and recovery, an empty-folder negative, field statuses/reasons, and a SHA-256 tree digest unchanged before/after. Record the workarounds in `docs/conformance-log.md`. Typecheck pass; all assertions pass (commit `5d2429eb`)
 
 ## Checkpoint after B10 (2026-12-01T03:36Z)
 - Typecheck: pass.
@@ -35,7 +35,7 @@ Baseline: typecheck ok · default full suite exits 1 on two known environment/lo
 - Recent commits contain no `.claude/`, CAPY notes or design mockups, make no push, and keep one step per commit.
 - [x] B11 Add `docs/capability-matrix.md`: rows for the SO-101 fixed-base arm, the LeRobot v3 dataset and project workspace discovery; columns for open, view, check, simulate, train, evaluate and deploy. Every cell names a test or says **not demonstrated**, and a closing section refuses to turn a type or a UI into a demonstration. Typecheck pass; docs only (the cited tests are in the matrix's reproduction block) (commit `9937fc9b`)
 - [x] B12 Update `KEPLER_CONTEXT.md` with the discovery modules and an explicit SO-101-only paragraph; add `docs/adapters.md` with the nine families, the SO-101 example and the steps for adding one; add `docs/licenses.md` tracking code, fonts, model/meshes, simulators, datasets and fixtures separately. Typecheck pass; pages:check pass; page/refusal guards 17/17 pass (commit `f2a68ebb`)
-- [ ] B13 Final full suite, typecheck and `tokens:check`, then the final report under "Final report"
+- [x] B13 Final typecheck, `tokens:check`, `pages:check` and full suite: 256 files / 2,273 tests passed, 4 skipped, with the load-sensitive `experiment-preflight` excluded; `pnpm conformance` passes all B10 assertions. Final report below (commit at this step)
 
 ## Additional work (not in the brief's Stage B checklist)
 
@@ -119,4 +119,96 @@ These were implemented while the checklist was misread. They are useful and test
 - 2026-12-01T03:48Z B12 Updated `KEPLER_CONTEXT.md` with the discovery modules and SO-101-only paragraph; added `docs/adapters.md` and `docs/licenses.md`. Typecheck and `pages:check` passed; page/refusal guards 17/17 (commit `f2a68ebb`).
 - 2026-12-01T04:00Z Correction: the commits labelled B8/B9/B10 in this log implemented semantic diff, evaluation integrity and the live probe, which are **not** the brief's Stage B B8/B9/B10. They are recorded under Additional work; the checklist now has the brief's actual B8 done and B9/B10 open. B8 added the diagnostics list and Monaco markers (`workspace-markers.ts`, `state/workspace-diagnostics.ts`); diagnostics/panel/refusal tests 8/8 (commit `18472a32`).
 - 2026-12-01T09:10Z B9 Added `scripts/conformance.mjs` and the `conformance` package script. It initialises a sparse clone per repository, fetches the pinned SHA, verifies the licence text, and for `lerobot/pusht` downloads `meta/info.json`, the episode index and one data Parquet. The manifest is `.cache/conformance/manifest.json`; `.cache/` is ignored. Typecheck passed; two runs cached 3/3 sources (644 MB) (commit `82c499f6`).
-- 2026-12-01T04:14Z B10 Added `scripts/conformance-assert.mjs` and chained it after the B9 download. The assertions pass for the arm, humanoid, mobile, UR Xacro and `pusht` cases; they include the aborted-signal, one-file-bound/recovery and empty-folder cases and verify the tree digest is unchanged. Typecheck passed; the full `pnpm conformance` run printed `all B10 assertions passed`.
+- 2026-12-01T04:14Z B10 Added `scripts/conformance-assert.mjs` and chained it after the B9 download. The assertions pass for the arm, humanoid, mobile, UR Xacro and `pusht` cases; they include the aborted-signal, one-file-bound/recovery and empty-folder cases and verify the tree digest is unchanged. Typecheck passed; the full `pnpm conformance` run printed `all B10 assertions passed` (commit `5d2429eb`).
+- 2026-12-01T04:16Z B13 Final checks: typecheck, `tokens:check` and `pages:check` passed; the suite passed 256 files / 2,273 tests, 4 skipped, with `experiment-preflight` excluded. The final report is below.
+
+## Final report
+
+The Stage A/B run is complete. Every step is checked except A9, which is blocked on an external
+quota; no step was skipped. The commits below are the record.
+
+### Steps
+
+- **0.1–0.3:** `df68dcdb`, `3af54b18`, `de74b9dc` (baseline recorded: 236 files / 2,192 tests with
+  the preflight excluded; seeded SO-101 99.0% [96.4, 99.7], 198/200, seed 7).
+- **A1–A8, A10:** `61885ca9`, `bd3f71ca`, `c747470c`, `434e63c3`, `16477358`, `c1ef4a70`,
+  `3883dcea`, `4275e232`, `91e4b1f4`. A4's boundary guard is `tests/main-renderer-boundary.test.ts`.
+- **A9 [blocked]:** `99fc6395`. Two real seeded attempts were refused by Kaggle at `train` with
+  `Maximum batch GPU session count of 2 reached`. The 100.0% [98.1, 100.0] result is the untrained
+  policy, not the 99.0% [96.4, 99.7] baseline. Unblock with a free Kaggle session or a local torch
+  interpreter via `KEPLER_FIT_PYTHON` / `--fit-python`.
+- **B1–B12:** `f8ef51c9`, `3acec0e4`, `720d00fa`, `be52a3fb`, `8f926e2f`, `b7df598e`,
+  `fd58dca5`, `18472a32`, `82c499f6`, `5d2429eb`, `9937fc9b`, `f2a68ebb`.
+- **B13:** this commit — final checks and this report.
+- **Additional work (explicitly not the brief's B8/B9/B10):** semantic diff `44c98f8c`; evaluation
+  integrity `78083c28`; live probe `48e323b3`. The checkpoint refusal fix is `db619dca`.
+
+### Tests and the SO-101 regression
+
+- Start: **236 files / 2,192 tests passed, 4 skipped**, with `experiment-preflight` excluded and
+  Electron enabled.
+- End: **256 files / 2,273 tests passed, 4 skipped, 0 failed**, same exclusion. Typecheck,
+  `tokens:check` and `pages:check` pass.
+- `experiment-preflight` alone remains **4/5**; a different one of its 120 s tests times out under
+  load, so the default parallel suite cannot include it honestly. `episode-budget` is included.
+- SO-101 before: **99.0% [96.4, 99.7]**, 198/200 held-out, seed 7. After: **not measured**; the A9
+  attempts never trained, and the untrained 100.0% [98.1, 100.0] is not the same comparison.
+
+### Capability matrix
+
+- SO-101 fixed-base arm: **open, view, check** demonstrated; simulate only through the test
+  transport; **train, evaluate and deploy not demonstrated**.
+- LeRobot v3 dataset: **open, view, check** demonstrated; simulate/train/evaluate/deploy not
+  demonstrated.
+- Project workspace discovery: **open, view, check** demonstrated; the rest not demonstrated.
+- The conformance pass adds read-only coverage for a Menagerie arm/humanoid/mobile, a UR Xacro and
+  `pusht`; it does not turn any of those into a working simulate/train/evaluate/deploy operation.
+- No claim of "any robot", visual-world-model physics, reasoning replacing a controller, signed
+  physical correctness or safe hardware deployment is made.
+
+### Conformance log
+
+- Three pinned sources: Menagerie `79a68d43…` (Panda, G1, Stretch), UR ROS 2 Description
+  `0eb1a861…`, LeRobot `pusht` `7628202a…`.
+- Arm: 9 worlds, 11 bodies / 14 joints; G1: 7 worlds, 30/30; Stretch: 2 worlds, 26/39; UR: 8 Xacro
+  `executable-load` unknowns; `pusht`: 206 episodes at 10 fps.
+- Assertions cover bounds, abort cancellation, a one-file bound and recovery, an empty-folder
+  negative, field status/reason, and an unchanged SHA-256 tree digest.
+- Manual workarounds, all logged in `docs/conformance-log.md`: sparse checkout (644 MB cache), one
+  `pusht` episode only, no Xacro execution, network required, and no source writes.
+
+### What surprised me
+
+- The Xacro and MJCF split is the real boundary: a ROS 2 description is mostly macros, so a static
+  scan can honestly say *needs executable load* but cannot produce a joint count. The conformance
+  case proves the refusal, not the expansion.
+- The Menagerie trees are much larger than their model XML (644 MB for three robots); bounds and
+  opt-in loading are not theoretical.
+- A checklist misread put semantic diff, integrity and the live probe in the B8/B9/B10 slots before
+  the actual B8–B10. They are recorded as additional work, and the real B8 (diagnostics/markers) and
+  B9/B10 (conformance) were completed afterwards. This is the main process mistake of the run.
+
+### What I would do next
+
+- **C — workspace:** make Xacro expansion the first real approved load on a project, then add one
+  non-SO-101 adapter through `src/shared/adapters/`; keep the static/executable split.
+- **D — replay:** build the timeline/episode replay on the existing take and frame records before
+  adding another viewer.
+- **E — agent evidence and physical diff:** connect the semantic diff (`loadGate`) to the load
+  approval, and show the diff rows beside the diagnostics already in the panel.
+- **F — remote:** unblock A9 first; a real fit and a paired evaluation are the next useful evidence.
+- **G — CAD/backends:** attach a MuJoCo backend to `SO101_SIMULATOR`, then USD/CAD import. Do not
+  add a second simulator graph.
+- **H — hardware:** a supervisor, watchdog, limits and a physical E-stop are prerequisites before
+  any deployment surface claims safety.
+- **I — collaboration:** claims/envelopes exist; multi-user review and handoff are not built.
+
+### Owner decisions
+
+- Provide a free Kaggle session or a local torch interpreter so A9 can train and the SO-101
+  regression can be measured again.
+- Decide whether the 644 MB conformance cache and network access belong in the release/CI lane; the
+  assertions are runnable offline only from a pre-populated cache.
+- Approve a MuJoCo backend before the simulator adapter can stop refusing `SIM_BINARY_MISSING`.
+
+The run stops here. A later continue should point at this report rather than invent another step.
