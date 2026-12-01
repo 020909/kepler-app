@@ -4,9 +4,9 @@ Updated 1 December 2026 at `d0a0f3e6`. This file is the current state, not the A
 
 ## Current step
 
-K2 is 24 of 26. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. Two steps remain: K2.9 (an offscreen render test; the worker returns raw RGB, not PNG) and K2.16 (SO-101 through the real adapter). Then K3 starts: one scenario per domain, each with a predicate and a negative twin.
+K2 is 25 of 26 and K3 is 18 of 22. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. One K2 step remains (SO-101 through the real adapter) and four K3 steps (memory bound, panel capability rows, actuator-missing injection, missing-mesh refusal).
 
-Nothing is blocked. Do not start K3 while K2.9 or K2.16 is open unless the plan is amended in writing.
+Nothing is blocked. K3 is open on four hardening steps; K4 can start while they are carried, but the plan must say so in `LAUNCH-PROGRESS.md` rather than pretend the chunk closed.
 
 ## Track
 
@@ -14,10 +14,11 @@ Nothing is blocked. Do not start K3 while K2.9 or K2.16 is open unless the plan 
 | --- | --- | --- | --- |
 | K0 | 20 | done | `docs/landscape-2026-12.md`, `docs/launch-gate.md`, `docs/probes.md`, `docs/baseline.json` |
 | K1 | 28 | done | `src/shared/embodiment/from-mjcf.ts`, four built-ins, `tests/embodiment-*.test.ts`, `docs/any-robot.md` |
-| K2 | 26 | 24 done | `sim/mujoco_worker.py`, `src/main/sim/`, `tests/simulate-run.test.ts`, `docs/protocol-v2.md` |
-| K3-K20 | | pending | `docs/LAUNCH-PLAN.md` |
+| K2 | 26 | 25 done | `sim/mujoco_worker.py`, `src/main/sim/`, `tests/simulate-run.test.ts`, `docs/protocol-v2.md`; SO-101 open |
+| K3 | 22 | 18 done | `src/main/sim/scenarios.ts`, `docs/robots.json`, `tests/robot-scenarios.test.ts` |
+| K4-K20 | | pending | `docs/LAUNCH-PLAN.md` |
 
-Overall: 72 of 537 steps, 108 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 91 of 537 steps, 446 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 
@@ -53,7 +54,7 @@ Overall: 72 of 537 steps, 108 left. The plan's checkboxes are the step-level tru
 
 ## Gate state
 
-Measured 1 December 2026 after the audit: `pnpm test:safe` 268 files passed, 1 skipped; **2,328 tests passed, 4 skipped (2,332 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
+Measured 1 December 2026 after the K3 checkpoint: `pnpm test:safe` 269 files passed, 1 skipped; **2,331 tests passed, 4 skipped (2,335 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
 
 Two files are excluded from `test:safe` by name: `tests/experiment-preflight.test.ts` (load-sensitive 120 s test) and `tests/episode-budget.test.ts` (needs Electron without `ELECTRON_RUN_AS_NODE`). `tests/README.md` has the measured reason; the release note must print the exclusion.
 

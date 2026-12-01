@@ -134,9 +134,21 @@ export class MujocoWorker {
     return (await this.request({ op: 'load', path })) as unknown as MujocoLoad;
   }
 
-  async run(steps: number, sampleEvery = 0, options: { ctrl?: readonly number[]; toolBody?: string; timeoutMs?: number } = {}): Promise<MujocoRun> {
+  async run(
+    steps: number,
+    sampleEvery = 0,
+    options: {
+      ctrl?: readonly number[];
+      ctrlMode?: 'hold' | 'zero';
+      ctrlOffset?: { readonly joint: string; readonly delta: number };
+      toolBody?: string;
+      timeoutMs?: number;
+    } = {},
+  ): Promise<MujocoRun> {
     const request: Record<string, unknown> = { op: 'run', steps, sample_every: sampleEvery };
     if (options.ctrl !== undefined) request.ctrl = options.ctrl;
+    if (options.ctrlMode !== undefined) request.ctrl_mode = options.ctrlMode;
+    if (options.ctrlOffset !== undefined) request.ctrl_offset = options.ctrlOffset;
     if (options.toolBody !== undefined) request.tool_body = options.toolBody;
     return (await this.request(request, options.timeoutMs)) as unknown as MujocoRun;
   }
@@ -158,8 +170,8 @@ export class MujocoWorker {
     return ((await this.request({ op: 'contacts' })) as unknown as { contacts: readonly MujocoContact[] }).contacts;
   }
 
-  async render(width: number, height: number): Promise<{ width: number; height: number; rgb: string }> {
-    return (await this.request({ op: 'render', width, height })) as unknown as { width: number; height: number; rgb: string };
+  async render(width: number, height: number): Promise<{ width: number; height: number; rgb: string; png: string }> {
+    return (await this.request({ op: 'render', width, height })) as unknown as { width: number; height: number; rgb: string; png: string };
   }
 
   private kill(): void {

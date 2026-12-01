@@ -103,14 +103,12 @@ class Session:
             mujoco.mj_resetDataKeyframe(model, data, keyframe)
         elif self.keyframe is not None and model.nkey > 0:
             mujoco.mj_resetDataKeyframe(model, data, self.keyframe)
-        if model.na > 0:
-            data.act[:] = 0
-        if model.nu > 0:
-            data.ctrl[:] = 0
+        # mj_resetData already zeroed act and ctrl; a keyframe set them to the pose's own values.
+        # Zeroing here again undid the hover keyframe, which is how a hovering drone fell.
         mujoco.mj_forward(model, data)
         return {"kind": "ok", "hash": state_hash(model, data), "time": float(data.time)}
 
-    def run(self, steps: Any, sample_every: Any, ctrl: Any = None, tool_body: Any = None) -> dict:
+    def run(self, steps: Any, sample_every: Any, ctrl: Any = None, tool_body: Any = None, ctrl_mode: Any = None, ctrl_offset: Any = None) -> dict:
         data = self.require()
         mujoco = self.mujoco
         if not isinstance(steps, int) or steps < 0 or steps > MAX_STEPS:
@@ -120,6 +118,29 @@ class Session:
             if not isinstance(ctrl, list) or len(ctrl) != int(self.model.nu):
                 raise Refusal("BAD_REQUEST", f"ctrl must be {int(self.model.nu)} numbers")
             data.ctrl[:] = [float(value) for value in ctrl]
+        if ctrl_mode == "hold":
+            # A position actuator's control is a target angle, so holding the pose the model is in at
+            # the start of this run is the smallest controller that stands a humanoid up. A motor or
+            # tendon actuator gets zero.
+            mujoco = self.mujoco
+            model = self.model
+            targets = [0.0] * int(model.nu)
+            for index in range(int(model.nu)):
+                if model.actuator_trntype[index] == mujoco.mjtTrn.mjTRN_JOINT:
+                    joint = int(model.actuator_trnid[index, 0])
+                    targets[index] = float(data.qpos[model.jnt_qposadr[joint]])
+            if isinstance(ctrl_offset, dict):
+                joint_name = ctrl_offset.get("joint")
+                delta = float(ctrl_offset.get("delta", 0.0))
+                joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, str(joint_name))
+                if joint_id < 0:
+                    raise Refusal("BAD_REQUEST", f"no joint named {joint_name}")
+                for index in range(int(model.nu)):
+                    if model.actuator_trntype[index] == mujoco.mjtTrn.mjTRN_JOINT and int(model.actuator_trnid[index, 0]) == joint_id:
+                        targets[index] += delta
+            data.ctrl[:] = targets
+        elif ctrl_mode == "zero":
+            data.ctrl[:] = [0.0] * int(self.model.nu)
         tool_index = None
         if isinstance(tool_body, str):
             tool_index = self.mujoco.mj_name2id(self.model, self.mujoco.mjtObj.mjOBJ_BODY, tool_body)
@@ -142,6 +163,18 @@ class Session:
                 if tool_index is not None:
                     frame["tool"] = [float(value) for value in data.xpos[tool_index]]
                 frames.append(frame)
+        if not frames:
+            # run(0) is how a caller reads the state after a reset; without this it would get an
+            # empty frame list and no way to compare a start with an end.
+            frame = {
+                "t": float(data.time),
+                "qpos": [float(value) for value in data.qpos],
+                "qvel": [float(value) for value in data.qvel],
+                "hash": state_hash(self.model, data),
+            }
+            if tool_index is not None:
+                frame["tool"] = [float(value) for value in data.xpos[tool_index]]
+            frames.append(frame)
         answer = {"kind": "ok", "frames": frames, "contacts": len(data.contact), "hash": state_hash(self.model, data), "time": float(data.time), "nan": False}
         if tool_index is not None:
             answer["tool"] = [float(value) for value in data.xpos[tool_index]]
@@ -203,6 +236,19 @@ class Session:
             values.append({"name": sensor.name, "values": [float(value) for value in data.sensordata[sensor.adr : sensor.adr + dimension]]})
         return {"kind": "ok", "sensors": values}
 
+    @staticmethod
+    def png(rgb: bytes, width: int, height: int) -> bytes:
+        import struct
+        import zlib
+
+        raw = b"".join(b"\x00" + rgb[row * width * 3 : (row + 1) * width * 3] for row in range(height))
+
+        def chunk(kind: bytes, body: bytes) -> bytes:
+            return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF)
+
+        header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
     def render(self, width: Any, height: Any) -> dict:
         data = self.require()
         if not isinstance(width, int) or not isinstance(height, int) or width <= 0 or height <= 0 or width > MAX_WIDTH or height > MAX_HEIGHT:
@@ -214,7 +260,14 @@ class Session:
             renderer.close()
         except Exception as error:  # noqa: BLE001 - a missing GL context is a refusal
             raise Refusal("UNSUPPORTED", f"offscreen rendering is not available here: {error}") from error
-        return {"kind": "ok", "width": width, "height": height, "rgb": base64.b64encode(image.tobytes()).decode("ascii")}
+        rgb = image.tobytes()
+        return {
+            "kind": "ok",
+            "width": width,
+            "height": height,
+            "rgb": base64.b64encode(rgb).decode("ascii"),
+            "png": base64.b64encode(self.png(rgb, width, height)).decode("ascii"),
+        }
 
 
 def handle(session: Session, request: dict) -> None:
@@ -230,7 +283,7 @@ def handle(session: Session, request: dict) -> None:
         if operation == "load":
             answer = session.load(str(request.get("path", "")))
         elif operation == "run":
-            answer = session.run(request.get("steps"), request.get("sample_every"), request.get("ctrl"), request.get("tool_body"))
+            answer = session.run(request.get("steps"), request.get("sample_every"), request.get("ctrl"), request.get("tool_body"), request.get("ctrl_mode"), request.get("ctrl_offset"))
         elif operation == "reset":
             answer = session.reset(request.get("keyframe"))
         elif operation == "snapshot":

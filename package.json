@@ -21,6 +21,7 @@
     "gate": "pnpm typecheck && pnpm tokens:check && pnpm pages:check && pnpm test:safe && vitest run tests/claims-guard.test.ts tests/launch-docs.test.ts",
     "launch:gate": "node scripts/launch-gate.mjs",
     "robots:import": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/robots-import.mjs",
+    "robots:verify": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/robots-verify.mjs",
     "links:check": "node scripts/check-links.mjs",
     "test:watch": "vitest",
     "tokens:emit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/emit-tokens.mjs",

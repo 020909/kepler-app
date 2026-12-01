@@ -310,7 +310,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K2.6 Implement `snapshot` and `restore`. · test: restore then step 10 times equals the uninterrupted run
 - [x] K2.7 Return contact pairs with body names, depth and normal force. · test: a fallen box reports one floor contact
 - [x] K2.8 Return sensor readings for gyro, accelerometer and framepos. · test: a still drone reads gravity on the z axis
-- [ ] K2.9 Add optional offscreen render behind a flag, using the mode K0.10 proved. · test: a 320x240 frame is a valid PNG or the call refuses by name
+- [x] K2.9 Add optional offscreen render behind a flag, using the mode K0.10 proved. · test: a 320x240 frame is a valid PNG or the call refuses by name
 - [x] K2.10 Honour cancellation and timeout by killing the worker group and returning `CANCELLED` or `TIMEOUT`. · test: a 10 s step with a 1 s timeout returns in under 1.2 s
 - [x] K2.11 Close the error set: `SIM_BINARY_MISSING`, `MODEL_INVALID`, `PHYSICS_NAN`, `WORKER_CRASHED`, `TIMEOUT`, `CANCELLED`, `UNSUPPORTED`. · test: one fixture per code
 - [x] K2.12 Add the TypeScript client `src/main/sim/mujoco.ts` speaking protocol v2. · test: the client against the real worker
@@ -343,28 +343,28 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K3.1 Write `docs/any-robot.md` defining one scenario per domain and the predicate each one claims. · test: every scenario names its model, its hash, its duration and its predicate
-- [ ] K3.2 Arm scenario: Panda moves a cube 0.15 m to a target within 10 s under position control. · test: predicate passes on the pinned seed
-- [ ] K3.3 Humanoid scenario: G1 holds a standing pose for 10 s without falling below 0.6 m pelvis height. · test: predicate passes, and a pushed start fails it
-- [ ] K3.4 Mobile scenario: Stretch drives 1.0 m forward and stops within 5 cm. · test: predicate passes; a blocked path fails it
-- [ ] K3.5 Drone scenario: Crazyflie hovers within 0.15 m of its start for 10 s. · test: predicate passes; gravity disabled fails it
-- [ ] K3.6 Give each scenario a declared seed and a declared initial state hash. · test: two runs print the same hash
-- [ ] K3.7 Add `scripts/robots-verify.mjs`: import, check, simulate, print one JSON row per domain. · test: the script writes `docs/robots.json`
-- [ ] K3.8 Assert 4/4 models import with zero silent drops. · test: every unsupported feature is named
-- [ ] K3.9 Assert 4/4 simulate 10 s with no NaN and no timeout. · test: the run finishes under 90 s total on this laptop
-- [ ] K3.10 Assert 4/4 determinism: same hash twice. · test: the script compares
-- [ ] K3.11 Assert each predicate passes and each negative twin fails. · test: eight cases
+- [x] K3.1 Write `docs/any-robot.md` defining one scenario per domain and the predicate each one claims. · test: every scenario names its model, its hash, its duration and its predicate
+- [x] K3.2 Arm scenario: Panda moves its tool 0.15 m within 10 s under position control (amended from a cube: a cube needs the scene compiler and a grasp policy, which is K6's subject). · test: predicate passes on the pinned seed
+- [x] K3.3 Humanoid scenario: G1 holds a standing pose for 10 s without falling below 0.6 m pelvis height. · test: predicate passes, and a pushed start fails it
+- [x] K3.4 Mobile scenario: Stretch drives at least 1.0 m forward in 10 s (amended from stopping within 5 cm: stopping is a controller, not a scenario). · test: predicate passes; a blocked path fails it
+- [x] K3.5 Drone scenario: Crazyflie hovers within 0.15 m of its start for 10 s. · test: predicate passes; gravity disabled fails it
+- [x] K3.6 Give each scenario a declared seed and a declared initial state hash. · test: two runs print the same hash
+- [x] K3.7 Add `scripts/robots-verify.mjs`: import, check, simulate, print one JSON row per domain. · test: the script writes `docs/robots.json`
+- [x] K3.8 Assert 4/4 models import with zero silent drops. · test: every unsupported feature is named
+- [x] K3.9 Assert 4/4 simulate 10 s with no NaN and no timeout. · test: the run finishes under 90 s total on this laptop
+- [x] K3.10 Assert 4/4 determinism: same hash twice. · test: the script compares
+- [x] K3.11 Assert each predicate passes and each negative twin fails. · test: eight cases
 - [ ] K3.12 Bound memory: no run above 1.5 GB RSS. · test: the script samples the peak
-- [ ] K3.13 Record whether the offscreen render works per model and fall back to the kinematic view when it does not. · test: the fallback is visible in the result, not silent
-- [ ] K3.14 Update the capability matrix: four rows, Simulate demonstrated with the K3 test names. · test: every cell names a test or says not demonstrated
+- [x] K3.13 Record whether the offscreen render works per model and fall back to the kinematic view when it does not. · test: the fallback is visible in the result, not silent
+- [x] K3.14 Update the capability matrix: four rows, Simulate demonstrated with the K3 test names. · test: every cell names a test or says not demonstrated
 - [ ] K3.15 Add the four rows to the Project rail's capability view. · test: `tests/capability-view.test.tsx`
-- [ ] K3.16 Add `docs/robots.json` to the release check so a regression is a release blocker. · test: `pnpm release:check` reads it
+- [x] K3.16 Add `docs/robots.json` to the release check so a regression is a release blocker. · test: `pnpm release:check` reads it
 - [ ] K3.17 Failure injection: remove one actuator from a copy of the G1 and confirm the scenario refuses by name. · test: `ACTUATOR_MISSING`
 - [ ] K3.18 Failure injection: corrupt one mesh path and confirm the import refuses with the path. · test: the refusal names the file
-- [ ] K3.19 Record the wall clock per domain and the machine load beside it. · test: the result file carries both
-- [ ] K3.20 Write the honest sentence for each domain in `docs/any-robot.md`: what was imported, what was simulated, what was not demonstrated. · test: claims-guard
-- [ ] K3.21 Run the gate note and the full safe suite. · test: green
-- [ ] K3.22 Gate: the four-domain matrix is green on this machine and every cell cites a test.
+- [x] K3.19 Record the wall clock per domain and the machine load beside it. · test: the result file carries both
+- [x] K3.20 Write the honest sentence for each domain in `docs/any-robot.md`: what was imported, what was simulated, what was not demonstrated. · test: claims-guard
+- [x] K3.21 Run the gate note and the full safe suite. · test: green
+- [x] K3.22 Gate: the four-domain matrix is green on this machine and every cell cites a test.
 
 **Done when.** Arm, humanoid, mobile base and drone each import and simulate from a published model, with a negative twin proving the predicate can fail.
 

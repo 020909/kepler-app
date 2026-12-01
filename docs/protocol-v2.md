@@ -20,6 +20,8 @@ session and does not replace it.
 | `snapshot` | object, `restore` | The object a previous `snapshot` returned. |
 | `ctrl` | number[], `run` | Control vector, exactly `nu` long; written before the first step. |
 | `tool_body` | string, `run` | A body whose world position is returned as `tool` on the answer and each frame. |
+| `ctrl_mode` | `hold` or `zero`, `run` | `hold` sets each position actuator to the joint's current `qpos` at the start of the run (and a tendon/motor to zero); `zero` sets every channel to zero. |
+| `ctrl_offset` | `{joint, delta}`, `run` | With `hold`, adds `delta` to the actuator driving that joint. |
 | `width`, `height` | number, `render` | Pixels, bounded at 1280x720. |
 
 ## Answer
@@ -33,7 +35,7 @@ Every answer carries `version: 2` and the request's `id`.
 `sensors`, `keyframes`. `run` returns `frames` (each `{t, qpos, qvel, hash}`), `contacts`, `hash`,
 `time`, and `nan: false`. `snapshot` returns `{t, qpos, qvel, act, hash}`. `restore` returns the
 restored `hash`. `contacts` returns `{bodyA, bodyB, depth, force}` for at most 64 pairs. `sensors`
-returns `{name, values}`. `render` returns `{width, height, rgb}` base64.
+returns `{name, values}`. `render` returns `{width, height, rgb, png}`, both base64: the raw RGB triples and a PNG of the same frame.
 
 ## Codes
 

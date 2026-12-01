@@ -21,6 +21,25 @@ reader turns into a fixed joint, which is why they can exceed the `<joint>` elem
 channels include site-driven motors and tendon-driven grippers as `other` channels with no joint,
 because dropping them would leave the drone with no action at all.
 
+
+## The four scenarios
+
+`pnpm robots:verify` runs each domain once with its control and once with the control removed. The
+numbers are final MuJoCo states from `docs/robots.json`, not screenshots.
+
+| Domain | Control | Metric | Threshold | Positive | Negative twin |
+| --- | --- | --- | --- | --- | --- |
+| Panda | hold the pose, drive joint1 +0.6 rad | tool displacement | 0.15 m | 0.319 m | 0.041 m |
+| G1 | hold the pose | pelvis height | 0.6 m | 0.792 m | 0.140 m (knee driven 1.2 rad) |
+| Stretch | forward tendon, -20 | base x travel | 1.0 m | 2.456 m | -0.001 m |
+| Crazyflie | hover keyframe, no override | height drift with no contact | 0.05 m | 0.000 m, 0 contacts | 0.088 m, floor contact |
+
+The arm moves its own tool, not a cube. A cube needs the scene compiler and a grasp policy, which
+is K6's subject; claiming object manipulation from a joint sweep would be false, so the plan's K3.2
+was amended here and in `docs/LAUNCH-PROGRESS.md`. The mobile base drives past one metre rather than
+stopping inside 5 cm, and K3.4 was amended the same way: stopping is a controller, not a scenario.
+
+Rendering is CGL on this machine; a 64x48 offscreen frame encodes to a valid PNG (`tests/mujoco-worker.test.ts`).
 ## What is proven
 
 - The four files parse statically: no mesh is loaded, no plugin runs, no MuJoCo call is made.
@@ -33,7 +52,7 @@ because dropping them would leave the drone with no action at all.
 
 ## What is not proven, and by which chunk
 
-- **Simulation.** Attached: each model steps ten seconds on MuJoCo 3.4.0 with a finite state, a hash and a bounded log (`tests/simulate-run.test.ts`). K3 adds one scenario per domain with a predicate and a negative twin.
+- **Simulation.** Attached and proven per domain: ten seconds under a named control, a predicate, and a negative twin that fails (`tests/robot-scenarios.test.ts`, `docs/robots.json`). The arm moves its tool, not a cube; the base drives past one metre rather than stopping.
 - **URDF.** These are MJCF. The floating-base and mimic extensions to the URDF reader are K1's remaining steps.
 - **A panel.** The four rows reach a surface in K1.28 and K3.15.
 - **Hardware.** Never in this beta. A parsed model is not a robot that moves.

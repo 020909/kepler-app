@@ -72,6 +72,31 @@ for (const script of ['sim/rollout.py', 'sim/train.py', 'sim/mujoco_worker.py', 
   console.log(`release: ${script} is in the bundle (${packed.size} bytes)`);
 }
 
+
+/**
+ * The four-domain matrix travels with the checkout as evidence, and a release must not be built
+ * while a positive fails or a negative passes. It is read before the app is launched because a
+ * broken predicate is cheaper to find here than in a demo.
+ */
+const robotsFile = path.join(root, 'docs', 'robots.json');
+try {
+  const robots = JSON.parse(await readFile(robotsFile, 'utf8'));
+  const wrong = Array.isArray(robots.results)
+    ? robots.results.filter((result) => (result.negative === true ? result.passed === true : result.passed !== true))
+    : null;
+  if (wrong === null) {
+    console.error('release: docs/robots.json has no results array');
+    process.exit(1);
+  }
+  if (wrong.length > 0) {
+    console.error(`release: ${wrong.length} domain result(s) are the wrong way round: ${wrong.map((result) => result.id).join(', ')}`);
+    process.exit(1);
+  }
+  console.log(`release: robots.json ${robots.results.length} results, every positive passing and every negative failing`);
+} catch (error) {
+  console.error(`release: docs/robots.json cannot be read: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 const clean = await mkdtemp(path.join(tmpdir(), 'kepler-release-'));
 const reportFile = path.join(clean, 'smoke.jsonl');
 
