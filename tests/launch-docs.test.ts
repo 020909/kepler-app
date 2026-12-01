@@ -132,3 +132,14 @@ describe('the performance budget cites a baseline', () => {
     }
   });
 });
+describe('the plan is whole', () => {
+  it('keeps all 21 chunks and 537 step lines', async () => {
+    const raw = await load('docs/LAUNCH-PLAN.md');
+    const chunks = raw.match(/^### K\d+\./gm) ?? [];
+    const steps = raw.match(/^- \[[ x]\] K\d+\.\d+/gm) ?? [];
+    expect(chunks).toHaveLength(21);
+    expect(steps).toHaveLength(537);
+    // K0 and K1 are closed; a restored-from-history edit must not reopen them.
+    expect(raw.match(/^- \[ \] K[01]\./gm) ?? []).toHaveLength(0);
+  });
+});

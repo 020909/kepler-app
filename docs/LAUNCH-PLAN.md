@@ -508,3 +508,809 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K7.2 Build the suite form from the existing world and dataset, with the seed count and the predicate shown. · test: the created suite has all five identity fields
 - [ ] K7.3 Show the preflight: suite, engine, rig, pair count and estimated minutes before the run. · test: a missing engine refuses before the run
 - [ ] K7.4 Stream the matrix cell by cell as each pair finishes. · test: a 30-pair fixture reaches 30 cells
+- [ ] K7.5 Verdict strip: delta, 95% interval, McNemar p, pair count, `inconclusive` until the policy is met. · test: the three fixture verdicts render exactly
+- [ ] K7.6 Matrix columns: baseline, candidate, `fixed`, `regressed`, `both pass`, `both fail`, `unknown`. · test: one row per category
+- [ ] K7.7 Add `Show regressions only`. · test: the filter leaves the fixed rows out
+- [ ] K7.8 Click a row and open the paired replay at that seed. · test: the replay opens on the right pair
+- [ ] K7.9 Unsealed banner: name the field that differs and why the comparison cannot be claimed. · test: each refusal code renders its sentence
+- [ ] K7.10 Export the claim bundle from the strip, disabled when ineligible. · test: the button is disabled and says why
+- [ ] K7.11 Empty state: no suite reads `No sealed suite` with one action. · test: copy test
+- [ ] K7.12 Error state: a worker crash mid-run keeps the completed cells and names the crash. · test: 12 cells survive
+- [ ] K7.13 Copy audit and keyboard order for the whole station. · test: a keyboard-only path reaches export
+- [ ] K7.14 Screenshot at 1280x800 and 1440x900. · test: two captures
+- [ ] K7.15 Add the demo pair (scripted versus ACT) to the fixtures with a one-command reset. · test: repeatable
+- [ ] K7.16 Write the 90-second A/B demo script in `docs/demo-ab.md`. · test: a person follows it
+- [ ] K7.17 Drive the same path in a test. · test: `tests/demo-ab.test.ts`
+- [ ] K7.18 Update the capability matrix: Evaluate view demonstrated. · test: the cell cites K7
+- [ ] K7.19 Run the safe suite and the manual pass. · test: green
+- [ ] K7.20 Write the K7 note with the before/after screenshots. · test: the note links them
+- [ ] K7.21 Gate: a stranger reads the verdict and the refusal without asking what sealed means.
+- [ ] K7.22 Commit and update `PROGRESS.md`.
+
+**Done when.** The screen shows the number, the interval, the refusals and the paired evidence, and nothing on it is a fixture.
+
+**Leaves usable.** The second two minutes of the sales demo.
+
+---
+
+### K8. Second engine and cross-simulator diff (27 steps, night 9, first cut line)
+
+**Goal.** Two independent engines, one URDF, one trajectory, and a public disagreement. This is the capability Gemini puts at the centre of the moat and no competitor ships. It is the first cut line: if the gate misses, the beta launches on K4-K7 and the panel reports the gap.
+
+**Builds on.** K2, K6, ADR-004; URDFs for the four models fetched and pinned.
+
+**Steps.**
+
+- [ ] K8.1 Fetch and pin URDF descriptions for Panda, G1, Stretch and Crazyflie into the conformance cache with licences. · test: `pnpm conformance` records each hash
+- [ ] K8.2 Extend `sim/mujoco_worker.py` to load URDF as well as MJCF. · test: the Panda URDF loads with the same joint count
+- [ ] K8.3 Add `sim/pybullet_worker.py` speaking protocol v2 with the same request shape. · test: handshake and version refusal
+- [ ] K8.4 Implement `load` in PyBullet and report the same nq, nv, nu and names. · test: names match MuJoCo's for the same URDF
+- [ ] K8.5 Implement `step` with the same timestep and a state hash. · test: a free fall matches MuJoCo to 1e-3
+- [ ] K8.6 Implement `reset`, `snapshot` and `restore`. · test: restore then step equals the uninterrupted run
+- [ ] K8.7 Add the PyBullet adapter with honest capabilities, including `no_mjcf`. · test: an MJCF path refuses by name
+- [ ] K8.8 Write the trajectory replay: one joint command stream, both workers, aligned by time. · test: 600 frames each
+- [ ] K8.9 Compute per-link divergence: position error and quaternion angle at every frame. · test: an identical model stays under 1 mm for 2 s
+- [ ] K8.10 Find the first frame above tolerance per link and the contact state at that frame. · test: a planted contact-stiffness difference fires on the grasp frame
+- [ ] K8.11 Report engine-level differences: contact count, solver iterations, energy drift. · test: the report has all three
+- [ ] K8.12 Add the loss report for the URDF to MJCF difference so a model difference is not sold as an engine difference. · test: an inertia difference is named
+- [ ] K8.13 Add the cross-sim panel: link selector, divergence plot, first-divergence marker, engine cards. · test: `tests/cross-sim-panel.test.tsx`
+- [ ] K8.14 Render a heatmap on the 3D model for the worst link. · test: the node count changes with the selection
+- [ ] K8.15 Mark the comparison `engine diff` and never `physics verified`. · test: claims-guard
+- [ ] K8.16 Add the fallback: if PyBullet is absent, the panel says `solver variant, not a second engine` and runs the MuJoCo variant diff. · test: uninstall the module in a fixture
+- [ ] K8.17 Bound the replay: 60 s per engine, 2 minutes total, cancellable. · test: a cancellation leaves no worker
+- [ ] K8.18 Measure both engines' step rate on the four models and record it. · test: the perf row
+- [ ] K8.19 Test the disagreement is reproducible: two runs, same first frame. · test: identical result
+- [ ] K8.20 Test a false alarm: a benign integrator difference stays under the tolerance envelope. · test: no finding
+- [ ] K8.21 Write `docs/cross-sim.md`: what the diff means, what it cannot mean, and the tolerance policy. · test: every claim cites a test
+- [ ] K8.22 Update the capability matrix: Cross-simulate demonstrated on the Panda, or not demonstrated with the reason. · test: the cell cites K8
+- [ ] K8.23 Add the demo to the demo script with a one-command reset. · test: repeatable
+- [ ] K8.24 Drive the panel in a test. · test: `tests/demo-cross-sim.test.ts`
+- [ ] K8.25 Run the safe suite twice. · test: green
+- [ ] K8.26 Write the K8 note with the divergence numbers or the exact blocker. · test: the numbers match the run
+- [ ] K8.27 Gate: the same URDF disagrees in public at a named link and millisecond, and the report separates engine from model. If it misses: stop, report, and continue at K9 on K6 alone.
+
+**Done when.** Two engines run the same file, the divergence is attributed and bounded, and the fallback is honest when the second engine is missing.
+
+**Leaves usable.** The third demo, or a named gap where it would be.
+
+---
+
+### K9. Failure attribution (28 steps, night 10)
+
+**Goal.** Turn a failed episode into a rank of causes with evidence and a falsifiable test. Gemini's six-stage loop, built on the existing agent and runner.
+
+**Builds on.** K6, K8 when it landed, `src/main/agent/`, `src/main/operation/`, `sim/rig.py`.
+
+**Steps.**
+
+- [ ] K9.1 Add `src/main/attribution/align.ts`: align a failed run to a passing baseline by phase, not by raw time. · test: a shifted fixture aligns to the same phase
+- [ ] K9.2 Detect the first divergence over qpos, qvel, action, contact and frame arrival. · test: a planted jump lands at t=4.12 s
+- [ ] K9.3 Report the three signals that moved first and their magnitudes. · test: a frame drop wins over a later torque spike
+- [ ] K9.4 Add the snapshot/restore path at t_div minus 1 s. · test: the restored state hash matches the log
+- [ ] K9.5 Add the ablation matrix: zero latency, friction ×0.5 and ×2, zero sensor noise, corrected action scale, repaired frame drop. · test: six ablations, six rows
+- [ ] K9.6 Run the ablations in parallel on CPU, bounded at 6 workers and 3 minutes. · test: a cancellation leaves no worker
+- [ ] K9.7 Rank causes by outcome-flip rate with a Wilson interval. · test: 6/6 flips outranks 1/6
+- [ ] K9.8 Report `coupled failure` when no single ablation flips the outcome. · test: a two-cause fixture
+- [ ] K9.9 Never claim causality from a single run: the report prints the ablation count and the interval. · test: a 2-run fixture prints `insufficient`
+- [ ] K9.10 Add the agent tool `attributeFailure` with a typed result. · test: the tool returns the ranked rows, not prose
+- [ ] K9.11 Add `proposeFix` bound to the top cause, producing a diff or an overlay entry. · test: a latency cause proposes a delay change
+- [ ] K9.12 Add `smokeTest` capped at 200 steps and 30 s. · test: a failed syntax never reaches the sealed run
+- [ ] K9.13 Chain: attribute, propose, smoke, sealed A/B, report. · test: one end-to-end fixture
+- [ ] K9.14 Injected latency fixture: 60 ms must rank first. · test: the acceptance Gemini names
+- [ ] K9.15 Injected action-scale fixture: 0.5x must rank first. · test: the second acceptance
+- [ ] K9.16 Coupled fixture: latency plus friction must report coupled. · test: no false single cause
+- [ ] K9.17 Attribution panel: divergence marker, ranked causes, evidence links, the A/B result. · test: `tests/attribution-panel.test.tsx`
+- [ ] K9.18 Evidence links open the frame, the joint and the source line. · test: three link types
+- [ ] K9.19 Empty state: no baseline reads `No passing baseline to compare` with the reason. · test: copy test
+- [ ] K9.20 Error state: a run with no step log says which artifact is missing. · test: the sentence names it
+- [ ] K9.21 Write `docs/attribution.md`: the loop, the limits and the coupling case. · test: every claim cites a test
+- [ ] K9.22 Add `pnpm attribute:bench` over the three fixtures. · test: writes `docs/attribution.json`
+- [ ] K9.23 Run the safe suite twice. · test: green
+- [ ] K9.24 Screenshot the panel at 1280x800. · test: one capture
+- [ ] K9.25 Write the K9 note with the three ranked results. · test: matches the JSON
+- [ ] K9.26 Update the capability matrix: Attribute demonstrated on the Panda. · test: cell cites K9
+- [ ] K9.27 Gate: the two injected bugs are found and the coupled case is not overclaimed.
+- [ ] K9.28 Commit and update `PROGRESS.md`.
+
+**Done when.** A failed episode produces a time, a ranked cause with an interval, a falsifiable ablation and a proposed fix that is tested before it is trusted.
+
+**Leaves usable.** The debugging half of the demo, and the agent's most useful tool.
+
+---
+
+### K10. Remote training (26 steps, night 11)
+
+**Goal.** ACT and SmolVLA fits on Kaggle, with resume, quota honesty and artifacts that survive a dropped connection. Kaggle is the only remote this beta supports; SSH and Slurm are `later`.
+
+**Builds on.** `src/main/remote/kaggle.ts`, `src/shared/remote.ts`, `src/shared/artefact.ts`, K6.
+
+**Steps.**
+
+- [ ] K10.1 Add a quota preflight that reads the remaining weekly GPU hours and refuses before upload when they are below the estimate. · test: a 0-hour fixture refuses with the number
+- [ ] K10.2 Add the estimate: dataset MB, minutes per epoch, total minutes, from a measured previous run or a declared table. · test: the estimate is within 30% on one real run
+- [ ] K10.3 Push the selected code revision with the dataset, not only the dataset. · test: the remote reads the pushed `sim/train.py` hash
+- [ ] K10.4 Add the ACT recipe with the existing 400-epoch default and a declared batch size. · test: a dry run reports shapes and steps
+- [ ] K10.5 Add the SmolVLA recipe: frozen vision, LoRA adapters, batch 1, gradient checkpointing, 4-bit on T4. · test: a config validation test
+- [ ] K10.6 Add normalization stats from the dataset, written beside the checkpoint. · test: stats match the dataset's own mean and std
+- [ ] K10.7 Add resume from `checkpoint-<step>` with optimizer state or an explicit refusal when it is missing. · test: weights-only refuses by name
+- [ ] K10.8 Add the 12-hour session cap guard and checkpoint every 30 minutes. · test: a simulated cap stops at the last checkpoint
+- [ ] K10.9 Add the failure taxonomy: OOM, quota, timeout, NaN, auth, network. · test: one fixture per code
+- [ ] K10.10 Add the artifact manifest verification before a checkpoint is accepted. · test: a tampered byte refuses
+- [ ] K10.11 Add the checkpoint import into the shelf with step, bytes, metric and resume eligibility. · test: the shelf reads it
+- [ ] K10.12 Add the Train preflight rows: dataset, launcher, checkpoint, interpreter, torch, policy shape, target. · test: seven rows, each answered or refused
+- [ ] K10.13 Add the budget cap in GPU-minutes and stop at 95% of it. · test: the run stops within 5% of the cap
+- [ ] K10.14 Add the honest OOM path for SmolVLA: halve the batch, retry once, then report. · test: a simulated OOM produces one retry and a sentence
+- [ ] K10.15 Test the whole path against a stub Kaggle API, including a dropped connection and a resume. · test: `tests/kaggle-resume.test.ts`
+- [ ] K10.16 Run one real ACT fit when the weekly quota resets; record the wall clock and the loss. · test: the checkpoint verifies and evaluates
+- [ ] K10.17 Run one real SmolVLA attempt; record success or the exact OOM with the config. · test: the result is in `docs/training.json`
+- [ ] K10.18 Add the cost line: $0, and the GPU-hours spent from the quota. · test: the record carries both
+- [ ] K10.19 Add the contract for a future SSH target, marked `later`, with a probe that refuses when unconfigured. · test: the refusal names the missing field
+- [ ] K10.20 Write `docs/training.md`: the two recipes, the quota rules, what is not supported. · test: every claim cites a test
+- [ ] K10.21 Update the capability matrix: Train demonstrated for ACT; SmolVLA honest result. · test: cells cite K10
+- [ ] K10.22 Run the safe suite twice. · test: green
+- [ ] K10.23 Add the training screenshots and the resume evidence. · test: captures exist
+- [ ] K10.24 Write the K10 note with the real numbers or the exact blocker. · test: no placeholder
+- [ ] K10.25 Gate: a fit runs, resumes after a drop, and its checkpoint evaluates.
+- [ ] K10.26 Commit and update `PROGRESS.md`.
+
+**Done when.** One ACT fit completes, one SmolVLA attempt is honestly reported, and a dropped connection costs no completed epoch.
+
+**Leaves usable.** The Train station launches a real job and shows the checkpoint on the shelf.
+
+---
+### K11. Datasets (25 steps, night 12)
+
+**Goal.** A dataset is an object with an identity, an audit, slices and stats, not a folder a table happens to read. This is what makes a training run reproducible.
+
+**Builds on.** `src/main/{intake,lerobot,corpus,takes,fossil,query}/`, `src/shared/{lerobot,intake,corpus}.ts`.
+
+**Steps.**
+
+- [ ] K11.1 Give a dataset an identity: content hash of its metadata plus episode index, not its path. · test: a moved folder keeps its id and an edited episode changes it
+- [ ] K11.2 Add a registry that lists every dataset in a project with format, episodes, fps, robot and licence. · test: four formats listed
+- [ ] K11.3 Add virtual slices as ordered episode-id lists, never copies. · test: a slice holds ids and the raw folder is unchanged
+- [ ] K11.4 Write a slice as a small JSON record under the app-data directory. · test: reading it back reproduces the same episodes
+- [ ] K11.5 Compute and store per-feature normalization stats (mean, std, min, max, q01, q99). · test: one feature matches a hand-computed value
+- [ ] K11.6 Add a train/eval leakage check: any episode id in both splits is refused. · test: one overlap refuses by name
+- [ ] K11.7 Add an action-outlier check: more than 0.1% of actions beyond the 6-sigma band are reported. · test: a planted spike is reported
+- [ ] K11.8 Add a dead-camera check: a video track under 1% variance is reported. · test: a black track fires
+- [ ] K11.9 Add a joint-limit-in-data check per episode. · test: one episode fires with its frame
+- [ ] K11.10 Add a split declaration: train, validation, test, with the counts and the hash of each. · test: the split is part of the run record
+- [ ] K11.11 Harden the RLDS rung: refuse a shard with no fps rather than assuming 10. · test: the refusal names the field
+- [ ] K11.12 Harden rosbag2: report every clock domain and the missing mapping. · test: two clocks report
+- [ ] K11.13 Rebuild the Data station layout: list, filter, audit, slice, stats. · test: `tests/data-station.test.tsx`
+- [ ] K11.14 Virtualize the episode list at 1,000 rows. · test: the DOM stays under 200 rows
+- [ ] K11.15 Audit rows: code, severity, episode, frame and reason. · test: one row per finding
+- [ ] K11.16 Slice builder: filter by outcome, skew, length and tag, then save. · test: the saved slice has the filtered ids
+- [ ] K11.17 Stats view: a histogram per feature with the declared units. · test: units are always shown
+- [ ] K11.18 Empty state: no dataset reads three ways in, each one action. · test: copy test
+- [ ] K11.19 Error state: a corrupt episode index names the file and offers `Exclude`. · test: the exclusion leaves the raw data untouched
+- [ ] K11.20 Import wizard: detect the format, show the fields it will map, refuse before copying when it cannot. · test: four formats, one refusal
+- [ ] K11.21 Write `docs/datasets.md`: identity, slices, stats, leakage, what is not read. · test: every claim cites a test
+- [ ] K11.22 Update the capability matrix: Data view/check demonstrated for LeRobot; the rest named. · test: cells cite K11
+- [ ] K11.23 Run the safe suite twice. · test: green
+- [ ] K11.24 Screenshot at 1280x800. · test: one capture
+- [ ] K11.25 Gate: a dataset can be audited, sliced and declared as a split, and a training run records all three.
+
+**Done when.** Identity, audit, slice and stats are one object, and a fit records exactly which slice it read.
+
+**Leaves usable.** A Data station that answers is this dataset clean, and what exactly will train on it.
+
+---
+
+### K12. Agent edits with review and undo (27 steps, night 13)
+
+**Goal.** The agent's proposals become physical changes a person can judge: the source diff and the geometry diff side by side, a smoke test before accept, a sealed A/B after, and an undo that restores bytes.
+
+**Builds on.** `src/main/code/`, `src/main/operation/`, `semantic-diff.ts`, K9, K11.
+
+**Steps.**
+
+- [ ] K12.1 Define the proposal kinds: code, config, overlay and scene plan, each with its own validator. · test: four fixtures, four validators
+- [ ] K12.2 Reuse `proposeChange` and its atomic write; do not add a second writer. · test: one code path in the graph
+- [ ] K12.3 Add the validation pipeline: parse, typecheck, lie checks, smoke, sealed A/B. · test: a proposal stops at the first failing stage
+- [ ] K12.4 Block a proposal that introduces a new blocking lie. · test: a proposal that flips a limit refuses
+- [ ] K12.5 Run the smoke test in a worker with a 30 s cap before any accept. · test: a timeout returns a sentence
+- [ ] K12.6 Run the sealed A/B after accept, not before, and record it on the proposal. · test: the record carries the pair id
+- [ ] K12.7 Build the physical diff: source lines on the left, changed links, joints, inertia and frames on the right. · test: `tests/physical-diff.test.tsx`
+- [ ] K12.8 Highlight the changed geometry in the 3D view with the old outline behind it. · test: two outlines for one change
+- [ ] K12.9 Show the assumptions a proposal depends on. · test: a unit fix lists the convention
+- [ ] K12.10 Add the undo history: every accept is a row, every undo restores the previous bytes. · test: create, modify and delete each undo cleanly
+- [ ] K12.11 Support a multi-file proposal as one review with one accept. · test: three files, one undo
+- [ ] K12.12 Refuse an accept when a file changed on disk since the proposal. · test: `STALE_PROPOSAL`
+- [ ] K12.13 Add the agent tool `proposePhysicalFix` bound to a finding. · test: the tool returns a diff, not prose
+- [ ] K12.14 Add transcript rows for validate, smoke, A/B, accept and undo. · test: five row kinds
+- [ ] K12.15 Add the accept dialog with the diff, the smoke result and the A/B status. · test: the button is disabled until smoke passes
+- [ ] K12.16 Bound the agent: 10 proposals per run, 5 minutes wall clock, cancellable. · test: the eleventh refuses
+- [ ] K12.17 End-to-end fixture: seeded lie, agent proposes, smoke passes, A/B improves, undo restores. · test: `tests/demo-agent-edit.test.ts`
+- [ ] K12.18 Negative fixture: a proposal that improves the score by changing the predicate is refused. · test: `PREDICATE_CHANGED`
+- [ ] K12.19 Negative fixture: a proposal that memorizes the test set is refused by the leakage check. · test: the refusal names the overlap
+- [ ] K12.20 Write `docs/agent-edits.md`: the pipeline, the refusals and the undo contract. · test: every claim cites a test
+- [ ] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12
+- [ ] K12.22 Run the safe suite twice. · test: green
+- [ ] K12.23 Screenshot the physical diff at 1280x800. · test: one capture
+- [ ] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row
+- [ ] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown
+- [ ] K12.26 Gate: every agent edit is reviewable, testable, reversible and refused when it games the measurement.
+- [ ] K12.27 Commit and update `PROGRESS.md`.
+
+**Done when.** The agent can propose a physical fix, prove it, and leave the tree exactly as it found it if the person says no.
+
+**Leaves usable.** The agent's diff is a physical object, not a wall of text.
+
+---
+
+### K13. Deployment, simulated (26 steps, night 14)
+
+**Goal.** The deployment path the beta is allowed to ship: export a policy, check compatibility, run it against a mock controller with a real safety envelope, and stop it with a watchdog. Labelled simulated everywhere. No hardware claim.
+
+**Builds on.** `sim/rig.py`, `src/main/rig/`, the adapter contracts, K2, K10.
+
+**Steps.**
+
+- [ ] K13.1 Add `src/shared/deploy/` types: `SafetyEnvelope`, `CompatibilityReport`, `DryRunResult`, `MockTarget`. · test: a compile sample
+- [ ] K13.2 Publish `docs/schemas/safety.v1.json` with hard limits, watchdog, geofence and e-stop fields. · test: the schema validates a sample and rejects a 500 ms watchdog
+- [ ] K13.3 Validate the envelope against the embodiment's own limits and refuse a wider envelope. · test: a 200% velocity scale refuses
+- [ ] K13.4 Export the policy to ONNX in the worker. · test: the file loads with `onnx.checker`
+- [ ] K13.5 Verify export parity against the source policy on 20 fixed observations, tolerance 1e-4. · test: a seeded mismatch fails
+- [ ] K13.6 Extend `sim/rig.py` with a supervisor: joint limits, velocity scale, torque clamp and a 50 ms watchdog. · test: a heartbeat gap of 60 ms halts
+- [ ] K13.7 Latch the soft stop until an explicit acknowledge. · test: a halt cannot be cleared by a new command
+- [ ] K13.8 Add the workspace geofence box and refuse a command outside it. · test: one point outside is clamped and reported
+- [ ] K13.9 Run the dry run in shadow mode: commands are computed and compared, never applied. · test: the target state does not move
+- [ ] K13.10 Record a latency histogram and the p50/p95/p99. · test: 300 samples, three quantiles
+- [ ] K13.11 Build the compatibility report: IO shapes, rates, sensor mapping, units, runtime version. · test: a wrong-shape policy refuses
+- [ ] K13.12 Trace each incompatibility to the exact requirement. · test: the report names the field
+- [ ] K13.13 Build the Deploy station: target, envelope, checklist, dry run, HALT. · test: `tests/deploy-station.test.tsx`
+- [ ] K13.14 Make `HALT` reachable from every screen while Deploy is active. · test: `Esc` halts from the Code station
+- [ ] K13.15 Label every surface `simulated deployment` and the capability matrix `deploy not demonstrated on hardware`. · test: claims-guard
+- [ ] K13.16 Refuse to arm without an explicit acknowledgement, a validated envelope and a passing dry run. · test: three refusals, each by name
+- [ ] K13.17 Test the watchdog: kill the heartbeat and measure the halt under 50 ms. · test: 100 iterations, all under
+- [ ] K13.18 Test the clamp: a command beyond the limit is bounded and logged. · test: the log row
+- [ ] K13.19 Test the export/import round trip through ONNX Runtime. · test: 20 observations, 1e-4
+- [ ] K13.20 Write `docs/deployment.md`: the mock target, the envelope, the halt, and exactly what is not proven. · test: every sentence is bounded
+- [ ] K13.21 Add a `docs/deployment-limits.md` paragraph to the landing copy input. · test: claims-guard
+- [ ] K13.22 Run the safe suite twice. · test: green
+- [ ] K13.23 Screenshot the station and the halt state. · test: two captures
+- [ ] K13.24 Write the K13 note with the halt timing. · test: matches the run
+- [ ] K13.25 Gate: a policy exports, a mock target refuses to move out of bounds, and the halt is under 50 ms.
+- [ ] K13.26 Commit and update `PROGRESS.md`.
+
+**Done when.** Deployment is a demonstrated, bounded, simulated path with a watchdog that has been timed, and no claim reaches hardware.
+
+**Leaves usable.** A Deploy screen that says what it can and cannot do, and a stop that works.
+
+---
+
+### K14. UI foundation (28 steps, night 15)
+
+**Goal.** The shell that holds the product: a Project rail, a context bar that never lets a person forget which robot, world and run they are looking at, a command palette, persisted layouts and one selection carried everywhere.
+
+**Builds on.** `src/renderer/src/components/{Rail,IterationStrip,StationSurface}.tsx`, `dockview`, `tokens.ts`, `DESIGN.md`.
+
+**Steps.**
+
+- [ ] K14.1 Audit the shell against `DESIGN.md`: widths, paddings, the 48px top bar, the 420px dock. · test: a computed-style snapshot at 1440x900
+- [ ] K14.2 Add the Project rail entry with an icon and a two-word label. · test: the rail renders eight items in the documented order
+- [ ] K14.3 Implement rail collapse under 1100px with labelled tooltips and focus order intact. · test: a keyboard path reaches every item
+- [ ] K14.4 Build the context bar: project, embodiment, world, run pair, target, each opening its picker. · test: `tests/context-bar.test.tsx`
+- [ ] K14.5 Persist the context per project and restore it on open. · test: reopening restores all five
+- [ ] K14.6 Extend the command palette to files, runs, embodiments, datasets, signals and actions. · test: six result kinds
+- [ ] K14.7 Add layout presets: Code, Inspect, Design, Experiments, each rearranging shared views. · test: four presets, selection preserved
+- [ ] K14.8 Persist panel sizes and tab order per project. · test: reopen restores them
+- [ ] K14.9 Add `Reset layout` with one confirmation. · test: the default layout returns
+- [ ] K14.10 Build the bottom dock: timeline mini, jobs, diagnostics, logs. · test: four tabs, one active
+- [ ] K14.11 Build the status bar: worker health, storage, job count, safety mode. · test: each item has a tooltip with the detail
+- [ ] K14.12 Define the focus model: one visible ring, no trap, restore focus on close. · test: a keyboard-only traversal
+- [ ] K14.13 Publish the keyboard map in the app and in `docs/shortcuts.md`. · test: no duplicate binding
+- [ ] K14.14 Make 1280x800 usable: collapse secondary panels before the editor narrows below 520px. · test: the viewport keeps its minimum
+- [ ] K14.15 Enforce panel minimums and a right-dock collapse at 1180px. · test: resize to 1180 and 1279
+- [ ] K14.16 Move every shell transition onto the motion tokens (120/140ms) and drop any other duration. · test: a grep finds no literal duration
+- [ ] K14.17 Wrap every panel in an error boundary that names the panel and offers Reload. · test: a thrown child leaves the shell alive
+- [ ] K14.18 Persist scroll positions per panel and per station. · test: a long list restores its offset
+- [ ] K14.19 Add the right dock with Inspector and Agent tabs. · test: the tab state survives navigation
+- [ ] K14.20 Route object selection through one module: a link, a joint, a run, a frame. · test: one id selects everywhere in a fixture
+- [ ] K14.21 Add deep links for a run, an episode and a finding. · test: three links open the right view
+- [ ] K14.22 Make the context bar's target pill show Local, Remote or Hardware, with the real state. · test: three states
+- [ ] K14.23 Add the `Command` hint and the palette shortcut in the top bar, and remove the overpromising copy. · test: the label matches the behaviour
+- [ ] K14.24 Test the shell with 2,000 runs and 1,000 files. · test: no frame over 50 ms in the fixture
+- [ ] K14.25 Screenshot the shell at 1280x800, 1440x900 and 200% zoom. · test: three captures
+- [ ] K14.26 Write `docs/shell.md` with the layout contract and the collapse rules. · test: every rule cites a test
+- [ ] K14.27 Gate: a person can reach every view by keyboard and the context never goes blank.
+- [ ] K14.28 Commit and update `PROGRESS.md`.
+
+**Done when.** The shell holds eight rails, five context facts, persisted layouts and one selection, and never loses the object a person is looking at.
+
+**Leaves usable.** A professional frame for every surface that follows.
+
+---
+
+### K15. Settings, onboarding and every state (26 steps, night 16)
+
+**Goal.** The unglamorous half of launch quality: eleven settings groups with real validation, a first launch that takes three steps, and a written, tested state for empty, loading, partial, missing, offline, failed, cancelled and done.
+
+**Builds on.** `CredentialsPanel.tsx`, `src/main/keychain/`, `src/main/config/`, K14.
+
+**Steps.**
+
+- [ ] K15.1 Inventory the eleven settings groups from GPT's table and mark which already exist. · test: the inventory has a path or `new` per row
+- [ ] K15.2 Build one settings sheet with a searchable left list and a right pane. · test: `tests/settings-sheet.test.tsx`
+- [ ] K15.3 Add user and project scope, visible on every row that has both. · test: switching scope changes the values shown
+- [ ] K15.4 Add per-row reset and a `Reveal in config` action. · test: both change only their row
+- [ ] K15.5 Appearance: density, font size, reduced motion, theme (dark only for beta). · test: each persists
+- [ ] K15.6 Editor: tab size, word wrap, minimap, diagnostics level. · test: Monaco reads them
+- [ ] K15.7 Layout and shortcuts: presets, reset, conflict validator that reserves `Esc` for HALT. · test: a rebind attempt refuses
+- [ ] K15.8 Models: provider, endpoint, model id, timeout and budget, with a live capability check. · test: a 401 renders the sentence and leaves the IDE usable
+- [ ] K15.9 Data and storage: cache root, cap, prune policy, free space. · test: a read-only root refuses by sentence
+- [ ] K15.10 Simulation: MuJoCo path, PyBullet path, headless render mode, step rate. · test: each probe passes or refuses
+- [ ] K15.11 Compute: Kaggle credential and quota, with the remaining hours shown. · test: a zero-quota state is visible before a run
+- [ ] K15.12 Robots and deployment: envelope path, mock target, watchdog. · test: an invalid envelope is refused at save
+- [ ] K15.13 Privacy and permissions: redaction before the model, cloud block per project, telemetry off. · test: two toggles change the egress gate
+- [ ] K15.14 Updates and diagnostics: channel, check now, open logs, export diagnostics. · test: the check reads the signed manifest
+- [ ] K15.15 Validate on save and show the exact failure pattern from GPT's table for each integration. · test: one fixture per message
+- [ ] K15.16 Keep every secret in `safeStorage`/keychain and prove no settings file contains it. · test: a grep over the config files
+- [ ] K15.17 Onboarding step 1: one sentence, `Open a project` and `Open a sample`. · test: three-second screenshot
+- [ ] K15.18 Onboarding step 2: the capability report, with the unknowns and one action. · test: an empty folder gets the honest state
+- [ ] K15.19 Onboarding step 3: optional `Connect a model`, skippable, never blocking. · test: skipping leaves every station usable
+- [ ] K15.20 Add the empty-state component: title, one line, one action. · test: used by every station
+- [ ] K15.21 Add the error-state component with a code, a sentence and a next step. · test: 12 codes render
+- [ ] K15.22 Add the loading and partial states with a cancel where work is cancellable. · test: cancel leaves no worker
+- [ ] K15.23 Write `docs/states.md`: one row per surface and state, with the test that proves it. · test: every row has a test
+- [ ] K15.24 Screenshot eight states at 1280x800. · test: eight captures
+- [ ] K15.25 Gate: every surface has a first state, a worst state and a way out.
+- [ ] K15.26 Commit and update `PROGRESS.md`.
+
+**Done when.** Settings are searchable and validated, onboarding is three steps, and no screen can be reached in an undocumented state.
+
+**Leaves usable.** A product a stranger can configure without a call.
+
+---
+
+### K16. Stations (28 steps, night 17)
+
+**Goal.** Every core feature gets one professional surface and one inspector. No new backend; this is the wiring and layout pass that makes the features legible.
+
+**Builds on.** K1-K13, K14, K15, `src/renderer/src/stations/`.
+
+**Steps.**
+
+- [ ] K16.1 Build the Project surface: capability matrix, unknowns, entry points, one rescan. · test: four rows and every unknown with a path
+- [ ] K16.2 Add the import wizard to Project: format, fields, expected result, one confirm. · test: four formats
+- [ ] K16.3 Rebuild Code around files, diagnostics and reviewed changes, with the agent view one switch away. · test: three panes, one switch
+- [ ] K16.4 Wire the Data station from K11 into the rail. · test: one dataset opens to its episodes
+- [ ] K16.5 Build the Worlds surface: scene tree, selected object properties, physics settings, Validate and Simulate. · test: `tests/worlds-station.test.tsx`
+- [ ] K16.6 Wire Train from K10: preflight rows, budget, lanes, checkpoints. · test: seven rows and a launch
+- [ ] K16.7 Build Inspect: 3D viewport, camera grid, timeline, one time cursor. · test: one cursor moves all three
+- [ ] K16.8 Add the timeline tracks: qpos, qvel, action, contact, frame arrival, latency. · test: six tracks toggle
+- [ ] K16.9 Add missing-frame and clock-gap rendering as visible gaps, never stretched video. · test: a 4-frame drop is a gap
+- [ ] K16.10 Build the inspector: link, joint, limits, tool, sensor, transform and source line. · test: selecting a link shows its file and line
+- [ ] K16.11 Wire Evaluate from K7 and Deploy from K13 into the rail. · test: both reachable and both state their limits
+- [ ] K16.12 Make Home show recent work when runs exist and the composer when they do not. · test: two states
+- [ ] K16.13 Give the agent dock three tabs: Chat, Proposed diffs, Trace. · test: three tabs, no hidden action
+- [ ] K16.14 Synchronise selection: a viewport click selects the tree, inspector and agent context. · test: one click, three updates
+- [ ] K16.15 Add `Attach this range` from the timeline to the agent, as an immutable snapshot. · test: later navigation does not change the question
+- [ ] K16.16 Add the per-station keyboard map and focus order. · test: a keyboard path through each station
+- [ ] K16.17 Add the empty state to all eight surfaces from `docs/states.md`. · test: eight fixtures
+- [ ] K16.18 Add the error state to all eight. · test: eight fixtures
+- [ ] K16.19 Add the loading and partial states to the four that do work. · test: four fixtures
+- [ ] K16.20 Test every station renders with no project, no robot, no dataset and no key. · test: the matrix of four absences
+- [ ] K16.21 Screenshot every station at 1280x800 and 1440x900. · test: sixteen captures
+- [ ] K16.22 Crop the three demo screens for the landing page. · test: three assets
+- [ ] K16.23 Measure first paint per station under 150 ms cached. · test: the perf row
+- [ ] K16.24 Write `docs/surfaces.md`: one paragraph per station, its job and its primary action. · test: every station has one primary action
+- [ ] K16.25 Gate: a person can complete the demo path without leaving the rail.
+- [ ] K16.26 Remove any remaining fixture text from a station. · test: a grep for fixture names
+- [ ] K16.27 Run the safe suite and the full capture pass. · test: green
+- [ ] K16.28 Commit and update `PROGRESS.md`.
+
+**Done when.** Each core feature has one surface, one primary action and one inspector, and the demo path never dead-ends.
+
+**Leaves usable.** The product, not the parts.
+
+---
+
+### K17. Polish, motion, accessibility and performance (24 steps, night 18)
+
+**Goal.** The difference between good and launch-quality: measured budgets, a keyboard that works, focus that shows, motion that means something and no jank on a 16 GB Intel laptop.
+
+**Builds on.** K14-K16, `tokens.ts`, `DESIGN.md`.
+
+**Steps.**
+
+- [ ] K17.1 Audit type, spacing and radius against the scale; remove every literal. · test: a grep for px literals in components
+- [ ] K17.2 Fix contrast to WCAG AA on text, charts, selected rows and status pills. · test: an axe-core pass with zero serious findings
+- [ ] K17.3 Draw one visible focus ring on every interactive element. · test: tab through each surface and count rings
+- [ ] K17.4 Apply the motion scale: 120 hover, 140 panels, 160-200 dialogs, no bounce. · test: a grep and a reduced-motion test
+- [ ] K17.5 Respect `prefers-reduced-motion`: keep status feedback, drop spatial transitions. · test: a media-query fixture
+- [ ] K17.6 Virtualize the three long lists: files, runs, episodes. · test: 10,000 rows under 200 DOM nodes
+- [ ] K17.7 Add the 30 fps resource mode and bound degradation. · test: the frame budget is printed
+- [ ] K17.8 Measure renderer RSS on the demo project and cap at 600 MB. · test: the perf row
+- [ ] K17.9 Measure cold start, warm start and first interaction. · test: the three numbers in `docs/perf-budget.md`
+- [ ] K17.10 Fix any station above 150 ms first paint. · test: the capture harness
+- [ ] K17.11 Run a keyboard-only walkthrough of the demo path and fix every stop. · test: a recorded transcript
+- [ ] K17.12 Add an accessible name to every icon-only control. · test: a DOM audit
+- [ ] K17.13 Add `aria-live` to job status and the halt state. · test: two live regions
+- [ ] K17.14 Audit every string against `DESIGN.md` rule 1 and 2. · test: a snapshot of all UI strings
+- [ ] K17.15 Audit icon geometry and alignment at 16 and 20 px. · test: a visual diff of the rail
+- [ ] K17.16 Audit every empty and error state for one action and one sentence. · test: the state matrix
+- [ ] K17.17 Remove every toast that duplicates a row already on screen. · test: a grep for the toast calls
+- [ ] K17.18 Add the load test: 2,000 runs, 10,000 episodes, 500 findings. · test: no unresponsive window
+- [ ] K17.19 Add the memory leak test: navigate 50 times and compare RSS. · test: under 5% growth
+- [ ] K17.20 Write the measured results into `docs/perf-budget.md`, beside the targets, never instead of them. · test: both columns filled
+- [ ] K17.21 Screenshot the polished shell and two stations at three widths. · test: six captures
+- [ ] K17.22 Run the safe suite and the full capture pass twice. · test: green and identical
+- [ ] K17.23 Gate: the demo path passes with the keyboard, with reduced motion and at 200% zoom.
+- [ ] K17.24 Commit and update `PROGRESS.md`.
+
+**Done when.** Accessibility, motion and performance are measured facts in a document, not adjectives in a release note.
+
+**Leaves usable.** A build that feels finished before it is called finished.
+
+---
+### K18. Installer, crash handling, updates (26 steps, night 19)
+
+**Goal.** A stranger can install the beta, and when it breaks they get a sentence and a file instead of a white window. Updates are honest: signed manifest, user-approved install.
+
+**Builds on.** `scripts/package.mjs`, `scripts/smoke-packaged.mjs`, `src/main/index.ts`, the Ed25519 path in `src/main/envelope/`.
+
+**Steps.**
+
+- [ ] K18.1 Add the `Applications` symlink and a background to the dmg so the drag is obvious. · test: `pnpm package` then mount and inspect the volume
+- [ ] K18.2 Write `Kepler.dmg.sha256` beside the dmg and print it in the build log. · test: `shasum -a 256` matches
+- [ ] K18.3 Put the version, the commit and the build time in About and in `kepler --version` if the binary answers. · test: the three values match the build
+- [ ] K18.4 Add a first-run note for Gatekeeper: what the dialog says, what to click, and why it is unsigned. · test: the copy is in the app and in `INSTALL.md`
+- [ ] K18.5 Extend `smoke:packaged` to open the app, load a model, step 10 s and exit. · test: the packaged smoke run passes
+- [ ] K18.6 Add an `uncaughtException` handler in main that writes a redacted crash file and keeps the window alive. · test: `tests/crash-main.test.ts`
+- [ ] K18.7 Add an `unhandledRejection` handler with the same contract. · test: one fixture each
+- [ ] K18.8 Handle `render-process-gone`: reload the window, restore the layout and the last selection. · test: `tests/crash-renderer.test.ts`
+- [ ] K18.9 Map `child-process-gone` for the GPU and utility processes to a typed, visible state. · test: two codes
+- [ ] K18.10 Write the crash file to app data with the version, the last 200 log lines, the last run id and no file contents. · test: a redaction test over a seeded secret
+- [ ] K18.11 Add safe mode: boot without the GPU process, without the 3D viewport and without the agent, and say so. · test: safe mode renders every station
+- [ ] K18.12 Test the crash drill end to end: kill the worker, kill the renderer, kill main. · test: three recoveries
+- [ ] K18.13 Add the update manifest format: version, channel, url, sha256, minimum version, notes. · test: a schema test
+- [ ] K18.14 Sign the manifest with the existing Ed25519 tooling and publish the public key with the app. · test: a tampered manifest refuses
+- [ ] K18.15 Add `Check for updates` in Settings and in the app menu. · test: offline reads `offline`, not `up to date`
+- [ ] K18.16 Download to a temp path, verify the sha256 and refuse a mismatch. · test: one byte changed refuses
+- [ ] K18.17 Never install silently: reveal the verified dmg in Finder and explain the two-step manual install. · test: no code path replaces the app bundle
+- [ ] K18.18 Add the channel rule: `stable` only for a signed build; an unsigned build reads `manual`. · test: the badge
+- [ ] K18.19 Write `docs/updates.md`: the manifest, the key, the manual step and the rollback. · test: every claim cites a test
+- [ ] K18.20 Test a failed download, a partial file and a resumed download. · test: three fixtures
+- [ ] K18.21 Add the uninstall note: app, app data, cache, keychain entries, and what is left behind. · test: the list matches the paths the app writes
+- [ ] K18.22 Run `pnpm package`, the packaged smoke and the crash drill. · test: all three
+- [ ] K18.23 Screenshot the Gatekeeper note and the update dialog. · test: two captures
+- [ ] K18.24 Write the K18 note with the crash and update evidence. · test: links the files
+- [ ] K18.25 Gate: a fresh machine installs, launches and recovers from a kill without a terminal.
+- [ ] K18.26 Commit and update `PROGRESS.md`.
+
+**Done when.** Install, crash and update are all two-step paths with a written failure message, and no step runs silently.
+
+**Leaves usable.** A dmg someone can keep.
+
+---
+
+### K19. Docs, landing page, feedback (24 steps, night 20)
+
+**Goal.** A front door that tells the truth, docs that answer the first hour, and a feedback path that produces a usable report without collecting anything the user did not choose to send.
+
+**Builds on.** `README.md`, `INSTALL.md`, `docs/`, K18's crash file.
+
+**Steps.**
+
+- [ ] K19.1 Write `docs/index.md`: start here, install, first project, the demo, limits. · test: every link resolves
+- [ ] K19.2 Write `docs/quickstart.md` for the first thirty minutes, with the exact clicks. · test: a person follows it without a question
+- [ ] K19.3 Write `docs/troubleshooting.md` with the ten failures the beta actually produces. · test: each entry names the message and the fix
+- [ ] K19.4 Write `docs/limitations.md`: simulation only, no hardware, unsigned, Kaggle only, Intel Mac. · test: claims-guard
+- [ ] K19.5 Update `docs/adapters.md` with the MuJoCo and PyBullet adapters. · test: the commands run
+- [ ] K19.6 Publish `docs/claims.md` in the docs index and link it from every result screen. · test: three links
+- [ ] K19.7 Add `CHANGELOG.md` with the beta entry and the honest known issues. · test: the version matches the build
+- [ ] K19.8 Write `docs/faq.md` with ten questions, including why not Isaac and why not signed. · test: no claim beyond §16
+- [ ] K19.9 Build the landing page as static HTML with no build service. · test: it opens from `file://` and from Pages
+- [ ] K19.10 Write the hero: one sentence, what it does, what it does not do. · test: claims-guard
+- [ ] K19.11 Add the three demo clips or stills from K16 and the exact demo script. · test: assets exist and are under 2 MB each
+- [ ] K19.12 Add the download, the sha256 and the system requirements. · test: the link and the hash match the release
+- [ ] K19.13 Add a `Simulation only` label beside every robot image. · test: a count of labels equals a count of images
+- [ ] K19.14 Add no analytics, no fonts from a CDN, no third-party script. · test: a grep for script src
+- [ ] K19.15 Deploy to GitHub Pages manually and record the commit that is live. · test: the live page matches the recorded commit
+- [ ] K19.16 Add `scripts/check-links.mjs` over docs and the landing page. · test: zero broken links
+- [ ] K19.17 Build the feedback bundle: version, OS, last run id, last crash id, the last 200 log lines, no file contents, no dataset. · test: `tests/feedback-bundle.test.ts`
+- [ ] K19.18 Show the bundle in a preview with everything it will contain before send. · test: the preview equals the file
+- [ ] K19.19 Add `Send feedback` to the Help menu and to every error state. · test: it opens the preview, then the user's mail client
+- [ ] K19.20 Add the issue template and the private channel the owner chooses. · test: the template parses
+- [ ] K19.21 Write `docs/support.md` for triage: what to ask, what to attach, what never to ask for. · test: secrets are named as never-ask
+- [ ] K19.22 Run the docs and landing page past a person who did not build it. · test: the notes are in `docs/usability.md`
+- [ ] K19.23 Gate: a stranger installs from the page, opens a project and sends one feedback report.
+- [ ] K19.24 Commit and update `PROGRESS.md`.
+
+**Done when.** The public page and the docs say the same bounded thing, and feedback arrives with the facts needed to act on it.
+
+**Leaves usable.** A beta a stranger can find, install and report on.
+
+---
+
+### K20. Release candidate (24 steps, night 21)
+
+**Goal.** Freeze, verify, tag. This chunk does not add features; it proves the beta and writes down what it does not prove.
+
+**Builds on.** Every chunk before it.
+
+**Steps.**
+
+- [ ] K20.1 Run `pnpm gate` and the full suite; record every exclusion and every failure honestly. · test: the counts are in the release note
+- [ ] K20.2 Run `pnpm conformance` and `pnpm robots:verify`; all four domains green. · test: `docs/robots.json` regenerated
+- [ ] K20.3 Run `pnpm lies:bench` and confirm 12/12 and zero false positives. · test: `docs/lies.json`
+- [ ] K20.4 Run `pnpm ab:bench` and confirm all five rigged refusals. · test: `docs/ab.json`
+- [ ] K20.5 Run the cross-sim and attribution demos twice if they landed; identical results. · test: the two JSON files
+- [ ] K20.6 Run the installer on three fresh user accounts or VMs, one with no network. · test: three install notes
+- [ ] K20.7 Run the demo script three times with a stopwatch, at 1280x800 and 1440x900. · test: the times are in the release note
+- [ ] K20.8 Verify the claim bundle offline with `bin/kepler-verify.mjs` on a machine with no Kepler. · test: `verdict ok` or the exact refusal
+- [ ] K20.9 Run the crash drill and the update drill from the packaged build. · test: two recorded recoveries
+- [ ] K20.10 Run the accessibility pass and the keyboard path on the packaged build. · test: zero serious axe findings
+- [ ] K20.11 Measure memory and CPU over a 30-minute session with the demo project. · test: the budgets hold
+- [ ] K20.12 Confirm every capability-matrix cell names a test or says not demonstrated. · test: a matrix parser
+- [ ] K20.13 Confirm `docs/limitations.md` matches what the app refuses. · test: three spot checks
+- [ ] K20.14 Freeze the version at `0.9.0-beta.1` and the changelog entry. · test: `package.json`, About and the dmg agree
+- [ ] K20.15 Build the dmg, the sha256 and the release notes. · test: the hashes match
+- [ ] K20.16 Tag the commit locally; do not push. · test: `git tag -l` shows it
+- [ ] K20.17 Write `docs/release-0.9.0-beta.1.md` with what ships, what does not, and the known issues. · test: claims-guard
+- [ ] K20.18 Write the support runbook: the first five questions, the three fixes, the escalation. · test: a person follows it
+- [ ] K20.19 Write the rollback plan: previous dmg, data compatibility, keychain. · test: a restore from the previous build
+- [ ] K20.20 Write the beta cohort checklist: invite, consent, what data leaves the machine, how to leave. · test: the checklist is complete
+- [ ] K20.21 Hold the sign-off review against `docs/launch-gate.md`; every row checked or explicitly waived with a reason. · test: 20 rows
+- [ ] K20.22 Write the final report in `PROGRESS.md` in the style of the A/B report. · test: every claim is traceable
+- [ ] K20.23 Stop. No new work after the tag without a new plan. · test: the tag is the state
+- [ ] K20.24 Commit the release note and the tag.
+
+**Done when.** The tag is cut, the gate is signed, the limitations are public, and the report says what was not proven.
+
+**Leaves usable.** A beta someone can keep, and a record of exactly what it is.
+
+---
+## 9. The any-robot proof
+
+Any robot is proven only by a matrix: a domain, a published model, and an operation with a test. This beta proves import and simulation on four domains and nothing wider. Walking, flight control, manipulation quality and hardware transfer are separate demonstrations that this beta does not make.
+
+| Domain | Model, pinned in the conformance cache | Import | Simulate | Check | Fair A/B | Cross-sim | Deploy |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Arm | Franka Emika Panda (`franka_emika_panda`, Menagerie) | K1 | K2, K3 | K4, K5 | K6 | K8 (URDF), cut line | K13 (simulated) |
+| Humanoid | Unitree G1 (`unitree_g1`, Menagerie) | K1 | K2, K3 | K4, K5 | K6 | K8 (URDF), cut line | K13 (simulated) |
+| Mobile base | Hello Robot Stretch (`hello_robot_stretch`, Menagerie) | K1 | K2, K3 | K4, K5 | K6 | K8 (URDF), cut line | K13 (simulated) |
+| Drone | Bitcraze Crazyflie 2 (`bitcraze_crazyflie_2`, Menagerie) | K1 | K2, K3 | K4, K5 | K6 | K8 (URDF), cut line | K13 (simulated) |
+| Dataset | LeRobot `pusht`, pinned | K11 | - | K11 | K6 | - | - |
+| Foreign project | a ROS 2 URDF/Xacro repo, pinned | K1, K11 | K2 | K4 | K6 | K8 | - |
+
+**What each row claims.** That this model, at this hash, was imported into the `Embodiment` contract, stepped for ten seconds in a named engine, checked by named rules and compared on a sealed suite. The test names are in `docs/any-robot.md` and the capability matrix.
+
+**What each row does not claim.** That the robot behaves like the real one. That the drone flies a mission. That the humanoid walks. That the mobile base localises. That any of it transfers to hardware. The licence of each model is verified at the pinned commit and recorded in `docs/licenses.md`; a model whose licence cannot be verified is not shipped.
+
+---
+
+## 10. The full product UI
+
+The chunks build it in this order: foundation (K14), settings and states (K15), stations (K16), polish (K17). This section is the contract those chunks implement, so a reviewer can judge the surface without reading 28 steps.
+
+**Shell.** 232px labelled rail, 48px context bar, resizable centre, 420px right dock, collapsible bottom dock, 24px status bar. Below 1100px the rail collapses to icons; below 1180px the right dock overlays; at 1280x800 nothing in the demo path becomes unusable. `DESIGN.md` remains the visual law: warm near-black, one flat orange, Geist, sentence case, no placeholders.
+
+| Surface | Job in one line | One primary action | States that must exist | Chunk |
+| --- | --- | --- | --- | --- |
+| First launch | Get to a real project in three steps | Open a project | empty, no key, no dataset, offline | K15 |
+| Project | Say what is here and what is unknown | Rescan | scanning, partial, cancelled, error, empty | K16 |
+| Code | Edit with physical diagnostics | Review change | no file, binary file, dirty buffer, conflict | K16 |
+| Data | Answer is this dataset clean | Open episode | no dataset, corrupt index, missing camera | K16 |
+| Worlds | Edit a scene and validate it | Simulate | invalid model, missing mesh, blocked lie | K16 |
+| Train | Launch a fit that can be defended | Preflight | no quota, OOM, timeout, crashed | K16 |
+| Inspect | Find the frame it went wrong | Play | missing stream, clock gap, unsynced | K16 |
+| Evaluate | Make a comparison claim-eligible | Run pair | unsealed, inconclusive, crashed | K16 |
+| Deploy | Move a policy to a mock target safely | Dry run | unvalidated envelope, halt, no target | K16 |
+| Settings | Change one thing with evidence | Save | invalid, unreachable, needs auth | K15 |
+| Agent | Propose, prove, undo | Review diff | no key, refused, stale proposal, cancelled | K16 |
+| Feedback | Send one usable report | Preview | offline, too large, cancelled | K19 |
+
+**Settings, eleven groups.** Appearance; Editor; Layout and shortcuts; Models; Data and storage; Simulation; Compute; Robots and deployment; Privacy and permissions; Updates and diagnostics; About. Every row has a scope, a validation rule, a reset and a reveal-in-config. Secrets never appear in a settings file; they go through `safeStorage` or the login keychain and are proven absent by a grep test.
+
+**Onboarding.** One sentence, `Open a project`, `Open a sample`. Then the capability report with the unknowns and one action. Then an optional `Connect a model`, skippable, with every station usable without it. No tour, no carousel, no checklist of features.
+
+**State taxonomy.** Nine states, each with a component and a test: empty, loading, partial, missing asset, invalid config, offline, failed, cancelled, done. A surface that cannot render one of them is not finished. `docs/states.md` is the register and K15.23 is the test that keeps it honest.
+
+**Copy.** The five rules in `DESIGN.md`. One action per screen. No explainer paragraphs, no uppercase labels, no placeholder data. A status is a short phrase, a number carries its unit, a caveat sits beside the score it qualifies.
+
+**What the UI never does.** It never shows a percentage complete, a readiness score, a spinner without a reason, a toast that repeats a row, or a badge that cannot be clicked through to its evidence. Those are Gemini's cut list, and they are a review checklist for K17.
+
+---
+
+## 11. Launch readiness, item by item
+
+| Item | Beta answer | Evidence it works | Chunk |
+| --- | --- | --- | --- |
+| Installer | Unsigned `Kepler.dmg`, Applications symlink, sha256, first-run Gatekeeper note | Mounted dmg inspected; three fresh installs | K18, K20 |
+| Signing | Not in this beta; the limitation is stated in the app and on the page | `docs/limitations.md`; claims guard | K19 |
+| Updates | Signed manifest, sha256, user-approved manual install, no silent replace | Tampered manifest refused; drill | K18 |
+| Crash handling | Main, renderer and worker crashes each produce a typed state and a redacted local file | Three kill drills | K18 |
+| Safe mode | Boots without GPU, 3D or agent and says so | Safe-mode render of every station | K18 |
+| Docs | Index, quickstart, troubleshooting, limitations, adapters, claims, FAQ, changelog | Link check; a stranger's first hour | K19 |
+| Landing page | One page, honest claims, three stills, download, checksum, requirements, `Simulation only` | Live page matches the tagged commit | K19 |
+| Feedback | A previewed, redacted bundle; mail or issue; no telemetry | Preview equals file; redaction test | K19 |
+| Support | Triage runbook, five questions, three fixes | A person follows it | K20 |
+| Rollback | Previous dmg, data compatibility note, keychain note | Restore from the previous build | K20 |
+| Beta cohort | Invite, consent, what leaves the machine, how to leave | Checklist signed | K20 |
+
+**The install experience, exactly.** Download the dmg, drag Kepler to Applications, open it, read the Gatekeeper dialog, right-click Open the first time, wait for the verification, then the first launch screen. The app says this before the dialog appears, and `INSTALL.md` says it again. A person who is not the owner can do it without a call.
+
+**The feedback experience, exactly.** Help, Send feedback. A preview lists version, commit, OS, last run id, last crash id and the last 200 log lines, and nothing else. The user can delete any line. Send opens their mail client with the bundle attached, or copies the path for the issue tracker. No account, no server, no analytics.
+
+---
+
+## 12. Test strategy and gates
+
+| Layer | What it proves | Where | Runs |
+| --- | --- | --- | --- |
+| Unit | a rule, a parser, a statistic | `tests/*.test.ts` | every step |
+| Renderer | a surface, a state, a keyboard path | `tests/*.test.tsx` (jsdom) | every UI step |
+| Protocol | the Python worker honours v2, times out and dies cleanly | stand-in modules plus the real worker | K2, K8, K10 |
+| Corpus | lies caught, false positives zero | `fixtures/lies/` + `pnpm lies:bench` | K4, every chunk after |
+| Scenario | four domains import and simulate | `scripts/robots-verify.mjs` | K3, release |
+| Fairness | five rigged comparisons refused | `pnpm ab:bench` | K6, release |
+| Packaged | the dmg opens, steps and recovers | `pnpm smoke:packaged` | K18, release |
+| Manual | a stranger's first hour, at 1280 and 1440 | `docs/usability.md` | K19, K20 |
+
+**Gates.** Per step: the named test and typecheck. Per chunk: the chunk's done-criteria, the safe suite, and a note in `LAUNCH-PROGRESS.md`. At release: the 20 rows in `docs/launch-gate.md`, every one checked or waived with a written reason.
+
+**Honest exclusions.** `experiment-preflight` and `episode-budget` are quarantined by name with the measured reason in `tests/README.md`. The release note prints the exclusion; it never says the suite is green when it is run with files removed. A quarantined test that starts failing is a release blocker, not a footnote.
+
+**Determinism.** Every simulation test declares a seed and a state hash. A test that cannot be made deterministic says so and compares an invariant instead of a number. The corpus and the fairness bench run twice per chunk and must agree.
+
+**No CI.** `pnpm gate` is the local gate (ADR-009). The release note records the machine, the load and the time, because a number without its machine is not evidence.
+
+**Data discipline.** No large telemetry through IPC. Step logs are JSONL, bounded, indexed. Fixtures are small, pinned and hashed. The 644 MB conformance cache is git-ignored and fetched by a script, never committed.
+
+---
+
+## 13. Risks
+
+Ranked by what would stop the beta, not by likelihood.
+
+| # | Risk | Why it bites | Mitigation | Early warning |
+| --- | --- | --- | --- | --- |
+| 1 | Kaggle quota and session limits | 30 GPU-hours a week; the week was exhausted on 1 December; a 12-hour cap and two-session cap already refused real runs (A9) | Quota preflight before upload; checkpoint every 30 minutes; ACT first; SmolVLA as best effort with a written OOM; queue fits and never reset the quota database | K0.9 and K10.1 refuse before a run |
+| 2 | Scope: 537 steps against one maintainer and one laptop | A chunk that overruns by 50% eats the calendar | The chunk gate; a written cut list; `later` items are already separated; a failed gate stops the next chunk | Two chunks in a row miss their gate |
+| 3 | The second engine may not install on Intel macOS | PyBullet is the cross-sim demo, already a cut line | K0.9 probes before K8 is scheduled; the solver-variant fallback is labelled; PyBullet moves to a Kaggle CPU run; the beta launches without it | K0.9 returns no wheel |
+| 4 | Unsigned app friction | Gatekeeper can make a first launch look broken; no silent update | The in-app note, `INSTALL.md`, three fresh installs, a checksum, a manual update; the owner decides on the $99 certificate | A fresh install takes more than five minutes or fails |
+| 5 | 3D and timeline performance on a 16 GB Intel laptop | MuJoCo CPU plus Three.js plus video is the whole machine | 30 fps resource mode, LOD, virtualized lists, the 600 MB renderer cap, measured budgets | K17 misses a budget |
+| 6 | The suite is not reliably green | Two load-sensitive files already; a red suite hides a real regression | Quarantine by name with a measured reason; a quarantined test that fails blocks release; the release note prints it | A third file flakes |
+| 7 | Claim overreach in copy | The product's value is honesty; one supports-any-robot line undoes it | `claims-guard` on docs, site and renderer strings; every claim cites a test; the matrix refuses a cell without a test | The guard fires |
+| 8 | Licence and asset redistribution | Menagerie, PyBullet, fonts and datasets have separate terms | `docs/licenses.md` per track; pinned commits; no bundle without a verified licence; the landing page does not redistribute weights | An asset with no row |
+| 9 | Disk and data scale | 644 MB conformance cache, multi-GB datasets, a 462 MB dmg | Bounded fetch, pruning, a cache cap, `docs/perf-budget.md` | Free space under 10 GB |
+| 10 | Agent cost and nondeterminism | A model call can fail, cost, or propose nonsense | No-key mode is fully usable; a budget cap; a proposal must pass the pipeline; every proposal is reviewable and reversible | A run exceeds its budget |
+
+---
+
+## 14. What only the owner can do
+
+| # | Owner action | Blocks | Why only the owner |
+| --- | --- | --- | --- |
+| 1 | Decide on the Apple Developer Program ($99) and sign/notarise | A frictionless install; silent updates | Money and legal identity |
+| 2 | Provide a physical robot and a supervised session | The hardware stage after this beta | Hardware, a room, a spotter |
+| 3 | Provide GPU capacity beyond Kaggle, or accept Kaggle-only | SmolVLA at scale, Genesis | Money or an account |
+| 4 | Own the domain, hosting account and the live Pages deploy | The landing page at a real URL | Credentials |
+| 5 | Choose the public feedback channel (mail alias or repo visibility) | The feedback path end to end | Identity and inbox |
+| 6 | Approve the licences and the redistribution decision | Shipping model assets and a public repo | Legal sign-off |
+| 7 | Decide the trust-root custody: key storage, passphrase, WebAuthn | Any claim about who signed | Security policy |
+| 8 | Recruit the beta cohort and approve the consent text | The beta itself | Relationships and liability |
+| 9 | Approve the final copy, the name and the positioning | The landing page and release notes | Taste and brand |
+| 10 | Accept simulation only in public | Every marketing sentence | Product judgement |
+| 11 | Decide the GitHub Actions minutes question | A CI lane, if wanted | Billing |
+
+**The one dependency that is real.** K10.16 and K20.8 need a real fit and a second machine to verify the bundle. If Kaggle stays exhausted and no second machine exists, the beta can still ship with the trained number it already has (`63/200`, `31.5% [25.5, 38.2]`, measured on 30 November) and the honest line that the fresh fit is blocked. It cannot ship with a fresh number it did not measure.
+
+---
+
+## 15. The estimate
+
+| Chunk | Steps | Nights | Confidence | Note |
+| --- | --- | --- | --- | --- |
+| K0 | 20 | 1 | high | probes may shift K8 |
+| K1 | 28 | 1 | medium | MJCF edge cases |
+| K2 | 26 | 1 | medium | worker lifecycle |
+| K3 | 22 | 1 | high | scenarios are small |
+| K4 | 28 | 1 | medium | 12 new checks |
+| K5 | 24 | 1 | high | surface work |
+| K6 | 28 | 1 | medium | fairness rules |
+| K7 | 22 | 1 | high | surface work |
+| K8 | 27 | 1 | low | second engine, cut line |
+| K9 | 28 | 1 | medium | ablation cost |
+| K10 | 26 | 1 | low | quota-dependent |
+| K11 | 25 | 1 | high | mostly existing readers |
+| K12 | 27 | 1 | medium | pipeline work |
+| K13 | 26 | 1 | medium | mock target |
+| K14 | 28 | 1 | high | shell work |
+| K15 | 26 | 1 | high | broad but shallow |
+| K16 | 28 | 1 | medium | eight surfaces |
+| K17 | 24 | 1 | medium | measured budgets |
+| K18 | 26 | 1 | medium | packaging |
+| K19 | 24 | 1 | high | writing |
+| K20 | 24 | 1 | medium | release |
+| **Total** | **537** | **21** | | |
+
+**The honest number is not 21.** Five chunks are low or medium-low confidence (K1, K2, K8, K10, K16), and this codebase's history says a hard step costs a second run, not a second hour. Applying a 1.35 overrun factor and rounding up: **28 overnight runs, range 24 to 32**. At a nightly cadence that is six to eight weeks, plus eight to ten owner sessions for §14.
+
+**Where the extra nights go, if the estimate is wrong.** K8 (the second engine) and K10 (Kaggle) are the two that can consume a week between them. Both are already cut lines: the beta ships with the two demos, the cross-sim panel reports the gap, and Train reports the last measured checkpoint. Cutting them costs the third demo and the freshest training number; it does not cost the two that sell the product.
+
+**What is not in the estimate.** Hardware, signing, a Windows build, a hosted service, a team, and the research bets. Those are not 1.35x risks; they are separate plans.
+
+---
+
+## 16. What the beta must not claim
+
+From `DEEPAI-BRIEF.md` §8 and Gemini §11, extended for this plan. `claims-guard` fails the build on the first four.
+
+- Not supports any robot. Say: four domains import and simulate, per the matrix, in simulation.
+- Not that a visual world model validates physics, contact or safety. Not built, not claimed.
+- Not that a reasoning model replaces a controller. Not built, not claimed.
+- Not verified without its trial count, interval, seeds, engine version and suite hash.
+- Not that a signature proves physical correctness. It proves provenance under stated assumptions.
+- Not that deployment is safe. The beta has a mock target and a watchdog, and says so.
+- Not a percentage complete. Progress is operations with tests, never a percent.
+- Not superiority over Foxglove, LeRobot or Isaac as a whole. Name the workflow and the evidence, or say nothing.
+- Not that the second engine's disagreement is a bug. It is a difference, attributed.
+- Not that the agent is autonomous. It proposes; a person accepts; the diff is reversible.
+
+**What it may claim, with the test beside it.** That a planted physical lie is caught with a file and a line; that a comparison is refused when the seeds differ; that two engines disagree at a named link and millisecond when K8 lands; that four published models import and simulate; that every one of those has a test in the repository.
+
+---
+
+## 17. Review record
+
+Reviewed in-host at the plan stage. The outside voices the /autoplan pipeline normally runs (CEO, design, DX, eng) were unavailable: app-owned subagents are disabled for this account, and the account was not changed. Nothing here claims an outside review.
+
+| Phase | Voice | Status | Findings that changed the plan |
+| --- | --- | --- | --- |
+| CEO / scope | in-host | done | The beta is too broad if every item is core; cross-sim demoted to a cut line; the two-demo launch story written into §6 |
+| Design | in-host | done | Nav rewrite deferred (ADR-008); the nine-state taxonomy made a register with a test per row; the polish pass moved after K13 |
+| DX | in-host | done | No CI turned into an explicit local gate and a printed exclusion; the two flaky files named in the release note |
+| Eng | in-host | done | PyBullet loads URDF, not MJCF, so cross-sim uses one URDF in both engines and reports conversion loss separately; updates changed from auto-update to signed manifest plus manual install |
+
+**Findings accepted.**
+
+<!-- autoplan-accepted:eng -->
+- Cross-simulator comparison must use one URDF in both engines, with the URDF-to-MJCF loss report shown beside the divergence, so a model difference is never presented as an engine difference. Verified by K8.9 and K8.12.
+- The update path must never replace the app bundle silently on an unsigned build. Verified by K18.16 and K18.17.
+- The two load-sensitive test files must be excluded by name and printed in the release note. Verified by K0.8 and K20.1.
+<!-- /autoplan-accepted:eng -->
+
+<!-- autoplan-accepted:ceo -->
+- Cross-simulator comparison is the first cut line; the beta launches on the physics-lie and sealed-A/B demos. Verified by the K8 gate rule and K20.5.
+- The launch page and release notes must carry the simulation-only limitation. Verified by K19.4 and claims-guard.
+<!-- /autoplan-accepted:ceo -->
+
+**Findings rejected.** A navigation consolidation in this beta (cost without a launch proof); a Rust/Go daemon (a rewrite of working orchestration); auto-update (an unsigned binary must not replace itself).
+
+---
+
+## 18. Decision audit trail
+
+| # | Decision | Classification | Principle | Why |
+| --- | --- | --- | --- | --- |
+| 1 | Keep the existing worker protocol, no daemon | mechanical | reuse before creating | 85% reuse; the protocol already has ids, timeouts and closed codes |
+| 2 | One graph, extend the existing objects | mechanical | DRY | B1-B5 built it; a second graph is the duplication the brief forbids |
+| 3 | MJCF local, URDF interchange, no in-place conversion | mechanical | explicit over clever | conversion loss is real and already reported by B7 |
+| 4 | PyBullet over URDF, with a labelled fallback | taste | pragmatic | the only $0 two-engine route on this machine |
+| 5 | Fairness as a gate with named refusals | taste | completeness | a report can be ignored; a gate cannot |
+| 6 | Signed manifest, manual update | mechanical | explicit over clever | silent update on an unsigned app is an RCE path |
+| 7 | No telemetry; previewed feedback bundle | taste | privacy | lab data is sensitive |
+| 8 | Keep seven rails, add Project | taste | bias to action | a nav rewrite is not a launch blocker |
+| 9 | No CI; local gate | mechanical | pragmatic | Actions minutes are out |
+| 10 | Cross-sim as the first cut line | taste (owner) | bias to action | the first two demos sell the beta |
+
+---
+## GSTACK REVIEW REPORT
+
+| Phase | Voice | Status |
+| --- | --- | --- |
+| CEO / scope | in-host | reviewed; outside voice unavailable |
+| Design | in-host | reviewed; outside voice unavailable |
+| DX | in-host | reviewed; outside voice unavailable |
+| Engineering | in-host | reviewed; outside voice unavailable |
+
+**Verdict.** Proceed with the plan as written. The beta is two demos, 21 overnight chunks, 537 steps, 28 nights at the honest estimate. The cross-simulator comparison is a cut line, not a launch requirement.
+
+**Open owner decisions.** The Apple certificate, the feedback channel, the licences, the trust root and the beta cohort are the only items that block a release date; none blocks a chunk.
+
+**Review date.** 1 December 2026.
