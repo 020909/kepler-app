@@ -53,7 +53,7 @@ Overall: 72 of 537 steps, 108 left. The plan's checkboxes are the step-level tru
 
 ## Gate state
 
-Measured 1 December 2026 after the audit: `pnpm test:safe` 268 files passed, 1 skipped; **2,327 tests passed, 4 skipped (2,331 cases)**, 96.6 s. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
+Measured 1 December 2026 after the audit: `pnpm test:safe` 268 files passed, 1 skipped; **2,328 tests passed, 4 skipped (2,332 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
 
 Two files are excluded from `test:safe` by name: `tests/experiment-preflight.test.ts` (load-sensitive 120 s test) and `tests/episode-budget.test.ts` (needs Electron without `ELECTRON_RUN_AS_NODE`). `tests/README.md` has the measured reason; the release note must print the exclusion.
 
@@ -65,6 +65,8 @@ Two files are excluded from `test:safe` by name: `tests/experiment-preflight.tes
 - **`release:check` vs `launch:gate`.** They are separate on purpose: the packaged boot must stay runnable while the 20 release rows are open.
 - **Link check.** `scripts/check-links.mjs` fetches markdown links and needs network; it is not in `pnpm gate`.
 - **Subagents.** The account allows two at once and a timed-out call can leave a writer alive. Do not let a subagent write into this tree; research only, or a separate worktree.
+- **Large files.** `tools.read` caps what it returns; reading a large file and writing it back truncates it. The plan and `KEPLER_CONTEXT.md` were both damaged this way on 1 December and restored from git. Use `edit` for large files, and run `tests/launch-docs.test.ts` after touching the plan.
+- **One timing flake fixed.** `tests/agent-abort.test.ts` slept 100 ms for a socket close and failed under full-suite load; it now waits for the close event with a 2 s bound.
 - **Kaggle.** Weekly quota exhausted until 2026-12-05T00:00Z; K10's real fit is blocked until then. Never reset the quota database.
 
 ## Carried blockers

@@ -82,8 +82,15 @@ describe('the gateway closes the connection on abort', () => {
 
     await expect(turn).rejects.toThrow(/nothing answered|abandoned/);
     expect(Date.now() - started).toBeLessThan(5_000);
-    /** The close is the server's event, which lands a tick after the client's rejection. */
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    /**
+     * The close is the server's event, which lands a tick after the client's rejection. Wait for it
+     * rather than sleeping a fixed 100 ms: under a full-suite load the tick can arrive later, and a
+     * test that fails from scheduling is not a test of the abort.
+     */
+    const deadline = Date.now() + 2_000;
+    while (closed.length === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
     // The stub held the socket: it is only closed because the abort reached the request.
     expect(closed.length).toBeGreaterThan(0);
   });
