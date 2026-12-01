@@ -792,7 +792,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K14.1 Audit the shell against `DESIGN.md`: widths, paddings, the 48px top bar, the 420px dock. · test: a computed-style snapshot at 1440x900
 - [ ] K14.2 Add the Project rail entry with an icon and a two-word label. · test: the rail renders eight items in the documented order
 - [ ] K14.3 Implement rail collapse under 1100px with labelled tooltips and focus order intact. · test: a keyboard path reaches every item
-- [ ] K14.4 Build the context bar: project, embodiment, world, run pair, target, each opening its picker. · test: `tests/context-bar.test.tsx`
+- [x] K14.4 Build the context bar: project, embodiment, world, run pair, target, each opening its picker. · test: `tests/context-bar.test.tsx`
 - [ ] K14.5 Persist the context per project and restore it on open. · test: reopening restores all five
 - [ ] K14.6 Extend the command palette to files, runs, embodiments, datasets, signals and actions. · test: six result kinds
 - [ ] K14.7 Add layout presets: Code, Inspect, Design, Experiments, each rearranging shared views. · test: four presets, selection preserved

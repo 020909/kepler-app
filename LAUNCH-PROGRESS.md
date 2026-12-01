@@ -22,7 +22,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K11 | 25 | in progress (13 of 25) | [ ] | 1-10, 21-23 plus slice persistence; open RLDS/rosbag hardening, Data station, import wizard, screenshots, gate | 1-3, 5-10, 21-23: identity, registry, slices, statistics, split leakage, three quality checks, docs and matrix; open slice persistence, RLDS/rosbag hardening, Data station UI, import wizard, screenshots, gate |
 | K12 | 27 | in progress (7 of 27) | [ ] | 3-4, 10, 12, 18-20: stage pipeline, new-lie refusal, undo reference, stale/predicate/leak refusals, docs; open smoke cap, A/B wiring, physical diff, accept dialog, bounds, gate |
 | K13 | 26 | in progress (16 of 26) | [ ] | 1-3, 6-12, 15-16, 18, 20, 22, 26: envelope, schema, supervisor with a latching watchdog, clamp, dry run, compatibility, arm gate; open ONNX, Deploy station, HALT, screenshots, gate |
-| K14 | 28 | pending | [ ] | |
+| K14 | 28 | in progress (1 of 28) | [ ] | 4: the context bar (project, station, iteration, dataset, target, Simulation only) mounted in the shell; open rail entry, palette, layouts, dock, status bar, focus, selection, deep links, tests |
 | K15 | 26 | pending | [ ] | |
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T16:11-05:00 K14 started, 1 of 28. A context bar sits under the iteration strip and names project, station, iteration, dataset, target (`Local · MuJoCo 3.4.0`) and `Simulation only`; the project root comes from the workbench store, not a second one. `tests/context-bar.test.tsx` 1/1.
 
 - 2026-12-01T16:09-05:00 K18 started, 7 of 26. `src/main/update/manifest.ts` verifies an Ed25519-signed manifest, refuses a changed byte, verifies a download's SHA-256 and keeps an unsigned build on `manual`. `src/main/crash/report.ts` builds a redacted, bounded crash file that is written locally, not sent. `docs/updates.md` and `docs/uninstall.md` record the loop and the four places the app leaves files. `tests/update-crash.test.ts` 3/3.
 

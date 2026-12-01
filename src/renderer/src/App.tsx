@@ -8,6 +8,7 @@ import { LadderDrawer } from './components/LadderDrawer';
 import { IntakeDrawer } from './components/IntakeDrawer';
 import { SweepPanel } from './components/SweepPanel';
 import { IterationStrip } from './components/IterationStrip';
+import { ContextBar } from './components/ContextBar';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
 import { ActionSurface } from './stations/actions/ActionSurface';
@@ -156,6 +157,7 @@ export function App(): JSX.Element {
       <Rail />
       <div className="column">
         <IterationStrip />
+        <ContextBar />
         <StationSurface />
       </div>
       {/*
