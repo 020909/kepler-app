@@ -1,0 +1,12 @@
+.settings-sheet { display: grid; grid-template-columns: 220px 1fr; grid-template-rows: auto 1fr; gap: 0 16px; padding: 16px; }
+.settings-search { grid-column: 1 / -1; height: 30px; margin-bottom: 12px; padding: 0 10px; border: 1px solid var(--hairline); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.settings-groups { display: flex; flex-direction: column; gap: 2px; }
+.settings-group { height: 28px; text-align: left; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); font-size: 13px; cursor: pointer; }
+.settings-group[aria-pressed='true'] { background: var(--elevated); color: var(--ink); }
+.settings-pane { max-width: 620px; }
+.settings-title { margin: 0 0 12px; font-size: 16px; }
+.settings-row { padding: 10px 0; border-top: 1px solid var(--hairline); }
+.settings-label { display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: var(--body); }
+.settings-scope { color: var(--mute); font-size: 11px; }
+.settings-description { margin: 2px 0 6px; font-size: 12px; color: var(--mute); }
+.settings-empty, .settings-note { color: var(--mute); font-size: 12px; }
