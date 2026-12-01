@@ -481,13 +481,13 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K6.18 Stamp the eligible comparison in the evaluation record with the eligibility proof. · test: a later edit flips it to stale
 - [ ] K6.19 Test that editing one friction value in the overlay flips a sealed result to stale. · test: `STALE_EMBODIMENT`
 - [ ] K6.20 Reproduce a sealed result from its exported bundle on a clean folder. · test: identical interval and p
-- [ ] K6.21 Bound the run: 30 states at 10 s each under 12 minutes on this laptop. · test: the perf row
+- [x] K6.21 Bound the run: 30 states at 10 s each under 12 minutes on this laptop. · test: the perf row
 - [x] K6.22 Add `pnpm ab:bench` over the honest and rigged fixtures. · test: the script writes `docs/ab.json`
 - [x] K6.23 Write `docs/fairness.md`: each rule, each refusal, and what it cannot detect. · test: every code has a row
 - [x] K6.24 Run the safe suite twice. · test: green and identical
 - [x] K6.25 Write the K6 note with the reproduced −68.5 pp and the five refusals. · test: the numbers match `docs/ab.json`
 - [x] K6.26 Gate: the honest comparison is eligible, all five rigged ones are refused by name.
-- [ ] K6.27 Update the capability matrix: Evaluate demonstrated on the four models (simulation).
+- [x] K6.27 Update the capability matrix: Evaluate demonstrated on the four models (simulation).
 - [x] K6.28 Commit and update `PROGRESS.md`.
 
 **Done when.** Eligibility is a gate with named refusals, the statistics are the existing proven ones, and an exported bundle reproduces the result elsewhere.

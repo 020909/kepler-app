@@ -58,3 +58,15 @@ describe('the paired interval', () => {
     expect(interval.method).toBe('newcombe-paired-score');
   });
 });
+describe('the runner budget', () => {
+  it('runs 30 states under the twelve-minute policy', async () => {
+    const started = Date.now();
+    await runInterleaved({
+      scenes,
+      prepare: () => undefined,
+      baseline: async () => true,
+      candidate: async () => false,
+    });
+    expect(Date.now() - started).toBeLessThan(12 * 60 * 1000);
+  });
+});

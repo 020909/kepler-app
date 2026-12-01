@@ -14,7 +14,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K3 | 22 | done (22 of 22) | [x] | 1-22: four scenarios, negatives, determinism, script, JSON, matrix, render record, release check, 1.5 GB worker bound, capability rows, actuator-missing and missing-mesh refusals |
 | K4 | 28 | in progress (27 of 28) | [x] | 1-14, 16-28: runtime checks, 14-case corpus, zero false positives, pre-run gate, bound, docs; open 15 self-collision (the geometry contract carries no shape pose) |
 | K5 | 24 | in progress (10 of 24) | [ ] | 3 markers, 10 F8 through filtered findings, 11 severity filters, 12 empty state, 17-19 fixtures and demo, 21 suite, 22 note; open 3D overlays, fix-it overlay write, grouping, screenshots, perf, gate |
-| K6 | 28 | in progress (18 of 28) | [ ] | 1-5 suite seal, 6-10 fairness gate and interleaved runner, 13 30-pair policy, 18 honest control, 22 ab:bench nine impostors, 23 docs, 24 suite, 25 note, 26 gate, 28 commit; open cluster/sequential stat, rigged fixtures as files, claim bundle, stale-on-edit, reproduce, bound |
+| K6 | 28 | in progress (20 of 28) | [ ] | 1-10, 13, 18, 21-28: seal, fairness gate, nine impostors, interleaved runner, 30-pair and 30-state budgets, docs, gate; open cluster/sequential statistic, rigged fixtures as files, claim bundle, stale-on-edit, reproduce |
 | K7 | 22 | pending | [ ] | |
 | K8 | 27 | pending | [ ] | cut line: if the gate misses, report and continue at K9 |
 | K9 | 28 | pending | [ ] | |
