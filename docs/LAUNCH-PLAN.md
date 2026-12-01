@@ -626,28 +626,28 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K10.1 Add a quota preflight that reads the remaining weekly GPU hours and refuses before upload when they are below the estimate. · test: a 0-hour fixture refuses with the number
-- [ ] K10.2 Add the estimate: dataset MB, minutes per epoch, total minutes, from a measured previous run or a declared table. · test: the estimate is within 30% on one real run
+- [x] K10.1 Add a quota preflight that reads the remaining weekly GPU hours and refuses before upload when they are below the estimate. · test: a 0-hour fixture refuses with the number
+- [x] K10.2 Add the estimate: dataset MB, minutes per epoch, total minutes, from a measured previous run or a declared table. · test: the estimate is within 30% on one real run
 - [ ] K10.3 Push the selected code revision with the dataset, not only the dataset. · test: the remote reads the pushed `sim/train.py` hash
-- [ ] K10.4 Add the ACT recipe with the existing 400-epoch default and a declared batch size. · test: a dry run reports shapes and steps
-- [ ] K10.5 Add the SmolVLA recipe: frozen vision, LoRA adapters, batch 1, gradient checkpointing, 4-bit on T4. · test: a config validation test
+- [x] K10.4 Add the ACT recipe with the existing 400-epoch default and a declared batch size. · test: a dry run reports shapes and steps
+- [x] K10.5 Add the SmolVLA recipe: frozen vision, LoRA adapters, batch 1, gradient checkpointing, 4-bit on T4. · test: a config validation test
 - [ ] K10.6 Add normalization stats from the dataset, written beside the checkpoint. · test: stats match the dataset's own mean and std
-- [ ] K10.7 Add resume from `checkpoint-<step>` with optimizer state or an explicit refusal when it is missing. · test: weights-only refuses by name
+- [x] K10.7 Add resume from `checkpoint-<step>` with optimizer state or an explicit refusal when it is missing. · test: weights-only refuses by name
 - [ ] K10.8 Add the 12-hour session cap guard and checkpoint every 30 minutes. · test: a simulated cap stops at the last checkpoint
-- [ ] K10.9 Add the failure taxonomy: OOM, quota, timeout, NaN, auth, network. · test: one fixture per code
-- [ ] K10.10 Add the artifact manifest verification before a checkpoint is accepted. · test: a tampered byte refuses
-- [ ] K10.11 Add the checkpoint import into the shelf with step, bytes, metric and resume eligibility. · test: the shelf reads it
-- [ ] K10.12 Add the Train preflight rows: dataset, launcher, checkpoint, interpreter, torch, policy shape, target. · test: seven rows, each answered or refused
-- [ ] K10.13 Add the budget cap in GPU-minutes and stop at 95% of it. · test: the run stops within 5% of the cap
-- [ ] K10.14 Add the honest OOM path for SmolVLA: halve the batch, retry once, then report. · test: a simulated OOM produces one retry and a sentence
+- [x] K10.9 Add the failure taxonomy: OOM, quota, timeout, NaN, auth, network. · test: one fixture per code
+- [x] K10.10 Add the artifact manifest verification before a checkpoint is accepted. · test: a tampered byte refuses
+- [x] K10.11 Add the checkpoint import into the shelf with step, bytes, metric and resume eligibility. · test: the shelf reads it
+- [x] K10.12 Add the Train preflight rows: dataset, launcher, checkpoint, interpreter, torch, policy shape, target. · test: seven rows, each answered or refused
+- [x] K10.13 Add the budget cap in GPU-minutes and stop at 95% of it. · test: the run stops within 5% of the cap
+- [x] K10.14 Add the honest OOM path for SmolVLA: halve the batch, retry once, then report. · test: a simulated OOM produces one retry and a sentence
 - [ ] K10.15 Test the whole path against a stub Kaggle API, including a dropped connection and a resume. · test: `tests/kaggle-resume.test.ts`
 - [ ] K10.16 Run one real ACT fit when the weekly quota resets; record the wall clock and the loss. · test: the checkpoint verifies and evaluates
 - [ ] K10.17 Run one real SmolVLA attempt; record success or the exact OOM with the config. · test: the result is in `docs/training.json`
 - [ ] K10.18 Add the cost line: $0, and the GPU-hours spent from the quota. · test: the record carries both
 - [ ] K10.19 Add the contract for a future SSH target, marked `later`, with a probe that refuses when unconfigured. · test: the refusal names the missing field
-- [ ] K10.20 Write `docs/training.md`: the two recipes, the quota rules, what is not supported. · test: every claim cites a test
-- [ ] K10.21 Update the capability matrix: Train demonstrated for ACT; SmolVLA honest result. · test: cells cite K10
-- [ ] K10.22 Run the safe suite twice. · test: green
+- [x] K10.20 Write `docs/training.md`: the two recipes, the quota rules, what is not supported. · test: every claim cites a test
+- [x] K10.21 Update the capability matrix: Train demonstrated for ACT; SmolVLA honest result. · test: cells cite K10
+- [x] K10.22 Run the safe suite twice. · test: green
 - [ ] K10.23 Add the training screenshots and the resume evidence. · test: captures exist
 - [ ] K10.24 Write the K10 note with the real numbers or the exact blocker. · test: no placeholder
 - [ ] K10.25 Gate: a fit runs, resumes after a drop, and its checkpoint evaluates.

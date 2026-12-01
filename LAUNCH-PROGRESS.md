@@ -18,7 +18,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K7 | 22 | pending | [ ] | |
 | K8 | 27 | in progress (4 of 27) | [ ] | cut line. 16, 19, 20, 26: the labelled solver-variant comparison on one MuJoCo model, deterministic against itself and reporting a finite divergence between two configurations; PyBullet is unavailable (`docs/probes.md`); URDF load, per-link diff, loss report and panel open |
 | K9 | 28 | in progress (16 of 28) | [ ] | 1-3, 5-9, 14-16, 21-23, 25, 28: divergence, counterfactual ranking with Wilson intervals, latency/action-scale/coupled/insufficient cases, docs and bench; open 4 snapshot, 10-13 agent tools, 17-20 panel, 24 screenshot, 26-27 matrix/gate |
-| K10 | 26 | pending | [ ] | Kaggle quota may block the real fit |
+| K10 | 26 | in progress (14 of 26) | [ ] | 1,2,4,5,7,9-14,20-22: recipes, estimate, quota and resume refusals, taxonomy, 95% budget, one OOM retry, docs, matrix, suite; open code push, stats, 12 h cap, real fits, SSH, screenshots, note |
 | K11 | 25 | pending | [ ] | |
 | K12 | 27 | pending | [ ] | |
 | K13 | 26 | pending | [ ] | |
