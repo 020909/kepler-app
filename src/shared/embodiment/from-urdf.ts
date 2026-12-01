@@ -45,11 +45,13 @@ function transformOf(joint: UrdfModel['joints'][number]): Transform {
 export function embodimentFromUrdf(input: UrdfEmbodimentInput): Embodiment {
   const line = input.model.joints[0]?.line ?? 1;
   const provenance: Provenance = { source: 'parsed', file: input.source, line };
-  const rootFrame = input.model.joints[0]?.parent ?? 'base_link';
+  // A floating joint's child is the body that moves; every other tree hangs from the first parent.
+  const floating = input.model.joints.find((joint) => joint.type === 'floating');
+  const rootFrame = floating?.child ?? input.model.joints[0]?.parent ?? 'base_link';
   const linkNames = [...new Set(input.model.joints.flatMap((joint) => [joint.parent, joint.child]))];
   const links: readonly LinkSpec[] = linkNames.map((name) => ({
     name,
-    role: name === rootFrame ? 'fixed' : 'dynamic',
+    role: name === rootFrame ? (floating === undefined ? 'fixed' : 'dynamic') : 'dynamic',
     inertial: null,
     visuals: [],
     collisions: [],
@@ -57,18 +59,18 @@ export function embodimentFromUrdf(input: UrdfEmbodimentInput): Embodiment {
   }));
   const joints: readonly JointSpec[] = input.model.joints.map((joint) => ({
     name: joint.name,
-    kind: joint.type,
+    kind: joint.mimic === undefined ? joint.type : 'mimic',
     parent: joint.parent,
     child: joint.child,
-    axis: joint.type === 'fixed' ? null : joint.axis,
+    axis: joint.type === 'fixed' || joint.type === 'floating' || joint.type === 'planar' ? null : joint.axis,
     origin: transformOf(joint),
     limits:
       joint.limit === null
         ? null
         : { lower: joint.limit.lower, upper: joint.limit.upper, effort: null, velocity: null },
     dynamics: null,
-    mimic: null,
-    passive: false,
+    mimic: joint.mimic ?? null,
+    passive: joint.mimic !== undefined,
     provenance,
   }));
   const movable = input.model.joints.filter((joint) => joint.type !== 'fixed');
@@ -126,7 +128,19 @@ export function embodimentFromUrdf(input: UrdfEmbodimentInput): Embodiment {
     { operation: 'evaluate', capability: { state: 'needs', requirement: 'a sealed reference set' } },
     { operation: 'deploy', capability: { state: 'unsupported', reason: 'this build has no deployment adapter' } },
   ];
+  // A URDF is a tree. A child named by two joints is a closed chain the format cannot express,
+  // so it is reported by name rather than folded into one parent and silently losing a loop.
+  const parents = new Map<string, string[]>();
+  for (const joint of input.model.joints) {
+    parents.set(joint.child, [...(parents.get(joint.child) ?? []), joint.name]);
+  }
+  const loops = [...parents.entries()].filter(([, names]) => names.length > 1);
   const unsupported: readonly UnsupportedFeature[] = [
+    ...loops.map(([child, names]) => ({
+      feature: 'closed chain',
+      reason: `link ${child} is the child of ${names.join(' and ')}, which a URDF cannot express as a tree`,
+      provenance,
+    })),
     {
       feature: 'link mass, visual and collision geometry',
       reason: 'the static URDF reader builds the kinematic tree; it does not read the mesh assets or the inertial blocks',

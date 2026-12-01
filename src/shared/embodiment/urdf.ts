@@ -16,7 +16,7 @@ export interface UrdfOrigin {
 }
 
 /** The joint types this reader understands. */
-export type UrdfJointType = 'revolute' | 'continuous' | 'prismatic' | 'fixed';
+export type UrdfJointType = 'revolute' | 'continuous' | 'prismatic' | 'fixed' | 'floating' | 'planar';
 
 /** One joint as a URDF file declares it. */
 export interface UrdfJoint {
@@ -34,6 +34,8 @@ export interface UrdfJoint {
   readonly axis: readonly [number, number, number];
   /** The position range, or null for a fixed joint. */
   readonly limit: { readonly lower: number; readonly upper: number } | null;
+  /** The joint this one follows, when the file declares a mimic. */
+  readonly mimic?: { readonly joint: string; readonly multiplier: number; readonly offset: number };
   /** The one-based line the joint's opening tag begins at, when a parser recorded one. */
   readonly line?: number;
 }

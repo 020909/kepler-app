@@ -85,3 +85,35 @@ Adapters must not import renderer code. `tests/main-renderer-boundary.test.ts` i
 ```sh
 npx vitest run tests/adapters.test.ts tests/embodiment-so101.test.ts tests/invariants.test.ts
 ```
+
+## The MJCF reader
+
+`src/shared/embodiment/from-mjcf.ts` is the static MuJoCo reader, and
+`src/main/embodiment/mjcf-builtins.ts` is the confined loader for the four published models. It is
+not an adapter in the nine-family sense; it is the import path a Robot adapter calls before a
+Simulator adapter sees the model.
+
+- **Static only.** No mesh is loaded, no plugin runs, no `mujoco` call is made. A mesh's bounds are
+  unknown, and a mesh scale more than 100x from 1 is reported rather than corrected.
+- **One body can carry several joints.** A body with no joint is a weld and gets a fixed joint; a
+  body with a free joint gets a floating one. A ball joint is reported with its line, because the
+  contract has no quaternion joint.
+- **Defaults are resolved first.** `<default>` and `childclass` change what an attribute means, so the
+  reader merges them before it reads a body, joint, geom or actuator.
+- **Units at the boundary.** `angle="degree"` is converted once; the contract stays radians and
+  metres, and the source convention says `wxyz` because that is what MJCF wrote.
+- **Confined.** `loadMjcfFile` refuses a path outside its root, and the include reader refuses an
+  include outside the model's directory. A refusal is an `unsupported` finding, never a read.
+- **Cached by bytes.** `src/main/embodiment/cache.ts` keys the parsed JSON on the sha256 of the file,
+  writes by rename and treats a corrupt entry as a miss.
+
+Run it:
+
+```sh
+pnpm robots:import                              # the four models, through the parser
+npx vitest run tests/embodiment-mjcf.test.ts tests/embodiment-mjcf-builtins.test.ts
+npx vitest run tests/embodiment-urdf.test.ts tests/embodiment-cache.test.ts
+```
+
+The parser is also asserted in `pnpm conformance`, so a model that changes at the pin is caught
+twice: once by the workspace scan and once by this reader.

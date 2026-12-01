@@ -9,7 +9,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | Chunk | Steps | Status | Gate | Note |
 | --- | --- | --- | --- | --- |
 | K0 | 20 | done (20 of 20) | [ ] | done: 0.1 baseline measured twice, 0.2 landscape, 0.3 duplication, 0.4 beta scope, 0.5 launch gate, 0.6 claims guard, 0.7 baseline script, 0.8 tests README, 0.9 pybullet probe refused, 0.10 MuJoCo probe and render mode, 0.11 four-model conformance, 0.12 glossary, 0.13 ledger, 0.14 perf budget, 0.15 gate scripts, 0.16 claims, 0.17 licences, 0.18 issue template, 0.19 ADRs, 0.20 gate note. The gate column stays open: the 20 release rows belong to K20, not to K0. |
-| K1 | 28 | in progress (21 of 28) | [ ] | done 1.1-1.14, 1.19-1.24, 1.26: parser, bounds, four built-ins, import CLI, hand counts, negative tests, size bound; open 1.15 cache-by-hash, 1.16-1.17 URDF floating/mimic, 1.18 vocabularies, 1.25 property test, 1.27 docs, 1.28 four-model panel |
+| K1 | 28 | in progress (26 of 28) | [ ] | done 1.1-1.17, 1.19-1.27: parser, bounds, four built-ins, import CLI, counts, negatives, cache, URDF floating/mimic/closed-chain, property test, docs; open 1.18 vocabularies, 1.28 four-model panel |
 | K2 | 26 | pending | [ ] | |
 | K3 | 22 | pending | [ ] | |
 | K4 | 28 | pending | [ ] | |
@@ -38,6 +38,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 ## Log
 
+- 2026-12-01T13:20-05:00 K1 26 of 28. `src/main/embodiment/cache.ts` keys parsed JSON on the file's sha256 and writes by rename; `from-urdf` takes a floating joint as the root, carries a mimic relation, and names a closed chain instead of folding it; a 40-model determinism test round-trips the contract through JSON; `docs/adapters.md` and the capability matrix carry the four models with simulate still not demonstrated. URDF/cache/property tests 14/14, typecheck passes.
 - 2026-12-01T13:15-05:00 K1 21 of 28. `src/main/embodiment/mjcf-builtins.ts` names the four models and confines every read and include to its root; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4 (links/joints/channels); `pnpm conformance` asserts the same counts through the parser; `docs/any-robot.md` records what is and is not proven. Tests 15/15 across the parser and built-ins, typecheck passes.
 - 2026-12-01T13:12-05:00 K1 started. `src/shared/embodiment/from-mjcf.ts` reads MJCF without loading it: a line-keeping XML reader, the body tree, hinge/slide/free joints (ball, tendon, equality, plugin, composite, flex and deformable reported with their line), MJCF half-extents converted to the contract's full extents, `diaginertia`/`fullinertia`, actuators into the action space, sensors into the observation, default classes resolved before the element is read, bounded includes spliced where their bodies belong, and `angle=degree` converted once at the boundary. `tests/embodiment-mjcf.test.ts` 10/10, typecheck passes.
 

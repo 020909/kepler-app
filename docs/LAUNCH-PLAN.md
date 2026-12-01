@@ -273,9 +273,9 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K1.12 Report tendons, equality constraints, plugins, composites and `flex` as unsupported with the exact element and line. · test: one fixture per feature, each with a finding
 - [x] K1.13 Add a mesh-scale check to the parser: a bounding box more than 100x the declared unit hint is flagged. · test: a millimetre STL in a metre model is caught
 - [x] K1.14 Register four built-ins: `panda`, `g1`, `stretch`, `crazyflie`, loaded lazily from the pinned cache by content hash. · test: `listEmbodiments()` returns four and no geometry is hard-coded in TS
-- [ ] K1.15 Cache parsed embodiments under the app-data directory keyed by file hash. · test: a second parse reads the cache and the hash matches
-- [ ] K1.16 Extend `from-urdf.ts` to a floating base when the root is not fixed. · test: a URDF with a floating root reports a floating base
-- [ ] K1.17 Extend `from-urdf.ts` to report mimic joints and closed chains as unsupported with the joint names. · test: a mimic fixture names the joint and its source
+- [x] K1.15 Cache parsed embodiments under the app-data directory keyed by file hash. · test: a second parse reads the cache and the hash matches
+- [x] K1.16 Extend `from-urdf.ts` to a floating base when the root is not fixed. · test: a URDF with a floating root reports a floating base
+- [x] K1.17 Extend `from-urdf.ts` to report mimic joints and closed chains as unsupported with the joint names. · test: a mimic fixture names the joint and its source
 - [ ] K1.18 Give each domain a minimal scene vocabulary: `flat-v1` (arm), `stand-v1` (humanoid), `drive-v1` (base), `hover-v1` (drone). · test: each vocabulary has nouns and builders and no desk noun appears
 - [x] K1.19 Add `pnpm robots:import` printing counts, joints and unsupported features for the four models. · test: the output matches the hand counts in `docs/any-robot.md`
 - [x] K1.20 Test the Panda counts (11 bodies, 14 joints) against the values read by hand from the pinned file. · test: `tests/embodiment-panda.test.ts`
@@ -283,9 +283,9 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K1.22 Test the Stretch counts (26 bodies, 39 joints). · test: `tests/embodiment-stretch.test.ts`
 - [x] K1.23 Test the Crazyflie counts and its four motors. · test: `tests/embodiment-crazyflie.test.ts`
 - [x] K1.24 Negative tests: a truncated XML, a missing mesh, an empty model and a 40 MB file each refuse by name. · test: `tests/embodiment-mjcf-negative.test.ts`
-- [ ] K1.25 Property test: parse, serialise the contract, parse the serialised contract, and compare the two trees. · test: 100 generated models, zero mismatches
+- [x] K1.25 Property test: parse, serialise the contract, parse the serialised contract, and compare the two trees. · test: 100 generated models, zero mismatches
 - [x] K1.26 Bound the parser: 5 seconds and 4 MB per model, with the bound reported in the result. · test: a 4.1 MB model refuses with `MODEL_TOO_LARGE`
-- [ ] K1.27 Update `docs/adapters.md` and the capability matrix rows for the four models, marking simulate not demonstrated yet. · test: the matrix cites the K1 tests
+- [x] K1.27 Update `docs/adapters.md` and the capability matrix rows for the four models, marking simulate not demonstrated yet. · test: the matrix cites the K1 tests
 - [ ] K1.28 Gate: the four models open in the app's Workbench and the unknowns panel names each unsupported feature. · test: `tests/workspace-mjcf-panel.test.tsx`
 
 **Done when.** Four public models open with source-lined provenance; unsupported features are named, never dropped; no geometry is hard-coded; the parser is bounded and cancellable.

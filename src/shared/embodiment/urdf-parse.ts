@@ -21,7 +21,7 @@ import type {
 // same file through one implementation, and the renderer keeps its import path through a re-export.
 export type { UrdfJoint, UrdfJointType, UrdfModel, UrdfOrigin };
 
-const JOINT_TYPES: readonly UrdfJointType[] = ['revolute', 'continuous', 'prismatic', 'fixed'];
+const JOINT_TYPES: readonly UrdfJointType[] = ['revolute', 'continuous', 'prismatic', 'fixed', 'floating', 'planar'];
 
 /** Three numbers out of an attribute, or the default the format gives when it is absent. */
 function triple(value: string | undefined, fallback: readonly [number, number, number]): [number, number, number] {
@@ -78,6 +78,8 @@ export function parseUrdf(xml: string): UrdfModel {
     const originBlock = element(block, 'origin');
     const axisBlock = element(block, 'axis');
     const limitBlock = element(block, 'limit');
+    const mimicBlock = element(block, 'mimic');
+    const mimicJoint = mimicBlock === null ? undefined : attribute(mimicBlock, 'joint');
     const lower = limitBlock === null ? undefined : attribute(limitBlock, 'lower');
     const upper = limitBlock === null ? undefined : attribute(limitBlock, 'upper');
     joints.push({
@@ -91,12 +93,21 @@ export function parseUrdf(xml: string): UrdfModel {
       },
       axis: triple(axisBlock === null ? undefined : attribute(axisBlock, 'xyz'), [1, 0, 0]),
       limit:
-        declared === 'fixed'
+        declared === 'fixed' || declared === 'floating' || declared === 'planar'
           ? null
           : {
               lower: Number(lower ?? Number.NEGATIVE_INFINITY),
               upper: Number(upper ?? Number.POSITIVE_INFINITY),
             },
+      ...(mimicJoint === undefined
+        ? {}
+        : {
+            mimic: {
+              joint: mimicJoint,
+              multiplier: Number(attribute(mimicBlock ?? '', 'multiplier') ?? 1),
+              offset: Number(attribute(mimicBlock ?? '', 'offset') ?? 0),
+            },
+          }),
       line: kinematic.slice(0, match.index ?? 0).split('\n').length,
     });
   }

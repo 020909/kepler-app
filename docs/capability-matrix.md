@@ -12,6 +12,10 @@ Legend:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **SO-101 fixed-base arm** | `tests/embodiment-so101.test.ts`, `tests/so101-urdf.test.ts` — the published URDF tree, limits, jaw and quaternion conversion | `tests/spatial-view.test.tsx` — the arm and its proxies in the viewport | `tests/invariants.test.ts`, `tests/semantic-diff.test.ts` — physical invariants and the expansion diff | `tests/physics-mode.test.ts` — the kinematic/physics mode through the test transport; not MuJoCo | Not demonstrated — A9's seeded fit is blocked on the Kaggle quota | `tests/run-experiment.test.ts` — the nine-step trial and rate in the test transport; `tests/evaluation-integrity.test.ts` — the seal/reset/paired gate | Not demonstrated — the adapter declares `SIM_BINARY_MISSING`/no deployment path |
 | **LeRobot v3 dataset** | `tests/lerobot.test.ts` — `meta/info.json`, features, episode index | `tests/episode-table.test.tsx` — episodes in the table | `tests/audit.test.ts`, `tests/audit-row.test.tsx` — the frame audit and its rows | Not demonstrated | Not demonstrated | Not demonstrated | Not demonstrated |
+| **Franka Emika Panda (MJCF, pinned)** | `tests/embodiment-mjcf-builtins.test.ts` — 12 links, 11 joints, 8 channels from the pinned file | Not demonstrated | Not demonstrated | Not demonstrated — K2 attaches MuJoCo | Not demonstrated | Not demonstrated | Not demonstrated |
+| **Unitree G1 (MJCF, pinned)** | the same test — 31 links, 30 joints, 29 channels | Not demonstrated | Not demonstrated | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
+| **Hello Robot Stretch (MJCF, pinned)** | the same test — 27 links, 28 joints, 8 channels | Not demonstrated | Not demonstrated | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
+| **Bitcraze Crazyflie 2 (MJCF, pinned)** | the same test — 2 links, 1 joint, 4 channels | Not demonstrated | Not demonstrated | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
 | **Project workspace (discovery)** | `tests/workspace-manifests.test.ts`, `tests/workspace-assets.test.ts` — Stage 1 and Stage 2 over a real folder tree | `tests/workspace-panel.test.tsx` — found rows, evidence paths and unknowns | `tests/workspace-schema.test.ts`, `tests/workspace-cache.test.ts` — schema facts and cache invalidation | Not demonstrated | Not demonstrated | Not demonstrated | Not demonstrated |
 
 ## What the cells deliberately do not claim
@@ -23,7 +27,9 @@ Legend:
 - **Deploy** has only contracts and a simulator-backed rig. No physical robot run, ROS 2 bridge or
   deployment adapter is demonstrated.
 - Multi-robot, floating-base, closed-chain, mimic/passive and cross-simulator support are represented in
-  the `Embodiment`/adapter types but are not demonstrated by an operation.
+  the `Embodiment`/adapter types. The URDF reader now reports a floating base, a mimic relation and a
+  closed chain by name (`tests/embodiment-urdf.test.ts`), which is import coverage, not a working
+  operation on those models.
 
 ## Reproduce the demonstrations
 
@@ -34,4 +40,6 @@ npx vitest run tests/embodiment-so101.test.ts tests/so101-urdf.test.ts tests/spa
 npx vitest run tests/lerobot.test.ts tests/episode-table.test.tsx tests/audit.test.ts tests/audit-row.test.tsx
 npx vitest run tests/workspace-manifests.test.ts tests/workspace-assets.test.ts \
   tests/workspace-panel.test.tsx tests/workspace-schema.test.ts tests/workspace-cache.test.ts
+npx vitest run tests/embodiment-mjcf.test.ts tests/embodiment-mjcf-builtins.test.ts \
+  tests/embodiment-urdf.test.ts tests/embodiment-cache.test.ts tests/embodiment-mjcf-property.test.ts
 ```
