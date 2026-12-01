@@ -26,7 +26,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K15 | 26 | in progress (5 of 26) | [ ] | 1 inventory, 2 sheet, 3 scope, 16 no-secret guard, 21 error state; EmptyState is only in Project, so 20 stays open; open reset/reveal, validation, onboarding, state taxonomy |
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
-| K18 | 26 | in progress (10 of 26) | [ ] | 1 Applications link, 2 sha256, 5 packaged smoke (1.8 s, SQLite open), 13-14 manifest, 16 download hash, 18 channel, 19 docs, 21 uninstall, 26 commit; crash wiring, update UI, fresh-account drills, gate open |
+| K18 | 26 | in progress (14 of 26) | [ ] | 1 link, 2 sha256, 5 packaged smoke, 6-9 crash handlers for main/renderer/worker, 13-14 manifest, 16 hash, 18 channel, 19 docs, 21 uninstall, 26 commit; packaged crash drill, safe mode, update UI, fresh accounts, gate open |
 | K19 | 24 | in progress (16 of 24) | [ ] | 1-4 docs, 6-10 landing and changelog, 14 no third-party script, 16 link check, 17-18 feedback bundle and preview, 20 issue template, 21 support runbook, 24 commit; open stills/checksum, Pages deploy, Help menu, usability pass, gate |
 | K20 | 24 | pending | [ ] | |
 
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T16:55-05:00 K18.6-9 closed. `installCrashHandlers` writes one redacted file per main exception, unhandled rejection, renderer death and child-process death under `userData/crashes`; it is installed at startup and tested with injected emitters. The test found a real leak: the stack was not scrubbed, only the message, and a token in the stack reached the file. Fixed before commit. 4/4.
 
 - 2026-12-01T16:50-05:00 K18.5 closed. The rebuilt dmg opens as a packaged app in 1,807 ms with SQLite open; the earlier failure was `ELECTRON_RUN_AS_NODE=1` inherited from the harness, which `release-check` now strips. The dmg has the Applications link and `7c4f23ca…` checksum. Fresh-account and offline installs remain K20.
 

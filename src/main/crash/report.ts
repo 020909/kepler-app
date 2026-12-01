@@ -40,11 +40,13 @@ export function buildCrashReport(input: CrashInput): CrashReport {
   });
   const message = scrub(input.message);
   redacted += message.hits;
+  const stack = input.stack === null ? null : scrub(input.stack);
+  redacted += stack?.hits ?? 0;
   const body = [
     `kind ${input.kind}`,
     `kepler ${input.version} (${input.commit})`,
     `message ${message.line}`,
-    input.stack === null ? 'stack none' : `stack ${input.stack.split('\n').slice(0, 20).join(' | ')}`,
+    stack === null ? 'stack none' : `stack ${stack.line.split('\n').slice(0, 20).join(' | ')}`,
     '--- last 200 log lines ---',
     ...tail,
   ].join('\n');

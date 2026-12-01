@@ -959,10 +959,10 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K18.3 Put the version, the commit and the build time in About and in `kepler --version` if the binary answers. · test: the three values match the build
 - [ ] K18.4 Add a first-run note for Gatekeeper: what the dialog says, what to click, and why it is unsigned. · test: the copy is in the app and in `INSTALL.md`
 - [x] K18.5 Extend `smoke:packaged` to open the app, load a model, step 10 s and exit. · test: the packaged smoke run passes
-- [ ] K18.6 Add an `uncaughtException` handler in main that writes a redacted crash file and keeps the window alive. · test: `tests/crash-main.test.ts`
-- [ ] K18.7 Add an `unhandledRejection` handler with the same contract. · test: one fixture each
-- [ ] K18.8 Handle `render-process-gone`: reload the window, restore the layout and the last selection. · test: `tests/crash-renderer.test.ts`
-- [ ] K18.9 Map `child-process-gone` for the GPU and utility processes to a typed, visible state. · test: two codes
+- [x] K18.6 Add an `uncaughtException` handler in main that writes a redacted crash file and keeps the window alive. · test: `tests/crash-main.test.ts`
+- [x] K18.7 Add an `unhandledRejection` handler with the same contract. · test: one fixture each
+- [x] K18.8 Handle `render-process-gone`: reload the window, restore the layout and the last selection. · test: `tests/crash-renderer.test.ts`
+- [x] K18.9 Map `child-process-gone` for the GPU and utility processes to a typed, visible state. · test: two codes
 - [ ] K18.10 Write the crash file to app data with the version, the last 200 log lines, the last run id and no file contents. · test: a redaction test over a seeded secret
 - [ ] K18.11 Add safe mode: boot without the GPU process, without the 3D viewport and without the agent, and say so. · test: safe mode renders every station
 - [ ] K18.12 Test the crash drill end to end: kill the worker, kill the renderer, kill main. · test: three recoveries

@@ -25,7 +25,7 @@ partial, four have not started.
 | K15 | 5/26 | inventory, sheet, scope, error state, secret guard; reset, validation, onboarding, states open |
 | K16 | 0/28 | not started |
 | K17 | 0/24 | not started |
-| K18 | 10/26 | update manifest, crash builder, dmg link/checksum and packaged smoke; crash wiring and update UI open |
+| K18 | 14/26 | update manifest, dmg link/checksum, packaged smoke, crash handlers wired for main/renderer/worker; packaged drill and update UI open |
 | K19 | 16/24 | docs and landing; checksum, Pages deploy, Help, usability pass open |
 | K20 | 0/24 | release candidate not started |
 
@@ -75,7 +75,7 @@ unstarted.
 
 Evaluate (K7), Deploy station and global HALT, ONNX export, the Data station and import wizard, the
 physical-diff view, claim-bundle fields and reproduction, crash wiring in main, the in-app update
-check, the command palette over files/runs/models, deep links, layout presets, and the accessibility
+check, the packaged crash drill, the command palette over files/runs/models, deep links, layout presets, and the accessibility
 and 1280 audit (K16/K17). The code behind several of them exists and is tested; the surface does not.
 
 ### 5. Test coverage has two holes
@@ -92,6 +92,8 @@ because they are load-sensitive. The safe suite is green; it is not the whole su
 - **Project station**: empty state exists there, not in every station.
 - **Deployment**: decisions and a mock process are tested; no Deploy surface and no armed checklist.
 - **Updates**: manifest verification and a manual channel exist; no check/download UI.
+- **Crashes**: main, renderer and worker handlers write redacted files under the profile's `crashes/`;
+  the packaged crash drill and safe mode are open.
 - **Landing**: the page is built and checked, not deployed; no checksum or stills.
 - **Kaggle**: ACT last trained on 30 November (19,200 samples, loss 0.0298 → 0.0014); the weekly
   quota is exhausted and SmolVLA has never run.

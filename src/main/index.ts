@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
+import { installCrashHandlers } from './crash/install.ts';
 import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
@@ -525,6 +526,13 @@ async function runBeats(): Promise<void> {
 
 app.whenReady().then(() => {
   app.setName('Kepler');
+  installCrashHandlers({
+    process,
+    app,
+    dir: path.join(app.getPath('userData'), 'crashes'),
+    version: app.getVersion(),
+    commit: process.env['KEPLER_COMMIT'] ?? 'unknown',
+  });
 
   /**
    * Video and pictures are answered from disk with byte ranges, so a decoder can seek inside a
