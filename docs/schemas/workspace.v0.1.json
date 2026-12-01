@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kepler.ai/schemas/workspace.v0.1.json",
+  "title": "Kepler workspace v0.1",
+  "description": "Every value carries status, evidence and a reason; bounds say what the scan skipped.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "root",
+    "generatedAt",
+    "robots",
+    "sensors",
+    "datasets",
+    "worlds",
+    "simulators",
+    "policies",
+    "commands",
+    "compute",
+    "unknowns",
+    "diagnostics",
+    "bounds"
+  ],
+  "properties": {
+    "schema": { "const": "kepler.workspace.v0.1" },
+    "root": { "type": "string", "minLength": 1 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "robots": { "type": "array", "items": { "$ref": "#/$defs/robot" } },
+    "sensors": { "type": "array", "items": { "$ref": "#/$defs/sensor" } },
+    "datasets": { "type": "array", "items": { "$ref": "#/$defs/dataset" } },
+    "worlds": { "type": "array", "items": { "$ref": "#/$defs/world" } },
+    "simulators": { "type": "array", "items": { "$ref": "#/$defs/simulator" } },
+    "policies": { "type": "array", "items": { "$ref": "#/$defs/policy" } },
+    "commands": { "type": "array", "items": { "$ref": "#/$defs/command" } },
+    "compute": { "type": "array", "items": { "$ref": "#/$defs/compute" } },
+    "unknowns": { "type": "array", "items": { "$ref": "#/$defs/unknown" } },
+    "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } },
+    "bounds": { "$ref": "#/$defs/bounds" }
+  },
+  "$defs": {
+    "status": {
+      "enum": ["found", "inferred", "unknown", "error"]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "evidenceList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/evidence" }
+    },
+    "stringField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "status", "evidence", "reason"],
+      "properties": {
+        "value": { "type": ["string", "null"] },
+        "status": { "$ref": "#/$defs/status" },
+        "evidence": { "$ref": "#/$defs/evidenceList" },
+        "reason": { "type": "string" }
+      }
+    },
+    "numberField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "status", "evidence", "reason"],
+      "properties": {
+        "value": { "type": ["number", "null"] },
+        "status": { "$ref": "#/$defs/status" },
+        "evidence": { "$ref": "#/$defs/evidenceList" },
+        "reason": { "type": "string" }
+      }
+    },
+    "stringArrayField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "status", "evidence", "reason"],
+      "properties": {
+        "value": {
+          "type": ["array", "null"],
+          "items": { "type": "string" }
+        },
+        "status": { "$ref": "#/$defs/status" },
+        "evidence": { "$ref": "#/$defs/evidenceList" },
+        "reason": { "type": "string" }
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filesScanned", "filesSkipped", "bytesRead", "seconds", "skipped", "cancelled"],
+      "properties": {
+        "filesScanned": { "type": "integer", "minimum": 0 },
+        "filesSkipped": { "type": "integer", "minimum": 0 },
+        "bytesRead": { "type": "integer", "minimum": 0 },
+        "seconds": { "type": "number", "minimum": 0 },
+        "skipped": { "type": "array", "items": { "type": "string" } },
+        "cancelled": { "type": "boolean" }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": ["id", "status", "evidence", "reason"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/status" },
+        "evidence": { "$ref": "#/$defs/evidenceList" },
+        "reason": { "type": "string" }
+      }
+    },
+    "robot": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/stringField" },
+        "source": { "$ref": "#/$defs/stringField" },
+        "links": { "$ref": "#/$defs/numberField" },
+        "joints": { "$ref": "#/$defs/numberField" }
+      },
+      "required": ["name", "source", "links", "joints"],
+      "unevaluatedProperties": false
+    },
+    "sensor": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "kind": { "$ref": "#/$defs/stringField" },
+        "frame": { "$ref": "#/$defs/stringField" },
+        "hz": { "$ref": "#/$defs/numberField" }
+      },
+      "required": ["kind", "frame", "hz"],
+      "unevaluatedProperties": false
+    },
+    "dataset": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "format": { "$ref": "#/$defs/stringField" },
+        "episodes": { "$ref": "#/$defs/numberField" },
+        "fps": { "$ref": "#/$defs/numberField" }
+      },
+      "required": ["format", "episodes", "fps"],
+      "unevaluatedProperties": false
+    },
+    "world": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "format": { "$ref": "#/$defs/stringField" },
+        "path": { "$ref": "#/$defs/stringField" }
+      },
+      "required": ["format", "path"],
+      "unevaluatedProperties": false
+    },
+    "simulator": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "engine": { "$ref": "#/$defs/stringField" },
+        "version": { "$ref": "#/$defs/stringField" }
+      },
+      "required": ["engine", "version"],
+      "unevaluatedProperties": false
+    },
+    "policy": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "family": { "$ref": "#/$defs/stringField" },
+        "checkpoint": { "$ref": "#/$defs/stringField" }
+      },
+      "required": ["family", "checkpoint"],
+      "unevaluatedProperties": false
+    },
+    "command": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "argv": { "$ref": "#/$defs/stringArrayField" },
+        "cwd": { "$ref": "#/$defs/stringField" }
+      },
+      "required": ["argv", "cwd"],
+      "unevaluatedProperties": false
+    },
+    "compute": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "kind": { "$ref": "#/$defs/stringField" },
+        "hardware": { "$ref": "#/$defs/stringField" },
+        "costPerHourUsd": { "$ref": "#/$defs/numberField" }
+      },
+      "required": ["kind", "hardware", "costPerHourUsd"],
+      "unevaluatedProperties": false
+    },
+    "unknown": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "needed": { "enum": ["executable-load", "user", "adapter", "unknown"] }
+      },
+      "required": ["path", "needed"],
+      "unevaluatedProperties": false
+    },
+    "diagnostic": {
+      "allOf": [{ "$ref": "#/$defs/entity" }],
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "severity": { "enum": ["error", "warning", "info"] },
+        "message": { "type": "string" }
+      },
+      "required": ["code", "severity", "message"],
+      "unevaluatedProperties": false
+    }
+  }
+}
