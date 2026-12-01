@@ -954,8 +954,8 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K18.1 Add the `Applications` symlink and a background to the dmg so the drag is obvious. · test: `pnpm package` then mount and inspect the volume
-- [ ] K18.2 Write `Kepler.dmg.sha256` beside the dmg and print it in the build log. · test: `shasum -a 256` matches
+- [x] K18.1 Add the `Applications` symlink and a background to the dmg so the drag is obvious. · test: `pnpm package` then mount and inspect the volume
+- [x] K18.2 Write `Kepler.dmg.sha256` beside the dmg and print it in the build log. · test: `shasum -a 256` matches
 - [ ] K18.3 Put the version, the commit and the build time in About and in `kepler --version` if the binary answers. · test: the three values match the build
 - [ ] K18.4 Add a first-run note for Gatekeeper: what the dialog says, what to click, and why it is unsigned. · test: the copy is in the app and in `INSTALL.md`
 - [ ] K18.5 Extend `smoke:packaged` to open the app, load a model, step 10 s and exit. · test: the packaged smoke run passes

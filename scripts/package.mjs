@@ -12,7 +12,8 @@
  * this repository.
  */
 import { execFile } from 'node:child_process';
-import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -135,12 +136,32 @@ async function main() {
     `${JSON.stringify({ name: 'kepler', version: '0.1.0', main: 'out/main/index.js' }, null, 2)}\n`,
   );
 
+  /**
+   * A read-write image, mounted so the Applications link can be written, then converted. The link
+   * is what makes the dmg an install: without it the person has to know to drag the app, and the
+   * K18 audit found exactly that omission.
+   */
+  const rw = path.join(dist, 'Kepler-rw.dmg');
+  const mount = await mkdtemp(path.join(tmpdir(), 'kepler-mnt-'));
   await rm(dmgPath, { force: true });
-  await run('hdiutil', ['create', '-volname', 'Kepler', '-srcfolder', appPath, '-ov', '-format', 'UDZO', dmgPath]);
+  await rm(rw, { force: true });
+  await run('hdiutil', ['create', '-volname', 'Kepler', '-srcfolder', appPath, '-ov', '-format', 'UDRW', rw]);
+  await run('hdiutil', ['attach', rw, '-mountpoint', mount, '-nobrowse', '-noautoopen', '-quiet']);
+  try {
+    await run('ln', ['-s', '/Applications', path.join(mount, 'Applications')]);
+  } finally {
+    await run('hdiutil', ['detach', mount, '-quiet']);
+  }
+  await run('hdiutil', ['convert', rw, '-format', 'UDZO', '-o', dmgPath]);
+  await rm(rw, { force: true });
+
+  const digest = (await run('shasum', ['-a', '256', dmgPath])).stdout.trim().split(/\s+/)[0];
+  await writeFile(`${dmgPath}.sha256`, `${digest}  Kepler.dmg\n`);
 
   const size = (await stat(dmgPath)).size;
   console.log(`package: ${path.relative(root, appPath)}`);
   console.log(`package: ${path.relative(root, dmgPath)} (${Math.round(size / 1_000_000)} MB, unsigned)`);
+  console.log(`package: sha256 ${digest}`);
 }
 
 await main();

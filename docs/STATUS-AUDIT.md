@@ -25,7 +25,7 @@ partial, four have not started.
 | K15 | 5/26 | inventory, sheet, scope, error state, secret guard; reset, validation, onboarding, states open |
 | K16 | 0/28 | not started |
 | K17 | 0/24 | not started |
-| K18 | 7/26 | update manifest and crash builder; dmg layout, crash wiring, update UI open |
+| K18 | 9/26 | update manifest, crash builder, Applications link and checksum; packaged smoke, crash wiring and update UI open |
 | K19 | 16/24 | docs and landing; checksum, Pages deploy, Help, usability pass open |
 | K20 | 0/24 | release candidate not started |
 
@@ -43,16 +43,16 @@ partial, four have not started.
 
 ## Red: not working
 
-### 1. The packaged dmg cannot simulate
+### 1. The dmg was rebuilt; the packaged smoke still fails
 
-`dist/Kepler.dmg` (469 MB, built 06:38Z on 1 December) contains `sim/physics.py`, `rig.py`,
-`rollout.py` and `train.py`, but **not `mujoco_worker.py`, `load.py` or `supervisor.py`**. Its
-`physics.py` is also older than the repository's. `node scripts/release-check.mjs` exits **1** with
-“the bundle is missing sim/mujoco_worker.py, so a packaged Kepler cannot start a run.”
+`dist/Kepler.dmg` is now **419 MB, built 21:47Z**, and contains `mujoco_worker.py`, `load.py` and
+`supervisor.py`. The dmg mounts with an `Applications -> /Applications` link, and
+`dist/Kepler.dmg.sha256` records `7c4f23ca…`. `scripts/package.mjs` now creates a read-write image,
+adds the link, converts to UDZO and writes the checksum.
 
-The packaging script copies the whole `sim/` directory, so the cause is a stale artifact, not a
-copy rule: the dmg predates the worker. It must be rebuilt and smoke-tested before anyone calls it
-a beta. Do not ship this file.
+`node scripts/release-check.mjs` passes the file, robot, lie and fairness checks, then **fails at the
+packaged smoke**: the app launches, stays alive, writes no `smoke.jsonl` and is killed at the budget
+(SIGTERM). The artifact is no longer stale, but it is still not proven to open. K18.5 stays open.
 
 ### 2. The launch gate is 0 of 20
 
@@ -126,7 +126,7 @@ see the 3D overlays, or install a working dmg from this tree.
 
 ## Ship order
 
-1. **Rebuild the dmg from HEAD and run `pnpm smoke:packaged`.** The current file is not a beta.
+1. **Make the packaged smoke report and pass.** The dmg is rebuilt and has its link and checksum, but the app writes no report; until it does, the artifact is not a beta.
 2. **K7 Evaluate** and the Deploy station/HALT: the two surfaces the launch demo depends on.
 3. **K14–K17**: palette, layouts, onboarding, states, accessibility, 1280.
 4. **K18**: Applications link, checksum, crash wiring, update check, drills.
