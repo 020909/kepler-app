@@ -1,0 +1,41 @@
+# Kepler beta progress
+
+Start: `ecc617bd` (the launch plan) on `main`, 1 December 2026. Baseline machine: 2020 Intel MacBook Pro, 2.0 GHz i5-1038NG7, 16 GB RAM, no GPU, macOS 26.5.1, Node 24.15.0, pnpm 12.14.0.
+
+Baseline carried from `PROGRESS.md`: 259 test files, 2,273 passing, 4 skipped, with `tests/experiment-preflight.test.ts` load-sensitive and `tests/episode-budget.test.ts` requiring Electron without `ELECTRON_RUN_AS_NODE`. The dmg is 447 MB and unsigned. These numbers are the A/B run's, not a fresh measurement; a fresh one is the first step of K0 and is written in `docs/baseline.json`.
+
+One row per chunk. A chunk is done only when its gate row is checked and its note names the commands and the results.
+
+| Chunk | Steps | Status | Gate | Note |
+| --- | --- | --- | --- | --- |
+| K0 | 20 | in progress | [ ] | scoped: landscape, duplication, beta scope, launch gate, claims guard, baseline, probes, gate script |
+| K1 | 28 | pending | [ ] | |
+| K2 | 26 | pending | [ ] | |
+| K3 | 22 | pending | [ ] | |
+| K4 | 28 | pending | [ ] | |
+| K5 | 24 | pending | [ ] | |
+| K6 | 28 | pending | [ ] | |
+| K7 | 22 | pending | [ ] | |
+| K8 | 27 | pending | [ ] | cut line: if the gate misses, report and continue at K9 |
+| K9 | 28 | pending | [ ] | |
+| K10 | 26 | pending | [ ] | Kaggle quota may block the real fit |
+| K11 | 25 | pending | [ ] | |
+| K12 | 27 | pending | [ ] | |
+| K13 | 26 | pending | [ ] | |
+| K14 | 28 | pending | [ ] | |
+| K15 | 26 | pending | [ ] | |
+| K16 | 28 | pending | [ ] | |
+| K17 | 24 | pending | [ ] | |
+| K18 | 26 | pending | [ ] | |
+| K19 | 24 | pending | [ ] | |
+| K20 | 24 | pending | [ ] | |
+
+## K0 notes
+
+- Owner decisions folded in before K0: cross-simulator comparison is the first cut line; the launch demo is the physics-lie demo and the sealed A/B; reviews are not needed.
+- Subagent delegation is available with the inherited model only (the account refuses a named paid model). The app allows two active subagents at once.
+- The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
+
+## Log
+
+- 2026-12-01T12:39Z K0 opened: plan committed, baseline facts collected (head `ecc617bd`, dmg 447 MB, macOS 26.5.1, 16 GB), ledger created.
