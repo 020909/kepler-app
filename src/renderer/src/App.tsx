@@ -11,6 +11,7 @@ import { IterationStrip } from './components/IterationStrip';
 import { ContextBar } from './components/ContextBar';
 import { BottomDock } from './components/BottomDock';
 import { StatusBar } from './components/StatusBar';
+import { PanelBoundary } from './components/PanelBoundary';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
 import { ActionSurface } from './stations/actions/ActionSurface';
@@ -160,7 +161,9 @@ export function App(): JSX.Element {
       <div className="column">
         <IterationStrip />
         <ContextBar />
-        <StationSurface />
+        <PanelBoundary name="Station">
+          <StationSurface />
+        </PanelBoundary>
         <BottomDock />
         <StatusBar />
       </div>

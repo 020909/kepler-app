@@ -805,7 +805,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K14.14 Make 1280x800 usable: collapse secondary panels before the editor narrows below 520px. · test: the viewport keeps its minimum
 - [ ] K14.15 Enforce panel minimums and a right-dock collapse at 1180px. · test: resize to 1180 and 1279
 - [ ] K14.16 Move every shell transition onto the motion tokens (120/140ms) and drop any other duration. · test: a grep finds no literal duration
-- [ ] K14.17 Wrap every panel in an error boundary that names the panel and offers Reload. · test: a thrown child leaves the shell alive
+- [x] K14.17 Wrap every panel in an error boundary that names the panel and offers Reload. · test: a thrown child leaves the shell alive
 - [ ] K14.18 Persist scroll positions per panel and per station. · test: a long list restores its offset
 - [ ] K14.19 Add the right dock with Inspector and Agent tabs. · test: the tab state survives navigation
 - [ ] K14.20 Route object selection through one module: a link, a joint, a run, a frame. · test: one id selects everywhere in a fixture
