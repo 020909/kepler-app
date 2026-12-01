@@ -9,6 +9,8 @@
 
 **Current direction:** Claude's design pass is `fc593647`; the agent-dock fix is `ece84acd`. Read `DESIGN.md` before editing anything in `src/renderer`. Warm near-black, one flat orange accent, 232px labeled sidebar, centred Home composer, 420px docked agent, one Settings sheet. The old blue 188px shell and the 2D scene plan are gone; do not revive them.
 
+**Status note (1 December, discovery pass):** items 1–4 below are done in `2a9ca9ec`; items 5–8 remain open. The discovery modules are described in the section after the prompt.
+
 **What is still wrong, in order:**
 
 1. **Train still shows a fake `attempt 414`.** `TrainStation.tsx` initialises from `LAUNCH_FIXTURES.ready`; the command and attempt are a fixture. `DESIGN.md` rule 4 says no placeholders. Replace it with an honest empty/launch state, keep the real RunBar path, and update `tests/launch.test.tsx` (it expects “creates attempt 414”).
@@ -33,6 +35,20 @@ station against DESIGN.md's five rules at 1440x900. No new features, no
 placeholders, no gradients or shadows. Run typecheck, tokens:check,
 pages:check, targeted vitest, build and package; report what remains.
 ```
+
+## Discovery and workspace (B1–B11)
+
+The window now opens an unfamiliar project without executing it. `src/shared/workspace.ts` defines the report every discovery step fills: robots, sensors, datasets, worlds, simulators, policies, commands, compute, unknowns and diagnostics, each field with `status`, `evidence` and `reason`, and a `bounds` block that says what was read, skipped or cancelled. `docs/schemas/workspace.v0.1.json` is the published schema.
+
+- **Static discovery.** `src/main/discovery/manifests.ts` reads the manifest families; `assets.ts` parses URDF into a shared `Embodiment`, reads MJCF as XML for counts, reads LeRobot `meta/info.json` and Parquet columns through the existing readers, reads rosbag2 metadata, and reports Xacro/USD as `executable-load` unknowns and MCAP by name. Both walks are async, bounded by files/depth/bytes/milliseconds and cancellable.
+- **Executable load is separate.** `sim/load.py` and `src/main/discovery/executable-load.ts` run only with an approval record, confine the path to the project, use protocol v1 with request id and timeout, and tag the result `executable-load`. `SO101_SIMULATOR` still refuses with `SIM_BINARY_MISSING` until a backend is attached.
+- **Cache.** `src/main/discovery/cache.ts` writes the report under app data, keyed by real path plus git HEAD, and invalidates on a bounded mtime/size fingerprint. `exportSidecar` is the only writer inside `.kepler/`.
+- **Surface.** `src/renderer/src/stations/code/WorkspacePanel.tsx` sits in the Workbench, shows found rows and unknowns with evidence paths, rescans, and loads a Xacro only with approval. It is not a station.
+- **Contracts.** `src/shared/adapters/` has the nine adapter interfaces and the SO-101 Robot/Simulator pair; `src/shared/invariants/` has the eleven semantic checks; `src/shared/embodiment/semantic-diff.ts` blocks a face-value change after expansion; `src/main/evaluation/integrity.ts` gates the suite seal, reset, paired result, physics audit and preflight; `src/main/discovery/live-probe.ts` is the bounded foreground probe.
+
+**What is still SO-101-only.** The registry has one embodiment (`DEFAULT_EMBODIMENT_ID = 'so101'`). `DESK_V1` is the only scene vocabulary, and `parseSentence` defaults to it. `from-urdf` builds a fixed-base serial tree with joint-position IO; floating bases, closed chains, mimic/passive joints, transmissions, actuator dynamics and multi-tool composites are representable in the types but not parsed from a file. The experiment loop, the physics scene and `sim/` are the SO-101 desk scene. Train/evaluate/deploy have not been demonstrated on another robot.
+
+The capability matrix in `docs/capability-matrix.md` is the honest operation-by-operation status; `docs/adapters.md` is the adapter guide.
 
 ---
 
