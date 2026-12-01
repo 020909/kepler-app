@@ -7,6 +7,7 @@ import type { OperationCatalogueView, OperationRun } from './operation.ts';
 import type { TranscriptEntry } from './code.ts';
 import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } from './code.ts';
 import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from './consent.ts';
+import type { WorkspaceLoadRequestView, WorkspaceLoadView, WorkspaceScanView } from './discovery.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -198,6 +199,10 @@ export interface KeplerBridge {
    * process decides whether the path is inside the folder before it writes.
    */
   projectTree(root: string): Promise<ProjectTree>;
+  /** Read a project once and return what is found, what is unknown, and the bounds of the walk. */
+  workspaceScan(request: { readonly root: string }): Promise<WorkspaceScanView>;
+  /** The one approved executable load; the panel's button is the approval. */
+  workspaceLoad(request: WorkspaceLoadRequestView): Promise<WorkspaceLoadView>;
   readProjectFile(request: ProjectReadRequest): Promise<ProjectText>;
   writeProjectFile(request: ProjectWriteRequest): Promise<ProjectText>;
   /** Every place one symbol is named: its definition and the `_target_` values that name it. */

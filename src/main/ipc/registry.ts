@@ -38,6 +38,7 @@ import { ConsentBook } from '../ai/consent.ts';
 import type { OperationModel } from '../operation/model.ts';
 import type { AgentTool } from '../operation/tools.ts';
 import { usableEnvironment } from '../env/index.ts';
+import { WORKSPACE_CACHE_DIR } from '../discovery/cache.ts';
 import { createAgentService } from '../agent/index.ts';
 import { registerExpectationIpc } from '../expectation/register.ts';
 import type { CodeHost } from '../code/host.ts';
@@ -80,6 +81,7 @@ import {
   registerTrialIpc,
   registerOperationIpc,
   registerConsentIpc,
+  registerWorkspaceIpc,
   datasetTools,
   hubTools,
   takeTools,
@@ -219,6 +221,13 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
         ),
     },
     { name: 'adoption', register: (ipcMain) => registerAdoptionIpc(ipcMain, deps.home) },
+    // Discovery: the workspace report and the one approved executable-load path. No tools are mounted
+    // here; the panel's own two buttons are the surface.
+    {
+      name: 'workspace',
+      register: (ipcMain) =>
+        registerWorkspaceIpc(ipcMain, path.join(deps.userData, WORKSPACE_CACHE_DIR)),
+    },
     { name: 'terminal', register: (ipcMain) => registerTerminalIpc(ipcMain, deps.terminal) },
     { name: 'attempt', register: (ipcMain) => registerAttemptIpc(ipcMain, deps.launcher) },
     { name: 'rig', register: (ipcMain) => registerRigIpc(ipcMain, deps.rigs) },

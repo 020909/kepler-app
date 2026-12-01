@@ -1,0 +1,105 @@
+/* The workspace panel: found items, evidence paths and the one approved load. */
+
+.workspace-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-height: 232px;
+  padding: var(--space-12) var(--space-16);
+  overflow-y: auto;
+  border-top: var(--border) solid var(--hairline);
+  background: var(--surface);
+}
+
+.workspace-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.workspace-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-500);
+}
+
+.workspace-action {
+  height: 24px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  color: var(--body);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  cursor: pointer;
+}
+
+.workspace-action:hover:not(:disabled) {
+  background: var(--elevated);
+  color: var(--ink);
+}
+
+.workspace-action:disabled {
+  color: var(--ash);
+  cursor: default;
+}
+
+.workspace-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace-rows > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 32px;
+  border-bottom: var(--border) solid var(--hairline-soft);
+}
+
+.workspace-rows > li:last-child {
+  border-bottom: 0;
+}
+
+.workspace-row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-12);
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspace-label {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-path {
+  overflow: hidden;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}

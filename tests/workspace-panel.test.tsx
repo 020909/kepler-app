@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+/**
+ * The workspace panel: found items, evidence paths, Rescan and the one approved load.
+ *
+ * The panel is a view of the report the main process returns. This test stubs only the bridge: the
+ * rows, the evidence click, the rescan and the Load with approval call are the component's own.
+ */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WorkspacePanel } from '../src/renderer/src/stations/code/WorkspacePanel.tsx';
+import { useWorkbench } from '../src/renderer/src/state/workbench.ts';
+import type { WorkspaceScanView } from '../src/shared/discovery.ts';
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const field = <T,>(value: T) => ({ value, status: 'found' as const, evidence: [{ file: 'project/robot.urdf', line: 12 }], reason: 'read from the file' });
+
+const VIEW: WorkspaceScanView = {
+  report: {
+    schema: 'kepler.workspace.v0.1',
+    root: '/lab',
+    generatedAt: '2026-12-01T00:00:00.000Z',
+    robots: [
+      {
+        id: 'robot:robot.urdf',
+        status: 'found',
+        evidence: [{ file: 'project/robot.urdf', line: 1 }],
+        reason: 'a URDF names the arm',
+        name: field('SO-101'),
+        source: field('project/robot.urdf'),
+        links: field(8),
+        joints: field(7),
+      },
+    ],
+    sensors: [],
+    datasets: [],
+    worlds: [],
+    simulators: [],
+    policies: [],
+    commands: [],
+    compute: [],
+    unknowns: [
+      {
+        id: 'unknown:robot.xacro#executable-load',
+        status: 'unknown',
+        evidence: [{ file: 'robot.xacro', line: 1 }],
+        reason: 'Xacro needs an approved executable load',
+        path: 'robot.xacro',
+        needed: 'executable-load',
+      },
+    ],
+    diagnostics: [],
+    bounds: { filesScanned: 4, filesSkipped: 0, bytesRead: 100, seconds: 0.1, skipped: [], cancelled: false },
+  },
+  embodiments: [],
+};
+
+describe('the workspace panel', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let scan: ReturnType<typeof vi.fn>;
+  let load: ReturnType<typeof vi.fn>;
+  let read: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    scan = vi.fn(async () => VIEW);
+    load = vi.fn(async () => ({ ok: true, sentence: 'robot.xacro loaded with xacro', code: null, provenance: null }));
+    read = vi.fn(async ({ file }: { file: string }) => ({ path: file, text: 'export {};\n', bytes: 10 }));
+    (window as unknown as { kepler: unknown }).kepler = {
+      workspaceScan: scan,
+      workspaceLoad: load,
+      readProjectFile: read,
+    };
+    useWorkbench.setState({ root: '/lab', tree: null, tabs: [], active: null });
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    delete (window as unknown as { kepler?: unknown }).kepler;
+    useWorkbench.setState({ root: null, tree: null, tabs: [], active: null });
+  });
+
+  const settle = async (): Promise<void> => {
+    await act(async () => { await Promise.resolve(); });
+  };
+
+  it('shows a found row with its evidence path and opens that file', async () => {
+    await act(async () => root.render(<WorkspacePanel />));
+    await settle();
+    const row = container.querySelector('[data-workspace-row="robot:robot.urdf"]') as HTMLButtonElement;
+    expect(row.textContent).toContain('SO-101');
+    expect(row.textContent).toContain('project/robot.urdf');
+    await act(async () => row.click());
+    await settle();
+    expect(read).toHaveBeenCalledWith({ root: '/lab', file: 'project/robot.urdf' });
+  });
+
+  it('rescans without touching the project and shows the unknown', async () => {
+    await act(async () => root.render(<WorkspacePanel />));
+    await settle();
+    expect(scan).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[data-workspace-unknown]')?.textContent).toContain('robot.xacro');
+    await act(async () => (container.querySelector('[data-workspace-rescan]') as HTMLButtonElement).click());
+    await settle();
+    expect(scan).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers Load with approval only for the executable-load unknown and reports the answer', async () => {
+    await act(async () => root.render(<WorkspacePanel />));
+    await settle();
+    const button = container.querySelector('[data-workspace-load]') as HTMLButtonElement;
+    expect(button.textContent).toBe('Load with approval');
+    await act(async () => button.click());
+    await settle();
+    expect(load).toHaveBeenCalledWith(
+      expect.objectContaining({ root: '/lab', path: 'robot.xacro', format: 'xacro', approvedBy: 'a person at the machine' }),
+    );
+    expect(container.querySelector('[data-workspace-sentence]')?.textContent).toBe('robot.xacro loaded with xacro');
+  });
+});

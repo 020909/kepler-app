@@ -5,6 +5,7 @@ import type { AuditReport } from '../shared/audit.ts';
 import type { ActionPreview, ActionReceipt, ActionRegistryEntry, WorkspaceActionId } from '../shared/actions.ts';
 import type { LoopResult, RecomputeRequest } from '../shared/loop.ts';
 import type { AdoptionReport, AdoptionScanRequest, SourceProgress } from '../shared/adoption.ts';
+import type { WorkspaceLoadRequestView, WorkspaceLoadView, WorkspaceScanView } from '../shared/discovery.ts';
 import type { AttemptEventView, AttemptRecord, LaunchPlan } from '../shared/attempt.ts';
 import type { TakeSummary } from '../shared/take.ts';
 import type { Claim, ClaimDesign, ClaimWrite } from '../shared/claim.ts';
@@ -130,6 +131,14 @@ const bridge: KeplerBridge = {
   /** The workbench: the tree a tab strip walks, and the text a tab holds. */
   projectTree(root: string): Promise<ProjectTree> {
     return ipcRenderer.invoke('kepler:project:tree', root) as Promise<ProjectTree>;
+  },
+
+  workspaceScan(request: { readonly root: string }): Promise<WorkspaceScanView> {
+    return ipcRenderer.invoke('kepler:workspace:scan', request) as Promise<WorkspaceScanView>;
+  },
+
+  workspaceLoad(request: WorkspaceLoadRequestView): Promise<WorkspaceLoadView> {
+    return ipcRenderer.invoke('kepler:workspace:load', request) as Promise<WorkspaceLoadView>;
   },
 
   readProjectFile(request: ProjectReadRequest): Promise<ProjectText> {

@@ -55,3 +55,4 @@ export * from './ipc/terminal.ts';
 export * from './ipc/trial.ts';
 export * from './ipc/verdict.ts';
 export * from './ipc/vocabulary.ts';
+export * from './ipc/workspace.ts';

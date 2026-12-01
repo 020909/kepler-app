@@ -1,0 +1,39 @@
+import { discoverAssets } from './assets.ts';
+import { discoverManifests } from './manifests.ts';
+import type { WorkspaceScanView } from '../../shared/discovery.ts';
+import type { WorkspaceReport } from '../../shared/workspace.ts';
+
+/**
+ * One workspace scan: stage 1 and stage 2 over the same root.
+ *
+ * The reports are merged rather than re-walked for the surface. Commands and the manifest half's
+ * unknowns/diagnostics come from stage 1; robots, datasets, worlds, simulators and the asset half
+ * come from stage 2. The bounds are added, because each walk spent its own file and time budget.
+ */
+export async function scanWorkspace(root: string): Promise<WorkspaceScanView> {
+  const [manifests, assets] = await Promise.all([
+    discoverManifests({ root }),
+    discoverAssets({ root }),
+  ]);
+  const unknowns = new Map<string, WorkspaceReport['unknowns'][number]>();
+  const diagnostics = new Map<string, WorkspaceReport['diagnostics'][number]>();
+  for (const entry of [...manifests.unknowns, ...assets.report.unknowns]) unknowns.set(entry.id, entry);
+  for (const entry of [...manifests.diagnostics, ...assets.report.diagnostics]) diagnostics.set(entry.id, entry);
+  const skipped = [...new Set([...manifests.bounds.skipped, ...assets.report.bounds.skipped])];
+  const report: WorkspaceReport = {
+    ...assets.report,
+    generatedAt: new Date().toISOString(),
+    commands: manifests.commands,
+    unknowns: [...unknowns.values()],
+    diagnostics: [...diagnostics.values()],
+    bounds: {
+      filesScanned: manifests.bounds.filesScanned + assets.report.bounds.filesScanned,
+      filesSkipped: manifests.bounds.filesSkipped + assets.report.bounds.filesSkipped,
+      bytesRead: manifests.bounds.bytesRead + assets.report.bounds.bytesRead,
+      seconds: Math.round((manifests.bounds.seconds + assets.report.bounds.seconds) * 100) / 100,
+      skipped,
+      cancelled: manifests.bounds.cancelled || assets.report.bounds.cancelled,
+    },
+  };
+  return { report, embodiments: assets.embodiments };
+}
