@@ -666,16 +666,16 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K11.1 Give a dataset an identity: content hash of its metadata plus episode index, not its path. · test: a moved folder keeps its id and an edited episode changes it
-- [ ] K11.2 Add a registry that lists every dataset in a project with format, episodes, fps, robot and licence. · test: four formats listed
-- [ ] K11.3 Add virtual slices as ordered episode-id lists, never copies. · test: a slice holds ids and the raw folder is unchanged
+- [x] K11.1 Give a dataset an identity: content hash of its metadata plus episode index, not its path. · test: a moved folder keeps its id and an edited episode changes it
+- [x] K11.2 Add a registry that lists every dataset in a project with format, episodes, fps, robot and licence. · test: four formats listed
+- [x] K11.3 Add virtual slices as ordered episode-id lists, never copies. · test: a slice holds ids and the raw folder is unchanged
 - [ ] K11.4 Write a slice as a small JSON record under the app-data directory. · test: reading it back reproduces the same episodes
-- [ ] K11.5 Compute and store per-feature normalization stats (mean, std, min, max, q01, q99). · test: one feature matches a hand-computed value
-- [ ] K11.6 Add a train/eval leakage check: any episode id in both splits is refused. · test: one overlap refuses by name
-- [ ] K11.7 Add an action-outlier check: more than 0.1% of actions beyond the 6-sigma band are reported. · test: a planted spike is reported
-- [ ] K11.8 Add a dead-camera check: a video track under 1% variance is reported. · test: a black track fires
-- [ ] K11.9 Add a joint-limit-in-data check per episode. · test: one episode fires with its frame
-- [ ] K11.10 Add a split declaration: train, validation, test, with the counts and the hash of each. · test: the split is part of the run record
+- [x] K11.5 Compute and store per-feature normalization stats (mean, std, min, max, q01, q99). · test: one feature matches a hand-computed value
+- [x] K11.6 Add a train/eval leakage check: any episode id in both splits is refused. · test: one overlap refuses by name
+- [x] K11.7 Add an action-outlier check: more than 0.1% of actions beyond the 6-sigma band are reported. · test: a planted spike is reported
+- [x] K11.8 Add a dead-camera check: a video track under 1% variance is reported. · test: a black track fires
+- [x] K11.9 Add a joint-limit-in-data check per episode. · test: one episode fires with its frame
+- [x] K11.10 Add a split declaration: train, validation, test, with the counts and the hash of each. · test: the split is part of the run record
 - [ ] K11.11 Harden the RLDS rung: refuse a shard with no fps rather than assuming 10. · test: the refusal names the field
 - [ ] K11.12 Harden rosbag2: report every clock domain and the missing mapping. · test: two clocks report
 - [ ] K11.13 Rebuild the Data station layout: list, filter, audit, slice, stats. · test: `tests/data-station.test.tsx`
@@ -686,9 +686,9 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K11.18 Empty state: no dataset reads three ways in, each one action. · test: copy test
 - [ ] K11.19 Error state: a corrupt episode index names the file and offers `Exclude`. · test: the exclusion leaves the raw data untouched
 - [ ] K11.20 Import wizard: detect the format, show the fields it will map, refuse before copying when it cannot. · test: four formats, one refusal
-- [ ] K11.21 Write `docs/datasets.md`: identity, slices, stats, leakage, what is not read. · test: every claim cites a test
-- [ ] K11.22 Update the capability matrix: Data view/check demonstrated for LeRobot; the rest named. · test: cells cite K11
-- [ ] K11.23 Run the safe suite twice. · test: green
+- [x] K11.21 Write `docs/datasets.md`: identity, slices, stats, leakage, what is not read. · test: every claim cites a test
+- [x] K11.22 Update the capability matrix: Data view/check demonstrated for LeRobot; the rest named. · test: cells cite K11
+- [x] K11.23 Run the safe suite twice. · test: green
 - [ ] K11.24 Screenshot at 1280x800. · test: one capture
 - [ ] K11.25 Gate: a dataset can be audited, sliced and declared as a split, and a training run records all three.
 

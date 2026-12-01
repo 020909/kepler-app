@@ -19,7 +19,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K8 | 27 | in progress (4 of 27) | [ ] | cut line. 16, 19, 20, 26: the labelled solver-variant comparison on one MuJoCo model, deterministic against itself and reporting a finite divergence between two configurations; PyBullet is unavailable (`docs/probes.md`); URDF load, per-link diff, loss report and panel open |
 | K9 | 28 | in progress (16 of 28) | [ ] | 1-3, 5-9, 14-16, 21-23, 25, 28: divergence, counterfactual ranking with Wilson intervals, latency/action-scale/coupled/insufficient cases, docs and bench; open 4 snapshot, 10-13 agent tools, 17-20 panel, 24 screenshot, 26-27 matrix/gate |
 | K10 | 26 | in progress (14 of 26) | [ ] | 1,2,4,5,7,9-14,20-22: recipes, estimate, quota and resume refusals, taxonomy, 95% budget, one OOM retry, docs, matrix, suite; open code push, stats, 12 h cap, real fits, SSH, screenshots, note |
-| K11 | 25 | pending | [ ] | |
+| K11 | 25 | in progress (12 of 25) | [ ] | 1-3, 5-10, 21-23: identity, registry, slices, statistics, split leakage, three quality checks, docs and matrix; open slice persistence, RLDS/rosbag hardening, Data station UI, import wizard, screenshots, gate |
 | K12 | 27 | pending | [ ] | |
 | K13 | 26 | pending | [ ] | |
 | K14 | 28 | pending | [ ] | |
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T15:59-05:00 K11 started, 11 of 25. `src/main/data/datasets.ts` gives a dataset an identity from metadata plus episode ids, a registry, virtual slices, per-feature mean/std/min/max/q01/q99, a split declaration that refuses an episode in two places, and checks for six-sigma action outliers, dead cameras and joints outside their limits. `tests/datasets-registry.test.ts` 7/7; `docs/datasets.md` states what it does not read or prove.
 
 - 2026-12-01T15:56-05:00 K9 16 of 28. `src/main/attribution/counterfactual.ts` ranks single-factor ablations by outcome-flip rate with a Wilson interval and reports `cause`, `coupled` or `insufficient`; a 6/6 latency ablation outranks 5/6 action scale and 1/6 friction, and a 1-trial ablation is never ranked. `pnpm attribute:bench` writes `docs/attribution.json`; `docs/attribution.md` states what single-factor ablations cannot prove.
 - 2026-12-01T15:54-05:00 K9 started, 3 of 28. `src/main/attribution/align.ts` joins two runs on one clock and reports the first qpos, qvel, contact or frame-arrival divergence with its joint, frame and magnitude; a planted 0.4 rad jump at 4.12 s is found at 4.12 s. A pair with no overlap says `no overlapping frames` rather than no divergence.
