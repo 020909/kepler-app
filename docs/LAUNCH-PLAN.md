@@ -432,8 +432,8 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K5.7 On `UNITS_SUSPECT_DEGREES`, offer `Declare degrees` and write the convention to the overlay, not the repo. · test: the overlay diff and the undo
 - [ ] K5.8 On `MESH_SCALE_OFF_BY_1000`, offer `Fix scale` as an overlay entry. · test: the diff, the apply and the undo
 - [ ] K5.9 On a runtime finding, open the frame in the timeline at the exact tick. · test: the playhead lands on the frame
-- [ ] K5.10 `F8` and `Shift+F8` step between findings in the active file. · test: keyboard test
-- [ ] K5.11 Filter by code and by severity, with the filter saved per project. · test: reload keeps the filter
+- [x] K5.10 `F8` and `Shift+F8` step between findings in the active file. · test: keyboard test
+- [x] K5.11 Filter by code and by severity, with the filter saved per project. · test: reload keeps the filter
 - [x] K5.12 Empty state: no findings reads `No physical findings`, not a zero. · test: copy test
 - [ ] K5.13 Error state: a check that could not run says which input it lacked. · test: a missing step log renders the sentence
 - [ ] K5.14 Copy audit against `DESIGN.md` rule 1: labels at two or three words. · test: a snapshot of strings

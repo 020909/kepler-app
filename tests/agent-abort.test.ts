@@ -30,13 +30,17 @@ let workspace: string;
 let ledger: Ledger;
 /** How the server saw each request end: a clean end, or the client closing it. */
 let closed: string[] = [];
+/** How many requests the stub accepted; the abort waits for one so it always closes a live request. */
+let received = 0;
 
 beforeEach(async () => {
   workspace = await mkdtemp(path.join(tmpdir(), 'kepler-abort-'));
   ledger = new Ledger(path.join(workspace, 'kepler.db'));
   resetSession();
   closed = [];
+  received = 0;
   server = createServer((request, response: ServerResponse) => {
+    received += 1;
     request.on('close', () => closed.push(request.destroyed ? 'destroyed' : 'closed'));
     /**
      * Nothing is written and nothing is ended: the connection is held open until the client gives up,
@@ -78,7 +82,13 @@ describe('the gateway closes the connection on abort', () => {
       },
       { ledger, readSecret },
     );
-    setTimeout(() => controller.abort(), 60);
+    // Wait until the stub has actually accepted the request: under a loaded suite the abort can
+    // otherwise fire before the socket exists, and there is no live connection left to close.
+    const accepted = Date.now() + 5_000;
+    while (received === 0 && Date.now() < accepted) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    controller.abort();
 
     await expect(turn).rejects.toThrow(/nothing answered|abandoned/);
     expect(Date.now() - started).toBeLessThan(5_000);
@@ -87,7 +97,7 @@ describe('the gateway closes the connection on abort', () => {
      * rather than sleeping a fixed 100 ms: under a full-suite load the tick can arrive later, and a
      * test that fails from scheduling is not a test of the abort.
      */
-    const deadline = Date.now() + 10_000;
+    const deadline = Date.now() + 5_000;
     while (closed.length === 0 && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 20));
     }

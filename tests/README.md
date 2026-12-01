@@ -1,6 +1,6 @@
 # Tests
 
-`npx vitest run --reporter=dot --testTimeout=20000` is the full suite. Two files are load-sensitive on this laptop and are excluded by name from `pnpm test:safe`; both are listed here so the exclusion is a fact rather than a habit.
+`npx vitest run --reporter=dot --testTimeout=20000` is the full suite. Two files are load-sensitive on this laptop and are excluded by name from `pnpm test:safe`; both are listed here so the exclusion is a fact rather than a habit. `vitest.config.ts` sets a 20 s test timeout and four workers: the CPU simulator tests were starving unrelated timing tests when eight files ran at once. Those are machine-resource settings, not weaker assertions.
 
 | File | Why it is excluded | When it passes |
 | --- | --- | --- |

@@ -135,6 +135,30 @@ describe('the workspace panel', () => {
     expect(scan).toHaveBeenCalledTimes(2);
   });
 
+
+  it('steps findings with F8 and filters by severity', async () => {
+    const warning = {
+      ...VIEW.report.diagnostics[0]!,
+      id: 'invariant:UNITS_SUSPECT_DEGREES:robot.urdf:7:shoulder',
+      code: 'UNITS_SUSPECT_DEGREES',
+      severity: 'warning' as const,
+      message: 'shoulder has a limit of 170 radians, which is more than 2π',
+      evidence: [{ file: 'robot.urdf', line: 7 }],
+    };
+    scan.mockResolvedValue({ ...VIEW, report: { ...VIEW.report, diagnostics: [VIEW.report.diagnostics[0]!, warning] } });
+    await act(async () => root.render(<WorkspacePanel />));
+    await settle();
+    expect(container.querySelector('[data-workspace-diagnostics]')?.getAttribute('data-workspace-diagnostics')).toBe('2');
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F8' }));
+    });
+    await settle();
+    expect(read).toHaveBeenCalledWith({ root: '/lab', file: 'project/robot.urdf' });
+    await act(async () => (container.querySelector('[data-workspace-filter="error"]') as HTMLButtonElement).click());
+    await settle();
+    expect(container.querySelector('[data-workspace-diagnostic="invariant:UNITS_SUSPECT_DEGREES:robot.urdf:7:shoulder"]')).toBeNull();
+    expect(container.querySelector('[data-workspace-diagnostics]')?.getAttribute('data-workspace-diagnostics')).toBe('1');
+  });
   it('offers Load with approval only for the executable-load unknown and reports the answer', async () => {
     await act(async () => root.render(<WorkspacePanel />));
     await settle();

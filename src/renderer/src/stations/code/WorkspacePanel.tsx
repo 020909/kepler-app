@@ -4,7 +4,7 @@ import { useWorkspaceDiagnostics } from '@renderer/state/workspace-diagnostics';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import type { WorkspaceLoadView, WorkspaceScanView } from '../../../../shared/discovery.ts';
 import type { LiveProbeStatusView } from '../../../../shared/live-probe.ts';
-import type { WorkspaceUnknown } from '../../../../shared/workspace.ts';
+import type { WorkspaceDiagnostic, WorkspaceUnknown } from '../../../../shared/workspace.ts';
 import './workspace.css';
 
 interface FoundRow {
@@ -78,6 +78,8 @@ export function WorkspacePanel(): JSX.Element | null {
   const [state, setState] = useState<'idle' | 'scanning' | 'ready' | 'unavailable' | 'error'>('idle');
   const [sentence, setSentence] = useState<string | null>(null);
   const [probe, setProbe] = useState<LiveProbeStatusView | null>(null);
+  const [filter, setFilter] = useState<'all' | 'error' | 'warning'>('all');
+  const [active, setActive] = useState(-1);
 
   const scan = useCallback(async (): Promise<void> => {
     if (root === null) return;
@@ -139,11 +141,35 @@ export function WorkspacePanel(): JSX.Element | null {
     setSentence(loadSentence(answer));
   };
 
-  if (root === null || state === 'unavailable') return null;
+
   const found = view === null ? [] : rowsOf(view);
   const unknowns = view?.report.unknowns ?? [];
   const diagnostics = view?.report.diagnostics ?? [];
+  const errors = diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length;
+  const warnings = diagnostics.filter((diagnostic) => diagnostic.severity === 'warning').length;
+  const visible = filter === 'all' ? diagnostics : diagnostics.filter((diagnostic) => diagnostic.severity === filter);
   const busy = state === 'scanning';
+
+  const openDiagnostic = (diagnostic: WorkspaceDiagnostic | undefined): void => {
+    const evidence = diagnostic?.evidence[0];
+    if (evidence === undefined) return;
+    void openFile(evidence.file).then(() => revealAt(evidence.file, evidence.line));
+  };
+
+  useEffect(() => {
+    if (visible.length === 0) return;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'F8' || event.altKey || event.metaKey || event.ctrlKey) return;
+      event.preventDefault();
+      const next = active < 0 ? 0 : (active + (event.shiftKey ? -1 : 1) + visible.length) % visible.length;
+      setActive(next);
+      openDiagnostic(visible[next]);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, visible]);
+
+  if (root === null || state === 'unavailable') return null;
 
   return (
     <section className="workspace-panel" data-workspace={state} aria-label="Workspace discovery">
@@ -153,6 +179,20 @@ export function WorkspacePanel(): JSX.Element | null {
           Rescan
         </button>
       </header>
+
+      {diagnostics.length === 0 ? null : (
+        <div className="workspace-filters" role="group" aria-label="Finding severity">
+          <button type="button" className="workspace-action" data-workspace-filter="all" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setActive(-1); }}>
+            All {diagnostics.length}
+          </button>
+          <button type="button" className="workspace-action" data-workspace-filter="error" aria-pressed={filter === 'error'} onClick={() => { setFilter('error'); setActive(-1); }}>
+            Errors {errors}
+          </button>
+          <button type="button" className="workspace-action" data-workspace-filter="warning" aria-pressed={filter === 'warning'} onClick={() => { setFilter('warning'); setActive(-1); }}>
+            Warnings {warnings}
+          </button>
+        </div>
+      )}
 
       {busy ? <p className="workspace-note" data-workspace-note="scanning">Reading this project</p> : null}
       {state === 'error' && sentence !== null ? (
@@ -219,20 +259,24 @@ export function WorkspacePanel(): JSX.Element | null {
       {diagnostics.length === 0 && state === 'ready' ? (
         <p className="workspace-note" data-workspace-findings-empty>No physical findings</p>
       ) : null}
-      {diagnostics.length === 0 ? null : (
-        <ul className="workspace-rows" data-workspace-diagnostics={diagnostics.length}>
-          {diagnostics.map((diagnostic) => {
+      {visible.length === 0 && diagnostics.length > 0 ? (
+        <p className="workspace-note" data-workspace-filter-empty>No {filter} findings</p>
+      ) : null}
+      {visible.length === 0 ? null : (
+        <ul className="workspace-rows" data-workspace-diagnostics={visible.length}>
+          {visible.map((diagnostic) => {
             const evidence = diagnostic.evidence[0];
+            const position = visible.indexOf(diagnostic);
             return (
-              <li key={diagnostic.id} data-workspace-diagnostic={diagnostic.id}>
+              <li key={diagnostic.id} data-workspace-diagnostic={diagnostic.id} data-workspace-active={position === active ? 'true' : undefined}>
                 <button
                   type="button"
                   className="workspace-row"
                   data-workspace-row={diagnostic.id}
                   title={diagnostic.reason}
                   onClick={() => {
-                    if (evidence === undefined) return;
-                    void openFile(evidence.file).then(() => revealAt(evidence.file, evidence.line));
+                    setActive(position);
+                    openDiagnostic(diagnostic);
                   }}
                 >
                   <span className="workspace-label" data-severity={diagnostic.severity}>
