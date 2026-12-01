@@ -1,5 +1,5 @@
-import { discoverAssets } from './assets.ts';
-import { discoverManifests } from './manifests.ts';
+import { discoverAssets, type AssetLimits } from './assets.ts';
+import { discoverManifests, type ManifestLimits } from './manifests.ts';
 import type { WorkspaceScanView } from '../../shared/discovery.ts';
 import type { WorkspaceReport } from '../../shared/workspace.ts';
 
@@ -10,10 +10,20 @@ import type { WorkspaceReport } from '../../shared/workspace.ts';
  * unknowns/diagnostics come from stage 1; robots, datasets, worlds, simulators and the asset half
  * come from stage 2. The bounds are added, because each walk spent its own file and time budget.
  */
-export async function scanWorkspace(root: string): Promise<WorkspaceScanView> {
+export interface ScanOptions {
+  /** Cancellation shared by both walks. */
+  readonly signal?: AbortSignal;
+  /** Bounds for the manifest walk. */
+  readonly manifests?: ManifestLimits;
+  /** Bounds for the asset walk. */
+  readonly assets?: AssetLimits;
+}
+
+export async function scanWorkspace(root: string, options: ScanOptions = {}): Promise<WorkspaceScanView> {
+  const shared = options.signal === undefined ? {} : { signal: options.signal };
   const [manifests, assets] = await Promise.all([
-    discoverManifests({ root }),
-    discoverAssets({ root }),
+    discoverManifests({ root, ...shared, ...(options.manifests === undefined ? {} : { limits: options.manifests }) }),
+    discoverAssets({ root, ...shared, ...(options.assets === undefined ? {} : { limits: options.assets }) }),
   ]);
   const unknowns = new Map<string, WorkspaceReport['unknowns'][number]>();
   const diagnostics = new Map<string, WorkspaceReport['diagnostics'][number]>();
