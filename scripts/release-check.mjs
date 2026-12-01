@@ -116,6 +116,21 @@ try {
   console.error(`release: docs/lies.json cannot be read: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }
+
+/** The fairness bench is the second release gate: an impostor the gate stops refusing is a number
+ * that can be quoted without being a comparison. */
+const abFile = path.join(root, 'docs', 'ab.json');
+try {
+  const ab = JSON.parse(await readFile(abFile, 'utf8'));
+  if (ab.honestEligible !== true || typeof ab.refused !== 'number' || ab.refused !== ab.cases) {
+    console.error(`release: fairness bench honest=${String(ab.honestEligible)}, refused ${String(ab.refused)} of ${String(ab.cases)}`);
+    process.exit(1);
+  }
+  console.log(`release: ab.json ${ab.refused} of ${ab.cases} impostors refused, honest pair eligible`);
+} catch (error) {
+  console.error(`release: docs/ab.json cannot be read: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 const clean = await mkdtemp(path.join(tmpdir(), 'kepler-release-'));
 const reportFile = path.join(clean, 'smoke.jsonl');
 

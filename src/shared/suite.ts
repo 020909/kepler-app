@@ -21,6 +21,21 @@ export interface SuiteTask {
   readonly task: string | null;
 }
 
+export interface SuiteSeal {
+  /** The simulator and version the suite is measured in. */
+  readonly engine: string;
+  readonly engineVersion: string;
+  /** The success predicate's hash, frozen with the suite. */
+  readonly predicate: string;
+  /** The initial states' episode numbers, in order. */
+  readonly seeds: readonly number[];
+  /** The world's content hash. */
+  readonly worldHash: string;
+  /** The rig the reference was measured on, or null when it is not recorded. */
+  readonly rig: string | null;
+  readonly sealedAt: string;
+}
+
 export interface TaskSuite {
   readonly version: 1;
   readonly id: string;
@@ -32,6 +47,8 @@ export interface TaskSuite {
   /** The policies a release names, by the policy pin their claim carries. */
   readonly policies: readonly string[];
   readonly createdAt: string;
+  /** The identity a comparison needs, or null for a suite created before sealing. */
+  readonly seal?: SuiteSeal | null;
 }
 
 /** A suite as a surface reads it, with the sentence saying whether it can gate a release. */
@@ -77,6 +94,19 @@ export interface LadderView extends SuiteView {
   readonly gate: ReleaseGate | null;
   /** Why a verdict file that is on disk could not be read, or null. */
   readonly gateAbsence: string | null;
+}
+
+/** Seal a suite with the identity a comparison needs; the original object is not mutated. */
+export function sealSuite(suite: TaskSuite, seal: SuiteSeal): TaskSuite {
+  return { ...suite, seal };
+}
+
+/** Why a suite cannot be used for a comparison, or null when it can. */
+export function sealAbsence(suite: TaskSuite): string | null {
+  if (suite.seal === null || suite.seal === undefined) return 'this suite has no seal: engine, predicate, seeds and world hash were never fixed';
+  if (suite.seal.seeds.length === 0) return 'this suite seals no seeds, so there is no paired sample';
+  if (suite.seal.predicate === '') return 'this suite seals no predicate hash, so the question is not fixed';
+  return null;
 }
 
 /** The rung one registry entry makes, or null when its claim is not over this set. */

@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-12-01T20:46:13.834Z",
+  "honestEligible": true,
+  "cases": 9,
+  "refused": 9,
+  "rows": [
+    {
+      "code": "SUITE_DIFFERENT",
+      "refused": true,
+      "reported": [
+        "SUITE_DIFFERENT",
+        "SAME_POLICY"
+      ]
+    },
+    {
+      "code": "SUITE_DIFFERENT",
+      "refused": true,
+      "reported": [
+        "SUITE_DIFFERENT",
+        "SAME_POLICY"
+      ]
+    },
+    {
+      "code": "SEEDS_DIFFERENT",
+      "refused": true,
+      "reported": [
+        "SEEDS_DIFFERENT",
+        "SAME_POLICY"
+      ]
+    },
+    {
+      "code": "ENGINE_DIFFERENT",
+      "refused": true,
+      "reported": [
+        "ENGINE_DIFFERENT",
+        "SAME_POLICY"
+      ]
+    },
+    {
+      "code": "RIG_DIFFERENT",
+      "refused": true,
+      "reported": [
+        "RIG_DIFFERENT",
+        "SAME_POLICY"
+      ]
+    },
+    {
+      "code": "PREDICATE_CHANGED",
+      "refused": true,
+      "reported": [
+        "PREDICATE_CHANGED",
+        "SAME_POLICY"
+      ]
+    },
+    {
+      "code": "SAME_POLICY",
+      "refused": true,
+      "reported": [
+        "SAME_POLICY"
+      ]
+    },
+    {
+      "code": "INSUFFICIENT_TRIALS",
+      "refused": true,
+      "reported": [
+        "SAME_POLICY",
+        "SEEDS_DIFFERENT",
+        "INSUFFICIENT_TRIALS"
+      ]
+    },
+    {
+      "code": "UNSEALED",
+      "refused": true,
+      "reported": [
+        "UNSEALED",
+        "SAME_POLICY"
+      ]
+    }
+  ]
+}

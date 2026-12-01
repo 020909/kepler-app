@@ -4,7 +4,7 @@ Updated 1 December 2026 at `d0a0f3e6`. This file is the current state, not the A
 
 ## Current step
 
-K2 is 26 of 26, K3 is 22 of 22, K4 is 27 of 28, K5 is 10 of 24 and K6 is 8 of 28. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K4 is 27 of 28: 25 physical checks, a 14-case corpus with zero false positives, and a pre-run gate. The one open step is self-collision at zero, which the geometry contract cannot express because a shape has no pose; it is documented in `docs/lies.md`. K5 has the findings in the panel and the Monaco markers; its open half is the 3D overlays, the fix-it overlay write and the demo gate.
+K2 is 26 of 26, K3 is 22 of 22, K4 is 27 of 28, K5 is 10 of 24 and K6 is 18 of 28. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K4 is 27 of 28: 25 physical checks, a 14-case corpus with zero false positives, and a pre-run gate. The one open step is self-collision at zero, which the geometry contract cannot express because a shape has no pose; it is documented in `docs/lies.md`. K5 has the findings in the panel and the Monaco markers; its open half is the 3D overlays, the fix-it overlay write and the demo gate.
 
 Nothing is blocked. K3 is open on four hardening steps; K4 can start while they are carried, but the plan must say so in `LAUNCH-PROGRESS.md` rather than pretend the chunk closed.
 
@@ -18,10 +18,10 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | K3 | 22 | done | `src/main/sim/scenarios.ts`, `docs/robots.json`, `tests/robot-scenarios.test.ts` |
 | K4 | 28 | 27 done | `src/shared/invariants/{runtime,lies}.ts`, `docs/lies.json`, `docs/lies.md`; self-collision open |
 | K5 | 24 | 10 done | discovery diagnostics, markers, F8, severity filters, fixtures, `docs/demo-lies.md`; overlays and fix-its open |
-| K6 | 28 | 8 done | `src/main/evaluation/{fairness,interleave}.ts`, `tests/{fairness,interleave}.test.ts`, `docs/fairness.md`; suite identity and claim bundle open |
+| K6 | 28 | 18 done | `src/main/evaluation/{fairness,interleave}.ts`, `src/shared/suite.ts` seal, `docs/ab.json`, `tests/{fairness,interleave,suite-seal}.test.ts`; claim bundle and cluster/sequential stats open |
 | K7-K20 | | pending | `docs/LAUNCH-PLAN.md` |
 
-Overall: 141 of 537 steps, 396 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 151 of 537 steps, 386 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 
@@ -61,7 +61,7 @@ Overall: 141 of 537 steps, 396 left. The plan's checkboxes are the step-level tr
 
 ## Gate state
 
-Measured 1 December 2026 after K5's first half: `pnpm test:safe` 272 files passed, 1 skipped; **2,348 tests passed, 4 skipped (2,352 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
+Measured 1 December 2026 after K6's gate: `pnpm test:safe` 275 files passed, 1 skipped; **2,355 tests passed, 4 skipped (2,359 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
 
 Two files are excluded from `test:safe` by name: `tests/experiment-preflight.test.ts` (load-sensitive 120 s test) and `tests/episode-budget.test.ts` (needs Electron without `ELECTRON_RUN_AS_NODE`). `tests/README.md` has the measured reason; the release note must print the exclusion.
 

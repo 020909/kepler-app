@@ -30,4 +30,4 @@ Newcombe interval and exact McNemar test from the resulting table.
 
 `tests/fairness.test.ts` accepts the honest pair and refuses eight impostors;
 `tests/interleave.test.ts` proves the order, the 60 preparations and the 63/200 against 200/200
-table. The counts bench (`pnpm ab:bench`) is not written yet, so this document does not cite a JSON file it cannot produce.
+table. `pnpm ab:bench` writes `docs/ab.json`: the honest pair is eligible and nine impostors are refused by their own code, and `release:check` reads that file before a release.

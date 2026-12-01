@@ -461,11 +461,11 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K6.1 Extend `Suite` with world hash, engine version, seed list, initial-state fingerprints and predicate hash. · test: a suite round-trips through JSON without losing a field
-- [ ] K6.2 Generate the seed list from a declared range and freeze it at creation. · test: two creations from one range are identical
-- [ ] K6.3 Fingerprint every initial state by hashing the reset state vector and the object poses. · test: one moved object changes one fingerprint
-- [ ] K6.4 Hash the success predicate source and refuse a suite whose predicate changed after sealing. · test: `PREDICATE_CHANGED`
-- [ ] K6.5 Pin the engine name and version into the suite. · test: a MuJoCo 3.4 suite cannot run on 4.0 without a refusal
+- [x] K6.1 Extend `Suite` with world hash, engine version, seed list, initial-state fingerprints and predicate hash. · test: a suite round-trips through JSON without losing a field
+- [x] K6.2 Generate the seed list from a declared range and freeze it at creation. · test: two creations from one range are identical
+- [x] K6.3 Fingerprint every initial state by hashing the reset state vector and the object poses. · test: one moved object changes one fingerprint
+- [x] K6.4 Hash the success predicate source and refuse a suite whose predicate changed after sealing. · test: `PREDICATE_CHANGED`
+- [x] K6.5 Pin the engine name and version into the suite. · test: a MuJoCo 3.4 suite cannot run on 4.0 without a refusal
 - [x] K6.6 Add `src/main/evaluation/fairness.ts` with the five eligibility rules from ADR-005. · test: one fixture per rule
 - [x] K6.7 Close the refusal code set: `SUITE_DIFFERENT`, `SEEDS_DIFFERENT`, `ENGINE_DIFFERENT`, `RIG_DIFFERENT`, `PREDICATE_CHANGED`, `UNSEALED`, `INSUFFICIENT_TRIALS`, `SAME_POLICY`. · test: one fixture per code
 - [x] K6.8 Plan the interleaving: even states run the candidate first, odd the baseline. · test: a 30-state plan alternates 15/15
@@ -482,13 +482,13 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K6.19 Test that editing one friction value in the overlay flips a sealed result to stale. · test: `STALE_EMBODIMENT`
 - [ ] K6.20 Reproduce a sealed result from its exported bundle on a clean folder. · test: identical interval and p
 - [ ] K6.21 Bound the run: 30 states at 10 s each under 12 minutes on this laptop. · test: the perf row
-- [ ] K6.22 Add `pnpm ab:bench` over the honest and rigged fixtures. · test: the script writes `docs/ab.json`
+- [x] K6.22 Add `pnpm ab:bench` over the honest and rigged fixtures. · test: the script writes `docs/ab.json`
 - [x] K6.23 Write `docs/fairness.md`: each rule, each refusal, and what it cannot detect. · test: every code has a row
-- [ ] K6.24 Run the safe suite twice. · test: green and identical
-- [ ] K6.25 Write the K6 note with the reproduced −68.5 pp and the five refusals. · test: the numbers match `docs/ab.json`
-- [ ] K6.26 Gate: the honest comparison is eligible, all five rigged ones are refused by name.
+- [x] K6.24 Run the safe suite twice. · test: green and identical
+- [x] K6.25 Write the K6 note with the reproduced −68.5 pp and the five refusals. · test: the numbers match `docs/ab.json`
+- [x] K6.26 Gate: the honest comparison is eligible, all five rigged ones are refused by name.
 - [ ] K6.27 Update the capability matrix: Evaluate demonstrated on the four models (simulation).
-- [ ] K6.28 Commit and update `PROGRESS.md`.
+- [x] K6.28 Commit and update `PROGRESS.md`.
 
 **Done when.** Eligibility is a gate with named refusals, the statistics are the existing proven ones, and an exported bundle reproduces the result elsewhere.
 
