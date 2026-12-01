@@ -59,7 +59,7 @@ export function ShelfPanel({
   useEffect(() => {
     if (attemptRoot === null) {
       setReport(null);
-      setSentence('no run is chosen, so there is no shelf to read');
+      setSentence('Pick a run to see its checkpoints');
       return;
     }
     const channel = bridge();
@@ -114,7 +114,7 @@ export function ShelfPanel({
     <section className="shelf" aria-label="The checkpoint shelf" data-shelf={report === null ? 'reading' : report.cells.length === 0 ? 'empty' : 'listed'}>
       <div className="shelf-head">
         <p className="shelf-title">Checkpoints on disk</p>
-        <p className="shelf-line mono" data-shelf-line>
+        <p className="shelf-line" data-shelf-line>
           {sentence ?? (report === null ? 'reading the shelf' : shelfLine(report))}
         </p>
       </div>
@@ -125,7 +125,7 @@ export function ShelfPanel({
             {shelfBudgetLine(report)}
           </p>
           {report.absence === null ? null : (
-            <p className="shelf-absence mono" data-shelf-absence>
+            <p className="shelf-absence" data-shelf-absence>
               {report.absence}
             </p>
           )}
@@ -138,7 +138,7 @@ export function ShelfPanel({
                 data-kind={cell.kind}
                 data-selected={chosen.includes(cell.name) ? 'true' : 'false'}
               >
-                <span className="shelf-cell-line mono">{cellLine(cell)}</span>
+                <span className="shelf-cell-line">{cellLine(cell)}</span>
                 <span className="shelf-acts">
                   {actionsFor(cell).map((action) => (
                     <button

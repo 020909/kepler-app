@@ -29,8 +29,8 @@ const CATALOGUE: OperationCatalogueView = {
       toolClass: 'operation',
     },
   ],
-  provider: 'scripted',
-  scripted: true,
+  provider: 'anthropic',
+  scripted: false,
   sentence: 'this run is a script, not a model: add a key in the agent pane to run one.',
   ceiling: 'raw',
 };
@@ -129,6 +129,12 @@ async function mount(): Promise<void> {
 
 async function start(): Promise<void> {
   await act(async () => {
+    const field = container.querySelector('.operation-prompt') as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(field, 'Read the outcomes.');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => {
     (container.querySelector('.operation-primary') as HTMLButtonElement).click();
   });
   await act(async () => listener?.(START));
@@ -136,6 +142,12 @@ async function start(): Promise<void> {
 
 /** The click alone, which is the moment before the first row — where the working line first shows. */
 async function clickRun(): Promise<void> {
+  await act(async () => {
+    const field = container.querySelector('.operation-prompt') as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(field, 'Read the outcomes.');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   await act(async () => {
     (container.querySelector('.operation-primary') as HTMLButtonElement).click();
   });

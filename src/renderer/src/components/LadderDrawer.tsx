@@ -209,7 +209,7 @@ export function LadderDrawer(): JSX.Element | null {
         </div>
 
         {refusal === null ? null : (
-          <p className="ladder-absence mono" data-ladder-refusal>
+          <p className="ladder-absence" data-ladder-refusal>
             {refusal}
           </p>
         )}
@@ -222,13 +222,13 @@ export function LadderDrawer(): JSX.Element | null {
                 : `reference set blake3-${suite.referenceSetRoot.replace(/^blake3-/, '')}`}
             </p>
             {view?.absence === null || view === null ? null : (
-              <p className="ladder-absence mono" data-ladder-absence>
+              <p className="ladder-absence" data-ladder-absence>
                 {view.absence}
               </p>
             )}
 
             <div className="ladder-tasks">
-              <p className="ladder-label mono">{`initial states · ${suite.tasks.length}`}</p>
+              <p className="ladder-label">{`initial states · ${suite.tasks.length}`}</p>
               <ol className="ladder-task-list">
                 {suite.tasks.map((task) => (
                   <li key={task.episode} className="ladder-task mono" data-ladder-task={task.episode}>
@@ -241,7 +241,7 @@ export function LadderDrawer(): JSX.Element | null {
             </div>
 
             <div className="ladder-policies">
-              <p className="ladder-label mono">
+              <p className="ladder-label">
                 {suite.policies.length === 0
                   ? 'this release names no policy yet, so the gate has nothing to check'
                   : `policies in this release · ${suite.policies.length}`}
@@ -277,9 +277,9 @@ export function LadderDrawer(): JSX.Element | null {
             </div>
 
             <div className="ladder-rungs">
-              <p className="ladder-label mono">{'claims over this set · newest first'}</p>
+              <p className="ladder-label">{'claims over this set · newest first'}</p>
               {rungs.length === 0 ? (
-                <p className="ladder-absence mono" data-ladder-no-rungs>
+                <p className="ladder-absence" data-ladder-no-rungs>
                   no claim in this registry was measured over this suite&rsquo;s reference set
                 </p>
               ) : (
@@ -306,7 +306,7 @@ export function LadderDrawer(): JSX.Element | null {
           <Verdict gate={verdict} kind="pressed" />
         )}
         {view?.gateAbsence === null || view?.gateAbsence === undefined ? null : (
-          <p className="ladder-absence mono" data-ladder-gate-absence>
+          <p className="ladder-absence" data-ladder-gate-absence>
             {view.gateAbsence}
           </p>
         )}
@@ -321,17 +321,17 @@ function Verdict({ gate, kind }: { readonly gate: ReleaseGate; readonly kind: 'p
     <div className="ladder-verdict" data-ladder-gate={kind} data-gate-ok={gate.ok ? 'yes' : 'no'}>
       <ol className="ladder-gate-lines">
         {gate.lines.map((text, index) => (
-          <li key={index} className="ladder-gate-line mono" data-ladder-gate-line={index + 1}>
+          <li key={index} className="ladder-gate-line" data-ladder-gate-line={index + 1}>
             {text}
           </li>
         ))}
       </ol>
       {gate.refusals.map((refusal) => (
-        <p key={refusal.policy} className="ladder-absence mono" data-ladder-gate-refusal={refusal.policy}>
+        <p key={refusal.policy} className="ladder-absence" data-ladder-gate-refusal={refusal.policy}>
           {`${refusal.reason} · ${refusal.sentence}`}
         </p>
       ))}
-      <p className="ladder-absence mono" data-ladder-gate-when>{`verdict written ${dayOf(gate.at)}`}</p>
+      <p className="ladder-absence" data-ladder-gate-when>{`verdict written ${dayOf(gate.at)}`}</p>
     </div>
   );
 }

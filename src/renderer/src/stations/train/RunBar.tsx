@@ -18,7 +18,7 @@ type ReadChannel = ((id: string) => Promise<AttemptRecord>) | undefined;
 const FRAMEWORK_WORDS: Record<Framework, string> = {
   hydra: 'Hydra: settings are written key=value',
   draccus: 'draccus: settings are written --flag value',
-  shell: 'a plain command: it takes no settings, so none are appended',
+  shell: 'Plain command',
 };
 
 /** Where the drawer's first command comes from: a capture names one on the hash, a person pastes one. */
@@ -118,7 +118,7 @@ export function RunBar(): JSX.Element {
       </header>
 
       <label className="runbar-field">
-        <span className="runbar-label mono">the command</span>
+        <span className="runbar-label">the command</span>
         <input
           className="runbar-input mono"
           name="runbar-command"
@@ -134,7 +134,7 @@ export function RunBar(): JSX.Element {
       </label>
 
       <label className="runbar-field">
-        <span className="runbar-label mono">settings, one per line</span>
+        <span className="runbar-label">settings, one per line</span>
         <textarea
           className="runbar-settings mono"
           name="runbar-settings"
@@ -151,9 +151,9 @@ export function RunBar(): JSX.Element {
       </label>
 
       <div className="runbar-command">
-        <p className="runbar-label mono">the command that will run</p>
+        <p className="runbar-label">the command that will run</p>
         <pre className="runbar-argv mono" data-runbar-argv>
-          {composedLine ?? 'nothing composed'}
+          {composedLine ?? 'Nothing to run yet'}
         </pre>
         <p className="runbar-cwd mono" data-runbar-cwd>{`in ${cwd}`}</p>
       </div>
@@ -191,7 +191,7 @@ export function RunBar(): JSX.Element {
           </button>
         )}
         <p className="runbar-attempt mono" data-runbar-attempt={started?.id ?? 'none'}>
-          {attemptLineText ?? 'no attempt yet: the command above has not run'}
+          {attemptLineText ?? 'Not run yet'}
         </p>
       </footer>
     </section>

@@ -54,7 +54,7 @@ export function WristGate({
   return (
     <div className="strip-gate" data-wrist-gate={verdict.verdict}>
       <div className="gate-head">
-        <p className="gate-title mono">at the wrist · nine checks over this take</p>
+        <p className="gate-title">at the wrist · nine checks over this take</p>
         <button
           type="button"
           className="gate-keep"

@@ -32,11 +32,11 @@ describe('the token stylesheet', () => {
     expect(css).not.toContain('drop-shadow');
   });
 
-  it('raises row height to 28 at 1440 logical pixels', () => {
+  it('raises row height to 32 at 1440 logical pixels', () => {
     const css = emitTokensCss();
-    expect(css).toContain('--row-height: 24px');
+    expect(css).toContain('--row-height: 30px');
     expect(css).toContain('@media (min-width: 1440px)');
-    expect(css).toContain('--row-height: 28px');
+    expect(css).toContain('--row-height: 32px');
   });
 });
 

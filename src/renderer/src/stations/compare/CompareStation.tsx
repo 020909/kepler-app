@@ -381,25 +381,24 @@ export function CompareStation(): JSX.Element {
         <h1 className="station-title" id="station-title">
           {STATION.title}
         </h1>
-        <p className="station-statement">{STATION.statement}</p>
-        <p className="station-scope mono" data-compare-iteration={selected?.id ?? 'none'}>
+        <p className="station-scope" data-compare-iteration={selected?.id ?? 'none'}>
           {`two evaluations of ${scopeLine(selected ?? null)}`}
         </p>
       </div>
 
       {debug ? (
         <section className="compare-debug" data-replay-debug={judgement === null ? 'no-judgement' : 'judged'}>
-          <p className="compare-debug-label mono">Replay · debug</p>
+          <p className="compare-debug-label">Replay · debug</p>
           {judgement === null ? (
-            <p className="compare-debug-line mono">
+            <p className="compare-debug-line">
               no judgement has been recorded in this session, so there is nothing to replay against
             </p>
           ) : (
             <>
-              <p className="compare-debug-line mono" data-debug-target={judgement.target.kind}>
+              <p className="compare-debug-line" data-debug-target={judgement.target.kind}>
                 {`${judgement.target.kind} ${judgement.target.id} · ${judgement.value} · ${judgement.reason}`}
               </p>
-              <p className="compare-debug-note mono">
+              <p className="compare-debug-note">
                 {`recorded by ${judgement.actor} at ${judgement.at}${judgement.supersedes === null ? '' : ', replacing an earlier judgement'} · W closes this`}
               </p>
             </>
@@ -411,8 +410,7 @@ export function CompareStation(): JSX.Element {
         <div className="standing">
           <p className="standing-label">Nothing read yet</p>
           <p className="standing-reason">
-            A comparison needs two evaluations of one seed range. Until a folder is read there is
-            nothing to compare.
+            Open a folder with two evaluations of the same seeds to compare them.
           </p>
         </div>
       ) : pair === null ? (
@@ -452,7 +450,7 @@ export function CompareStation(): JSX.Element {
             {[bars.candidate, bars.baseline].map((bar, at) =>
               bar === null ? null : (
                 <div className="compare-row" key={bar.id} data-arm={at === 0 ? 'candidate' : 'baseline'}>
-                  <span className="compare-label mono">{bar.label}</span>
+                  <span className="compare-label">{bar.label}</span>
                   <div className="compare-track">
                     <div
                       className={at === 0 ? 'compare-bar is-narrow' : 'compare-bar'}
@@ -500,6 +498,8 @@ export function CompareStation(): JSX.Element {
 
       <ReconstructionPanel root={designRoot} />
 
+      {designRoot === null && recorded === null ? null : (
+        <>
       <DesignBlock
         design={recorded?.design ?? written?.design ?? null}
         sampleCount={written?.sampleCount ?? (recorded === null ? null : recorded.sample.validity.count)}
@@ -532,6 +532,9 @@ export function CompareStation(): JSX.Element {
         </p>
       )}
 
+        </>
+      )}
+
       {/* `B`: the bisect, over the attempts the record holds in the order they happened. */}
       <BisectPanel request={bisectRequest} />
 
@@ -541,11 +544,13 @@ export function CompareStation(): JSX.Element {
       {/* `X`: the paired trial, one row per state per arm, blind until the row is scored. */}
       <TrialPanel request={trialRequest} />
 
-      <DesignForm
+      {designRoot === null ? null : (
+        <DesignForm
         root={designRoot}
         sampleCount={corpus?.sample?.validity.count ?? null}
         onWritten={setWritten}
       />
+      )}
 
       {arrival === null ? null : (
         <p className="sample-arrival mono" data-arrival>

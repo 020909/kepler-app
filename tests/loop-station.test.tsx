@@ -244,7 +244,7 @@ describe('the loop, in the window', () => {
     await settle();
     expect(runExperiment).toHaveBeenCalledWith({ sentence: SENTENCE, mode: 'physics' });
     expect(container.querySelector('[data-loop-result-mode]')?.getAttribute('data-loop-result-mode')).toBe('kinematic');
-    expect(container.querySelector('[data-loop-result-mode]')?.textContent).toContain('measured in kinematic');
+    expect(container.querySelector('[data-loop-result-mode]')?.textContent).toContain('kinematic');
   });
 
   it('refuses a physics run with a sentence rather than falling back when the simulator cannot step', async () => {
@@ -301,7 +301,7 @@ describe('the loop, in the window', () => {
     expect(progress).toHaveLength(1);
     expect(states().slice(0, 2)).toEqual(['ran', 'ran']);
     expect(states()[2]).toBe('running');
-    expect(container.querySelector('[data-loop-step="scene"]')?.textContent).toContain('elapsed');
+    expect(container.querySelector('[data-loop-step="scene"] [data-loop-ms]')?.textContent).toMatch(/\d+\.\d s/);
 
     for (const step of STEPS_OF_RUN.slice(2)) {
       act(() => progress[0]?.(step));
@@ -310,7 +310,7 @@ describe('the loop, in the window', () => {
 
     // Eight rows have landed and the ninth arrived with the last push, so nothing is in flight.
     expect(states()).toEqual(['ran', 'ran', 'ran', 'ran', 'ran', 'refused', 'ran', 'ran', 'ran']);
-    expect(container.querySelector('[data-loop-progress]')?.textContent).toBe('9 of 9');
+    expect(container.querySelector('[data-loop-progress]')?.textContent).toBe('9/9');
     // A refusal at training does not stop the run, and the row says so in its own sentence.
     expect(container.querySelector('[data-loop-step="train"]')?.textContent).toContain('no Kaggle credential');
 
@@ -329,7 +329,7 @@ describe('the loop, in the window', () => {
     await settle();
 
     expect(container.querySelector('[data-loop-rate]')?.getAttribute('data-loop-rate')).toBe('0.71');
-    expect(container.querySelector('[data-loop-interval]')?.textContent).toBe('[64.3%, 77.1%]');
+    expect(container.querySelector('[data-loop-interval]')?.textContent).toBe('64.3% to 77.1%');
     expect(container.querySelector('[data-loop-method]')?.textContent).toContain('142 of 200 held-out episodes');
     expect(container.querySelector('[data-loop-method]')?.textContent).toContain('over 200 scenes 63.0%–79.0%, design effect 1.02');
 

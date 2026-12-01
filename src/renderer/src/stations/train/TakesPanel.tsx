@@ -53,7 +53,7 @@ export function TakesPanel({ takes, refusals = [], onOpenEpisode, live }: TakesP
   return (
     <section className="takes" aria-label="Takes" data-takes={takes.length === 0 ? 'empty' : 'found'}>
       <header className="takes-head">
-        <p className="takes-line mono" data-rollup data-live={running ? 'yes' : null}>
+        <p className="takes-line" data-rollup data-live={running ? 'yes' : null}>
           {headline}
         </p>
         {rollup.attemptId === '' ? null : <p className="takes-attempt mono">{rollup.attemptId}</p>}
@@ -67,7 +67,7 @@ export function TakesPanel({ takes, refusals = [], onOpenEpisode, live }: TakesP
               key={take.id}
               data-outcome={take.success === null ? 'unrecorded' : take.success ? 'success' : 'failure'}
             >
-              <span className="takes-row-line mono">{takeLine(take)}</span>
+              <span className="takes-row-line">{takeLine(take)}</span>
               <span className="takes-row-config mono">{`${take.policy ?? 'policy unknown'} \u00b7 ${take.config ?? 'config unknown'}`}</span>
               <button
                 type="button"

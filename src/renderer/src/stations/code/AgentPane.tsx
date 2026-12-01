@@ -82,7 +82,7 @@ export function AgentPane({
           <span className="agent-run mono">{state.runId ?? 'no run'}</span>
         </div>
         <div className="agent-head-line">
-          <span className="agent-undo-line mono" data-agent-undo={undo}>
+          <span className="agent-undo-line" data-agent-undo={undo}>
             {undo}
           </span>
           <button
@@ -246,7 +246,7 @@ function ProposalDecision({
             Edit
           </button>
           <input
-            className="agent-reason mono"
+            className="agent-reason"
             data-agent-reject-reason
             placeholder="why not"
             value={reason}
@@ -335,7 +335,7 @@ function CommandCard({
             Run it
           </button>
           <input
-            className="agent-reason mono"
+            className="agent-reason"
             data-agent-refuse-reason
             placeholder="why not"
             value={reason}

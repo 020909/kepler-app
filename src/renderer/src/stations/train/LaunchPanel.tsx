@@ -38,7 +38,7 @@ export function LaunchPanel({ attempt, onStart, nowMs = Date.now() }: LaunchPane
       </header>
 
       <div className="launch-command" data-command>
-        <p className="launch-label mono">the command that will run</p>
+        <p className="launch-label">the command that will run</p>
         <pre className="launch-argv mono">{commandLine(attempt.plan)}</pre>
         <p className="launch-cwd mono">{`in ${attempt.plan.cwd} · against ${attempt.plan.configFile}`}</p>
       </div>
@@ -73,9 +73,9 @@ export function LaunchPanel({ attempt, onStart, nowMs = Date.now() }: LaunchPane
             >
               start
             </button>
-            <p className="launch-hint mono">
+            <p className="launch-hint">
               {ready
-                ? 'the command above is what will run, exactly as printed'
+                ? 'Runs exactly as shown'
                 : 'nothing is started from here while this attempt is not in a startable state'}
             </p>
           </>

@@ -15,7 +15,7 @@ import './model-row.css';
  * The key is never shown, never returned, and never kept in this component after it is saved: the
  * field clears, and the sentence says where it went.
  */
-export function ModelRow(): JSX.Element {
+export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [kind, setKind] = useState<ProviderKind>('anthropic');
@@ -27,7 +27,7 @@ export function ModelRow(): JSX.Element {
 
   useEffect(() => {
     if (bridge?.agentStatus === undefined) {
-      setNote('this build exposes no model settings');
+      setNote('Model settings are not available in this window');
       return;
     }
     let live = true;
@@ -100,7 +100,7 @@ export function ModelRow(): JSX.Element {
       : 'not configured';
 
   return (
-    <details className="model-row" data-model-row data-model-state={status?.state ?? 'reading'}>
+    <details className="model-row" open={open} data-model-row data-model-state={status?.state ?? 'reading'}>
       <summary className="model-row-summary">
         <span className="model-row-label">Model</span>
         <span className="model-row-value" data-model-value>{summary}</span>
@@ -147,7 +147,7 @@ export function ModelRow(): JSX.Element {
             aria-label={`Key for ${keyKind}`}
             value={keyDraft}
             onChange={(event) => setKeyDraft(event.target.value)}
-            placeholder="paste the key; it is never shown again"
+            placeholder="Paste key"
             autoComplete="off"
             spellCheck={false}
           />

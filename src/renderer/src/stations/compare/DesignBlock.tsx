@@ -44,11 +44,11 @@ export function DesignBlock({
     <div className="design" data-design={design === null ? 'unknown' : 'known'}>
       {design === null ? (
         <>
-          <p className="design-line mono">{DESIGN_UNKNOWN}</p>
+          <p className="design-line">{DESIGN_UNKNOWN}</p>
           <p className="design-note">{absentNote ?? IMPORTED}</p>
         </>
       ) : (
-        <p className="design-line mono">{designLine(design, sampleCount ?? design.perArm)}</p>
+        <p className="design-line">{designLine(design, sampleCount ?? design.perArm)}</p>
       )}
 
       {membership === null ? (

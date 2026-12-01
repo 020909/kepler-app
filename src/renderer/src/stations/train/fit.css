@@ -76,7 +76,7 @@
 }
 
 .fit-input:focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -119,11 +119,11 @@
 
 .fit-button.is-primary {
   color: var(--ink);
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
 }
 
 .fit-button:focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -270,7 +270,7 @@
 }
 
 .queue-row.is-mine {
-  border-left: 2px solid var(--brand-blue);
+  border-left: 2px solid var(--accent);
   padding-left: var(--space-8);
 }
 

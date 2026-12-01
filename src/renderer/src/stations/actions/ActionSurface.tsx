@@ -196,7 +196,7 @@ export function ActionSurface({
   return (
     <section className="actions" data-actions-phase={state.phase} aria-label="Actions over the open folder">
       <header className="actions-head">
-        <p className="actions-title mono">actions over the open folder</p>
+        <p className="actions-title">actions over the open folder</p>
         <p className="actions-key mono">Cmd K</p>
       </header>
 
@@ -222,7 +222,7 @@ export function ActionSurface({
               data-refused={row.refusal === null ? undefined : 'yes'}
               onClick={() => setState((was) => ({ ...was, phase: 'confirm', chosen: row.id }))}
             >
-              <span className="actions-label mono">{row.label}</span>
+              <span className="actions-label">{row.label}</span>
               {row.refusal === null ? null : (
                 <span className="actions-entry-refusal" data-refusal-code={row.refusal.code}>
                   {row.refusal.sentence}
@@ -233,7 +233,7 @@ export function ActionSurface({
         </ol>
 
         <div className="actions-preview" data-preview={focus === null ? 'none' : focus.id}>
-          <p className="actions-preview-label mono">preview</p>
+          <p className="actions-preview-label">preview</p>
           {focus === null ? (
             <p className="actions-preview-empty">nothing is chosen</p>
           ) : focus.preview === null ? (
@@ -254,7 +254,7 @@ export function ActionSurface({
           <ul className="actions-recomputed" data-recomputed={loop.length}>
             {loop.flatMap((result) =>
               result.recomputed.map((entry) => (
-                <li className="actions-recomputed-line mono" key={`${result.changed}-${entry.id}`} data-derived={entry.id}>
+                <li className="actions-recomputed-line" key={`${result.changed}-${entry.id}`} data-derived={entry.id}>
                   {entry.sentence}
                 </li>
               )),
@@ -265,7 +265,7 @@ export function ActionSurface({
           </ul>
         )}
         {state.phase === 'done' ? (
-          <p className="actions-hint mono">Escape closes</p>
+          <p className="actions-hint">Escape closes</p>
         ) : state.phase === 'confirm' ? (
           <>
             <p className="actions-confirm" data-confirm={focus?.refusal === null ? 'ready' : 'refused'}>
@@ -281,7 +281,7 @@ export function ActionSurface({
             </button>
           </>
         ) : (
-          <p className="actions-hint mono">arrows choose · Enter shows the confirm step · Escape closes</p>
+          <p className="actions-hint">arrows choose · Enter shows the confirm step · Escape closes</p>
         )}
       </footer>
     </section>

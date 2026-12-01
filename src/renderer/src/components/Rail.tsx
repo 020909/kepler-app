@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { STATIONS, type StationId } from '@renderer/design/shell';
 import { availabilityOf, availabilityStateOf } from '@renderer/design/availability';
-import { useKeplerStore } from '@renderer/state/store';
+import { openRoot, useKeplerStore } from '@renderer/state/store';
 import { useReports, type PipKind } from '@renderer/state/reports';
 import { useSelection } from '@renderer/state/selection';
 import { StationGlyph } from './Glyphs';
@@ -61,9 +61,38 @@ export function Rail(): JSX.Element {
 
   const primary = STATIONS.find((candidate) => candidate.id === 'loop');
   const rest = STATIONS.filter((candidate) => candidate.id !== 'loop');
+  const root = useKeplerStore((state) => openRoot(state));
+  const folder = root === null ? null : (root.split('/').filter(Boolean).pop() ?? root);
+  const agentOpen = useKeplerStore((state) => state.operationOpen);
+  const setOperationOpen = useKeplerStore((state) => state.setOperationOpen);
 
   return (
     <nav className="rail" aria-label="Stations">
+      <div className="rail-head">
+        <span className="rail-logo" aria-hidden="true" />
+        <span className="rail-brand">
+          <span className="rail-wordmark">Kepler</span>
+          {folder === null ? null : (
+            <span className="rail-folder" title={root ?? undefined}>
+              {folder}
+            </span>
+          )}
+        </span>
+      </div>
+      <button
+        type="button"
+        className="rail-new"
+        data-rail-new
+        onClick={() => {
+          setStation('loop');
+          window.setTimeout(() => document.querySelector<HTMLInputElement>('.loop-input')?.focus(), 0);
+        }}
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M8 3v10M3 8h10" />
+        </svg>
+        <span>New task</span>
+      </button>
       {primary === undefined ? null : <div className="rail-stations">{renderStation(primary)}</div>}
       <p className="rail-group">Workbench</p>
       <div className="rail-stations">{rest.map(renderStation)}</div>
@@ -72,6 +101,33 @@ export function Rail(): JSX.Element {
           {shown.reason}
         </p>
       )}
+      <div className="rail-foot">
+        <button
+          type="button"
+          className="rail-station"
+          data-rail-agent
+          aria-pressed={agentOpen}
+          onClick={() => setOperationOpen(!agentOpen)}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2.5 3.5h11v7.5H6l-3.5 2.5z" />
+          </svg>
+          <span className="rail-label">Agent</span>
+          <kbd className="rail-kbd">⌘J</kbd>
+        </button>
+        <button
+          type="button"
+          className="rail-station"
+          data-rail-settings
+          onClick={() => window.dispatchEvent(new CustomEvent('kepler:open-settings'))}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+            <circle cx="8" cy="8" r="2" />
+            <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" strokeLinecap="round" />
+          </svg>
+          <span className="rail-label">Settings</span>
+        </button>
+      </div>
     </nav>
   );
 }

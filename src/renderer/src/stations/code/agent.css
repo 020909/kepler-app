@@ -44,8 +44,6 @@
 .agent-title {
   font: var(--weight-600) var(--type-caption) / var(--leading-caption) var(--font-sans);
   color: var(--ink);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .agent-run,
@@ -98,8 +96,6 @@
   min-width: 64px;
   color: var(--ash);
   font: var(--weight-500) var(--type-micro) / var(--leading-micro) var(--font-sans);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .agent-row-say {
@@ -229,7 +225,7 @@
 }
 
 .agent-prompt-mark {
-  color: var(--brand-blue);
+  color: var(--accent);
 }
 
 .agent-chip {

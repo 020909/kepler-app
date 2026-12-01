@@ -31,7 +31,7 @@
 }
 
 .takes-toggle.is-on {
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
   color: var(--ink);
 }
 
@@ -147,7 +147,7 @@
 .takes-open {
   border: 0;
   background: transparent;
-  color: var(--brand-blue);
+  color: var(--accent);
   font: inherit;
   cursor: pointer;
   padding: 0;

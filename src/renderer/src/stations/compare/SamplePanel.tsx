@@ -37,7 +37,7 @@ export function SamplePanel({ sample, onOpenRecording }: SamplePanelProps): JSX.
   return (
     <section className="sample" aria-label="Sample">
       <header className="sample-head">
-        <p className="sample-line mono">{sampleLine(sample)}</p>
+        <p className="sample-line">{sampleLine(sample)}</p>
         {worst === null ? null : (
           <p className="sample-worst mono">
             {`worst state ${worst.index}: failed ${worst.failures} of ${worst.trials}`}
@@ -77,7 +77,7 @@ export function SamplePanel({ sample, onOpenRecording }: SamplePanelProps): JSX.
       </ol>
 
       <div className="sample-out">
-        <p className="sample-out-head mono">
+        <p className="sample-out-head">
           {sample.excluded.length === 0
             ? 'nothing is out of this sample'
             : `${sample.excluded.length} episodes are out of this sample`}

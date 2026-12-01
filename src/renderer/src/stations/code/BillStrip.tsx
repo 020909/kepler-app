@@ -88,7 +88,7 @@ export function BillStrip({ bill, onUnblock }: BillStripProps): JSX.Element | nu
               data-amber={isAmber ? 'yes' : undefined}
               data-emphasis={isEmphasised ? 'largest' : undefined}
             >
-              <p className="bill-label mono">{cell.label}</p>
+              <p className="bill-label">{cell.label}</p>
               {isAmber && onUnblock !== undefined ? (
                 <button type="button" className="bill-value mono is-action" onClick={onUnblock}>
                   {entry.sentence}

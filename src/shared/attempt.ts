@@ -207,7 +207,7 @@ export function elapsedLine(startedAt: number | null, nowMs: number): string | n
 export function attemptLine(attempt: AttemptView, nowMs: number): string {
   switch (attempt.state) {
     case 'ready':
-      return 'nothing has run yet: this is the command the start button would execute';
+      return 'Not started';
     case 'starting':
       return `starting ${attempt.plan.attemptId}`;
     case 'running': {

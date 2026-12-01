@@ -119,7 +119,7 @@ export function BisectPanel({ request }: { readonly request: BisectAsk }): JSX.E
     >
       <div className="bisect-head">
         <p className="bisect-title">The bisect</p>
-        <p className="bisect-line mono" data-bisect-line>
+        <p className="bisect-line" data-bisect-line>
           {sentence ?? (report === null ? 'reading the record' : bisectLine(report))}
         </p>
         {report === null ? null : (

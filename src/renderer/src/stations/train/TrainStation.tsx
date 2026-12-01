@@ -211,7 +211,6 @@ export function TrainStation(): JSX.Element {
         <h1 className="station-title" id="station-title">
           {STATION.title}
         </h1>
-        <p className="station-statement">{STATION.statement}</p>
       </div>
 
       <ExpectationBox

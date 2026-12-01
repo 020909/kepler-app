@@ -330,7 +330,7 @@ export function FitPanel(): JSX.Element {
     <section className="fit" aria-label="Fit and queue" data-fit={request === null ? 'incomplete' : 'ready'}>
       <div className="fit-head">
         <p className="fit-title">Fit on a service</p>
-        <p className="fit-state mono">{asOf === null ? 'queue not read yet' : `queue as of ${clockOf(asOf)} UTC`}</p>
+        <p className="fit-state mono">{asOf === null ? '' : `queue as of ${clockOf(asOf)} UTC`}</p>
       </div>
 
       <div className="fit-fields">
@@ -399,7 +399,7 @@ export function FitPanel(): JSX.Element {
 
       {preflight === null ? null : (
         <div className="fit-preflight" data-fit-preflight={preflight.complete ? 'complete' : 'cut-short'}>
-          <p className="fit-preflight-line mono" data-fit-preflight-line>
+          <p className="fit-preflight-line" data-fit-preflight-line>
             {preflightLine(preflight)}
           </p>
           <ol className="fit-preflight-rows">
@@ -416,7 +416,7 @@ export function FitPanel(): JSX.Element {
 
       {configText === null ? null : (
         <div className="fit-config" data-fit-config-editor={configText.file}>
-          <p className="fit-label mono">{configText.file}</p>
+          <p className="fit-label">{configText.file}</p>
           <textarea
             className="fit-config-text mono"
             name="launcher-config"
@@ -479,7 +479,7 @@ export function FitPanel(): JSX.Element {
       )}
 
       {sentence === null ? null : (
-        <p className="fit-sentence mono" data-fit-sentence>
+        <p className="fit-sentence" data-fit-sentence>
           {sentence}
         </p>
       )}
@@ -511,7 +511,7 @@ export function FitPanel(): JSX.Element {
                 <span className="queue-seen mono">{lastSeenWord(row)}</span>
                 <span className="queue-lines mono">{`${row.lines} ${row.lines === 1 ? 'line' : 'lines'}`}</span>
                 {row.note === null ? null : (
-                  <span className="queue-note mono" data-queue-note>
+                  <span className="queue-note" data-queue-note>
                     {row.note}
                   </span>
                 )}

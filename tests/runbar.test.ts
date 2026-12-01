@@ -127,7 +127,7 @@ describe('composeArgv', () => {
   });
 
   it('refuses an empty command', () => {
-    expect(composeArgv([], [], 'shell').refusal).toMatch(/paste the command first/);
+    expect(composeArgv([], [], 'shell').refusal).toMatch(/Paste a command first/);
   });
 });
 

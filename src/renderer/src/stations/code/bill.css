@@ -98,7 +98,7 @@
 }
 
 .bill-value.is-action:focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

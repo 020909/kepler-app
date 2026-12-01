@@ -223,7 +223,8 @@ describe('the loop, on a machine with nothing open', () => {
 
     const body = container.querySelector('[data-station-body="loop"]');
     expect(body?.getAttribute('data-surface-state')).toBe('needs-you');
-    expect(container.querySelector('[data-loop-state-word]')?.textContent).toBe('needs you');
+    // Idle, the question is the whole screen: no state word competes with it.
+    expect(container.querySelector('[data-loop-state-word]')).toBeNull();
 
     act(() => (container.querySelector('[data-loop-chip="wide"]') as HTMLButtonElement).click());
     submit();
@@ -239,9 +240,8 @@ describe('the loop, on a machine with nothing open', () => {
     await act(async () => root.render(<LoopStation />));
     await settle();
 
-    const absent = container.querySelector('[data-loop-result="none"]');
-    expect(absent?.querySelector('.loop-absent-mark')?.textContent).toBe('\u2014');
-    expect(absent?.textContent).not.toMatch(/\b0(\.0)?\s*%/);
+    // Idle, nothing stands where the number will go, so nothing can be read as a zero.
+    expect(container.textContent).not.toMatch(/\b0(\.0)?\s*%/);
     expect(container.querySelector('[data-loop-rate]')).toBeNull();
 
     stub({ sentence: 'reachable', refused: null, steps: [PARSE] }, async () => trial());
@@ -252,7 +252,7 @@ describe('the loop, on a machine with nothing open', () => {
 
     expect(container.querySelector('[data-loop-result="present"]')).not.toBeNull();
     expect(container.querySelector('.loop-rate')?.textContent).toBe('71.0%');
-    expect(container.querySelector('[data-loop-interval]')?.textContent).toBe('[64.3%, 77.1%]');
+    expect(container.querySelector('[data-loop-interval]')?.textContent).toBe('64.3% to 77.1%');
     expect(container.querySelector('[data-loop-result="none"]')).toBeNull();
     // A surface with a number carries no state word at all.
     expect(container.querySelector('[data-loop-state-word]')).toBeNull();

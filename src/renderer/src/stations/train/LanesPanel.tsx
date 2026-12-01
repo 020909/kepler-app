@@ -31,7 +31,7 @@ export function LanesPanel({ attemptRoot, at }: { attemptRoot: string | null; at
   useEffect(() => {
     if (attemptRoot === null) {
       setReport(null);
-      setSentence('no run is in view, so there are no lanes to draw');
+      setSentence('Pick a run to see its metrics');
       return undefined;
     }
     const channel = bridge();
@@ -78,7 +78,7 @@ export function LanesPanel({ attemptRoot, at }: { attemptRoot: string | null; at
     const amber = verdict?.state === 'host-bound' && (lane.id === 'step_s' || lane.id === 'gpu_util');
     return (
       <li key={lane.id} className={amber ? 'lane is-amber' : 'lane'} data-lane={lane.id} data-state={amber ? 'amber' : 'plain'}>
-        <span className="lane-label mono">{lane.label}</span>
+        <span className="lane-label">{lane.label}</span>
         <span className="lane-track">
           {lane.samples.map((sample) => {
             const x = placeAt(window, sample.t);
@@ -114,7 +114,7 @@ export function LanesPanel({ attemptRoot, at }: { attemptRoot: string | null; at
     >
       <div className="lanes-head">
         <p className="lanes-title">Metrics and the machine</p>
-        <p className="lanes-line mono" data-lanes-line>
+        <p className="lanes-line" data-lanes-line>
           {sentence ?? report?.absence ?? verdict?.sentence ?? 'reading'}
         </p>
       </div>

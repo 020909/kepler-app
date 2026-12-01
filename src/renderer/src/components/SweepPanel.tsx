@@ -78,7 +78,7 @@ function SweepSequence(options: {
       data-side={state.side ?? 'none'}
     >
       <div className="sweep-sequence-head">
-        <span className="sweep-sequence-title mono">Where the boundary stands</span>
+        <span className="sweep-sequence-title">Where the boundary stands</span>
         <span className="sweep-sequence-reading mono" data-sweep-seq-reading>
           {sequenceReading(state)}
         </span>
@@ -91,7 +91,7 @@ function SweepSequence(options: {
             data-sweep-seq-tick={tick === 0.5 ? 'half' : `${tick}`}
             style={{ left: at(tick) }}
           >
-            <span className="sweep-track-label mono">
+            <span className="sweep-track-label">
               {tick === 0 ? 'no pair' : tick === 0.5 ? 'even' : 'every pair'}
             </span>
           </span>
@@ -189,7 +189,7 @@ function SweepCoordinates(options: {
     <div className="sweep-coordinates" data-sweep-coordinates data-trials={runs.length}>
       <p className="sweep-section mono">Where the trials sit</p>
       {knobs.length === 0 ? (
-        <p className="sweep-note mono" data-sweep-coordinates-absent>
+        <p className="sweep-note" data-sweep-coordinates-absent>
           no axis to draw: this sweep moves no knob
         </p>
       ) : (
@@ -248,11 +248,11 @@ function SweepCoordinates(options: {
           })}
         </svg>
       )}
-      <p className="sweep-note mono" data-sweep-coordinates-key>
+      <p className="sweep-note" data-sweep-coordinates-key>
         {metricLine(definition)}
       </p>
       {unmeasured.length === 0 ? null : (
-        <p className="sweep-note mono" data-sweep-coordinates-absent-trials>
+        <p className="sweep-note" data-sweep-coordinates-absent-trials>
           {`no colour for ${unmeasured.map((run) => run.attemptId).join(', ')}: ${
             unmeasured.length === 1 ? 'it' : 'they'
           } measured no ${definition.metric.name}, so the line is dashed rather than placed on the scale`}
@@ -483,7 +483,7 @@ export function SweepPanel(): JSX.Element | null {
 
   const text = (value: string, key: keyof SweepEditor, field: string): JSX.Element => (
     <label className="sweep-field">
-      <span className="sweep-label mono">{value}</span>
+      <span className="sweep-label">{value}</span>
       <input
         className="sweep-input"
         data-sweep-field={field}
@@ -520,7 +520,7 @@ export function SweepPanel(): JSX.Element | null {
 
         <div className="sweep-body">
           <nav className="sweep-list" aria-label="Saved sweeps">
-            <p className="sweep-list-title mono">Saved sweeps</p>
+            <p className="sweep-list-title">Saved sweeps</p>
             <ol className="sweep-definitions" data-sweep-definitions>
               {definitions.map((definition) => (
                 <li key={definition.id}>
@@ -550,7 +550,7 @@ export function SweepPanel(): JSX.Element | null {
               ))}
             </ol>
             {definitions.length === 0 ? (
-              <p className="sweep-empty mono" data-sweep-nosaved>
+              <p className="sweep-empty" data-sweep-nosaved>
                 nothing has been saved yet
               </p>
             ) : null}
@@ -578,7 +578,7 @@ export function SweepPanel(): JSX.Element | null {
                 {text('takes', 'takes', 'takes')}
                 {text('kernel', 'slug', 'slug')}
                 <label className="sweep-field sweep-gpu">
-                  <span className="sweep-label mono">gpu</span>
+                  <span className="sweep-label">gpu</span>
                   <input
                     className="sweep-check"
                     type="checkbox"
@@ -586,7 +586,7 @@ export function SweepPanel(): JSX.Element | null {
                     checked={editor.gpu}
                     onChange={(event) => patch({ gpu: event.target.checked })}
                   />
-                  <span className="sweep-note mono">
+                  <span className="sweep-note">
                     {editor.gpu ? 'each run spends quota' : 'runs on the CPU'}
                   </span>
                 </label>
@@ -595,7 +595,7 @@ export function SweepPanel(): JSX.Element | null {
                 {text('episodes knob', 'episodeValues', 'episode-knob')}
                 {text('epochs knob', 'epochValues', 'epoch-knob')}
                 <label className="sweep-field">
-                  <span className="sweep-label mono">metric</span>
+                  <span className="sweep-label">metric</span>
                   <select
                     className="sweep-input"
                     data-sweep-field="metric"
@@ -618,7 +618,7 @@ export function SweepPanel(): JSX.Element | null {
                   </select>
                 </label>
                 <label className="sweep-field">
-                  <span className="sweep-label mono">prune at</span>
+                  <span className="sweep-label">prune at</span>
                   <input
                     className="sweep-input"
                     data-sweep-field="pruneAt"
@@ -626,12 +626,12 @@ export function SweepPanel(): JSX.Element | null {
                     onChange={(event) => patch({ pruneAt: event.target.value })}
                     spellCheck={false}
                   />
-                  <span className="sweep-note mono">
+                  <span className="sweep-note">
                     {editor.pruneAt === '' ? 'every trial runs to its metric' : 'a step of the trial’s own report'}
                   </span>
                 </label>
                 <label className="sweep-field">
-                  <span className="sweep-label mono">stops</span>
+                  <span className="sweep-label">stops</span>
                   <select
                     className="sweep-input"
                     data-sweep-field="stop"
@@ -651,7 +651,7 @@ export function SweepPanel(): JSX.Element | null {
                 </label>
                 {editor.stop === 'all' ? null : (
                   <label className="sweep-field">
-                    <span className="sweep-label mono">
+                    <span className="sweep-label">
                       {editor.stop === 'max-runs' ? 'runs' : 'distance'}
                     </span>
                     <input
@@ -672,19 +672,19 @@ export function SweepPanel(): JSX.Element | null {
                   </p>
                 ) : (
                   <>
-                    <p className="sweep-sentence mono" data-sweep-base>
+                    <p className="sweep-sentence" data-sweep-base>
                       {baseLine(draft)}
                     </p>
-                    <p className="sweep-sentence mono" data-sweep-ask>
+                    <p className="sweep-sentence" data-sweep-ask>
                       {askLine(draft)}
                     </p>
-                    <p className="sweep-sentence mono" data-sweep-stop-line>
+                    <p className="sweep-sentence" data-sweep-stop-line>
                       {stopLine(draft)}
                     </p>
-                    <p className="sweep-sentence mono" data-sweep-metric-line>
+                    <p className="sweep-sentence" data-sweep-metric-line>
                       {metricLine(draft)}
                     </p>
-                    <p className="sweep-sentence mono" data-sweep-prune-line>
+                    <p className="sweep-sentence" data-sweep-prune-line>
                       {pruneLine(draft)}
                     </p>
                     <p className="sweep-spend" data-sweep-spend>
@@ -758,7 +758,7 @@ export function SweepPanel(): JSX.Element | null {
                           >
                             promote this run
                           </button>
-                          <span className="sweep-note mono">
+                          <span className="sweep-note">
                             {promoted !== null && promoted.attemptId === row.attemptId && promoted.sweep === shown.definition.id
                               ? 'promoted in this session'
                               : 'the winner, by the record\u2019s own arithmetic'}
@@ -769,7 +769,7 @@ export function SweepPanel(): JSX.Element | null {
                   );
                 })}
                 {shown === null || shown.runs.length === 0 ? (
-                  <li className="sweep-empty mono" data-sweep-noruns>
+                  <li className="sweep-empty" data-sweep-noruns>
                     {shown === null
                       ? 'this definition has not been run, so it has no rows'
                       : 'no run has reported yet'}

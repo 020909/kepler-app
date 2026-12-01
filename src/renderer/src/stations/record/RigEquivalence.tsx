@@ -28,7 +28,7 @@ export function RigEquivalence({
   return (
     <div className="rig-equivalence" data-rig-equivalence={sameRig ? 'one-rig' : comparison.verdict}>
       <div className="equivalence-head">
-        <p className="equivalence-title mono">
+        <p className="equivalence-title">
           {sameRig ? `one rig, seen twice: ${left.rigId}` : `${left.rigId} against ${right.rigId}`}
         </p>
         <p className="equivalence-verdict" data-equivalence-verdict>

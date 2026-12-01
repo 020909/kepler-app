@@ -135,7 +135,7 @@ function Reading(): JSX.Element | null {
   const share = done ? Math.min(1, dataset.read / (dataset.total ?? 1)) : 0;
   return (
     <div className="episode-reading" role="status">
-      <p className="episode-reading-line mono">{`reading ${dataset.label}`}</p>
+      <p className="episode-reading-line">{`reading ${dataset.label}`}</p>
       {done ? (
         <div
           className="episode-reading-bar"
@@ -164,7 +164,7 @@ function Unreadable(): JSX.Element | null {
   return (
     <div className="standing">
       <p className="standing-label">Could not read</p>
-      <p className="standing-reason mono">{dataset.label}</p>
+      <p className="standing-reason">{dataset.label}</p>
       <p className="standing-reason">{dataset.reason}</p>
       <p className="standing-action">Nothing was changed on disk.</p>
     </div>
@@ -490,8 +490,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
         <h1 className="station-title" id="station-title">
           {STATION.title}
         </h1>
-        <p className="station-statement">{STATION.statement}</p>
-        <p className="station-scope mono" data-episode-iteration={iterationSelection.selected?.id ?? 'none'}>
+        <p className="station-scope" data-episode-iteration={iterationSelection.selected?.id ?? 'none'}>
           {`the episodes of ${scopeLine(iterationSelection.selected)}`}
         </p>
       </div>
@@ -499,7 +498,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
       {/* The query sits above the corpus it asks about, and it is scored from what this
           machine can actually see: nothing, until a run sheet carries a measured variable
           and an outcome per episode. */}
-      {corpus === null ? (
+      {dataset.status === 'idle' && streams.length === 0 && corpus === null ? null : corpus === null ? (
         <DiscriminateBuilder />
       ) : (
         <DiscriminateBar corpus={corpus} condition={DEMO_CONDITION} />

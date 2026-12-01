@@ -95,7 +95,7 @@ export function ExpectationBox({
   return (
     <section className="expectation" data-expectation={answer.refusal === null ? 'ready' : 'refused'} aria-label="The expectation">
       <label className="expectation-line" htmlFor="expectation-change">
-        <span className="expectation-label mono">what you changed</span>
+        <span className="expectation-label">what you changed</span>
         <input
           className="expectation-input mono"
           id="expectation-change"
@@ -107,7 +107,7 @@ export function ExpectationBox({
       </label>
 
       <div className="expectation-line">
-        <span className="expectation-label mono">what you expect</span>
+        <span className="expectation-label">what you expect</span>
         <div className="expectation-fields">
           <input
             className="expectation-number mono"
@@ -160,7 +160,7 @@ export function ExpectationBox({
             </button>
           ))}
           {referenceEpisodes.length <= 20 ? null : (
-            <span className="expectation-chip-note mono" data-chip-note>
+            <span className="expectation-chip-note" data-chip-note>
               {`first 20 of ${referenceEpisodes.length} are offered; any id the set holds is accepted`}
             </span>
           )}
@@ -181,11 +181,11 @@ export function ExpectationBox({
             data-expectation-check
             onClick={() => onCheck(entry)}
           >
-            check it against the dataset
+            Check against dataset
           </button>
-          <span className="expectation-check-note mono">
+          <span className="expectation-check-note">
             {attemptId === ''
-              ? 'no attempt is selected, so this expectation is about no run'
+              ? 'No run selected'
               : `about attempt ${attemptId}`}
           </span>
         </div>

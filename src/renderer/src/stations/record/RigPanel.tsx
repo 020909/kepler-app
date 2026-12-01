@@ -40,9 +40,6 @@ export function RigPanel(): JSX.Element {
         <h1 className="station-title" id="station-title">
           Record
         </h1>
-        <p className="station-statement">
-          The take, the task card, the rig, and the judgement at the moment of release.
-        </p>
       </div>
       <RigBoard />
     </section>
@@ -186,10 +183,10 @@ export function RigBoard(): JSX.Element {
     <div className="rig-board" data-rig-panel={verdict.state}>
       <div className="rig-head">
         <button type="button" className="rig-connect" onClick={() => void connect()} disabled={busy} data-rig-connect>
-          {busy ? 'connecting' : report === null ? 'connect rig' : 'connect again'}
+          {busy ? 'Connecting' : report === null ? 'Connect robot' : 'Reconnect'}
         </button>
         <p className="rig-kind mono" data-rig-kind>
-          {record === null ? 'no rig connected' : recordLine(record)}
+          {record === null ? '' : recordLine(record)}
         </p>
         <button
           type="button"
@@ -198,7 +195,7 @@ export function RigBoard(): JSX.Element {
           disabled={reset !== null}
           data-rig-reset={reset === null ? 'resting' : 'resetting'}
         >
-          {reset === null ? 'reset the arm (r)' : 'returning'}
+          {reset === null ? 'Reset arm' : 'Returning'}
         </button>
       </div>
 
@@ -232,7 +229,7 @@ export function RigBoard(): JSX.Element {
           <p className="rig-drift" data-rig-drift>
             {driftLine(report?.previous ?? null, report?.drift ?? [])}
           </p>
-          <p className="rig-line mono" data-rig-line>
+          <p className="rig-line" data-rig-line>
             {rigLine(record)}
           </p>
           {report?.previous == null ? null : (
@@ -244,10 +241,10 @@ export function RigBoard(): JSX.Element {
           <ol className="rig-facts" data-rig-facts>
             {hashedFacts(record).map((row) => (
               <li key={row.key} className="rig-fact" data-fact={row.key} data-fact-state={row.value === null ? 'unknown' : 'known'}>
-                <span className="rig-fact-label mono">{row.label}</span>
+                <span className="rig-fact-label">{row.label}</span>
                 <span className="rig-fact-value mono">{row.value ?? 'unknown'}</span>
                 {row.reason === null ? null : <span className="rig-fact-reason">{row.reason}</span>}
-                {row.hash === null ? null : <span className="rig-fact-hash mono">{row.hash.slice(0, 8)}</span>}
+                {row.hash === null ? null : <span className="rig-fact-hash mono-code">{row.hash.slice(0, 8)}</span>}
               </li>
             ))}
           </ol>

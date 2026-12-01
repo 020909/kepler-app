@@ -97,7 +97,7 @@ export function OperationPane(): JSX.Element | null {
   const [entries, setEntries] = useState<readonly TranscriptEntry[]>([]);
   const [runId, setRunId] = useState<string | null>(null);
   const [state, setState] = useState<OperationRunState | null>(null);
-  const [draft, setDraft] = useState('Read the take table and tell me how many takes are unjudged.');
+  const [draft, setDraft] = useState('');
   const [note, setNote] = useState<string | null>(null);
   /** The prompt a person sent, echoed in the thread as their turn. */
   const [asked, setAsked] = useState<string | null>(null);
@@ -258,10 +258,17 @@ export function OperationPane(): JSX.Element | null {
       <section className="operation" aria-label="Agent operations" data-operation="pane" data-operation-state={state ?? 'idle'} data-operation-source={source}>
         <header className="operation-head">
           <h2 className="operation-title">Agent</h2>
-          <span className="operation-fact" data-operation-provider={catalogue?.provider ?? 'none'} data-operation-scripted={catalogue?.scripted === true ? 'true' : 'false'}>
-            {catalogue === null
-              ? 'reading the catalogue'
-              : `${catalogue.tools.length} tools (${catalogue.tools.filter((one) => one.toolClass === 'code').length} code, ${catalogue.tools.filter((one) => one.toolClass === 'operation').length} operation) · ${catalogue.provider ?? 'no model'} · ceiling ${catalogue.ceiling}`}
+          <span
+            className="operation-fact"
+            data-operation-provider={catalogue?.provider ?? 'none'}
+            data-operation-scripted={catalogue?.scripted === true ? 'true' : 'false'}
+            title={
+              catalogue === null
+                ? undefined
+                : `${catalogue.tools.length} tools · ${catalogue.provider ?? 'no model'} · ceiling ${catalogue.ceiling}`
+            }
+          >
+            {catalogue === null ? '' : catalogue.scripted ? 'No model' : (catalogue.provider ?? 'No model')}
           </span>
           <div className="operation-head-actions">
             <button
@@ -283,13 +290,18 @@ export function OperationPane(): JSX.Element | null {
           What is answering, in the product's own words: a model with its source, or a script with
           exactly what to add and where. A scripted run is never left to be read as a model's.
         */}
-        {catalogue === null ? null : (
-          <p className="operation-model" role="status" data-operation-model={catalogue.scripted ? 'scripted' : 'model'} data-operation-model-sentence={catalogue.sentence}>
-            <strong className="operation-model-label">{catalogue.scripted ? 'Scripted run' : 'Model'}</strong> {catalogue.sentence}
-          </p>
+        {catalogue?.scripted === true ? (
+          <div className="operation-keyless" role="status" data-operation-model="scripted" data-operation-model-sentence={catalogue.sentence}>
+            <p className="operation-keyless-title">Connect a model to start</p>
+            <p className="operation-keyless-text">Add an Anthropic or OpenAI-compatible key below.</p>
+          </div>
+        ) : catalogue === null ? null : (
+          <span className="vh" data-operation-model="model" data-operation-model-sentence={catalogue.sentence}>
+            {catalogue.sentence}
+          </span>
         )}
 
-        <ModelRow />
+        <ModelRow open={catalogue?.scripted === true} />
 
         {absence === null ? null : <p className="operation-absence" role="status">{absence}</p>}
 
@@ -375,7 +387,7 @@ export function OperationPane(): JSX.Element | null {
         </ol>
 
           {entries.length === 0 ? (
-            <p className="operation-empty">Ask anything about the folder you have open. Every call is recorded before it is made.</p>
+            <p className="operation-empty">Ask about your runs, takes and code.</p>
           ) : null}
         </div>
 
@@ -392,9 +404,9 @@ export function OperationPane(): JSX.Element | null {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             spellCheck={false}
-            placeholder="Ask the agent…"
+            placeholder={catalogue?.scripted === true ? 'Add a key to chat' : 'Ask the agent…'}
           />
-          <button type="submit" className="operation-primary" disabled={running || draft.trim() === ''} data-operation-action="run">
+          <button type="submit" className="operation-primary" disabled={running || draft.trim() === '' || catalogue?.scripted === true} data-operation-action="run">
             Run
           </button>
           <button type="button" className="operation-stop" onClick={stop} disabled={!running} data-operation-action="stop">

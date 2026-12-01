@@ -6,8 +6,8 @@
  * scripts/emit-tokens.mjs, and a test fails if the emitted file and this registry
  * disagree, so the stylesheet cannot drift from the registry.
  *
- * Authority: `handoffs/DESIGN-raycast.md` governs colour, type, radii, spacing and
- * the elevation model, and Part 6.0 of the spec records the four deltas that
+ * Authority: `DESIGN.md` at the repository root governs colour, type, radii, spacing,
+ * copy and the elevation model, and Part 6.0 of the spec records the four deltas that
  * replaced the earlier system. Density (row heights, the rail, the inspector) is
  * Part 6.4 and 6.6 and is not the document's to set: a tool holding nine video
  * tiles and a 1,693 row table cannot breathe like a landing page.
@@ -29,27 +29,27 @@ export type ColorToken = {
 /** The surface ladder. Depth is a lighter surface and a hairline, never a shadow. */
 export const surfaceTokens = {
   canvas: {
-    value: '#0A0A0B',
+    value: '#0F0E0D',
     role: 'Window and page background, the dominant surface',
   },
   well: {
-    value: '#08090A',
+    value: '#0B0A09',
     role: 'A recess, not a rung: an inset strip or code well inside a card, darker than the surface it sits in',
   },
   surface: {
-    value: '#111112',
+    value: '#141312',
     role: 'Panels and rails, one notch above the canvas',
   },
   elevated: {
-    value: '#171719',
+    value: '#1B1A18',
     role: 'Raised fill: focused row, popover, input',
   },
   card: {
-    value: '#1C1C1F',
+    value: '#22211F',
     role: 'The top of the ladder: cards, keycaps, hovered rows',
   },
   hairline: {
-    value: '#2A2B2D',
+    value: '#2B2A27',
     role: 'The universal one pixel border, 1px, always',
   },
   'hairline-soft': {
@@ -65,27 +65,27 @@ export const surfaceTokens = {
 /** The text ramp, ink to stone. Nothing below stone is ever information. */
 export const textTokens = {
   ink: {
-    value: '#F4F4F6',
+    value: '#EDECEA',
     role: 'Primary text and headings',
   },
   body: {
-    value: '#CDCDCD',
+    value: '#D2D0CC',
     role: 'Default body and row text',
   },
   charcoal: {
-    value: '#D3D3D4',
+    value: '#DEDCD8',
     role: 'Slightly brighter body where ink reads too soft',
   },
   mute: {
-    value: '#9C9C9D',
+    value: '#A29F99',
     role: 'Metadata, secondary captions, the floor for information',
   },
   ash: {
-    value: '#6A6B6C',
+    value: '#6E6B66',
     role: 'Disabled text only. Never information',
   },
   stone: {
-    value: '#434345',
+    value: '#4A4844',
     role: 'Least emphasis caption and disabled icon. Never information',
   },
   'on-dark': {
@@ -103,20 +103,20 @@ export const textTokens = {
 } as const satisfies Record<string, ColorToken>;
 
 /**
- * The one chrome accent. IBM Blue marks what is active or selected, and it is
+ * The one chrome accent. Signal orange, flat, never glowing, marks what is active or selected, and it is
  * never a button fill and never body text.
  */
 export const accentTokens = {
-  'brand-blue': {
-    value: '#0F62FE',
+  accent: {
+    value: '#FF6A3D',
     role: 'Active rail icon, focus ring and selected state. Nothing else on chrome',
   },
-  'brand-blue-pressed': {
-    value: '#0353E9',
+  'accent-pressed': {
+    value: '#E8592E',
     role: 'Pressed state of a selected control',
   },
-  'brand-blue-soft': {
-    value: 'rgba(15, 98, 254, 0.12)',
+  'accent-soft': {
+    value: 'rgba(255, 106, 61, 0.12)',
     role: 'Tint behind a selected row',
   },
 } as const satisfies Record<string, ColorToken>;
@@ -213,13 +213,13 @@ export interface TypeToken {
  * document has nothing below 12.
  */
 export const typeScale = {
-  micro: { size: 11, line: 16, role: 'Axis labels, units, table headers, uppercase at 0.02em', from: 'product' },
-  caption: { size: 12, line: 18, role: 'Secondary text, lane labels, the event log', from: 'caption-sm' },
-  body: { size: 13, line: 20, role: 'Default interface, rows, inputs, every ledger row', from: 'caption-md' },
-  title: { size: 14, line: 22, role: 'Panel headers, the inspector object name', from: 'body-sm' },
-  section: { size: 16, line: 24, role: 'Page headings, minus 0.01em', from: 'body-md' },
-  page: { size: 20, line: 28, role: 'Station titles', from: 'heading-md' },
-  stat: { size: 28, line: 36, role: 'A rate, a count, the number a decision rests on', from: 'product' },
+  micro: { size: 12, line: 16, role: 'Axis labels, units, table headers, uppercase at 0.02em', from: 'product' },
+  caption: { size: 13, line: 18, role: 'Secondary text, lane labels, the event log', from: 'caption-sm' },
+  body: { size: 14, line: 21, role: 'Default interface, rows, inputs, every ledger row', from: 'caption-md' },
+  title: { size: 15, line: 22, role: 'Panel headers, the inspector object name', from: 'body-sm' },
+  section: { size: 17, line: 24, role: 'Page headings, minus 0.01em', from: 'body-md' },
+  page: { size: 24, line: 30, role: 'Station titles', from: 'heading-md' },
+  stat: { size: 30, line: 36, role: 'A rate, a count, the number a decision rests on', from: 'product' },
   verdict: { size: 44, line: 48, role: 'One per screen', from: 'product' },
   display: { size: 64, line: 64, role: 'The number a decision rests on, once per surface', from: 'product' },
 } as const satisfies Record<string, TypeToken>;
@@ -246,14 +246,14 @@ export const radii = {
  * as the thing to type into. A field is a different object from a row and it is one step taller.
  */
 export const density = {
-  compact: 24,
-  regular: 28,
-  field: 32,
+  compact: 30,
+  regular: 32,
+  field: 40,
   compactBelow: 1440,
 } as const;
 
 export const motion = {
-  hover: { duration: 60, easing: 'cubic-bezier(0.2, 0, 0, 1)', role: 'Hover, focus, colour change' },
+  hover: { duration: 120, easing: 'cubic-bezier(0.2, 0, 0, 1)', role: 'Hover, focus, colour change' },
   panel: { duration: 140, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', role: 'Panel split, open, close' },
   row: { duration: 90, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', role: 'List row enter, 12px rise, 20ms stagger capped at 5' },
   verdict: { duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', role: 'Verdict commit' },

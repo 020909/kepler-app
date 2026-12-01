@@ -268,7 +268,7 @@ describe('the strip', () => {
 
   it('says there are no iterations rather than showing an empty band', () => {
     act(() => root.render(<IterationStrip />));
-    expect(container.querySelector('.strip-note')?.textContent).toBe('No iterations yet.');
+    expect(container.querySelector('.strip-note')?.textContent).toBe('No runs yet');
     expect(container.querySelectorAll('.strip-iteration').length).toBe(0);
   });
 

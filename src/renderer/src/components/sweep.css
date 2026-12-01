@@ -187,7 +187,7 @@
 }
 
 .sweep-input:focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -225,7 +225,7 @@
 .sweep-spend {
   margin: var(--space-4) 0 0;
   padding-left: var(--space-8);
-  border-left: 2px solid var(--brand-blue);
+  border-left: 2px solid var(--accent);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
   color: var(--ink);
@@ -253,8 +253,8 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--void);
-  background: var(--brand-blue);
-  border: 1px solid var(--brand-blue);
+  background: var(--accent);
+  border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }

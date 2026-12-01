@@ -78,7 +78,7 @@
 }
 
 .wall-open:focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -90,8 +90,6 @@
 .wall-rung {
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--mute);
 }
 
@@ -138,7 +136,7 @@
 
 .wall-budget-fill {
   height: 100%;
-  background: var(--brand-blue);
+  background: var(--accent);
 }
 
 .wall-budget-read {

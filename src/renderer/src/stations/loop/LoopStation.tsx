@@ -222,33 +222,30 @@ export function LoopStation(): JSX.Element {
     field.current?.setSelectionRange(text.length, text.length);
   };
 
+  const idle = result === null && rows.length === 0 && (phase === 'idle' || phase === undefined);
+  const busy = phase === 'running' || phase === 'checking';
+
   return (
     <section
-      className="station loop-station"
+      className={idle ? 'station loop-station is-idle' : 'station loop-station'}
       aria-labelledby="loop-title"
       data-station-body="loop"
       data-loop-phase={phase}
       {...stateAttributes(state)}
     >
-      <div className="station-head">
-        <div className="loop-head-row">
-          <h1 className="station-title" id="loop-title">
-            {STATION.title}
-          </h1>
-          {state === null ? null : (
-            <span className="surface-state" data-loop-state-word={state}>
-              {SURFACE_STATES[state].word}
-            </span>
-          )}
-        </div>
-        <p className="station-statement">{STATION.statement}</p>
+      <div className="station-head loop-head">
+        <h1 className="station-title" id="loop-title">
+          {idle ? 'What should the robot learn?' : STATION.title}
+        </h1>
+        {idle || state === null ? null : (
+          <span className="surface-state" data-loop-state-word={state}>
+            {SURFACE_STATES[state].word}
+          </span>
+        )}
       </div>
 
       <form className="loop-ask" onSubmit={run} data-loop-form>
         <div className="loop-command">
-          <span className="loop-command-mark" aria-hidden="true">
-            ›
-          </span>
           <input
             id="loop-sentence"
             ref={field}
@@ -261,50 +258,58 @@ export function LoopStation(): JSX.Element {
             autoComplete="off"
             onChange={(event) => setSentence(event.target.value)}
           />
-          <button type="submit" className="loop-run" data-loop-run disabled={sentence.trim() === '' || phase === 'running' || phase === 'checking'}>
-            {phase === 'running' || phase === 'checking' ? 'Running' : 'Run'}
-          </button>
+          <div className="loop-command-bar">
+            <div className="loop-mode" data-loop-mode={mode} role="radiogroup" aria-label="which world the loop measures in">
+              <div className="loop-mode-pair">
+                {MODES.map((option) => {
+                  const cost = costs[option.id];
+                  const refused = cost?.refusal != null;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={mode === option.id}
+                      className={`loop-mode-button${mode === option.id ? ' is-on' : ''}`}
+                      data-loop-mode-option={option.id}
+                      data-loop-mode-state={mode === option.id ? 'on' : 'off'}
+                      data-loop-mode-refused={refused ? 'yes' : 'no'}
+                      data-loop-mode-ms={cost?.expectedMs === null || cost?.expectedMs === undefined ? 'none' : String(cost.expectedMs)}
+                      disabled={refused}
+                      title={cost?.refusal ?? option.note}
+                      onClick={() => useLoopRun.getState().chooseMode(option.id)}
+                    >
+                      <span className="loop-mode-name">{option.name}</span>
+                      <span className="loop-mode-cost" data-loop-cost={option.id}>
+                        {refused ? 'unavailable' : cost === undefined ? '' : clock(cost.expectedMs)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="vh" data-loop-mode-note>
+                {costs[mode]?.refusal ?? MODES.find((option) => option.id === mode)?.note}
+              </p>
+            </div>
+            <button
+              type="submit"
+              className="loop-run"
+              data-loop-run
+              aria-label={busy ? 'Running' : 'Run'}
+              disabled={sentence.trim() === '' || busy}
+            >
+              {busy ? <span className="loop-run-spin" aria-hidden="true" /> : (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
+                </svg>
+              )}
+              <span className="vh">{busy ? 'Running' : 'Run'}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="loop-options">
-          <div className="loop-mode" data-loop-mode={mode} role="radiogroup" aria-label="which world the loop measures in">
-            <div className="loop-mode-pair">
-              {MODES.map((option) => {
-                const cost = costs[option.id];
-                const refused = cost?.refusal != null;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={mode === option.id}
-                    className={`loop-mode-button${mode === option.id ? ' is-on' : ''}`}
-                    data-loop-mode-option={option.id}
-                    data-loop-mode-state={mode === option.id ? 'on' : 'off'}
-                    data-loop-mode-refused={refused ? 'yes' : 'no'}
-                    data-loop-mode-ms={cost?.expectedMs === null || cost?.expectedMs === undefined ? 'none' : String(cost.expectedMs)}
-                    disabled={refused}
-                    onClick={() => useLoopRun.getState().chooseMode(option.id)}
-                  >
-                    <span className="loop-mode-name">{option.name}</span>
-                    <span className="loop-mode-cost" data-loop-cost={option.id}>
-                      {refused ? 'cannot start here' : cost === undefined ? 'measuring' : clock(cost.expectedMs)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="loop-mode-note" data-loop-mode-note>
-              {costs[mode]?.refusal ?? MODES.find((option) => option.id === mode)?.note}
-            </p>
-          </div>
-
-          {/*
-            A suggestion writes itself into the command bar and presses nothing: the answer a
-            first-run person sees is this machine's, not a demo's.
-          */}
+        {result === null ? (
           <p className="loop-try" data-loop-try>
-            <span className="loop-label">Try</span>
             {EXAMPLES.map((example) => (
               <button
                 key={example.id}
@@ -317,14 +322,9 @@ export function LoopStation(): JSX.Element {
               </button>
             ))}
           </p>
-        </div>
+        ) : null}
       </form>
 
-      {/*
-        The refusal is the product's best moment, so it is drawn as the answer rather than as an
-        error: the sentence names the jaw's opening and the object's width, both of which were
-        already in the scene, and nothing was spent to find them.
-      */}
       {answer === null || result !== null ? null : (
         <p className="loop-answer" data-loop-answer={phase} data-loop-refusal={phase === 'refused' ? 'yes' : 'no'}>
           {answer}
@@ -336,220 +336,206 @@ export function LoopStation(): JSX.Element {
         </p>
       )}
 
-      <div className="loop-body">
-        <div className="loop-steps-column">
-          <p className="loop-column-head">
-            Steps
-            <span className="loop-column-count" data-loop-progress>
-              {ranCount} of {view.length}
-            </span>
-          </p>
-          <ol className="loop-steps" data-loop-steps>
-            {view.map((row, index) => (
-              <li key={row.step} className="loop-step" data-loop-step={row.step} data-state={row.state}>
-                <span className="loop-step-node" aria-hidden="true" />
-                <span className="loop-step-index" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div className="loop-step-body">
-                  <p className="loop-step-head">
-                    <span className="loop-step-name">{row.step}</span>
-                    <span className="loop-step-state" data-loop-state={row.state}>
-                      {stateWord(row, claim, STATE_WORD)}
-                    </span>
-                    {row.note === null ? null : (
-                      <span className="loop-tag" data-loop-note={row.note}>
-                        {row.note}
-                      </span>
-                    )}
-                    <span className="loop-step-clock" data-loop-ms={row.ms === null ? 'none' : String(row.ms)}>
-                      {row.ms === null ? (row.state === 'running' ? `${seconds(elapsed)} elapsed` : '') : `${row.ms} ms`}
-                    </span>
-                  </p>
-                  <p className="loop-step-label">{row.label}</p>
-                  {row.sentence === null ? null : <p className="loop-step-sentence" data-loop-row-sentence>{row.sentence}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="loop-result-column">
-          {result === null ? (
-            /*
-              An absent number has a place and the place is empty: a dash at the size and weight the
-              rate will have, in stone, so the screen reads "nothing measured" rather than "zero".
-              A paragraph where the number goes would make the absence look like a note about the
-              surface; a blank would make it look like a bug.
-            */
-            <div className="loop-absent" data-loop-result="none">
-              <SceneSketch sentence={sentence === '' ? PLACEHOLDER : sentence} example={sentence === ''} />
-              <div className="loop-absent-copy">
-                <p className="loop-absent-mark" aria-hidden="true">
-                  {'\u2014'}
-                </p>
-                <p className="loop-empty" data-loop-absent-note>
-                  {phase === 'refused'
-                    ? 'The sentence was answered before a demonstration was generated, so no rate was measured.'
-                    : 'The first two steps are answered before anything is spent, so an impossible sentence comes back as a sentence rather than as a run.'}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <section className="loop-result" data-loop-result="present" aria-label="the result">
-              <div className="loop-hero">
-                <p className="loop-value" data-loop-rate={result.rate.rate}>
-                  <span className="loop-rate">{pct(result.rate.rate)}</span>
-                </p>
-                <div className="loop-hero-side">
-                  <p className="loop-interval" data-loop-interval>
-                    [{pct(result.rate.low)}, {pct(result.rate.high)}]
-                  </p>
-                  <p className="loop-hero-label">held-out success</p>
-                </div>
-              </div>
-
-              {/*
-                What the number is a number of, at the weight that makes a 100% impossible to
-                misread. The sentence is the loop's own metric, never the surface's gloss.
-              */}
-              <p className="loop-what" data-loop-what data-loop-floor={what?.floor === true ? 'yes' : 'no'}>
-                {what?.text}
-              </p>
-
-              <div className="loop-figures">
-                <p className="loop-method" data-loop-method>
-                  {result.rate.successes} of {result.rate.trials} held-out episodes · {result.rate.method} at{' '}
-                  {(result.rate.confidence * 100).toFixed(0)}%
-                  {result.rate.clustered === null
-                    ? ' · no cluster interval'
-                    : ` · over ${result.rate.clustered.clusters} scenes ${pct(result.rate.clustered.low)}–${pct(result.rate.clustered.high)}, design effect ${result.rate.clustered.designEffect.toFixed(2)}`}
-                </p>
-                <p className="loop-policy" data-loop-policy={result.policy.kind}>
-                  {result.policy.name}
-                </p>
-                <p className="loop-mode-ran" data-loop-result-mode={result.mode}>
-                  measured in {result.mode}
-                  {result.mode === 'physics' ? ` · ${result.environment.simulator}` : ' · the plan played back'}
-                </p>
-              </div>
-
-              {paired === null ? null : (
-                <div className="loop-paired" data-loop-paired={paired.difference} aria-label={paired.sentence}>
-                  <span className="loop-paired-value">
-                    {paired.difference > 0 ? '+' : ''}
-                    {(paired.difference * 100).toFixed(1)} pp
-                  </span>
-                  <span className="loop-paired-meta">
-                    vs scripted · [{pct(paired.low)}, {pct(paired.high)}] · p{' '}
-                    {paired.p < 0.0001 ? '< 0.0001' : paired.p.toFixed(4)}
-                  </span>
-                </div>
-              )}
-
-              <dl className="loop-labels">
-                {honestyOf(result).map((label) => (
-                  <div className="loop-label-row" key={label.id} data-loop-label={label.id}>
-                    <dt>{label.name}</dt>
-                    <dd>{label.sentence}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              {result.comparisons.length === 0 ? null : (
-                <ul className="loop-comparisons">
-                  {result.comparisons.map((comparison) => (
-                    <li key={comparison.label} data-loop-comparison={comparison.survives ? 'survives' : 'consistent'}>
-                      {comparison.label}: {comparison.difference.toFixed(3)} [{comparison.low.toFixed(3)},{' '}
-                      {comparison.high.toFixed(3)}] · Holm {comparison.corrected.toFixed(3)} ·{' '}
-                      {comparison.survives ? 'survives the family' : 'consistent, no action'}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-
-          <section className="loop-failures" data-loop-failures={String(failures.length)} aria-label="the failures">
+      {idle ? null : (
+        <div className="loop-body">
+          <div className="loop-steps-column">
             <p className="loop-column-head">
-              Failures
-              <span className="loop-column-count">{failures.length === 0 ? 'none' : String(failures.length)}</span>
+              Steps
+              <span className="loop-column-count" data-loop-progress>
+                {ranCount}/{view.length}
+              </span>
             </p>
-            {audit === null ? null : (
-              <p className="loop-audit" data-loop-audit={audit.flags.length}>
-                {audit.sentence}
-              </p>
-            )}
-            {failures.length === 0 ? (
-              <p className="loop-empty" data-loop-failure="none">
-                {failureRow ?? 'No failures have been grouped yet.'}
-              </p>
-            ) : (
-              failures.slice(0, 3).map((group) => (
-                <article className="loop-failure" key={`${group.cause}-${group.example.episode}`} data-loop-failure={group.example.episode}>
-                  <p className="loop-failure-cause">{group.cause}</p>
-                  <p className="loop-failure-fact">
-                    {group.count} of the failures ({Math.round(group.shareOfFailures * 100)}%) · episode{' '}
-                    {group.example.episode}, frame {group.example.frame}, {group.example.joint} at{' '}
-                    {group.example.jointValue.toFixed(2)} · {group.example.camera}
-                    {group.example.cameraRecorded ? '' : ', not recorded in this run'}
-                  </p>
-                  <p className="loop-failure-detail">{group.example.detail}</p>
-                </article>
-              ))
-            )}
-          </section>
+            <ol className="loop-steps" data-loop-steps>
+              {view.map((row) => (
+                <li key={row.step} className="loop-step" data-loop-step={row.step} data-state={row.state}>
+                  <span className="loop-step-node" aria-hidden="true" />
+                  <div className="loop-step-body">
+                    <p className="loop-step-head">
+                      <span className="loop-step-name">{row.step}</span>
+                      <span className="loop-step-state" data-loop-state={row.state}>
+                        {stateWord(row, claim, STATE_WORD)}
+                      </span>
+                      {row.note === null ? null : (
+                        <span className="loop-tag" data-loop-note={row.note}>
+                          {row.note}
+                        </span>
+                      )}
+                      <span className="loop-step-clock" data-loop-ms={row.ms === null ? 'none' : String(row.ms)}>
+                        {row.ms === null ? (row.state === 'running' ? seconds(elapsed) : '') : clock(row.ms)}
+                      </span>
+                    </p>
+                    {row.sentence === null ? null : <p className="loop-step-sentence" data-loop-row-sentence title={row.sentence}>{row.sentence}</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
 
-          {claim === null ? null : (
-            <section className="loop-claim" data-loop-claim={claimState(claim)} aria-label="the claim">
-              <div className="loop-cert-head">
-                <span className="loop-column-head">Certificate</span>
-                <span className="loop-cert-state" data-loop-claim-state={claimState(claim)}>
-                  {claimState(claim) === 'verified' ? 'verified' : claimState(claim) === 'unsigned' ? 'unsigned' : 'not verified'}
-                </span>
+          <div className="loop-result-column">
+            {result === null ? (
+              <div className="loop-absent" data-loop-result="none">
+                <SceneSketch sentence={sentence === '' ? PLACEHOLDER : sentence} example={sentence === ''} />
               </div>
-              <p className="loop-cert-mark" aria-hidden="true">
-                {claimState(claim) === 'verified' ? '\u2713' : claimState(claim) === 'unsigned' ? '\u2014' : '\u00d7'}
-              </p>
-              <p className="loop-claim-file" data-loop-claim-path title={claim.path}>
-                {claim.path === ''
-                  ? 'no claim file was written'
-                  : claim.path.split('/').pop()?.replace(/(^.{20}).*(.{8}\.json)$/, '$1\u2026$2') ?? claim.path}
-              </p>
-              <p className="loop-claim-pins">
-                {claim.pins} pins · missing: {claim.missing.length === 0 ? 'none' : claim.missing.join(', ')}
-              </p>
-              <pre className="loop-verify" data-loop-verify>
-                {claim.verify ?? 'the verifier printed no verdict'}
-              </pre>
-              {claimState(claim) === 'unsigned' ? (
-                <p className="loop-unsigned" data-loop-unsigned>
-                  {UNSIGNED}
-                </p>
-              ) : null}
-              <p className="loop-claim-sentence" data-loop-claim-sentence>
-                {claim.sentence}
-              </p>
-              {claimState(claim) === 'unsigned' ? (
-                <button type="button" className="loop-sign" data-loop-sign onClick={() => void sign()}>
-                  ask this machine to sign it
-                </button>
-              ) : null}
-              {signature === null ? null : (
-                <p className="loop-claim-sentence" data-loop-signed>
-                  {signature.verify === null ? '' : `${signature.verify} · `}
-                  {signature.sentence}
-                </p>
-              )}
-            </section>
-          )}
-        </div>
-      </div>
+            ) : (
+              <section className="loop-result" data-loop-result="present" aria-label="the result">
+                <p className="loop-hero-label">Held-out success</p>
+                <div className="loop-hero">
+                  <p className="loop-value" data-loop-rate={result.rate.rate}>
+                    <span className="loop-rate">{pct(result.rate.rate)}</span>
+                  </p>
+                  <p className="loop-interval" data-loop-interval>
+                    {pct(result.rate.low)} to {pct(result.rate.high)}
+                  </p>
+                </div>
 
-      {asked === null ? null : (
+                <p className="loop-what" data-loop-what data-loop-floor={what?.floor === true ? 'yes' : 'no'}>
+                  {what?.text}
+                </p>
+
+                <dl className="loop-kv">
+                  {paired === null ? null : (
+                    <div data-loop-paired={paired.difference} aria-label={paired.sentence}>
+                      <dt>vs scripted</dt>
+                      <dd className="loop-paired-value">
+                        {paired.difference > 0 ? '+' : ''}
+                        {(paired.difference * 100).toFixed(1)} pp
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Policy</dt>
+                    <dd className="loop-policy" data-loop-policy={result.policy.kind}>
+                      {result.policy.name}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Measured in</dt>
+                    <dd className="loop-mode-ran" data-loop-result-mode={result.mode}>
+                      {result.mode === 'physics' ? result.environment.simulator : 'kinematic playback'}
+                    </dd>
+                  </div>
+                </dl>
+
+                <details className="loop-more">
+                  <summary>Method and labels</summary>
+                  <p className="loop-method" data-loop-method>
+                    {result.rate.successes} of {result.rate.trials} held-out episodes · {result.rate.method} at{' '}
+                    {(result.rate.confidence * 100).toFixed(0)}%
+                    {result.rate.clustered === null
+                      ? ' · no cluster interval'
+                      : ` · over ${result.rate.clustered.clusters} scenes ${pct(result.rate.clustered.low)}–${pct(result.rate.clustered.high)}, design effect ${result.rate.clustered.designEffect.toFixed(2)}`}
+                  </p>
+                  {paired === null ? null : (
+                    <p className="loop-paired-meta">
+                      vs scripted · [{pct(paired.low)}, {pct(paired.high)}] · p{' '}
+                      {paired.p < 0.0001 ? '< 0.0001' : paired.p.toFixed(4)}
+                    </p>
+                  )}
+                  <dl className="loop-labels">
+                    {honestyOf(result).map((label) => (
+                      <div className="loop-label-row" key={label.id} data-loop-label={label.id}>
+                        <dt>{label.name}</dt>
+                        <dd>{label.sentence}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {result.comparisons.length === 0 ? null : (
+                    <ul className="loop-comparisons">
+                      {result.comparisons.map((comparison) => (
+                        <li key={comparison.label} data-loop-comparison={comparison.survives ? 'survives' : 'consistent'}>
+                          {comparison.label}: {comparison.difference.toFixed(3)} [{comparison.low.toFixed(3)},{' '}
+                          {comparison.high.toFixed(3)}] · Holm {comparison.corrected.toFixed(3)} ·{' '}
+                          {comparison.survives ? 'survives the family' : 'consistent, no action'}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              </section>
+            )}
+
+            {result === null && failures.length === 0 ? null : (
+              <section className="loop-failures" data-loop-failures={String(failures.length)} aria-label="the failures">
+                <p className="loop-column-head">
+                  Failures
+                  <span className="loop-column-count">{failures.length === 0 ? 'none' : String(failures.length)}</span>
+                </p>
+                {audit === null ? null : (
+                  <p className="loop-audit" data-loop-audit={audit.flags.length}>
+                    {audit.sentence}
+                  </p>
+                )}
+                {failures.length === 0 ? (
+                  <p className="loop-empty" data-loop-failure="none">
+                    {failureRow ?? 'No failures grouped yet'}
+                  </p>
+                ) : (
+                  failures.slice(0, 3).map((group) => (
+                    <article className="loop-failure" key={`${group.cause}-${group.example.episode}`} data-loop-failure={group.example.episode}>
+                      <p className="loop-failure-cause">{group.cause}</p>
+                      <p className="loop-failure-fact">
+                        {group.count} of the failures ({Math.round(group.shareOfFailures * 100)}%) · episode{' '}
+                        {group.example.episode}, frame {group.example.frame}, {group.example.joint} at{' '}
+                        {group.example.jointValue.toFixed(2)} · {group.example.camera}
+                        {group.example.cameraRecorded ? '' : ', not recorded in this run'}
+                      </p>
+                      <p className="loop-failure-detail">{group.example.detail}</p>
+                    </article>
+                  ))
+                )}
+              </section>
+            )}
+
+            {claim === null ? null : (
+              <section className="loop-claim" data-loop-claim={claimState(claim)} aria-label="the claim">
+                <div className="loop-cert-head">
+                  <span className="loop-cert-title">Claim</span>
+                  <span className="loop-cert-state" data-loop-claim-state={claimState(claim)}>
+                    {claimState(claim) === 'verified' ? 'Verified' : claimState(claim) === 'unsigned' ? 'Unsigned' : 'Not verified'}
+                  </span>
+                </div>
+                <p className="loop-claim-sentence" data-loop-claim-sentence>
+                  {claim.sentence}
+                </p>
+                {claimState(claim) === 'unsigned' ? (
+                  <button type="button" className="loop-sign" data-loop-sign onClick={() => void sign()}>
+                    Sign claim
+                  </button>
+                ) : null}
+                {signature === null ? null : (
+                  <p className="loop-claim-sentence" data-loop-signed>
+                    {signature.verify === null ? '' : `${signature.verify} · `}
+                    {signature.sentence}
+                  </p>
+                )}
+                <details className="loop-more">
+                  <summary>Claim file</summary>
+                  <p className="loop-claim-file" data-loop-claim-path title={claim.path}>
+                    {claim.path === ''
+                      ? 'no claim file was written'
+                      : claim.path.split('/').pop()?.replace(/(^.{20}).*(.{8}\.json)$/, '$1\u2026$2') ?? claim.path}
+                  </p>
+                  <p className="loop-claim-pins">
+                    {claim.pins} pins · missing: {claim.missing.length === 0 ? 'none' : claim.missing.join(', ')}
+                  </p>
+                  <pre className="loop-verify" data-loop-verify>
+                    {claim.verify ?? 'the verifier printed no verdict'}
+                  </pre>
+                  {claimState(claim) === 'unsigned' ? (
+                    <p className="loop-unsigned" data-loop-unsigned>
+                      {UNSIGNED}
+                    </p>
+                  ) : null}
+                </details>
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+
+      {asked === null || trial === null ? null : (
         <p className="loop-foot" data-loop-asked>
-          last run: {asked}
-          {trial === null ? '' : ` · ${seconds(trial.wallClock.ms)} wall clock, load ${trial.wallClock.load.map((value) => value.toFixed(2)).join(' ')} on ${trial.wallClock.cores} cores, ${trial.wallClock.judged ? 'judged' : 'not judged'}`}
+          Last run {seconds(trial.wallClock.ms)} · {asked}
         </p>
       )}
     </section>

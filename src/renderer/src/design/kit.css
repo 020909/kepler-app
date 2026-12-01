@@ -1,0 +1,666 @@
+/*
+ * The kit. Loaded last, so every station shares one look for the same object:
+ * a page header, a tab strip, an empty state, a button, a panel. A station's own
+ * sheet sets layout; this sheet sets what things look like. See DESIGN.md.
+ */
+
+/* Page ------------------------------------------------------------------- */
+
+.station {
+  gap: var(--space-16);
+  padding: var(--space-24) var(--space-32);
+}
+
+.station-head {
+  gap: 2px;
+}
+
+.station-title {
+  font-size: var(--type-page);
+  line-height: var(--leading-page);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.02em;
+}
+
+/* The scope line only speaks when an iteration is selected. */
+.station-scope {
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.station-scope:is(
+    [data-brief-iteration='none'],
+    [data-code-iteration='none'],
+    [data-compare-iteration='none'],
+    [data-episode-iteration='none']
+  ) {
+  display: none;
+}
+
+.surface-state {
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--elevated);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+}
+
+/* Tabs: a segmented strip, the selected one raised. ---------------------- */
+
+[role='tablist']:is(.code-views, .corpus-tabs) {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+[role='tablist']:is(.code-views, .corpus-tabs) > [role='tab'] {
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+[role='tablist']:is(.code-views, .corpus-tabs) > [role='tab']::after {
+  content: none;
+}
+
+[role='tablist']:is(.code-views, .corpus-tabs) > [role='tab']:hover {
+  color: var(--ink);
+}
+
+[role='tablist']:is(.code-views, .corpus-tabs) > [role='tab'][aria-selected='true'] {
+  background: var(--card);
+  color: var(--ink);
+}
+
+/* Empty states: centred, one title, one line, one action. --------------- */
+
+.standing,
+.wb-standing,
+.agent-standing {
+  align-self: center;
+  align-items: center;
+  gap: var(--space-8);
+  max-width: 420px;
+  margin: 12vh auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+}
+
+.workbench-empty .wb-standing {
+  margin-top: 0;
+}
+
+.standing-label,
+.wb-standing-label {
+  color: var(--ink);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-500);
+}
+
+.standing-reason,
+.wb-standing-reason {
+  color: var(--mute);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+.standing-action {
+  margin-top: var(--space-4);
+  color: var(--mute);
+}
+
+.corpus-absence,
+.ladder-absence,
+.data-absence,
+.reg-absence,
+.takes-absence,
+.shelf-absence,
+.review-absence,
+.operation-absence,
+.sweep-empty,
+.review-empty,
+.change-empty,
+.corpus-empty,
+.hypotheses-empty,
+.actions-preview-empty {
+  color: var(--mute);
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+/* Buttons: one primary (ink fill), one secondary (hairline). ------------ */
+
+.wb-open,
+.takes-open,
+.audit-open,
+.compose-go,
+.sweep-run,
+.rehearsal-run,
+.operation-primary,
+.agent-button,
+.fit-button,
+.intake-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--elevated);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), border-color var(--motion-hover) var(--ease-hover);
+}
+
+.wb-open,
+.compose-go,
+.sweep-run,
+.operation-primary {
+  border-color: transparent;
+  background: var(--ink);
+  color: var(--void);
+}
+
+.wb-open {
+  align-self: center;
+  margin-top: var(--space-8);
+}
+
+.wb-open:hover,
+.compose-go:hover:not(:disabled),
+.sweep-run:hover:not(:disabled),
+.operation-primary:hover:not(:disabled) {
+  background: var(--on-dark);
+}
+
+.takes-open:hover,
+.audit-open:hover,
+.rehearsal-run:hover,
+.agent-button:hover:not(:disabled),
+.fit-button:hover:not(:disabled),
+.intake-button:hover:not(:disabled) {
+  background: var(--card);
+}
+
+:is(.wb-open, .takes-open, .audit-open, .compose-go, .sweep-run, .rehearsal-run, .operation-primary, .agent-button, .fit-button, .intake-button):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Inputs ----------------------------------------------------------------- */
+
+input:not([type='checkbox']):not([type='radio']):not([type='range']),
+textarea,
+select {
+  border-radius: var(--radius-md);
+}
+
+/* Scrollbars, thin and quiet. ------------------------------------------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline) transparent;
+}
+
+/* Panels: one card look across every station. --------------------------- */
+
+.station.train > :is(.expectation, .runbar, .train-launch, .fit, .shelf, .lanes),
+.rig-board {
+  padding: var(--space-16) var(--space-24) var(--space-24);
+  border: var(--border) solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.station.train {
+  gap: var(--space-12);
+  overflow-y: auto;
+}
+
+:is(.runbar-title, .fit-title, .shelf-title, .lanes-title, .launch-attempt, .rig-verdict) {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-500);
+}
+
+:is(.expectation-label, .runbar-label, .launch-label, .fit-label) {
+  color: var(--mute);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+:is(.runbar-framework, .launch-state, .fit-state, .expectation-check-note, .lanes-foot, .launch-cwd, .runbar-cwd, .rig-drift, .rig-line, .recorder-sessions) {
+  color: var(--ash);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+:is(.expectation-refusal, .runbar-refusal, .fit-refusal, .expectation-check-refusal) {
+  color: var(--warn);
+  font-size: var(--type-caption);
+}
+
+/* Secondary buttons, the same everywhere. */
+:is(.runbar-start, .expectation-check-button, .launch-confirm, .launch-cancel, .runbar-cancel, .shelf-act, .rig-reset, .recorder-key, .fit-confirm) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--elevated);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  cursor: pointer;
+}
+
+:is(.runbar-start, .expectation-check-button, .launch-confirm, .launch-cancel, .runbar-cancel, .shelf-act, .rig-reset, .recorder-key, .fit-confirm):hover:not(:disabled) {
+  background: var(--card);
+}
+
+:is(.runbar-start, .expectation-check-button, .launch-confirm, .launch-cancel, .runbar-cancel, .shelf-act, .rig-reset, .recorder-key, .fit-confirm):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The primary action of a panel. */
+.rig-connect,
+.launch-confirm {
+  height: 32px;
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--void);
+  font-weight: var(--weight-500);
+}
+
+.rig-connect:hover:not(:disabled),
+.launch-confirm:hover:not(:disabled) {
+  background: var(--on-dark);
+}
+
+/* Record: the rig checklist reads as rows, not a log. ------------------- */
+
+.rig-head {
+  align-items: center;
+  padding: 0 0 var(--space-16);
+}
+
+.rig-cells {
+  border-top: 0;
+}
+
+.rig-cell {
+  grid-template-columns: 12px minmax(180px, 280px) minmax(0, 1fr);
+  min-height: 36px;
+  align-items: center;
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.rig-cell:last-child {
+  border-bottom: 0;
+}
+
+.rig-cell[data-cell-state='wait'] .rig-cell-label {
+  color: var(--mute);
+}
+
+.rig-cell-reading {
+  color: var(--ash);
+  font-size: var(--type-caption);
+}
+
+.launch-argv,
+.runbar-argv {
+  padding: var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--well);
+  color: var(--body);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+/* Fields share one height and one border. */
+.station :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+  border: var(--border) solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.station :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select) {
+  min-height: 32px;
+}
+
+.station :is(input, select, textarea):focus {
+  border-color: var(--hairline-strong);
+  outline: none;
+}
+
+/* Agent pane: docked to the right edge, full height, chat-shaped. -------- */
+
+.operation-scrim {
+  padding: 0;
+}
+
+.operation {
+  width: min(420px, 100vw);
+  border: 0;
+  border-left: var(--border) solid var(--hairline);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: -24px 0 48px -24px rgba(0, 0, 0, 0.6);
+}
+
+.operation-head {
+  height: 48px;
+  padding: 0 var(--space-12) 0 var(--space-16);
+}
+
+.operation-title {
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+}
+
+.operation-fact {
+  flex: 0 1 auto;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--elevated);
+  color: var(--mute);
+  font-family: var(--font-sans);
+  font-size: var(--type-micro);
+  line-height: 18px;
+}
+
+.operation-fact:empty {
+  display: none;
+}
+
+.operation-head-actions {
+  margin-left: auto;
+}
+
+.operation-secondary,
+.operation-stop {
+  font-size: var(--type-caption);
+}
+
+.operation-keyless {
+  margin: var(--space-16) var(--space-16) 0;
+  padding: var(--space-16);
+  border: var(--border) solid var(--hairline);
+  border-radius: 12px;
+  background: var(--elevated);
+}
+
+.operation-keyless-title {
+  margin: 0;
+  color: var(--ink);
+  font-weight: var(--weight-500);
+}
+
+.operation-keyless-text {
+  margin: 2px 0 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.model-row {
+  margin: 0 var(--space-16);
+  padding: var(--space-12) 0;
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.model-row-summary {
+  display: flex;
+  justify-content: space-between;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  cursor: pointer;
+  list-style: none;
+}
+
+.model-row-summary::-webkit-details-marker {
+  display: none;
+}
+
+.model-row-value {
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.model-row-sentence,
+.model-row-note {
+  margin: var(--space-8) 0 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.model-row-form {
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.model-row-form :is(input, select) {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-caption);
+}
+
+.model-row-form button {
+  height: 32px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--void);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  cursor: pointer;
+}
+
+.model-row-form button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.operation-thread {
+  padding: var(--space-16);
+}
+
+.operation-empty {
+  margin: auto 0;
+  color: var(--ash);
+  text-align: center;
+}
+
+.operation-form {
+  margin: var(--space-12);
+  padding: var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: 12px;
+  background: var(--canvas);
+}
+
+.operation-prompt {
+  border: 0;
+  background: none;
+  font-size: var(--type-body);
+}
+
+.operation-prompt:focus {
+  outline: none;
+}
+
+.operation-form .operation-primary {
+  height: 30px;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--void);
+}
+
+.operation-form .operation-primary:disabled {
+  background: var(--card);
+  color: var(--ash);
+  opacity: 1;
+}
+
+.operation-user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--space-8) var(--space-12);
+  border-radius: 12px 12px 4px 12px;
+  background: var(--card);
+}
+
+/* Settings: one sheet, sections stacked. --------------------------------- */
+
+.cred {
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 0 0 var(--space-24);
+  border: var(--border) solid var(--hairline);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 32px 80px -24px rgba(0, 0, 0, 0.7);
+}
+
+.cred-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 var(--space-16) 0 var(--space-24);
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.cred-top-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-section);
+  font-weight: var(--weight-600);
+}
+
+.cred-x {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--mute);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.cred-x:hover {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.cred-section {
+  padding: var(--space-16) var(--space-24) 0;
+}
+
+.cred-section .model-row {
+  margin: 0;
+}
+
+.cred-section .model-row-summary {
+  display: none;
+}
+
+.cred-section-title,
+.cred-title {
+  margin: 0 0 var(--space-4);
+  color: var(--ink);
+  font-size: var(--type-title);
+  font-weight: var(--weight-500);
+}
+
+.cred-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: var(--space-24);
+  padding: 0 var(--space-24);
+}
+
+.cred-state {
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.cred-state-on {
+  color: var(--pass);
+}
+
+.cred-form,
+.cred-sentence {
+  padding: 0 var(--space-24);
+}
+
+.cred-field span {
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.cred-field input {
+  height: 32px;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.cred-save {
+  height: 32px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--void);
+  font-weight: var(--weight-500);
+}
+
+.cred-close {
+  display: none;
+}
+
+/* Labels written in lower case by older code read as sentences. */
+:is(.rig-cell-label, .rig-fact-label, .runbar-label, .expectation-label, .fit-label, .launch-label)::first-letter {
+  text-transform: uppercase;
+}

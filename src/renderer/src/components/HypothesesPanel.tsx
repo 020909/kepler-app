@@ -62,7 +62,7 @@ export function HypothesesPanel(): JSX.Element | null {
         </p>
       )}
       {tested !== null && tested.tested.length === 0 && tested.refusals.length === 0 ? (
-        <p className="hypotheses-empty mono" data-hypotheses-empty>
+        <p className="hypotheses-empty" data-hypotheses-empty>
           no hypothesis files in this folder
         </p>
       ) : null}

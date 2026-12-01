@@ -130,6 +130,11 @@ export function App(): JSX.Element {
     if (bridge?.onOpenCredentials === undefined) return;
     return bridge.onOpenCredentials(() => setCredentials(true));
   }, []);
+  useEffect(() => {
+    const open = () => setCredentials(true);
+    window.addEventListener('kepler:open-settings', open);
+    return () => window.removeEventListener('kepler:open-settings', open);
+  }, []);
   const adoption = useAdoption();
   const adopting = adoption.phase === 'reading' || adoption.phase === 'found' || adoption.phase === 'empty';
   /**

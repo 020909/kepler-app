@@ -39,7 +39,7 @@
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: var(--brand-blue);
+  background: var(--accent);
 }
 
 .code-change {
@@ -82,8 +82,6 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   font-weight: var(--weight-500);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--mute);
 }
 
@@ -130,8 +128,6 @@
   border-bottom: var(--border) solid var(--hairline);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--mute);
 }
 
@@ -175,7 +171,7 @@
 }
 
 .wb-entry[aria-current='true'] {
-  background: var(--brand-blue-soft);
+  background: var(--accent-soft);
   color: var(--ink);
 }
 
@@ -234,7 +230,7 @@
 
 .wb-tab[aria-current='true'] {
   background: var(--elevated);
-  box-shadow: inset 0 -1px 0 var(--brand-blue);
+  box-shadow: inset 0 -1px 0 var(--accent);
 }
 
 .wb-tab-name {
@@ -257,7 +253,7 @@
   width: 5px;
   height: 5px;
   border-radius: var(--radius-full);
-  background: var(--brand-blue);
+  background: var(--accent);
 }
 
 .wb-tab-close {
@@ -333,8 +329,6 @@
   margin: 0 0 var(--space-2);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--mute);
 }
 
@@ -395,8 +389,6 @@
   border-bottom: var(--border) solid var(--hairline-soft);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--mute);
 }
 
@@ -608,7 +600,7 @@
   display: flex;
   flex-direction: column;
   background: var(--card);
-  border-top: var(--border) solid var(--brand-blue);
+  border-top: var(--border) solid var(--accent);
   z-index: 20;
 }
 
@@ -629,7 +621,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--brand-blue);
+  background: var(--accent);
   flex: none;
 }
 

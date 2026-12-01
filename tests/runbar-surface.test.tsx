@@ -80,7 +80,7 @@ describe('the run bar', () => {
     expect(container.querySelector('[data-runbar-framework]')?.getAttribute('data-runbar-framework')).toBe('hydra');
     expect(text('[data-runbar-argv]')).toBe('python train.py task=pusht seed=1000');
     expect(text('[data-runbar-cwd]')).toBe('in /lab');
-    expect(text('[data-runbar-attempt]')).toBe('no attempt yet: the command above has not run');
+    expect(text('[data-runbar-attempt]')).toBe('Not run yet');
   });
 
   it('says it is draccus for a lerobot-train line, and composes its settings as flags', async () => {
@@ -93,7 +93,7 @@ describe('the run bar', () => {
     await mount('#run=lerobot-train&set=steps%3D20000');
 
     expect(text('[data-runbar-refusal]')).toMatch(/no framework to compose/);
-    expect(text('[data-runbar-argv]')).toBe('nothing composed');
+    expect(text('[data-runbar-argv]')).toBe('Nothing to run yet');
     const start = container.querySelector('[data-runbar-start]') as HTMLButtonElement;
     expect(start.disabled).toBe(true);
   });
@@ -154,6 +154,6 @@ describe('the run bar', () => {
     await settle();
 
     expect(text('[data-runbar-refusal]')).toMatch(/no launcher/);
-    expect(text('[data-runbar-attempt]')).toBe('no attempt yet: the command above has not run');
+    expect(text('[data-runbar-attempt]')).toBe('Not run yet');
   });
 });

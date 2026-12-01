@@ -212,8 +212,7 @@ export function CodeStation(): JSX.Element {
         <h1 className="station-title" id="station-title">
           {STATION.title}
         </h1>
-        <p className="station-statement">{STATION.statement}</p>
-        <p className="station-scope mono" data-code-iteration={selection.selected?.id ?? 'none'}>
+        <p className="station-scope" data-code-iteration={selection.selected?.id ?? 'none'}>
           {`the change composed for ${scopeLine(selection.selected)}`}
         </p>
       </div>

@@ -19,7 +19,7 @@
 }
 
 .rig-connect:hover:not(:disabled) {
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
 }
 
 .rig-connect:disabled {
@@ -205,7 +205,7 @@
 }
 
 .capture-toggle:hover {
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
 }
 
 .capture-refusal {
@@ -662,7 +662,6 @@
 .recorder-line {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-mono);
   font-size: var(--type-body);
   line-height: var(--leading-body);
 }
@@ -707,7 +706,7 @@
 }
 
 .recorder-key:hover:not(:disabled) {
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
 }
 
 .recorder-key:disabled {
@@ -735,7 +734,6 @@
   color: var(--ink);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
   font-size: var(--type-micro);
 }
 

@@ -91,7 +91,7 @@ export function DiscriminateBuilder(): JSX.Element {
     <section className="query-builder" data-query-builder={ready ? 'ready' : 'draft'} aria-label="The discriminating query">
       <div className="query-fields">
         <label className="query-field">
-          <span className="query-label mono">the measured column</span>
+          <span className="query-label">the measured column</span>
           <select
             className="query-input"
             data-query-field="column"
@@ -109,7 +109,7 @@ export function DiscriminateBuilder(): JSX.Element {
           </select>
         </label>
         <label className="query-field query-narrow">
-          <span className="query-label mono">is</span>
+          <span className="query-label">is</span>
           <select
             className="query-input"
             data-query-field="comparator"
@@ -127,7 +127,7 @@ export function DiscriminateBuilder(): JSX.Element {
           </select>
         </label>
         <label className="query-field query-narrow">
-          <span className="query-label mono">than</span>
+          <span className="query-label">than</span>
           <input
             className="query-input mono"
             data-query-field="value"
@@ -140,7 +140,7 @@ export function DiscriminateBuilder(): JSX.Element {
           />
         </label>
         <label className="query-field">
-          <span className="query-label mono">the outcome</span>
+          <span className="query-label">the outcome</span>
           <select
             className="query-input mono"
             data-query-field="evaluation"
@@ -165,7 +165,7 @@ export function DiscriminateBuilder(): JSX.Element {
         <button type="button" className="query-ask" data-query-ask onClick={ask} data-asking={asking ? 'yes' : 'no'}>
           {asking ? 'scoring…' : 'score this filter'}
         </button>
-        <span className="query-line mono" data-query-line>
+        <span className="query-line" data-query-line>
           {`${queryLine(draft)}${score === null ? '' : ` · ${score.measured} of ${score.episodes} episodes measured`}`}
         </span>
       </div>

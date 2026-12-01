@@ -252,14 +252,14 @@ export function ReviewPanel(): JSX.Element | null {
               </li>
             ))}
             {items.length === 0 && absence === null ? (
-              <li className="review-empty mono" data-review-empty>
+              <li className="review-empty" data-review-empty>
                 nothing is waiting: every recording in this folder has a judgement
               </li>
             ) : null}
           </ol>
 
           <div className="review-feed-pane">
-            <p className="review-feed-title mono">What happened</p>
+            <p className="review-feed-title">What happened</p>
             <ol className="review-feed" data-review-feed aria-label="Activity">
               {feed.map((entry) => (
                 <li key={entry.id} className="review-entry" data-feed={entry.kind}>
@@ -269,12 +269,12 @@ export function ReviewPanel(): JSX.Element | null {
                 </li>
               ))}
               {feed.length === 0 ? (
-                <li className="review-empty mono" data-feed-empty>
+                <li className="review-empty" data-feed-empty>
                   this folder has recorded nothing yet
                 </li>
               ) : null}
             </ol>
-            <p className="review-absence mono" data-feed-absence>
+            <p className="review-absence" data-feed-absence>
               {SIGNATURE_ABSENCE}
             </p>
           </div>

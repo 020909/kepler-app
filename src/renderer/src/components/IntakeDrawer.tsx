@@ -210,12 +210,12 @@ export function IntakeDrawer(): JSX.Element | null {
         </div>
 
         {detection === null ? null : (
-          <p className="intake-line mono" data-intake-detect-line data-format={detection.format}>
+          <p className="intake-line" data-intake-detect-line data-format={detection.format}>
             {`${formatName(detection.format)} · ${detection.evidence}`}
           </p>
         )}
         {detection === null || detection.also.length === 0 ? null : (
-          <p className="intake-line mono" data-intake-also>
+          <p className="intake-line" data-intake-also>
             {`also on disk, and not taken: ${detection.also.join(' · ')}`}
           </p>
         )}
@@ -239,7 +239,7 @@ export function IntakeDrawer(): JSX.Element | null {
             {buildLines.length === 0 ? null : (
               <ol className="intake-env" aria-label="The environment build">
                 {buildLines.map((line, at) => (
-                  <li key={`${at}-${line}`} className="intake-line mono">
+                  <li key={`${at}-${line}`} className="intake-line">
                     {line}
                   </li>
                 ))}
@@ -255,10 +255,10 @@ export function IntakeDrawer(): JSX.Element | null {
             </p>
 
             <div className="intake-block">
-              <p className="intake-head-s mono">{`episodes · ${report.episodes.length}`}</p>
+              <p className="intake-head-s">{`episodes · ${report.episodes.length}`}</p>
               <ol className="intake-list">
                 {report.episodes.map((episode) => (
-                  <li key={episode.episode} className="intake-line mono" data-intake-episode={episode.episode}>
+                  <li key={episode.episode} className="intake-line" data-intake-episode={episode.episode}>
                     {`${episode.source} · ${episode.frames} frames${episode.task === null ? ' · no task' : ` · ${episode.task}`}`}
                   </li>
                 ))}
@@ -266,10 +266,10 @@ export function IntakeDrawer(): JSX.Element | null {
             </div>
 
             <div className="intake-block">
-              <p className="intake-head-s mono">{`fields mapped · ${report.fields.length}`}</p>
+              <p className="intake-head-s">{`fields mapped · ${report.fields.length}`}</p>
               <ol className="intake-list">
                 {report.fields.map((field) => (
-                  <li key={`${field.field}-${field.source}`} className="intake-line mono" data-intake-field={field.field}>
+                  <li key={`${field.field}-${field.source}`} className="intake-line" data-intake-field={field.field}>
                     {`${field.field} ← ${field.source}`}
                   </li>
                 ))}
@@ -277,9 +277,9 @@ export function IntakeDrawer(): JSX.Element | null {
             </div>
 
             <div className="intake-block" data-intake-holes={report.holes.length}>
-              <p className="intake-head-s mono">{`holes · ${report.holes.length}`}</p>
+              <p className="intake-head-s">{`holes · ${report.holes.length}`}</p>
               {report.holes.length === 0 ? (
-                <p className="intake-line mono" data-intake-hole="none">
+                <p className="intake-line" data-intake-hole="none">
                   nothing was missing: every channel this format carries was reconstructed
                 </p>
               ) : (
@@ -294,13 +294,13 @@ export function IntakeDrawer(): JSX.Element | null {
             </div>
 
             <div className="intake-block" data-intake-ignored={report.ignored.length}>
-              <p className="intake-head-s mono">{`read around · ${report.ignored.length}`}</p>
+              <p className="intake-head-s">{`read around · ${report.ignored.length}`}</p>
               {report.ignored.length === 0 ? (
-                <p className="intake-line mono">nothing in the folder was read around</p>
+                <p className="intake-line">nothing in the folder was read around</p>
               ) : (
                 <ol className="intake-list">
                   {report.ignored.map((entry) => (
-                    <li key={entry.name} className="intake-line mono" data-intake-ignored-entry={entry.name}>
+                    <li key={entry.name} className="intake-line" data-intake-ignored-entry={entry.name}>
                       {`${entry.name} · ${entry.reason}`}
                     </li>
                   ))}
@@ -310,13 +310,13 @@ export function IntakeDrawer(): JSX.Element | null {
 
             {report.checks === null ? null : (
               <div className="intake-block" data-intake-checks={report.checks.total}>
-                <p className="intake-head-s mono">the six checks</p>
-                <p className="intake-line mono" data-intake-checks-line>
+                <p className="intake-head-s">the six checks</p>
+                <p className="intake-line" data-intake-checks-line>
                   {checksLine(report.checks)}
                 </p>
                 <ol className="intake-list">
                   {report.checks.first.map((flag) => (
-                    <li key={`${flag.kind}-${flag.episode}-${flag.frame}-${flag.detail}`} className="intake-line mono" data-intake-flag={flag.kind}>
+                    <li key={`${flag.kind}-${flag.episode}-${flag.frame}-${flag.detail}`} className="intake-line" data-intake-flag={flag.kind}>
                       {`${flag.kind}${flag.episode === null ? '' : ` · episode ${flag.episode}`}${flag.frame === null ? '' : ` frame ${flag.frame}`} · ${flag.detail}`}
                     </li>
                   ))}
@@ -325,7 +325,7 @@ export function IntakeDrawer(): JSX.Element | null {
             )}
 
             <div className="intake-foot">
-              <p className="intake-line mono" data-intake-destination>
+              <p className="intake-line" data-intake-destination>
                 {report.destination === null ? 'nothing was written' : `written to ${report.destination}`}
               </p>
               {report.destination === null ? null : (

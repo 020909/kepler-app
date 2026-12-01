@@ -163,7 +163,7 @@ export function CaptureStrip({ record, simulation }: { readonly record: RigRecor
         <div className="capture-tiles">
           <figure className="capture-tile" data-capture-tile={camera?.id ?? 'none'}>
             {newest === null ? (
-              <div className="capture-frame capture-frame-empty mono">
+              <div className="capture-frame capture-frame-empty">
                 <span>{live ? 'waiting for the first frame' : 'the strip is not running'}</span>
               </div>
             ) : (
@@ -184,7 +184,7 @@ export function CaptureStrip({ record, simulation }: { readonly record: RigRecor
 
           <figure className="capture-inset">
             {newest === null ? (
-              <div className="capture-inset-frame capture-frame-empty mono">160x120</div>
+              <div className="capture-inset-frame capture-frame-empty">160x120</div>
             ) : (
               <img
                 className="capture-inset-frame"
@@ -193,7 +193,7 @@ export function CaptureStrip({ record, simulation }: { readonly record: RigRecor
                 data-capture-inset={newest.index}
               />
             )}
-            <figcaption className="capture-inset-line mono" data-capture-policy>
+            <figcaption className="capture-inset-line" data-capture-policy>
               {policyInsetLine({
                 width: camera?.width ?? 0,
                 height: camera?.height ?? 0,

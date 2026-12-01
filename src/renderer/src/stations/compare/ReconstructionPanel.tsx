@@ -78,7 +78,7 @@ export function ReconstructionPanel({ root }: ReconstructionPanelProps): JSX.Ele
   if (reconstruction === null) {
     return (
       <section className="reconstruct" aria-label="Reconstruction">
-        <p className="reconstruct-note mono">replaying the commanded stream through the arm model…</p>
+        <p className="reconstruct-note">replaying the commanded stream through the arm model…</p>
       </section>
     );
   }
@@ -94,7 +94,7 @@ export function ReconstructionPanel({ root }: ReconstructionPanelProps): JSX.Ele
       data-tolerance={reconstruction.tolerance}
     >
       <header className="reconstruct-head">
-        <p className="reconstruct-line mono" data-reconstruct-sentence>
+        <p className="reconstruct-line" data-reconstruct-sentence>
           {reconstruction.sentence}
         </p>
         <p className="reconstruct-kind mono">
@@ -102,7 +102,7 @@ export function ReconstructionPanel({ root }: ReconstructionPanelProps): JSX.Ele
         </p>
       </header>
 
-      <p className="reconstruct-note mono">
+      <p className="reconstruct-note">
         playback shows the recorded frames; this drives the same arm model from the commanded stream and reports where the
         two stop agreeing. It is geometry, not a simulation.
       </p>
@@ -172,7 +172,7 @@ export function ReconstructionPanel({ root }: ReconstructionPanelProps): JSX.Ele
         )}
       </div>
 
-      <p className="reconstruct-note mono" data-reconstruct-note>
+      <p className="reconstruct-note" data-reconstruct-note>
         {reconstruction.note}
       </p>
     </section>

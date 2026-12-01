@@ -89,8 +89,8 @@ describe('colour', () => {
   });
 
   it('reserves one chrome accent for selection and nothing decorative', () => {
-    expect(Object.keys(accentTokens)).toEqual(['brand-blue', 'brand-blue-pressed', 'brand-blue-soft']);
-    expect(accentTokens['brand-blue'].value).toBe('#0F62FE');
+    expect(Object.keys(accentTokens)).toEqual(['accent', 'accent-pressed', 'accent-soft']);
+    expect(accentTokens.accent.value).toBe('#FF6A3D');
   });
 
   it('keeps the information ramp at 4.5 to 1 on every surface it is used on', () => {
@@ -120,7 +120,7 @@ describe('type, space, radii and motion', () => {
 
   it('keeps the design document scaling, compressed to tool sizes', () => {
     const sizes = Object.values(typeScale).map((token) => token.size);
-    expect(sizes).toEqual([11, 12, 13, 14, 16, 20, 28, 44, 64]);
+    expect(sizes).toEqual([12, 13, 14, 15, 17, 24, 30, 44, 64]);
     expect(fontWeights).toEqual([400, 500, 600]);
   });
 
@@ -133,8 +133,8 @@ describe('type, space, radii and motion', () => {
   });
 
   it('changes density without changing type size', () => {
-    expect(density.compact).toBe(24);
-    expect(density.regular).toBe(28);
+    expect(density.compact).toBe(30);
+    expect(density.regular).toBe(32);
     expect(density.compactBelow).toBe(1440);
   });
 

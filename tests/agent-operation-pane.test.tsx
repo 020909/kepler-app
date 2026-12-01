@@ -27,8 +27,8 @@ const CATALOGUE: OperationCatalogueView = {
       toolClass: 'operation',
     },
   ],
-  provider: 'scripted',
-  scripted: true,
+  provider: 'anthropic',
+  scripted: false,
   sentence: 'this run is a script, not a model: add a key in the agent pane to run one.',
   ceiling: 'numeric',
 };
@@ -145,6 +145,12 @@ async function send(value: TranscriptEntry): Promise<void> {
 /** Starts a run, which is what gives the pane the id it filters the stream by. */
 async function run(): Promise<void> {
   await act(async () => {
+    const field = container.querySelector('.operation-prompt') as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(field, 'Read the take table and tell me how many takes are unjudged.');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => {
     (container.querySelector('.operation-primary') as HTMLButtonElement).click();
   });
 }
@@ -154,7 +160,8 @@ describe('the pane shows what was said and what was done', () => {
     await mount();
     const fact = container.querySelector('[data-operation-provider]');
     /** Both halves of the catalogue are counted, because the pane offers both. */
-    expect(fact?.textContent).toBe('1 tools (0 code, 1 operation) · scripted · ceiling numeric');
+    expect(fact?.textContent).toBe('anthropic');
+    expect(fact?.getAttribute('title')).toBe('1 tools · anthropic · ceiling numeric');
   });
 
   it('draws prose and a call as different rows', async () => {

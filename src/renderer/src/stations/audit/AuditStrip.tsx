@@ -171,7 +171,7 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
 
   return (
     <section className="audit" data-audit={rows.length} aria-label="Audit">
-      <p className="audit-line mono">{auditLine(report)}</p>
+      <p className="audit-line">{auditLine(report)}</p>
       {source === 'recorded' ? (
         <p className="audit-recorded mono" data-audit-source="recorded">
           a recorded scan, kept for the demo: this folder has not been scanned

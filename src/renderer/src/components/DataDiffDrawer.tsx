@@ -163,7 +163,7 @@ export function DataDiffDrawer(): JSX.Element | null {
               </select>
             ))}
             {unreadable.length === 0 ? null : (
-              <p className="data-absence mono" data-data-unreadable>
+              <p className="data-absence" data-data-unreadable>
                 {`${unreadable.length} file${unreadable.length === 1 ? '' : 's'} in the pin folder did not read as a pin: ${unreadable.join(', ')}`}
               </p>
             )}
@@ -171,25 +171,25 @@ export function DataDiffDrawer(): JSX.Element | null {
         ) : null}
 
         {diff.absence === null ? null : (
-          <p className="data-absence mono" data-data-absence>
+          <p className="data-absence" data-data-absence>
             {diff.absence}
           </p>
         )}
         {diff.datasetChange === null ? null : (
-          <p className="data-absence mono" data-data-datasets>
+          <p className="data-absence" data-data-datasets>
             {diff.datasetChange}
           </p>
         )}
 
         <div className="data-columns" aria-label="Added, removed and changed">
           <div className="data-column" data-data-added={diff.counts.added}>
-            <p className="data-column-head mono">{`added · ${diff.counts.added}`}</p>
+            <p className="data-column-head">{`added · ${diff.counts.added}`}</p>
             {diff.added.length === 0 ? (
               <p className="data-blank mono">nothing was added</p>
             ) : (
               <ol className="data-list">
                 {diff.added.map((entry) => (
-                  <li key={`a-${entry.episode}`} className="data-line mono">
+                  <li key={`a-${entry.episode}`} className="data-line">
                     {`episode ${entry.episode}  ${entry.hash.replace(/^blake3-/, '').slice(0, 8)}`}
                   </li>
                 ))}
@@ -197,13 +197,13 @@ export function DataDiffDrawer(): JSX.Element | null {
             )}
           </div>
           <div className="data-column" data-data-removed={diff.counts.removed}>
-            <p className="data-column-head mono">{`removed · ${diff.counts.removed}`}</p>
+            <p className="data-column-head">{`removed · ${diff.counts.removed}`}</p>
             {diff.removed.length === 0 ? (
               <p className="data-blank mono">nothing was removed</p>
             ) : (
               <ol className="data-list">
                 {diff.removed.map((entry) => (
-                  <li key={`r-${entry.episode}`} className="data-line mono">
+                  <li key={`r-${entry.episode}`} className="data-line">
                     {`episode ${entry.episode}  ${entry.hash.replace(/^blake3-/, '').slice(0, 8)}`}
                   </li>
                 ))}
@@ -211,13 +211,13 @@ export function DataDiffDrawer(): JSX.Element | null {
             )}
           </div>
           <div className="data-column" data-data-changed={diff.counts.changed}>
-            <p className="data-column-head mono">{`changed · ${diff.counts.changed}`}</p>
+            <p className="data-column-head">{`changed · ${diff.counts.changed}`}</p>
             {diff.changed.length === 0 ? (
               <p className="data-blank mono">nothing changed</p>
             ) : (
               <ol className="data-list">
                 {diff.changed.map((entry) => (
-                  <li key={`c-${entry.episode}`} className="data-line mono">
+                  <li key={`c-${entry.episode}`} className="data-line">
                     {changedLine(entry)}
                   </li>
                 ))}
@@ -233,13 +233,13 @@ export function DataDiffDrawer(): JSX.Element | null {
         </div>
 
         {diff.moved.length === 0 ? null : (
-          <p className="data-absence mono" data-data-moved>
+          <p className="data-absence" data-data-moved>
             {diff.moved.map(movedLine).join(' · ')}
           </p>
         )}
 
         <div className="data-tasks">
-          <p className="data-column-head mono">per task</p>
+          <p className="data-column-head">per task</p>
           {diff.tasks.length === 0 ? null : (
             <ol className="data-task-list">
               {diff.tasks.map((row) => (
@@ -253,14 +253,14 @@ export function DataDiffDrawer(): JSX.Element | null {
             </ol>
           )}
           {diff.taskAbsence === null ? null : (
-            <p className="data-absence mono" data-data-task-absence>
+            <p className="data-absence" data-data-task-absence>
               {diff.taskAbsence}
             </p>
           )}
         </div>
 
         {left === null || right === null ? null : (
-          <p className="data-absence mono" data-data-sides>
+          <p className="data-absence" data-data-sides>
             {`${left.root} → ${right.root}`}
           </p>
         )}

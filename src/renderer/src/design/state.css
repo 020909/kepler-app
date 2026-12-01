@@ -16,7 +16,7 @@
 }
 
 [data-surface-state]::before {
-  content: '';
+  content: none;
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--space-2);
@@ -48,7 +48,5 @@
   flex: none;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--state-ink, var(--mute));
 }

@@ -69,7 +69,6 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   color: var(--body);
-  font-family: var(--font-mono);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   white-space: pre-wrap;
@@ -99,7 +98,7 @@
 }
 
 .consent-grant {
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
   color: var(--ink);
 }
 
@@ -138,7 +137,6 @@
   color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  font-family: var(--font-mono);
 }
 
 .consent-event[data-consent-event='granted'] {

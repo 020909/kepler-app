@@ -64,7 +64,7 @@
 .runbar-input:focus,
 .runbar-settings:focus {
   outline: none;
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
 }
 
 .runbar-command {
@@ -109,7 +109,7 @@
 .runbar-start {
   height: 24px;
   padding-inline: var(--space-12);
-  background: var(--brand-blue);
+  background: var(--accent);
   border: none;
   border-radius: var(--radius-sm);
   color: var(--ink);

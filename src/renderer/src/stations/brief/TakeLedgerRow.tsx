@@ -59,18 +59,18 @@ export function TakeLedgerRow(): JSX.Element | null {
     >
       <p className="brief-question">What the takes add up to</p>
       {refusal === null ? null : (
-        <p className="brief-takes-line mono" data-take-ledger-refusal>
+        <p className="brief-takes-line" data-take-ledger-refusal>
           {refusal}
         </p>
       )}
       {ledger !== null && ledger.absence !== null ? (
-        <p className="brief-takes-line mono" data-take-ledger-absence>
+        <p className="brief-takes-line" data-take-ledger-absence>
           {ledger.absence}
         </p>
       ) : null}
       {ledger === null || ledger.absence !== null ? null : (
         <>
-          <p className="brief-takes-line mono" data-take-ledger-line>
+          <p className="brief-takes-line" data-take-ledger-line>
             {ledger.line}
           </p>
           <p className="brief-takes-detail mono" data-take-ledger-reasons>

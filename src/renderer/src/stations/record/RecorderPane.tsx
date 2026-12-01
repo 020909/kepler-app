@@ -112,10 +112,10 @@ export function RecorderPane({ api }: { readonly api?: RefObject<RecorderApi | n
   return (
     <section className="recorder" data-recorder={view?.phase ?? 'closed'} aria-label="recorder">
       <p className="recorder-line" data-recorder-line>
-        {view === null ? 'no recording session is open' : view.line}
+        {view === null ? 'No session open' : view.line}
       </p>
       <p className="recorder-totals" data-recorder-totals>
-        {view === null ? 'S opens a session against the connected rig, then S starts a take' : view.totals}
+        {view === null ? 'Press S to open a session, then S again to start a take' : view.totals}
       </p>
       {takes.length === 0 ? null : (
         <p className="recorder-discards" data-recorder-discards>

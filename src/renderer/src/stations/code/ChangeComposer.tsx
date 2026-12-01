@@ -136,11 +136,11 @@ export function ChangeComposer({
 
   return (
     <section className="compose" data-compose={composeRefusal(draft) === null ? 'ready' : 'draft'} aria-label="Compose a change">
-      <p className="compose-title mono">Compose a change</p>
+      <p className="compose-title">Compose a change</p>
 
       <div className="compose-fields">
         <label className="compose-field">
-          <span className="compose-label mono">the file</span>
+          <span className="compose-label">the file</span>
           <input
             className="compose-input mono"
             data-compose-field="file"
@@ -151,7 +151,7 @@ export function ChangeComposer({
           />
         </label>
         <label className="compose-field compose-narrow">
-          <span className="compose-label mono">the effect, in points</span>
+          <span className="compose-label">the effect, in points</span>
           <input
             className="compose-input mono"
             data-compose-field="effect"
@@ -161,7 +161,7 @@ export function ChangeComposer({
           />
         </label>
         <label className="compose-field">
-          <span className="compose-label mono">the launch overrides</span>
+          <span className="compose-label">the launch overrides</span>
           <input
             className="compose-input mono"
             data-compose-field="cli"
@@ -172,7 +172,7 @@ export function ChangeComposer({
           />
         </label>
         <label className="compose-field">
-          <span className="compose-label mono">who wrote it</span>
+          <span className="compose-label">who wrote it</span>
           <select
             className="compose-input"
             data-compose-field="author"
@@ -185,7 +185,7 @@ export function ChangeComposer({
         </label>
         {draft.author === 'model' ? (
           <label className="compose-field">
-            <span className="compose-label mono">what it read</span>
+            <span className="compose-label">what it read</span>
             <input
               className="compose-input mono"
               data-compose-field="reference"
@@ -199,7 +199,7 @@ export function ChangeComposer({
       </div>
 
       <label className="compose-field">
-        <span className="compose-label mono">the file as the edit would leave it</span>
+        <span className="compose-label">the file as the edit would leave it</span>
         <textarea
           className="compose-after mono"
           data-compose-field="after"
@@ -218,7 +218,7 @@ export function ChangeComposer({
         <button type="button" className="compose-go" data-compose-go onClick={compose} data-composing={composing ? 'yes' : 'no'}>
           {composing ? 'composing…' : 'compose it'}
         </button>
-        <span className="compose-line mono" data-compose-line>
+        <span className="compose-line" data-compose-line>
           {draft.file.trim() === ''
             ? 'nothing to compose yet'
             : `${composeLine(draft)}${effect === null ? '' : ` · looking for ${effect} points`}${

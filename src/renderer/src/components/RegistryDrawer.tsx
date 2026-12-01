@@ -147,14 +147,14 @@ export function RegistryDrawer(): JSX.Element | null {
         </div>
 
         {refusal === null ? null : (
-          <p className="reg-absence mono" data-registry-refusal>
+          <p className="reg-absence" data-registry-refusal>
             {refusal}
           </p>
         )}
 
         {admission === null ? null : (
           <div className="reg-answer" data-registry-admitted={admission.admitted ? 'admitted' : 'refused'}>
-            <p className="reg-answer-line mono">
+            <p className="reg-answer-line">
               {admission.admitted && admission.entry !== null
                 ? `${admission.reused ? 'already admitted' : 'admitted'} · ${admission.entry.address}`
                 : `refused · ${admission.reason ?? 'the suite printed no reason'}`}
@@ -164,7 +164,7 @@ export function RegistryDrawer(): JSX.Element | null {
         )}
 
         {listing !== null && listing.unreadable.length > 0 ? (
-          <p className="reg-absence mono" data-registry-unreadable>
+          <p className="reg-absence" data-registry-unreadable>
             {`${listing.unreadable.length} folder${listing.unreadable.length === 1 ? '' : 's'} in the store did not read as ${
               listing.unreadable.length === 1 ? 'an entry' : 'entries'
             }: ${listing.unreadable.join(', ')}`}
@@ -234,7 +234,7 @@ function Opened({ entry }: { readonly entry: RegistryEntry }): JSX.Element {
   return (
     <div className="reg-opened" data-registry-opened={entry.address}>
       <p
-        className="reg-label mono"
+        className="reg-label"
         data-registry-identity={entry.keyId === null ? 'unsigned' : pin.at === null ? 'unverified' : 'pinned'}
       >
         {identity}
@@ -245,27 +245,27 @@ function Opened({ entry }: { readonly entry: RegistryEntry }): JSX.Element {
         </button>
       )}
       {pin.reason === null ? null : (
-        <p className="reg-absence mono" data-registry-pin-refusal>
+        <p className="reg-absence" data-registry-pin-refusal>
           {pin.reason}
         </p>
       )}
-      <p className="reg-label mono">{`claim ${entry.claimId} · written ${dayOf(entry.writtenAt)}`}</p>
-      <p className="reg-label mono" data-registry-interval>
+      <p className="reg-label">{`claim ${entry.claimId} · written ${dayOf(entry.writtenAt)}`}</p>
+      <p className="reg-label" data-registry-interval>
         {entry.interval ?? 'no interval: this claim carries no number, so there is nothing to place on a ladder'}
       </p>
-      <p className="reg-label mono">{`reference set ${entry.referenceSetRoot} · carried at ${entry.referenceSetFile}`}</p>
+      <p className="reg-label">{`reference set ${entry.referenceSetRoot} · carried at ${entry.referenceSetFile}`}</p>
       {entry.rigAbsence === null ? null : (
-        <p className="reg-absence mono" data-registry-rig-absence>
+        <p className="reg-absence" data-registry-rig-absence>
           {entry.rigAbsence}
         </p>
       )}
       {entry.stale === null ? null : (
-        <p className="reg-absence mono" data-registry-stale>
+        <p className="reg-absence" data-registry-stale>
           {`stale since ${dayOf(entry.stale.since)}: ${entry.stale.reason}`}
         </p>
       )}
 
-      <p className="reg-label mono">{`bundle · ${entry.files.length} ${entry.files.length === 1 ? 'file' : 'files'}`}</p>
+      <p className="reg-label">{`bundle · ${entry.files.length} ${entry.files.length === 1 ? 'file' : 'files'}`}</p>
       <ol className="reg-files">
         {entry.files.map((file) => (
           <li
@@ -276,7 +276,7 @@ function Opened({ entry }: { readonly entry: RegistryEntry }): JSX.Element {
         ))}
       </ol>
 
-      <p className="reg-label mono">
+      <p className="reg-label">
         {entry.pins.length === 0 ? 'pins · the claim names none' : `pins · ${entry.pins.length} of 7`}
       </p>
       <ol className="reg-pins">
@@ -289,7 +289,7 @@ function Opened({ entry }: { readonly entry: RegistryEntry }): JSX.Element {
         ))}
       </ol>
 
-      <p className="reg-label mono">{`conformance · ${entry.method}`}</p>
+      <p className="reg-label">{`conformance · ${entry.method}`}</p>
       <Report lines={entry.report} kind="entry" />
     </div>
   );
@@ -300,7 +300,7 @@ function Report({ lines, kind }: { readonly lines: readonly string[]; readonly k
   return (
     <ol className="reg-report" data-registry-report={kind}>
       {lines.map((text, index) => (
-        <li key={index} className="reg-line mono" data-registry-line={index + 1}>
+        <li key={index} className="reg-line" data-registry-line={index + 1}>
           {text}
         </li>
       ))}

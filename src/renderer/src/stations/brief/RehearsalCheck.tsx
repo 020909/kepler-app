@@ -51,7 +51,7 @@ export function RehearsalCheck(): JSX.Element {
           {running ? 'running\u2026' : 'run the six claims'}
         </button>
       </div>
-      <p className="rehearsal-note mono">
+      <p className="rehearsal-note">
         six claims through the product&rsquo;s own checks, in this app&rsquo;s scratch folder rather
         than the one that is open
       </p>
@@ -60,7 +60,7 @@ export function RehearsalCheck(): JSX.Element {
         <>
           <ol className="rehearsal-lines">
             {report.lines.map((one) => (
-              <li key={one} className="rehearsal-line mono" data-rehearsal-line>
+              <li key={one} className="rehearsal-line" data-rehearsal-line>
                 {one}
               </li>
             ))}

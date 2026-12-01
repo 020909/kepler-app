@@ -71,7 +71,7 @@ export const STATIONS: readonly Station[] = [
   // station named by a digit would move six keys, every demo and every render with them.
   {
     id: 'loop',
-    title: 'Loop',
+    title: 'Home',
     statement: 'One sentence in, nine steps watched, and a claim a stranger can check without Kepler.',
     action: 'Type what the arm should do',
     arrivesAt: 'now, on this machine',

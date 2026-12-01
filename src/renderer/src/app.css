@@ -38,6 +38,7 @@
 @import './stations/record/rig.css';
 @import './stations/adopt/adopt.css';
 @import './stations/iteration.css';
+@import './design/kit.css';
 
 /* The diagnostic a repair card hangs off, kept on screen above it. */
 .code-diagnostic {

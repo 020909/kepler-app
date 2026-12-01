@@ -91,13 +91,12 @@ export function Workbench(): JSX.Element {
     return (
       <div className="workbench workbench-empty" data-workbench="empty">
         <div className="wb-standing">
-          <p className="wb-standing-label">The workbench opens a project folder</p>
+          <p className="wb-standing-label">Open a project</p>
           <p className="wb-standing-reason">
-            A folder with a config in it gets a file tree, tabs and the composed values behind
-            every key — including the ones a defaults entry wrote in another file.
+            Browse your policy code and see every config value in one place.
           </p>
           <button type="button" className="wb-open" onClick={choose} data-open-project>
-            Open a project
+            Open folder
           </button>
         </div>
       </div>

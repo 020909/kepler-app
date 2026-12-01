@@ -46,7 +46,7 @@ scripts        the token emitter and the capture harness
 
 `src/renderer/src/design/tokens.ts` is the registry. No component may introduce a colour, type size, spacing step, radius or motion duration outside it. `scripts/emit-tokens.mjs` writes the stylesheet from the registry, `pnpm build` fails if the two disagree, and a test does the same, because a design system that is a document rather than a check stops being one in about three weeks.
 
-The system is `handoffs/DESIGN-raycast.md`: one dark theme and no light one, a surface ladder from `#07080A` to `#121212` instead of shadows, hairline borders, Geist throughout, and IBM Blue `#0F62FE` for what is active or selected and nothing else. Green, amber and red are verdicts and never appear on chrome; a test fails the build if one does.
+The design system is [`DESIGN.md`](DESIGN.md): one warm dark theme, Geist, few words, monospace only for code, and signal orange `#FF6A3D` for the one main action. Green, amber and red are verdicts and never appear on chrome; a test fails the build if one does.
 
 A human judgement is a 4 pixel hollow ring, achromatic so it can never be read as a verdict. It is the only token in the registry whose role names a person, and a test holds that too.
 

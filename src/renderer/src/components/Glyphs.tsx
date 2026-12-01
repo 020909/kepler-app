@@ -2,25 +2,13 @@ import type { JSX } from 'react';
 import type { StationId } from '@renderer/design/shell';
 
 const PATHS: Readonly<Record<StationId, readonly string[]>> = {
-  // Chevrons: the source and its config, a pair.
-  code: ['M6.25 4.75 3 8l3.25 3.25', 'M9.75 4.75 13 8l-3.25 3.25'],
-  // The take: one shot, captured.
-  record: ['M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Z'],
-  // The fit: a loss coming down to its floor.
-  train: ['M2.5 13.25h11', 'M3 4.25c2.3.5 3.3 3.4 4.2 5.2.9 1.8 2.4 2.9 4.3 2.9'],
-  // The wall: four tiles, no layout heuristic.
-  visualise: [
-    'M4 2.75h3v4.5H4z',
-    'M9 2.75h3v4.5H9z',
-    'M4 8.75h3v4.5H4z',
-    'M9 8.75h3v4.5H9z',
-  ],
-  // The playhead.
-  replay: ['M6.5 5.75 10.5 8l-4 2.25z'],
-  // The number and its interval.
-  evaluate: ['M8 2.75v10.5', 'M5.25 2.75h5.5', 'M5.25 13.25h5.5', 'M6.25 8h3.5'],
-  // The loop: a path that comes back to where it started, with the arrow that says it does.
-  loop: ['M3 8a5 5 0 1 1 1.6 3.7', 'M8 13.25 4.6 11.7', 'M8 13.25 6.9 9.9'],
+  code: ['M5.5 4.5 2 8l3.5 3.5', 'M10.5 4.5 14 8l-3.5 3.5'],
+  record: ['M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Z', 'M10 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z'],
+  train: ['M2 13.5h12', 'M3 11l3-4 2.5 2L13 3.5'],
+  visualise: ['M2.5 2.5h4.5v4.5H2.5z', 'M9 2.5h4.5v4.5H9z', 'M2.5 9h4.5v4.5H2.5z', 'M9 9h4.5v4.5H9z'],
+  replay: ['M5 3.5v9l7.5-4.5z'],
+  evaluate: ['M6 8.5l1.5 1.5L10.5 6.5', 'M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Z'],
+  loop: ['M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5h-3v-4h-4v4H3a.5.5 0 0 1-.5-.5z'],
 };
 
 export function StationGlyph({ station }: { station: StationId }): JSX.Element {
@@ -31,7 +19,7 @@ export function StationGlyph({ station }: { station: StationId }): JSX.Element {
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.25"
+      strokeWidth="1.4"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

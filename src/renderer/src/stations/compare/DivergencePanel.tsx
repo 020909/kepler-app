@@ -125,7 +125,7 @@ export function DivergencePanel({ request }: { readonly request: { root: string 
     >
       <div className="divergence-head">
         <p className="divergence-title">Held as one, stepped by event</p>
-        <p className="divergence-line mono" data-divergence-line>
+        <p className="divergence-line" data-divergence-line>
           {sentence ?? report?.refusal ?? report?.sentence ?? 'reading the two artefacts'}
         </p>
         {report === null ? null : (
@@ -173,7 +173,7 @@ export function DivergencePanel({ request }: { readonly request: { root: string 
         {`[ and ] step one event, N jumps to the ledger's first row \u00b7 ${current === undefined ? 'no event in view' : `event ${at + 1} of ${leftEvents.length}`}`}
       </p>
 
-      <p className="divergence-note mono" data-divergence-note={report === null ? 'none' : report.meanSkew > 15 ? 'wide' : 'narrow'}>
+      <p className="divergence-note" data-divergence-note={report === null ? 'none' : report.meanSkew > 15 ? 'wide' : 'narrow'}>
         {report === null
           ? 'the skew is reported, not judged'
           : report.meanSkew > 15

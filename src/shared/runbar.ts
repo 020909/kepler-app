@@ -166,7 +166,7 @@ export function parseOverrides(text: string): { overrides: Override[]; refusals:
  */
 export function composeArgv(base: readonly string[], overrides: readonly Override[], framework: Framework): ComposeResult {
   if (base.length === 0) {
-    return { argv: [], refusal: 'nothing to run: paste the command first' };
+    return { argv: [], refusal: 'Paste a command first' };
   }
   if (overrides.length === 0) return { argv: [...base], refusal: null };
 

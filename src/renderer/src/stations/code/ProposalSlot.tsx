@@ -201,7 +201,7 @@ export function ProposalSlot({
             Accept
           </button>
           <input
-            className="slot-reason mono"
+            className="slot-reason"
             value={reason}
             placeholder="reason, recorded as given"
             aria-label="reason for rejecting"

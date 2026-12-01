@@ -188,7 +188,7 @@
 
 .corpus-compare.is-chosen {
   color: var(--ink);
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
 }
 
 .corpus-diff {

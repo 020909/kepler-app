@@ -22,8 +22,6 @@
   color: var(--stone);
   font-size: var(--type-micro);
   line-height: 14px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .model-row-value {

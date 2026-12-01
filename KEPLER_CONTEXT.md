@@ -3,6 +3,8 @@
 **Last updated:** 30 November 2026
 **Owner:** Aly Maknojiya, Kyros Labs
 **Repository:** github.com/020909/kepler-app (private)
+**Design:** read [`DESIGN.md`](DESIGN.md) before any UI change. It is the visual and copy standard for every screen.
+
 | Step | What it is | Status |
 |---|---|---|
 | 26 | The launch surface, the attempt object, the launcher | done; the object now names what a run used (dataset, checkpoint, policy) as the command named it |

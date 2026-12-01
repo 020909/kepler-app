@@ -109,7 +109,7 @@ export function FirstLaunch({
         <ul className="adopt-rows">
           {rows.map((row) => (
             <li className="adopt-row" key={row.id} data-source={row.source}>
-              <p className="adopt-row-label mono">{row.label}</p>
+              <p className="adopt-row-label">{row.label}</p>
               <p className="adopt-row-detail mono">{row.detail}</p>
               <p className="adopt-row-inference">{row.inference}</p>
               <div className="adopt-row-acts">
@@ -135,7 +135,7 @@ export function FirstLaunch({
       {report !== null && report.skipped.length > 0 ? (
         <ul className="adopt-skipped" data-skipped={report.skipped.length}>
           {report.skipped.map((line) => (
-            <li className="adopt-skipped-line mono" key={line}>
+            <li className="adopt-skipped-line" key={line}>
               {line}
             </li>
           ))}

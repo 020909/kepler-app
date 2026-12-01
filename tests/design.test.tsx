@@ -198,14 +198,9 @@ describe('the two surfaces', () => {
     expect(container.querySelector('.sample-line')?.textContent).toBe(sampleLine(DESIGN_FIXTURES['not-held-out'].sample));
   });
 
-  it('says the design is unrecorded when nothing names one, rather than showing a fixture as fact', () => {
+  it('shows no design block until a dataset is open, rather than showing a fixture as fact', () => {
     act(() => root.render(<CompareStation />));
-    expect(container.querySelector('.design')?.getAttribute('data-design')).toBe('unknown');
-    // The block still refuses to invent a design; the sentence is now about the folder, because a
-    // station with no dataset open cannot know whether a design exists somewhere else.
-    expect(container.querySelector('.design-note')?.textContent).toContain(
-      'no dataset is open, so this number has no sample and no design to be read beside',
-    );
+    expect(container.querySelector('.design')).toBeNull();
     expect(container.querySelector('.sample')).toBeNull();
   });
 

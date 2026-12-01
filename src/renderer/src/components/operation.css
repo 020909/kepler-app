@@ -57,7 +57,6 @@
   min-width: 0;
   overflow: hidden;
   color: var(--stone);
-  font-family: var(--font-mono);
   font-size: 10px;
   line-height: 14px;
   text-overflow: ellipsis;
@@ -192,7 +191,6 @@
   padding: 0;
   border: 0;
   color: var(--stone);
-  font-family: var(--font-mono);
   font-size: 10px;
   line-height: 14px;
 }
@@ -288,7 +286,6 @@
 
 .operation-call-more > summary {
   color: var(--stone);
-  font-family: var(--font-mono);
   font-size: 9px;
   line-height: 14px;
   cursor: pointer;
@@ -336,7 +333,6 @@
 
 .operation-thought-label {
   color: var(--stone);
-  font-family: var(--font-mono);
   font-size: 9px;
   line-height: 14px;
   cursor: pointer;
@@ -352,7 +348,6 @@
   max-height: 160px;
   overflow-y: auto;
   color: var(--mute);
-  font-family: var(--font-mono);
   font-size: 9px;
   line-height: 13px;
   white-space: pre-wrap;
@@ -375,7 +370,6 @@
 .operation-working {
   margin: 0;
   color: var(--stone);
-  font-family: var(--font-mono);
   font-size: 9px;
   line-height: 14px;
 }

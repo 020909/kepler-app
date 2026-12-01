@@ -123,7 +123,7 @@ export function ChangePanel({
         <ol className="change-bands">
           {BANDS.map((band) => (
             <li className="change-band" key={band.id} data-band={band.id} data-emphasis={band.emphasis}>
-              <p className="change-band-label mono">
+              <p className="change-band-label">
                 {/* The number is a reading aid for the eye; the label is what a
                     screen reader should say, so they are not one run of text. */}
                 <span className="change-band-index mono" aria-hidden="true">
@@ -136,7 +136,7 @@ export function ChangePanel({
                 <pre className="change-diff mono">
                   {diffLines(change.text).map((line) => (
                     <span
-                      className="change-line mono"
+                      className="change-line"
                       data-kind={line.kind}
                       key={`${line.kind}-${line.line}-${line.text}`}
                     >
@@ -150,7 +150,7 @@ export function ChangePanel({
 
               {band.id === 'composition' ? (
                 change.composed.length === 0 ? (
-                  <p className="change-empty mono">nothing composes differently</p>
+                  <p className="change-empty">nothing composes differently</p>
                 ) : (
                   <ul className="change-composed">
                     {change.composed.map((move) => (
@@ -160,7 +160,7 @@ export function ChangePanel({
                         data-source={move.source}
                         data-changes-run={move.changesRun ? 'yes' : 'no'}
                       >
-                        <span className="change-composed-line mono">{move.sentence}</span>
+                        <span className="change-composed-line">{move.sentence}</span>
                       </li>
                     ))}
                   </ul>
@@ -169,7 +169,7 @@ export function ChangePanel({
 
               {band.id === 'vocabulary' ? (
                 change.vocabulary.length === 0 ? (
-                  <p className="change-empty mono">the vocabulary does not move</p>
+                  <p className="change-empty">the vocabulary does not move</p>
                 ) : (
                   <ul className="change-consequences">
                     {change.vocabulary.map((sentence) => (

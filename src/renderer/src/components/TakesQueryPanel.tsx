@@ -279,7 +279,7 @@ export function TakesQueryPanel({ root }: { root: string | null }): JSX.Element 
         </p>
       )}
       {table?.absence !== null && table?.absence !== undefined ? (
-        <p className="takes-absence mono" data-takes-absence>
+        <p className="takes-absence" data-takes-absence>
           {table.absence}
         </p>
       ) : null}
@@ -319,7 +319,7 @@ export function TakesQueryPanel({ root }: { root: string | null }): JSX.Element 
             </tbody>
           </table>
           {result.rows.length === 0 && result.refusal === null ? (
-            <p className="takes-absence mono" data-takes-no-match>
+            <p className="takes-absence" data-takes-no-match>
               nothing in this table answers that question, over {table?.read ?? 0} takes read
             </p>
           ) : null}
@@ -328,7 +328,7 @@ export function TakesQueryPanel({ root }: { root: string | null }): JSX.Element 
 
       <div className="takes-chips" aria-label="Saved questions">
         {chips.length === 0 ? (
-          <p className="takes-absence mono" data-takes-chips-empty>
+          <p className="takes-absence" data-takes-chips-empty>
             no question saved yet
           </p>
         ) : (
@@ -358,7 +358,7 @@ export function TakesQueryPanel({ root }: { root: string | null }): JSX.Element 
       </div>
 
       {note === null ? null : (
-        <p className="takes-note mono" data-takes-note>
+        <p className="takes-note" data-takes-note>
           {note}
         </p>
       )}

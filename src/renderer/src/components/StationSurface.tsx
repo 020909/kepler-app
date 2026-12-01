@@ -33,7 +33,6 @@ export function StationSurface(): JSX.Element {
             <h1 className="station-title" id="record-title">
               {station.title}
             </h1>
-            <p className="station-statement">{station.statement}</p>
           </div>
           {/* The board is the layer's content: nine cells over the rig, and the record behind them. */}
           <RigBoard />
@@ -87,7 +86,6 @@ function bodyFor(station: StationId): JSX.Element {
         <h1 className="station-title" id="station-title">
           {one.title}
         </h1>
-        <p className="station-statement">{one.statement}</p>
       </div>
       <div className="standing">
         <p className="standing-label">Nothing here yet</p>

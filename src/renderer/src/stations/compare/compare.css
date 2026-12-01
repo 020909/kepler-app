@@ -64,13 +64,13 @@
   top: 50%;
   transform: translateY(-50%);
   height: 8px;
-  background: var(--brand-blue-soft);
-  border: 1px solid var(--brand-blue);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
   border-radius: var(--radius-full);
 }
 
 .compare-bar.is-narrow {
-  background: var(--brand-blue-soft);
+  background: var(--accent-soft);
   border-style: dashed;
 }
 
@@ -80,7 +80,7 @@
   width: 2px;
   height: 14px;
   transform: translate(-50%, -50%);
-  background: var(--brand-blue);
+  background: var(--accent);
 }
 
 .compare-handle.is-low {
@@ -250,7 +250,7 @@
   background: none;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--brand-blue);
+  color: var(--accent);
   cursor: pointer;
   text-align: left;
 }

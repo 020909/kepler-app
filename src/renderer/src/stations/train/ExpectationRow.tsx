@@ -59,11 +59,11 @@ export function ExpectationRow({
       aria-label="The expectation against the result"
     >
       {comparison === null ? (
-        <p className="expectation-row-sentence mono" data-expectation-absent>
+        <p className="expectation-row-sentence" data-expectation-absent>
           {`this attempt carries an expectation written at ${record?.writtenAt ?? 'an unrecorded time'} and no number to compare it with yet`}
         </p>
       ) : (
-        <p className="expectation-row-sentence mono">{comparison.sentence}</p>
+        <p className="expectation-row-sentence">{comparison.sentence}</p>
       )}
 
       {record === null ? null : (
@@ -76,7 +76,7 @@ export function ExpectationRow({
 
       {amber && !confirmed ? (
         <label className="expectation-row-surprise" htmlFor="expectation-surprise">
-          <span className="expectation-row-surprise-label mono">what surprised you</span>
+          <span className="expectation-row-surprise-label">what surprised you</span>
           <input
             className="expectation-row-surprise-input mono"
             id="expectation-surprise"

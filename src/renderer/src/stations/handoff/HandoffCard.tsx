@@ -57,12 +57,12 @@ export function HandoffCard({ input, onCopy }: HandoffCardProps): JSX.Element {
   return (
     <section className="handoff" data-handoff="card" aria-label="Handoff">
       <header className="handoff-head">
-        <p className="handoff-label mono">reference set</p>
+        <p className="handoff-label">reference set</p>
         <p className="handoff-root mono">{input.referenceRoot}</p>
       </header>
 
       <div className="handoff-block">
-        <p className="handoff-label mono">what was measured</p>
+        <p className="handoff-label">what was measured</p>
         <ul className="handoff-intervals">
           {input.intervals.map((interval) => (
             <li className="handoff-interval mono" key={interval.label}>
@@ -74,7 +74,7 @@ export function HandoffCard({ input, onCopy }: HandoffCardProps): JSX.Element {
       </div>
 
       <div className="handoff-block">
-        <p className="handoff-label mono">worst episodes</p>
+        <p className="handoff-label">worst episodes</p>
         <ul className="handoff-episodes">
           {input.episodes.map((episode) => (
             <li className="handoff-episode mono" key={episode.episode}>
@@ -87,7 +87,7 @@ export function HandoffCard({ input, onCopy }: HandoffCardProps): JSX.Element {
 
       {/* The only free prose in the product, and it looks like it. */}
       <div className="handoff-block handoff-prose">
-        <p className="handoff-label mono">your words, and the only place for them</p>
+        <p className="handoff-label">your words, and the only place for them</p>
         <textarea
           className="handoff-note"
           value={note}

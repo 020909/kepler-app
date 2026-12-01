@@ -78,10 +78,10 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
 
   return (
     <section className="design-form" data-design-form={designRefusal(draft) === null ? 'ready' : 'draft'} aria-label="Write the design">
-      <p className="design-form-title mono">The design of this number</p>
+      <p className="design-form-title">The design of this number</p>
       <div className="design-form-fields">
         <label className="design-form-field">
-          <span className="design-form-label mono">pairing</span>
+          <span className="design-form-label">pairing</span>
           <select
             className="design-form-input"
             data-design-field="pairing"
@@ -94,7 +94,7 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
           </select>
         </label>
         <label className="design-form-field">
-          <span className="design-form-label mono">episodes an arm</span>
+          <span className="design-form-label">episodes an arm</span>
           <input
             className="design-form-input mono"
             data-design-field="perArm"
@@ -104,7 +104,7 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
           />
         </label>
         <label className="design-form-field">
-          <span className="design-form-label mono">statistic</span>
+          <span className="design-form-label">statistic</span>
           <input
             className="design-form-input mono"
             data-design-field="statistic"
@@ -114,7 +114,7 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
           />
         </label>
         <label className="design-form-field">
-          <span className="design-form-label mono">resolves, in points</span>
+          <span className="design-form-label">resolves, in points</span>
           <input
             className="design-form-input mono"
             data-design-field="resolves"
@@ -124,7 +124,7 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
           />
         </label>
         <label className="design-form-field">
-          <span className="design-form-label mono">one independent observation</span>
+          <span className="design-form-label">one independent observation</span>
           <select
             className="design-form-input"
             data-design-field="unit"
@@ -140,7 +140,7 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
           </select>
         </label>
         <label className="design-form-field">
-          <span className="design-form-label mono">nested in</span>
+          <span className="design-form-label">nested in</span>
           <select
             className="design-form-input"
             data-design-field="nesting"
@@ -157,7 +157,7 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
         </label>
       </div>
       <label className="design-form-field">
-        <span className="design-form-label mono">strata, one per line as a name and its levels</span>
+        <span className="design-form-label">strata, one per line as a name and its levels</span>
         <textarea
           className="design-form-strata mono"
           data-design-field="strata"
@@ -171,7 +171,7 @@ export function DesignForm({ root, sampleCount, onWritten }: DesignFormProps): J
         <button type="button" className="design-form-write" data-design-write onClick={write} data-writing={writing ? 'yes' : 'no'}>
           {writing ? 'writing…' : 'write the design'}
         </button>
-        <span className="design-form-line mono" data-design-line>
+        <span className="design-form-line" data-design-line>
           {designDraftLine(draft)}
         </span>
       </div>

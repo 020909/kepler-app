@@ -55,7 +55,7 @@ export function BenchSheet({
 
   return (
     <div className="bench-sheet" data-bench-sheet={commissioning === null ? 'no-hypothesis' : 'commissioned'}>
-      <p className="bench-title mono">probe bench · four questions, one parameter each</p>
+      <p className="bench-title">probe bench · four questions, one parameter each</p>
       <ol className="bench-rows">
         {BENCH_PROBES.map((probe) => {
           const state = availability.find((row) => row.id === probe.id) ?? null;
@@ -77,7 +77,7 @@ export function BenchSheet({
             ? 'the two conditions are the same rate, so no trial count would separate them'
             : `${commissioning.left.label} ${Math.round(commissioning.left.rate * 100)}% against ${commissioning.right.label} ${Math.round(commissioning.right.rate * 100)}%`}
         </p>
-        <p className="bench-line mono" data-bench-line>
+        <p className="bench-line" data-bench-line>
           {commissioning === null
             ? 'declare two different rates and the run says how many pairs it needs'
             : commissioningLine({ commissioning, taken: 0, leftFailures: 0, rightFailures: 0 })}

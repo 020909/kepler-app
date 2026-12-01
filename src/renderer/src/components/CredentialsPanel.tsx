@@ -1,3 +1,4 @@
+import { ModelRow } from './ModelRow';
 import { useEffect, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
 import './credentials.css';
@@ -93,25 +94,32 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
 
   const state =
     status === null
-      ? 'reading the keychain'
+      ? 'Checking'
       : status.present
-        ? `A Kaggle credential is present for ${status.username ?? 'an unknown account'}${
-            status.source === 'keychain' ? ', in this Mac’s login keychain' : status.source === 'environment' ? ', from this process’s environment' : ', from ~/.kaggle/kaggle.json'
-          }.`
-        : 'No Kaggle credential on this Mac. A fit refuses before it touches the network until one is added.';
+        ? `Connected as ${status.username ?? 'unknown'}`
+        : 'Not connected';
 
   return (
     <div className="cred-scrim" onClick={onClose}>
-      <div className="cred" role="dialog" aria-modal="true" aria-label="Kaggle credentials" onClick={(event) => event.stopPropagation()}>
+      <div className="cred" role="dialog" aria-modal="true" aria-label="Settings" onClick={(event) => event.stopPropagation()}>
+        <header className="cred-top">
+          <h2 className="cred-top-title">Settings</h2>
+          <button type="button" className="cred-x" aria-label="Close settings" onClick={onClose}>
+            ×
+          </button>
+        </header>
+
+        <section className="cred-section" aria-label="Model">
+          <h3 className="cred-section-title">Model</h3>
+          <ModelRow open />
+        </section>
+
         <header className="cred-head">
-          <h2 className="cred-title">Kaggle credentials</h2>
+          <h3 className="cred-title">Kaggle</h3>
           <span className={`cred-state${status?.present === true ? ' cred-state-on' : ''}`}>{state}</span>
         </header>
 
-        <p className="cred-note">
-          Submitted fits are Kaggle kernels, so Kepler needs your Kaggle API token. It is kept in the login keychain — not in a file this
-          application writes, not in a run record, not in a report, and not on a command line where anything running as you could read it.
-        </p>
+
 
         <form
           className="cred-form"
@@ -121,13 +129,13 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
           }}
         >
           <label className="cred-field">
-            <span>Kaggle username</span>
+            <span>Username</span>
             <input
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               autoComplete="off"
               spellCheck={false}
-              placeholder="your Kaggle username"
+              placeholder="Username"
             />
           </label>
           <label className="cred-field">
@@ -138,7 +146,7 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
               onChange={(event) => setKey(event.target.value)}
               autoComplete="off"
               spellCheck={false}
-              placeholder="the token from kaggle.com/settings"
+              placeholder="From kaggle.com/settings"
             />
           </label>
           <div className="cred-actions">
@@ -156,10 +164,7 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
           </div>
         </form>
 
-        <p className="cred-why">
-          A key this Mac cannot find is a refusal with the three places it looked, not a run that fails later inside a cloud job. A key
-          Kaggle has revoked comes back as Kaggle’s own words, not a guess of ours.
-        </p>
+
 
         {sentence === null ? null : <p className="cred-sentence">{sentence}</p>}
       </div>

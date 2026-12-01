@@ -375,14 +375,14 @@ export function CorpusDrawer(): JSX.Element | null {
         </div>
 
         {rows.length > 0 && shown.length === 0 ? (
-          <p className="corpus-empty mono" data-corpus-empty>
+          <p className="corpus-empty" data-corpus-empty>
             {emptyCorpusSentence(rows, query)}
           </p>
         ) : null}
 
         {ranked === null ? null : (
           <div className="corpus-index" data-corpus-index={`${ranked.answer.hits.length}-of-${ranked.answer.searched}`}>
-            <p className="corpus-index-line mono" data-corpus-index-sentence>
+            <p className="corpus-index-line" data-corpus-index-sentence>
               {ranked.answer.sentence}
             </p>
             <p className="corpus-index-method mono" data-corpus-index-method>
@@ -409,20 +409,20 @@ export function CorpusDrawer(): JSX.Element | null {
                     </button>
                   </div>
                   {hit.change.length === 0 ? (
-                    <p className="corpus-note mono">
+                    <p className="corpus-note">
                       the change: this attempt is the first under its config, so the record names nothing it replaced
                     </p>
                   ) : (
-                    <p className="corpus-note mono" data-hit-change>
+                    <p className="corpus-note" data-hit-change>
                       {`the change: ${hit.change.slice(0, 4).join(' · ')}${hit.change.length > 4 ? ` · and ${hit.change.length - 4} more` : ''}`}
                     </p>
                   )}
                   {hit.defects.length === 0 ? null : (
-                    <p className="corpus-note mono" data-hit-defects>
+                    <p className="corpus-note" data-hit-defects>
                       {`judged: ${hit.defects.join(', ')} · from the verdicts on the folder this ran in`}
                     </p>
                   )}
-                  <p className="corpus-why mono" data-hit-because>
+                  <p className="corpus-why" data-hit-because>
                     {hit.because.join(' · ')}
                   </p>
                 </li>
@@ -434,9 +434,9 @@ export function CorpusDrawer(): JSX.Element | null {
 
         {ranked !== null && ranked.rigs.length > 0 ? (
           <div className="corpus-timeline" data-corpus-timeline={ranked.rigs.length}>
-            <p className="corpus-index-line mono">the rigs</p>
+            <p className="corpus-index-line">the rigs</p>
             {ranked.rigs.map((line) => (
-              <p key={line.rig} className="corpus-note mono" data-rig-line={line.rig}>
+              <p key={line.rig} className="corpus-note" data-rig-line={line.rig}>
                 {`${line.rig} · ${line.attempts} ${line.attempts === 1 ? 'attempt' : 'attempts'}${
                   line.last === null ? ' · no date recorded' : ` · last ${line.last.slice(0, 10)}`
                 } · ${line.policies.map((policy) => `${policy.policy} ${policy.attempts}`).join(', ')}`}
@@ -473,14 +473,14 @@ export function CorpusDrawer(): JSX.Element | null {
                   {compare.includes(keyOf(row)) ? 'comparing' : 'compare'}
                 </button>
               </div>
-              {row.rig === null ? null : <p className="corpus-note mono">{`rig ${rigLine(row.rig)}`}</p>}
-              {row.note === null ? null : <p className="corpus-note mono">{row.note}</p>}
+              {row.rig === null ? null : <p className="corpus-note">{`rig ${rigLine(row.rig)}`}</p>}
+              {row.note === null ? null : <p className="corpus-note">{row.note}</p>}
               {expanded !== row.id ? null : (
                 <div className="corpus-takes-list" data-corpus-takes={row.id}>
                   {takes === null || takes.rows === null ? (
-                    <p className="corpus-absence mono">{takes?.absence ?? 'reading the folder'}</p>
+                    <p className="corpus-absence">{takes?.absence ?? 'reading the folder'}</p>
                   ) : takes.rows.length === 0 ? (
-                    <p className="corpus-absence mono">{`the takes folder is there and holds no episodes`}</p>
+                    <p className="corpus-absence">{`the takes folder is there and holds no episodes`}</p>
                   ) : (
                     <ol className="corpus-episodes">
                       {takes.rows.map((take) => (
@@ -535,7 +535,7 @@ export function CorpusDrawer(): JSX.Element | null {
                 );
                 return (
                   <>
-                    <p className="corpus-diff-head mono">{`${compared.left} \u2194 ${compared.right} \u00b7 ${comparison.sentence}`}</p>
+                    <p className="corpus-diff-head">{`${compared.left} \u2194 ${compared.right} \u00b7 ${comparison.sentence}`}</p>
                     {/* The sections first, because which part of the config moved is the
                         question; the lines below are the detail and are capped, with the count
                         of what was left out stated rather than dropped. */}
@@ -549,25 +549,25 @@ export function CorpusDrawer(): JSX.Element | null {
                     {comparison.differences.length === 0 ? null : (
                       <ol className="corpus-diff-lines">
                         {comparison.differences.slice(0, DIFF_LINES).map((difference) => (
-                          <li key={difference.key} className="corpus-diff-line mono" data-kind={difference.kind}>
+                          <li key={difference.key} className="corpus-diff-line" data-kind={difference.kind}>
                             {differenceLine(difference)}
                           </li>
                         ))}
                       </ol>
                     )}
                     {comparison.differences.length <= DIFF_LINES ? null : (
-                      <p className="corpus-absence mono" data-corpus-diff-more>
+                      <p className="corpus-absence" data-corpus-diff-more>
                         {`… and ${comparison.differences.length - DIFF_LINES} more, across ${
                           comparison.sections.length
                         } ${comparison.sections.length === 1 ? 'section' : 'sections'}`}
                       </p>
                     )}
                     {comparison.absences.map((absence) => (
-                      <p className="corpus-absence mono" key={absence}>
+                      <p className="corpus-absence" key={absence}>
                         {absence}
                       </p>
                     ))}
-                    {checkpoint === null ? null : <p className="corpus-absence mono">{checkpoint}</p>}
+                    {checkpoint === null ? null : <p className="corpus-absence">{checkpoint}</p>}
                     {(() => {
                       const rigs = diffRigs(
                         rows.find((row) => keyOf(row) === compared.left)?.rig ?? null,
@@ -576,14 +576,14 @@ export function CorpusDrawer(): JSX.Element | null {
                       );
                       return (
                         <>
-                          {rigs.absence === null ? null : <p className="corpus-absence mono">{rigs.absence}</p>}
+                          {rigs.absence === null ? null : <p className="corpus-absence">{rigs.absence}</p>}
                           {rigs.differences.map((line) => (
-                            <p className="corpus-diff-line mono" key={line} data-kind="changed">
+                            <p className="corpus-diff-line" key={line} data-kind="changed">
                               {line}
                             </p>
                           ))}
                           {rigs.absence === null && rigs.differences.length === 0 ? (
-                            <p className="corpus-absence mono">
+                            <p className="corpus-absence">
                               rig: both attempts ran on the same machine, field for field
                             </p>
                           ) : null}
@@ -594,7 +594,7 @@ export function CorpusDrawer(): JSX.Element | null {
                 );
               })()
             ) : (
-              <p className="corpus-absence mono">{compared.absence}</p>
+              <p className="corpus-absence">{compared.absence}</p>
             )}
           </div>
         )}

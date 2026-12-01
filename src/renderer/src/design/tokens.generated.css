@@ -7,44 +7,44 @@
 
 :root {
   color-scheme: dark;
-  --canvas: #0A0A0B;
-  --well: #08090A;
-  --surface: #111112;
-  --elevated: #171719;
-  --card: #1C1C1F;
-  --hairline: #2A2B2D;
+  --canvas: #0F0E0D;
+  --well: #0B0A09;
+  --surface: #141312;
+  --elevated: #1B1A18;
+  --card: #22211F;
+  --hairline: #2B2A27;
   --hairline-soft: rgba(255, 255, 255, 0.08);
   --hairline-strong: rgba(255, 255, 255, 0.16);
-  --ink: #F4F4F6;
-  --body: #CDCDCD;
-  --charcoal: #D3D3D4;
-  --mute: #9C9C9D;
-  --ash: #6A6B6C;
-  --stone: #434345;
+  --ink: #EDECEA;
+  --body: #D2D0CC;
+  --charcoal: #DEDCD8;
+  --mute: #A29F99;
+  --ash: #6E6B66;
+  --stone: #4A4844;
   --on-dark: #FFFFFF;
   --on-dark-mute: rgba(255, 255, 255, 0.72);
   --void: #000000;
-  --brand-blue: #0F62FE;
-  --brand-blue-pressed: #0353E9;
-  --brand-blue-soft: rgba(15, 98, 254, 0.12);
+  --accent: #FF6A3D;
+  --accent-pressed: #E8592E;
+  --accent-soft: rgba(255, 106, 61, 0.12);
   --pass: #59D499;
   --warn: #FFC533;
   --fail: #FF6161;
   --info: #57C1FF;
   --judgement: #FFFFFF;
-  --type-micro: 11px;
+  --type-micro: 12px;
   --leading-micro: 16px;
-  --type-caption: 12px;
+  --type-caption: 13px;
   --leading-caption: 18px;
-  --type-body: 13px;
-  --leading-body: 20px;
-  --type-title: 14px;
+  --type-body: 14px;
+  --leading-body: 21px;
+  --type-title: 15px;
   --leading-title: 22px;
-  --type-section: 16px;
+  --type-section: 17px;
   --leading-section: 24px;
-  --type-page: 20px;
-  --leading-page: 28px;
-  --type-stat: 28px;
+  --type-page: 24px;
+  --leading-page: 30px;
+  --type-stat: 30px;
   --leading-stat: 36px;
   --type-verdict: 44px;
   --leading-verdict: 48px;
@@ -72,7 +72,7 @@
   --strip-height: 32px;
   --inspector-width: 360px;
   --border: 1px;
-  --motion-hover: 60ms;
+  --motion-hover: 120ms;
   --ease-hover: cubic-bezier(0.2, 0, 0, 1);
   --motion-panel: 140ms;
   --ease-panel: cubic-bezier(0.16, 1, 0.3, 1);
@@ -82,13 +82,13 @@
   --ease-verdict: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-transport: 0ms;
   --ease-transport: none;
-  --row-height: 24px;
-  --field-height: 32px;
+  --row-height: 30px;
+  --field-height: 40px;
 }
 
 @media (min-width: 1440px) {
   :root {
-    --row-height: 28px;
+    --row-height: 32px;
   }
 }
 

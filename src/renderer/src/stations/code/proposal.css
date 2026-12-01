@@ -49,7 +49,7 @@
 .slot-accept:focus-visible,
 .slot-reject:focus-visible,
 .slot-reason:focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

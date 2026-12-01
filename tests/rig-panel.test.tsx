@@ -65,7 +65,7 @@ describe('the board before a take', () => {
     expect(cells).toHaveLength(9);
     expect(cells.every((cell) => cell.state === 'wait')).toBe(true);
     expect(boardVerdict(cells).state).toBe('waiting');
-    expect(boardVerdict(cells).sentence).toContain('nothing is connected');
+    expect(boardVerdict(cells).sentence).toContain('No robot connected');
   });
 
   it('calls a missing part absent rather than fine, and says the arm is simulated', async () => {
@@ -199,7 +199,7 @@ describe('the panel a person reaches', () => {
     expect(rigConnect).not.toHaveBeenCalled();
 
     const button = container.querySelector('[data-rig-connect]') as HTMLButtonElement;
-    expect(button.textContent).toBe('connect rig');
+    expect(button.textContent).toBe('Connect robot');
     await act(async () => {
       button.click();
       await Promise.resolve();

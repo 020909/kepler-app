@@ -58,7 +58,7 @@ export function ClaimFiling(): JSX.Element | null {
   if (root === null) {
     return (
       <section className="claim-filing" data-claim-filing="no-folder" aria-label="File the claim">
-        <p className="claim-filing-title mono">Filing the claim</p>
+        <p className="claim-filing-title">Filing the claim</p>
         <p className="claim-filing-sentence" data-claim-absence>
           no folder is open, so there is no number to claim: a claim is about a measurement somebody
           else can go and look at
@@ -84,7 +84,7 @@ export function ClaimFiling(): JSX.Element | null {
       data-claim-filing={written === null ? 'unfiled' : written.refused ? 'incomplete' : 'written'}
       aria-label="File the claim"
     >
-      <p className="claim-filing-title mono">Filing the claim</p>
+      <p className="claim-filing-title">Filing the claim</p>
       <p className="claim-filing-sentence">
         every pin is a fact about this folder — the config the attempt ran, the evaluation the number
         was read from, the newest pinned reference set — so nothing here asks you to type a hash
@@ -114,7 +114,7 @@ export function ClaimFiling(): JSX.Element | null {
 
       {written === null ? null : (
         <p
-          className="claim-filing-sentence mono"
+          className="claim-filing-sentence"
           data-claim-result={written.refused ? 'incomplete' : 'written'}
           data-claim-folder={askedAbout ?? ''}
         >

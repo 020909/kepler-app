@@ -265,7 +265,7 @@ export function rigCells(options: {
       key: `waiting-${at}`,
       label,
       state: 'wait' as const,
-      reading: 'nothing has answered: press connect rig',
+      reading: 'Not connected',
       fix: null,
     }));
   }
@@ -334,7 +334,7 @@ export function boardVerdict(cells: readonly RigCell[]): BoardVerdict {
   if (waiting.length === cells.length) {
     return {
       state: 'waiting',
-      sentence: 'nothing is connected, so no cell has been read',
+      sentence: 'No robot connected',
       worst: null,
     };
   }

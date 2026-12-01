@@ -204,7 +204,7 @@
 
 .change-accept:focus-visible,
 .change-refuse:focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -273,7 +273,7 @@
 
 .compose-input:focus-visible,
 .compose-after:focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -300,8 +300,8 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--void);
-  background: var(--brand-blue);
-  border: 1px solid var(--brand-blue);
+  background: var(--accent);
+  border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }

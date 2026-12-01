@@ -70,7 +70,7 @@ export function TrialPanel({ request }: { readonly request: { root: string | nul
     >
       <div className="trial-head">
         <p className="trial-title">Paired over the sample</p>
-        <p className="trial-line mono" data-trial-line>
+        <p className="trial-line" data-trial-line>
           {sentence ?? report?.refusal ?? report?.line ?? 'reading the two arms'}
         </p>
         {report === null || report.refusal !== null ? null : (

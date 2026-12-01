@@ -106,10 +106,6 @@ export function BriefStation(): JSX.Element {
           <h1 className="station-title" id="station-title">
             Handoff
           </h1>
-          <p className="station-statement">
-            What crosses to another person: the reference set, the intervals, the worst episodes,
-            and one box for the words that are yours.
-          </p>
         </div>
         <HandoffCard input={DEMO_HANDOFF} />
         {/* The last step of the product's own argument, reachable from the window. */}
@@ -126,8 +122,7 @@ export function BriefStation(): JSX.Element {
         <h1 className="station-title" id="station-title">
           {STATION.title}
         </h1>
-        <p className="station-statement">{STATION.statement}</p>
-        <p className="station-scope mono" data-brief-iteration={selected?.id ?? 'none'}>
+        <p className="station-scope" data-brief-iteration={selected?.id ?? 'none'}>
           {`the brief over ${scopeLine(selected ?? null)}`}
         </p>
       </div>
@@ -184,7 +179,7 @@ export function BriefStation(): JSX.Element {
                   {section.rows.slice(0, 4).map((row, at) => (
                     <li className="brief-row" key={`${row.kind}-${at}`} data-row={row.kind}>
                       <span className="brief-subject mono">{row.subject}</span>
-                      <span className="brief-line mono">{row.line}</span>
+                      <span className="brief-line">{row.line}</span>
                       <span className="brief-design mono">{row.design}</span>
                     </li>
                   ))}
@@ -194,7 +189,7 @@ export function BriefStation(): JSX.Element {
           </ol>
 
           {brief.sentence === null ? null : (
-            <p className="brief-sentence mono" data-brief-sentence="none">
+            <p className="brief-sentence" data-brief-sentence="none">
               {brief.sentence}
             </p>
           )}
