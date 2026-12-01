@@ -22,7 +22,7 @@
  * - **The scene's own success predicate**, computed from the final cup pose and the drawer's joint,
  *   never from a threshold invented after looking at the labels.
  */
-import { clampPose, toolPoint } from '../../renderer/src/stations/spatial/kinematics.ts';
+import { clampPose, toolPoint } from '../../shared/embodiment/kinematics.ts';
 import { SO101_EMBODIMENT } from '../../shared/embodiment/so101.ts';
 import type { DatasetEpisodeRows } from '../../shared/lerobot.ts';
 import type { ScenePlan, Triple } from '../../shared/scene.ts';

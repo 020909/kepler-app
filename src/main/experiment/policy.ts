@@ -17,7 +17,7 @@
  * table's own limits, and using the arena constant here would silently allow the shoulder to turn
  * 512 radians.
  */
-import { clampPose, toolPoint } from '../../renderer/src/stations/spatial/kinematics.ts';
+import { clampPose, toolPoint } from '../../shared/embodiment/kinematics.ts';
 import { SO101_EMBODIMENT } from '../../shared/embodiment/so101.ts';
 import type { ScenePlan, Triple } from '../../shared/scene.ts';
 import { sceneSuccess } from '../../shared/scene-compile.ts';

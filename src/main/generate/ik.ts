@@ -13,7 +13,7 @@
  * against five unknowns, so it is a least-squares problem and the residual it returns is the one
  * the caller refuses a sample over.
  */
-import { clampPose, segmentsFor, toolPoint } from '../../renderer/src/stations/spatial/kinematics.ts';
+import { clampPose, segmentsFor, toolPoint } from '../../shared/embodiment/kinematics.ts';
 import { SO101_JOINTS, type Pose } from '../../shared/embodiment/so101.ts';
 import type { Triple } from '../../shared/scene.ts';
 

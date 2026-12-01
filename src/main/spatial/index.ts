@@ -18,7 +18,7 @@
  * walks is the file's whole tree — the fixed `gripper_frame_joint` included — because a driver that
  * skipped half the model would be the first step towards the second copy.
  */
-import { framesForChain, transformPoint } from '../../renderer/src/stations/spatial/kinematics.ts';
+import { framesForChain, transformPoint } from '../../shared/embodiment/kinematics.ts';
 import { SO101_GRASP, SO101_PROXIES, SO101_TOOL_CHAIN } from '../../shared/embodiment/so101.ts';
 import { stretchedPose, type Axes, type IkForward, type IkModel } from '../../shared/inverse-kinematics.ts';
 import { checkReachability, type Arm, type ReachabilityReading, type ReachabilityRequest } from '../../shared/reachability.ts';
