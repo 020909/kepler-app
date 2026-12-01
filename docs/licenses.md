@@ -19,6 +19,18 @@ isolation, not compliance.
 | Datasets | Any dataset opened from disk | the dataset's own terms | the dataset's `meta/info.json` and source page; not re-licensed by Kepler |
 | Research fixtures | `fixtures/published/` | the published evaluation's own terms | verify before redistribution; the fixture README names the source |
 
+## Conformance sources
+
+`pnpm conformance` downloads these pinned revisions into `.cache/conformance/` (git-ignored, 644 MB
+for the three trees on 1 December 2026) and checks the licence text before writing the manifest. They
+are inputs for the B10 assertions, not files the application redistributes.
+
+| Source | Pin | Licence | Evidence |
+| --- | --- | --- | --- |
+| MuJoCo Menagerie — Franka Panda, Unitree G1, Hello Robot Stretch | `79a68d43c43bf2a2b281495be4c0fe7759506db2` | Apache-2.0 | `.cache/conformance/mujoco-menagerie/LICENSE` |
+| Universal Robots ROS 2 Description — URDF/Xacro | `0eb1a861f7772fceb38510d90fa2f98ec668070c` | BSD-3-Clause | `.cache/conformance/ur-ros2-description/LICENSE` |
+| LeRobot `lerobot/pusht` — metadata and one episode | `7628202a2180972f291ba1bc6723834921e72c19` | MIT | dataset card, `license:mit` |
+
 ## Rules
 
 - **Code, weights, meshes and datasets are separate tracks.** A repository's MIT licence on its

@@ -19,3 +19,6 @@ __pycache__/
 
 # The fossil index a folder read writes when nobody names one: a cache, never an input.
 kepler-fossils.db
+
+# Pinned conformance repositories and one public dataset: downloads, not repository input.
+.cache/
