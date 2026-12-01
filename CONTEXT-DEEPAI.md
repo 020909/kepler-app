@@ -1,9 +1,9 @@
 # deepAI working context
 
 ## Current step
-A1 is complete. The next step is A2: move the SO-101 data from `src/renderer/src/stations/spatial/so101.ts` into `src/shared/embodiment/so101.ts` as an `Embodiment`, and leave the renderer file as a thin re-export.
+A2 is complete. The next step is A3: switch the seven main-process importers from `src/renderer/src/stations/spatial/so101.ts` to `src/shared/embodiment/so101.ts`, and pass an `Embodiment` where practical instead of importing SO-101 directly.
 
-Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`.
+Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`.
 
 ## Verified capability map
 Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `built` means the code path exists and is referenced by a test or the context record; `partial` means the code works for one domain or one operation and says so; `documented only` means a report or brief describes it and no implementation exists; `unverified` means nobody measured it.
@@ -16,7 +16,7 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - Experiment loop — `src/main/experiment/index.ts:176` run, `:943` sign; `src/main/experiment/parse.ts:61` · built for the SO-101/desk task; partial as a universal loop.
 - English sentence and scene — `src/main/experiment/parse.ts:61`, `src/shared/scene.ts:397` · partial. SO-101 and the desk vocabulary are hard-coded; the vocabulary join reads names, not kinematics.
 - Boundary: main imports renderer geometry — `src/main/experiment/index.ts:35` and the six files named by `grep -rn renderer/src/stations/spatial/so101 src/main` · built, wrong boundary. A2/A3 remove it.
-- Shared embodiment contract — `src/shared/embodiment/types.ts` · built at A1, types only. A2 moves the SO-101 behind it; `src/shared/adapters/` still does not exist and is A10.
+- Shared embodiment contract — `src/shared/embodiment/types.ts` (A1) and `src/shared/embodiment/so101.ts` (A2) · built. The SO-101 is an `Embodiment` with 7 joints, 8 links, a parallel jaw and a six-channel action/observation space; the renderer re-exports it. `src/shared/adapters/` still does not exist and is A10.
 - Local simulation — `src/main/sim/index.ts:16`, `sim/rollout.py`, `sim/physics.py` · built for MuJoCo/PushT; partial across engines (no Genesis, Isaac or Gazebo adapter).
 - Remote fit — `src/main/remote/kaggle.ts:225` KaggleDriver; `sim/train.py` · built. A fit has run from the application but a person has not pressed the button (KNOWN-DEFECTS); SSH and Slurm are absent.
 - Data intake — `src/shared/intake.ts:28`, `src/main/intake/index.ts:60`, `src/main/intake/detect.ts:128-134` · built for LeRobot, rosbag2 (sqlite3), DROID, UMI and ALOHA; MCAP is refused by name.
@@ -38,7 +38,7 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - Seeded SO-101: `make the SO-101 pick up the red cup and put it in the drawer`, seed 7, 200 held-out, kinematic. Result: **99.0% [96.4, 99.7]** over 200 held-out episodes (198/200), Wilson 95, 84.5 s at load 9.31, marked not judged. The fit ran on a Kaggle T4 (`sha256:0f3332184f611…`); the claim was written and the bundle refused because no person was present. Trial: `/tmp/kepler-so101-baseline-0.3/trial.json`.
 
 ## Code map
-- `src/shared/`: contracts and pure arithmetic — `identity`, `iteration`, `stats`, `paired`, `cluster`, `physics-audit`, `intake`, `lerobot`, `scene`, `adoption`, `project`, `operation`, and the new `embodiment/types.ts` (A1). Main and renderer both import from here.
+- `src/shared/`: contracts and pure arithmetic — `identity`, `iteration`, `stats`, `paired`, `cluster`, `physics-audit`, `intake`, `lerobot`, `scene`, `adoption`, `project`, `operation`, and `embodiment/{types,urdf,so101}.ts` (A1/A2). Main and renderer both import from here.
 - `src/main/`: the record and the processes — `fossil` (read a folder), `experiment` (the nine-step loop), `remote/kaggle` (fit), `sim` (Python entry points), `intake` (foreign data), `code` (agent tools and sandbox), `operation` (model, egress, provenance), `envelope`/`attestation`/`verifier` (claims), `rig` (hardware record).
 - `src/renderer/src/`: `design/shell.ts` (stations and tokens), `state/` (Zustand store, selection), `stations/` (seven bodies), `components/` (rail, strip, agent, settings).
 - `sim/`: Python processes — `rollout.py` (MuJoCo/kinematic), `physics.py`, `train.py`, `rig.py`.
@@ -54,3 +54,5 @@ Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `b
 - The parser/scene one-domain limit is a fact, not a bug to hide: the Stage A vocabulary work must keep the explicit assumptions and the refusal sentences.
 - A1's contract is canonical SI/right-handed/`xyzw` with named quaternion components; source conventions live in `Convention` objects, never in a bare transform. `Provenance` is discriminated so `inferred` and `executable-load` can name a note instead of a line.
 - A1 keeps `mimic` and `passive` in `JointKind` and also carries `JointSpec.passive`; A2 must map the SO-101 without losing either fact. The compile sample is `tests/embodiment-types.test.ts`.
+- A2 keeps `SO101_JOINTS` and `SO101_TOOL_CHAIN` unchanged and builds `SO101_EMBODIMENT` from them. The contract's transforms are canonical `xyzw`; the URDF's published `rpy` is converted, not stored. `src/shared/embodiment/urdf.ts` holds the parser types so the shared table never imports the renderer.
+- The seven main-process importers still point at `src/renderer/src/stations/spatial/so101.ts`, which is now only a re-export. A3 changes those imports; until then, the boundary is not proven by `grep`.

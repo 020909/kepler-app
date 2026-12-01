@@ -10,27 +10,16 @@
  * the origin, because a chain built from silence draws an arm that is not there.
  */
 
-export interface UrdfOrigin {
-  readonly xyz: readonly [number, number, number];
-  readonly rpy: readonly [number, number, number];
-}
+import type {
+  UrdfJoint,
+  UrdfJointType,
+  UrdfModel,
+  UrdfOrigin,
+} from '../../../../shared/embodiment/urdf.ts';
 
-export type UrdfJointType = 'revolute' | 'continuous' | 'prismatic' | 'fixed';
-
-export interface UrdfJoint {
-  readonly name: string;
-  readonly type: UrdfJointType;
-  readonly parent: string;
-  readonly child: string;
-  readonly origin: UrdfOrigin;
-  readonly axis: readonly [number, number, number];
-  readonly limit: { readonly lower: number; readonly upper: number } | null;
-}
-
-export interface UrdfModel {
-  readonly name: string;
-  readonly joints: readonly UrdfJoint[];
-}
+// The shapes are shared with main so the SO-101 table can move out of the renderer; the parser
+// below is still the viewport's own.
+export type { UrdfJoint, UrdfJointType, UrdfModel, UrdfOrigin };
 
 const JOINT_TYPES: readonly UrdfJointType[] = ['revolute', 'continuous', 'prismatic', 'fixed'];
 
