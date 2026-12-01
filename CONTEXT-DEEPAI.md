@@ -4,7 +4,7 @@ Updated 1 December 2026 at `d0a0f3e6`. This file is the current state, not the A
 
 ## Current step
 
-K2 is 26 of 26, K3 is 22 of 22, K4 is 27 of 28 and K5 is 10 of 24. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K4 is 27 of 28: 25 physical checks, a 14-case corpus with zero false positives, and a pre-run gate. The one open step is self-collision at zero, which the geometry contract cannot express because a shape has no pose; it is documented in `docs/lies.md`. K5 has the findings in the panel and the Monaco markers; its open half is the 3D overlays, the fix-it overlay write and the demo gate.
+K2 is 26 of 26, K3 is 22 of 22, K4 is 27 of 28, K5 is 10 of 24 and K6 is 2 of 28. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K4 is 27 of 28: 25 physical checks, a 14-case corpus with zero false positives, and a pre-run gate. The one open step is self-collision at zero, which the geometry contract cannot express because a shape has no pose; it is documented in `docs/lies.md`. K5 has the findings in the panel and the Monaco markers; its open half is the 3D overlays, the fix-it overlay write and the demo gate.
 
 Nothing is blocked. K3 is open on four hardening steps; K4 can start while they are carried, but the plan must say so in `LAUNCH-PROGRESS.md` rather than pretend the chunk closed.
 
@@ -18,9 +18,10 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | K3 | 22 | done | `src/main/sim/scenarios.ts`, `docs/robots.json`, `tests/robot-scenarios.test.ts` |
 | K4 | 28 | 27 done | `src/shared/invariants/{runtime,lies}.ts`, `docs/lies.json`, `docs/lies.md`; self-collision open |
 | K5 | 24 | 10 done | discovery diagnostics, markers, F8, severity filters, fixtures, `docs/demo-lies.md`; overlays and fix-its open |
-| K6-K20 | | pending | `docs/LAUNCH-PLAN.md` |
+| K6 | 28 | 2 done | `src/main/evaluation/fairness.ts`, `tests/fairness.test.ts`; suite identity and runner open |
+| K7-K20 | | pending | `docs/LAUNCH-PLAN.md` |
 
-Overall: 133 of 537 steps, 404 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 135 of 537 steps, 402 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 

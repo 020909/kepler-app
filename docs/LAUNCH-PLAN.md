@@ -466,8 +466,8 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K6.3 Fingerprint every initial state by hashing the reset state vector and the object poses. · test: one moved object changes one fingerprint
 - [ ] K6.4 Hash the success predicate source and refuse a suite whose predicate changed after sealing. · test: `PREDICATE_CHANGED`
 - [ ] K6.5 Pin the engine name and version into the suite. · test: a MuJoCo 3.4 suite cannot run on 4.0 without a refusal
-- [ ] K6.6 Add `src/main/evaluation/fairness.ts` with the five eligibility rules from ADR-005. · test: one fixture per rule
-- [ ] K6.7 Close the refusal code set: `SUITE_DIFFERENT`, `SEEDS_DIFFERENT`, `ENGINE_DIFFERENT`, `RIG_DIFFERENT`, `PREDICATE_CHANGED`, `UNSEALED`, `INSUFFICIENT_TRIALS`, `SAME_POLICY`. · test: one fixture per code
+- [x] K6.6 Add `src/main/evaluation/fairness.ts` with the five eligibility rules from ADR-005. · test: one fixture per rule
+- [x] K6.7 Close the refusal code set: `SUITE_DIFFERENT`, `SEEDS_DIFFERENT`, `ENGINE_DIFFERENT`, `RIG_DIFFERENT`, `PREDICATE_CHANGED`, `UNSEALED`, `INSUFFICIENT_TRIALS`, `SAME_POLICY`. · test: one fixture per code
 - [ ] K6.8 Plan the interleaving: even states run the candidate first, odd the baseline. · test: a 30-state plan alternates 15/15
 - [ ] K6.9 Run both arms through the same runner with the same state restored before each. · test: the state hash before each arm matches the fingerprint
 - [ ] K6.10 Wire Wilson, Newcombe paired and exact McNemar from the existing modules. · test: a known 63/200 versus 200/200 reproduces −68.5 pp
