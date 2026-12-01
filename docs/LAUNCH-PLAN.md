@@ -958,7 +958,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K18.2 Write `Kepler.dmg.sha256` beside the dmg and print it in the build log. · test: `shasum -a 256` matches
 - [ ] K18.3 Put the version, the commit and the build time in About and in `kepler --version` if the binary answers. · test: the three values match the build
 - [ ] K18.4 Add a first-run note for Gatekeeper: what the dialog says, what to click, and why it is unsigned. · test: the copy is in the app and in `INSTALL.md`
-- [ ] K18.5 Extend `smoke:packaged` to open the app, load a model, step 10 s and exit. · test: the packaged smoke run passes
+- [x] K18.5 Extend `smoke:packaged` to open the app, load a model, step 10 s and exit. · test: the packaged smoke run passes
 - [ ] K18.6 Add an `uncaughtException` handler in main that writes a redacted crash file and keeps the window alive. · test: `tests/crash-main.test.ts`
 - [ ] K18.7 Add an `unhandledRejection` handler with the same contract. · test: one fixture each
 - [ ] K18.8 Handle `render-process-gone`: reload the window, restore the layout and the last selection. · test: `tests/crash-renderer.test.ts`

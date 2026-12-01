@@ -135,10 +135,18 @@ const clean = await mkdtemp(path.join(tmpdir(), 'kepler-release-'));
 const reportFile = path.join(clean, 'smoke.jsonl');
 
 try {
+  /**
+   * The harness that runs this check may itself be an Electron process with
+   * `ELECTRON_RUN_AS_NODE=1` in its environment. Inheriting it turns the packaged app into a Node
+   * script: it never opens a window, writes no report and is killed at the budget. The override is
+   * the harness's, not the app's, so it is removed here and nowhere else.
+   */
+  const smokeEnv = { ...process.env };
+  delete smokeEnv['ELECTRON_RUN_AS_NODE'];
   const { stdout } = await run(binary, [], {
     cwd: clean,
     env: {
-      ...process.env,
+      ...smokeEnv,
       KEPLER_SMOKE: '1',
       KEPLER_SMOKE_OUT: reportFile,
       KEPLER_AI: 'off',

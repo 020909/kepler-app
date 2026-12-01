@@ -25,7 +25,7 @@ partial, four have not started.
 | K15 | 5/26 | inventory, sheet, scope, error state, secret guard; reset, validation, onboarding, states open |
 | K16 | 0/28 | not started |
 | K17 | 0/24 | not started |
-| K18 | 9/26 | update manifest, crash builder, Applications link and checksum; packaged smoke, crash wiring and update UI open |
+| K18 | 10/26 | update manifest, crash builder, dmg link/checksum and packaged smoke; crash wiring and update UI open |
 | K19 | 16/24 | docs and landing; checksum, Pages deploy, Help, usability pass open |
 | K20 | 0/24 | release candidate not started |
 
@@ -50,9 +50,10 @@ partial, four have not started.
 `dist/Kepler.dmg.sha256` records `7c4f23ca…`. `scripts/package.mjs` now creates a read-write image,
 adds the link, converts to UDZO and writes the checksum.
 
-`node scripts/release-check.mjs` passes the file, robot, lie and fairness checks, then **fails at the
-packaged smoke**: the app launches, stays alive, writes no `smoke.jsonl` and is killed at the budget
-(SIGTERM). The artifact is no longer stale, but it is still not proven to open. K18.5 stays open.
+`node scripts/release-check.mjs` now passes every check, including the packaged smoke: the app
+opened in **1,807 ms** and SQLite opened. The first failure was the harness leaking
+`ELECTRON_RUN_AS_NODE=1` into the app; `release-check` now strips that override. The artifact is
+proven on this machine, not yet on three fresh accounts.
 
 ### 2. The launch gate is 0 of 20
 
@@ -126,7 +127,7 @@ see the 3D overlays, or install a working dmg from this tree.
 
 ## Ship order
 
-1. **Make the packaged smoke report and pass.** The dmg is rebuilt and has its link and checksum, but the app writes no report; until it does, the artifact is not a beta.
+1. **Run the install on fresh accounts and offline.** The dmg opens here with its link and checksum; fresh-account and offline installs are K20.
 2. **K7 Evaluate** and the Deploy station/HALT: the two surfaces the launch demo depends on.
 3. **K14–K17**: palette, layouts, onboarding, states, accessibility, 1280.
 4. **K18**: Applications link, checksum, crash wiring, update check, drills.
