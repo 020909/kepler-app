@@ -9,6 +9,8 @@ import { IntakeDrawer } from './components/IntakeDrawer';
 import { SweepPanel } from './components/SweepPanel';
 import { IterationStrip } from './components/IterationStrip';
 import { ContextBar } from './components/ContextBar';
+import { BottomDock } from './components/BottomDock';
+import { StatusBar } from './components/StatusBar';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
 import { ActionSurface } from './stations/actions/ActionSurface';
@@ -159,6 +161,8 @@ export function App(): JSX.Element {
         <IterationStrip />
         <ContextBar />
         <StationSurface />
+        <BottomDock />
+        <StatusBar />
       </div>
       {/*
         The inspector and the agent share the right-hand column. The agent is not a layer over the
