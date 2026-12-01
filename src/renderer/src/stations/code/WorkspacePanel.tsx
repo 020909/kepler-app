@@ -216,6 +216,9 @@ export function WorkspacePanel(): JSX.Element | null {
         </ul>
       )}
 
+      {diagnostics.length === 0 && state === 'ready' ? (
+        <p className="workspace-note" data-workspace-findings-empty>No physical findings</p>
+      ) : null}
       {diagnostics.length === 0 ? null : (
         <ul className="workspace-rows" data-workspace-diagnostics={diagnostics.length}>
           {diagnostics.map((diagnostic) => {

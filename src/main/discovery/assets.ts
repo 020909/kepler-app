@@ -1,10 +1,12 @@
 import { open, readdir, stat } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { dataFilePath, readInfo } from '../lerobot/index.ts';
 import { parquetColumns } from '../lerobot/parquet.ts';
 import { parseUrdf } from '../../shared/embodiment/urdf-parse.ts';
 import { embodimentFromUrdf } from '../../shared/embodiment/from-urdf.ts';
+import { parseMjcf } from '../../shared/embodiment/from-mjcf.ts';
 import type { Embodiment } from '../../shared/embodiment/types.ts';
 import {
   WORKSPACE_SCHEMA,
@@ -170,6 +172,7 @@ export async function discoverAssets(request: AssetRequest): Promise<AssetDiscov
   const unknowns: WorkspaceUnknown[] = [];
   const diagnostics: WorkspaceDiagnostic[] = [];
   const embodiments: Embodiment[] = [];
+  const seenEmbodiments = new Set<string>();
   const skipped: string[] = [];
   const seen = new Set<string>();
   const seenDatasets = new Set<string>();
@@ -332,6 +335,28 @@ export async function discoverAssets(request: AssetRequest): Promise<AssetDiscov
       }
       if (isMjcf && reading.text.includes('<mujoco')) {
         const summary = mjcfSummary(reading.text);
+        // A discovered MJCF is also an embodiment, so the physical checks see the same file the
+        // world viewer does. Includes are resolved statically from the model's own directory.
+        if (!seenEmbodiments.has(relative)) {
+          seenEmbodiments.add(relative);
+          try {
+            const parsed = parseMjcf({
+              file: relative,
+              text: reading.text,
+              kind: 'other',
+              readInclude: (name: string) => {
+                try {
+                  return readFileSync(path.resolve(path.dirname(full), name), 'utf8');
+                } catch {
+                  return null;
+                }
+              },
+            });
+            embodiments.push(parsed.embodiment);
+          } catch (error) {
+            diagnostics.push(diagnostic({ id: `diagnostic:${relative}#mjcf`, code: 'MJCF_PARSE_ERROR', message: `could not read ${relative} as an embodiment: ${(error as Error).message}`, file: relative, severity: 'warning' }));
+          }
+        }
         const id = `world:${relative}`;
         if (!seen.has(id)) {
           seen.add(id);

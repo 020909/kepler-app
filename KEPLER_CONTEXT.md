@@ -11,7 +11,7 @@
 
 New modules: `src/shared/embodiment/from-mjcf.ts`, `src/shared/invariants/{runtime,lies}.ts`, `src/main/embodiment/{mjcf-builtins,cache,builtins-view}.ts`, `src/main/sim/{mujoco,supervisor,step-log,adapter,desk,registry,run,scenarios}.ts`, `sim/mujoco_worker.py`. Protocol: `docs/protocol-v2.md`. Evidence: `docs/any-robot.md`, `docs/robots.json`, `docs/lies.json`, `docs/lies.md`.
 
-K4's one open step is self-collision at the zero pose: the geometry contract carries no shape position or rotation, so a check would be a guess. It is written down in `docs/lies.md` and carried. The next chunk is K5, the surface that shows these findings in the file, the joint and the 3D model.
+K4's one open step is self-collision at the zero pose: the geometry contract carries no shape position or rotation, so a check would be a guess. It is written down in `docs/lies.md` and carried. K5 is 8 of 24: physical findings from discovery now appear in the panel and the Monaco markers, with two lie fixtures and a demo; the 3D overlays and the fix-it overlay write are still open.
 
 ---
 

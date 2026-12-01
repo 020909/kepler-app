@@ -13,7 +13,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K2 | 26 | done (26 of 26) | [x] | 1-26: protocol v2, worker, client, determinism, timeout and crash, adapter, registry, supervisor, bounded step log, timing, PNG render, Simulate button, bundle check, docs, gate, and the real SO-101 desk simulator |
 | K3 | 22 | done (22 of 22) | [x] | 1-22: four scenarios, negatives, determinism, script, JSON, matrix, render record, release check, 1.5 GB worker bound, capability rows, actuator-missing and missing-mesh refusals |
 | K4 | 28 | in progress (27 of 28) | [x] | 1-14, 16-28: runtime checks, 14-case corpus, zero false positives, pre-run gate, bound, docs; open 15 self-collision (the geometry contract carries no shape pose) |
-| K5 | 24 | pending | [ ] | |
+| K5 | 24 | in progress (8 of 24) | [ ] | 3 Monaco markers via the existing path, 12 empty state, 17-19 two lie fixtures and a demo, 21 suite, 22 note; open 3D overlays, fix-it overlay writes, F8, filters, screenshots, perf, gate |
 | K6 | 28 | pending | [ ] | |
 | K7 | 22 | pending | [ ] | |
 | K8 | 27 | pending | [ ] | cut line: if the gate misses, report and continue at K9 |
@@ -38,6 +38,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 ## Log
 
+- 2026-12-01T15:22-05:00 K5 started, 8 of 24. Discovery now builds an `Embodiment` from a discovered MJCF as well as a URDF, so the static invariants run at the same front door; their findings become `WorkspaceDiagnostic` rows, which means they appear in the panel, open the file and line, and reach the existing Monaco markers without a second renderer. Two fixtures: `fixtures/lies/degree-lie` (a URDF written in degrees) and `fixtures/lies/mass-lie` (an MJCF with mass -1). The panel says `No physical findings` instead of hiding an empty section. `tests/workspace-invariants.test.ts` 3/3; `docs/demo-lies.md` is the 90-second demo.
 - 2026-12-01T15:12-05:00 Suite-load flake fixed: three tests failed only when the whole suite ran, because four MuJoCo workers competed for the CPU. Load and run now get a 60 s bound for heavy operations (the 1 s timeout test still proves the kill path), and the abort test waits up to 10 s for the server close. Full suite: **2,339 passed, 4 skipped (2,343 cases)** across 271 files.
 - 2026-12-01T15:04-05:00 K3 closed at 22 of 22. The 1.5 GB worker bound is asserted after 5,000 steps; the model panel carries a capability line; a scenario driven by a model with no actuators refuses with `ACTUATOR_MISSING`; a missing mesh is reported with its path and link. Four-domain matrix unchanged and green.
 - 2026-12-01T14:55-05:00 K2.16 closed: the shared `SO101_SIMULATOR` stub that answered `SIM_BINARY_MISSING` is gone; `src/main/sim/desk.ts` compiles a desk plan with `physicsScene`, loads it from a temp directory, steps it on the real worker and removes the file on close. `tests/desk-simulator.test.ts` proves a compiled plan resets, steps and closes. K2 is 26 of 26.

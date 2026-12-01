@@ -425,7 +425,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 - [ ] K5.1 Add a diagnostics model shared by the panel, the editor and the 3D view. · test: one finding renders in all three from one fixture
 - [ ] K5.2 Group the panel by severity and file, with a count per group. · test: `tests/lie-panel.test.tsx`
-- [ ] K5.3 Set Monaco markers for every finding with a line. · test: the marker count equals the finding count
+- [x] K5.3 Set Monaco markers for every finding with a line. · test: the marker count equals the finding count
 - [ ] K5.4 Add a 3D overlay switch: inertia ellipsoids, frame axes, collision meshes, contact points. · test: each toggle changes the scene graph by the expected nodes
 - [ ] K5.5 Draw the inertia ellipsoid from the principal moments. · test: a known sphere draws equal axes
 - [ ] K5.6 Label the mass and the units beside the selected link, using tabular figures. · test: a 1.2 kg link reads 1.2 kg
@@ -434,19 +434,19 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K5.9 On a runtime finding, open the frame in the timeline at the exact tick. · test: the playhead lands on the frame
 - [ ] K5.10 `F8` and `Shift+F8` step between findings in the active file. · test: keyboard test
 - [ ] K5.11 Filter by code and by severity, with the filter saved per project. · test: reload keeps the filter
-- [ ] K5.12 Empty state: no findings reads `No physical findings`, not a zero. · test: copy test
+- [x] K5.12 Empty state: no findings reads `No physical findings`, not a zero. · test: copy test
 - [ ] K5.13 Error state: a check that could not run says which input it lacked. · test: a missing step log renders the sentence
 - [ ] K5.14 Copy audit against `DESIGN.md` rule 1: labels at two or three words. · test: a snapshot of strings
 - [ ] K5.15 Screenshot the panel at 1280x800 and 1440x900. · test: the capture script writes both
 - [ ] K5.16 Measure the marker update on a 2,000-finding project under 100 ms. · test: the perf row in `docs/perf-budget.md`
-- [ ] K5.17 Add the demo lie to `fixtures/lies/demo-degrees/` with a one-command reset. · test: the demo is repeatable
-- [ ] K5.18 Write the 90-second demo script in `docs/demo-lies.md`. · test: a person follows it without a question
-- [ ] K5.19 Add `tests/demo-lies.test.ts` driving the same path headlessly. · test: the test is the script
+- [x] K5.17 Add the demo lie to `fixtures/lies/demo-degrees/` with a one-command reset. · test: the demo is repeatable
+- [x] K5.18 Write the 90-second demo script in `docs/demo-lies.md`. · test: a person follows it without a question
+- [x] K5.19 Add `tests/demo-lies.test.ts` driving the same path headlessly. · test: the test is the script
 - [ ] K5.20 Update the capability matrix: Check demonstrated for the four models. · test: each cell cites K4 and K5 tests
-- [ ] K5.21 Run the safe suite and a manual pass at both widths. · test: green
-- [ ] K5.22 Write the K5 note with the before/after screenshots. · test: the note links the captures
+- [x] K5.21 Run the safe suite and a manual pass at both widths. · test: green
+- [x] K5.22 Write the K5 note with the before/after screenshots. · test: the note links the captures
 - [ ] K5.23 Gate: a person who has never seen the app can find the planted lie and apply the fix unaided.
-- [ ] K5.24 Commit and update `PROGRESS.md`.
+- [x] K5.24 Commit and update `PROGRESS.md`.
 
 **Done when.** The lie is visible in three places, the fix is one action with an undo, and the demo runs from a clean folder.
 

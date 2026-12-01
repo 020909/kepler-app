@@ -1,0 +1,9 @@
+<mujoco model="mass-lie">
+  <worldbody>
+    <body name="arm">
+      <joint name="shoulder" type="hinge" range="-1 1"/>
+      <geom type="box" size="0.1 0.1 0.1"/>
+      <inertial mass="-1" diaginertia="0.1 0.1 0.1"/>
+    </body>
+  </worldbody>
+</mujoco>

@@ -2,6 +2,7 @@ import { discoverAssets, type AssetLimits } from './assets.ts';
 import { discoverManifests, type ManifestLimits } from './manifests.ts';
 import type { WorkspaceScanView } from '../../shared/discovery.ts';
 import type { WorkspaceReport } from '../../shared/workspace.ts';
+import { checkInvariants } from '../../shared/invariants/index.ts';
 
 /**
  * One workspace scan: stage 1 and stage 2 over the same root.
@@ -29,6 +30,22 @@ export async function scanWorkspace(root: string, options: ScanOptions = {}): Pr
   const diagnostics = new Map<string, WorkspaceReport['diagnostics'][number]>();
   for (const entry of [...manifests.unknowns, ...assets.report.unknowns]) unknowns.set(entry.id, entry);
   for (const entry of [...manifests.diagnostics, ...assets.report.diagnostics]) diagnostics.set(entry.id, entry);
+  // The physical invariants are part of the same panel and the same Monaco markers: a discovered
+  // embodiment is checked here, so a lie is a finding beside the file that declares it.
+  for (const embodiment of assets.embodiments) {
+    for (const finding of checkInvariants({ embodiment }).findings) {
+      const at = finding.evidence === null ? 'unknown' : `${finding.evidence.file}:${finding.evidence.line}`;
+      diagnostics.set(`invariant:${finding.code}:${at}:${finding.subject}`, {
+        id: `invariant:${finding.code}:${at}:${finding.subject}`,
+        status: 'found',
+        evidence: finding.evidence === null ? [] : [{ file: finding.evidence.file, line: finding.evidence.line }],
+        reason: finding.sentence,
+        code: finding.code,
+        severity: finding.severity,
+        message: finding.sentence,
+      });
+    }
+  }
   const skipped = [...new Set([...manifests.bounds.skipped, ...assets.report.bounds.skipped])];
   const report: WorkspaceReport = {
     ...assets.report,

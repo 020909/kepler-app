@@ -61,10 +61,12 @@ describe('stage-2 asset discovery', () => {
     expect(robot?.source.value).toBe('robot.urdf');
     expect(robot?.links.value).toBe(2);
     expect(robot?.joints.value).toBe(1);
-    expect(discovery.embodiments).toHaveLength(1);
-    expect(discovery.embodiments[0]?.id).toBe('two-link');
-    expect(discovery.embodiments[0]?.joints[0]?.provenance).toMatchObject({ source: 'parsed', file: 'robot.urdf' });
-    expect(discovery.embodiments[0]?.joints[0]?.provenance).toHaveProperty('line');
+    const urdf = discovery.embodiments.find((entry) => entry.provenance.file === 'robot.urdf');
+    expect(urdf?.id).toBe('two-link');
+    expect(urdf?.joints[0]?.provenance).toMatchObject({ source: 'parsed', file: 'robot.urdf' });
+    expect(urdf?.joints[0]?.provenance).toHaveProperty('line');
+    // The MJCF beside it is an embodiment too, so the physical checks read both formats.
+    expect(discovery.embodiments.some((entry) => entry.provenance.file === 'scene.mjcf')).toBe(true);
     expect(discovery.report.robots.some((entry) => entry.source.value?.includes('node_modules'))).toBe(false);
   });
 

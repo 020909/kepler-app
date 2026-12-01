@@ -1,0 +1,10 @@
+<robot name="degree-lie">
+  <link name="base"/>
+  <link name="arm"/>
+  <joint name="shoulder" type="revolute">
+    <parent link="base"/>
+    <child link="arm"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-170" upper="170"/>
+  </joint>
+</robot>
