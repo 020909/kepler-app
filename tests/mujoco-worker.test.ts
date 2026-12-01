@@ -113,7 +113,7 @@ describe.skipIf(!available)('the MuJoCo session', () => {
     live = worker();
     const file = model();
     await live.load(file);
-    await expect(live.run(200_000, 0, 1)).rejects.toBeInstanceOf(MujocoError);
+    await expect(live.run(200_000, 0, { timeoutMs: 1 })).rejects.toBeInstanceOf(MujocoError);
     await expect(live.run(1)).rejects.toMatchObject({ code: 'WORKER_CRASHED' });
   }, 30_000);
 });

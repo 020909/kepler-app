@@ -18,6 +18,8 @@ session and does not replace it.
 | `sample_every` | number, `run` | Keep one frame every N steps. Bounded at 10,000 frames. |
 | `keyframe` | number, `reset` | A keyframe index, or omitted for `qpos0`. |
 | `snapshot` | object, `restore` | The object a previous `snapshot` returned. |
+| `ctrl` | number[], `run` | Control vector, exactly `nu` long; written before the first step. |
+| `tool_body` | string, `run` | A body whose world position is returned as `tool` on the answer and each frame. |
 | `width`, `height` | number, `render` | Pixels, bounded at 1280x720. |
 
 ## Answer

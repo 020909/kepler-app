@@ -110,12 +110,21 @@ class Session:
         mujoco.mj_forward(model, data)
         return {"kind": "ok", "hash": state_hash(model, data), "time": float(data.time)}
 
-    def run(self, steps: Any, sample_every: Any) -> dict:
+    def run(self, steps: Any, sample_every: Any, ctrl: Any = None, tool_body: Any = None) -> dict:
         data = self.require()
         mujoco = self.mujoco
         if not isinstance(steps, int) or steps < 0 or steps > MAX_STEPS:
             raise Refusal("BOUND_REACHED", f"steps must be 0..{MAX_STEPS}")
         every = sample_every if isinstance(sample_every, int) and sample_every > 0 else max(1, steps // 300)
+        if ctrl is not None:
+            if not isinstance(ctrl, list) or len(ctrl) != int(self.model.nu):
+                raise Refusal("BAD_REQUEST", f"ctrl must be {int(self.model.nu)} numbers")
+            data.ctrl[:] = [float(value) for value in ctrl]
+        tool_index = None
+        if isinstance(tool_body, str):
+            tool_index = self.mujoco.mj_name2id(self.model, self.mujoco.mjtObj.mjOBJ_BODY, tool_body)
+            if tool_index < 0:
+                raise Refusal("BAD_REQUEST", f"no body named {tool_body}")
         frames = []
         for index in range(steps):
             mujoco.mj_step(self.model, data)
@@ -124,13 +133,19 @@ class Session:
                     raise Refusal("PHYSICS_NAN", f"the state stopped being finite at step {index + 1}")
                 if len(frames) >= MAX_FRAMES:
                     raise Refusal("BOUND_REACHED", f"more than {MAX_FRAMES} frames requested")
-                frames.append({
+                frame = {
                     "t": float(data.time),
                     "qpos": [float(value) for value in data.qpos],
                     "qvel": [float(value) for value in data.qvel],
                     "hash": state_hash(self.model, data),
-                })
-        return {"kind": "ok", "frames": frames, "contacts": len(data.contact), "hash": state_hash(self.model, data), "time": float(data.time), "nan": False}
+                }
+                if tool_index is not None:
+                    frame["tool"] = [float(value) for value in data.xpos[tool_index]]
+                frames.append(frame)
+        answer = {"kind": "ok", "frames": frames, "contacts": len(data.contact), "hash": state_hash(self.model, data), "time": float(data.time), "nan": False}
+        if tool_index is not None:
+            answer["tool"] = [float(value) for value in data.xpos[tool_index]]
+        return answer
 
     def snapshot(self) -> dict:
         data = self.require()
@@ -215,7 +230,7 @@ def handle(session: Session, request: dict) -> None:
         if operation == "load":
             answer = session.load(str(request.get("path", "")))
         elif operation == "run":
-            answer = session.run(request.get("steps"), request.get("sample_every"))
+            answer = session.run(request.get("steps"), request.get("sample_every"), request.get("ctrl"), request.get("tool_body"))
         elif operation == "reset":
             answer = session.reset(request.get("keyframe"))
         elif operation == "snapshot":

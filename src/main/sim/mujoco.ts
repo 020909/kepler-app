@@ -124,8 +124,11 @@ export class MujocoWorker {
     return (await this.request({ op: 'load', path })) as unknown as MujocoLoad;
   }
 
-  async run(steps: number, sampleEvery = 0, timeoutMs?: number): Promise<MujocoRun> {
-    return (await this.request({ op: 'run', steps, sample_every: sampleEvery }, timeoutMs)) as unknown as MujocoRun;
+  async run(steps: number, sampleEvery = 0, options: { ctrl?: readonly number[]; toolBody?: string; timeoutMs?: number } = {}): Promise<MujocoRun> {
+    const request: Record<string, unknown> = { op: 'run', steps, sample_every: sampleEvery };
+    if (options.ctrl !== undefined) request.ctrl = options.ctrl;
+    if (options.toolBody !== undefined) request.tool_body = options.toolBody;
+    return (await this.request(request, options.timeoutMs)) as unknown as MujocoRun;
   }
 
   async reset(keyframe?: number): Promise<{ hash: string; time: number }> {
