@@ -27,7 +27,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
 | K18 | 26 | in progress (18 of 26) | [ ] | 1 link, 2 sha256, 5 packaged smoke, 6-10 crash handlers and packaged drill, 12 drill, 13-14 manifest, 16 hash, 18 channel, 19 docs, 20 download, 21 uninstall, 24 note, 26 commit; safe mode, update UI, fresh accounts, gate open |
-| K19 | 24 | in progress (16 of 24) | [ ] | 1-4 docs, 6-10 landing and changelog, 14 no third-party script, 16 link check, 17-18 feedback bundle and preview, 20 issue template, 21 support runbook, 24 commit; open stills/checksum, Pages deploy, Help menu, usability pass, gate |
+| K19 | 24 | in progress (17 of 24) | [ ] | 1-4 docs, 6-11 landing and three stills, 14 no third-party script, 16 link check, 17-18 feedback, 20 issue template, 21 support, 24 commit; open checksum, Pages deploy, Help menu, usability pass, gate |
 | K20 | 24 | pending | [ ] | |
 
 ## K0 notes
@@ -37,6 +37,8 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-01T17:03-05:00 K19.11 closed with the three stills from the 30 November UI pass (loop empty, train preflight, record), copied into `site/stills/` and captioned with their date and the note that Project and later chrome are not in frame. `tests/landing-stills.test.ts` proves the three files exist. Also recorded: `pnpm capture` currently fails on three missing IPC handlers, so the stills are older than HEAD.
 
 - 2026-12-01T17:02-05:00 K18.10 and K18.12 closed. The packaged app throws a real error under `KEPLER_CRASH_DRILL=1`, exits 1, and leaves one redacted file under the drill profile; `scripts/crash-drill.mjs` reads it and fails if the message or kind is missing. The drill initially wrote into the real profile; the profile override now applies to the drill too, and the stray file was removed. New checksum `a92799fc…`.
 

@@ -1005,7 +1005,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K19.8 Write `docs/faq.md` with ten questions, including why not Isaac and why not signed. · test: no claim beyond §16
 - [x] K19.9 Build the landing page as static HTML with no build service. · test: it opens from `file://` and from Pages
 - [x] K19.10 Write the hero: one sentence, what it does, what it does not do. · test: claims-guard
-- [ ] K19.11 Add the three demo clips or stills from K16 and the exact demo script. · test: assets exist and are under 2 MB each
+- [x] K19.11 Add the three demo clips or stills from K16 and the exact demo script. · test: assets exist and are under 2 MB each
 - [ ] K19.12 Add the download, the sha256 and the system requirements. · test: the link and the hash match the release
 - [ ] K19.13 Add a `Simulation only` label beside every robot image. · test: a count of labels equals a count of images
 - [x] K19.14 Add no analytics, no fonts from a CDN, no third-party script. · test: a grep for script src

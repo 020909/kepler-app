@@ -94,7 +94,8 @@ because they are load-sensitive. The safe suite is green; it is not the whole su
 - **Updates**: manifest verification, a manual channel and a resumable hash-checked download exist; no check/download UI.
 - **Crashes**: main, renderer and worker handlers write redacted files under the profile's `crashes/`;
   the packaged crash drill and safe mode are open.
-- **Landing**: the page is built and checked, not deployed; no checksum or stills.
+- **Landing**: the page is built and checked with three stills, not deployed; `pnpm capture` currently fails
+  with missing IPC handlers (`kepler:experiment:cost`, `kepler:attempts:list`, `kepler:adoption:scan`).
 - **Kaggle**: ACT last trained on 30 November (19,200 samples, loss 0.0298 → 0.0014); the weekly
   quota is exhausted and SmolVLA has never run.
 
