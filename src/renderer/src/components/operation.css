@@ -21,7 +21,7 @@
 
 .operation {
   min-width: 0;
-  width: min(460px, calc(100vw - 16px));
+  width: min(420px, calc(100vw - 16px));
   height: 100%;
   max-height: none;
   display: flex;

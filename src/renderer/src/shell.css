@@ -124,6 +124,21 @@ samp,
   grid-template-columns: var(--rail-width) minmax(0, 1fr);
 }
 
+/* A docked agent owns the right edge; the canvas gives it the width instead of hiding under it. */
+.shell.shell-agent .column {
+  padding-right: 428px;
+}
+
+.shell.shell-agent .column-right {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .shell.shell-agent .column {
+    padding-right: 0;
+  }
+}
+
 /* Sidebar ---------------------------------------------------------------- */
 
 .rail {

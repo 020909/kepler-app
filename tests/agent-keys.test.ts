@@ -146,9 +146,7 @@ describe('the three states, as sentences', () => {
   it('says what to add and where when no provider is configured', async () => {
     const status = await agentStatus(readSettings(profile, {}), EMPTY_METER);
     expect(status.state).toBe('unconfigured');
-    expect(status.sentence).toContain('no model is configured');
-    expect(status.sentence).toContain('open the operations pane');
-    expect(status.sentence).toContain('Every other surface works without one');
+    expect(status.sentence).toBe('No model connected. Add a key to chat.');
     expect(status.meter.calls).toBe(0);
   });
 

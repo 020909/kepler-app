@@ -142,9 +142,17 @@ export function App(): JSX.Element {
    * word "not measured" beside a surface that could use the room, so it is not rendered at all.
    */
   const inspectorLive = useKeplerStore((state) => state.dataset.status !== 'idle' || state.selection !== null);
+  const agentOpen = useKeplerStore((state) => state.operationOpen);
+
+  // The first launch is the whole window; a docked agent behind it is a mode nobody can see.
+  useEffect(() => {
+    if (adopting && useKeplerStore.getState().operationOpen) {
+      useKeplerStore.getState().setOperationOpen(false);
+    }
+  }, [adopting]);
 
   return (
-    <div className={inspectorLive ? 'shell' : 'shell shell-focus'}>
+    <div className={`shell${inspectorLive ? '' : ' shell-focus'}${agentOpen ? ' shell-agent' : ''}`}>
       <Rail />
       <div className="column">
         <IterationStrip />
@@ -200,7 +208,7 @@ export function App(): JSX.Element {
       {/* And the intake: a foreign folder, what it turned out to be, and the takes it became. */}
       <IntakeDrawer />
       {/* And the operation surface: its calls, the gate's verdict on each answer, and the stop. */}
-      <OperationPane />
+      {adopting ? null : <OperationPane />}
       {/* And what may leave the machine at all: the bytes, the grant, and the withdrawal. */}
       <ConsentPanel />
       <ActionSurface

@@ -84,7 +84,7 @@ const STATUS: AgentStatus = {
   provider: null,
   key: { present: false, source: null },
   storage: 'the login keychain',
-  sentence: 'no model is configured: add one — an Anthropic key, any OpenAI-compatible endpoint, or a model on this machine that needs no account.',
+  sentence: 'No model connected. Add a key to chat.',
   ceiling: 'numeric',
   sessionTokenCap: null,
   meter: { inputTokens: 0, outputTokens: 0, turns: 0, micros: null, costKnown: true },

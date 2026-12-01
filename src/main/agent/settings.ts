@@ -186,8 +186,7 @@ export function clearProvider(profile: string): AgentSettings {
   return next;
 }
 
-const UNCONFIGURED =
-  'no model is configured: open the operations pane and add one — an Anthropic key, any OpenAI-compatible endpoint, NVIDIA NIM, or a model on this machine that needs no account. Every other surface works without one.';
+const UNCONFIGURED = 'No model connected. Add a key to chat.';
 
 function needsKey(kind: ProviderKind): boolean {
   return kind !== 'local';

@@ -186,7 +186,7 @@ describe('no provider at all', () => {
     expect(model.scripted).toBe(true);
     expect(model.name).toBe('scripted');
     expect(model.sentence).toContain('script, not a model');
-    expect(model.sentence).toContain('operations pane');
+    expect(model.sentence).toContain('No model connected');
 
     const started = startOperationRun({ prompt: 'Anything?', root: workspace }, { provider: model.provider, tools, transcript: code.transcript, policy: POLICY });
     const run = await started.done;
