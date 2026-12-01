@@ -8,7 +8,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 
 | Chunk | Steps | Status | Gate | Note |
 | --- | --- | --- | --- | --- |
-| K0 | 20 | in progress | [ ] | scoped: landscape, duplication, beta scope, launch gate, claims guard, baseline, probes, gate script |
+| K0 | 20 | in progress (8 of 20) | [ ] | done: baseline, beta scope, launch gate, claims guard, safe-suite split, perf budget; open: landscape, duplication, probes, glossary/claims/deps/issue/ADR docs |
 | K1 | 28 | pending | [ ] | |
 | K2 | 26 | pending | [ ] | |
 | K3 | 22 | pending | [ ] | |
@@ -39,3 +39,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 ## Log
 
 - 2026-12-01T12:39Z K0 opened: plan committed, baseline facts collected (head `ecc617bd`, dmg 447 MB, macOS 26.5.1, 16 GB), ledger created.
+- 2026-12-01T12:43Z K0.6 claims guard: 2/2, scanning the renderer and the public docs, with the plan and the claims/limitations documents exempt and a line marker for a quoted ban.
+- 2026-12-01T12:45Z K0.5 launch gate: 20 rows, `node scripts/launch-gate.mjs` exits 1 while any is open. K0.15 scripts: `test:safe` excludes the two load-sensitive files by name; `gate` chains typecheck, tokens, pages, the safe suite and the claims test. `pnpm typecheck` passes.
+- 2026-12-01T12:46Z K0.8 and K0.14: tests/README records why the two files are excluded; docs/perf-budget keeps targets and measurements in separate columns.
+- 2026-12-01T12:46Z Subagents: four were dispatched and the app's MCP request timed out after 420 s with no task ids; a follow-up async call was refused because two subagents were still active. No subagent wrote a file. K0 continues in-thread until the cap clears.
