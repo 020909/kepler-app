@@ -33,7 +33,7 @@ because dropping them would leave the drone with no action at all.
 
 ## What is not proven, and by which chunk
 
-- **Simulation.** K2 attaches MuJoCo; K3 runs one scenario per domain with a predicate and a negative twin.
+- **Simulation.** Attached: each model steps ten seconds on MuJoCo 3.4.0 with a finite state, a hash and a bounded log (`tests/simulate-run.test.ts`). K3 adds one scenario per domain with a predicate and a negative twin.
 - **URDF.** These are MJCF. The floating-base and mimic extensions to the URDF reader are K1's remaining steps.
 - **A panel.** The four rows reach a surface in K1.28 and K3.15.
 - **Hardware.** Never in this beta. A parsed model is not a robot that moves.

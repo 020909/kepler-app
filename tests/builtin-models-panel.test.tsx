@@ -19,11 +19,11 @@ const VIEW: BuiltinModelsView = {
   sentence: '2 published models at /lab/menagerie',
   models: [
     {
-      id: 'mjcf-panda', label: 'Franka Emika Panda', kind: 'arm', links: 12, joints: 11, channels: 8,
+      id: 'panda', label: 'Franka Emika Panda', kind: 'arm', links: 12, joints: 11, channels: 8,
       unsupported: [{ feature: 'tendon', reason: 'no representation', line: 252 }],
     },
     {
-      id: 'mjcf-crazyflie', label: 'Bitcraze Crazyflie 2', kind: 'drone', links: 2, joints: 1, channels: 4,
+      id: 'crazyflie', label: 'Bitcraze Crazyflie 2', kind: 'drone', links: 2, joints: 1, channels: 4,
       unsupported: [],
     },
   ],
@@ -60,24 +60,24 @@ describe('the published models panel', () => {
   it('renders each model with its counts and opens its unknowns', async () => {
     await act(async () => root.render(<BuiltinModelsPanel />));
     await settle();
-    const panda = container.querySelector('[data-builtin-model="mjcf-panda"]');
+    const panda = container.querySelector('[data-builtin-model="panda"]');
     expect(panda?.textContent).toContain('Franka Emika Panda');
     expect(panda?.textContent).toContain('12 links');
     expect(panda?.textContent).toContain('1 unknowns');
     expect(panda?.querySelector('.bm-unknown-feature')?.textContent).toBe('tendon');
-    expect(container.querySelector('[data-builtin-model="mjcf-crazyflie"]')?.textContent).toContain('No unknowns');
+    expect(container.querySelector('[data-builtin-model="crazyflie"]')?.textContent).toContain('No unknowns');
   });
 
 
   it('runs one model for ten seconds and prints the frame, contact and hash line', async () => {
     await act(async () => root.render(<BuiltinModelsPanel />));
     await settle();
-    const button = container.querySelector('[data-builtin-simulate="mjcf-panda"]') as HTMLButtonElement;
+    const button = container.querySelector('[data-builtin-simulate="panda"]') as HTMLButtonElement;
     expect(button.textContent).toBe('Simulate 10 s');
     await act(async () => button.click());
     await settle();
-    expect(simulate).toHaveBeenCalledWith({ id: 'mjcf-panda' });
-    const line = container.querySelector('[data-builtin-result="mjcf-panda"]');
+    expect(simulate).toHaveBeenCalledWith({ id: 'panda' });
+    const line = container.querySelector('[data-builtin-result="panda"]');
     expect(line?.textContent).toContain('300 frames');
     expect(line?.textContent).toContain('12 contacts');
     expect(line?.textContent).toContain('abcdef0123456789');

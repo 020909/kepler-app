@@ -180,7 +180,7 @@ export class MuJoCoAdapter implements SimulatorAdapter {
   async audit(_folder: string): Promise<AdapterResult<PhysicsAudit, SimulatorErrorCode>> {
     return {
       ok: false,
-      error: { code: 'CONVERSION_LOSS_BLOCKER', message: 'the step log this adapter must audit is written by K2.17, not yet' },
+      error: { code: 'CONVERSION_LOSS_BLOCKER', message: 'the step log is written, but no audit reader is attached yet; the physics audit lands in K4' },
     };
   }
 }

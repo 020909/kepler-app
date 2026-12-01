@@ -18,6 +18,11 @@ The status page every agent reads is [KEPLER_CONTEXT.md](KEPLER_CONTEXT.md).
 | `pnpm build` | Check the token stylesheet against the registry, then build main, preload and renderer into `out/` |
 | `pnpm start` | Run the built application |
 | `pnpm test` | Run the test suite |
+| `pnpm test:safe` | The suite without the two load-sensitive files, with their measured reasons in `tests/README.md` |
+| `pnpm gate` | Typecheck, tokens, pages, the safe suite and the two document guards |
+| `pnpm launch:gate` | The 20 release checks, red until each is signed |
+| `pnpm robots:import` | The four published models through the MJCF parser |
+| `pnpm links:check` | Resolve the links in the landscape note |
 | `pnpm typecheck` | Typecheck main, preload and renderer in strict mode |
 | `pnpm tokens:emit` | Regenerate `src/renderer/src/design/tokens.generated.css` after editing the registry |
 | `pnpm capture` | Render the built app at 1280x800 and 2560x1440 into `renders/`, from a hidden window |

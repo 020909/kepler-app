@@ -1,9 +1,9 @@
 /** The four published models as the panel reads them: counts, kinds and unknowns, never the model. */
-import type { BuiltinModelsView } from '../../shared/embodiment-builtins.ts';
+import type { BuiltinModelView, BuiltinModelsView } from '../../shared/embodiment-builtins.ts';
 import { listMjcfBuiltins, loadMjcfBuiltin } from './mjcf-builtins.ts';
 
 export function builtinModelsView(root: string): BuiltinModelsView {
-  const models = [];
+  const models: BuiltinModelView[] = [];
   for (const builtin of listMjcfBuiltins()) {
     const embodiment = loadMjcfBuiltin(builtin.id, root);
     if (embodiment === null) continue;

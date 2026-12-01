@@ -1,97 +1,82 @@
 # deepAI working context
 
+Updated 1 December 2026 at `d0a0f3e6`. This file is the current state, not the A/B run's history; that history is in `PROGRESS.md`. The plan is `docs/LAUNCH-PLAN.md` and the track is `LAUNCH-PROGRESS.md`.
+
 ## Current step
-The Stage A/B run is complete; B13 final checks passed and the final report is at the end of `PROGRESS.md`. A9 remains blocked on an external quota. Two seeded SO-101 attempts were refused at `train` by `Kaggle refused the push: Maximum batch GPU session count of 2 reached`; a third on 1 December stopped before submission because Kepler's weekly Kaggle quota was exhausted (30.328 h of 30 h, 0 left, reset 5 December). Their 100.0% [98.1, 100.0] is the untrained baseline, not the 99.0% [96.4, 99.7] regression. Unblock after the reset or with `KEPLER_FIT_PYTHON`/`--fit-python`. Do not invent another step on a later continue; point at the final report.
 
-## A9 resume (blocked, not done)
-- **Why blocked:** the first two seeded attempts were refused by Kaggle (`Maximum batch GPU session count of 2 reached`); the third (2026-12-01T17:00Z) stopped before submission because Kepler's weekly Kaggle quota was exhausted: **30.328 h spent of 30 h, 0 remaining, reset 2026-12-05T00:00Z**. No checkpoint; the evaluation is the untrained **100.0% [98.1, 100.0]**, not the **99.0% [96.4, 99.7]** baseline.
-- **Exact resume command** (after the reset, or with a local torch interpreter):
-  ```sh
-  cd /Users/alymaknojiya/Desktop/kepler-app
-  rm -rf /tmp/kepler-so101-a9d
-  pnpm experiment --sentence 'make the SO-101 pick up the red cup and put it in the drawer' \
-    --folder /tmp/kepler-so101-a9d --episodes 200 --held-out 200 --seed 7 --mode kinematic
-  ```
-  For a local fit, add `--fit-python /path/to/a/python/with/torch` (or export `KEPLER_FIT_PYTHON`).
-- **What to check:** `train` must report a checkpoint, `/tmp/kepler-so101-a9d/fit` must contain it, and `result.json`/`trial.json` must show the trained evaluation. Compare the trained rate and interval to 99.0% [96.4, 99.7]; do not compare the untrained 100.0% to it.
-- **Do not** delete or reset `~/.kepler/attempts.db` to bypass the weekly quota; that would fake eligibility. Prior attempt folders `/tmp/kepler-so101-a9`, `-a9b`, `-a9c` are kept for inspection.
-- **Record:** tick A9 only after a real fit; otherwise leave `[blocked]` and update the reason. The A9 record commit is `2a5d083d`.
+K2 is 24 of 26. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. Two steps remain: K2.9 (an offscreen render test; the worker returns raw RGB, not PNG) and K2.16 (SO-101 through the real adapter). Then K3 starts: one scenario per domain, each with a predicate and a negative twin.
 
-Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`. Step 0.2: `3af54b18`. Step 0.3: `de74b9dc`. A1: `61885ca9`. A2: `bd3f71ca`. A3: `c747470c`. A4: `434e63c3`. A5: `16477358`. A6: `c1ef4a70`. A7: `3883dcea`. A8: `4275e232`. Checkpoint fix: `23db9b4e`. A9 blocked record: `99fc6395`. A10: `91e4b1f4`. B1: `f8ef51c9`. B2: `3acec0e4`. B3: `720d00fa`. B4: `be52a3fb`. B5: `8f926e2f`. B6: `b7df598e`. B7: `fd58dca5`. B8: `44c98f8c`. B9: `78083c28`. B10: `48e323b3`. Checkpoint fix: `db619dca`. B11: `9937fc9b`. B12: `f2a68ebb`. B8: `18472a32`. B9: `82c499f6`. B10: `5d2429eb`. B13: `3ad072b6`, final report in `PROGRESS.md`.
+Nothing is blocked. Do not start K3 while K2.9 or K2.16 is open unless the plan is amended in writing.
+
+## Track
+
+| Chunk | Steps | State | Evidence |
+| --- | --- | --- | --- |
+| K0 | 20 | done | `docs/landscape-2026-12.md`, `docs/launch-gate.md`, `docs/probes.md`, `docs/baseline.json` |
+| K1 | 28 | done | `src/shared/embodiment/from-mjcf.ts`, four built-ins, `tests/embodiment-*.test.ts`, `docs/any-robot.md` |
+| K2 | 26 | 24 done | `sim/mujoco_worker.py`, `src/main/sim/`, `tests/simulate-run.test.ts`, `docs/protocol-v2.md` |
+| K3-K20 | | pending | `docs/LAUNCH-PLAN.md` |
+
+Overall: 72 of 537 steps, 108 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
-Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `built` means the code path exists and is referenced by a test or the context record; `partial` means the code works for one domain or one operation and says so; `documented only` means a report or brief describes it and no implementation exists; `unverified` means nobody measured it.
 
-- Desktop shell and seven stations — `src/renderer/src/design/shell.ts:5-13`, `src/renderer/src/App.tsx:154-220` · built. Seven rails render; there is no Deploy station.
-- Shared iteration object — `src/shared/iteration.ts:22-77,233-270` · built, partial join. A claim attaches only with a pinned root and checkpoint; a run attaches only when its argv names the digest.
-- Evidence identity — `src/shared/identity.ts:10-52` BLAKE3 Merkle root; `src/main/envelope/index.ts:85` Ed25519; `bin/kepler-verify.mjs` · built. The signature proves which key signed, not who the signer is; the envelope is not notarized.
-- Statistics — `src/shared/stats.ts:98` Wilson; `src/main/pairing/index.ts:214-219` Newcombe and exact McNemar; `src/shared/cluster.ts` cluster interval · built.
-- Physics audit — `src/shared/physics-audit.ts:7`, `src/main/audit/physics.ts:75,140,168` · built. Three checks; only a failed episode is blamed, and one recorded fault is a demonstration.
-- Experiment loop — `src/main/experiment/index.ts:176` run, `:943` sign; `src/main/experiment/parse.ts:61` · built for the SO-101/desk task; partial as a universal loop.
-- English sentence and scene — `src/main/experiment/parse.ts:50`, `src/shared/scene.ts:399`, `src/shared/embodiment/desk-v1.ts` · built for a vocabulary, partial for universal language. `planFromSentence` and `parseSentence` take a `SceneVocabulary` (default `DESK_V1`), and a made-up shelf/bottle vocabulary resolves without a desk noun.
-- Boundary: main imports renderer code — none. A3 removed the SO-101 imports and A4 moved forward kinematics to `src/shared/embodiment/kinematics.ts`; `tests/main-renderer-boundary.test.ts` scans every module specifier under `src/main/` and fails on a relative or `@renderer` import · built.
-- Shared embodiment contract — `types.ts` (A1), `so101.ts` (A2), `kinematics.ts` (A4) and `registry.ts` (A6) · built. The SO-101 is an `Embodiment` with 7 joints, 8 links, a parallel jaw and a six-channel action/observation space; the registry names it as the default and returns null for an unknown id. `src/shared/adapters/` still does not exist and is A10.
-- Local simulation — `src/main/sim/index.ts:16`, `sim/rollout.py`, `sim/physics.py` · built for MuJoCo/PushT; partial across engines (no Genesis, Isaac or Gazebo adapter).
-- Remote fit — `src/main/remote/kaggle.ts:225` KaggleDriver; `sim/train.py` · built. A fit has run from the application but a person has not pressed the button (KNOWN-DEFECTS); SSH and Slurm are absent.
-- Data intake — `src/shared/intake.ts:28`, `src/main/intake/index.ts:60`, `src/main/intake/detect.ts:128-134` · built for LeRobot, rosbag2 (sqlite3), DROID, UMI and ALOHA; MCAP is refused by name.
-- LeRobot reader — `src/shared/lerobot.ts:149`, `src/main/lerobot/` · built. Camera files were pruned on this machine, so a pin past the first chunk refuses (KNOWN-DEFECTS).
-- Project tree/read/write — `src/shared/project.ts:9-43`, `src/main/project/index.ts:116,164,181,293` · built. A rename moves the definition and configs, not imports (KNOWN-DEFECTS).
-- Adoption scan — `src/shared/adoption.ts:66`, `src/main/adoption/index.ts:335` · built and bounded. This machine's datasets live under a dot directory, so the honest scan finds none; the arrived frames come from a built home.
-- Agent code tools — `src/main/code/tools.ts:38-147` read/list/search/propose/run; `src/main/code/sandbox.ts` · built. The command sandbox has one known macOS Electron-GPU exception.
-- Egress gate and provenance — `src/main/operation/gate.ts:26,46`, `src/main/operation/provenance.ts:172` · built. No-key is a first-class state, not a degraded mode.
-- Claim filing — `src/main/claim/index.ts`, `src/main/claim/file.ts` · built. Most lab folders cannot prove five of seven pins, and the writer records an incomplete claim rather than a finished-looking one.
-- Rig and hardware — `src/main/rig/*`, `sim/rig.py` · partial. The rig record and probe are simulator-backed; no end-to-end physical robot run and no ROS 2/ros2_control connector.
-- `keplerd` and the CRWG — absent from `src/` and `sidecar/`; described in `docs/research/architecture-gemini.md` sections 1.1-1.3 · documented only.
-- Deployment surface — absent from `STATION_IDS`; described in `docs/research/master-brief-gpt.md` Screen 7 · documented only.
-- Latency and first launch — 1.62 s first paint, 1.72 s adoption, 1.94 s table at load 67 (KNOWN-DEFECTS) · partial. Never measured on an idle machine; the 0.3 baseline is still owed.
-- Full-suite baseline — measured at 0.3. Default parallel run exits 1 on `episode-budget` (the shell exports `ELECTRON_RUN_AS_NODE=1`) and `experiment-preflight` (120 s timeout under load). With Electron enabled and preflight excluded: 236 files / 2,192 tests pass, 4 skipped. Both files pass alone (1/1 at 63.5 s; 5/5 at 117.7 s) · built, with the two known load/environment failures named.
+- **Import, four domains.** `src/shared/embodiment/from-mjcf.ts` parses MJCF statically with line provenance; `src/main/embodiment/mjcf-builtins.ts` loads Panda, G1, Stretch and Crazyflie from the pinned Menagerie cache with path and include confinement. Built. `tests/embodiment-mjcf*.test.ts`.
+- **URDF beyond a fixed arm.** `from-urdf.ts` takes a floating joint as the root, carries a mimic relation, and reports a closed chain by name. Built. `tests/embodiment-urdf.test.ts`.
+- **Cache.** Parsed embodiments key on the file's sha256 and write by rename. Built. `src/main/embodiment/cache.ts`, `tests/embodiment-cache.test.ts`.
+- **MuJoCo session.** Protocol 2 loads, runs, resets, snapshots, restores, reports contacts, sensors and a tool point; a timeout kills the process. Built. `sim/mujoco_worker.py`, `src/main/sim/mujoco.ts`, `docs/protocol-v2.md`.
+- **Supervisor.** At most three restarts, a crash tail, no orphan on close. Built. `src/main/sim/supervisor.ts`, `tests/sim-supervisor.test.ts`.
+- **Step log.** Bounded 5 MB, one JSON line per kept frame, `truncated` when it stops. Built. `src/main/sim/step-log.ts`.
+- **Adapter and registry.** `src/main/sim/adapter.ts` implements the simulator contract for a model file; `load(plan)` and `audit` refuse with a sentence. `src/main/sim/registry.ts` resolves the four ids. Built. `tests/simulator-adapter.test.ts`.
+- **Simulate surface.** Workbench panel lists the four with counts and unknowns, and one button per model runs 10 s and prints `frames · contacts · hash · ms`. Built. `src/renderer/src/stations/code/BuiltinModelsPanel.tsx`, `tests/builtin-models-panel.test.tsx`.
+- **Capability matrix.** Simulate is demonstrated for the four models by `tests/simulate-run.test.ts`; it is a diagnostic run, not a policy evaluation. `docs/capability-matrix.md`.
+- **Packaging.** `scripts/package.mjs` copies `sim/` wholesale, so the worker ships; `scripts/release-check.mjs` refuses a bundle missing `sim/mujoco_worker.py` or `sim/load.py`.
+- **Not built yet.** K2.9 render test, K2.16 SO-101, K3 scenarios, K4 lie checks, K6 fairness, K8 cross-sim, K9 attribution, K10 remote, K11 datasets, K12 agent edits, K13 deployment, K14-K17 UI, K18-K19 launch.
 
-## Baseline (0.3)
-- Typecheck: pass.
-- Full suite: default run exits 1 on the two known files; the clean accounting is 237 files passed and one skipped, 2,197 tests passed and four skipped, when `episode-budget` has Electron enabled and `experiment-preflight` is run alone.
-- Seeded SO-101: `make the SO-101 pick up the red cup and put it in the drawer`, seed 7, 200 held-out, kinematic. Result: **99.0% [96.4, 99.7]** over 200 held-out episodes (198/200), Wilson 95, 84.5 s at load 9.31, marked not judged. The fit ran on a Kaggle T4 (`sha256:0f3332184f611…`); the claim was written and the bundle refused because no person was present. Trial: `/tmp/kepler-so101-baseline-0.3/trial.json`.
-- A9's seeded regression is blocked by an external quota, not by code: two attempts failed with `Maximum batch GPU session count of 2 reached`, and the third stopped before submission on the local 30 h Kaggle week (30.328 h spent, reset 5 December). Do not compare the untrained 100.0% [98.1, 100.0] to the 99.0% [96.4, 99.7] baseline. A9's suite half passed 243 files / 2,214 tests, 4 skipped, with `experiment-preflight` and `episode-budget` excluded. Unblock: after the reset or with a torch interpreter.
-- A10's nine contracts are in `src/shared/adapters/types.ts`; `SO101_ROBOT` and `SO101_SIMULATOR` are in `so101.ts`. The simulator is deliberately a typed refusal (`SIM_BINARY_MISSING`) until a backend is attached; do not read that as a working simulator. `PolicyMetadata` is the one place action representation, observation cadence and control boundary are declared.
-- B1's report type is in `src/shared/workspace.ts`; the published JSON is `docs/schemas/workspace.v0.1.json` (2020-12). Every `WorkspaceField` has `value`, `status`, `evidence` and `reason`; every entity also has status/evidence/reason; `bounds` records skipped/cancelled. B2 fills this shape from static manifests.
-- B2's `discoverManifests({ root, signal?, limits? })` is in `src/main/discovery/manifests.ts`. It is asynchronous, bounded by files/depth/bytes/milliseconds, and returns a partial report: `commands`, `unknowns`, `diagnostics` and `bounds`; the asset groups are empty until B3. `filesScanned` is every file examined, `bytesRead` only manifest bytes; an oversized manifest is `unknown` and counted in `filesSkipped`.
-- B3's `discoverAssets({ root, signal?, limits? })` is in `src/main/discovery/assets.ts` and returns `{ report, embodiments }`. It keeps URDF source lines in `Embodiment.joints[].provenance`, reads MJCF only as XML for counts, reports Xacro/USD as `executable-load` unknowns and MCAP as an `adapter` unknown, uses `readInfo`/`parquetColumns` for LeRobot and `yaml` for rosbag2 metadata. The parser and from-URDF mapping are shared, not main-only.
-- B4's only executable entry point is `runExecutableLoad` in `src/main/discovery/executable-load.ts`; it requires an `approval` with a non-empty person and time and refuses a path outside the root before spawning. The worker `sim/load.py` speaks protocol v1 (`version`, `id`, `op`, `path`, `timeout_ms`, closed refusal codes), loads MJCF with MuJoCo or expands Xacro, and sets its own SIGALRM. The client also enforces the timeout and kills the process. Results carry `Provenance` with `source: 'executable-load'`.
-- B5's cache is `WorkspaceCache` in `src/main/discovery/cache.ts`; its directory is injected, so the app passes `join(app.getPath('userData'), WORKSPACE_CACHE_DIR)`. The identity is realpath + git HEAD; the fingerprint is every file's relative path/mtime/size under bounds. `write` never touches the project; `exportSidecar` is the only writer inside it and `.kepler` is ignored by the fingerprint, so exporting does not make the cache stale.
-- B6's panel is `src/renderer/src/stations/code/WorkspacePanel.tsx`, mounted in `Workbench.tsx` under the editor. It scans through `window.kepler.workspaceScan`, which uses the B5 cache in `ipc/workspace.ts`; a cached hit returns `embodiments: []`. Evidence rows call `openFile`, Rescan calls scan again, and Load with approval is only on `.xacro` unknowns. No new station.
-- B7's invariants are in `src/shared/invariants/`; `checkInvariants(input)` returns findings with code, severity, subject, evidence and the threshold that decided a warning. The policy defaults are 16.6 ms, 30 trials, 2π and 1e-6; callers may override. Inertia uses Jacobi eigenvalues, so the triangle inequality is on principal moments. B8 will diff a plan before/after expansion and use these codes in its block.
-- B8's semantic diff is `src/shared/embodiment/semantic-diff.ts`. `semanticSnapshot` records units, frames, limits, collision provenance, assumptions and readings; `diffSemantics` keys each change and marks it blocking unless the corrections map names it; `loadGate` returns the refusal sentence. Frame presence changes are non-blocking; a collision map entry is omitted for a link with no collision data. A correction for one key never covers another.
-- B9's gate is `src/main/evaluation/integrity.ts`. It reuses `readSeal`, `PairedResult`, `PhysicsAudit` and `PreflightReport`; it does not recompute an interval. Suite identity is sha256 over explicitly named files. `checkIntegrity` returns every refusal, and a preflight row that is `unknown` is not clean. The negative fixture modifies a sealed suite file and gets `SUITE_CHANGED`.
-- B10's `runLiveProbe(source, { root, cacheDir, maxEvents, timeoutMs, signal })` requires a `LiveProbeSource` whose `events(signal)` honours the signal. It caches `probe-<identity>.json` via `WorkspaceCache.writeProbe`, with a five-minute read window. `probeStatus` maps to only `none/ok/degraded/stale`; the panel prints one sentence. There is no queue: the effect's cleanup drops a late result.
-- Checkpoint after B10 caught renderer drift: `WorkspacePanel` formatted a caught error directly, which `tests/refusal.test.ts` forbids. It now uses `refusalSentence`; do not reintroduce `instanceof Error ? error.message : String(error)` in renderer code.
-- B11's matrix is `docs/capability-matrix.md`: SO-101, LeRobot v3 and workspace discovery across open/view/check/simulate/train/evaluate/deploy. It marks simulate, train and deploy not demonstrated where the tests only prove a refusal or a test transport. The reproduction block names the exact test files.
-- B12's documents are `docs/adapters.md` (the nine families, SO-101 complete/incomplete examples, add-an-adapter steps) and `docs/licenses.md` (code, fonts, model/meshes, simulators, datasets, fixtures as separate tracks). `KEPLER_CONTEXT.md` gained a discovery section and an explicit SO-101-only paragraph; do not edit the large table rows unless a key is genuinely added or dropped, and run `pages:check` after any context edit.
-- Checklist correction: the commits `44c98f8c`, `78083c28` and `48e323b3` are semantic diff, evaluation integrity and live probe — **not** the brief's B8/B9/B10. They are Additional work. The brief's actual B8 (discovery diagnostics in the panel and Monaco markers) is `src/renderer/src/stations/code/workspace-markers.ts` plus `state/workspace-diagnostics.ts`.
-- B9's harness is `scripts/conformance.mjs`, run with `pnpm conformance`. It sparse-fetches the pinned Menagerie (`79a68d43…`; Franka Panda, Unitree G1, Hello Robot Stretch), UR ROS 2 Description (`0eb1a861…`) and downloads LeRobot `pusht` (`7628202a…`, metadata + one episode) into `.cache/conformance/` (ignored). It verifies the LICENSE text / dataset card and writes `manifest.json`; the cache is 644 MB.
-- B10's `scripts/conformance-assert.mjs` runs after B9's download under `pnpm conformance` with Node type stripping. It uses `scanWorkspace(root, { signal, assets, manifests })`; counts are asserted from `grep` reads (Panda 11/14, G1 30/30, Stretch 26/39), UR stays static Xacro unknowns, `pusht` is 206/10. `docs/conformance-log.md` records the sparse checkout, one-episode download, no-Xacro-execution and network caveats.
-- B13 final counts: **256 files / 2,273 tests passed, 4 skipped**, with `experiment-preflight` excluded; preflight alone is 4/5 with a load-sensitive 120 s timeout. Typecheck, `tokens:check` and `pages:check` pass. The final report is in `PROGRESS.md` and names the A9 blocker and owner decisions. A final partition run passed 255 files / 2,276 tests plus `episode-budget` 1/1, for the same 256/2,273 total; typecheck and tokens pass. A second repeat hung in the `episode-budget` Electron measurement and was killed; the clean 256/2,273 run stands because no source changed.
+## Code map (added by this track)
 
-## Code map
-- `src/shared/`: contracts and pure arithmetic — `identity`, `iteration`, `stats`, `paired`, `cluster`, `physics-audit`, `intake`, `lerobot`, `scene`, `adoption`, `project`, `operation`, `workspace`, `invariants/{types,mechanics,index}.ts` (B7), `embodiment/{types,urdf,urdf-parse,from-urdf,transform,so101,kinematics,registry,desk-v1,semantic-diff}.ts` (A1/A2/A4/A6/A7/B3/B8), and `adapters/{types,so101,index}.ts` (A10). Main and renderer both import from here.
-- `src/main/`: the record and the processes — `fossil` (read a folder), `experiment` (the nine-step loop), `remote/kaggle` (fit), `sim` (Python entry points), `intake` (foreign data), `code` (agent tools and sandbox), `operation` (model, egress, provenance), `envelope`/`attestation`/`verifier` (claims), `rig` (hardware record), `discovery/{manifests,assets,executable-load,cache,scan,live-probe}.ts` (B2–B6/B10), `evaluation/integrity.ts` (B9), and `ipc/workspace.ts` (the panel's three channels). `generate/physics.ts` owns the JSON-line physics transport and sends `tool_link` from the embodiment.
-- `src/renderer/src/`: `design/shell.ts` (stations and tokens), `state/` (Zustand store, selection), `stations/` (seven bodies), `components/` (rail, strip, agent, settings).
-- `sim/`: Python processes — `rollout.py` (MuJoCo/kinematic), `physics.py`, `train.py`, `rig.py`.
-- `sidecar/src/`: Rust statistics binary for Wilson, Newcombe and the sequential stop.
+| Module | What it does |
+| --- | --- |
+| `src/shared/embodiment/from-mjcf.ts` | static MJCF to `Embodiment`, line-keeping XML reader, defaults, includes, units, unsupported features |
+| `src/shared/embodiment/vocabularies.ts` | `flat-v1`, `stand-v1`, `drive-v1`, `hover-v1`; no desk noun leaks across domains |
+| `src/main/embodiment/mjcf-builtins.ts` | the four models, confined loader, include reader |
+| `src/main/embodiment/cache.ts` | parsed embodiment cache keyed by bytes |
+| `src/main/embodiment/builtins-view.ts` | the panel's counts-and-unknowns view |
+| `src/main/sim/mujoco.ts` | protocol 2 client: ids, timeout, kill, crash tail |
+| `src/main/sim/supervisor.ts` | bounded restarts around the client |
+| `src/main/sim/step-log.ts` | bounded JSONL writer |
+| `src/main/sim/adapter.ts` | `SimulatorAdapter` over a model file |
+| `src/main/sim/registry.ts` | four ids to adapters |
+| `src/main/sim/run.ts` | ten-second diagnostic run + log |
+| `src/main/ipc/sim.ts` | `kepler:sim:simulate` |
+| `src/renderer/src/stations/code/BuiltinModelsPanel.tsx` | the four-model panel and Simulate button |
+
+## Gate state
+
+Measured 1 December 2026 after the audit: `pnpm test:safe` 268 files passed, 1 skipped; **2,327 tests passed, 4 skipped (2,331 cases)**, 96.6 s. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
+
+Two files are excluded from `test:safe` by name: `tests/experiment-preflight.test.ts` (load-sensitive 120 s test) and `tests/episode-budget.test.ts` (needs Electron without `ELECTRON_RUN_AS_NODE`). `tests/README.md` has the measured reason; the release note must print the exclusion.
 
 ## Gotchas
-- Do not revert `fc593647` or `2a9ca9ec`; the UI direction is current.
-- The seven main-to-renderer imports are the exact A2/A3 target: `experiment/index.ts`, `experiment/failures.ts`, `experiment/policy.ts`, `generate/index.ts`, `generate/ik.ts`, `generate/physics.ts`, `spatial/index.ts`.
-- The shell exports `ELECTRON_RUN_AS_NODE=1`; run Electron-driven tests (and the full suite) with `env -u ELECTRON_RUN_AS_NODE` when `episode-budget` needs a real Electron.
-- `tests/experiment-preflight.test.ts` takes about 117.7 s alone and times out at 120 s under parallel load. Exclude it for a parallel baseline, run it alone for its own result, and never edit it.
-- `main` is ahead of `origin/main`; never push. Do not commit `.claude/`, the CAPY notes or `design-mockups/`.
-- `KEPLER_CONTEXT.md` and `KNOWN-DEFECTS.md` use `merge=union`; `pnpm pages:check` guards duplicate keys and dropped names.
-- The parser/scene one-domain limit is a fact, not a bug to hide: the Stage A vocabulary work must keep the explicit assumptions and the refusal sentences.
-- A1's contract is canonical SI/right-handed/`xyzw` with named quaternion components; source conventions live in `Convention` objects, never in a bare transform. `Provenance` is discriminated so `inferred` and `executable-load` can name a note instead of a line.
-- A1 keeps `mimic` and `passive` in `JointKind` and also carries `JointSpec.passive`; A2 must map the SO-101 without losing either fact. The compile sample is `tests/embodiment-types.test.ts`.
-- A2 keeps `SO101_JOINTS` and `SO101_TOOL_CHAIN` unchanged and builds `SO101_EMBODIMENT` from them. The contract's transforms are canonical `xyzw`; the URDF's published `rpy` is converted, not stored. `src/shared/embodiment/urdf.ts` holds the parser types so the shared table never imports the renderer.
-- A3 removed every `src/main/` import of `renderer/src/stations/spatial/so101.ts`; `grep` is empty. `src/main/generate/index.ts` and `src/main/experiment/policy.ts` read the jaw limit from `SO101_EMBODIMENT`, while the kinematic solvers keep the shared `UrdfJoint` table.
-- A4 moved `kinematics.ts` to `src/shared/embodiment/kinematics.ts`; the renderer file is a re-export, and the four main importers read the shared module. `tests/main-renderer-boundary.test.ts` is the guard: it scans module specifiers only, so `src/main/index.ts`'s `loadFile('../renderer/index.html')` path and `code/tools.ts`'s example are not imports and are not flagged.
-- A5 gave `ToolSpec` a `link` body beside its `frame`. The SO-101's frame is `gripper_frame_link`; its body is `moving_jaw_so101_v1_link`. `sim/physics.py` accepts `tool_link` on `load`, defaults to the jaw, and refuses an unknown body by name. `PhysicsSession.load` sends the embodiment's `link` through `loadCommand`; `tests/physics-tool-link.test.ts` runs the Python process against a fake `mujoco` module so the test needs no simulator.
-- A6's registry returns null for an unknown id and applies `DEFAULT_EMBODIMENT_ID` only when the id is omitted. The list is frozen. Do not make an unknown id fall back to the arm; later surfaces need to render the absence.
-- A7's `SceneVocabulary` is in `scene.ts`; `DESK_V1` is in `embodiment/desk-v1.ts`. Builders are a string-keyed map receiving `SceneBuildContext`, not five fixed methods, so A8's shelf/bottle vocabulary does not need a union change. A8 moved `label`, default radius/height, `assumptions` and `robotAssumptions` into the vocabulary and removed the `mentions*` branches; the unknown-noun sentence is `knownNouns(vocabulary)`. `tests/scene-vocabulary-custom.test.ts` is the proof.
-- Checkpoint after A7: typecheck pass; 242 files / 2,210 tests pass with `experiment-preflight` and `episode-budget` excluded, 4 skipped; `episode-budget` 1/1 alone in 64.3 s; `experiment-preflight` 4/5 with the 120 s test timing out, and that test 1/1 alone in 11.8 s. Do not call the default full suite green.
-- A4 exposed a stale test: `tests/agent-code-change.test.ts` copied the renderer `kinematics.ts`, now a re-export, so its deliberate error changed nothing. It now copies `src/shared/embodiment/kinematics.ts` and passes 5/5.
+
+- **MuJoCo pin.** `.venv` has 3.4.0. Do not float to 4.x on Intel macOS; do not downgrade to 3.3.7 (the probe transcript shows 3.3.7, but the repo pin is 3.4.0).
+- **PyBullet.** It does not install on this machine (no cp311 wheel; sdist fails in bundled zlib). ADR-004's cut line is live: K8 says `second engine unavailable` unless it moves to a Linux/Kaggle CPU run.
+- **Menagerie root.** The app reads `KEPLER_MENAGERIE` or `<simRoot>/.cache/conformance/mujoco-menagerie`. A packaged app has no cache, so the panel shows its empty sentence, which is honest.
+- **`release:check` vs `launch:gate`.** They are separate on purpose: the packaged boot must stay runnable while the 20 release rows are open.
+- **Link check.** `scripts/check-links.mjs` fetches markdown links and needs network; it is not in `pnpm gate`.
+- **Subagents.** The account allows two at once and a timed-out call can leave a writer alive. Do not let a subagent write into this tree; research only, or a separate worktree.
+- **Kaggle.** Weekly quota exhausted until 2026-12-05T00:00Z; K10's real fit is blocked until then. Never reset the quota database.
+
+## Carried blockers
+
+- Kaggle quota for K10's real fit (external, resets 5 December).
+- Apple signing ($99, owner) for K18's frictionless install.
+- Real hardware for K13's later half; this beta is simulation only.
+
+## Next command
+
+```sh
+# close K2.9 and K2.16, then start K3
+npx vitest run tests/simulate-run.test.ts tests/builtin-models-panel.test.tsx
+grep -n 'K2\.9\|K2\.16' docs/LAUNCH-PLAN.md
+```

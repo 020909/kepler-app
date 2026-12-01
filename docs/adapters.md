@@ -124,9 +124,9 @@ model file is inside the folder it was given, `capabilities` says simulation is 
 needs a window server, and GPU is refused, `health` loads the model and closes the worker, and
 `loadModel` returns a session whose `reset` and `step` speak the contract's `SimulatorState`.
 
-`load(plan)` and `audit(folder)` refuse with their reason: the plan compiler is the desk path,
-and the step log reader lands with K2.17. A refusal with a sentence is the contract's answer; an
-empty success would be a lie.
+`load(plan)` and `audit(folder)` refuse with their reason: the plan compiler is the desk path, and
+the audit reader over a step log lands with K4. A refusal with a sentence is the contract's answer;
+an empty success would be a lie.
 
 `src/main/sim/registry.ts` resolves the four published models by id. `src/main/sim/supervisor.ts`
 restarts a crashed worker at most three times and keeps its stderr tail for a crash file.

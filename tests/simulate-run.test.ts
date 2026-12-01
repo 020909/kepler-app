@@ -19,18 +19,20 @@ const MODELS = path.join(ROOT, '.cache', 'conformance', 'mujoco-menagerie');
 const available = existsSync(PYTHON) && existsSync(MODELS) && spawnSync(PYTHON, ['-c', 'import mujoco'], { timeout: 10_000 }).status === 0;
 
 describe.skipIf(!available)('the ten-second diagnostic run', () => {
-  it('steps the panda for ten seconds, logs the frames and returns a hash', async () => {
+  it('steps each of the four models for ten seconds, logs the frames and returns a hash', async () => {
     const logDir = mkdtempSync(path.join(tmpdir(), 'kepler-sim-run-'));
-    const result = await simulateModel('panda', { python: PYTHON, script: path.join(ROOT, 'sim', 'mujoco_worker.py'), modelsRoot: MODELS, logDir });
-    expect(result.ok, result.ok ? '' : result.sentence).toBe(true);
-    if (!result.ok) return;
-    expect(result.steps).toBeGreaterThan(1000);
-    expect(result.frames).toBeGreaterThan(100);
-    expect(result.rate).toBeGreaterThan(0);
-    expect(result.finalQpos.every(Number.isFinite)).toBe(true);
-    const lines = readFileSync(result.logPath, 'utf8').trim().split('\n');
-    expect(lines).toHaveLength(result.frames);
-    expect(JSON.parse(lines[0] ?? '{}')).toHaveProperty('hash');
-    console.log(`panda: ${result.steps} steps, ${result.ms} ms, ${result.rate} steps/s, ${result.frames} frames, ${result.logBytes} bytes`);
-  }, 60_000);
+    for (const id of ['panda', 'g1', 'stretch', 'crazyflie']) {
+      const result = await simulateModel(id, { python: PYTHON, script: path.join(ROOT, 'sim', 'mujoco_worker.py'), modelsRoot: MODELS, logDir });
+      expect(result.ok, result.ok ? '' : `${id}: ${result.sentence}`).toBe(true);
+      if (!result.ok) continue;
+      expect(result.steps).toBeGreaterThan(1000);
+      expect(result.frames).toBeGreaterThan(100);
+      expect(result.rate).toBeGreaterThan(0);
+      expect(result.finalQpos.every(Number.isFinite), `${id} finite`).toBe(true);
+      const lines = readFileSync(result.logPath, 'utf8').trim().split('\n');
+      expect(lines, `${id} log lines`).toHaveLength(result.frames);
+      expect(JSON.parse(lines[0] ?? '{}')).toHaveProperty('hash');
+      console.log(`${id}: ${result.steps} steps, ${result.ms} ms, ${result.rate} steps/s, ${result.frames} frames, ${result.logBytes} bytes`);
+    }
+  }, 90_000);
 });
