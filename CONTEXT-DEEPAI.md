@@ -1,19 +1,48 @@
 # deepAI working context
 
 ## Current step
-0.1 is complete. The next step is 0.2: read `KEPLER_CONTEXT.md`, `KNOWN-DEFECTS.md`, `DESIGN.md`, the three reports and the files named in brief 4.11, then write the verified capability map here (about 40 lines).
+0.2 is complete. The next step is 0.3: run `pnpm typecheck`, the full suite (excluding `tests/episode-budget.test.ts` and `tests/experiment-preflight.test.ts` if it stalls), and one seeded SO-101 result; record the counts and the rate/interval in `PROGRESS.md`.
 
-Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`.
+Starting commit for the run: `2a9ca9ec`. Inherited main tip: `1cb1b0d2`. Step 0.1: `df68dcdb`.
 
 ## Verified capability map
-Not written yet. Step 0.2 owns this section; nothing below is a capability claim.
+Inspected in the checkout at `2a9ca9ec`; reports skimmed at `docs/research/`. `built` means the code path exists and is referenced by a test or the context record; `partial` means the code works for one domain or one operation and says so; `documented only` means a report or brief describes it and no implementation exists; `unverified` means nobody measured it.
+
+- Desktop shell and seven stations — `src/renderer/src/design/shell.ts:5-13`, `src/renderer/src/App.tsx:154-220` · built. Seven rails render; there is no Deploy station.
+- Shared iteration object — `src/shared/iteration.ts:22-77,233-270` · built, partial join. A claim attaches only with a pinned root and checkpoint; a run attaches only when its argv names the digest.
+- Evidence identity — `src/shared/identity.ts:10-52` BLAKE3 Merkle root; `src/main/envelope/index.ts:85` Ed25519; `bin/kepler-verify.mjs` · built. The signature proves which key signed, not who the signer is; the envelope is not notarized.
+- Statistics — `src/shared/stats.ts:98` Wilson; `src/main/pairing/index.ts:214-219` Newcombe and exact McNemar; `src/shared/cluster.ts` cluster interval · built.
+- Physics audit — `src/shared/physics-audit.ts:7`, `src/main/audit/physics.ts:75,140,168` · built. Three checks; only a failed episode is blamed, and one recorded fault is a demonstration.
+- Experiment loop — `src/main/experiment/index.ts:176` run, `:943` sign; `src/main/experiment/parse.ts:61` · built for the SO-101/desk task; partial as a universal loop.
+- English sentence and scene — `src/main/experiment/parse.ts:61`, `src/shared/scene.ts:397` · partial. SO-101 and the desk vocabulary are hard-coded; the vocabulary join reads names, not kinematics.
+- Boundary: main imports renderer geometry — `src/main/experiment/index.ts:35` and the six files named by `grep -rn renderer/src/stations/spatial/so101 src/main` · built, wrong boundary. A2/A3 remove it.
+- Shared adapter and embodiment contracts — `src/shared/embodiment/` and `src/shared/adapters/` do not exist · missing. A1 and A10 create them.
+- Local simulation — `src/main/sim/index.ts:16`, `sim/rollout.py`, `sim/physics.py` · built for MuJoCo/PushT; partial across engines (no Genesis, Isaac or Gazebo adapter).
+- Remote fit — `src/main/remote/kaggle.ts:225` KaggleDriver; `sim/train.py` · built. A fit has run from the application but a person has not pressed the button (KNOWN-DEFECTS); SSH and Slurm are absent.
+- Data intake — `src/shared/intake.ts:28`, `src/main/intake/index.ts:60`, `src/main/intake/detect.ts:128-134` · built for LeRobot, rosbag2 (sqlite3), DROID, UMI and ALOHA; MCAP is refused by name.
+- LeRobot reader — `src/shared/lerobot.ts:149`, `src/main/lerobot/` · built. Camera files were pruned on this machine, so a pin past the first chunk refuses (KNOWN-DEFECTS).
+- Project tree/read/write — `src/shared/project.ts:9-43`, `src/main/project/index.ts:116,164,181,293` · built. A rename moves the definition and configs, not imports (KNOWN-DEFECTS).
+- Adoption scan — `src/shared/adoption.ts:66`, `src/main/adoption/index.ts:335` · built and bounded. This machine's datasets live under a dot directory, so the honest scan finds none; the arrived frames come from a built home.
+- Agent code tools — `src/main/code/tools.ts:38-147` read/list/search/propose/run; `src/main/code/sandbox.ts` · built. The command sandbox has one known macOS Electron-GPU exception.
+- Egress gate and provenance — `src/main/operation/gate.ts:26,46`, `src/main/operation/provenance.ts:172` · built. No-key is a first-class state, not a degraded mode.
+- Claim filing — `src/main/claim/index.ts`, `src/main/claim/file.ts` · built. Most lab folders cannot prove five of seven pins, and the writer records an incomplete claim rather than a finished-looking one.
+- Rig and hardware — `src/main/rig/*`, `sim/rig.py` · partial. The rig record and probe are simulator-backed; no end-to-end physical robot run and no ROS 2/ros2_control connector.
+- `keplerd` and the CRWG — absent from `src/` and `sidecar/`; described in `docs/research/architecture-gemini.md` sections 1.1-1.3 · documented only.
+- Deployment surface — absent from `STATION_IDS`; described in `docs/research/master-brief-gpt.md` Screen 7 · documented only.
+- Latency and first launch — 1.62 s first paint, 1.72 s adoption, 1.94 s table at load 67 (KNOWN-DEFECTS) · partial. Never measured on an idle machine; the 0.3 baseline is still owed.
+- Full-suite baseline — not run yet; `tests/episode-budget.test.ts` reports zero rows on a loaded laptop and `tests/experiment-preflight.test.ts` can hang · unverified.
 
 ## Code map
-To be filled in 0.2. Known entry points from the brief: `src/shared/` for contracts, `src/main/` for the record and processes, `src/renderer/src/stations/` for the seven station bodies.
+- `src/shared/`: contracts and pure arithmetic — `identity`, `iteration`, `stats`, `paired`, `cluster`, `physics-audit`, `intake`, `lerobot`, `scene`, `adoption`, `project`, `operation`. Main and renderer both import from here.
+- `src/main/`: the record and the processes — `fossil` (read a folder), `experiment` (the nine-step loop), `remote/kaggle` (fit), `sim` (Python entry points), `intake` (foreign data), `code` (agent tools and sandbox), `operation` (model, egress, provenance), `envelope`/`attestation`/`verifier` (claims), `rig` (hardware record).
+- `src/renderer/src/`: `design/shell.ts` (stations and tokens), `state/` (Zustand store, selection), `stations/` (seven bodies), `components/` (rail, strip, agent, settings).
+- `sim/`: Python processes — `rollout.py` (MuJoCo/kinematic), `physics.py`, `train.py`, `rig.py`.
+- `sidecar/src/`: Rust statistics binary for Wilson, Newcombe and the sequential stop.
 
 ## Gotchas
-- The UI pass is committed as `2a9ca9ec`; do not revert `fc593647` or this pass while working on Stage A/B.
-- The full suite is known to hang or fail on this laptop around `tests/episode-budget.test.ts` and sometimes `tests/experiment-preflight.test.ts`; the brief says to exclude those two if it stalls, not to edit them.
-- `main` is 33 commits ahead of `origin/main`; never push.
-- `KEPLER_CONTEXT.md` and `KNOWN-DEFECTS.md` use `merge=union`; `pnpm pages:check` guards duplicate keys and dropped item names.
-- The brief forbids committing `.claude/`, `ANSWERS-FROM-CAPY.md`, `QUESTIONS-FOR-CAPY.md`, `RESEARCH-PROMPT-FOR-CAPY.md`, `RESEARCH-ROUND-2.md` and `design-mockups/`.
+- Do not revert `fc593647` or `2a9ca9ec`; the UI direction is current.
+- The seven main-to-renderer imports are the exact A2/A3 target: `experiment/index.ts`, `experiment/failures.ts`, `experiment/policy.ts`, `generate/index.ts`, `generate/ik.ts`, `generate/physics.ts`, `spatial/index.ts`.
+- The full suite is known to hang or fail on this laptop around `tests/episode-budget.test.ts` and sometimes `tests/experiment-preflight.test.ts`; exclude those two if it stalls, never edit them.
+- `main` is ahead of `origin/main`; never push. Do not commit `.claude/`, the CAPY notes or `design-mockups/`.
+- `KEPLER_CONTEXT.md` and `KNOWN-DEFECTS.md` use `merge=union`; `pnpm pages:check` guards duplicate keys and dropped names.
+- The parser/scene one-domain limit is a fact, not a bug to hide: the Stage A vocabulary work must keep the explicit assumptions and the refusal sentences.

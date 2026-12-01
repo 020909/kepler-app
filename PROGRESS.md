@@ -3,8 +3,8 @@ Start commit: 2a9ca9ec (main; inherited tip 1cb1b0d2) · Started: 2026-12-01T06:
 Baseline: typecheck ok on the carried UI pass · full suite not yet run (0.3) · SO-101 seeded result not yet run (0.3)
 
 ## Checklist
-- [x] 0.1 Run `git log --oneline -3` and `git status --short`; record the starting commit; create `PROGRESS.md` and `CONTEXT-DEEPAI.md`
-- [ ] 0.2 Read `KEPLER_CONTEXT.md`, `KNOWN-DEFECTS.md`, `DESIGN.md`, the three research reports, and the files named in brief 4.11; write the verified capability map
+- [x] 0.1 Run `git log --oneline -3` and `git status --short`; record the starting commit; create `PROGRESS.md` and `CONTEXT-DEEPAI.md` (commit `df68dcdb`)
+- [x] 0.2 Read `KEPLER_CONTEXT.md`, `KNOWN-DEFECTS.md`, `DESIGN.md`, the three research reports, and the files named in brief 4.11; write the verified capability map (in `CONTEXT-DEEPAI.md`)
 - [ ] 0.3 Baseline typecheck and full suite; record counts and one seeded SO-101 result
 - [ ] A1 Design the shared embodiment contract types
 
@@ -20,4 +20,5 @@ Baseline: typecheck ok on the carried UI pass · full suite not yet run (0.3) ·
 - The architecture report's `keplerd`/CRWG proposal is a larger boundary than Stage A/B; record it as a direction, not a dependency.
 
 ## Log
-- 2026-12-01T06:40Z 0.1 Read the brief and section 6 templates; skimmed `docs/research/strategy-gpt.md`, `master-brief-gpt.md` and `architecture-gemini.md`; recorded git state; created both working files.
+- 2026-12-01T06:40Z 0.1 Read the brief and section 6 templates; skimmed `docs/research/strategy-gpt.md`, `master-brief-gpt.md` and `architecture-gemini.md`; recorded git state; created both working files (commit `df68dcdb`).
+- 2026-12-01T06:52Z 0.2 Inspected the shared and main contracts named in 4.11, checked the defects page for what is only partial, and wrote the verified capability map to `CONTEXT-DEEPAI.md`.
