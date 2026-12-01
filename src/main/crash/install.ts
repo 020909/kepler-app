@@ -5,7 +5,7 @@
  * report hash, so a repeated crash does not overwrite the first one. The options are injected so a
  * test can emit the events without Electron.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildCrashReport, crashFileName, type CrashKind } from './report.ts';
 
@@ -29,7 +29,9 @@ export function installCrashHandlers(options: CrashHandlerOptions): void {
     try {
       mkdirSync(options.dir, { recursive: true });
       const report = buildCrashReport({ kind, message, stack, version: options.version, commit: options.commit, logTail: options.logTail?.() ?? [] });
-      writeFileSync(path.join(options.dir, crashFileName(report.id)), report.text);
+      const file = path.join(options.dir, crashFileName(report.id));
+      writeFileSync(file, report.text, { mode: 0o600 });
+      chmodSync(file, 0o600);
     } catch {
       // A crash handler that throws replaces the crash with its own; the console is the fallback.
     }

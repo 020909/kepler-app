@@ -1,7 +1,7 @@
 // @vitest-environment node
 /** Four events, four files, and the token in the message never reaches one. */
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -22,6 +22,7 @@ describe('the crash handlers', () => {
 
     const files = readdirSync(dir);
     expect(files).toHaveLength(4);
+    for (const file of files) expect(statSync(path.join(dir, file)).mode & 0o777).toBe(0o600);
     const text = files.map((file) => readFileSync(path.join(dir, file), 'utf8')).join('\n');
     expect(text).toContain('kind main');
     expect(text).toContain('kind renderer');

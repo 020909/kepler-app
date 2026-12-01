@@ -44,6 +44,8 @@ A second pass over the recent code found and fixed:
 4. **The update downloader accepted http.** A signed manifest must not be able to downgrade transport.
    It refuses a non-https URL and a redirect to non-https; only a test may pass `allowInsecure`.
 5. **Temporary directories leaked.** The dmg mount and a successful crash-drill profile are removed.
+6. **Crash files were world-readable.** They are written and chmodded to `0600`, so another account
+   on the machine cannot read the stack, and the test asserts the mode.
 
 Full suite after these fixes: **2,417 passed, 4 skipped**; `release-check` passes.
 
