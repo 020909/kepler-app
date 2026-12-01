@@ -29,12 +29,12 @@ export async function simulateModel(id: string, environment: SimulateEnvironment
   const modelPath = path.join(environment.modelsRoot, builtin.directory, builtin.file);
   const worker = new MujocoWorker({ python: environment.python, script: environment.script, cwd: path.dirname(environment.script) });
   try {
-    const loaded = await worker.load(modelPath);
+    const loaded = await worker.load(modelPath, 60_000);
     const steps = Math.min(Math.max(1, Math.round(seconds / loaded.timestep)), MAX_STEPS);
     const every = Math.max(1, Math.floor(steps / 300));
     const toolBody = loaded.bodies.length > 1 ? (loaded.bodies.at(-1) ?? undefined) : undefined;
     const started = Date.now();
-    const ran = await worker.run(steps, every, toolBody === undefined ? {} : { toolBody });
+    const ran = await worker.run(steps, every, { ...(toolBody === undefined ? {} : { toolBody }), timeoutMs: 60_000 });
     const ms = Date.now() - started;
     const log = new StepLog({ dir: environment.logDir }).write(`${builtin.id}-${ran.hash}`, ran.frames);
     const last = ran.frames.at(-1);

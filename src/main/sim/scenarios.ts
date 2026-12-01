@@ -128,14 +128,17 @@ export async function runScenario(id: string, environment: ScenarioEnvironment, 
   if (definition === undefined) throw new Error(`no scenario named ${id}`);
   const worker = new MujocoWorker({ python: environment.python, script: environment.script, cwd: path.dirname(environment.script) });
   try {
-    const loaded = await worker.load(path.join(environment.modelsRoot, definition.model));
+    const loaded = await worker.load(path.join(environment.modelsRoot, definition.model), 60_000);
+    const control = options.negative === true ? definition.negative : definition.control;
+    if ((control.ctrl !== undefined || control.ctrlMode !== undefined) && loaded.nu === 0) {
+      throw new Error(`ACTUATOR_MISSING: ${definition.id} drives a model with no actuators, so its control cannot be applied`);
+    }
     await worker.reset(definition.keyframe);
     const toolBody = loaded.bodies.length > 1 ? (loaded.bodies.at(-1) ?? undefined) : undefined;
-    const control = options.negative === true ? definition.negative : definition.control;
     const runOptions = { ...(toolBody === undefined ? {} : { toolBody }), ...control };
-    const start = lastFrame(await worker.run(0, 1, runOptions));
+    const start = lastFrame(await worker.run(0, 1, { ...runOptions, timeoutMs: 60_000 }));
     const started = Date.now();
-    const run = await worker.run(definition.steps, Math.max(1, Math.floor(definition.steps / 20)), runOptions);
+    const run = await worker.run(definition.steps, Math.max(1, Math.floor(definition.steps / 20)), { ...runOptions, timeoutMs: 60_000 });
     const ms = Date.now() - started;
     const end = lastFrame(run);
     const measured = definition.measure(start, end, run.contacts);

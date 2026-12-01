@@ -139,7 +139,7 @@ export class MuJoCoAdapter implements SimulatorAdapter {
     const checkedAt = new Date().toISOString();
     const worker = this.worker();
     try {
-      await worker.load(this.options.modelPath);
+      await worker.load(this.options.modelPath, 60_000);
       return { ok: true, value: { state: 'ok', sentence: `${this.name} loads and steps`, checkedAt } };
     } catch (error) {
       const mapped = mapError(error);
@@ -161,7 +161,7 @@ export class MuJoCoAdapter implements SimulatorAdapter {
   async loadModel(): Promise<AdapterResult<SimulatorSession, SimulatorErrorCode>> {
     const worker = this.worker();
     try {
-      const loaded = await worker.load(this.options.modelPath);
+      const loaded = await worker.load(this.options.modelPath, 60_000);
       const toolBody = loaded.bodies.length > 1 ? (loaded.bodies.at(-1) ?? null) : null;
       return { ok: true, value: new MuJoCoSession(worker, toolBody) };
     } catch (error) {

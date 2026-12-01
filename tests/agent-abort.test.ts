@@ -87,7 +87,7 @@ describe('the gateway closes the connection on abort', () => {
      * rather than sleeping a fixed 100 ms: under a full-suite load the tick can arrive later, and a
      * test that fails from scheduling is not a test of the abort.
      */
-    const deadline = Date.now() + 2_000;
+    const deadline = Date.now() + 10_000;
     while (closed.length === 0 && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 20));
     }

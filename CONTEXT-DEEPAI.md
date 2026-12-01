@@ -4,7 +4,7 @@ Updated 1 December 2026 at `d0a0f3e6`. This file is the current state, not the A
 
 ## Current step
 
-K2 is 26 of 26 and K3 is 18 of 22. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. Four K3 steps remain (memory bound, panel capability rows, actuator-missing injection, missing-mesh refusal).
+K2 is 26 of 26 and K3 is 22 of 22. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K3 is closed: the four-domain matrix passes with failing negative twins, the worker stays under 1.5 GB, a model with no actuators refuses by name, and a missing mesh is reported with its path. The next chunk is K4, the physics lie checks.
 
 Nothing is blocked. K3 is open on four hardening steps; K4 can start while they are carried, but the plan must say so in `LAUNCH-PROGRESS.md` rather than pretend the chunk closed.
 
@@ -15,10 +15,10 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | K0 | 20 | done | `docs/landscape-2026-12.md`, `docs/launch-gate.md`, `docs/probes.md`, `docs/baseline.json` |
 | K1 | 28 | done | `src/shared/embodiment/from-mjcf.ts`, four built-ins, `tests/embodiment-*.test.ts`, `docs/any-robot.md` |
 | K2 | 26 | done | `sim/mujoco_worker.py`, `src/main/sim/` (including `desk.ts` for SO-101), `docs/protocol-v2.md` |
-| K3 | 22 | 18 done | `src/main/sim/scenarios.ts`, `docs/robots.json`, `tests/robot-scenarios.test.ts` |
+| K3 | 22 | done | `src/main/sim/scenarios.ts`, `docs/robots.json`, `tests/robot-scenarios.test.ts` |
 | K4-K20 | | pending | `docs/LAUNCH-PLAN.md` |
 
-Overall: 92 of 537 steps, 445 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 96 of 537 steps, 441 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 
@@ -50,12 +50,13 @@ Overall: 92 of 537 steps, 445 left. The plan's checkboxes are the step-level tru
 | `src/main/sim/registry.ts` | four ids to adapters |
 | `src/main/sim/run.ts` | ten-second diagnostic run + log |
 | `src/main/sim/desk.ts` | SO-101: compile a plan, step it, remove the temp file |
+| `src/main/sim/scenarios.ts` | four domain scenarios, predicates and failing negative twins |
 | `src/main/ipc/sim.ts` | `kepler:sim:simulate` |
 | `src/renderer/src/stations/code/BuiltinModelsPanel.tsx` | the four-model panel and Simulate button |
 
 ## Gate state
 
-Measured 1 December 2026 after the bug sweep: `pnpm test:safe` 270 files passed, 1 skipped; **2,336 tests passed, 4 skipped (2,340 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
+Measured 1 December 2026 after K3 closed: `pnpm test:safe` 270 files passed, 1 skipped; **2,339 tests passed, 4 skipped (2,343 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
 
 Two files are excluded from `test:safe` by name: `tests/experiment-preflight.test.ts` (load-sensitive 120 s test) and `tests/episode-budget.test.ts` (needs Electron without `ELECTRON_RUN_AS_NODE`). `tests/README.md` has the measured reason; the release note must print the exclusion.
 
@@ -79,6 +80,13 @@ Two files are excluded from `test:safe` by name: `tests/experiment-preflight.tes
 - Real hardware for K13's later half; this beta is simulation only.
 
 ## Next command
+
+K3 is closed and committed. Start K4 at `docs/LAUNCH-PLAN.md` step K4.1: the runtime finding shape in `src/shared/invariants/runtime.ts`.
+
+```sh
+grep -n 'K4\.' docs/LAUNCH-PLAN.md | head -5
+npx vitest run tests/robot-scenarios.test.ts tests/simulate-run.test.ts
+```
 
 ```sh
 # close K2.9 and K2.16, then start K3

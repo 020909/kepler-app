@@ -85,7 +85,7 @@ export class DeskSimulator implements SimulatorAdapter {
     writeFileSync(file, xml);
     const worker = new MujocoWorker({ python: this.options.python, script: this.options.script, cwd: path.dirname(this.options.script) });
     try {
-      const loaded = await worker.load(file);
+      const loaded = await worker.load(file, 60_000);
       const toolBody = loaded.bodies.length > 1 ? (loaded.bodies.at(-1) ?? null) : null;
       return {
         ok: true,

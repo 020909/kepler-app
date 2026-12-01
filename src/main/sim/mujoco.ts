@@ -51,6 +51,11 @@ export class MujocoWorker {
     return this.child !== null;
   }
 
+  /** The worker's process id, for a memory or CPU sample; null when it is not running. */
+  get pid(): number | null {
+    return this.child?.pid ?? null;
+  }
+
   /** The worker's last stderr lines, for a crash file rather than a console. */
   stderrTail(): string {
     return this.stderr.trim().split('\n').slice(-4).join(' ').slice(0, 500);
@@ -137,8 +142,8 @@ export class MujocoWorker {
     });
   }
 
-  async load(path: string): Promise<MujocoLoad> {
-    return (await this.request({ op: 'load', path })) as unknown as MujocoLoad;
+  async load(path: string, timeoutMs = this.options.timeoutMs): Promise<MujocoLoad> {
+    return (await this.request({ op: 'load', path }, timeoutMs)) as unknown as MujocoLoad;
   }
 
   async run(

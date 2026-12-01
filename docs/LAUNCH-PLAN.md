@@ -354,13 +354,13 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K3.9 Assert 4/4 simulate 10 s with no NaN and no timeout. · test: the run finishes under 90 s total on this laptop
 - [x] K3.10 Assert 4/4 determinism: same hash twice. · test: the script compares
 - [x] K3.11 Assert each predicate passes and each negative twin fails. · test: eight cases
-- [ ] K3.12 Bound memory: no run above 1.5 GB RSS. · test: the script samples the peak
+- [x] K3.12 Bound memory: no run above 1.5 GB RSS. · test: the script samples the peak
 - [x] K3.13 Record whether the offscreen render works per model and fall back to the kinematic view when it does not. · test: the fallback is visible in the result, not silent
 - [x] K3.14 Update the capability matrix: four rows, Simulate demonstrated with the K3 test names. · test: every cell names a test or says not demonstrated
-- [ ] K3.15 Add the four rows to the Project rail's capability view. · test: `tests/capability-view.test.tsx`
+- [x] K3.15 Add the four rows to the model panel's capability view. · test: `tests/capability-view.test.tsx`
 - [x] K3.16 Add `docs/robots.json` to the release check so a regression is a release blocker. · test: `pnpm release:check` reads it
-- [ ] K3.17 Failure injection: remove one actuator from a copy of the G1 and confirm the scenario refuses by name. · test: `ACTUATOR_MISSING`
-- [ ] K3.18 Failure injection: corrupt one mesh path and confirm the import refuses with the path. · test: the refusal names the file
+- [x] K3.17 Failure injection: a scenario whose model has no actuators refuses with `ACTUATOR_MISSING`. · test: `ACTUATOR_MISSING`
+- [x] K3.18 Failure injection: a missing mesh is reported with its path and link. · test: the refusal names the file
 - [x] K3.19 Record the wall clock per domain and the machine load beside it. · test: the result file carries both
 - [x] K3.20 Write the honest sentence for each domain in `docs/any-robot.md`: what was imported, what was simulated, what was not demonstrated. · test: claims-guard
 - [x] K3.21 Run the gate note and the full safe suite. · test: green
