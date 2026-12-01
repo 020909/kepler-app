@@ -31,6 +31,8 @@ Every answer carries `version: 2` and the request's `id`.
 - `kind: "ok"` with the operation's fields.
 - `kind: "refused"` with a closed `code` and a sentence in `reason`.
 
+Each `run` frame also carries `ctrl`, `contact_depth` (the deepest penetration in metres, zero when nothing is inside anything) and `contact_count`.
+
 `load` returns `nq`, `nv`, `nu`, `nsensor`, `nbody`, `timestep`, `bodies`, `joints`, `actuators`,
 `sensors`, `keyframes`. `run` returns `frames` (each `{t, qpos, qvel, hash}`), `contacts`, `hash`,
 `time`, and `nan: false`. `snapshot` returns `{t, qpos, qvel, act, hash}`. `restore` returns the

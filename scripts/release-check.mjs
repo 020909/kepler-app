@@ -97,6 +97,25 @@ try {
   console.error(`release: docs/robots.json cannot be read: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }
+
+/** The lie corpus is a release gate in the same way the domain matrix is: a miss or a false positive
+ * means the checks are decoration. */
+const liesFile = path.join(root, 'docs', 'lies.json');
+try {
+  const lies = JSON.parse(await readFile(liesFile, 'utf8'));
+  if (!Array.isArray(lies.missed) || !Array.isArray(lies.falsePositives)) {
+    console.error('release: docs/lies.json has no missed/falsePositives arrays');
+    process.exit(1);
+  }
+  if (lies.missed.length > 0 || lies.falsePositives.length > 0) {
+    console.error(`release: the lie corpus has ${lies.missed.length} miss(es) and ${lies.falsePositives.length} false positive(s)`);
+    process.exit(1);
+  }
+  console.log(`release: lies.json ${lies.caught} of ${lies.cases} caught, 0 false positives`);
+} catch (error) {
+  console.error(`release: docs/lies.json cannot be read: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 const clean = await mkdtemp(path.join(tmpdir(), 'kepler-release-'));
 const reportFile = path.join(clean, 'smoke.jsonl');
 

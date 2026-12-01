@@ -12,7 +12,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K1 | 28 | done (28 of 28) | [x] | 1.1-1.17, 1.19-1.27 plus 1.18 four domain vocabularies and 1.28 the panel: parser, bounds, four built-ins, import CLI, counts, negatives, cache, URDF floating/mimic/closed-chain, property test, docs, panel |
 | K2 | 26 | done (26 of 26) | [x] | 1-26: protocol v2, worker, client, determinism, timeout and crash, adapter, registry, supervisor, bounded step log, timing, PNG render, Simulate button, bundle check, docs, gate, and the real SO-101 desk simulator |
 | K3 | 22 | done (22 of 22) | [x] | 1-22: four scenarios, negatives, determinism, script, JSON, matrix, render record, release check, 1.5 GB worker bound, capability rows, actuator-missing and missing-mesh refusals |
-| K4 | 28 | pending | [ ] | |
+| K4 | 28 | in progress (27 of 28) | [x] | 1-14, 16-28: runtime checks, 14-case corpus, zero false positives, pre-run gate, bound, docs; open 15 self-collision (the geometry contract carries no shape pose) |
 | K5 | 24 | pending | [ ] | |
 | K6 | 28 | pending | [ ] | |
 | K7 | 22 | pending | [ ] | |
@@ -128,6 +128,16 @@ Four domains, ten seconds each, with a predicate and a negative twin that fails:
 | Crazyflie | drift 0.000 m, 0 contacts | 0.088 m with floor contact |
 
 `pnpm robots:verify` writes `docs/robots.json`; `release:check` refuses a matrix with a result the wrong way round. The worker stays under the 1.5 GB bound after 5,000 steps, a model with no actuators refuses with `ACTUATOR_MISSING`, and a missing mesh is reported with its path and link.
+
+---
+
+## K4 gate note (K4.28)
+
+- **25 checks** now share one code list: the 11 static invariants and 14 runtime checks.
+- **Corpus:** `pnpm lies:bench` catches **14 of 14**, with **0 false positives** on the healthy control, twice.
+- **Pre-run gate:** a model with a blocking finding never reaches the worker; the four published models pass it.
+- **Lead:** the false positive this caught was real: Stretch's `base_link` has no `<inertial>` because MJCF infers mass from geometry. The static check now exempts MJCF and still fires for URDF.
+- **Open:** `SELF_COLLISION_AT_ZERO` is not written. `Geometry` has no position or rotation per shape, so an overlap would be a guess; `docs/lies.md` says so and K4.15 carries it.
 
 ---
 

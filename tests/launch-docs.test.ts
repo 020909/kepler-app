@@ -143,3 +143,11 @@ describe('the plan is whole', () => {
     expect(raw.match(/^- \[ \] K[01]\./gm) ?? []).toHaveLength(0);
   });
 });
+describe('the main context page is whole', () => {
+  it('keeps its tail and the P1 row that a long-line cut removes first', async () => {
+    const raw = await load('KEPLER_CONTEXT.md');
+    expect(raw.split('\n').length).toBeGreaterThan(300);
+    expect(raw).toContain('38.9');
+    expect(raw).toContain('Beta build track');
+  });
+});

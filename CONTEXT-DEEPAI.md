@@ -4,7 +4,7 @@ Updated 1 December 2026 at `d0a0f3e6`. This file is the current state, not the A
 
 ## Current step
 
-K2 is 26 of 26 and K3 is 22 of 22. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K3 is closed: the four-domain matrix passes with failing negative twins, the worker stays under 1.5 GB, a model with no actuators refuses by name, and a missing mesh is reported with its path. The next chunk is K4, the physics lie checks.
+K2 is 26 of 26, K3 is 22 of 22 and K4 is 27 of 28. A user can open the four published models in the Workbench, press **Simulate 10 s**, and see frames, contacts, the state hash and the wall clock. `pnpm robots:verify` runs one scenario per domain with a predicate and a genuinely failing negative twin, and writes `docs/robots.json`. K4 is 27 of 28: 25 physical checks, a 14-case corpus with zero false positives, and a pre-run gate. The one open step is self-collision at zero, which the geometry contract cannot express because a shape has no pose; it is documented in `docs/lies.md`. The next chunk is K5, the surface for these findings.
 
 Nothing is blocked. K3 is open on four hardening steps; K4 can start while they are carried, but the plan must say so in `LAUNCH-PROGRESS.md` rather than pretend the chunk closed.
 
@@ -16,9 +16,10 @@ Nothing is blocked. K3 is open on four hardening steps; K4 can start while they 
 | K1 | 28 | done | `src/shared/embodiment/from-mjcf.ts`, four built-ins, `tests/embodiment-*.test.ts`, `docs/any-robot.md` |
 | K2 | 26 | done | `sim/mujoco_worker.py`, `src/main/sim/` (including `desk.ts` for SO-101), `docs/protocol-v2.md` |
 | K3 | 22 | done | `src/main/sim/scenarios.ts`, `docs/robots.json`, `tests/robot-scenarios.test.ts` |
-| K4-K20 | | pending | `docs/LAUNCH-PLAN.md` |
+| K4 | 28 | 27 done | `src/shared/invariants/{runtime,lies}.ts`, `docs/lies.json`, `docs/lies.md`; self-collision open |
+| K5-K20 | | pending | `docs/LAUNCH-PLAN.md` |
 
-Overall: 96 of 537 steps, 441 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
+Overall: 123 of 537 steps, 414 left. The plan's checkboxes are the step-level truth; the progress table is the chunk-level truth.
 
 ## Verified capability map
 
@@ -51,12 +52,14 @@ Overall: 96 of 537 steps, 441 left. The plan's checkboxes are the step-level tru
 | `src/main/sim/run.ts` | ten-second diagnostic run + log |
 | `src/main/sim/desk.ts` | SO-101: compile a plan, step it, remove the temp file |
 | `src/main/sim/scenarios.ts` | four domain scenarios, predicates and failing negative twins |
+| `src/shared/invariants/runtime.ts` | 14 runtime checks over a run trace |
+| `src/shared/invariants/lies.ts` | the 14-case corpus and its healthy control |
 | `src/main/ipc/sim.ts` | `kepler:sim:simulate` |
 | `src/renderer/src/stations/code/BuiltinModelsPanel.tsx` | the four-model panel and Simulate button |
 
 ## Gate state
 
-Measured 1 December 2026 after K3 closed: `pnpm test:safe` 270 files passed, 1 skipped; **2,339 tests passed, 4 skipped (2,343 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
+Measured 1 December 2026 after K4: `pnpm test:safe` 271 files passed, 1 skipped; **2,343 tests passed, 4 skipped (2,347 cases)**. `pnpm typecheck`, `pnpm tokens:check`, `pnpm pages:check`, `tests/claims-guard.test.ts` and `tests/launch-docs.test.ts` pass. `pnpm conformance` passes with four models and the drone counts; `pnpm robots:import` prints panda 12/11/8, g1 31/30/29, stretch 27/28/8, crazyflie 2/1/4.
 
 Two files are excluded from `test:safe` by name: `tests/experiment-preflight.test.ts` (load-sensitive 120 s test) and `tests/episode-budget.test.ts` (needs Electron without `ELECTRON_RUN_AS_NODE`). `tests/README.md` has the measured reason; the release note must print the exclusion.
 
@@ -69,7 +72,7 @@ Two files are excluded from `test:safe` by name: `tests/experiment-preflight.tes
 - **Link check.** `scripts/check-links.mjs` fetches markdown links and needs network; it is not in `pnpm gate`.
 - **Shared adapters cannot own a process.** The SO-101 simulator lives in `src/main/sim/desk.ts`; `src/shared/adapters/so101.ts` is the robot declaration only. Do not add a spawn to shared.
 - **Subagents.** The account allows two at once and a timed-out call can leave a writer alive. Do not let a subagent write into this tree; research only, or a separate worktree.
-- **Large files.** `tools.read` caps what it returns; reading a large file and writing it back truncates it. The plan and `KEPLER_CONTEXT.md` were both damaged this way on 1 December and restored from git. Use `edit` for large files, and run `tests/launch-docs.test.ts` after touching the plan.
+- **Large files.** `tools.read` caps what it returns; reading a large file and writing it back truncates it. The plan and `KEPLER_CONTEXT.md` were damaged this way three times on 1 December and restored from git each time. Never read-then-write either file: use `edit`, or a Node script that reads with `fs` and writes the whole file. `tests/launch-docs.test.ts` guards the plan and the context tail.
 - **One timing flake fixed.** `tests/agent-abort.test.ts` slept 100 ms for a socket close and failed under full-suite load; it now waits for the close event with a 2 s bound.
 - **Kaggle.** Weekly quota exhausted until 2026-12-05T00:00Z; K10's real fit is blocked until then. Never reset the quota database.
 

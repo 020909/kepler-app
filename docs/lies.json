@@ -1,0 +1,108 @@
+{
+  "generatedAt": "2026-12-01T20:16:16.978Z",
+  "cases": 14,
+  "caught": 14,
+  "missed": [],
+  "falsePositives": [],
+  "rows": [
+    {
+      "code": "GRAVITY_UP_AXIS_INCONSISTENT",
+      "caught": true,
+      "findings": [
+        "GRAVITY_UP_AXIS_INCONSISTENT"
+      ]
+    },
+    {
+      "code": "MESH_SCALE_OFF_BY_1000",
+      "caught": true,
+      "findings": [
+        "MESH_SCALE_OFF_BY_1000"
+      ]
+    },
+    {
+      "code": "ACTUATOR_SATURATION",
+      "caught": true,
+      "findings": [
+        "ACTUATOR_SATURATION",
+        "DEAD_ACTUATOR"
+      ]
+    },
+    {
+      "code": "CONTACT_PENETRATION_EXCEEDS",
+      "caught": true,
+      "findings": [
+        "CONTACT_PENETRATION_EXCEEDS"
+      ]
+    },
+    {
+      "code": "CONTROL_RATE_ABOVE_SENSOR_NYQUIST",
+      "caught": true,
+      "findings": [
+        "CONTROL_RATE_ABOVE_SENSOR_NYQUIST"
+      ]
+    },
+    {
+      "code": "ACTION_UNITS_MISMATCH",
+      "caught": true,
+      "findings": [
+        "ACTION_UNITS_MISMATCH"
+      ]
+    },
+    {
+      "code": "CAMERA_INTRINSICS_OUT_OF_RANGE",
+      "caught": true,
+      "findings": [
+        "CAMERA_INTRINSICS_OUT_OF_RANGE"
+      ]
+    },
+    {
+      "code": "CAMERA_FRAME_NOT_IN_TF",
+      "caught": true,
+      "findings": [
+        "CAMERA_FRAME_NOT_IN_TF"
+      ]
+    },
+    {
+      "code": "NAN_DIVERGENCE",
+      "caught": true,
+      "findings": [
+        "NAN_DIVERGENCE"
+      ]
+    },
+    {
+      "code": "RESET_NONDETERMINISTIC",
+      "caught": true,
+      "findings": [
+        "RESET_NONDETERMINISTIC"
+      ]
+    },
+    {
+      "code": "CLOCK_DOMAIN_UNMAPPED",
+      "caught": true,
+      "findings": [
+        "CLOCK_DOMAIN_UNMAPPED"
+      ]
+    },
+    {
+      "code": "DEAD_ACTUATOR",
+      "caught": true,
+      "findings": [
+        "DEAD_ACTUATOR"
+      ]
+    },
+    {
+      "code": "JOINT_LIMIT_VIOLATED_IN_DATA",
+      "caught": true,
+      "findings": [
+        "JOINT_LIMIT_VIOLATED_IN_DATA"
+      ]
+    },
+    {
+      "code": "SOLVER_EJECTION",
+      "caught": true,
+      "findings": [
+        "SOLVER_EJECTION"
+      ]
+    }
+  ]
+}

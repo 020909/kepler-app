@@ -8,7 +8,9 @@
  */
 import path from 'node:path';
 import type { SimulateResult } from '../../shared/mujoco.ts';
-import { BUILTIN_MJCF } from '../embodiment/mjcf-builtins.ts';
+import { BUILTIN_MJCF, loadMjcfFile } from '../embodiment/mjcf-builtins.ts';
+import { checkInvariants } from '../../shared/invariants/index.ts';
+import { checkRuntime } from '../../shared/invariants/runtime.ts';
 import { MujocoError, MujocoWorker } from './mujoco.ts';
 import { StepLog } from './step-log.ts';
 
@@ -21,12 +23,30 @@ export interface SimulateEnvironment {
 
 const MAX_STEPS = 200_000;
 
+/**
+ * The pre-run gate: a model with a blocking physical finding does not reach the worker.
+ *
+ * Static findings only here. Runtime checks need a run, and a run is what this gate is protecting;
+ * a blocking error at parse time is cheaper to show than a simulation that steps a negative mass.
+ * A model that cannot be parsed is left to the worker to refuse with its own code, because this
+ * gate must not turn an import problem into a physics claim.
+ */
+export function preflightModel(modelsRoot: string, relative: string, kind: 'arm' | 'humanoid' | 'mobile-base' | 'drone' | 'vehicle' | 'other' = 'other'): string | null {
+  const embodiment = loadMjcfFile(modelsRoot, relative, kind);
+  if (embodiment === null) return null;
+  const blocking = [...checkInvariants({ embodiment }).findings, ...checkRuntime({ embodiment })].filter((finding) => finding.severity === 'error');
+  return blocking.length === 0 ? null : `blocking physical finding: ${blocking[0]?.sentence ?? 'unknown'}`;
+}
+
+
 export async function simulateModel(id: string, environment: SimulateEnvironment, seconds = 10): Promise<SimulateResult> {
   const builtin = BUILTIN_MJCF.find((candidate) => candidate.id === id);
   if (builtin === undefined) {
     return { ok: false, code: 'BAD_REQUEST', sentence: `no published model is named ${id}` };
   }
   const modelPath = path.join(environment.modelsRoot, builtin.directory, builtin.file);
+  const blocking = preflightModel(environment.modelsRoot, path.join(builtin.directory, builtin.file), builtin.kind);
+  if (blocking !== null) return { ok: false, code: 'MODEL_INVALID', sentence: blocking };
   const worker = new MujocoWorker({ python: environment.python, script: environment.script, cwd: path.dirname(environment.script) });
   try {
     const loaded = await worker.load(modelPath, 60_000);

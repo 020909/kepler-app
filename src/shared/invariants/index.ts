@@ -2,6 +2,7 @@ import type { Embodiment, Provenance } from '../embodiment/types.ts';
 import { wilson } from '../stats.ts';
 import { inertiaIsPhysical } from './mechanics.ts';
 export * from './types.ts';
+export * from './runtime.ts';
 export { inertiaIsPhysical } from './mechanics.ts';
 
 import {
@@ -62,9 +63,16 @@ export function checkMass(embodiment: Embodiment | null | undefined): readonly I
   const findings: InvariantFinding[] = [];
   for (const link of embodiment.links) {
     if (link.role !== 'dynamic') continue;
-    const mass = link.inertial?.mass ?? 0;
-    if (link.inertial === null || !(mass > 0)) {
-      findings.push(finding({ code: 'MASS_MISSING_DYNAMIC', severity: 'error', subject: link.name, sentence: link.inertial === null ? `${link.name} is dynamic and has no inertial block` : `${link.name} is dynamic and has mass ${mass} kg`, evidence: evidenceOf(link.provenance) }));
+    const file = 'file' in link.provenance && typeof link.provenance.file === 'string' ? link.provenance.file : '';
+    // MJCF may infer mass and inertia from geometry; a missing <inertial> is not a lie there. URDF
+    // has no such inference, so the same absence is a dynamic body with no properties.
+    const infersMass = /\.(xml|mjcf)$/i.test(file);
+    if (link.inertial === null) {
+      if (!infersMass) findings.push(finding({ code: 'MASS_MISSING_DYNAMIC', severity: 'error', subject: link.name, sentence: `${link.name} is dynamic and has no inertial block`, evidence: evidenceOf(link.provenance) }));
+      continue;
+    }
+    if (!(link.inertial.mass > 0)) {
+      findings.push(finding({ code: 'MASS_MISSING_DYNAMIC', severity: 'error', subject: link.name, sentence: `${link.name} is dynamic and has mass ${link.inertial.mass} kg`, evidence: evidenceOf(link.provenance) }));
     }
   }
   return findings;

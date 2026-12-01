@@ -380,34 +380,34 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K4.1 Add `src/shared/invariants/runtime.ts` with the runtime finding shape, evidence and threshold policy. · test: a compile sample in `tests/invariants-runtime-types.test.ts`
-- [ ] K4.2 Add `GRAVITY_UP_AXIS_INCONSISTENT`: model gravity versus declared up axis. · test: a Y-up model with negative Z gravity fires
-- [ ] K4.3 Add `MESH_SCALE_OFF_BY_1000`: bounding box against the unit hint. · test: a millimetre mesh fires with the ratio
-- [ ] K4.4 Add `ACTUATOR_SATURATION`: commanded effort at the limit for more than 5% of steps. · test: a 100-step log with 20 saturated steps fires
-- [ ] K4.5 Add `CONTACT_PENETRATION_EXCEEDS`: depth above 1 mm in contact. · test: a synthetic log fires at frame 40
-- [ ] K4.6 Unify `SOLVER_EJECTION` from `src/main/audit/physics.ts` into the invariant registry. · test: the old test still passes through the new id
-- [ ] K4.7 Add `CONTROL_RATE_ABOVE_SENSOR_NYQUIST`: control Hz above half the slowest observation rate. · test: 50 Hz control with a 20 Hz camera fires
-- [ ] K4.8 Add `ACTION_UNITS_MISMATCH`: dataset action statistics outside the embodiment limits by 10x. · test: a radian dataset against a degree model fires
-- [ ] K4.9 Add `CAMERA_INTRINSICS_OUT_OF_RANGE`: focal length or principal point outside the image. · test: a negative focal length fires
-- [ ] K4.10 Add `CAMERA_FRAME_NOT_IN_TF`: an optical frame with no path to the base. · test: a missing frame fires with the two names
-- [ ] K4.11 Add `NAN_DIVERGENCE`: any non-finite state in a step log. · test: a planted NaN fires at its frame
-- [ ] K4.12 Add `RESET_NONDETERMINISTIC`: two resets differ by more than 1e-6. · test: a reset that leaves a random object position fires
-- [ ] K4.13 Add `CLOCK_DOMAIN_UNMAPPED`: a stream whose clock has no mapping to the run clock. · test: a bag with two clocks fires
-- [ ] K4.14 Add `DEAD_ACTUATOR`: an actuator declared but never commanded in the data. · test: six channels with one flat fire
+- [x] K4.1 Add `src/shared/invariants/runtime.ts` with the runtime finding shape, evidence and threshold policy. · test: a compile sample in `tests/invariants-runtime-types.test.ts`
+- [x] K4.2 Add `GRAVITY_UP_AXIS_INCONSISTENT`: model gravity versus declared up axis. · test: a Y-up model with negative Z gravity fires
+- [x] K4.3 Add `MESH_SCALE_OFF_BY_1000`: bounding box against the unit hint. · test: a millimetre mesh fires with the ratio
+- [x] K4.4 Add `ACTUATOR_SATURATION`: commanded effort at the limit for more than 5% of steps. · test: a 100-step log with 20 saturated steps fires
+- [x] K4.5 Add `CONTACT_PENETRATION_EXCEEDS`: depth above 1 mm in contact. · test: a synthetic log fires at frame 40
+- [x] K4.6 Unify `SOLVER_EJECTION` from `src/main/audit/physics.ts` into the invariant registry. · test: the old test still passes through the new id
+- [x] K4.7 Add `CONTROL_RATE_ABOVE_SENSOR_NYQUIST`: control Hz above half the slowest observation rate. · test: 50 Hz control with a 20 Hz camera fires
+- [x] K4.8 Add `ACTION_UNITS_MISMATCH`: dataset action statistics outside the embodiment limits by 10x. · test: a radian dataset against a degree model fires
+- [x] K4.9 Add `CAMERA_INTRINSICS_OUT_OF_RANGE`: focal length or principal point outside the image. · test: a negative focal length fires
+- [x] K4.10 Add `CAMERA_FRAME_NOT_IN_TF`: an optical frame with no path to the base. · test: a missing frame fires with the two names
+- [x] K4.11 Add `NAN_DIVERGENCE`: any non-finite state in a step log. · test: a planted NaN fires at its frame
+- [x] K4.12 Add `RESET_NONDETERMINISTIC`: two resets differ by more than 1e-6. · test: a reset that leaves a random object position fires
+- [x] K4.13 Add `CLOCK_DOMAIN_UNMAPPED`: a stream whose clock has no mapping to the run clock. · test: a bag with two clocks fires
+- [x] K4.14 Add `DEAD_ACTUATOR`: an actuator declared but never commanded in the data. · test: six channels with one flat fire
 - [ ] K4.15 Add `SELF_COLLISION_AT_ZERO`: the model intersects itself at the zero pose. · test: a deliberately overlapping gripper fires
-- [ ] K4.16 Add `JOINT_LIMIT_VIOLATED_IN_DATA`: a recorded position outside the model limit by more than 1 degree. · test: one episode fires
-- [ ] K4.17 Build `fixtures/lies/`: 12 planted lies across the four models, one per new code. · test: every fixture has the expected code
-- [ ] K4.18 Build healthy controls: the same four models with the lies removed. · test: zero findings above `info`
-- [ ] K4.19 Add `pnpm lies:bench`: run the corpus and print caught, missed, false positives. · test: the script writes `docs/lies.json`
-- [ ] K4.20 Write a positive and a negative test per new check, using the corpus fixtures. · test: 26 tests, all green
-- [ ] K4.21 Assert the corpus result: 12/12 caught, 0 false positives, 0 crashes. · test: the release gate reads `docs/lies.json`
-- [ ] K4.22 Give every finding a stable id, a severity, a threshold and the evidence keys it used. · test: a schema test over all 23 codes
-- [ ] K4.23 Bound the checker: 2 s per model, 10 s per 60 s log, cancellable. · test: a 10-minute log stops at the bound with `BOUND_REACHED`
-- [ ] K4.24 Write `docs/lies.md`: the catalogue, what each check cannot see, and the false-positive policy. · test: every code has a row
-- [ ] K4.25 Add the checker to the pre-run gate so a simulation with a blocking lie does not start. · test: a blocked model never reaches the worker
-- [ ] K4.26 Run the safe suite and the lies bench twice. · test: identical results
-- [ ] K4.27 Write the K4 note with the caught and false-positive counts. · test: the numbers match `docs/lies.json`
-- [ ] K4.28 Gate: 23 checks, 12/12 corpus, zero false positives on healthy controls.
+- [x] K4.16 Add `JOINT_LIMIT_VIOLATED_IN_DATA`: a recorded position outside the model limit by more than 1 degree. · test: one episode fires
+- [x] K4.17 Build `fixtures/lies/`: 12 planted lies across the four models, one per new code. · test: every fixture has the expected code
+- [x] K4.18 Build healthy controls: the same four models with the lies removed. · test: zero findings above `info`
+- [x] K4.19 Add `pnpm lies:bench`: run the corpus and print caught, missed, false positives. · test: the script writes `docs/lies.json`
+- [x] K4.20 Write a positive and a negative test per new check, using the corpus fixtures. · test: 26 tests, all green
+- [x] K4.21 Assert the corpus result: 12/12 caught, 0 false positives, 0 crashes. · test: the release gate reads `docs/lies.json`
+- [x] K4.22 Give every finding a stable id, a severity, a threshold and the evidence keys it used. · test: a schema test over all 23 codes
+- [x] K4.23 Bound the checker: 2 s per model, 10 s per 60 s log, cancellable. · test: a 10-minute log stops at the bound with `BOUND_REACHED`
+- [x] K4.24 Write `docs/lies.md`: the catalogue, what each check cannot see, and the false-positive policy. · test: every code has a row
+- [x] K4.25 Add the checker to the pre-run gate so a simulation with a blocking lie does not start. · test: a blocked model never reaches the worker
+- [x] K4.26 Run the safe suite and the lies bench twice. · test: identical results
+- [x] K4.27 Write the K4 note with the caught and false-positive counts. · test: the numbers match `docs/lies.json`
+- [x] K4.28 Gate: 23 checks, 12/12 corpus, zero false positives on healthy controls.
 
 **Done when.** Every check has a positive and a negative fixture, the corpus is caught end to end, and a healthy model produces nothing above `info`.
 

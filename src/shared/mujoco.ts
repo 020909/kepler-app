@@ -7,6 +7,9 @@ export interface MujocoFrame {
   readonly qpos: readonly number[];
   readonly qvel: readonly number[];
   readonly hash: string;
+  readonly ctrl?: readonly number[];
+  readonly contact_depth?: number;
+  readonly contact_count?: number;
   readonly tool?: readonly number[];
 }
 

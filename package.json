@@ -20,6 +20,7 @@
     "test:safe": "vitest run --exclude \"tests/experiment-preflight.test.ts\" --exclude \"tests/episode-budget.test.ts\"",
     "gate": "pnpm typecheck && pnpm tokens:check && pnpm pages:check && pnpm test:safe && vitest run tests/claims-guard.test.ts tests/launch-docs.test.ts",
     "launch:gate": "node scripts/launch-gate.mjs",
+    "lies:bench": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/lies-bench.mjs",
     "robots:import": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/robots-import.mjs",
     "robots:verify": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/robots-verify.mjs",
     "links:check": "node scripts/check-links.mjs",

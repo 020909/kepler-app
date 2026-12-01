@@ -158,6 +158,9 @@ class Session:
                     "t": float(data.time),
                     "qpos": [float(value) for value in data.qpos],
                     "qvel": [float(value) for value in data.qvel],
+                    "ctrl": [float(value) for value in data.ctrl],
+                    "contact_depth": max((max(0.0, -float(data.contact[i].dist)) for i in range(data.ncon)), default=0.0),
+                    "contact_count": int(data.ncon),
                     "hash": state_hash(self.model, data),
                 }
                 if tool_index is not None:
@@ -170,6 +173,9 @@ class Session:
                 "t": float(data.time),
                 "qpos": [float(value) for value in data.qpos],
                 "qvel": [float(value) for value in data.qvel],
+                "ctrl": [float(value) for value in data.ctrl],
+                "contact_depth": max((max(0.0, -float(data.contact[i].dist)) for i in range(data.ncon)), default=0.0),
+                "contact_count": int(data.ncon),
                 "hash": state_hash(self.model, data),
             }
             if tool_index is not None:
