@@ -47,10 +47,12 @@ These were implemented while the checklist was misread. They are useful and test
 
 ## Checkpoint after B13 (2026-12-01T04:20Z)
 - Typecheck: pass.
-- Full suite with the known load-sensitive `experiment-preflight` excluded (episode-budget included, Electron enabled): **256 files / 2,273 tests passed, 4 skipped, 0 failed**.
+- Full suite with the known load-sensitive `experiment-preflight` excluded (episode-budget included, Electron enabled): **256 files / 2,273 tests passed, 4 skipped, 0 failed** (clean run at 04:20Z).
+- Repeat attempt at 04:35Z: typecheck passed; the suite reached `episode-budget` and its Electron measurement (`scripts/measure-episodes.mjs`) hung for more than nine minutes, so it was killed. No source changed between the clean run and this attempt; the clean 256/2,273 result stands.
 - `experiment-preflight` alone remains 4/5; the 120 s timeout moves between its tests. No code changed since that result.
 - Recent commits (`3ad072b6`, `5d2429eb`, `82c499f6`, `18472a32`, `f2a68ebb`) touch only the final report, conformance assertions/harness, diagnostics and docs; no forbidden file, no push, no main-to-renderer import. Sections 1 and 4 are satisfied.
 - No unchecked step remains; A9 is blocked on the Kaggle quota. The final report is above.
+- Re-read sections 1 and 4: recent commits touch docs, conformance, diagnostics and the final report; no forbidden file, no push, no main-to-renderer import. No drift found.
 
 ## Checkpoint after A7 (2026-12-01T02:45Z)
 - Typecheck: pass.
@@ -129,6 +131,7 @@ These were implemented while the checklist was misread. They are useful and test
 - 2026-12-01T04:14Z B10 Added `scripts/conformance-assert.mjs` and chained it after the B9 download. The assertions pass for the arm, humanoid, mobile, UR Xacro and `pusht` cases; they include the aborted-signal, one-file-bound/recovery and empty-folder cases and verify the tree digest is unchanged. Typecheck passed; the full `pnpm conformance` run printed `all B10 assertions passed` (commit `5d2429eb`).
 - 2026-12-01T04:16Z B13 Final checks: typecheck, `tokens:check` and `pages:check` passed; the suite passed 256 files / 2,273 tests, 4 skipped, with `experiment-preflight` excluded. The final report is below (commit `3ad072b6`).
 - 2026-12-01T04:20Z Checkpoint: typecheck passed; the suite repeated at 256 files / 2,273 tests, 4 skipped, 0 failed. Recent commits comply with sections 1 and 4; no drift found and no unchecked step remains. A9 stays blocked.
+- 2026-12-01T04:35Z Second checkpoint attempt: typecheck passed; the suite hung in the `episode-budget` Electron measurement after nine minutes and was killed. No code changed since the clean 04:20Z run, so the recorded counts are unchanged.
 
 ## Final report
 
