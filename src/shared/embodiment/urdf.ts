@@ -34,6 +34,8 @@ export interface UrdfJoint {
   readonly axis: readonly [number, number, number];
   /** The position range, or null for a fixed joint. */
   readonly limit: { readonly lower: number; readonly upper: number } | null;
+  /** The one-based line the joint's opening tag begins at, when a parser recorded one. */
+  readonly line?: number;
 }
 
 /** A parsed URDF model: its name and every joint it declares. */

@@ -1,4 +1,5 @@
 import type { UrdfJoint } from './urdf.ts';
+import { quaternionFromRpy } from './transform.ts';
 import type {
   ActionSpace,
   CapabilityEntry,
@@ -8,7 +9,6 @@ import type {
   LinkSpec,
   ObservationSpec,
   Provenance,
-  Quaternion,
   ToolSpec,
   Transform,
   UnsupportedFeature,
@@ -226,27 +226,6 @@ const SOURCE_CONVENTION: Convention = {
   provenance: BUILTIN,
 };
 
-/**
- * URDF roll-pitch-yaw in radians to a unit quaternion in `xyzw` order.
- *
- * This is the fixed-axis XYZ convention URDF documents: rotate about x by roll, then y by pitch,
- * then z by yaw. The half-angle form is used because the values in the file are published as rpy,
- * never as a quaternion, and the contract must carry one order rather than two.
- */
-function quaternionFromRpy([roll, pitch, yaw]: readonly [number, number, number]): Quaternion {
-  const cr = Math.cos(roll / 2);
-  const sr = Math.sin(roll / 2);
-  const cp = Math.cos(pitch / 2);
-  const sp = Math.sin(pitch / 2);
-  const cy = Math.cos(yaw / 2);
-  const sy = Math.sin(yaw / 2);
-  return {
-    x: sr * cp * cy - cr * sp * sy,
-    y: cr * sp * cy + sr * cp * sy,
-    z: cr * cp * sy - sr * sp * cy,
-    w: cr * cp * cy + sr * sp * sy,
-  };
-}
 
 /** A joint's published origin, in the shared canonical transform. */
 function transformOf(joint: UrdfJoint): Transform {
