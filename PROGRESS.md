@@ -222,4 +222,10 @@ quota; no step was skipped. The commits below are the record.
   assertions are runnable offline only from a pre-populated cache.
 - Approve a MuJoCo backend before the simulator adapter can stop refusing `SIM_BINARY_MISSING`.
 
+### Final verification (finish request)
+
+- Typecheck and `tokens:check` pass.
+- The suite excluding `experiment-preflight` and `episode-budget` passed **255 files / 2,276 tests (2,272 passed, 4 skipped, 0 failed)**; `episode-budget` passed **1/1 in 64 s** alone. Combined: **256 files / 2,273 tests passed, 4 skipped, 0 failed**.
+- `experiment-preflight` remains the known 4/5 load-sensitive file.
+
 The run stops here. A later continue should point at this report rather than invent another step.
