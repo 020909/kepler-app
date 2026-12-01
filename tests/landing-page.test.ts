@@ -16,5 +16,7 @@ describe('the landing page', () => {
     expect(html).not.toMatch(/analytics|googletagmanager|plausible|segment/i);
     expect(html).not.toMatch(/cdn\./i);
     expect(html).toMatch(/sha-?256/i);
+    expect(html).toContain('a92799fc2073aba6f6c239eeab3a7c65881fece989cd61e492b18fec4b7f62d5');
+    expect(html).toContain('release-notes-0.9.0-beta.1.md');
   });
 });

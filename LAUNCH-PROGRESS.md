@@ -27,7 +27,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
 | K18 | 26 | in progress (18 of 26) | [ ] | 1 link, 2 sha256, 5 packaged smoke, 6-10 crash handlers and packaged drill, 12 drill, 13-14 manifest, 16 hash, 18 channel, 19 docs, 20 download, 21 uninstall, 24 note, 26 commit; safe mode, update UI, fresh accounts, gate open |
-| K19 | 24 | in progress (17 of 24) | [ ] | 1-4 docs, 6-11 landing and three stills, 14 no third-party script, 16 link check, 17-18 feedback, 20 issue template, 21 support, 24 commit; open checksum, Pages deploy, Help menu, usability pass, gate |
+| K19 | 24 | in progress (18 of 24) | [ ] | 1-4 docs, 6-12 landing, three stills and the published checksum, 14 no third-party script, 16 link check, 17-18 feedback, 20 issue template, 21 support, 24 commit; open Pages deploy, Help menu, usability pass, gate |
 | K20 | 24 | pending | [ ] | |
 
 ## K0 notes
