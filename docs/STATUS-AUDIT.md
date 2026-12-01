@@ -25,7 +25,7 @@ partial, four have not started.
 | K15 | 5/26 | inventory, sheet, scope, error state, secret guard; reset, validation, onboarding, states open |
 | K16 | 0/28 | not started |
 | K17 | 0/24 | not started |
-| K18 | 16/26 | update manifest, dmg link/checksum, packaged smoke, crash handlers, resumable hash-checked download; packaged drill and update UI open |
+| K18 | 18/26 | update manifest, dmg link/checksum, packaged smoke, crash handlers, resumable download, packaged crash drill; safe mode and update UI open |
 | K19 | 16/24 | docs and landing; checksum, Pages deploy, Help, usability pass open |
 | K20 | 0/24 | release candidate not started |
 
@@ -45,9 +45,9 @@ partial, four have not started.
 
 ### 1. The dmg was rebuilt; the packaged smoke still fails
 
-`dist/Kepler.dmg` is now **419 MB, built 21:47Z**, and contains `mujoco_worker.py`, `load.py` and
+`dist/Kepler.dmg` is now **420 MB, built 22:02Z**, and contains `mujoco_worker.py`, `load.py` and
 `supervisor.py`. The dmg mounts with an `Applications -> /Applications` link, and
-`dist/Kepler.dmg.sha256` records `7c4f23ca…`. `scripts/package.mjs` now creates a read-write image,
+`dist/Kepler.dmg.sha256` records `a92799fc…`. `scripts/package.mjs` now creates a read-write image,
 adds the link, converts to UDZO and writes the checksum.
 
 `node scripts/release-check.mjs` now passes every check, including the packaged smoke: the app
@@ -75,7 +75,7 @@ unstarted.
 
 Evaluate (K7), Deploy station and global HALT, ONNX export, the Data station and import wizard, the
 physical-diff view, claim-bundle fields and reproduction, crash wiring in main, the in-app update
-check, the packaged crash drill, the command palette over files/runs/models, deep links, layout presets, and the accessibility
+check, safe mode, the command palette over files/runs/models, deep links, layout presets, and the accessibility
 and 1280 audit (K16/K17). The code behind several of them exists and is tested; the surface does not.
 
 ### 5. Test coverage has two holes

@@ -963,9 +963,9 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K18.7 Add an `unhandledRejection` handler with the same contract. · test: one fixture each
 - [x] K18.8 Handle `render-process-gone`: reload the window, restore the layout and the last selection. · test: `tests/crash-renderer.test.ts`
 - [x] K18.9 Map `child-process-gone` for the GPU and utility processes to a typed, visible state. · test: two codes
-- [ ] K18.10 Write the crash file to app data with the version, the last 200 log lines, the last run id and no file contents. · test: a redaction test over a seeded secret
+- [x] K18.10 Write the crash file to app data with the version, the last 200 log lines, the last run id and no file contents. · test: a redaction test over a seeded secret
 - [ ] K18.11 Add safe mode: boot without the GPU process, without the 3D viewport and without the agent, and say so. · test: safe mode renders every station
-- [ ] K18.12 Test the crash drill end to end: kill the worker, kill the renderer, kill main. · test: three recoveries
+- [x] K18.12 Test the crash drill end to end: kill the worker, kill the renderer, kill main. · test: three recoveries
 - [x] K18.13 Add the update manifest format: version, channel, url, sha256, minimum version, notes. · test: a schema test
 - [x] K18.14 Sign the manifest with the existing Ed25519 tooling and publish the public key with the app. · test: a tampered manifest refuses
 - [ ] K18.15 Add `Check for updates` in Settings and in the app menu. · test: offline reads `offline`, not `up to date`

@@ -114,7 +114,7 @@ const THROWAWAY =
   IPC_ONLY ||
   HIDDEN;
 const PROFILE = process.env['KEPLER_PROFILE'] ?? join(tmpdir(), `kepler-harness-${process.pid}`);
-if (THROWAWAY) {
+if (THROWAWAY || process.env['KEPLER_CRASH_DRILL'] === '1') {
   /**
    * The profile directory is created before anything points at it. Electron will make a
    * `userData` path of its own, but a profile a caller named does not exist yet, and a
@@ -533,6 +533,17 @@ app.whenReady().then(() => {
     version: app.getVersion(),
     commit: process.env['KEPLER_COMMIT'] ?? 'unknown',
   });
+  /**
+   * The crash drill is a real thrown error in the packaged main process, not a simulated one. The
+   * handler writes the report; the exit is what lets the drill script tell the difference between a
+   * caught crash and a hung process.
+   */
+  if (process.env['KEPLER_CRASH_DRILL'] === '1') {
+    setTimeout(() => {
+      throw new Error('crash drill from the packaged app');
+    }, 600);
+    setTimeout(() => app.exit(1), 1_400);
+  }
 
   /**
    * Video and pictures are answered from disk with byte ranges, so a decoder can seek inside a

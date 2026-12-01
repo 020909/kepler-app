@@ -4,8 +4,8 @@
 
 | Artifact | `dist/Kepler.dmg` |
 | --- | --- |
-| Size | 419 MB |
-| SHA-256 | `7c4f23ca6cb866835c5ecad9fd19129029b7af9571b452cb5a13e05a94b55f0f` |
+| Size | 420 MB |
+| SHA-256 | `a92799fc2073aba6f6c239eeab3a7c65881fece989cd61e492b18fec4b7f62d5` |
 | Signature | none; this build is unsigned |
 | Update channel | `manual` — the app never replaces itself |
 
