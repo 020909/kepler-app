@@ -111,6 +111,8 @@ async function launch(label) {
     env: {
       ...process.env,
       KEPLER_HIDDEN: '1',
+      // The run this drill starts asks nobody, so the app raises no consent dialog on his screen.
+      KEPLER_PRESENCE: 'absent',
       KEPLER_PROFILE: profile,
       KEPLER_AI: 'off',
       ELECTRON_DISABLE_SECURITY_WARNINGS: '1',
