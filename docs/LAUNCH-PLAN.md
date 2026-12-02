@@ -1035,9 +1035,9 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 **Steps.**
 
 - [ ] K20.1 Run `pnpm gate` and the full suite; record every exclusion and every failure honestly. · test: the counts are in the release note
-- [ ] K20.2 Run `pnpm conformance` and `pnpm robots:verify`; all four domains green. · test: `docs/robots.json` regenerated
-- [ ] K20.3 Run `pnpm lies:bench` and confirm 12/12 and zero false positives. · test: `docs/lies.json`
-- [ ] K20.4 Run `pnpm ab:bench` and confirm all five rigged refusals. · test: `docs/ab.json`
+- [x] K20.2 Run `pnpm conformance` and `pnpm robots:verify`; all four domains green. · test: `docs/robots.json` regenerated
+- [x] K20.3 Run `pnpm lies:bench` and confirm 12/12 and zero false positives. · test: `docs/lies.json`
+- [x] K20.4 Run `pnpm ab:bench` and confirm all five rigged refusals. · test: `docs/ab.json`
 - [ ] K20.5 Run the cross-sim and attribution demos twice if they landed; identical results. · test: the two JSON files
 - [ ] K20.6 Run the installer on three fresh user accounts or VMs, one with no network. · test: three install notes
 - [ ] K20.7 Run the demo script three times with a stopwatch, at 1280x800 and 1440x900. · test: the times are in the release note
