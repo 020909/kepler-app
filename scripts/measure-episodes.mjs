@@ -21,7 +21,7 @@
  * Usage: pnpm measure [--png <dir>]
  */
 import { app, BrowserWindow, ipcMain } from 'electron';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -34,8 +34,32 @@ import path from 'node:path';
 const USER_DATA = path.join(os.tmpdir(), `kepler-measure-${process.pid}`);
 app.setPath('userData', USER_DATA);
 mkdirSync(USER_DATA, { recursive: true });
-const cleanUp = () => rmSync(USER_DATA, { recursive: true, force: true });
-process.on('exit', cleanUp);
+/**
+ * Deleting the profile is best effort, and it has to be.
+ *
+ * Chromium keeps writing into its profile from helper processes while the main process is exiting, so
+ * a synchronous recursive remove races them and throws ENOTEMPTY — after the measurement it was about
+ * to print, which turned a successful 545 s run into `measure: failed` with a directory name where the
+ * reason should be. The measurement is the point; a leftover folder in `$TMPDIR` is not worth failing
+ * it, and the retries are what the OS needs to finish its own writes.
+ */
+const cleanUp = async () => {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      await rm(USER_DATA, { recursive: true, force: true });
+      return;
+    } catch {
+      await sleep(120);
+    }
+  }
+};
+process.on('exit', () => {
+  try {
+    rmSync(USER_DATA, { recursive: true, force: true });
+  } catch {
+    // Chromium is still holding the folder; the next boot gets a new one named by its own pid.
+  }
+});
 
 const APP_MAIN = path.resolve(import.meta.dirname, '../out/main/index.js');
 /**
@@ -254,7 +278,14 @@ function probe(webContents) {
  * hides the one line that says which channel it was.
  */
 async function waitFor(webContents, expression, what) {
-  for (let attempt = 0; attempt < 150; attempt += 1) {
+  /**
+   * Fifteen seconds is right for an idle machine and wrong for this one: the suite this file belongs
+   * to runs four jsdom workers beside it, and a page that takes four seconds alone took longer than
+   * the budget here, which read as "the episode table never rendered". The budget is forty-five
+   * seconds — still bounded, still failing with the page's own sentence — because what is being
+   * waited for is a render, not a shared lock.
+   */
+  for (let attempt = 0; attempt < 450; attempt += 1) {
     const missing = channelWithoutHandler();
     if (missing !== null) throw new Error(`the bridge has no handler for ${missing}`);
     if (await webContents.executeJavaScript(expression)) return;
@@ -410,11 +441,11 @@ app.whenReady().then(async () => {
     }
     const result = await run();
     console.log(`KEPLER_MEASUREMENT=${JSON.stringify(result)}`);
-    cleanUp();
+    await cleanUp();
     app.exit(0);
   } catch (error) {
     console.error('measure: failed', error);
-    cleanUp();
+    await cleanUp();
     app.exit(1);
   }
 });
