@@ -78,6 +78,20 @@ export function FirstLaunch({
         )}
       </header>
 
+      {/*
+        The Gatekeeper note, where a first launch can see it.
+        macOS refuses a normal double-click on an unsigned build, and the dialog it shows names a
+        version and no repository, so the product says what happened and what to click rather than
+        leaving a person to search for it. The same words are in `INSTALL.md`, which is the copy a
+        person reads before they ever open the dmg.
+      */}
+      <p className="adopt-unsigned" data-adopt-unsigned>
+        This build is unsigned. If macOS said it could not verify Kepler, open{' '}
+        <strong>System Settings → Privacy &amp; Security</strong>, find the line naming Kepler and press{' '}
+        <strong>Open Anyway</strong>. It is unsigned because code signing is an owner decision and
+        this beta has none; nothing about your files is affected.
+      </p>
+
       <div className="adopt-line">
         <div
           className="adopt-bar"

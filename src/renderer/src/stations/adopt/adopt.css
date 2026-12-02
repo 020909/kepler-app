@@ -306,3 +306,14 @@
   overflow: auto;
   background: var(--canvas);
 }
+
+/** The Gatekeeper note: quiet enough to read, loud enough not to be missed on a first launch. */
+.adopt-unsigned {
+  max-width: 62ch;
+  margin: 0 auto 18px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--warn);
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
