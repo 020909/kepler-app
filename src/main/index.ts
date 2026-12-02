@@ -342,6 +342,18 @@ function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow 
    * loading in the same tick the load begins, and a harness that attaches late waits for
    * an event that already happened.
    */
+  /**
+   * Whether the window is on screen, printed on every load — a reload included.
+   *
+   * A drill reads this to prove the window it killed and reloaded was never shown, which is the
+   * only kind of launch this machine allows while somebody is using it. One line per document is
+   * also the cheapest evidence that a recovery really loaded a new page rather than answering from
+   * a frame the old one left behind.
+   */
+  window.webContents.on('did-finish-load', () => {
+    console.log(`kepler-window: hidden ${String(HIDDEN)} · visible ${String(window.isVisible())}`);
+  });
+
   if (onReady) {
     window.webContents.once('did-finish-load', () => onReady(window));
     window.webContents.once('did-fail-load', (_event, code, description) => {

@@ -291,37 +291,45 @@ try {
    * in it, which is where a sentence would be read. Otherwise the window keeps its frame and loses
    * the only process that could redraw or answer it.
    */
-  const recoveryDeadline = Date.now() + 25_000;
+  const killedAt = Date.now();
+  const recoveryDeadline = killedAt + 25_000;
   let replacement = null;
-  let recoveredPage = null;
+  let recovered = null;
+  let afterProbe = null;
+  let targetAfter = await findPage(first.port);
+  /**
+   * The recovery is a page that draws again, and a reload takes time, so this polls to the deadline
+   * instead of reading once a moment after the kill. Chromium puts a crash page up in the dead
+   * renderer's place — which is why a replacement process appears either way — and that page
+   * answers a probe with an empty document. Reading it once would measure the instant, not the
+   * recovery, so the acceptance is a document with a mounted surface in it.
+   *
+   * A page target listed is also not a page that answers: after the renderer is gone the target can
+   * stay in the list with a socket nothing is behind. Every reading here is a live probe, never the
+   * presence of a target.
+   */
   while (Date.now() < recoveryDeadline) {
     const now = await renderers().catch(() => []);
-    replacement = now.find((pid) => pid !== rendererPid) ?? null;
-    if (replacement !== null) {
-      const target = await findPage(first.port);
-      if (target?.webSocketDebuggerUrl !== undefined) {
-        recoveredPage = await openPage(first.port, Date.now() + 5_000).catch(() => null);
+    replacement = now.find((pid) => pid !== rendererPid) ?? replacement;
+    const target = await findPage(first.port);
+    targetAfter = target ?? targetAfter;
+    if (target?.webSocketDebuggerUrl !== undefined) {
+      const page = await openPage(first.port, Date.now() + 5_000).catch(() => null);
+      if (page !== null) {
+        const read = await page.evaluate(probe()).catch(() => null);
+        page.close();
+        if (read !== null) afterProbe = read;
+        if (read !== null && (read.nodes > 50 || read.sentence !== null)) {
+          recovered = read;
+          break;
+        }
       }
-      break;
     }
-    await sleep(250);
+    await sleep(400);
   }
-  /**
-   * A page target listed is not a page that answers. After the renderer is gone the target can stay
-   * in the list with a socket nothing is behind, so the question asked here is whether a document
-   * can be read back at all: the socket connects and an expression returns a value, or it does not.
-   */
-  const targetAfter = await findPage(first.port);
-  const afterProbe =
-    recoveredPage === null
-      ? await Promise.race([
-          openPage(first.port, Date.now() + 6_000)
-            .then((page) => page.evaluate(probe()))
-            .catch(() => null),
-          sleep(9_000).then(() => null),
-        ])
-      : await recoveredPage.evaluate(probe()).catch(() => null);
-  say(`after the kill: replacement renderer ${String(replacement)} · page target ${targetAfter === null ? 'none' : 'listed'} · a document reads back ${String(afterProbe !== null)} · probe ${JSON.stringify(afterProbe)}`);
+  const recoveredMs = recovered === null ? null : Date.now() - killedAt;
+  const hiddenLoads = printed.split('\n').filter((line) => line.includes('kepler-window: hidden true · visible false')).length;
+  say(`after the kill: replacement renderer ${String(replacement)} · page target ${targetAfter === null ? 'none' : 'listed'} · a document reads back ${String(afterProbe !== null)} · recovered after ${recoveredMs === null ? 'never' : `${String(recoveredMs)} ms`} · hidden loads ${String(hiddenLoads)} · probe ${JSON.stringify(afterProbe)}`);
 
   const reports = crashReports();
   const rendererReports = reports.filter((one) => one.kind === 'renderer');
@@ -334,13 +342,17 @@ try {
   );
 
   const sentenceOnScreen = afterProbe?.sentence ?? null;
-  const recovered = afterProbe !== null && afterProbe.nodes > 50;
+  /**
+   * Two documents have to have loaded in hidden mode by now: the one that drew the station the kill
+   * landed on, and the one that came back after it. A single load means the window a person reads
+   * after the kill is the page that was already there, which is the failure this drill is about.
+   */
   check(
-    'the window recovers to something a person can read: a reloaded page with a sentence, or a sentence on the surface',
-    recovered === true && (afterProbe.textChars > 0 || sentenceOnScreen !== null),
-    recovered
-      ? `a document reads back: station ${String(afterProbe?.station)} · ${String(afterProbe?.textChars)} chars · sentence ${JSON.stringify(sentenceOnScreen)}`
-      : `no replacement renderer (${String(replacement)}) and no document reads back: the drawing process is gone and nothing on the main side reloads it, so the window a person is looking at is a frame no process will redraw`,
+    'the window recovers to something a person can read on a reloaded page, with nothing shown on the screen',
+    recovered !== null && (recovered.textChars > 0 || sentenceOnScreen !== null) && hiddenLoads >= 2,
+    recovered !== null
+      ? `a document reads back after ${String(recoveredMs)} ms: station ${String(recovered.station)} · ${String(recovered.textChars)} chars · sentence ${JSON.stringify(sentenceOnScreen)} · hidden loads ${String(hiddenLoads)} · visible window ${hiddenLoads >= 2 ? 'none' : 'a load is missing'}`
+      : `no replacement renderer (${String(replacement)}) and no document reads back in 25 s: the drawing process is gone and nothing on the main side reloads it, so the window a person is looking at is a frame no process will redraw · hidden loads ${String(hiddenLoads)}`,
   );
 
   // --- 5. the next launch, which is the only recovery a person actually has ----------------------
@@ -376,7 +388,7 @@ try {
   check(
     'the relaunch tells the person the renderer died, rather than starting as if nothing happened',
     saysAnything.rendererMentioned === true || saysAnything.crashMentioned === true,
-    `renderer mentioned ${String(saysAnything.rendererMentioned)} · crash mentioned ${String(saysAnything.crashMentioned)} · notice ${JSON.stringify(saysAnything.notice)} · crashes/ holds ${String(reports.length)} report(s) nothing on screen points at`,
+    `renderer mentioned ${String(saysAnything.rendererMentioned)} · crash mentioned ${String(saysAnything.crashMentioned)} · notice ${JSON.stringify(saysAnything.notice)} · crashes/ holds ${String(reports.length)} report(s), and the notice names ${saysAnything.notice === null ? 'none of them' : 'one'}`,
   );
 
   const record = {
