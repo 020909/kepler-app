@@ -10,6 +10,8 @@ import { TrainStation } from '@renderer/stations/train/TrainStation';
 import { LoopStation } from '@renderer/stations/loop/LoopStation';
 import { RigBoard } from '@renderer/stations/record/RigPanel';
 import { ProjectStation } from '@renderer/stations/project/ProjectStation';
+import { dataSourceOf } from './data-source';
+import type { DatasetState } from '@renderer/state/episodes';
 
 /**
  * The canvas belongs to the selected station. A station with a body of its own renders it; every
@@ -19,6 +21,7 @@ import { ProjectStation } from '@renderer/stations/project/ProjectStation';
 export function StationSurface(): JSX.Element {
   const station = stationById(useKeplerStore((state) => state.station));
   const behind = useKeplerStore((state) => state.stationBehind);
+  const dataset = useKeplerStore((state) => state.dataset);
 
   // The Record is a layer over the window rather than a plane in it: a rig is recorded against
   // whatever the window is showing, so the station it covers stays there underneath. It is in the
@@ -28,7 +31,7 @@ export function StationSurface(): JSX.Element {
     return (
       <div className="record-window" data-record-layer="record" data-record-behind={behind}>
         <div className="record-under" aria-hidden="true" inert>
-          {bodyFor(behind)}
+          {bodyFor(behind, dataset)}
         </div>
         <section className="station record-layer" aria-labelledby="record-title" data-layer="record">
           <div className="station-head">
@@ -43,11 +46,11 @@ export function StationSurface(): JSX.Element {
     );
   }
 
-  return bodyFor(station.id);
+  return bodyFor(station.id, dataset);
 }
 
 /** The station's own canvas, by id. One switch, so the layer and the plane cannot disagree. */
-function bodyFor(station: StationId): JSX.Element {
+function bodyFor(station: StationId, dataset: DatasetState): JSX.Element {
   if (station === 'project') {
     return <ProjectStation />;
   }
@@ -61,10 +64,11 @@ function bodyFor(station: StationId): JSX.Element {
   if (station === 'train') {
     return <TrainStation />;
   }
-  // The Data station reads a dataset record. Nothing imports one into the app yet, so the honest
-  // state is the empty one: a station that says what it would show rather than inventing a dataset.
+  // The Data station reads the dataset the window has open: the same reader the episode table reads,
+  // so the two surfaces are about one folder. With nothing open it is its own empty state, which
+  // offers the three ways in rather than a blank plane.
   if (station === 'data') {
-    return <DataStation source={{ status: 'empty' }} />;
+    return <DataStation source={dataSourceOf(dataset)} />;
   }
 
   if (station === 'visualise') {

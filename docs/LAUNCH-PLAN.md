@@ -875,8 +875,8 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 - [x] K16.1 Build the Project surface: capability matrix, unknowns, entry points, one rescan. · test: four rows and every unknown with a path
 - [x] K16.2 Add the import wizard to Project: format, fields, expected result, one confirm. · test: four formats
-- [ ] K16.3 Rebuild Code around files, diagnostics and reviewed changes, with the agent view one switch away. · test: three panes, one switch
-- [ ] K16.4 Wire the Data station from K11 into the rail. · test: one dataset opens to its episodes
+- [x] K16.3 Rebuild Code around files, diagnostics and reviewed changes, with the agent view one switch away. · test: three panes, one switch
+- [x] K16.4 Wire the Data station from K11 into the rail. · test: one dataset opens to its episodes
 - [ ] K16.5 Build the Worlds surface: scene tree, selected object properties, physics settings, Validate and Simulate. · test: `tests/worlds-station.test.tsx`
 - [ ] K16.6 Wire Train from K10: preflight rows, budget, lanes, checkpoints. · test: seven rows and a launch
 - [x] K16.7 Build Inspect: 3D viewport, camera grid, timeline, one time cursor. · test: one cursor moves all three
