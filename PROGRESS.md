@@ -5,16 +5,16 @@ This section is the run that followed deepAI's; deepAI's own log is below it and
 **Window.** 2026-12-02T04:00Z → in progress. Nine lanes on his Mac across the night, no cloud
 machine, $0 charged.
 
-**The state of the plan at the last count:** 537 steps, **495 done, 24 blocked with a reason, 18
+**The state of the plan at the last count:** 537 steps, **503 done, 24 blocked with a reason, 10
 open**. Every number below is either read out of a command in this repository or is written "not
 measured".
 
 ## What is proven right now, on this tree
 
-- **The gate, as one command, with nothing excluded.** `pnpm gate` exits 0: **2,850 tests passed,
-  11 skipped, 2,861 total across 383 files**, with `typecheck`, `tokens:check` and `pages:check`
+- **The gate, as one command, with nothing excluded.** `pnpm gate` exits 0: **2,908 tests passed,
+  11 skipped, 2,919 total across 389 files**, with `typecheck`, `tokens:check` and `pages:check`
   ahead of it and `claims-guard` and `launch-docs` after it. The two files the previous run had to
-  exclude are inside that count. Log: `~/.capy/work/kepo/gate17.log`, head `1823abd3d`.
+  exclude are inside that count. Log: `~/.capy/work/kepo/gate19.log`, head `a83ad7c17`.
 - **The tag.** `kep-0.9.0-beta.1`, annotated, local — nothing but `main:backup/main` is pushed.
 - **The release artifact.** `dist/Kepler.dmg`, 429,390,355 bytes, sha256 `b4e51712…`, built at
   `ace89fe4b` (`~/.capy/work/kepo/package3.log`); the packaged smoke is 36 of 39 on it and the
@@ -88,6 +88,30 @@ two lanes would both want — `App.tsx`, `src/shared/bridge.ts`, the preload, `p
 `ipc.ts`, `ipc/registry.ts` — were mine alone, and a lane that needed one reported the diff instead
 of making it. That is why the merges conflicted in one place only, a table two lanes both added a
 row to.
+
+## Where it ended, second pass — the owner's follow-up
+
+After the first tag the owner asked for the two limitations defects to be fixed and every row closed
+that is not blocked by Kaggle, a second Mac account or a stranger. Both defects are fixed and seven
+more rows are closed; the plan stands at **503 of 537, 24 blocked, 10 open**, and all ten open rows
+are his three exclusions plus the Pages deploy, which needs his authorisation to publish.
+
+- **The renderer comes back.** A killed renderer left a dead window; it now reloads in 872 ms, says
+  what happened and where the report is, and stops reloading after two deaths in a minute.
+- **Deploy says what it is.** `compatibility` was never computed, so the checklist printed an
+  internal absence where a person reads a result. It is computed now, and the refusal a person sees
+  names what would unblock it. The halt frame is a labelled fixture and says so in the frame.
+- **Coming soon** on PyBullet cross-simulator and cloud models, one literal, with the reason beside
+  it and a test that fails when a page stops naming which of the two it labels.
+- **Accessibility**: axe over 26 surfaces and the built renderer, zero serious findings, five real
+  defects fixed, and 78 information labels moved off the token reserved for text nobody must read.
+- **The packaged smoke is 39 of 39.** The 600 s ceiling hid three defects, not slowness: a phase
+  read off an element the station deletes, a world read off the wrong sentence, and a **Verified**
+  claim with no Sign button. The budget is now eight times the estimate the panel prints.
+
+**New artifact:** the same version, rebuilt at `a83ad7c17` — 408,277,669 bytes, sha256 `8fbabad6…`,
+tagged `kep-0.9.0-beta.1-r2`. The first tag `kep-0.9.0-beta.1` stays where it is; the note names both
+shas so anyone holding an old dmg knows which one they have.
 
 ## Where it ended
 

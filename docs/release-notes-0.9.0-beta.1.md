@@ -1,13 +1,13 @@
 # Kepler 0.9.0-beta.1 — release note (unsigned)
 
-**Built 2 December 2026 at 12:33 UTC · macOS Intel · simulation only.**
+**Built 2 December 2026 at 18:03 UTC · macOS Intel · simulation only.**
 
 | Artifact | `dist/Kepler.dmg` |
 | --- | --- |
-| Size | 429,390,355 bytes (410 MiB) |
-| SHA-256 | `b4e51712135d3e8627f978c22070c595ec6e53ad88b9d7fed5181d2c488dfa9b` |
+| Size | 408,277,669 bytes (389 MiB) |
+| SHA-256 | `8fbabad61881b362b006be0de90a3de6f5bcf8ff6ce80ed20180c6acdd487a34` |
 | Version | `0.9.0-beta.1`, from `package.json`, the packaged `Info.plist` and `build-info.json` |
-| Commit | `ace89fe4b`; every tracked file committed. `build-info.json` records `dirty: true` because five **untracked** files sit beside the tree — `.claude/`, `CAPY-CONTEXT.md`, `ANSWERS-FROM-CAPY.md`, `DEEPAI-BRIEF.md`, `DEEPAI-QUEUE.md` — which the owner asked to keep out of the repository |
+| Commit | `a83ad7c17`. `git diff a83ad7c17 -- src/` is empty, so the binary and the tag describe the same code; `build-info.json` records `dirty: true` because this note and `PROGRESS.md` were written after the build and the five untracked owner files sit beside the tree — `.claude/`, `CAPY-CONTEXT.md`, `ANSWERS-FROM-CAPY.md`, `DEEPAI-BRIEF.md`, `DEEPAI-QUEUE.md` |
 | Signature | none; this build is unsigned |
 | Update channel | `manual` — the app never replaces itself |
 
@@ -45,13 +45,40 @@ path. The dmg carries an `Applications` link and this checksum.
   account to answer with. The agent runs as a script until a model on this machine answers.
 - **Prove three fresh installs or offline use.** One packaged launch is proven; that is not three.
 
+## What changed since the first build of this version
+
+Four things, each proved on the packaged app and each with a test that fails without it:
+
+- **A dead renderer no longer leaves a dead window.** Main writes the report and a marker, reloads
+  the window, and the reloaded page prints one sentence naming the crash reason and the report
+  path; the next launch reads the marker once and says the same. Reloads stop at two inside a
+  minute so a crashing renderer cannot become a reload loop. `scripts/renderer-kill-drill.mjs` is
+  11 of 11 and refuses to pass if a window was ever visible.
+- **The Deploy gate says what it is.** `compatibility` is now computed from a policy's own IO
+  contract instead of never being produced, and the arm step refuses on it. The refusal a person
+  sees is *this target is not armed: no policy is loaded, and this beta has no way to load one, so
+  there is nothing to check against this target*.
+- **PyBullet cross-simulator and cloud models are labelled `coming soon`** in the UI and in twelve
+  document pages, with the reason beside the label, and a test that fails when a page stops naming
+  which of the two it labels.
+- **Accessibility was audited and repaired.** axe-core over 26 mounted surfaces and the built
+  renderer at 1280×800 and 200 %: **zero serious findings**. The pass found five real defects — the
+  worst was New task, Agent and Settings having no accessible name once the rail collapses — and 78
+  text colours that painted information in the token the design keeps for text nobody must read are
+  now at 6.09–7.31:1.
+
 ## Verification at the tag
 
-Every number here was produced by a command in this run, and the log is named beside it. The gate ran at `1823abd3d`, the three benches and the package at `ace89fe4b`, and the only commits between them and the tag are documentation, screenshots and drill scripts — no source file below `src/` changed; the conformance, capture and demo rows were measured earlier in the run on the same tree plus later merges, and each says which. Nothing is carried over from the previous release's numbers.
+Every number here was produced by a command in this run, and the log is named beside it. The gate and the package ran at `a83ad7c17`; the three benches last ran at `ace89fe4b` and are quoted from that run; the conformance, capture and demo rows were measured earlier in the night and each says which head it came from. Nothing is carried over from the previous release's numbers, and nothing in this table is a guess.
+
+**This dmg replaces an earlier build of the same version.** The first build of the night,
+`b4f1ce6…`'s successor `b4e51712…` at `ace89fe4b`, shipped before the renderer-recovery fix, the
+Deploy compatibility report and the accessibility tone pass existed. Anyone holding a dmg whose
+sha starts `b4e51712` has the earlier one; the artifact above is the one this note describes.
 
 | Check | Result |
 | --- | --- |
-| `pnpm gate`, one command, **no exclusions** | 2,850 passed, 11 skipped, 2,861 tests in 383 files (380 passed, 3 skipped); `typecheck`, `tokens:check` and `pages:check` green; `claims-guard` and `launch-docs` green. Log `~/.capy/work/kepo/gate17.log`, head `1823abd3d`. One earlier run of the same gate failed a single 10 s hook timeout in `tests/pin-action.test.ts` under load; the file passes alone and inside the rerun |
+| `pnpm gate`, one command, **no exclusions** | 2,908 passed, 11 skipped, 2,919 tests in 389 files (386 passed, 3 skipped); `typecheck`, `tokens:check` and `pages:check` green; `claims-guard` and `launch-docs` green. Log `~/.capy/work/kepo/gate19.log`, head `a83ad7c17` |
 | `pnpm build` | exit 0, `out/renderer/index.html` written |
 | `pnpm conformance` | all B10 assertions pass, four sources, 644 MB cached, digest unchanged |
 | `pnpm robots:verify` | both domains pass with the negative twins failing as designed |
