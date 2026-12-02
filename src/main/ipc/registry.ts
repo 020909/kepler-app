@@ -14,8 +14,11 @@
  * The rule this file exists to enforce: a lane adding a channel adds one entry here, and no other
  * lane's pull request conflicts with it.
  */
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { shell } from 'electron';
 import type { IpcMain } from 'electron';
+import { registerUpdateIpc } from '../update/register.ts';
 import type { EnvProgress } from '../../shared/environment.ts';
 import type { RemoteView } from '../../shared/remote.ts';
 import type { IntakeProgress } from '../../shared/intake.ts';
@@ -119,6 +122,8 @@ export interface IpcRegistrar {
 export interface IpcDeps {
   /** The profile folder: the ledger, the registry, the suites and the environment all live in it. */
   readonly userData: string;
+  /** The version this build is, which the About panel and the update channel both report. */
+  readonly version: string;
   /**
    * Where `sim/` sits: the checkout in development, the bundle's own resources once packaged.
    *
@@ -234,6 +239,22 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
         registerWorkspaceIpc(ipcMain, path.join(deps.userData, WORKSPACE_CACHE_DIR)),
     },
     { name: 'overlay', register: (ipcMain) => registerOverlayIpc(ipcMain) },
+    /**
+     * Updates: an on-demand check and the reveal of a dmg the guard already verified. No timer and
+     * no background fetch, because an unsigned beta that phones home on launch is a different
+     * product from the one the docs describe.
+     */
+    {
+      name: 'update',
+      register: (ipcMain) =>
+        registerUpdateIpc(ipcMain, {
+          currentVersion: deps.version,
+          signed: process.env['KEPLER_SIGNED'] === '1',
+          manifestUrl: process.env['KEPLER_UPDATE_FEED'] ?? null,
+          publicKeyPem: readUpdateKey(deps.userData),
+          reveal: (file) => shell.showItemInFolder(file),
+        }),
+    },
     {
       name: 'embodiment',
       register: (ipcMain) =>
@@ -449,4 +470,20 @@ export function mountIpcRegistrars(ipcMain: IpcMain, deps: IpcDeps): readonly st
   const registrars = createIpcRegistrars(deps);
   for (const registrar of registrars) registrar.register(ipcMain);
   return registrars.map((registrar) => registrar.name);
+}
+
+/**
+ * The public key an update manifest is verified against, when a build was given one.
+ *
+ * Absent is the normal state for an unsigned beta: the check then reports `manual` rather than
+ * pretending it can verify a download it has no key for.
+ */
+function readUpdateKey(userData: string): string | null {
+  const file = path.join(userData, 'update-public-key.pem');
+  try {
+    const text = readFileSync(file, 'utf8').trim();
+    return text === '' ? null : text;
+  } catch {
+    return null;
+  }
 }

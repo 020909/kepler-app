@@ -13,6 +13,7 @@ export * from './code/register.ts';
 export * from './ipc/adoption.ts';
 export * from './ipc/operation-agent.ts';
 export * from './ipc/overlay.ts';
+export * from './update/register.ts';
 export * from './ipc/consent.ts';
 export * from './ipc/attempt.ts';
 export * from './ipc/bisect.ts';

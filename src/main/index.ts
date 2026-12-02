@@ -1,10 +1,11 @@
 import { app, BrowserWindow, ipcMain, Menu, protocol, shell } from 'electron';
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import { installCrashHandlers } from './crash/install.ts';
+import { FATAL_MARKER } from './crash/safe-mode.ts';
 import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
@@ -202,12 +203,42 @@ async function runSmoke(): Promise<void> {
  * who installed the dmg has to that credential, since the environment variables it can also read are
  * something no application menu can set.
  */
+/**
+ * What this build says it is.
+ *
+ * `scripts/package.mjs` writes `build-info.json` beside `out/`, so a packaged app can name its
+ * version, its commit and the moment it was built; a checkout without that file falls back to what
+ * Electron knows, which is the version alone. A build that cannot say which commit it is cannot be
+ * supported, and guessing "unknown" here would put that guess in the About panel.
+ */
+interface BuildIdentity {
+  readonly version: string;
+  readonly commit: string;
+  readonly builtAt: string;
+  readonly dirty: boolean;
+}
+
+function buildIdentity(): BuildIdentity {
+  try {
+    const file = join(app.isPackaged ? process.resourcesPath : process.cwd(), 'build-info.json');
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as Partial<BuildIdentity>;
+    return {
+      version: typeof parsed.version === 'string' && parsed.version !== '' ? parsed.version : app.getVersion(),
+      commit: typeof parsed.commit === 'string' && parsed.commit !== '' ? parsed.commit : 'unknown',
+      builtAt: typeof parsed.builtAt === 'string' ? parsed.builtAt : 'an unrecorded build',
+      dirty: parsed.dirty === true,
+    };
+  } catch {
+    return { version: app.getVersion(), commit: 'unknown', builtAt: 'an unrecorded build', dirty: false };
+  }
+}
+
 function installMenu(): void {
   app.setAboutPanelOptions({
     applicationName: 'Kepler',
-    applicationVersion: app.getVersion(),
-    version: app.getVersion(),
-    copyright: 'Kyros Labs',
+    applicationVersion: buildIdentity().version,
+    version: buildIdentity().dirty ? `${buildIdentity().commit} (uncommitted changes)` : buildIdentity().commit,
+    copyright: `Kyros Labs`,
   });
   const openCredentials = (): void => {
     const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
@@ -533,6 +564,9 @@ app.whenReady().then(() => {
     version: app.getVersion(),
     commit: process.env['KEPLER_COMMIT'] ?? 'unknown',
     exit: () => app.exit(1),
+    // What the next boot reads to decide whether to start in safe mode. Written only for a fatal
+    // crash, and consumed by `decideSafeMode`, so it describes exactly one boot.
+    fatalMarker: join(app.getPath('userData'), 'crashes', FATAL_MARKER),
   });
   /**
    * The crash drill is a real thrown error in the packaged main process, not a simulated one. The
@@ -788,6 +822,7 @@ app.whenReady().then(() => {
    */
   mountIpcRegistrars(ipcMain, {
     userData: app.getPath('userData'),
+    version: app.getVersion(),
     simRoot: simRoots({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, cwd: process.cwd() }).root,
     home: homedir(),
     ledger,

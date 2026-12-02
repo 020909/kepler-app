@@ -659,6 +659,13 @@ export interface KeplerBridge {
    * it into a screenshot eventually, and the only reliable fix is not having it.
    */
   credentialStatus(): Promise<CredentialStatus>;
+  /**
+   * An on-demand update check. It answers in a sentence a person reads rather than a status code,
+   * because the answer this build gives most often is "this beta does not update itself".
+   */
+  checkForUpdate(): Promise<{ readonly status: string; readonly sentence: string }>;
+  /** Reveal a dmg the guard has already verified, in Finder. */
+  revealUpdate(update: { readonly version: string; readonly path: string }): Promise<{ readonly ok: boolean; readonly sentence: string }>;
   saveCredential(credential: { readonly username: string; readonly key: string }): Promise<CredentialStatus>;
   forgetCredential(): Promise<CredentialStatus>;
   onOpenCredentials(listener: () => void): () => void;
