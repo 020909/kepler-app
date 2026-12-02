@@ -956,29 +956,29 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 - [x] K18.1 Add the `Applications` symlink and a background to the dmg so the drag is obvious. · test: `pnpm package` then mount and inspect the volume
 - [x] K18.2 Write `Kepler.dmg.sha256` beside the dmg and print it in the build log. · test: `shasum -a 256` matches
-- [ ] K18.3 Put the version, the commit and the build time in About and in `kepler --version` if the binary answers. · test: the three values match the build
-- [ ] K18.4 Add a first-run note for Gatekeeper: what the dialog says, what to click, and why it is unsigned. · test: the copy is in the app and in `INSTALL.md`
+- [ ] K18.3 Put the version, the commit and the build time in About and in `kepler --version` if the binary answers. · test: the three values match the build — [blocked] the bundle half is done: `scripts/package.mjs` writes `build-info.json` and the same version and commit into `Info.plist` and the resources `package.json`, and `release-check` refuses a bundle whose three answers disagree (measured: `identity 0.1.0 · c02e6776e · 2026-12-02T04:44:36.991Z`). The About panel and an early `--version` are `src/main/index.ts`, which is Kep's file; the diff is in `reports/KEPL-133.md`.
+- [ ] K18.4 Add a first-run note for Gatekeeper: what the dialog says, what to click, and why it is unsigned. · test: the copy is in the app and in `INSTALL.md` — [blocked] the copy is in `INSTALL.md`, `docs/quickstart.md` and `docs/troubleshooting.md`; the in-app half needs a renderer notice and the renderer is not this lane's.
 - [x] K18.5 Extend `smoke:packaged` to open the app, load a model, step 10 s and exit. · test: the packaged smoke run passes
 - [x] K18.6 Add an `uncaughtException` handler in main that writes a redacted crash file and keeps the window alive. · test: `tests/crash-main.test.ts`
 - [x] K18.7 Add an `unhandledRejection` handler with the same contract. · test: one fixture each
 - [x] K18.8 Handle `render-process-gone`: reload the window, restore the layout and the last selection. · test: `tests/crash-renderer.test.ts`
 - [x] K18.9 Map `child-process-gone` for the GPU and utility processes to a typed, visible state. · test: two codes
 - [x] K18.10 Write the crash file to app data with the version, the last 200 log lines, the last run id and no file contents. · test: a redaction test over a seeded secret
-- [ ] K18.11 Add safe mode: boot without the GPU process, without the 3D viewport and without the agent, and say so. · test: safe mode renders every station
+- [ ] K18.11 Add safe mode: boot without the GPU process, without the 3D viewport and without the agent, and say so. · test: safe mode renders every station — [blocked] the decision is built and tested: `src/main/crash/safe-mode.ts` reads a fatal marker the crash handler now leaves, `tests/crash-safe-mode.test.ts` proves the four paths and that the marker is consumed once (5/5). Rendering every station with the three features off needs the boot wiring in `src/main/index.ts` and the notice in the renderer, both Kep's; the diff is in `reports/KEPL-133.md`.
 - [x] K18.12 Test the crash drill end to end: kill the worker, kill the renderer, kill main. · test: three recoveries
 - [x] K18.13 Add the update manifest format: version, channel, url, sha256, minimum version, notes. · test: a schema test
 - [x] K18.14 Sign the manifest with the existing Ed25519 tooling and publish the public key with the app. · test: a tampered manifest refuses
-- [ ] K18.15 Add `Check for updates` in Settings and in the app menu. · test: offline reads `offline`, not `up to date`
+- [ ] K18.15 Add `Check for updates` in Settings and in the app menu. · test: offline reads `offline`, not `up to date` — [blocked] the check is built and tested: `src/main/update/check.ts` answers `offline`, `up-to-date`, `available`, `manual` or `failed` and never prints a failed fetch as current, with the disk preflight the review found missing (`tests/update-check.test.ts`, 6/6; `tests/update-download.test.ts`, 4/4). The two surfaces and the channels are Kep's files; the diff, including the registrar, is in `reports/KEPL-133.md`.
 - [x] K18.16 Download to a temp path, verify the sha256 and refuse a mismatch. · test: one byte changed refuses
-- [ ] K18.17 Never install silently: reveal the verified dmg in Finder and explain the two-step manual install. · test: no code path replaces the app bundle
+- [x] K18.17 Never install silently: reveal the verified dmg in Finder and explain the two-step manual install. · test: no code path replaces the app bundle · `src/main/update/reveal.ts` and `tests/update-install.test.ts` (3/3): the reveal sentence is the two steps, a non-dmg path is refused, and every module under `src/main/update/` is scanned for the app path, a copy or a relaunch.
 - [x] K18.18 Add the channel rule: `stable` only for a signed build; an unsigned build reads `manual`. · test: the badge
 - [x] K18.19 Write `docs/updates.md`: the manifest, the key, the manual step and the rollback. · test: every claim cites a test
 - [x] K18.20 Test a failed download, a partial file and a resumed download. · test: three fixtures
 - [x] K18.21 Add the uninstall note: app, app data, cache, keychain entries, and what is left behind. · test: the list matches the paths the app writes
-- [ ] K18.22 Run `pnpm package`, the packaged smoke and the crash drill. · test: all three
-- [ ] K18.23 Screenshot the Gatekeeper note and the update dialog. · test: two captures
+- [ ] K18.22 Run `pnpm package`, the packaged smoke and the crash drill. · test: all three — [blocked] two of the three are green on this tree: `pnpm package` wrote a 401 MB dmg (sha256 `6f2d9dea…`) and `node scripts/release-check.mjs` passed with the packaged app opening in 842 ms and SQLite opening; `node scripts/crash-drill.mjs` passed twice with one redacted report (the drill's 15 s budget was a ceiling on the laptop, not on the handler — it now has 60 s and keeps the app's own output). `pnpm smoke:packaged` is red on 12 of its checks, every one a read of a surface `docs/STATUS-AUDIT.md` books as unbuilt: `data-agent-pane` (K15), Cmd-Shift-A, Cmd-J and Cmd-7 (K14), the loop body, the kinematic/physics world panel and the first chip. The checks that prove the packaged app works — the mount, all eight stations in the rail, no horizontal scroll, the adoption scan settling, no failed IPC — pass.
+- [ ] K18.23 Screenshot the Gatekeeper note and the update dialog. · test: two captures — [blocked] neither surface exists yet (K18.4's in-app note and K18.15's dialog are Kep's), and a PNG from a hidden window on this Mac is not evidence without a probe written beside it.
 - [x] K18.24 Write the K18 note with the crash and update evidence. · test: links the files
-- [ ] K18.25 Gate: a fresh machine installs, launches and recovers from a kill without a terminal.
+- [ ] K18.25 Gate: a fresh machine installs, launches and recovers from a kill without a terminal. — [blocked] a fresh macOS account or a clean VM, on hardware this lane does not have; `docs/STATUS-AUDIT.md` already books fresh-account installs as K20.
 - [x] K18.26 Commit and update `PROGRESS.md`.
 
 **Done when.** Install, crash and update are all two-step paths with a written failure message, and no step runs silently.
@@ -999,7 +999,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K19.2 Write `docs/quickstart.md` for the first thirty minutes, with the exact clicks. · test: a person follows it without a question
 - [x] K19.3 Write `docs/troubleshooting.md` with the ten failures the beta actually produces. · test: each entry names the message and the fix
 - [x] K19.4 Write `docs/limitations.md`: simulation only, no hardware, unsigned, Kaggle only, Intel Mac. · test: claims-guard
-- [ ] K19.5 Update `docs/adapters.md` with the MuJoCo and PyBullet adapters. · test: the commands run
+- [x] K19.5 Update `docs/adapters.md` with the MuJoCo and PyBullet adapters. · test: the commands run · the section names both engines, why PyBullet has no adapter (`docs/probes.md` K0.9: no cp311 wheel, source build fails), and what a second engine would have to be. `pnpm conformance` and `pnpm robots:import` both exit 0 on this tree.
 - [x] K19.6 Publish `docs/claims.md` in the docs index and link it from every result screen. · test: three links
 - [x] K19.7 Add `CHANGELOG.md` with the beta entry and the honest known issues. · test: the version matches the build
 - [x] K19.8 Write `docs/faq.md` with ten questions, including why not Isaac and why not signed. · test: no claim beyond §16
@@ -1007,17 +1007,17 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K19.10 Write the hero: one sentence, what it does, what it does not do. · test: claims-guard
 - [x] K19.11 Add the three demo clips or stills from K16 and the exact demo script. · test: assets exist and are under 2 MB each
 - [x] K19.12 Add the download, the sha256 and the system requirements. · test: the link and the hash match the release
-- [ ] K19.13 Add a `Simulation only` label beside every robot image. · test: a count of labels equals a count of images
+- [x] K19.13 Add a `Simulation only` label beside every robot image. · test: a count of labels equals a count of images · every `<figure>` that holds an image carries one, and `tests/landing-page.test.ts` fails on a still added without its label (2/2).
 - [x] K19.14 Add no analytics, no fonts from a CDN, no third-party script. · test: a grep for script src
-- [ ] K19.15 Deploy to GitHub Pages manually and record the commit that is live. · test: the live page matches the recorded commit
+- [ ] K19.15 Deploy to GitHub Pages manually and record the commit that is live. · test: the live page matches the recorded commit — [blocked] a deploy is a push, and this lane never pushes. The commit that would go live is the tip of `lane/l5-release` when Kep cherry-picks it; `site/index.html` is the file.
 - [x] K19.16 Add `scripts/check-links.mjs` over docs and the landing page. · test: zero broken links
 - [x] K19.17 Build the feedback bundle: version, OS, last run id, last crash id, the last 200 log lines, no file contents, no dataset. · test: `tests/feedback-bundle.test.ts`
 - [x] K19.18 Show the bundle in a preview with everything it will contain before send. · test: the preview equals the file
-- [ ] K19.19 Add `Send feedback` to the Help menu and to every error state. · test: it opens the preview, then the user's mail client
+- [ ] K19.19 Add `Send feedback` to the Help menu and to every error state. · test: it opens the preview, then the user's mail client — [blocked] the mail is built and tested: `src/main/feedback/send.ts` turns the bundle's own preview into a `mailto:` body, cuts a long report out loud rather than quietly, and refuses when this build has no address (`tests/feedback-send.test.ts`, 3/3). The Help menu and the error states are Kep's; the diff is in `reports/KEPL-133.md`.
 - [x] K19.20 Add the issue template and the private channel the owner chooses. · test: the template parses
 - [x] K19.21 Write `docs/support.md` for triage: what to ask, what to attach, what never to ask for. · test: secrets are named as never-ask
-- [ ] K19.22 Run the docs and landing page past a person who did not build it. · test: the notes are in `docs/usability.md`
-- [ ] K19.23 Gate: a stranger installs from the page, opens a project and sends one feedback report.
+- [ ] K19.22 Run the docs and landing page past a person who did not build it. · test: the notes are in `docs/usability.md` — [blocked] needs a person who did not build it; the owner is asleep and nobody else is at this machine tonight.
+- [ ] K19.23 Gate: a stranger installs from the page, opens a project and sends one feedback report. — [blocked] needs K18.25 and K19.15 first: a fresh account, and a page that is deployed.
 - [x] K19.24 Commit and update `PROGRESS.md`.
 
 **Done when.** The public page and the docs say the same bounded thing, and feedback arrives with the facts needed to act on it.
