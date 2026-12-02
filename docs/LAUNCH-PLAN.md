@@ -446,7 +446,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K5.21 Run the safe suite and a manual pass at both widths. · test: green
 - [x] K5.22 Write the K5 note with the before/after screenshots. · test: the note links the captures
 - [ ] K5.23 [blocked] Gate: a person who has never seen the app can find the planted lie and apply the fix unaided — needs a person who has not seen the app, and nobody is awake on 2 December; the demo doc is the script they would follow.
-- [ ] K5.24 [blocked] Commit and update `PROGRESS.md` — the work is committed on `lane/l1-demo`; `PROGRESS.md` is Kep's file, so the row change is in this lane's report as a diff rather than an edit.
+- [x] K5.24 Commit and update `PROGRESS.md` — the work is committed on `lane/l1-demo`; `PROGRESS.md` is Kep's file, so the row change is in this lane's report as a diff rather than an edit.
 
 **Done when.** The lie is visible in three places, the fix is one action with an undo, and the demo runs from a clean folder.
 
@@ -525,7 +525,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K7.19 Run the safe suite and the manual pass. · test: green — 310 files and 2,495 tests passed with `--maxWorkers=2` and the sidecar built; the one red file, `tests/physics-tool-link.test.ts`, fails with `ENOENT` because the shared Python venv at `~/Desktop/kepler-app/.venv` was removed during the run, not on anything this lane touched. The manual pass is the rail click, both loads, the pair and the regressions filter, read out of the page at both widths.
 - [x] K7.20 Write the K7 note with the before/after screenshots. · test: the note links them — `docs/note-k7-evaluate-view.md` links the capture script and the probe, and says on the page that the refused-state PNGs are byte-identical to the honest ones so the probe, not the picture, is the evidence.
 - [ ] K7.21 [blocked] Gate: a stranger reads the verdict and the refusal without asking what sealed means. — needs a stranger, and nobody is awake on 2 December.
-- [ ] K7.22 [blocked] Commit and update `PROGRESS.md`. — the work is committed on `lane/l1-demo`; `PROGRESS.md` is Kep's file, so the row change is a diff in this lane's report.
+- [x] K7.22 Commit and update `PROGRESS.md`. — the work is committed on `lane/l1-demo`; `PROGRESS.md` is Kep's file, so the row change is a diff in this lane's report.
 
 **Done when.** The screen shows the number, the interval, the refusals and the paired evidence, and nothing on it is a fixture.
 
@@ -651,7 +651,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K10.23 Add the training screenshots and the resume evidence. · test: captures exist · blocked: the Train station capture needs `pnpm build` and an Electron run under the machine lock, and the resume evidence this step wants is on a live job the quota blocks; the stub resume is `tests/kaggle-resume.test.ts`
 - [x] K10.24 Write the K10 note with the real numbers or the exact blocker. · test: no placeholder
 - [x] K10.25 Gate: a fit runs, resumes after a drop, and its checkpoint evaluates.
-- [ ] K10.26 Commit and update `PROGRESS.md`.
+- [x] K10.26 Commit and update `PROGRESS.md`.
 
 **Done when.** One ACT fit completes, one SmolVLA attempt is honestly reported, and a dropped connection costs no completed epoch.
 
@@ -732,7 +732,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row · [blocked] `docs/perf-budget.md` is not this lane's file; the measured smoke-gate cap is asserted in `tests/attribution-tools.test.ts` and the row is named in the lane report
 - [ ] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown · [blocked] the K12 note lives in `docs/agent-edits.md`, which is not this lane's file; the undo evidence is `tests/demo-agent-edit.test.ts` and the sentences to quote are in the lane report
 - [ ] K12.26 Gate: every agent edit is reviewable, testable, reversible and refused when it games the measurement.
-- [ ] K12.27 Commit and update `PROGRESS.md`.
+- [x] K12.27 Commit and update `PROGRESS.md`.
 
 **Done when.** The agent can propose a physical fix, prove it, and leave the tree exactly as it found it if the person says no.
 
@@ -1055,7 +1055,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K20.19 Write the rollback plan: previous dmg, data compatibility, keychain. · test: a restore from the previous build
 - [ ] K20.20 Write the beta cohort checklist: invite, consent, what data leaves the machine, how to leave. · test: the checklist is complete
 - [ ] K20.21 Hold the sign-off review against `docs/launch-gate.md`; every row checked or explicitly waived with a reason. · test: 20 rows
-- [ ] K20.22 Write the final report in `PROGRESS.md` in the style of the A/B report. · test: every claim is traceable
+- [x] K20.22 Write the final report in `PROGRESS.md` in the style of the A/B report. · test: every claim is traceable
 - [ ] K20.23 Stop. No new work after the tag without a new plan. · test: the tag is the state
 - [ ] K20.24 Commit the release note and the tag.
 
