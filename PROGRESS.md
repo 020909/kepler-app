@@ -5,16 +5,16 @@ This section is the run that followed deepAI's; deepAI's own log is below it and
 **Window.** 2026-12-02T04:00Z → in progress. Nine lanes on his Mac across the night, no cloud
 machine, $0 charged.
 
-**The state of the plan at the last count:** 537 steps, **491 done, 25 blocked with a reason, 21
+**The state of the plan at the last count:** 537 steps, **494 done, 24 blocked with a reason, 19
 open**. Every number below is either read out of a command in this repository or is written "not
 measured".
 
 ## What is proven right now, on this tree
 
-- **The gate, as one command, with nothing excluded.** `pnpm gate` exits 0: **2,848 tests passed,
-  11 skipped, 2,859 total across 382 files**, with `typecheck`, `tokens:check` and `pages:check`
+- **The gate, as one command, with nothing excluded.** `pnpm gate` exits 0: **2,850 tests passed,
+  11 skipped, 2,861 total across 383 files**, with `typecheck`, `tokens:check` and `pages:check`
   ahead of it and `claims-guard` and `launch-docs` after it. The two files the previous run had to
-  exclude are inside that count. Log: `~/.capy/work/kepo/gate15.log`, head `449e984b3`.
+  exclude are inside that count. Log: `~/.capy/work/kepo/gate17.log`, head `1823abd3d`.
 - **The release artifact.** `dist/Kepler.dmg`, 429,390,355 bytes, sha256 `b4e51712…`, built at
   `ace89fe4b` (`~/.capy/work/kepo/package3.log`); the packaged smoke is 36 of 39 on it and the
   three reds are one measured fact, not a hang (the physics group needs more than the 600 s the

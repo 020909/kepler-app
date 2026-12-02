@@ -42,11 +42,11 @@ path. The dmg carries an `Applications` link and this checksum.
 
 ## Verification at the tag
 
-Every number here was produced by a command in this run, and the log is named beside it. The gate, the three benches and the package ran at `ace89fe4b`, the commit this note ships with; the conformance, capture and demo rows were measured earlier in the run on the same tree plus later merges, and each says which. Nothing is carried over from the previous release's numbers.
+Every number here was produced by a command in this run, and the log is named beside it. The gate ran at `1823abd3d`, the three benches and the package at `ace89fe4b`, and the only commits between them and the tag are documentation, screenshots and drill scripts — no source file below `src/` changed; the conformance, capture and demo rows were measured earlier in the run on the same tree plus later merges, and each says which. Nothing is carried over from the previous release's numbers.
 
 | Check | Result |
 | --- | --- |
-| `pnpm gate`, one command, **no exclusions** | 2,848 passed, 11 skipped, 2,859 tests in 382 files (379 passed, 3 skipped); `typecheck`, `tokens:check` and `pages:check` green; `claims-guard` and `launch-docs` green. Log `~/.capy/work/kepo/gate15.log` |
+| `pnpm gate`, one command, **no exclusions** | 2,850 passed, 11 skipped, 2,861 tests in 383 files (380 passed, 3 skipped); `typecheck`, `tokens:check` and `pages:check` green; `claims-guard` and `launch-docs` green. Log `~/.capy/work/kepo/gate17.log`, head `1823abd3d`. One earlier run of the same gate failed a single 10 s hook timeout in `tests/pin-action.test.ts` under load; the file passes alone and inside the rerun |
 | `pnpm build` | exit 0, `out/renderer/index.html` written |
 | `pnpm conformance` | all B10 assertions pass, four sources, 644 MB cached, digest unchanged |
 | `pnpm robots:verify` | both domains pass with the negative twins failing as designed |
