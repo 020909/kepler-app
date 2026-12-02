@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SettingsSheet } from '../src/renderer/src/components/SettingsSheet.tsx';
 import { SETTINGS_GROUPS } from '../src/shared/settings.ts';
 import { rebind, RESERVED_KEYS, SHORTCUTS } from '../src/renderer/src/design/shortcuts.ts';
-import { appearanceVariables, editorOptionsOf, egressOf, validateSetting } from '../src/renderer/src/design/settings-rules.ts';
+import { applyAppearance, appearanceVariables, editorOptionsOf, egressOf, themeOf, validateSetting } from '../src/renderer/src/design/settings-rules.ts';
 import { effectiveValue, loadSettings, resetValue, setValue, storedKeys, type SettingDescriptor } from '../src/renderer/src/design/settings-store.ts';
 import { useWorkbench } from '../src/renderer/src/state/workbench.ts';
 
@@ -93,6 +93,22 @@ describe('the settings model', () => {
       '--appearance-motion': 'reduced',
     });
     expect(appearanceVariables({})['--row-height']).toBe('32px');
+  });
+
+  it('pins the theme the sheet stores, and hands the choice back to the system for "system"', () => {
+    // The row exists so a person can pick; this is the half that proves picking moves the document.
+    // A theme row that stores a value and paints nothing is the failure this whole module exists for.
+    const target = document.createElement('html');
+    applyAppearance(target, { 'appearance.theme': 'light' });
+    expect(target.getAttribute('data-theme')).toBe('light');
+    applyAppearance(target, { 'appearance.theme': 'dark' });
+    expect(target.getAttribute('data-theme')).toBe('dark');
+    applyAppearance(target, { 'appearance.theme': 'system' });
+    expect(target.hasAttribute('data-theme')).toBe(false);
+    // A value the row does not allow falls back to following the system rather than to a theme.
+    applyAppearance(target, { 'appearance.theme': 'sepia' });
+    expect(target.hasAttribute('data-theme')).toBe(false);
+    expect(themeOf({})).toBe('system');
   });
 
   it('lets two toggles decide whether a request may leave the machine', () => {
