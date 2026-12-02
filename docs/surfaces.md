@@ -35,6 +35,13 @@ The fit as a process Kepler owns. Expectations before the number exists, the bud
 the checkpoints; a launch that refuses when the preflight rows do not pass. **Primary action: paste
 a training command.**
 
+## Data
+
+What a dataset is, what the checks found in it, and exactly what a fit would read if it started
+now. The station is a view over a record rather than a browser over a folder, so it opens honestly
+empty until something imports one: an empty dataset says so instead of drawing a plausible one.
+**Primary action: open a dataset.**
+
 ## Visualise
 
 The episode list, which is the dataset's object. Every episode with its task, length and the

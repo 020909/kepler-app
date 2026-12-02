@@ -9,12 +9,13 @@ describe('the stations', () => {
       'code',
       'record',
       'train',
+      'data',
       'visualise',
       'replay',
       'evaluate',
       'loop',
     ]);
-    expect(STATION_IDS).toHaveLength(8);
+    expect(STATION_IDS).toHaveLength(9);
   });
 
   it('each give a reason rather than a blank panel', () => {
@@ -25,7 +26,7 @@ describe('the stations', () => {
     }
   });
 
-  it('resolve by id, and refuse an id that is not one of the eight', () => {
+  it('resolve by id, and refuse an id that is not one of the nine', () => {
     expect(stationById('evaluate').title).toBe('Evaluate');
     expect(() => stationById('dashboard' as never)).toThrow(/Unknown station/);
   });

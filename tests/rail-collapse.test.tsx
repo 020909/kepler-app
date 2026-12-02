@@ -53,7 +53,7 @@ describe('the rail', () => {
   it('gives every control a name and a tooltip, so a collapsed glyph still says what it is', async () => {
     await act(async () => root.render(<Rail />));
     const stations = [...container.querySelectorAll('[data-station]')];
-    expect(stations).toHaveLength(8);
+    expect(stations).toHaveLength(9);
     for (const station of stations) {
       expect(station.getAttribute('aria-label'), station.getAttribute('data-station') ?? '').toBeTruthy();
       expect(station.getAttribute('title'), station.getAttribute('data-station') ?? '').toBeTruthy();

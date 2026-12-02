@@ -77,7 +77,9 @@ export function stepFor(key: string): 1 | -1 | null {
 
 /** Station order is the rail's order, so `Cmd 1` is the first station a person sees. */
 export function stationForDigit(key: string): StationId | null {
-  if (key.length !== 1 || key < '1' || key > '8') {
+  // One digit per station, in the rail's order, however many stations there are: the ninth is `9`
+  // and the mapping follows the list rather than a count written twice.
+  if (key.length !== 1 || key < '1' || key > '9') {
     return null;
   }
   return STATION_IDS[Number(key) - 1] ?? null;

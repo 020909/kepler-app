@@ -33,7 +33,9 @@ describe('the keys the demo is performed with', () => {
     STATION_IDS.forEach((station, index) => {
       expect(commandFor(cmd(String(index + 1)), at('code'))).toEqual({ kind: 'station', station });
     });
-    expect(commandFor(cmd('9'), at('code'))).toBeNull();
+    // One past the last station is not a shortcut: nine stations, nine digits, and the tenth key
+    // is a digit a person types into a field rather than a command.
+    expect(commandFor(cmd('0'), at('code'))).toBeNull();
     expect(stationForDigit('0')).toBeNull();
     expect(stationForDigit('12')).toBeNull();
   });
