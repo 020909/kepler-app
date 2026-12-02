@@ -131,15 +131,21 @@ export function App(): JSX.Element {
   // The first launch reads the machine before it shows the brief. A person sees what was
   // found, can remove any line and the inference with it, and only then the product opens.
   /**
-   * The credential panel opens from the application menu, which is the one place a person looks for
-   * a setting that has nothing to do with the folder they have open. The listener only flips a flag,
-   * so nothing it captured can go stale.
+   * The credential and update panels open from the application menu and from the rail's settings
+   * control, which is the one place a person looks for a setting that has nothing to do with the
+   * folder they have open. Both menu items lead to this one sheet, and each listener only flips a
+   * flag, so nothing it captured can go stale.
    */
   const [credentials, setCredentials] = useState(false);
   useEffect(() => {
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
     if (bridge?.onOpenCredentials === undefined) return;
     return bridge.onOpenCredentials(() => setCredentials(true));
+  }, []);
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge?.onOpenUpdates === undefined) return;
+    return bridge.onOpenUpdates(() => setCredentials(true));
   }, []);
   useEffect(() => {
     const open = () => setCredentials(true);

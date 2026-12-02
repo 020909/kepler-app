@@ -45,6 +45,8 @@
     "demo:run": "node scripts/demo-run.mjs",
     "release:check": "node scripts/release-check.mjs",
     "smoke:packaged": "node scripts/smoke-packaged.mjs",
+    "crash:kill": "node scripts/crash-kill-drill.mjs",
+    "update:drill": "node scripts/update-drill.mjs",
     "package": "pnpm build && pnpm stats:build && node scripts/package.mjs",
     "model-pass": "node scripts/model-pass.mjs",
     "nim:probe": "node scripts/nim-probe.mjs",

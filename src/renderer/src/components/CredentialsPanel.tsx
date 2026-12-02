@@ -1,4 +1,5 @@
 import { ModelRow } from './ModelRow';
+import { UpdatePanel } from './UpdatePanel';
 import { useEffect, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
 import './credentials.css';
@@ -99,6 +100,22 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
         ? `Connected as ${status.username ?? 'unknown'}`
         : 'Not connected';
 
+  /**
+   * The update row, wired to the two channels the preload exposes and nothing else.
+   *
+   * `downloaded` stays null because nothing in this beta fetches an update by itself: the check
+   * verifies a signed manifest, the dmg is installed by hand, and a reveal button with no file
+   * behind it would be a button that cannot act.
+   */
+  const update =
+    bridge?.checkForUpdate === undefined
+      ? undefined
+      : {
+          checkForUpdate: () => bridge.checkForUpdate(),
+          revealUpdate: (request: { readonly version: string; readonly path: string }) => bridge.revealUpdate(request),
+          downloaded: null,
+        };
+
   return (
     <div className="cred-scrim" onClick={onClose}>
       <div className="cred" role="dialog" aria-modal="true" aria-label="Settings" onClick={(event) => event.stopPropagation()}>
@@ -167,6 +184,12 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
 
 
         {sentence === null ? null : <p className="cred-sentence">{sentence}</p>}
+
+        {/* The second setting: whether a newer version exists, and what that build can do about it. */}
+        <section className="cred-section" aria-label="Updates">
+          <h3 className="cred-section-title">Updates</h3>
+          <UpdatePanel probe={update} />
+        </section>
       </div>
     </div>
   );

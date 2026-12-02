@@ -233,6 +233,16 @@ try {
   check('the throwaway copy is unquarantined for the launch only', true);
   }
 
+  /**
+   * What the physics run will step with, printed before the launch.
+   *
+   * A packaged first launch has no environment with a simulator in it, so a run that names no
+   * interpreter builds one inside its own step: minutes of `pip`, not a hang. The line exists so a
+   * slow physics group can be read against the interpreter it actually used instead of against a
+   * guess, and `KEPLER_PYTHON` is inherited by the launch below like every other variable.
+   */
+  console.log(`smoke: physics interpreter ${process.env['KEPLER_PYTHON'] ?? '(none named — this run builds one inside step four, which takes minutes)'}`);
+
   const binary = devMode ? path.join(root, 'node_modules/.bin/electron') : path.join(install, 'Kepler.app/Contents/MacOS/Kepler');
   const childEnvironment = () => ({
     ...process.env,
