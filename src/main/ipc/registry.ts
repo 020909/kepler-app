@@ -21,6 +21,7 @@ import type { IpcMain } from 'electron';
 import { registerUpdateIpc } from '../update/register.ts';
 import { registerFeedbackIpc } from '../feedback/register.ts';
 import { registerCrashIpc, type CrashNotice } from './crash.ts';
+import { registerDiagnosticsIpc } from './diagnostics.ts';
 import type { EnvProgress } from '../../shared/environment.ts';
 import type { RemoteView } from '../../shared/remote.ts';
 import type { IntakeProgress } from '../../shared/intake.ts';
@@ -267,6 +268,43 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
           manifestUrl: process.env['KEPLER_UPDATE_FEED'] ?? null,
           publicKeyPem: readUpdateKey(deps.userData),
           reveal: (file) => shell.showItemInFolder(file),
+        }),
+    },
+    /**
+     * The diagnostics half of the same row: the channel this build is on, the log folder, and the
+     * bundle. The check itself stays with the group above, because one verb has one owner and the
+     * manifest is verified there.
+     *
+     * A signed build is the only one on the stable feed, and that fact is read from the same
+     * environment the check reads rather than stored, so the channel line and the check cannot
+     * disagree about what this build is.
+     */
+    {
+      name: 'diagnostics',
+      register: (ipcMain) =>
+        registerDiagnosticsIpc(ipcMain, {
+          userData: deps.userData,
+          version: deps.version,
+          commit: deps.commit,
+          signed: process.env['KEPLER_SIGNED'] === '1',
+          feed: (process.env['KEPLER_UPDATE_FEED'] ?? null) !== null,
+          safeMode: deps.safeMode,
+          platform: `${process.platform} ${process.arch}`,
+          runtime: {
+            electron: process.versions['electron'] ?? null,
+            chrome: process.versions['chrome'] ?? null,
+            node: process.versions.node,
+          },
+          openFolder: (directory) => {
+            void shell.openPath(directory);
+          },
+          choosePath: async (suggestedName, startIn) => {
+            const { dialog, BrowserWindow } = await import('electron');
+            const parent = BrowserWindow.getAllWindows()[0] ?? null;
+            const options = { defaultPath: path.join(startIn, suggestedName), filters: [{ name: 'Zip', extensions: ['zip'] }] };
+            const answer = await (parent === null ? dialog.showSaveDialog(options) : dialog.showSaveDialog(parent, options));
+            return answer.canceled || answer.filePath === undefined ? null : answer.filePath;
+          },
         }),
     },
     {

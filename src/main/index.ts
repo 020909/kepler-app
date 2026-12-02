@@ -5,6 +5,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import { installCrashHandlers } from './crash/install.ts';
+import { installLogFile } from './log/index.ts';
 import { FATAL_MARKER, decideSafeMode, safeModeBoot } from './crash/safe-mode.ts';
 import { RENDERER_MARKER, decideRendererNotice, decideRendererRecovery, type RendererDeath } from './crash/recovery.ts';
 import type { CrashNotice } from './ipc/crash.ts';
@@ -641,6 +642,12 @@ const RENDERER_DEATHS: RendererDeath[] = [];
 
 app.whenReady().then(() => {
   app.setName('Kepler');
+  /**
+   * The log on disk, installed before anything else is created so the lines that explain a bad boot
+   * are in the file the diagnostics bundle reads. It copies the console rather than replacing it:
+   * every script that parses this process's stdout reads the same text it read before.
+   */
+  installLogFile(app.getPath('userData'));
   const crashesDir = join(app.getPath('userData'), 'crashes');
   installCrashHandlers({
     process,

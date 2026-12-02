@@ -15,6 +15,7 @@ export * from './ipc/operation-agent.ts';
 export * from './ipc/overlay.ts';
 export * from './ipc/panels.ts';
 export * from './ipc/crash.ts';
+export * from './ipc/diagnostics.ts';
 export * from './update/register.ts';
 export * from './feedback/register.ts';
 export * from './ipc/consent.ts';

@@ -1,5 +1,6 @@
 import { ModelRow } from './ModelRow';
 import { UpdatePanel } from './UpdatePanel';
+import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
 import { useEffect, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
 import './credentials.css';
@@ -18,6 +19,14 @@ import './credentials.css';
  */
 export function CredentialsPanel({ onClose }: { readonly onClose: () => void }): JSX.Element {
   const [status, setStatus] = useState<CredentialStatus | null>(null);
+  /**
+   * Which update channel this build is on, read once.
+   *
+   * Once, because it is a property of the build and cannot change while the window is open: the
+   * Updates row and About both print this reading, and a read keyed on the probe would re-run on
+   * every render of the sheet this panel lives in.
+   */
+  const [channel, setChannel] = useState<ChannelReading>('unread');
   const [username, setUsername] = useState('');
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
@@ -41,6 +50,26 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
     return () => {
       live = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const read = typeof window === 'undefined' ? undefined : window.kepler?.updateChannel;
+    if (read === undefined) {
+      setChannel('failed');
+      return undefined;
+    }
+    let live = true;
+    void read()
+      .then((answer) => {
+        if (live) setChannel(answer);
+      })
+      .catch(() => {
+        if (live) setChannel('failed');
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -116,6 +145,18 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
           downloaded: null,
         };
 
+  /**
+   * The diagnostics three, wired the same way: the channel read, the log folder, the bundle.
+   *
+   * `window.kepler` is the bridge's whole surface, and a method this build does not expose is
+   * `undefined` here rather than a call that throws at the press — the panel stays mounted and its
+   * buttons say why they cannot act.
+   */
+  const diagnostics: DiagnosticsProbe = {
+    ...(bridge?.openLogsFolder === undefined ? {} : { openLogs: () => bridge.openLogsFolder() }),
+    ...(bridge?.exportDiagnostics === undefined ? {} : { exportBundle: () => bridge.exportDiagnostics() }),
+  };
+
   return (
     <div className="cred-scrim" onClick={onClose}>
       <div className="cred" role="dialog" aria-modal="true" aria-label="Settings" onClick={(event) => event.stopPropagation()}>
@@ -189,6 +230,13 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
         <section className="cred-section" aria-label="Updates">
           <h3 className="cred-section-title">Updates</h3>
           <UpdatePanel probe={update} />
+          <DiagnosticsPanel reading={channel} probe={diagnostics} />
+        </section>
+
+        {/* The third: the build this window is running, read from the same channel as the row above. */}
+        <section className="cred-section" aria-label="About">
+          <h3 className="cred-section-title">About</h3>
+          <AboutBuild reading={channel} />
         </section>
       </div>
     </div>

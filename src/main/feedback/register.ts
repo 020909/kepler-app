@@ -6,8 +6,9 @@
  * there is the step that sends.
  */
 import type { IpcMain } from 'electron';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
+import { readLogTail } from '../log/index.ts';
 import { buildFeedbackBundle } from './bundle.ts';
 import { prepareFeedback, type FeedbackSend } from './send.ts';
 
@@ -38,17 +39,8 @@ export function registerFeedbackIpc(ipcMain: IpcMain, deps: FeedbackDeps): void 
       platform: `${process.platform} ${process.arch}`,
       lastRunId: null,
       lastCrashId,
-      logLines: readTail(path.join(deps.userData, 'kepler.log')),
+      logLines: readLogTail(deps.userData, 200),
     });
     return prepareFeedback(bundle.preview, { address: deps.address });
   });
-}
-
-/** The last 200 lines of the app's log, or none when the file is not there. */
-function readTail(file: string): string[] {
-  try {
-    return readFileSync(file, 'utf8').split('\n').filter((line) => line !== '').slice(-200);
-  } catch {
-    return [];
-  }
 }

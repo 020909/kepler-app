@@ -73,6 +73,7 @@ import type {
   ProviderKind,
 } from '../shared/agent.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
+import type { DiagnosticsExportView, LogsFolderView, UpdateChannelView } from '../shared/diagnostics.ts';
 import type { OperationCatalogueView, OperationRun } from '../shared/operation.ts';
 import type { TranscriptEntry } from '../shared/code.ts';
 import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } from '../shared/code.ts';
@@ -701,6 +702,18 @@ const bridge: KeplerBridge = {
 
   revealUpdate(update: { readonly version: string; readonly path: string }): Promise<{ readonly ok: boolean; readonly sentence: string }> {
     return ipcRenderer.invoke('kepler:update:reveal', update) as Promise<{ readonly ok: boolean; readonly sentence: string }>;
+  },
+
+  updateChannel(): Promise<UpdateChannelView> {
+    return ipcRenderer.invoke('kepler:update:channel') as Promise<UpdateChannelView>;
+  },
+
+  openLogsFolder(): Promise<LogsFolderView> {
+    return ipcRenderer.invoke('kepler:diagnostics:open-logs') as Promise<LogsFolderView>;
+  },
+
+  exportDiagnostics(request?: { readonly path?: string }): Promise<DiagnosticsExportView> {
+    return ipcRenderer.invoke('kepler:diagnostics:export', request) as Promise<DiagnosticsExportView>;
   },
 
   safeMode(): Promise<{ readonly on: boolean; readonly sentence: string }> {

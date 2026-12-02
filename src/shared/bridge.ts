@@ -3,6 +3,7 @@
  * interface needs from the main process, and nothing else.
  */
 import type { AllocateRequest, BudgetReport } from './governor.ts';
+import type { DiagnosticsExportView, LogsFolderView, UpdateChannelView } from './diagnostics.ts';
 import type { OperationCatalogueView, OperationRun } from './operation.ts';
 import type { TranscriptEntry } from './code.ts';
 import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } from './code.ts';
@@ -668,6 +669,20 @@ export interface KeplerBridge {
   checkForUpdate(): Promise<{ readonly status: string; readonly sentence: string }>;
   /** Reveal a dmg the guard has already verified, in Finder. */
   revealUpdate(update: { readonly version: string; readonly path: string }): Promise<{ readonly ok: boolean; readonly sentence: string }>;
+  /**
+   * Which update channel this build is on, and the facts that decided it.
+   *
+   * A property of the build, not a preference: an unsigned beta answers `manual` because it cannot
+   * secure a feed, and only a signed build answers `stable`. Nothing writes this.
+   */
+  updateChannel(): Promise<UpdateChannelView>;
+  /** Open the folder the application's own log is written to, creating it if this is the first run. */
+  openLogsFolder(): Promise<LogsFolderView>;
+  /**
+   * Write one diagnostics zip — the build, the recent log and the crash reports — where the person
+   * chooses. Null `path` on a cancelled dialog, and the sentence says so.
+   */
+  exportDiagnostics(request?: { readonly path?: string }): Promise<DiagnosticsExportView>;
   /** What this boot is running without, decided before the app was ready. */
   safeMode(): Promise<{ readonly on: boolean; readonly sentence: string }>;
   /**
