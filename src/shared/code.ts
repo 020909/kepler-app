@@ -134,6 +134,30 @@ export interface CodeProposeRequest {
   readonly delete?: boolean;
 }
 
+/**
+ * One proposal that touches several files, reviewed and accepted as one thing.
+ *
+ * An agent's fix is often three files — a model, a config and the test that pins them — and a person
+ * judging it is judging one change. The group carries each file's own proposal and the whole diff,
+ * and its accept writes all of them or none: a half-applied fix is a tree nobody proposed.
+ */
+export interface CodeProposalGroup {
+  readonly id: string;
+  readonly runId: string;
+  readonly proposals: readonly CodeProposal[];
+  /** Every file's diff, in the order the files were given. */
+  readonly diff: string;
+  readonly additions: number;
+  readonly deletions: number;
+  readonly state: 'pending' | 'accepted' | 'rejected';
+  readonly reason: string | null;
+  readonly at: string;
+}
+
+export type CodeProposeGroupResult =
+  | { readonly ok: true; readonly group: CodeProposalGroup }
+  | CodeRefusal;
+
 export type CodeProposeResult =
   | { readonly ok: true; readonly proposal: CodeProposal }
   | CodeRefusal;
@@ -250,9 +274,12 @@ export interface CodeUndoEntry {
 export type CodeUndoResult =
   | {
       readonly ok: true;
+      /** The first file this undo restored, for a surface that prints one line about it. */
       readonly file: string;
       /** `restored` put the old bytes back; `deleted` removed a file the write had created. */
       readonly outcome: 'restored' | 'deleted';
+      /** Every file restored, each with its own outcome: one for a single write, three for a group. */
+      readonly files: readonly { readonly file: string; readonly outcome: 'restored' | 'deleted' }[];
       readonly remaining: number;
     }
   | CodeRefusal;

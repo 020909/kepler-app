@@ -8,7 +8,7 @@
  * bounded one, the comparison is the accepted answer, and the undo is the surface's own. What the test
  * proves is the contract: the tree is byte-identical to what it was if the person says no.
  */
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -116,5 +116,125 @@ describe('one agent edit, from a lie to an undone tree', () => {
     const rejected = await session.reject(proposal.proposal.id, 'not the fix we want');
     expect(rejected).toMatchObject({ state: 'rejected', reason: 'not the fix we want' });
     expect(await readFile(path.join(project, 'models', 'arm.xml'), 'utf8')).toBe(LYING);
+  });
+});
+
+/**
+ * The same contract over three files: one review, one accept, one undo.
+ *
+ * An agent's fix is usually the model, the config that describes it and the test that pins both. The
+ * bar is the one-file bar — after the undo every one of the three reads byte for byte as it did before
+ * the accept — and the two failure cases are here because a grouped write is where "half applied"
+ * becomes possible: a stale file must stop the whole accept, and a write that fails must put back the
+ * files it already wrote.
+ */
+/** A refusal carries `ok: false`; a successful group does not carry `ok` at all. */
+function refused(value: unknown): value is { readonly ok: false; readonly sentence: string; readonly code: string } {
+  return typeof value === 'object' && value !== null && (value as { ok?: unknown }).ok === false;
+}
+
+describe('a grouped change', () => {
+  const MODEL = 'models/arm.xml';
+  const CONFIG = 'rig.yaml';
+  const TEST = 'src/arm.test.ts';
+
+  async function seed(): Promise<{ model: string; config: string }> {
+    await mkdir(path.join(project, 'models'), { recursive: true });
+    await mkdir(path.join(project, 'src'), { recursive: true });
+    await writeFile(path.join(project, MODEL), LYING, 'utf8');
+    await writeFile(path.join(project, CONFIG), 'latency_ms: 60\n', 'utf8');
+    return { model: LYING, config: 'latency_ms: 60\n' };
+  }
+
+  it('accepts three files as one change and restores all three byte for byte on one undo', async () => {
+    const original = await seed();
+    const proposed = await session.proposeGroup([
+      { file: MODEL, content: FIXED },
+      { file: CONFIG, content: 'latency_ms: 0\n' },
+      { file: TEST, content: 'expect(true).toBe(true);\n' },
+    ]);
+    expect(proposed.ok).toBe(true);
+    if (!proposed.ok) return;
+    expect(proposed.group.proposals).toHaveLength(3);
+    expect(proposed.group.additions).toBeGreaterThan(0);
+
+    const accepted = await session.acceptGroup(proposed.group.id);
+    expect(accepted).toMatchObject({ state: 'accepted' });
+    expect(await readFile(path.join(project, MODEL), 'utf8')).toBe(FIXED);
+    expect(await readFile(path.join(project, CONFIG), 'utf8')).toBe('latency_ms: 0\n');
+    expect(await readFile(path.join(project, TEST), 'utf8')).toBe('expect(true).toBe(true);\n');
+
+    const undone = await session.undo();
+    expect(undone.ok).toBe(true);
+    if (!undone.ok) return;
+    expect(undone.files).toHaveLength(3);
+    expect(undone.files.find((entry) => entry.file === TEST)?.outcome).toBe('deleted');
+    expect(undone.files.find((entry) => entry.file === MODEL)?.outcome).toBe('restored');
+    expect(await readFile(path.join(project, MODEL), 'utf8')).toBe(original.model);
+    expect(await readFile(path.join(project, CONFIG), 'utf8')).toBe(original.config);
+    await expect(readFile(path.join(project, TEST), 'utf8')).rejects.toThrow(/ENOENT/);
+  });
+
+  it('writes nothing when one file of the group changed after the proposal', async () => {
+    const original = await seed();
+    const proposed = await session.proposeGroup([
+      { file: MODEL, content: FIXED },
+      { file: CONFIG, content: 'latency_ms: 0\n' },
+    ]);
+    expect(proposed.ok).toBe(true);
+    if (!proposed.ok) return;
+
+    await writeFile(path.join(project, CONFIG), 'latency_ms: 45\n', 'utf8');
+    const answer = await session.acceptGroup(proposed.group.id);
+    expect(refused(answer)).toBe(true);
+    if (refused(answer)) expect(answer.sentence).toContain(CONFIG);
+
+    expect(await readFile(path.join(project, MODEL), 'utf8')).toBe(original.model);
+    expect(await readFile(path.join(project, CONFIG), 'utf8')).toBe('latency_ms: 45\n');
+  });
+
+  it('puts back the files it already wrote when a later write fails', async () => {
+    const original = await seed();
+    const folder = path.join(project, 'locked');
+    await mkdir(folder, { recursive: true });
+    await writeFile(path.join(folder, 'third.txt'), 'before\n', 'utf8');
+
+    const proposed = await session.proposeGroup([
+      { file: MODEL, content: FIXED },
+      { file: 'locked/third.txt', content: 'after\n' },
+    ]);
+    expect(proposed.ok).toBe(true);
+    if (!proposed.ok) return;
+
+    /** The folder refuses new files, which is the first thing a write needs and the check pass does not. */
+    await chmod(folder, 0o500);
+    try {
+      const answer = await session.acceptGroup(proposed.group.id);
+      expect(refused(answer)).toBe(true);
+      if (refused(answer)) expect(answer.sentence).toContain('put back');
+    } finally {
+      await chmod(folder, 0o700);
+    }
+
+    expect(await readFile(path.join(project, MODEL), 'utf8')).toBe(original.model);
+    expect(await readFile(path.join(folder, 'third.txt'), 'utf8')).toBe('before\n');
+  });
+
+  it('restores nothing when one file of an accepted group was edited afterwards', async () => {
+    await seed();
+    const proposed = await session.proposeGroup([
+      { file: MODEL, content: FIXED },
+      { file: CONFIG, content: 'latency_ms: 0\n' },
+    ]);
+    expect(proposed.ok).toBe(true);
+    if (!proposed.ok) return;
+    await session.acceptGroup(proposed.group.id);
+
+    await writeFile(path.join(project, CONFIG), 'latency_ms: 5\n', 'utf8');
+    const answer = await session.undo();
+    expect(answer.ok).toBe(false);
+    if (!answer.ok) expect(answer.sentence).toContain('other 1 file');
+    expect(await readFile(path.join(project, MODEL), 'utf8')).toBe(FIXED);
+    expect(await readFile(path.join(project, CONFIG), 'utf8')).toBe('latency_ms: 5\n');
   });
 });

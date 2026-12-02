@@ -30,6 +30,8 @@ import type {
   CodeGrepResult,
   CodePaneState,
   CodeProposal,
+  CodeProposalGroup,
+  CodeProposeGroupResult,
   CodeProposeRequest,
   CodeProposeResult,
   CodeReadRequest,
@@ -83,6 +85,7 @@ export interface CodeSessionOptions {
 
 interface Mutable {
   proposals: Map<string, CodeProposal>;
+  groups: Map<string, CodeProposalGroup>;
   commands: Map<string, CodeCommand>;
 }
 
@@ -96,7 +99,7 @@ export class CodeSession {
   readonly #now: () => Date;
   readonly #emit: (event: CodeEvent) => void;
   readonly #home: string;
-  readonly #state: Mutable = { proposals: new Map(), commands: new Map() };
+  readonly #state: Mutable = { proposals: new Map(), groups: new Map(), commands: new Map() };
   readonly #waiters = new Map<string, (command: CodeCommand) => void>();
   /** The profile each live command runs under, so it can be deleted when the command ends. */
   readonly #profiles = new Map<string, SandboxPlan>();
@@ -179,75 +182,65 @@ export class CodeSession {
   }
 
   async propose(request: CodeProposeRequest): Promise<CodeProposeResult> {
-    const base = await this.#root();
-    if (base === null) {
-      return this.#refuse('not-a-file', `this surface needs a folder; ${this.root} could not be opened.`);
-    }
-    let target: string;
-    try {
-      target = await resolveInside(base, request.file, request.delete !== true);
-    } catch {
-      return this.#refuse(
-        'outside-root',
-        `${request.file} is outside the folder this window has open, and a proposal only ever changes a file inside it.`,
-      );
-    }
-    const file = relative(base, target);
-    const current = await this.#bytesOf(target);
-    if (current === null && request.delete === true) {
-      return this.#refuse('not-a-file', `${file} is not there, so there is nothing to delete.`);
-    }
-    if (current !== null && current.binary !== null) {
-      return this.#refuse(
-        'binary',
-        `${file} is ${current.binary}, and the undo this surface keeps restores text; a binary file is left to the person who owns it.`,
-      );
-    }
+    const prepared = await this.#prepare(request);
+    if (!prepared.ok) return this.#refuse(prepared.code, prepared.sentence);
+    this.#state.proposals.set(prepared.proposal.id, prepared.proposal);
+    this.#record(
+      'proposal',
+      `proposed ${prepared.proposal.kind === 'create' ? 'a new file' : prepared.proposal.kind === 'delete' ? 'a deletion' : 'a change'}: ${prepared.proposal.file} (+${prepared.proposal.additions} −${prepared.proposal.deletions})`,
+      {
+        id: prepared.proposal.id,
+        file: prepared.proposal.file,
+        kind: prepared.proposal.kind,
+        diff: prepared.proposal.diff,
+        additions: prepared.proposal.additions,
+        deletions: prepared.proposal.deletions,
+      },
+    );
+    this.#emit({ kind: 'proposal', runId: this.runId });
+    return { ok: true, proposal: prepared.proposal };
+  }
 
-    let before: string | null = current?.text ?? null;
-    let after: string | null;
-    if (request.content !== undefined) {
-      after = request.delete === true ? null : request.content;
-    } else if (request.patch !== undefined) {
-      if (before === null) {
-        return this.#refuse('patch-mismatch', `a patch against ${file} needs the file to exist; a new file needs its whole text.`);
+  /**
+   * One proposal over several files, reviewed and accepted as one change.
+   *
+   * Each file goes through the same `#prepare` a single proposal uses, so there is still one place
+   * that decides what a proposal is. A file that fails refuses the whole group by name: a group with
+   * the broken file quietly dropped would be a fix whose diff does not say what it leaves out.
+   */
+  async proposeGroup(requests: readonly CodeProposeRequest[]): Promise<CodeProposeGroupResult> {
+    if (requests.length === 0) {
+      return this.#refuse('bad-pattern', 'a grouped proposal needs at least one file; none was given.');
+    }
+    const proposals: CodeProposal[] = [];
+    for (const request of requests) {
+      const prepared = await this.#prepare(request);
+      if (!prepared.ok) {
+        return this.#refuse(prepared.code, `${prepared.sentence}${proposals.length === 0 ? '' : ` (the ${proposals.length} file(s) before it were not proposed either)`}`);
       }
-      const applied = applyPatch(before, request.patch);
-      if (!applied.ok) return this.#refuse('patch-mismatch', applied.sentence);
-      after = applied.text;
-    } else if (request.delete === true) {
-      after = null;
-    } else {
-      return this.#refuse('bad-pattern', `a proposal needs either the file's whole text, a patch, or a delete; none was given for ${file}.`);
+      proposals.push(prepared.proposal);
     }
-
-    if (before === after) {
-      return this.#refuse('stale-proposal', `that proposal would leave ${file} exactly as it reads now, so there is nothing to review.`);
-    }
-    const kind = kindOf(before, after);
-    const diff = unifiedDiff(file, before, after);
-    const proposal: CodeProposal = {
-      id: `c-${randomUUID()}`,
+    const diff = proposals.map((proposal) => proposal.diff).join('');
+    const group: CodeProposalGroup = {
+      id: `g-${randomUUID()}`,
       runId: this.runId,
-      file,
-      kind,
-      before,
-      after,
-      diff: diff.text,
-      additions: diff.additions,
-      deletions: diff.deletions,
+      proposals,
+      diff,
+      additions: proposals.reduce((sum, proposal) => sum + proposal.additions, 0),
+      deletions: proposals.reduce((sum, proposal) => sum + proposal.deletions, 0),
       state: 'pending',
       reason: null,
       at: this.#now().toISOString(),
     };
-    this.#state.proposals.set(proposal.id, proposal);
+    for (const proposal of proposals) this.#state.proposals.set(proposal.id, proposal);
+    this.#state.groups.set(group.id, group);
     this.#record(
       'proposal',
-      `proposed ${kind === 'create' ? 'a new file' : kind === 'delete' ? 'a deletion' : 'a change'}: ${file} (+${diff.additions} −${diff.deletions})`,
-      { id: proposal.id, file, kind, diff: diff.text, additions: diff.additions, deletions: diff.deletions },
+      `proposed one change over ${proposals.length} files: ${proposals.map((proposal) => proposal.file).join(', ')} (+${group.additions} −${group.deletions})`,
+      { id: group.id, files: proposals.map((proposal) => proposal.file), diff, additions: group.additions, deletions: group.deletions },
     );
     this.#emit({ kind: 'proposal', runId: this.runId });
-    return { ok: true, proposal };
+    return { ok: true, group };
   }
 
   /**
@@ -356,43 +349,151 @@ export class CodeSession {
     return accepted;
   }
 
-  /** Put the previous bytes back. The last write that has not been undone, and nothing else. */
+  /**
+   * Accept a grouped proposal: every file is checked, then every file is written, then one receipt.
+   *
+   * The check pass runs over all of them before a byte is touched, because "the second file was stale"
+   * discovered after the first was written leaves a tree that is half of one change. A write that
+   * fails partway rolls the files it already wrote back to the bytes they had, so the accept either
+   * lands whole or does not land.
+   */
+  async acceptGroup(id: string): Promise<CodeProposalGroup | CodeRefusal> {
+    const group = this.#state.groups.get(id);
+    if (group === undefined) return this.#refuse('no-such-proposal', `there is no grouped proposal ${id} in this run.`);
+    if (group.state !== 'pending') {
+      return this.#refuse('stale-proposal', `that grouped proposal was already ${group.state}, so it cannot be accepted again.`);
+    }
+    const base = await this.#root();
+    if (base === null) return this.#refuse('not-a-file', `this surface needs a folder; ${this.root} could not be opened.`);
+
+    const planned: { proposal: CodeProposal; target: string; mode: number | null }[] = [];
+    for (const proposal of group.proposals) {
+      let target: string;
+      try {
+        target = await resolveInside(base, proposal.file, proposal.before === null);
+      } catch {
+        return this.#refuse('outside-root', `${proposal.file} is no longer inside the folder this window has open, so none of the ${group.proposals.length} files were written.`);
+      }
+      const current = await this.#bytesOf(target);
+      if ((current?.text ?? null) !== proposal.before) {
+        return this.#refuse(
+          'stale-proposal',
+          `${proposal.file} changed after this proposal was made, so accepting it would write over somebody else's edit; make the change again against what the file says now, and none of the ${group.proposals.length} files were written.`,
+        );
+      }
+      planned.push({ proposal, target, mode: current === null ? null : current.mode });
+    }
+
+    const groupId = `g-write-${randomUUID()}`;
+    const written: { proposal: CodeProposal; target: string; mode: number | null }[] = [];
+    for (const step of planned) {
+      try {
+        await this.#apply(step.target, step.proposal.after, step.mode);
+      } catch (error) {
+        /** Nothing of this change stays: the files already written go back to what they held. */
+        for (const applied of [...written].reverse()) {
+          await this.#apply(applied.target, applied.proposal.before, applied.mode).catch(() => undefined);
+        }
+        return this.#refuse(
+          'unreadable',
+          `${step.proposal.file} could not be written: ${error instanceof Error ? error.message : String(error)}; the ${written.length} file(s) already written were put back`,
+        );
+      }
+      written.push(step);
+    }
+
+    for (const step of written) {
+      this.#state.proposals.set(step.proposal.id, { ...step.proposal, state: 'accepted' });
+      this.#transcript.recordWrite({
+        runId: this.runId,
+        file: step.proposal.file,
+        kind: step.proposal.kind,
+        before: step.proposal.before,
+        after: step.proposal.after,
+        groupId,
+      });
+    }
+    const accepted: CodeProposalGroup = {
+      ...group,
+      state: 'accepted',
+      proposals: written.map((step) => ({ ...step.proposal, state: 'accepted' })),
+    };
+    this.#state.groups.set(id, accepted);
+    this.#record(
+      'accepted',
+      `a person accepted the change over ${written.length} files: ${written.map((step) => `${step.proposal.file} (+${step.proposal.additions} −${step.proposal.deletions})`).join(', ')}`,
+      { id, files: written.map((step) => step.proposal.file), groupId },
+    );
+    this.#record('write', `wrote ${written.length} files as one change: ${written.map((step) => step.proposal.file).join(', ')}`, {
+      files: written.map((step) => step.proposal.file),
+      groupId,
+    });
+    this.#emit({ kind: 'proposal', runId: this.runId });
+    return accepted;
+  }
+
+  /**
+   * Put the previous bytes back: the newest write, and every file the same proposal wrote beside it.
+   *
+   * A grouped change is undone as a group or not at all. Each file is checked before any is
+   * restored, so a file somebody edited after the agent wrote it refuses the whole undo and leaves
+   * the other two as they are — a tree restored in two thirds is a tree nobody wrote, and a person
+   * who has to work out which third is worse served than one who is told to look at a file.
+   */
   async undo(): Promise<CodeUndoResult> {
-    const write = this.#transcript.lastWrite(this.runId);
-    if (write === null) {
+    const group = this.#transcript.lastWriteGroup(this.runId);
+    if (group.length === 0) {
       return this.#refuse('no-undo', 'nothing in this run has written a file, so there is nothing to undo.');
     }
     const base = await this.#root();
     if (base === null) return this.#refuse('no-undo', `this surface needs a folder; ${this.root} could not be opened.`);
-    let target: string;
-    try {
-      target = await resolveInside(base, write.file, write.before !== null);
-    } catch {
-      return this.#refuse('outside-root', `${write.file} is no longer inside the folder this window has open, so it was not restored.`);
+
+    const planned: { write: (typeof group)[number]; target: string; mode: number | null }[] = [];
+    for (const write of group) {
+      let target: string;
+      try {
+        target = await resolveInside(base, write.file, write.before !== null);
+      } catch {
+        return this.#refuse('outside-root', `${write.file} is no longer inside the folder this window has open, so nothing was restored${group.length === 1 ? '' : ` — none of the ${group.length} files of this change were`}.`);
+      }
+      const current = await this.#bytesOf(target);
+      if ((current?.text ?? null) !== write.after) {
+        return this.#refuse(
+          'stale-proposal',
+          `${write.file} has been edited since the agent wrote it, so undoing would discard that edit; it was left as it reads now${group.length === 1 ? '' : `, and so were the other ${group.length - 1} file(s) of this change`}.`,
+        );
+      }
+      planned.push({ write, target, mode: current === null ? null : current.mode });
     }
-    const current = await this.#bytesOf(target);
-    if ((current?.text ?? null) !== write.after) {
-      return this.#refuse(
-        'stale-proposal',
-        `${write.file} has been edited since the agent wrote it, so undoing would discard that edit; it was left as it reads now.`,
-      );
+
+    const done: { write: (typeof group)[number]; target: string }[] = [];
+    for (const step of planned) {
+      try {
+        await this.#apply(step.target, step.write.before, step.mode);
+      } catch (error) {
+        /** Roll the rest of the group back, so a failed undo leaves the tree it found. */
+        for (const applied of [...done].reverse()) {
+          await this.#apply(applied.target, applied.write.after, null).catch(() => undefined);
+        }
+        return this.#refuse('unreadable', `${step.write.file} could not be restored: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      done.push({ write: step.write, target: step.target });
+      this.#transcript.markUndone(step.write.id);
     }
-    try {
-      await this.#apply(target, write.before, current === null ? null : current.mode);
-    } catch (error) {
-      return this.#refuse('unreadable', `${write.file} could not be restored: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    this.#transcript.markUndone(write.id);
-    const outcome = write.before === null ? 'deleted' : 'restored';
+
+    const files = done.map((entry) => ({ file: entry.write.file, outcome: (entry.write.before === null ? 'deleted' : 'restored') as 'restored' | 'deleted' }));
+    const first = done[0]!;
     this.#record(
       'undo',
-      outcome === 'deleted'
-        ? `undid the write: deleted ${write.file}, which the agent had created`
-        : `undid the write to ${write.file}: the previous ${write.before === null ? 0 : lineCount(write.before)} lines are back`,
-      { file: write.file, outcome, write: write.id },
+      files.length === 1
+        ? files[0]!.outcome === 'deleted'
+          ? `undid the write: deleted ${files[0]!.file}, which the agent had created`
+          : `undid the write to ${files[0]!.file}: the previous ${first.write.before === null ? 0 : lineCount(first.write.before)} lines are back`
+        : `undid one change over ${files.length} files: ${files.map((entry) => entry.file).join(', ')} are as they were before it`,
+      { files: files.map((entry) => entry.file), outcomes: files, writes: done.map((entry) => entry.write.id) },
     );
     this.#emit({ kind: 'state', runId: this.runId });
-    return { ok: true, file: write.file, outcome, remaining: this.#undoCount() };
+    return { ok: true, file: first.write.file, outcome: files[0]!.outcome, files, remaining: this.#undoCount() };
   }
 
   /**
@@ -648,6 +749,86 @@ export class CodeSession {
     }
     if (head.indexOf(0) !== -1) return { text: '', mode: info.mode, binary: formatOf(head)?.name ?? 'a binary file' };
     return { text: buffer.toString('utf8'), mode: info.mode, binary: null };
+  }
+
+  /**
+   * Everything a proposal needs decided, in one place: the path, whether the bytes are text, what
+   * the file would become, and the diff. Single and grouped proposals both come through here, so
+   * "what a proposal is" has exactly one answer in this file.
+   */
+  async #prepare(
+    request: CodeProposeRequest,
+  ): Promise<{ ok: true; proposal: CodeProposal } | { ok: false; code: CodeRefusal['code']; sentence: string }> {
+    const base = await this.#root();
+    if (base === null) {
+      return { ok: false, code: 'not-a-file', sentence: `this surface needs a folder; ${this.root} could not be opened.` };
+    }
+    let target: string;
+    try {
+      target = await resolveInside(base, request.file, request.delete !== true);
+    } catch {
+      return {
+        ok: false,
+        code: 'outside-root',
+        sentence: `${request.file} is outside the folder this window has open, and a proposal only ever changes a file inside it.`,
+      };
+    }
+    const file = relative(base, target);
+    const current = await this.#bytesOf(target);
+    if (current === null && request.delete === true) {
+      return { ok: false, code: 'not-a-file', sentence: `${file} is not there, so there is nothing to delete.` };
+    }
+    if (current !== null && current.binary !== null) {
+      return {
+        ok: false,
+        code: 'binary',
+        sentence: `${file} is ${current.binary}, and the undo this surface keeps restores text; a binary file is left to the person who owns it.`,
+      };
+    }
+
+    const before: string | null = current?.text ?? null;
+    let after: string | null;
+    if (request.content !== undefined) {
+      after = request.delete === true ? null : request.content;
+    } else if (request.patch !== undefined) {
+      if (before === null) {
+        return { ok: false, code: 'patch-mismatch', sentence: `a patch against ${file} needs the file to exist; a new file needs its whole text.` };
+      }
+      const applied = applyPatch(before, request.patch);
+      if (!applied.ok) return { ok: false, code: 'patch-mismatch', sentence: applied.sentence };
+      after = applied.text;
+    } else if (request.delete === true) {
+      after = null;
+    } else {
+      return {
+        ok: false,
+        code: 'bad-pattern',
+        sentence: `a proposal needs either the file's whole text, a patch, or a delete; none was given for ${file}.`,
+      };
+    }
+
+    if (before === after) {
+      return { ok: false, code: 'stale-proposal', sentence: `that proposal would leave ${file} exactly as it reads now, so there is nothing to review.` };
+    }
+    const kind = kindOf(before, after);
+    const diff = unifiedDiff(file, before, after);
+    return {
+      ok: true,
+      proposal: {
+        id: `c-${randomUUID()}`,
+        runId: this.runId,
+        file,
+        kind,
+        before,
+        after,
+        diff: diff.text,
+        additions: diff.additions,
+        deletions: diff.deletions,
+        state: 'pending',
+        reason: null,
+        at: this.#now().toISOString(),
+      },
+    };
   }
 
   /** One rename, so a half-written file is never what a person's next command reads. */

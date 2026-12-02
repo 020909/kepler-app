@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS agent_write (
   before TEXT,
   after TEXT,
   at TEXT NOT NULL,
-  undone_at TEXT
+  undone_at TEXT,
+  group_id TEXT
 );
 CREATE INDEX IF NOT EXISTS agent_write_run ON agent_write(run_id, at);
 `;
@@ -57,6 +58,14 @@ export interface WriteRow {
   readonly after: string | null;
   readonly at: string;
   readonly undoneAt: string | null;
+  /**
+   * The one proposal this write belongs to, when the proposal touched several files.
+   *
+   * Null for a single-file write, so an undo of the old kind reads exactly as it did. A group is
+   * undone as a group or not at all: a half-restored proposal is three files disagreeing with each
+   * other about which edit they are in.
+   */
+  readonly groupId: string | null;
 }
 
 export interface Append {
@@ -85,6 +94,15 @@ export class TranscriptStore {
     this.#db = new Database(file);
     this.#db.pragma('journal_mode = WAL');
     this.#db.exec(SCHEMA);
+    /**
+     * A profile written before groups existed gains the column in place rather than being dropped:
+     * the undo stack is the record of edits a person may still want back, and a migration that
+     * rebuilt the table would delete them.
+     */
+    const columns = this.#db.prepare('PRAGMA table_info(agent_write)').all() as { name: string }[];
+    if (!columns.some((column) => column.name === 'group_id')) {
+      this.#db.exec('ALTER TABLE agent_write ADD COLUMN group_id TEXT');
+    }
     this.#clock = clock;
   }
 
@@ -122,13 +140,14 @@ export class TranscriptStore {
   }
 
   /** Record a write so it can be undone, and hand back the row the undo will read. */
-  recordWrite(input: Omit<WriteRow, 'id' | 'at' | 'undoneAt'> & { id?: string }): WriteRow {
+  recordWrite(input: Omit<WriteRow, 'id' | 'at' | 'undoneAt' | 'groupId'> & { id?: string; groupId?: string | null }): WriteRow {
     const id = input.id ?? `w-${randomUUID()}`;
     const at = this.#clock().toISOString();
+    const groupId = input.groupId ?? null;
     this.#db
-      .prepare('INSERT INTO agent_write (id, run_id, file, kind, before, after, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(id, input.runId, input.file, input.kind, input.before, input.after, at);
-    return { ...input, id, at, undoneAt: null };
+      .prepare('INSERT INTO agent_write (id, run_id, file, kind, before, after, at, group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, input.runId, input.file, input.kind, input.before, input.after, at, groupId);
+    return { ...input, id, at, undoneAt: null, groupId };
   }
 
   writes(runId: string, limit = 50): WriteRow[] {
@@ -143,6 +162,7 @@ export class TranscriptStore {
       after: string | null;
       at: string;
       undone_at: string | null;
+      group_id: string | null;
     }[];
     return rows.map((row) => ({
       id: row.id,
@@ -153,12 +173,29 @@ export class TranscriptStore {
       after: row.after,
       at: row.at,
       undoneAt: row.undone_at,
+      groupId: row.group_id,
     }));
   }
 
   /** The last write that has not been undone, which is the one an undo restores. */
   lastWrite(runId: string): WriteRow | null {
     return this.writes(runId, 200).find((row) => row.undoneAt === null) ?? null;
+  }
+
+  /**
+   * The writes one undo has to reverse: the newest write, and every write beside it from the same
+   * proposal, oldest first so a restore walks the group in the order it was written.
+   *
+   * A group is read as a unit rather than as "the last three rows", because a single-file write
+   * between two groups would otherwise be swallowed into one of them.
+   */
+  lastWriteGroup(runId: string): WriteRow[] {
+    const newest = this.lastWrite(runId);
+    if (newest === null) return [];
+    if (newest.groupId === null) return [newest];
+    return this.writes(runId, 200)
+      .filter((row) => row.undoneAt === null && row.groupId === newest.groupId)
+      .reverse();
   }
 
   markUndone(id: string): void {
