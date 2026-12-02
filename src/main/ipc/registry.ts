@@ -82,6 +82,7 @@ import {
   registerOperationIpc,
   registerConsentIpc,
   registerWorkspaceIpc,
+  registerOverlayIpc,
   registerEmbodimentIpc,
   registerSimIpc,
   datasetTools,
@@ -230,6 +231,7 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
       register: (ipcMain) =>
         registerWorkspaceIpc(ipcMain, path.join(deps.userData, WORKSPACE_CACHE_DIR)),
     },
+    { name: 'overlay', register: (ipcMain) => registerOverlayIpc(ipcMain) },
     {
       name: 'embodiment',
       register: (ipcMain) =>

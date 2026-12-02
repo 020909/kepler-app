@@ -21,6 +21,16 @@ describe('the physical findings in a workspace scan', () => {
     expect(finding).toBeDefined();
     expect(finding?.severity).toBe('warning');
     expect(finding?.evidence[0]?.file).toContain('robot.urdf');
+    expect(finding?.subject).toBe('shoulder');
+    expect(finding?.physicalFix).toEqual({ kind: 'joint-angle-unit', joint: 'shoulder', unit: 'deg' });
+  });
+
+  it('offers a scale overlay only when a mesh finding has an exact mesh reference', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'kepler-mesh-finding-'));
+    writeFileSync(path.join(root, 'robot.xml'), '<mujoco model="mesh"><asset><mesh name="arm-mesh" file="arm.stl"/></asset><worldbody><body name="arm"><joint name="j" type="hinge" range="-1 1"/><geom name="arm-shape" type="mesh" mesh="arm-mesh" scale="1000 1000 1000"/><inertial mass="1" diaginertia="0.1 0.1 0.1"/></body></worldbody></mujoco>');
+    const scan = await scanWorkspace(root);
+    const finding = scan.report.diagnostics.find((entry) => entry.code === 'MESH_SCALE_OFF_BY_1000');
+    expect(finding?.physicalFix).toMatchObject({ kind: 'mesh-scale', link: 'arm', mesh: 'arm-mesh', scale: [0.001, 0.001, 0.001] });
   });
 
   it('reports a negative mass in an MJCF as an error', async () => {
@@ -28,6 +38,7 @@ describe('the physical findings in a workspace scan', () => {
     const finding = scan.report.diagnostics.find((entry) => entry.code === 'MASS_MISSING_DYNAMIC');
     expect(finding).toBeDefined();
     expect(finding?.severity).toBe('error');
+    expect(finding?.physicalFix).toBeUndefined();
   });
 
   it('leaves a healthy model with no invariant finding', async () => {

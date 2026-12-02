@@ -17,6 +17,7 @@ import {
   type TimestampStream,
   type TrialCount,
 } from './types.ts';
+import { checkMeshScale } from './runtime.ts';
 
 function evidenceOf(provenance: Provenance | null | undefined): { readonly file: string; readonly line: number } | null {
   if (provenance === null || provenance === undefined) return null;
@@ -203,6 +204,7 @@ export function checkInvariants(input: InvariantInput): InvariantReport {
     ...checkMass(input.embodiment),
     ...checkJointLimits(input.embodiment),
     ...checkUnits(input.embodiment, policy),
+    ...checkMeshScale(input.embodiment),
     ...checkQuaternions(input.quaternions, policy),
     ...checkTimestamps(input.streams),
     ...checkSkew(input.skews, policy),

@@ -88,6 +88,7 @@ import type {
   SymbolRenameReport,
   SymbolRenameRequest,
 } from './project.ts';
+import type { OverlayApplyResult, OverlayDiff, OverlayFix, OverlaySnapshot } from './overlay.ts';
 import type { TerminalOpenRequest, TerminalSession, TerminalSize } from './terminal.ts';
 import type { HypothesisFolder } from '../main/hypothesis/index.ts';
 import type { RunSheet } from '../main/run-sheet/index.ts';
@@ -218,6 +219,12 @@ export interface KeplerBridge {
   symbolReferences(request: SymbolReferenceRequest): Promise<SymbolReferenceReport>;
   /** Renames the definition and every `_target_` that names it, and reports the lines written. */
   renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport>;
+  /** Writes a non-destructive physical fix into the project overlay and returns an undo receipt. */
+  applyOverlayFix(request: { readonly root: string; readonly fix: OverlayFix }): Promise<OverlayApplyResult>;
+  /** Previews a canonical sidecar diff without changing the project. */
+  previewOverlayFix(request: { readonly root: string; readonly fix: OverlayFix }): Promise<OverlayDiff>;
+  /** Restores the previous overlay only if no newer edit replaced this receipt's write. */
+  undoOverlayFix(request: { readonly root: string; readonly snapshot: OverlaySnapshot }): Promise<void>;
 
   /**
    * The glue pane: a shell in the folder this window opened, the keys that go into it, the

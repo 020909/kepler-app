@@ -138,12 +138,20 @@ export type WorkspaceSeverity = 'error' | 'warning' | 'info';
 
 /** A diagnostic discovery produced, with the file and line it points at. */
 export interface WorkspaceDiagnostic extends WorkspaceEntity {
+  /** The physical object the check names, when one exists. */
+  readonly subject?: string;
+  /** The exact overlay action inferred from this finding, absent when it is not safe to automate. */
+  readonly physicalFix?:
+    | { readonly kind: 'joint-angle-unit'; readonly joint: string; readonly unit: 'deg' }
+    | { readonly kind: 'mesh-scale'; readonly link: string; readonly mesh: string; readonly scale: readonly [number, number, number] };
   /** A stable code, such as a physical-invariant code. */
   readonly code: string;
   /** How serious it is. */
   readonly severity: WorkspaceSeverity;
   /** The sentence a person reads. */
   readonly message: string;
+  /** The source's static mesh reference, when a scale finding can be safely tied to one link. */
+  readonly meshReference?: { readonly link: string; readonly mesh: string };
 }
 
 /** What the scan read, skipped, and whether it was cancelled. */

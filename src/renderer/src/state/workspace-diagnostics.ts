@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { WorkspaceDiagnostic } from '../../../shared/workspace.ts';
+import type { Embodiment } from '../../../shared/embodiment/types.ts';
 
 /**
  * The diagnostics one discovery scan produced, for the editor's markers.
@@ -10,10 +11,14 @@ import type { WorkspaceDiagnostic } from '../../../shared/workspace.ts';
  */
 interface WorkspaceDiagnosticsState {
   readonly diagnostics: readonly WorkspaceDiagnostic[];
+  readonly embodiments: readonly Embodiment[];
   setDiagnostics(diagnostics: readonly WorkspaceDiagnostic[]): void;
+  setEmbodiments(embodiments: readonly Embodiment[]): void;
 }
 
 export const useWorkspaceDiagnostics = create<WorkspaceDiagnosticsState>()((set) => ({
   diagnostics: [],
+  embodiments: [],
   setDiagnostics: (diagnostics) => set({ diagnostics }),
+  setEmbodiments: (embodiments) => set({ embodiments }),
 }));

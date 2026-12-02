@@ -3,6 +3,8 @@ import { colorTokens } from '@renderer/design/tokens';
 import { segmentsFor, type Segment } from './kinematics';
 import type { Pose } from './so101';
 import { SENSOR } from './lidar';
+import { buildPhysicalOverlayScene, type PhysicalOverlaySelection, type PhysicalOverlayToggles } from './physical-overlays';
+import type { Embodiment } from '../../../../shared/embodiment/types';
 
 /**
  * The viewport's picture: the arm at a pose, drawn as the same capsules the
@@ -22,6 +24,7 @@ export interface SpatialDraw {
   setPose(pose: Pose): void;
   setPoints(positions: Float32Array, ranges: Float32Array, intensities: Float32Array): void;
   clearPoints(): void;
+  setPhysicalOverlay(embodiment: Embodiment | null, toggles: PhysicalOverlayToggles, selected?: PhysicalOverlaySelection): void;
   resize(width: number, height: number, ratio: number): void;
   render(): void;
   /** What the last frame asked the GPU for. Zero calls is a picture that is not there. */
@@ -192,6 +195,9 @@ export function createSpatialDraw(
 
   const arm = new THREE.Group();
   scene.add(arm);
+  let physicalOverlay = new THREE.Group();
+  physicalOverlay.name = 'physical-overlays';
+  scene.add(physicalOverlay);
 
   const uniforms = {
     pixelRatio: { value: 1 },
@@ -239,6 +245,24 @@ export function createSpatialDraw(
     },
     clearPoints(): void {
       geometry.setDrawRange(0, 0);
+    },
+    setPhysicalOverlay(embodiment: Embodiment | null, toggles: PhysicalOverlayToggles, selected?: PhysicalOverlaySelection): void {
+      scene.remove(physicalOverlay);
+      for (const item of physicalOverlay.children) {
+        item.traverse((node) => {
+          if (node instanceof THREE.Mesh || node instanceof THREE.Line || node instanceof THREE.LineSegments) {
+            node.geometry.dispose();
+            const material = node.material;
+            if (Array.isArray(material)) material.forEach((one) => one.dispose());
+            else material.dispose();
+          }
+        });
+      }
+      physicalOverlay = embodiment === null
+        ? new THREE.Group()
+        : buildPhysicalOverlayScene(embodiment, toggles, selected);
+      physicalOverlay.name = 'physical-overlays';
+      scene.add(physicalOverlay);
     },
     resize(width: number, height: number, ratio: number): void {
       renderer.setPixelRatio(ratio);

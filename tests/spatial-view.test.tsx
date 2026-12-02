@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SpatialViewport, capturedChunk } from '../src/renderer/src/stations/spatial/SpatialViewport.tsx';
 import { POINT_CAP, SENSOR, budgetReadout } from '../src/renderer/src/stations/spatial/lidar.ts';
+import { useWorkspaceDiagnostics } from '../src/renderer/src/state/workspace-diagnostics.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -35,6 +36,7 @@ describe('the spatial viewport', () => {
   });
 
   afterEach(() => {
+    useWorkspaceDiagnostics.setState({ diagnostics: [], embodiments: [] });
     act(() => root.unmount());
     container.remove();
   });

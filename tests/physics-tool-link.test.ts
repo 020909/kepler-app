@@ -7,6 +7,7 @@
  * scene does not have and then the jaw body, and reads the refusals and the loaded answer back.
  */
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,6 +16,21 @@ import { loadCommand } from '../src/main/generate/physics.ts';
 import { SO101_EMBODIMENT } from '../src/shared/embodiment/so101.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+
+/**
+ * The interpreter that can import numpy, resolved the way the rest of the repo resolves it.
+ *
+ * The app spawns `sim/physics.py` with a Python the caller names, and the demo scripts in `scripts/`
+ * name the project's virtualenv. A bare `python3` is whatever Homebrew last linked, which on this
+ * machine is a 3.15 with no numpy, so the test spawns a process that dies on its first import and
+ * reads zero answer lines. `KEPLER_PYTHON` wins, then the repo's own `.venv`, then PATH.
+ */
+function python(): string {
+  const named = process.env['KEPLER_PYTHON'];
+  if (named !== undefined && named !== '') return named;
+  const venv = path.join(ROOT, '.venv', 'bin', 'python3');
+  return existsSync(venv) ? venv : 'python3';
+}
 
 const FAKE_MUJOCO = [
   'from types import SimpleNamespace',
@@ -79,7 +95,7 @@ describe('the physics load names the tool link', () => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'kepler-tool-link-'));
     try {
       await writeFile(path.join(directory, 'mujoco.py'), FAKE_MUJOCO);
-      const child = spawnSync('python3', [path.join(ROOT, 'sim/physics.py')], {
+      const child = spawnSync(python(), [path.join(ROOT, 'sim/physics.py')], {
         cwd: ROOT,
         encoding: 'utf8',
         timeout: 15_000,

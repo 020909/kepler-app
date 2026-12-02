@@ -99,6 +99,7 @@ import type {
   SymbolRenameReport,
   SymbolRenameRequest,
 } from '../shared/project.ts';
+import type { OverlayApplyResult, OverlayDiff, OverlayFix, OverlaySnapshot } from '../shared/overlay.ts';
 
 /** The channel one parsed line from a child crosses on. Named once, used by both sides. */
 const ATTEMPT_EVENT = 'kepler:attempt:event';
@@ -172,6 +173,15 @@ const bridge: KeplerBridge = {
   /** Renames the definition and every `_target_` that names it, and reports the lines written. */
   renameSymbol(request: SymbolRenameRequest): Promise<SymbolRenameReport> {
     return ipcRenderer.invoke('kepler:symbol:rename', request) as Promise<SymbolRenameReport>;
+  },
+  applyOverlayFix(request: { readonly root: string; readonly fix: OverlayFix }): Promise<OverlayApplyResult> {
+    return ipcRenderer.invoke('kepler:overlay:apply-fix', request) as Promise<OverlayApplyResult>;
+  },
+  previewOverlayFix(request: { readonly root: string; readonly fix: OverlayFix }): Promise<OverlayDiff> {
+    return ipcRenderer.invoke('kepler:overlay:preview-fix', request) as Promise<OverlayDiff>;
+  },
+  undoOverlayFix(request: { readonly root: string; readonly snapshot: OverlaySnapshot }): Promise<void> {
+    return ipcRenderer.invoke('kepler:overlay:undo-fix', request) as Promise<void>;
   },
 
   /** The glue pane: open a shell, type into it, and read back the session it writes. */

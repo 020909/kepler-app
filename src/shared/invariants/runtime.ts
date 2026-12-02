@@ -7,7 +7,7 @@
  * threshold that decided it. A check that cannot see its input returns nothing rather than a clean
  * bill: no trace is not a passing run.
  */
-import type { ActionChannel, Embodiment, JointSpec, UpAxis, Vec3 } from '../embodiment/types.ts';
+import type { ActionChannel, Embodiment, JointSpec, Provenance, UpAxis, Vec3 } from '../embodiment/types.ts';
 import type { InvariantFinding, InvariantPolicy } from './types.ts';
 import { DEFAULT_INVARIANT_POLICY } from './types.ts';
 
@@ -82,11 +82,42 @@ export function checkGravity(input: RuntimeInput): readonly InvariantFinding[] {
   return [];
 }
 
+function evidenceFor(provenance: Provenance): InvariantFinding['evidence'] {
+  if (!('file' in provenance) || typeof provenance.file !== 'string') return null;
+  const line = 'line' in provenance && typeof provenance.line === 'number' ? provenance.line : 1;
+  return { file: provenance.file, line };
+}
+
 export function checkMeshScale(embodiment: Embodiment | null | undefined): readonly InvariantFinding[] {
   if (embodiment === null || embodiment === undefined) return [];
-  return embodiment.unsupported
-    .filter((entry) => entry.feature.includes('mesh scale'))
-    .map((entry) => finding({ code: 'MESH_SCALE_OFF_BY_1000', severity: 'warning', subject: entry.feature, sentence: entry.reason }));
+  /**
+   * A mesh scale can also reach a run without reaching a link: an importer that meets a scale this
+   * contract cannot store — a factor of 1000 in a foreign asset — records it as an unsupported
+   * feature instead of writing a shape. Ignoring that entry would report a clean embodiment for an
+   * asset a thousand times its real size, which is the exact lie this check exists to catch, so the
+   * declared feature fires the same code as a scale read off a link.
+   */
+  const declared = (embodiment.unsupported ?? [])
+    .filter((feature) => /mesh/i.test(feature.feature) && /scale/i.test(feature.feature))
+    .map((feature) => ({
+      code: 'MESH_SCALE_OFF_BY_1000' as const,
+      severity: 'warning' as const,
+      subject: feature.feature,
+      sentence: `the source declares a ${feature.feature} this contract cannot express: ${feature.reason}`,
+      evidence: evidenceFor(feature.provenance),
+      threshold: 100,
+    }));
+  const measured = embodiment.links.flatMap((link) => [...link.visuals, ...link.collisions]
+    .filter((shape) => shape.geometry.kind === 'mesh' && Math.max(...shape.geometry.scale.map((value) => Math.abs(value))) >= 100)
+    .map((shape) => ({
+      code: 'MESH_SCALE_OFF_BY_1000' as const,
+      severity: 'warning' as const,
+      subject: `${link.name}/${shape.name}`,
+      sentence: `${shape.name} on ${link.name} has mesh scale ${shape.geometry.kind === 'mesh' ? shape.geometry.scale.join(' ') : ''}, more than 100x from unit scale`,
+      evidence: evidenceFor(shape.provenance),
+      threshold: 100,
+    })));
+  return [...declared, ...measured];
 }
 
 export function checkSaturation(trace: RuntimeTrace | null | undefined, policy: RuntimePolicy): readonly InvariantFinding[] {

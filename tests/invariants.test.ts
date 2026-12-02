@@ -84,6 +84,17 @@ describe('the physical invariants', () => {
     expect(checkJointLimits(model())).toEqual([]);
   });
 
+  it('MESH_SCALE_OFF_BY_1000 names a source mesh whose explicit scale is 1000x', () => {
+    const scaled = model({
+      links: [
+        link('base', 'fixed', null),
+        { ...link('arm', 'dynamic', inertial([0.02, 0.02, 0.02])), collisions: [{ ...mesh, name: 'arm-shape', geometry: { kind: 'mesh', file: 'meshes/arm.stl', scale: [1000, 1000, 1000] } }] },
+      ],
+    });
+    const finding = checkInvariants({ embodiment: scaled }).findings.find((one) => one.code === 'MESH_SCALE_OFF_BY_1000');
+    expect(finding).toMatchObject({ subject: 'arm/arm-shape', evidence: { file: PROVENANCE.file, line: PROVENANCE.line } });
+  });
+
   it('UNITS_SUSPECT_DEGREES warns on a 7 radian limit and clears when the source declares degrees', () => {
     const rad = model({ joints: [joint({ lower: -7, upper: 7, effort: null, velocity: null })] });
     expect(checkUnits(rad, DEFAULT_INVARIANT_POLICY).map((one) => one.code)).toEqual(['UNITS_SUSPECT_DEGREES']);

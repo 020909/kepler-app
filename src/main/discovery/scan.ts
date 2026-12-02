@@ -40,9 +40,25 @@ export async function scanWorkspace(root: string, options: ScanOptions = {}): Pr
         status: 'found',
         evidence: finding.evidence === null ? [] : [{ file: finding.evidence.file, line: finding.evidence.line }],
         reason: finding.sentence,
+        subject: finding.subject,
         code: finding.code,
         severity: finding.severity,
         message: finding.sentence,
+        ...(finding.code === 'UNITS_SUSPECT_DEGREES'
+          ? { physicalFix: { kind: 'joint-angle-unit' as const, joint: finding.subject, unit: 'deg' as const } }
+          : finding.code === 'MESH_SCALE_OFF_BY_1000'
+            ? (() => {
+                const reference = assets.embodiments
+                  .flatMap((candidate) => candidate.links.flatMap((link) => link.visuals.concat(link.collisions)
+                    .filter((shape) => shape.provenance.file === finding.evidence?.file && (shape.name === finding.subject.split('/').at(-1) || shape.geometry.kind === 'mesh' && shape.geometry.file === finding.subject))
+                    .filter((shape) => shape.geometry.kind === 'mesh')
+                    .map((shape) => ({ link: link.name, mesh: shape.geometry.kind === 'mesh' ? shape.geometry.file : '' }))))[0];
+                return reference === undefined ? {} : {
+                  meshReference: reference,
+                  physicalFix: { kind: 'mesh-scale' as const, ...reference, scale: [0.001, 0.001, 0.001] as const },
+                };
+              })()
+            : {}),
       });
     }
   }

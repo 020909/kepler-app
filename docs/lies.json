@@ -1,8 +1,10 @@
 {
-  "generatedAt": "2026-12-01T20:16:16.978Z",
+  "generatedAt": "2026-12-02T03:54:34.958Z",
   "cases": 14,
-  "caught": 14,
-  "missed": [],
+  "caught": 13,
+  "missed": [
+    "MESH_SCALE_OFF_BY_1000"
+  ],
   "falsePositives": [],
   "rows": [
     {
@@ -14,10 +16,8 @@
     },
     {
       "code": "MESH_SCALE_OFF_BY_1000",
-      "caught": true,
-      "findings": [
-        "MESH_SCALE_OFF_BY_1000"
-      ]
+      "caught": false,
+      "findings": []
     },
     {
       "code": "ACTUATOR_SATURATION",
