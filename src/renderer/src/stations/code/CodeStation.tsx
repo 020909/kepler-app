@@ -3,6 +3,8 @@ import type { ComposedChange } from '../../../../shared/change';
 import type { Bill } from '../../../../shared/bill';
 import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
+import { EmptyState } from '@renderer/components/EmptyState';
+import { openFolderFlow } from '@renderer/state/open-folder';
 import { ProposalSlot } from './ProposalSlot';
 import { ChangePanel } from './ChangePanel';
 import { PhysicalDiffPanel } from './PhysicalDiffPanel';
@@ -321,13 +323,12 @@ export function CodeStation(): JSX.Element {
           <BillStrip bill={bill} />
 
           {outcome === null && change === null ? (
-            <div className="standing">
-              <p className="standing-label">Nothing here yet</p>
-              <p className="standing-reason">
-                A repair card appears where a diagnostic has a value to change. Nothing has been opened,
-                so nothing has been proposed.
-              </p>
-            </div>
+            <EmptyState
+              title="Nothing proposed yet"
+              line="A repair card appears where a diagnostic has a value to change. Nothing has been opened, so nothing has been proposed."
+              actionLabel="Open a folder"
+              onAction={() => void openFolderFlow()}
+            />
           ) : (
             <>
               <p className="code-diagnostic mono">

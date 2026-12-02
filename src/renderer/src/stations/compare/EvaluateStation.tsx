@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { useWorkbench } from '@renderer/state/workbench';
 import { openFolderFlow } from '@renderer/state/open-folder';
+import { EmptyState } from '@renderer/components/EmptyState';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import type { SuiteView, TaskSuite } from '../../../../shared/suite.ts';
 import {
@@ -141,12 +142,14 @@ export function EvaluateStation(): JSX.Element {
         <header className="evaluate-head">
           <h1 className="station-title">Evaluate</h1>
         </header>
-        {/* A station with no folder still says what it is for: this is the one a person opens to
-            read a sealed comparison, and the sentence tells them the one thing to do first. */}
-        <p className="workspace-note">Open a project to read the sealed comparisons it holds.</p>
-        <button type="button" className="evaluate-action" data-evaluate-open onClick={() => void openFolderFlow()}>
-          Open a folder
-        </button>
+        {/* A station with no folder still says what it is for, in the shared shape: a title, one
+            line and the one thing to do first. */}
+        <EmptyState
+          title="No project open"
+          line="Open a project to read the sealed comparisons it holds."
+          actionLabel="Open a folder"
+          onAction={() => void openFolderFlow()}
+        />
       </section>
     );
   }
@@ -205,7 +208,12 @@ export function EvaluateStation(): JSX.Element {
 
         <div className="evaluate-main">
           {state === 'idle' ? (
-            <p className="workspace-note" data-evaluate-note="idle">No comparison loaded</p>
+            <EmptyState
+              title="No comparison loaded"
+              line="Load the comparison this folder holds, or create a sealed suite from its dataset."
+              actionLabel="Load the named file"
+              onAction={() => void read()}
+            />
           ) : null}
           {state === 'error' && sentence !== null ? <p className="workspace-note" data-evaluate-note="error">{sentence}</p> : null}
 

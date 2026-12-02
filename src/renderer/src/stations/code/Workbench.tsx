@@ -8,6 +8,7 @@ import { VocabularyPanel } from './VocabularyPanel';
 import { WorkspacePanel } from './WorkspacePanel';
 import { BuiltinModelsPanel } from './BuiltinModelsPanel';
 import { TerminalDrawer } from '@renderer/components/TerminalDrawer';
+import { EmptyState } from '@renderer/components/EmptyState';
 
 /**
  * The workbench: a tree, tabs, an editor and the composed config's provenance.
@@ -91,15 +92,13 @@ export function Workbench(): JSX.Element {
     };
     return (
       <div className="workbench workbench-empty" data-workbench="empty">
-        <div className="wb-standing">
-          <p className="wb-standing-label">Open a project</p>
-          <p className="wb-standing-reason">
-            Browse your policy code and see every config value in one place.
-          </p>
-          <button type="button" className="wb-open" onClick={choose} data-open-project>
-            Open folder
-          </button>
-        </div>
+        {/* The station's first state is the shared empty state, not a block of its own prose. */}
+        <EmptyState
+          title="Open a project"
+          line="Browse your policy code and see every config value in one place."
+          actionLabel="Open folder"
+          onAction={choose}
+        />
       </div>
     );
   }

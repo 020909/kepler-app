@@ -8,6 +8,7 @@ import { useSelection } from '@renderer/state/selection';
 import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, whatOf, UNSIGNED, type RowState } from './loop';
 import { SceneSketch } from './SceneSketch';
 import { RecentWork } from './RecentWork';
+import { EmptyState } from '@renderer/components/EmptyState';
 import './loop.css';
 
 const STATION = stationById('loop');
@@ -333,13 +334,29 @@ export function LoopStation(): JSX.Element {
       </form>
 
       {idle ? (
-        <RecentWork
-          iterations={iterations}
-          onOpen={(one) => {
-            setIteration(one.id);
-            setStation('evaluate');
-          }}
-        />
+        <>
+          {/*
+            A machine that has never run the loop gets the shared empty state under the composer:
+            what a run leaves behind, and one press that puts a sentence in the field. It is not a
+            band about missing work — the record is empty, so nothing is missing — and it never
+            appears beside recent work, which is why it is gated on the record as well as the phase.
+          */}
+          {iterations.length === 0 && EXAMPLES[0] !== undefined ? (
+            <EmptyState
+              title="Nothing has run yet"
+              line="A run walks nine steps and writes a claim a stranger can check without Kepler."
+              actionLabel="Use the first example"
+              onAction={() => fill(EXAMPLES[0]!.sentence)}
+            />
+          ) : null}
+          <RecentWork
+            iterations={iterations}
+            onOpen={(one) => {
+              setIteration(one.id);
+              setStation('evaluate');
+            }}
+          />
+        </>
       ) : null}
 
       {answer === null || result !== null ? null : (

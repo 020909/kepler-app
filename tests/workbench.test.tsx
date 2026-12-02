@@ -319,7 +319,10 @@ describe('the workbench', () => {
       root.render(<Workbench />);
       await Promise.resolve();
     });
-    const open = container.querySelector('[data-open-project]') as HTMLElement;
+    // The empty state is the shared component now, so its one action is `[data-empty-action]`; the
+    // workbench's own `data-open-project` hook went with the block it named. What this test is about
+    // is unchanged: that action opens a folder through the platform dialog.
+    const open = container.querySelector('[data-open-project], [data-empty-action]') as HTMLElement;
     await act(async () => {
       open.click();
       await settle();

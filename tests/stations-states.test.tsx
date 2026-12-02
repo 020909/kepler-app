@@ -137,11 +137,12 @@ describe('first launch', () => {
 });
 
 /**
- * The stations whose bodies this lane owns. The other four (code, replay, evaluate, loop) show a
- * sentence with no way out when nothing is open; adopting the shared empty state there is an edit
- * in their own lane's files and is reported rather than made here.
+ * The four stations whose first state is the shared empty state itself, rather than a surface that
+ * happens to offer a control. Code, Replay and Evaluate drew their own prose block until K15.20;
+ * Home's composer is an action, so its empty state sits under the field and says what a run leaves
+ * behind.
  */
-const OWNED: ReadonlySet<string> = new Set(['project', 'record', 'train', 'visualise']);
+const SHARED: ReadonlySet<string> = new Set(['code', 'replay', 'evaluate', 'loop']);
 
 describe('the nine surfaces with nothing open', () => {
   let container: HTMLDivElement;
@@ -174,8 +175,29 @@ describe('the nine surfaces with nothing open', () => {
       // Something to read or something to press: a station may not be a blank plane.
       const words = (container.textContent ?? '').trim().length;
       expect(words, station).toBeGreaterThan(20);
-      if (OWNED.has(station)) {
-        expect(container.querySelectorAll('button, a[href], input, select, textarea').length, station).toBeGreaterThan(0);
+      // And a control to press, on all nine — the rule K15.20 is about.
+      expect(container.querySelectorAll('button, a[href], input, select, textarea').length, station).toBeGreaterThan(0);
+      /**
+       * No bare sentence. `.standing` is the block this build used for "there is nothing here" before
+       * there was a component for it, and a block of it with no control under it is exactly what
+       * K15.20 was stuck on: the reader is told what is missing and given nothing to press. Data's
+       * empty state is its own three-way block rather than the shared component — one action is the
+       * wrong shape for three ways in — so the rule is applied to whatever block draws the sentence
+       * rather than to the class the shared component happens to use.
+       */
+      for (const block of container.querySelectorAll('.standing, .standing-label, .wb-standing, .data-empty')) {
+        const scope = block.classList.contains('standing-label') || block.classList.contains('wb-standing') ? block.parentElement : block;
+        expect(
+          scope?.querySelector('button, a[href], input, select, textarea') ?? null,
+          `${station}: an empty sentence with no control under it`,
+        ).not.toBeNull();
+      }
+      if (SHARED.has(station)) {
+        const empty = container.querySelector('[data-empty-state]');
+        expect(empty, `${station} adopts the shared empty state`).not.toBeNull();
+        expect((empty?.querySelector('.empty-title')?.textContent ?? '').length, station).toBeGreaterThan(2);
+        expect((empty?.querySelector('.empty-line')?.textContent ?? '').length, station).toBeGreaterThan(10);
+        expect(empty?.querySelectorAll('[data-empty-action]').length, `${station} offers one action`).toBe(1);
       }
     }
   });

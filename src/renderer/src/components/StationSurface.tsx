@@ -15,9 +15,14 @@ import { openFolderFlow } from '@renderer/state/open-folder';
 import type { DatasetState } from '@renderer/state/episodes';
 
 /**
- * The canvas belongs to the selected station. A station with a body of its own renders it; every
- * other station is empty in this build, and an empty station states why it is empty and what would
- * fill it instead of showing a blank plane.
+ * The canvas belongs to the selected station.
+ *
+ * Every station has a body, and the map from id to body is exhaustive in the type: `bodyFor` takes
+ * the eight stations that draw a plane, and the Record is the ninth but a layer over whichever one
+ * is behind it. There used to be a fallback here — a heading and a sentence with no control, for a
+ * station that had no body — and it was the last place the shell could put a bare sentence on screen.
+ * Deleting it is what makes "every station's first state offers a control" a fact rather than a
+ * coincidence of which stations happened to be built.
  */
 export function StationSurface(): JSX.Element {
   const station = stationById(useKeplerStore((state) => state.station));
@@ -32,7 +37,12 @@ export function StationSurface(): JSX.Element {
     return (
       <div className="record-window" data-record-layer="record" data-record-behind={behind}>
         <div className="record-under" aria-hidden="true" inert>
-          {bodyFor(behind, dataset)}
+          {/*
+            The layer sits over a plane. A stored `stationBehind` of `record` would be a layer over
+            itself — the same bare sentence the old fallback drew — so the Project station is what a
+            window with no plane of its own shows.
+          */}
+          {bodyFor(behind === 'record' ? 'project' : behind, dataset)}
         </div>
         <section className="station record-layer" aria-labelledby="record-title" data-layer="record">
           <div className="station-head">
@@ -50,8 +60,13 @@ export function StationSurface(): JSX.Element {
   return bodyFor(station.id, dataset);
 }
 
-/** The station's own canvas, by id. One switch, so the layer and the plane cannot disagree. */
-function bodyFor(station: StationId, dataset: DatasetState): JSX.Element {
+/**
+ * The station's own canvas, by id. One switch, so the layer and the plane cannot disagree.
+ *
+ * `Exclude<StationId, 'record'>` is the whole check: a station added to the rail fails to compile
+ * here until it has a body, which is how this file stopped being able to render an empty plane.
+ */
+function bodyFor(station: Exclude<StationId, 'record'>, dataset: DatasetState): JSX.Element {
   if (station === 'project') {
     return <ProjectStation />;
   }
@@ -107,22 +122,13 @@ function bodyFor(station: StationId, dataset: DatasetState): JSX.Element {
     return <LoopStation />;
   }
 
-  const one = stationById(station);
-  return (
-    <section className="station" aria-labelledby="station-title" data-station-body={one.id}>
-      <div className="station-head">
-        <h1 className="station-title" id="station-title">
-          {one.title}
-        </h1>
-      </div>
-      <div className="standing">
-        <p className="standing-label">Nothing here yet</p>
-        <p className="standing-reason">{one.title} reads nothing until there is something to read.</p>
-        <p className="standing-action">
-          <span className="action-name">{one.action}</span>
-          {` \u00b7 arrives at ${one.arrivesAt}`}
-        </p>
-      </div>
-    </section>
-  );
+  return assertEveryStationHasABody(station);
+}
+
+/**
+ * The compiler's proof that the chain above covers the rail, written as a function so it can be
+ * called: `station` is `never` at that point, and adding a station without a body fails here.
+ */
+function assertEveryStationHasABody(station: never): JSX.Element {
+  throw new Error(`the rail named a station with no body: ${String(station)}`);
 }

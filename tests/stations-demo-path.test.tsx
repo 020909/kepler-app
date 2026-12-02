@@ -33,7 +33,7 @@ const DEMO: readonly Step[] = [
   { station: 'data', needs: 'a way into a dataset', control: '[data-way], [data-empty-action]' },
   { station: 'visualise', needs: 'the episodes of what is open', control: '[data-empty-action], [data-empty-state]' },
   { station: 'train', needs: 'a rehearsal before a launch', control: '[data-fit-rehearse]' },
-  { station: 'evaluate', needs: 'the way to read a comparison', control: '[data-evaluate-open], [data-evaluate-read]' },
+  { station: 'evaluate', needs: 'the way to read a comparison', control: '[data-evaluate-open], [data-evaluate-read], [data-empty-action]' },
 ];
 
 describe('the demo path', () => {

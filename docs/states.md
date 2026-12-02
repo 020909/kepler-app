@@ -54,8 +54,11 @@ Recorded here rather than implied by a blank space:
   never as a frame.
 - **Permission denied** exists for the model key and the cache root. It does not exist for a
   folder Kepler cannot read, which shows `Could not read` with the operating system's reason.
-- **Replay** shows a sentence with no way out when no evaluations are open. Code, Evaluate and Home
-  were given their empty states by this lane; Replay is another lane's surface and is unchanged here.
+- **No station's first state is a sentence without a way out any more.** Replay, Code, Evaluate and
+  Home each drew theirs as a block of their own prose; all four draw the shared `EmptyState` now, and
+  each action is pressed in `tests/stations-empty-actions.test.tsx`. The shell's fallback for a station
+  with no body was the last place a heading could appear with a sentence and no control, and it is
+  deleted rather than styled.
 - **The error states are mostly the panel boundary's.** `components/surface-matrix.ts` lists, per
   surface, whether an error is drawn by the surface itself (`Data`, `Train`, `Deploy`) or by the panel
   boundary with a code and a `Reload`. A surface that grew its own error panel without the table

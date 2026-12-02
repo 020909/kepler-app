@@ -5,6 +5,8 @@ import { stationById } from '@renderer/design/shell';
 import { intervalOf, pairFor, seedRange } from '@renderer/stations/brief/brief';
 import { useKeplerStore } from '@renderer/state/store';
 import { openFolderFlow } from '@renderer/state/open-folder';
+import { EmptyState } from '@renderer/components/EmptyState';
+import { ErrorState } from '@renderer/components/ErrorState';
 import { scopeLine, useSelection } from '@renderer/state/selection';
 import { useBeatReady } from '@renderer/state/beats';
 import { PAIRED_EVENT, PLAYHEAD_EVENT } from '@renderer/state/keys';
@@ -426,47 +428,39 @@ export function CompareStation(): JSX.Element {
 
       {/*
         Four ways this station has nothing to draw, and one way out of all four: another folder.
-        Every one of them used to be a sentence with no control under it, so a person who landed
-        here on a fresh launch could read what they needed and had no way to do it.
+        Each is the shared empty state rather than a block of this station's own prose, so the one
+        action a person is offered here is the same shape it is on every other station.
       */}
       {fossils.status !== 'ready' ? (
-        <div className="standing">
-          <p className="standing-label">Nothing read yet</p>
-          <p className="standing-reason">
-            Open a folder with two evaluations of the same seeds to compare them.
-          </p>
-          <button type="button" className="standing-escape" data-compare-open onClick={() => void openFolderFlow()}>
-            Open a folder
-          </button>
-        </div>
+        <EmptyState
+          title="Nothing read yet"
+          line="Open a folder with two evaluations of the same seeds to compare them."
+          actionLabel="Open a folder"
+          onAction={() => void openFolderFlow()}
+        />
       ) : pair === null ? (
-        <div className="standing">
-          <p className="standing-label">No pair to compare</p>
-          <p className="standing-reason">
-            No two evaluations in this folder share a starting seed, so no pair of them is one
-            prefix of the other.
-          </p>
-          <button type="button" className="standing-escape" data-compare-open onClick={() => void openFolderFlow()}>
-            Choose another folder
-          </button>
-        </div>
+        <EmptyState
+          title="No pair to compare"
+          line="No two evaluations in this folder share a starting seed, so no pair of them is one prefix of the other."
+          actionLabel="Choose another folder"
+          onAction={() => void openFolderFlow()}
+        />
       ) : refusal !== null ? (
-        <div className="standing" data-compare-refusal={refusal.code}>
-          <p className="standing-label">Cannot compare these two</p>
-          <p className="standing-reason">{refusal.message}</p>
-          <p className="standing-action">Two intervals over different samples are not a comparison.</p>
-          <button type="button" className="standing-escape" data-compare-open onClick={() => void openFolderFlow()}>
-            Choose another folder
-          </button>
+        <div data-compare-refusal={refusal.code}>
+          <ErrorState
+            code={refusal.code}
+            sentence={`${refusal.message} Two intervals over different samples are not a comparison.`}
+            actionLabel="Choose another folder"
+            onAction={() => void openFolderFlow()}
+          />
         </div>
       ) : bars.axis === null ? (
-        <div className="standing">
-          <p className="standing-label">No interval to draw</p>
-          <p className="standing-reason">Neither evaluation has rollouts to compute an interval from.</p>
-          <button type="button" className="standing-escape" data-compare-open onClick={() => void openFolderFlow()}>
-            Choose another folder
-          </button>
-        </div>
+        <EmptyState
+          title="No interval to draw"
+          line="Neither evaluation has rollouts to compute an interval from."
+          actionLabel="Choose another folder"
+          onAction={() => void openFolderFlow()}
+        />
       ) : (
         <>
           <div className="compare-axis" data-axis-low={bars.axis.low} data-axis-high={bars.axis.high}>
