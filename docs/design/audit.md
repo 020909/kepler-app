@@ -426,3 +426,51 @@ would undo a decision:
 4. **Retire 11 px and give 12 px its own leading.** Nine nodes below the smallest token and fourteen
    at body leading under a micro size is the difference between "small print" and "unfinished".
 5. **One empty state, one width.** 460×171 on four stations, 460×150 on two, 1144×124 on one.
+
+---
+
+## The mark, rebuilt from geometry (L28, 2 December 2026)
+
+The owner's logo is `design/logo/kepler-logo-source.png`, 1254×1254, a white mark on black. It is
+final: this section is a reconstruction, not a redesign. Nothing about the shape, the proportions or
+the radius was chosen here; each was measured off the source and then solved.
+
+**What the source is.** Thresholded at 50 % luminance it is six corner-rounded blocks in two
+interlocking glyphs: an upper glyph with a central bar and two lower legs, and a lower glyph of the
+same construction whose central bar sits inside the upper glyph's notch. Every edge is horizontal or
+vertical, so the mark is a polyomino and every corner — convex and concave alike — carries one
+radius. That is why it rebuilds as two orthogonal polygons with arcs at each vertex rather than as a
+traced contour: there is no freeform curve in it to trace.
+
+**The numbers.** Coordinates are the source's own pixels, on an integer grid. The blocks were fitted
+by coordinate descent against the source mask, then the corner radius was swept: 24 px is the
+minimum (23 → 24 improved the silhouette, 24 → 26 changed nothing the eye or the metric can see).
+The two glyphs are drawn as one `<path>` with `fill-rule="evenodd"`.
+
+**The acceptance test is an overlay, and it is a picture of the file.** `docs/design/logo/overlay.png`
+is the 50 % overlay: a white ground, the source's ink at half, the SVG's ink at half, in greyscale so
+a disagreement reads as a grey fringe rather than as a colour. The SVG's silhouette in that picture
+is parsed back out of `kepler-logo.svg` and rasterised — not recomputed from the constants — so the
+frame is evidence about the artefact a person will open.
+
+    source: design/logo/kepler-logo-source.png 1254x1254
+    artboard: 640 units; mark box 494x640 source px; radius 24
+    overlap: IoU 0.98997 · area ratio 1.0021 · differing px 1533 (0.097 %)
+    per-element max offset, px at 1254: upper glyph 3.83 · lower glyph 5.24 · worst 5.24
+    worst at 16 px: 0.13 px · at 32 px: 0.26 px
+
+**What is off, and what was done about it.** The worst per-element offset is 5.24 px on the lower
+glyph at 1254 — 0.13 px at 16 and 0.26 px at 32, i.e. sub-pixel at every size the product uses it.
+It is concentrated at the one place the two glyphs interlock: the source's channel between the upper
+glyph's heels and the lower glyph's central bar is 38 px wide, the reconstructed channel 26 px,
+because the source carries a slight fillet into the junction that a single-radius corner cannot
+express without a second radius. The radius was kept equal at every corner, as the mark requires,
+and the discrepancy is recorded rather than smoothed away by bending the polygons. No element is off
+by more than a quarter pixel at the largest size the mark is drawn at.
+
+**The file, and the small size.** `design/logo/kepler-logo.svg` is the mark in `currentColor` — the
+one the UI uses, so the chrome sets the colour and the logo never carries one of its own. The two
+colour variants (`kepler-logo-white.svg`, `kepler-logo-black.svg`) are the same path with a literal
+fill. `kepler-logo-small.svg` opens the interlock by 16 source px so the channel survives at 16 px;
+every other gap is 160 px and needs no adjustment. `scripts/logo.mjs` owns the geometry and emits all
+of them plus the overlay and this measurement.

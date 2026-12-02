@@ -1,0 +1,5 @@
+source: design/logo/kepler-logo-source.png 1254x1254
+artboard: 640 units; mark box 494x640 source px; scale 1.000; radius 24
+overlap: IoU 0.98997 · area ratio 1.0021 · differing px 1533 (0.097 %)
+per-element max offset, px at 1254: upper glyph 3.83 · lower glyph 5.24 · worst 5.24
+worst at 16 px: 0.13 px · at 32 px: 0.26 px
