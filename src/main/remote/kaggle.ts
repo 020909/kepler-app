@@ -483,10 +483,23 @@ export class KaggleDriver implements RemoteDriver {
     let note = 'the job finished';
     const manifestUrl = byPath.get(ARTEFACT_RECORD);
     if (manifestUrl !== undefined) {
-      const text = await fetchText(manifestUrl);
-      const reading = text === null
-        ? ({ ok: false, reason: `the job declared an artefact and its ${ARTEFACT_RECORD} could not be downloaded` } as const)
-        : parseArtefactManifest(text);
+      /**
+       * A connection that dies while the declaration is being fetched is **not** a lost job: the job
+       * finished, its takes are already on disk, and the declaration is one small file that a later
+       * poll can ask for again. Reporting `lost` here would throw away the takes a person waited an
+       * hour for because one request failed, so the attempt stays `running` with the reason and the
+       * stall rule is what bounds it.
+       */
+      const text = await fetchText(manifestUrl).catch(() => null);
+      if (text === null) {
+        return {
+          state: 'running',
+          note: `the job finished and its ${ARTEFACT_RECORD} could not be downloaded, so what it declared cannot be collected yet`,
+          /** The takes that did arrive are kept: they are not the declaration's business. */
+          files,
+        };
+      }
+      const reading = parseArtefactManifest(text);
       if (reading.ok) artefact = reading.manifest;
       else note = `the job declared an artefact this build cannot collect: ${reading.reason}`;
     }
