@@ -2,11 +2,13 @@
 /**
  * Writes src/renderer/src/design/tokens.generated.css from the registry, or with
  * --check, exits 1 when the file on disk has drifted from it, or when a stylesheet
- * in the renderer reads a variable the registry does not emit.
+ * in the renderer reads a variable the registry does not emit, or when a stylesheet
+ * writes a colour the registry does not own.
  *
- * The second check exists because the first one cannot see it: a generated
- * stylesheet can match the registry exactly while eleven sheets read `var(--void)`
- * and the browser drops every declaration that mentions it.
+ * Three checks, because each is blind to the other two. A generated stylesheet can match
+ * the registry exactly while eleven sheets read `var(--void)` and the browser drops every
+ * declaration that mentions it; and both of those pass while a rule carries a hex, which
+ * has no theme, no contrast assertion and no owner.
  */
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +19,7 @@ const root = path.resolve(here, '..');
 const target = path.join(root, 'src/renderer/src/design/tokens.generated.css');
 const renderer = path.join(root, 'src/renderer/src');
 
-const { emitTokensCss, unemittedReads } = await import(
+const { emitTokensCss, rawColours, unemittedReads } = await import(
   path.join(root, 'src/renderer/src/design/emit.ts').replace(/\\/g, '/')
 );
 
@@ -38,7 +40,8 @@ if (check) {
     );
     process.exit(1);
   }
-  const unreadable = unemittedReads(await stylesheets());
+  const sheets = await stylesheets();
+  const unreadable = unemittedReads(sheets);
   if (unreadable.length > 0) {
     console.error(
       `tokens: ${unreadable.length} declaration${unreadable.length === 1 ? '' : 's'} read${unreadable.length === 1 ? 's' : ''} a variable the registry does not emit, so the browser drops the whole declaration:`,
@@ -46,7 +49,15 @@ if (check) {
     for (const line of unreadable) console.error(`  ${line}`);
     process.exit(1);
   }
-  console.log('tokens: stylesheet matches the registry, and every variable a stylesheet reads is emitted.');
+  const raw = rawColours(sheets);
+  if (raw.length > 0) {
+    console.error(
+      `tokens: ${raw.length} declaration${raw.length === 1 ? '' : 's'} ${raw.length === 1 ? 'carries' : 'carry'} a raw colour, which has no theme, no contrast assertion and no owner. Use a token from the registry, or color-mix over one:`,
+    );
+    for (const one of raw) console.error(`  ${one.path}:${one.line}: ${one.declaration}`);
+    process.exit(1);
+  }
+  console.log('tokens: stylesheet matches the registry, every variable a stylesheet reads is emitted, and no stylesheet writes a raw colour.');
 } else {
   await writeFile(target, expected);
   console.log(`tokens: wrote ${path.relative(root, target)}`);

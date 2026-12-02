@@ -167,7 +167,7 @@
 }
 
 .agent-diff-row.add {
-  background: rgba(89, 212, 153, 0.08);
+  background: color-mix(in srgb, var(--pass) 8%, transparent);
 }
 
 .agent-diff-row.add .agent-diff-text {
@@ -175,7 +175,7 @@
 }
 
 .agent-diff-row.del {
-  background: rgba(255, 97, 97, 0.08);
+  background: color-mix(in srgb, var(--fail) 8%, transparent);
 }
 
 .agent-diff-row.del .agent-diff-text {
