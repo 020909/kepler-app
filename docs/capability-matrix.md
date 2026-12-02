@@ -1,6 +1,6 @@
 # Kepler capability matrix
 
-Last updated: 1 December 2026. This is progress reported as demonstrated operations, never as a
+Last updated: 2 December 2026. This is progress reported as demonstrated operations, never as a
 percentage. A cell either names the test that would fail if the operation stopped working, or says
 **not demonstrated**. A fixture that exists only to make a screenshot is not a demonstration.
 
@@ -12,10 +12,10 @@ Legend:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **SO-101 fixed-base arm** | `tests/embodiment-so101.test.ts`, `tests/so101-urdf.test.ts` — the published URDF tree, limits, jaw and quaternion conversion | `tests/spatial-view.test.tsx` — the arm and its proxies in the viewport | `tests/invariants.test.ts`, `tests/semantic-diff.test.ts` — physical invariants and the expansion diff | `tests/desk-simulator.test.ts` — a compiled desk scene stepped by MuJoCo 3.4.0 through the real worker | Not demonstrated — the ACT/SmolVLA recipes and preflight arithmetic are tested (`tests/remote-recipes.test.ts`), but no fit has run since the quota reset | `tests/run-experiment.test.ts` — the nine-step trial and rate in the test transport; `tests/evaluation-integrity.test.ts` — the seal/reset/paired gate; `tests/fairness.test.ts` and `tests/interleave.test.ts` — eligibility and the paired table | Not demonstrated — the adapter declares `SIM_BINARY_MISSING`/no deployment path |
 | **LeRobot v3 dataset** | `tests/lerobot.test.ts` — `meta/info.json`, features, episode index | `tests/episode-table.test.tsx` — episodes in the table | `tests/audit.test.ts`, `tests/audit-row.test.tsx` — the frame audit and its rows; `tests/datasets-registry.test.ts` — identity, splits and quality checks | Not demonstrated | Not demonstrated | Not demonstrated | Not demonstrated |
-| **Franka Emika Panda (MJCF, pinned)** | `tests/embodiment-mjcf-builtins.test.ts` — 12 links, 11 joints, 8 channels from the pinned file | Not demonstrated | Not demonstrated | `tests/robot-scenarios.test.ts` — ten seconds, a predicate and a failing negative twin; diagnostic only | Not demonstrated | Not demonstrated | Not demonstrated |
-| **Unitree G1 (MJCF, pinned)** | the same test — 31 links, 30 joints, 29 channels | Not demonstrated | Not demonstrated | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
-| **Hello Robot Stretch (MJCF, pinned)** | the same test — 27 links, 28 joints, 8 channels | Not demonstrated | Not demonstrated | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
-| **Bitcraze Crazyflie 2 (MJCF, pinned)** | the same test — 2 links, 1 joint, 4 channels | Not demonstrated | Not demonstrated | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
+| **Franka Emika Panda (MJCF, pinned)** | `tests/embodiment-mjcf-builtins.test.ts` — 12 links, 11 joints, 8 channels from the pinned file | Not demonstrated | `tests/lie-panel-models.test.ts` — the static invariants over the pinned file, no error, and a planted degree lie caught and marked | `tests/robot-scenarios.test.ts` — ten seconds, a predicate and a failing negative twin; diagnostic only | Not demonstrated | Not demonstrated | Not demonstrated |
+| **Unitree G1 (MJCF, pinned)** | the same test — 31 links, 30 joints, 29 channels | Not demonstrated | the same test — no error, two links named as having no collision geometry | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
+| **Hello Robot Stretch (MJCF, pinned)** | the same test — 27 links, 28 joints, 8 channels | Not demonstrated | the same test — no error, one link named as having no collision geometry | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
+| **Bitcraze Crazyflie 2 (MJCF, pinned)** | the same test — 2 links, 1 joint, 4 channels | Not demonstrated | the same test — no error and no warning | Not demonstrated — K2 | Not demonstrated | Not demonstrated | Not demonstrated |
 | **Project workspace (discovery)** | `tests/workspace-manifests.test.ts`, `tests/workspace-assets.test.ts` — Stage 1 and Stage 2 over a real folder tree | `tests/workspace-panel.test.tsx` — found rows, evidence paths and unknowns | `tests/workspace-schema.test.ts`, `tests/workspace-cache.test.ts` — schema facts and cache invalidation | Not demonstrated | Not demonstrated | Not demonstrated | Not demonstrated |
 
 ## What the cells deliberately do not claim
@@ -28,6 +28,13 @@ Legend:
   repeated it only as an untrained baseline because Kaggle refused the push.
 - **Deploy** has only contracts and a simulator-backed rig. No physical robot run, ROS 2 bridge or
   deployment adapter is demonstrated.
+- **Check** is the static invariants plus the runtime checks over a trace. For the four published
+  models it is demonstrated as *no false positive and one planted lie caught* (`tests/lie-panel-models.test.ts`,
+  which skips on a checkout without the conformance cache, as the built-in reader does). The surface
+  half — the finding in the panel, a marker on the line, a fix and its undo — is
+  `tests/lie-panel.test.tsx`, `tests/lie-panel-runtime.test.tsx` and `tests/demo-lies.test.ts`. The
+  panel does not yet consult the overlay, so a declared fix is recorded and shown without clearing
+  the row; that gap is named in `docs/demo-lies.md`.
 - Multi-robot, floating-base, closed-chain, mimic/passive and cross-simulator support are represented in
   the `Embodiment`/adapter types. The URDF reader now reports a floating base, a mimic relation and a
   closed chain by name (`tests/embodiment-urdf.test.ts`), which is import coverage, not a working
@@ -46,4 +53,8 @@ npx vitest run tests/embodiment-mjcf.test.ts tests/embodiment-mjcf-builtins.test
   tests/embodiment-urdf.test.ts tests/embodiment-cache.test.ts tests/embodiment-mjcf-property.test.ts
 npx vitest run tests/simulate-run.test.ts tests/mujoco-worker.test.ts tests/simulator-adapter.test.ts \
   tests/sim-supervisor.test.ts tests/builtin-models-panel.test.tsx
+# The Check column's surface: the four models, the panel's three surfaces, a run's frame, the demo.
+KEPLER_MENAGERIE=.cache/conformance/mujoco-menagerie npx vitest run \
+  tests/lie-panel-models.test.ts tests/lie-panel.test.tsx tests/lie-panel-runtime.test.tsx \
+  tests/demo-lies.test.ts tests/physical-overlay.test.ts tests/physical-overlays.test.ts
 ```
