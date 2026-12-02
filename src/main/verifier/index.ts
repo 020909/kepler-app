@@ -18,8 +18,9 @@
  * bare import by walking up the folders above the script.
  *
  * The signing key is not part of this and does not move: a signature still needs a person at the
- * machine, and `KEPLER_PRESENCE=absent` is still unreachable from a packaged build. This module
- * answers *where the signer is*, never *who may run it*.
+ * machine, and `KEPLER_PRESENCE=absent` can only ever refuse one — from a packaged build too, where
+ * it is honoured for a hidden launch because a hidden window is one nobody can answer a dialog on.
+ * This module answers *where the signer is*, never *who may run it*.
  */
 import { execFile } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';

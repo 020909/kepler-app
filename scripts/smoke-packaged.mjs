@@ -14,8 +14,9 @@
  *      copy is what gets launched, never the tree: an installed app behaves differently from a dev
  *      launch, and that difference is the whole reason this exists.
  *   3. Launches that copy with `KEPLER_HIDDEN=1` — the path `src/main/index.ts` already has for
- *      automated renders — and a throwaway `KEPLER_PROFILE`, so nothing appears on Aly's screen and
- *      nothing he has opened is touched.
+ *      automated renders — with `KEPLER_PRESENCE=absent` and a throwaway `KEPLER_PROFILE`, so
+ *      nothing appears on Aly's screen, no consent dialog is raised at the run or at the signature,
+ *      and nothing he has opened is touched.
  *   4. Reaches into the running app over the remote debugging port and reads the DOM: the six
  *      stations and the loop in the rail, the loop's body drawn with the sentence field focused, the
  *      adoption line settled with a source and a count, the agent pane naming what to add, the first
@@ -264,6 +265,16 @@ try {
   const childEnvironment = () => ({
     ...process.env,
     KEPLER_HIDDEN: '1',
+    /**
+     * Nobody is at the machine, and the launch says so rather than asking.
+     *
+     * Without it the packaged app raises its consent dialog when the run is clicked and again when
+     * the signature is asked for: two real windows on the owner's screen, and the claim records
+     * whichever button the next person to touch the Mac presses. That is how a claim came back
+     * `verified` with no person in this run having decided anything. The variable can only ever
+     * refuse a signature, and a hidden launch is exactly the case where there is nobody to ask.
+     */
+    KEPLER_PRESENCE: 'absent',
     KEPLER_PROFILE: profile,
     KEPLER_AI: 'off',
     ELECTRON_DISABLE_SECURITY_WARNINGS: '1',
@@ -857,6 +868,7 @@ try {
   while (hasEstimate && Date.now() < runDeadline) {
     finished = await evaluate(`(() => ({
       phase: document.querySelector('[data-loop-phase]')?.getAttribute('data-loop-phase') ?? null,
+      mode: document.querySelector('[data-loop-result-mode]')?.getAttribute('data-loop-result-mode') ?? null,
       resultMode: (document.querySelector('[data-loop-result-mode]')?.textContent ?? '').trim(),
       rate: (document.querySelector('[data-loop-rate]')?.textContent ?? '').trim(),
       what: (document.querySelector('[data-loop-what]')?.textContent ?? '').trim(),
@@ -893,8 +905,8 @@ try {
   if (refusal !== '') console.log(`smoke: physics run ${refusal}`);
   check(
     'the physics run finishes and prints the world it measured in',
-    finished?.phase === 'done' && /physics/.test(String(finished?.resultMode)) && /MuJoCo/.test(String(finished?.resultMode)) && /%/.test(String(finished?.rate)),
-    `${String(finished?.phase)} · ${(runMs / 1000).toFixed(1)} s · "${String(finished?.resultMode).slice(0, 120)}" · ${String(finished?.rate)}${finished?.detail === '' ? '' : ` · ${String(finished?.detail).slice(0, 160)}`}${refusal === '' ? '' : ` · ${refusal}`}`,
+    finished?.phase === 'done' && finished?.mode === 'physics' && /MuJoCo/.test(String(finished?.resultMode)) && /%/.test(String(finished?.rate)),
+    `${String(finished?.phase)} · ${(runMs / 1000).toFixed(1)} s · "${String(finished?.mode)}: ${String(finished?.resultMode).slice(0, 120)}" · ${String(finished?.rate)}${finished?.detail === '' ? '' : ` · ${String(finished?.detail).slice(0, 160)}`}${refusal === '' ? '' : ` · ${refusal}`}`,
   );
 
   /**
@@ -909,8 +921,11 @@ try {
    * answer must be the presence sentence, which is only reachable once a verifier was resolved, and it
    * must not be the sentence of a build with no verifier. The last click stays his.
    *
-   * If a dialog does reach his screen, it is dismissed within two seconds rather than left waiting for
-   * its own two-minute timeout, and the probe says that it had to.
+   * No dialog is raised at all: the launch carries `KEPLER_PRESENCE=absent`, because a hidden window
+   * is one nobody can answer a dialog on, and a dialog here was a real window on his screen whose
+   * answer was whichever button the next person to touch the Mac pressed. The dismissal below stays
+   * as a belt: if a dialog ever does reach his screen it is killed within two seconds rather than
+   * left waiting for its own two-minute timeout, and the probe says that it had to.
    */
   const signBefore = await evaluate(`(() => ({
     claim: document.querySelector('[data-loop-claim]')?.getAttribute('data-loop-claim') ?? null,

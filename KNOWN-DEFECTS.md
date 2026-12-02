@@ -994,9 +994,13 @@ in the sentence, rather than being launched as a second window. The signing chan
 verifier before it asks a person, so a build that cannot check a signature says so instead of asking
 somebody to authorise one.
 
-**What is not a defect and did not move.** The signing key stays out of the application, a signature
-still needs a person at the machine, and `KEPLER_PRESENCE=absent` is still unreachable from a packaged
-build — this fix is about where the signer is, not who may run it.
+**What is not a defect and did not move.** The signing key stays out of the application and a
+signature still needs a person at the machine — this fix is about where the signer is, not who may run
+it. `KEPLER_PRESENCE=absent` was unreachable from a packaged build when this was written; from 2
+December it is honoured for a hidden launch (`KEPLER_HIDDEN=1`), because that is the one case where
+there provably is nobody to ask. It can only ever refuse a signature, never grant one, and the
+alternative was the packaged smoke raising a real consent dialog on the owner's screen and recording
+whichever button the next person to touch the Mac pressed.
 
 **What still holds, and stays his.** A hidden probe cannot press a native confirmation, so the end of
 this path is a click: in the dmg, **ask this machine to sign it** asks the machine's dialog, and the

@@ -39,16 +39,17 @@ const NOBODY =
  * forbids. It can only ever make signing harder — there is no value that grants a signature — and the
  * answer it records is the true one for a run nobody is sitting in front of.
  *
- * It is gated three ways so that it cannot be reached from a build a person is using: the process must
- * be an automated render (`KEPLER_HIDDEN=1`, the flag that keeps a window off a screen), it must be
- * running from a checkout rather than from a package (`process.defaultApp`, which Electron sets only
- * when the binary is given a path), and the value must be exactly `absent`. A shipped application
- * launched with this variable set ignores it and asks the machine, as it always did.
+ * The gate is `KEPLER_HIDDEN=1`: the flag that keeps a window off a screen. A launch that draws
+ * nothing is a launch nobody can answer a dialog on, so asking nobody is what the machine would
+ * honestly answer — and it was the packaged smoke's problem that it could not say so. The variable
+ * was once refused outside a checkout, which left the packaged run raising a real dialog on the
+ * owner's screen at the moment it was clicked and recording whichever button the next person to
+ * touch the Mac pressed. Hiding the window has to be enough, because a hidden window is the one case
+ * where there is provably nobody to ask.
  */
 function askedNone(): boolean {
   if (process.env['KEPLER_PRESENCE'] !== 'absent') return false;
-  if (process.env['KEPLER_HIDDEN'] !== '1') return false;
-  return (process as unknown as { defaultApp?: boolean }).defaultApp === true;
+  return process.env['KEPLER_HIDDEN'] === '1';
 }
 
 /**
