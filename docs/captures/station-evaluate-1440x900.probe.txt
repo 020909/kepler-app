@@ -3,7 +3,7 @@ image: docs/captures/station-evaluate-1440x900.png
 pixels: 1440x900
 sha256: 427d91309135c69e7db6e8f0c2fcf545e78d666f25d6371bd98f204314d28bda
 frame: 321 distinct colours, 67.7% dominant
-taken: 2026-12-02T21:01:26.088Z
+taken: 2026-12-02T21:09:57.975Z
 
 title: Kepler
 station: evaluate

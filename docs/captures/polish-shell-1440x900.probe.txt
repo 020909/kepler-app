@@ -3,7 +3,7 @@ image: docs/captures/polish-shell-1440x900.png
 pixels: 1440x900
 sha256: 84a8f5925e94c43ca8fec127ce0590321eb3fb7af34bb9a3f4ed1fac31eaaaa6
 frame: 563 distinct colours, 47% dominant
-taken: 2026-12-02T21:03:34.917Z
+taken: 2026-12-02T21:12:00.202Z
 
 title: Kepler
 station: loop

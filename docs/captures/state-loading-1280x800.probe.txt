@@ -1,9 +1,9 @@
 scene: state-loading-1280x800
 image: docs/captures/state-loading-1280x800.png
 pixels: 1280x800
-sha256: 6d27f809af339952bece295a8fb3dc0c714b846d32f8b123b41d80d55a1cc4f2
-frame: 634 distinct colours, 47.3% dominant
-taken: 2026-12-02T21:05:59.660Z
+sha256: bdcda7e3029389f1f8025970e0d7fc0a97f1e18f97fefb14fa9e39f144a8816b
+frame: 635 distinct colours, 47.3% dominant
+taken: 2026-12-02T21:19:58.973Z
 
 title: Kepler
 station: train
@@ -53,6 +53,6 @@ loop phase: null — word null
 loop progress: null
 loop steps: 0 (0 running)
 loop result: null — null
-attempt: started — attempt sleep-mx6m8699 · running — word running null
-subject: 1 × attempt sleep-mx6m8699 · running
+attempt: started — attempt sleep-mx6mq5y2 · running — word running null
+subject: 1 × attempt sleep-mx6mq5y2 · running
 horizontal overflow: 0px

@@ -26,8 +26,8 @@ cross-sim-1280x800 | 1280x800 | 771c | 58.8% | e22bdf3b4dc16c36 | replay | none 
 attribution-1280x800 | 1280x800 | 712c | 46.6% | 9de524ddae8fa72f | replay | none | null×
 physical-1280x800 | 1280x800 | 601c | 53.9% | a5debbdd5144b887 | code | none | null×
 update-1280x800 | 1280x800 | 516c | 51.4% | 677c9dcb94c69e49 | loop | needs-you | null×
-rail-icons-16 | 1280x800 | 506c | 64.5% | 5687a79d2f385c96 | loop | needs-you | 9×
-rail-icons-20 | 1280x800 | 507c | 64.5% | dc3d0a0cf020f064 | loop | needs-you | 9×
+rail-icons-16 | 1280x800 | 507c | 64.5% | 2dffd49dee62c277 | loop | needs-you | 9×
+rail-icons-20 | 1280x800 | 500c | 64.5% | d1f7c9e890566443 | loop | needs-you | 9×
 polish-shell-1280x800 | 1280x800 | 678c | 48.9% | 18a59c4dac528d6c | loop | needs-you | 1×AgentNo modelRecordCloseChatProposed dif
 polish-shell-1440x900 | 1440x900 | 563c | 47% | 84a8f5925e94c43c | loop | needs-you | 1×AgentNo modelRecordCloseChatProposed dif
 polish-shell-1680x1050 | 1680x1050 | 481c | 49% | 4e804d6c67dffeac | loop | needs-you | 1×AgentNo modelRecordCloseChatProposed dif
@@ -37,8 +37,8 @@ polish-data-1680x1050 | 1680x1050 | 380c | 74.6% | 43f54b1d41d3b752 | data | emp
 polish-train-1280x800 | 1280x800 | 692c | 47.2% | 08e1c78805fc5c4b | train | composing | 0×
 polish-train-1440x900 | 1440x900 | 586c | 48.6% | a93c664e2db0f6a4 | train | composing | 0×
 polish-train-1680x1050 | 1680x1050 | 601c | 50.5% | 87bccc04883e3a7d | train | composing | 0×
-state-loading-1280x800 | 1280x800 | 634c | 47.3% | 6d27f809af339952 | train | started | 1×attempt sleep-mx6m8699 · running
-state-partial-1280x800 | 1280x800 | 806c | 46% | 8a5aed8d741fdfa7 | loop | running | 9×parsedone0.0 spick-and-place · table (un
+state-loading-1280x800 | 1280x800 | 635c | 47.3% | bdcda7e3029389f1 | train | started | 1×attempt sleep-mx6mq5y2 · running
+state-partial-1280x800 | 1280x800 | 810c | 46% | 1bd1f67204ef8eff | loop | running | 9×parsedone0.0 spick-and-place · table (un
 state-error-1280x800 | 1280x800 | 647c | 46.9% | c8fdbd0789acaf87 | data | error | 1×Data/Users/alymaknojiya/.capy/worktrees/
 state-permission-1280x800 | 1280x800 | 410c | 24.4% | 21e07db73032e00e | loop | needs-you | 1×No model connected. Add a key to chat.
-state-done-1280x800 | 1280x800 | 660c | 47.4% | 092b5b607534ea89 | train | started | 1×attempt echo-mx6manme · exited · exit 0
+state-done-1280x800 | 1280x800 | 656c | 47.4% | fced95db9bd26f42 | train | started | 1×attempt echo-mx6mqpe8 · exited · exit 0

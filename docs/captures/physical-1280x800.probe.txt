@@ -3,7 +3,7 @@ image: docs/captures/physical-1280x800.png
 pixels: 1280x800
 sha256: a5debbdd5144b887ccd027db4b82dbb73600e334a3716183dc7212e7f7429641
 frame: 601 distinct colours, 53.9% dominant
-taken: 2026-12-02T21:02:47.687Z
+taken: 2026-12-02T21:11:19.388Z
 
 title: Kepler
 station: code

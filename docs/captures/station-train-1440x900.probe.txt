@@ -1,9 +1,9 @@
 scene: station-train-1440x900
 image: docs/captures/station-train-1440x900.png
 pixels: 1440x900
-sha256: 32919e2f89c8150435d829c29ff581e9383a99f6ed9c055828bd424a2c1bde25
-frame: 584 distinct colours, 48.6% dominant
-taken: 2026-12-02T21:00:27.010Z
+sha256: 8c83d2dca93917ea98a5bbc5f5111c88b188de9ad04d4e2b998057f1f45b1697
+frame: 585 distinct colours, 48.6% dominant
+taken: 2026-12-02T21:09:02.485Z
 
 title: Kepler
 station: train

@@ -1,9 +1,9 @@
 scene: rail-icons-16
 image: docs/captures/rail-icons-16.png
 pixels: 1280x800
-sha256: 5687a79d2f385c9658f08d2fc9ed19819da3bea071759c6b34410ca55ebbc32d
-frame: 506 distinct colours, 64.5% dominant
-taken: 2026-12-02T21:03:19.818Z
+sha256: 2dffd49dee62c277fcb22c52b6a6924b5f28f4dfa05208bd34e5621499cfa334
+frame: 507 distinct colours, 64.5% dominant
+taken: 2026-12-02T21:22:18.787Z
 
 title: Kepler
 station: loop

@@ -1,0 +1,6 @@
+asset: demo-screen-code.png
+source frame: station-code-1440x900.png
+source sha256: aa5deed8e4024b208b1cde9bbb054abc6a1b8b3a90266b5c30cfc8ddc9fc0b01
+cropped to: 1208x281 at 232,109 — the station's own canvas, as the source probe recorded it
+asset sha256: 034e42550a216c9cf5613babdfe7e224ecdd2f5f1b1ffd1ce0fbdcc1c1d03ec1
+frame: 310 distinct colours, 49.7% dominant

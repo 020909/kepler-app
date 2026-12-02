@@ -1,9 +1,9 @@
 scene: polish-train-1680x1050
 image: docs/captures/polish-train-1680x1050.png
 pixels: 1680x1050
-sha256: 87bccc04883e3a7d75215b417afe014311141945469dd72418b11f740da3655d
-frame: 601 distinct colours, 50.5% dominant
-taken: 2026-12-02T21:04:07.053Z
+sha256: 9a72599aae3f8773c3af9be702a59b81cb2306a93dc173942316f4adfd00defd
+frame: 600 distinct colours, 50.5% dominant
+taken: 2026-12-02T21:12:32.778Z
 
 title: Kepler
 station: train

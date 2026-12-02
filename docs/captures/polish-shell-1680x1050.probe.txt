@@ -1,9 +1,9 @@
 scene: polish-shell-1680x1050
 image: docs/captures/polish-shell-1680x1050.png
 pixels: 1680x1050
-sha256: 4e804d6c67dffeac7985e8918168523335405b3868941886a3efeac723748bad
-frame: 481 distinct colours, 49% dominant
-taken: 2026-12-02T21:03:40.069Z
+sha256: 6200b3b0ba3dfc365a9ad1414c548099b6f79c4a0110700958b0fd3d9265fc4f
+frame: 479 distinct colours, 48.9% dominant
+taken: 2026-12-02T21:12:05.329Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 1057
+text length: 1045
 adopt: null
 deploy-state: null
 deploy source: null

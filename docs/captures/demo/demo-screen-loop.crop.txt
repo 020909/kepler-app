@@ -1,0 +1,6 @@
+asset: demo-screen-loop.png
+source frame: station-loop-1440x900.png
+source sha256: c22d677d3d064844efaac1ddde0d8ec085f2921b9869e10419cb8762f704c16a
+cropped to: 1208x736 at 232,109 — the station's own canvas, as the source probe recorded it
+asset sha256: 88f45f611e561ffc1b11855cf5b4ce13114785e69cf78c6d88479833d9a512c8
+frame: 220 distinct colours, 95% dominant

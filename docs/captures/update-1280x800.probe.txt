@@ -3,7 +3,7 @@ image: docs/captures/update-1280x800.png
 pixels: 1280x800
 sha256: 677c9dcb94c69e49b19654d0bc01d93c0e5cd16e9c200a44691150067afb5efe
 frame: 516 distinct colours, 51.4% dominant
-taken: 2026-12-02T21:02:54.491Z
+taken: 2026-12-02T21:11:26.310Z
 
 title: Kepler
 station: loop

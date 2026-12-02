@@ -60,7 +60,8 @@ app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('force-device-scale-factor', '1');
 
 const SETTLE_MS = 700;
-const outputDir = path.resolve(process.argv[2] ?? 'docs/captures');
+/** A mode (`--icons`, `--crop`, `--compare`) names its folder after its own flag. */
+const outputDir = path.resolve(process.argv[2]?.startsWith('--') === true ? (process.argv[3] ?? 'docs/captures') : (process.argv[2] ?? 'docs/captures'));
 /** Where the pass's comparable lines go; `KEPLER_CAPTURE_MANIFEST` names another file for a second run. */
 const manifestFile = path.resolve(process.env['KEPLER_CAPTURE_MANIFEST'] ?? path.join(outputDir, 'manifest.txt'));
 const indexFile = path.resolve(import.meta.dirname, '../out/renderer/index.html');
@@ -237,8 +238,8 @@ const SCENES = {
    * variable the drawing is made of set to each. `--rail-glyph` is 16 in the build, so the 20 px
    * frame is the rail drawn at 20 and nothing else about the window changed.
    */
-  'rail-icons-16': { size: [1280, 800], station: 'loop', rows: '.rail-station[data-station]', subject: '.rail-station[data-station] svg', glyphs: true, css: ':root { --rail-glyph: 16px; }', expect: { station: 'loop' } },
-  'rail-icons-20': { size: [1280, 800], station: 'loop', rows: '.rail-station[data-station]', subject: '.rail-station[data-station] svg', glyphs: true, css: ':root { --rail-glyph: 20px; }', expect: { station: 'loop' } },
+  'rail-icons-16': { size: [1280, 800], station: 'loop', rows: '.rail-station[data-station]', subject: '.rail-station[data-station] svg', glyphs: true, css: ':root, html, body { --rail-glyph: 16px !important; }', expect: { station: 'loop' } },
+  'rail-icons-20': { size: [1280, 800], station: 'loop', rows: '.rail-station[data-station]', subject: '.rail-station[data-station] svg', glyphs: true, css: ':root, html, body { --rail-glyph: 20px !important; }', expect: { station: 'loop' } },
 
   /**
    * K17.21: the polished shell and two stations at three widths. The shell is a subject of its own
@@ -277,7 +278,12 @@ const SCENES = {
   'state-loading-1280x800': {
     size: [1280, 800],
     station: 'train',
-    params: { run: 'sleep 2' },
+    /**
+     * Five seconds, not two: the frame is taken a second after the predicate fires, and a command
+     * that finished inside that second would be a picture of `exited` under a scene that says
+     * `running`. The longer command is the slack that makes the reading true rather than lucky.
+     */
+    params: { run: 'sleep 5' },
     clicks: ['[data-runbar-start]', '[data-runbar-confirm-start]'],
     waitUntil: '/(^| · )running/.test(document.querySelector("[data-runbar-attempt]")?.textContent ?? "")',
     rows: '[data-runbar]',
@@ -1124,9 +1130,15 @@ app.whenReady().then(async () => {
       return;
     }
     if (process.argv[2] === '--crop') {
+      /**
+       * Home, Code and Train: the three stations whose canvas carries a screen in this build. Data,
+       * Project, Visualise, Replay and Evaluate open on an empty state here, and a crop of 218 pixels
+       * of empty state is not a demo screen — the crop says what the window shows, not what a landing
+       * page would like it to show.
+       */
       const made = await cropDemoScreens(
-        ['station-loop-1440x900', 'station-data-1440x900', 'station-train-1440x900'],
-        ['demo-screen-loop', 'demo-screen-data', 'demo-screen-train'],
+        ['station-loop-1440x900', 'station-code-1440x900', 'station-train-1440x900'],
+        ['demo-screen-loop', 'demo-screen-code', 'demo-screen-train'],
         outputDir,
       );
       console.log(JSON.stringify({ cropped: made }, null, 2));

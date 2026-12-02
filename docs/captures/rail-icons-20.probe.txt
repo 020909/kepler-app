@@ -1,9 +1,9 @@
 scene: rail-icons-20
 image: docs/captures/rail-icons-20.png
 pixels: 1280x800
-sha256: dc3d0a0cf020f0643f800f9d04399241e7df61b89f0478e1b8a92480dfab662a
-frame: 507 distinct colours, 64.5% dominant
-taken: 2026-12-02T21:03:24.894Z
+sha256: d1f7c9e890566443002cfb70d3ccf7c90892f837bf8fdd2ce77fc1d77d82ed14
+frame: 500 distinct colours, 64.5% dominant
+taken: 2026-12-02T21:22:23.964Z
 
 title: Kepler
 station: loop
@@ -58,12 +58,12 @@ subject: 9 ×
 horizontal overflow: 0px
 
 glyphs: station | svg px | svg centre dy | ink padding L/R/T/B | label gap | paths
-  loop       | 16x16 at x=10 | 0 | 2.5/2.5/2.5/2.5 | 10 | 1
-  project    | 16x16 at x=10 | 0 | 2.5/2.5/2/3.5 | 10 | 2
-  code       | 16x16 at x=10 | 0 | 2/2/4.5/4.5 | 10 | 2
-  record     | 16x16 at x=10 | 0 | 2/2/2/2 | 10 | 2
-  train      | 16x16 at x=10 | 0 | 2/2/3.5/2.5 | 10 | 2
-  data       | 16x16 at x=10 | 0 | 2.5/2.5/2/2 | 10 | 2
-  visualise  | 16x16 at x=10 | 0 | 2.5/2.5/2.5/2.5 | 10 | 4
-  replay     | 16x16 at x=10 | 0 | 5/3.5/3.5/3.5 | 10 | 1
-  evaluate   | 16x16 at x=10 | 0 | 2/2/2/2 | 10 | 2
+  loop       | 20x20 at x=10 | 0 | 3.13/3.13/3.13/3.13 | 10 | 1
+  project    | 20x20 at x=10 | 0 | 3.13/3.13/2.5/4.38 | 10 | 2
+  code       | 20x20 at x=10 | 0 | 2.5/2.5/5.63/5.63 | 10 | 2
+  record     | 20x20 at x=10 | 0 | 2.5/2.5/2.5/2.5 | 10 | 2
+  train      | 20x20 at x=10 | 0 | 2.5/2.5/4.38/3.13 | 10 | 2
+  data       | 20x20 at x=10 | 0 | 3.13/3.13/2.5/2.5 | 10 | 2
+  visualise  | 20x20 at x=10 | 0 | 3.13/3.13/3.13/3.13 | 10 | 4
+  replay     | 20x20 at x=10 | 0 | 6.25/4.38/4.38/4.38 | 10 | 1
+  evaluate   | 20x20 at x=10 | 0 | 2.5/2.5/2.5/2.5 | 10 | 2

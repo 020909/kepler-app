@@ -1,9 +1,9 @@
 scene: station-loop-1440x900
 image: docs/captures/station-loop-1440x900.png
 pixels: 1440x900
-sha256: 6e78462b8efd57f84810294dd66b6353c4a9290ad8d7ececc3b39c7e8733b81c
-frame: 378 distinct colours, 67.2% dominant
-taken: 2026-12-02T20:59:49.725Z
+sha256: c22d677d3d064844efaac1ddde0d8ec085f2921b9869e10419cb8762f704c16a
+frame: 379 distinct colours, 67.1% dominant
+taken: 2026-12-02T21:08:25.120Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 645
+text length: 646
 adopt: null
 deploy-state: null
 deploy source: null

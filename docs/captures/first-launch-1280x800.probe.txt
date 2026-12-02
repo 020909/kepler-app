@@ -3,7 +3,7 @@ image: docs/captures/first-launch-1280x800.png
 pixels: 1280x800
 sha256: be3d835b98215c8448094dc81be8f80e287f8b0f529c43b24365f975f1d7096e
 frame: 366 distinct colours, 93.8% dominant
-taken: 2026-12-02T21:02:33.105Z
+taken: 2026-12-02T21:11:04.020Z
 
 title: Kepler
 station: train

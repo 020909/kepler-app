@@ -3,7 +3,7 @@ image: docs/captures/polish-train-1280x800.png
 pixels: 1280x800
 sha256: 08e1c78805fc5c4b863856ccb200498172382e5f29f738e385cd20e92092e69a
 frame: 692 distinct colours, 47.2% dominant
-taken: 2026-12-02T21:03:58.278Z
+taken: 2026-12-02T21:12:23.807Z
 
 title: Kepler
 station: train

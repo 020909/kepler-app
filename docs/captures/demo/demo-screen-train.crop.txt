@@ -1,0 +1,6 @@
+asset: demo-screen-train.png
+source frame: station-train-1440x900.png
+source sha256: 8c83d2dca93917ea98a5bbc5f5111c88b188de9ad04d4e2b998057f1f45b1697
+cropped to: 1208x748 at 232,99 — the station's own canvas, as the source probe recorded it
+asset sha256: 72ab5af18722051a9dcb6e95784fc563d1f0215df770d1b549ed5e167b31a8e0
+frame: 594 distinct colours, 65.3% dominant
