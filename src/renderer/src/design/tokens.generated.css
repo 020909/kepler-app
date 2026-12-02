@@ -163,6 +163,79 @@
     --judgement: #0A0A0A;
 }
 
+/*
+ * A subtree may pin a theme.
+ *
+ * The two blocks above are the document's theme; these are the same values reachable from any
+ * element. A custom property an element declares beats the one it inherits, so a dark island
+ * inside a light page is one attribute rather than an override of every token — which is how the
+ * gallery holds the dark kit and the light kit in one frame, and the reason a component's states
+ * can be judged in both themes without two windows.
+ */
+[data-theme='dark'] {
+  color-scheme: dark;
+    --canvas: #0A0A0A;
+    --well: #060606;
+    --surface: #0F0F0F;
+    --elevated: #161616;
+    --card: #1F1F1F;
+    --hairline: #262626;
+    --hairline-soft: rgba(255, 255, 255, 0.08);
+    --hairline-strong: rgba(255, 255, 255, 0.16);
+    --ink: #EDEDED;
+    --body: #B5B5B5;
+    --charcoal: #D4D4D4;
+    --mute: #8C8C8C;
+    --ash: #5C5C5C;
+    --stone: #4A4A4A;
+    --on-dark: #FFFFFF;
+    --on-dark-mute: rgba(255, 255, 255, 0.72);
+    --on-accent: #0A0A0A;
+    --void: #000000;
+    --accent: #EDEDED;
+    --accent-pressed: #FFFFFF;
+    --accent-soft: rgba(237, 237, 237, 0.10);
+    --focus: #3B82F6;
+    --focus-soft: rgba(59, 130, 246, 0.18);
+    --pass: #59D499;
+    --warn: #FFC533;
+    --fail: #FF6161;
+    --info: #57C1FF;
+    --judgement: #FFFFFF;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+    --canvas: #FFFFFF;
+    --well: #F6F6F6;
+    --surface: #FAFAFA;
+    --elevated: #F1F1F1;
+    --card: #E9E9E9;
+    --hairline: #E2E2E2;
+    --hairline-soft: rgba(0, 0, 0, 0.08);
+    --hairline-strong: rgba(0, 0, 0, 0.16);
+    --ink: #0A0A0A;
+    --body: #3F3F3F;
+    --charcoal: #2E2E2E;
+    --mute: #5C5C5C;
+    --ash: #8A8A8A;
+    --stone: #A6A6A6;
+    --on-dark: #FFFFFF;
+    --on-dark-mute: rgba(255, 255, 255, 0.72);
+    --on-accent: #FFFFFF;
+    --void: #000000;
+    --accent: #0A0A0A;
+    --accent-pressed: #2E2E2E;
+    --accent-soft: rgba(0, 0, 0, 0.06);
+    --focus: #3B82F6;
+    --focus-soft: rgba(59, 130, 246, 0.18);
+    --pass: #15702F;
+    --warn: #8A5A00;
+    --fail: #B32020;
+    --info: #1660C0;
+    --judgement: #0A0A0A;
+}
+
 @media (min-width: 1440px) {
   :root {
     --row-height: 32px;

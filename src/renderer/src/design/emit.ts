@@ -147,9 +147,10 @@ export function unemittedReads(
 
 function themeBlock(): string {
   const light = colorBlock(themeValues.light);
+  const dark = colorBlock(themeValues.dark);
   return `:root {
   color-scheme: dark;
-${colorBlock(themeValues.dark)}
+${dark}
 ${typeBlock()}
 ${spaceBlock()}
 ${motionBlock()}
@@ -174,6 +175,25 @@ ${indent(light, 4)}
 ${indent(light, 2)}
 }
 
+/*
+ * A subtree may pin a theme.
+ *
+ * The two blocks above are the document's theme; these are the same values reachable from any
+ * element. A custom property an element declares beats the one it inherits, so a dark island
+ * inside a light page is one attribute rather than an override of every token — which is how the
+ * gallery holds the dark kit and the light kit in one frame, and the reason a component's states
+ * can be judged in both themes without two windows.
+ */
+[data-theme='dark'] {
+  color-scheme: dark;
+${indent(dark, 2)}
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+${indent(light, 2)}
+}
+
 @media (min-width: ${density.compactBelow}px) {
   :root {
     --row-height: ${density.regular}px;
@@ -192,4 +212,104 @@ function indent(block: string, spaces: number): string {
 
 export function emitTokensCss(): string {
   return [HEADER, themeBlock(), '', frameBlock(), '', tailwindThemeBlock(), ''].join('\n');
+}
+
+/**
+ * A raw colour: a value written in a stylesheet that the registry does not own.
+ *
+ * `tokens:check` already proves the generated stylesheet matches the registry, and `unemittedReads`
+ * proves a sheet reads variables that exist. Neither can see the other failure, which is the one that
+ * actually happened on this build: a colour typed straight into a rule. A hex in a stylesheet is a
+ * value with no theme, no contrast assertion and no owner, so it survives every gate and paints the
+ * same in both themes until somebody notices one screen at a time.
+ */
+export interface RawColour {
+  /** The sheet, relative to the repository root. */
+  readonly path: string;
+  /** 1-based, so a report points at the line an editor jumps to. */
+  readonly line: number;
+  /** The declaration, trimmed, as the failure message shows it. */
+  readonly declaration: string;
+}
+
+/** The functions that mean a colour literal, whatever property they appear in. */
+const COLOUR_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
+/** A hex literal. `url(#id)` is a fragment, not a colour, and is stripped before this runs. */
+const HEX = /#[0-9a-f]{3,8}\b/i;
+/** The properties a named colour may appear in. A word in `font-family` is not a colour. */
+const COLOUR_PROPERTY = /color|background|border|outline|shadow|fill|stroke/i;
+/** Keywords that are not a colour a person chose. */
+const NOT_A_COLOUR = new Set(['transparent', 'currentcolor', 'none', 'inherit', 'initial', 'unset', 'revert', 'auto']);
+
+/**
+ * The 148 named colours of CSS Color 4. Listed rather than guessed at, because "a named colour"
+ * has to mean every one of them or the check is a rule about the colours somebody remembered.
+ */
+const NAMED_COLOURS = new Set(
+  `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown
+  burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan
+  darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid
+  darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet
+  deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro
+  ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki
+  lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow
+  lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray
+  lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine
+  mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise
+  mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab
+  orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru
+  pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown
+  seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan
+  teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen`.split(/\s+/),
+);
+
+/**
+ * Every raw colour in the sheets, as `path:line`, in file order.
+ *
+ * Selectors are not scanned — only declaration values are — so an id like `#root` is not a colour,
+ * and a hex inside a comment is not either: comments are blanked before anything is read, with their
+ * newlines kept so a line number still points at the line somebody is about to edit.
+ */
+export function rawColours(
+  sheets: readonly { readonly path: string; readonly text: string }[],
+): readonly RawColour[] {
+  const found: RawColour[] = [];
+  for (const sheet of sheets) {
+    const text = sheet.text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+    for (const rule of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const body = rule[2] ?? '';
+      const bodyStart = (rule.index ?? 0) + (rule[1]?.length ?? 0) + 1;
+      for (const declaration of body.matchAll(/([a-z-]+)\s*:\s*([^;]+)/gi)) {
+        const property = declaration[1] ?? '';
+        const value = (declaration[2] ?? '').trim();
+        const offset = bodyStart + (declaration.index ?? 0);
+        if (!isRawColour(property, value)) continue;
+        found.push({
+          path: sheet.path,
+          line: countLines(text, offset),
+          declaration: `${property}: ${value.replace(/\s+/g, ' ')}`,
+        });
+      }
+    }
+  }
+  return found;
+}
+
+/** Whether one declaration carries a colour the registry does not own. */
+function isRawColour(property: string, value: string): boolean {
+  const withoutFragments = value.replace(/url\([^)]*\)/g, '');
+  if (HEX.test(withoutFragments) || COLOUR_FUNCTION.test(withoutFragments)) return true;
+  if (!COLOUR_PROPERTY.test(property)) return false;
+  return [...withoutFragments.toLowerCase().matchAll(/[a-z]+/g)].some(
+    (word) => NAMED_COLOURS.has(word[0]) && !NOT_A_COLOUR.has(word[0]),
+  );
+}
+
+/** The 1-based line an offset falls on. */
+function countLines(text: string, offset: number): number {
+  let line = 1;
+  for (let index = 0; index < offset && index < text.length; index += 1) {
+    if (text[index] === '\n') line += 1;
+  }
+  return line;
 }
