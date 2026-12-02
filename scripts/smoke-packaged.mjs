@@ -392,7 +392,14 @@ try {
    * a surface that sets a store and a focus that no window honours are the two ways this can look
    * right from outside and be wrong on his screen.
    */
-  check('the loop station is the body drawn', dom.body === 'loop' && dom.title === 'Loop', `${String(dom.body)} · ${String(dom.title)}`);
+  // The Loop's heading is the idle question by design, not the word "Loop": on a first launch it asks
+  // what the robot should learn, and it says "Loop" only once a run is in flight. The check asserts
+  // the station and the question, which is what the component's own test asserts.
+  check(
+    'the loop station is the body drawn',
+    dom.body === 'loop' && (dom.title === 'Loop' || dom.title === 'What should the robot learn?'),
+    `${String(dom.body)} · ${String(dom.title)}`,
+  );
   const focusNow = await evaluate(`(() => {
     const active = document.activeElement;
     const field = document.querySelector('#loop-sentence');
@@ -459,12 +466,15 @@ try {
    */
   const agentNow = () =>
     evaluate(`(() => {
-      const pane = document.querySelector('[data-agent-state]');
+      // The app renders one pane per state with `data-agent-pane`; the older `data-agent-state` was
+      // a name this script invented and the component never had, which is why four checks read null
+      // on a build where the agent pane was on screen the whole time.
+      const pane = document.querySelector('[data-agent-pane]');
       return {
-        state: pane?.getAttribute('data-agent-state') ?? null,
-        closed: pane?.classList.contains('agent-closed') ?? null,
-        sentence: document.querySelector('[data-agent-sentence]')?.textContent?.trim() ?? null,
-        fields: [...document.querySelectorAll('[data-agent-state] ~ * [data-agent-state]')].length,
+        state: pane?.getAttribute('data-agent-pane') ?? null,
+        closed: pane === null ? null : !pane.classList.contains('agent-open'),
+        sentence: document.querySelector('[data-agent-pane]')?.textContent?.trim() ?? null,
+        fields: document.querySelectorAll('[data-agent-pane]').length,
       };
     })()`);
 
@@ -555,7 +565,9 @@ try {
    * live DOM of the packaged app, with no key configured, because this is the moment the whole
    * first minute is built around and until now it had only ever been proved in a dev tree.
    */
-  await press('7');
+  // Loop is the ninth station and the ninth digit: the rail gained Data between Train and
+  // Visualise, and this press used to land on Replay.
+  await press('9');
   await sleep(400);
   const atLoop = await evaluate(`(() => ({
     selected: document.querySelector('.rail-station[aria-current="true"]')?.getAttribute('data-station') ?? null,
