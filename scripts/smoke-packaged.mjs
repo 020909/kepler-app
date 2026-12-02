@@ -84,6 +84,23 @@ const VIEWPORTS = [
   { width: 2560, height: 1440 },
 ];
 
+/**
+ * How many times this machine's own measured cost of the physics run the run itself is allowed.
+ *
+ * The loop measures before a person chooses a world: one demonstration and one held-out scene
+ * through the same code the run uses, times the two hundred of each it asks for
+ * (`src/main/experiment/mode.ts`), and prints the answer on `[data-loop-mode-ms]`. That is a
+ * measurement of this machine's simulator with nothing of another laptop in it, so it is what the
+ * ceiling is derived from — but it is not what two hundred episodes cost. One episode is warm and
+ * a sustained run is not: on this laptop a physics run measured **3 s per episode** against the
+ * **450 ms per episode** the 179,996 ms estimate implies, which is 6.7× the estimate for the whole
+ * run (`~/.capy/work/l17/`, and the 36-of-39 run at `~/.capy/work/l8/smoke2.log` that needed more
+ * than 600 s = 3.34 × the estimate and had not finished). Eight is the smallest whole multiple
+ * above the 6.7× that was measured here, and the multiple is printed with the estimate beside every
+ * run so a ceiling is never mistaken for a round number.
+ */
+const PHYSICS_BUDGET_MULTIPLE = 8;
+
 const check = (name, ok, detail) => {
   checks.push({ name, ok, detail });
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail === undefined ? '' : ` · ${detail}`}`);
@@ -788,10 +805,24 @@ try {
    * A run in that world, from the surface, printing the world it measured in.
    *
    * The run is the product's slowest surface — 200 demonstrations stepped in MuJoCo and 200 sealed
-   * scenes rolled out — so the ceiling is generous and the elapsed time is printed. What is asserted
-   * is not how long it took but that it started from a press, that the panel kept saying physics,
-   * and that the result names MuJoCo rather than the plan played back.
+   * scenes rolled out — and what is asserted is not how long it took but that it started from a
+   * press, that the panel kept saying physics, and that the result names MuJoCo rather than the plan
+   * played back.
+   *
+   * The ceiling is the estimate the panel printed times `PHYSICS_BUDGET_MULTIPLE`, so it is derived
+   * from a measurement of this machine rather than from a round number that was true on somebody
+   * else's laptop. Past it the run is refused rather than waited on, in a sentence that names the
+   * measurement and the multiple, because a ceiling nobody can read is a timeout.
    */
+  const estimateMs = Number(mode.physics?.ms);
+  const hasEstimate = Number.isFinite(estimateMs) && estimateMs > 0;
+  const budgetMs = hasEstimate ? Math.round(estimateMs * PHYSICS_BUDGET_MULTIPLE) : 0;
+  console.log(
+    hasEstimate
+      ? `smoke: physics budget ${(budgetMs / 1000).toFixed(1)} s = ${PHYSICS_BUDGET_MULTIPLE} × the ${(estimateMs / 1000).toFixed(1)} s this machine measured for 200 demonstrations and 200 held-out scenes`
+      : `smoke: physics budget none: the panel printed ${String(mode.physics?.ms)}, and a ceiling not derived from a measurement is not a budget`,
+  );
+
   await evaluate(`(() => { document.querySelector('[data-loop-chip="place"]')?.click(); return true; })()`);
   await sleep(400);
   const physicsStarted = Date.now();
@@ -815,8 +846,9 @@ try {
   );
 
   let finished = null;
-  const runDeadline = Date.now() + 600_000;
-  while (Date.now() < runDeadline) {
+  const runDeadline = physicsStarted + budgetMs;
+  let seenProgress = null;
+  while (hasEstimate && Date.now() < runDeadline) {
     finished = await evaluate(`(() => ({
       phase: document.querySelector('[data-loop-answer]')?.getAttribute('data-loop-answer') ?? null,
       resultMode: (document.querySelector('[data-loop-result-mode]')?.textContent ?? '').trim(),
@@ -825,14 +857,38 @@ try {
       progress: (document.querySelector('[data-loop-progress]')?.textContent ?? '').trim(),
       detail: (document.querySelector('[data-loop-detail]')?.textContent ?? '').trim(),
     }))()`);
+    /**
+     * Where the time went, printed as it goes.
+     *
+     * A run refused at the ceiling has to say what it had finished when the ceiling arrived, and a
+     * row landing is the only evidence of that: the nine rows are the run's own account of itself,
+     * so each change is stamped with the elapsed time rather than left to be reconstructed.
+     */
+    if ((finished?.progress ?? null) !== seenProgress) {
+      seenProgress = finished?.progress ?? null;
+      console.log(`smoke: physics run ${String(seenProgress)} at ${((Date.now() - physicsStarted) / 1000).toFixed(1)} s`);
+    }
     if (['done', 'failed', 'refused'].includes(finished?.phase ?? '')) break;
     await sleep(1000);
   }
   const runMs = Date.now() - physicsStarted;
+  /**
+   * Why the wait ended, when it ended on the ceiling rather than on an answer.
+   *
+   * The sentence names the measurement and the multiple the ceiling was made from, because the
+   * failure this replaces was a run refused by a number nobody could trace back to anything.
+   */
+  const overran = finished === null || (finished.phase ?? 'running') === 'running';
+  const refusal = !hasEstimate
+    ? 'refused without a budget: the panel printed no measurement of this run, so there was nothing to derive a ceiling from'
+    : overran
+      ? `refused at the budget: the panel measured ${(estimateMs / 1000).toFixed(1)} s for this run on this machine and the ceiling is ${PHYSICS_BUDGET_MULTIPLE} × that = ${(budgetMs / 1000).toFixed(1)} s, and after ${(runMs / 1000).toFixed(1)} s the run was still ${String(finished?.progress ?? 'not started')}`
+      : '';
+  if (refusal !== '') console.log(`smoke: physics run ${refusal}`);
   check(
     'the physics run finishes and prints the world it measured in',
     finished?.phase === 'done' && /physics/.test(String(finished?.resultMode)) && /MuJoCo/.test(String(finished?.resultMode)) && /%/.test(String(finished?.rate)),
-    `${String(finished?.phase)} · ${(runMs / 1000).toFixed(1)} s · "${String(finished?.resultMode).slice(0, 120)}" · ${String(finished?.rate)}${finished?.detail === '' ? '' : ` · ${String(finished?.detail).slice(0, 160)}`}`,
+    `${String(finished?.phase)} · ${(runMs / 1000).toFixed(1)} s · "${String(finished?.resultMode).slice(0, 120)}" · ${String(finished?.rate)}${finished?.detail === '' ? '' : ` · ${String(finished?.detail).slice(0, 160)}`}${refusal === '' ? '' : ` · ${refusal}`}`,
   );
 
   /**
@@ -956,7 +1012,7 @@ try {
       agent: openedByRail,
       operation: { before: operationBefore, open: operationOpen },
       loop: { chip: chipWrote, field: afterChip, run: pressedRun, answer },
-      worlds: { measured: mode, chosen, running, finished, physicsRunMs: runMs },
+      worlds: { measured: mode, chosen, running, finished, physicsRunMs: runMs, budget: { estimateMs: hasEstimate ? estimateMs : null, multiple: PHYSICS_BUDGET_MULTIPLE, budgetMs, refusal: refusal === '' ? null : refusal } },
       signature: { before: signBefore, answered: signature, ms: signMs, dialogDismissed, keplerProcesses },
       stations: walked,
       load: loadNow(),
