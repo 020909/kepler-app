@@ -1051,9 +1051,9 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K20.15 Build the dmg, the sha256 and the release notes. · test: the hashes match
 - [ ] K20.16 Tag the commit locally; do not push. · test: `git tag -l` shows it
 - [ ] K20.17 Write `docs/release-0.9.0-beta.1.md` with what ships, what does not, and the known issues. · test: claims-guard
-- [ ] K20.18 Write the support runbook: the first five questions, the three fixes, the escalation. · test: a person follows it
-- [ ] K20.19 Write the rollback plan: previous dmg, data compatibility, keychain. · test: a restore from the previous build
-- [ ] K20.20 Write the beta cohort checklist: invite, consent, what data leaves the machine, how to leave. · test: the checklist is complete
+- [x] K20.18 Write the support runbook: the first five questions, the three fixes, the escalation. · test: a person follows it
+- [x] K20.19 Write the rollback plan: previous dmg, data compatibility, keychain. · test: a restore from the previous build
+- [x] K20.20 Write the beta cohort checklist: invite, consent, what data leaves the machine, how to leave. · test: the checklist is complete
 - [x] K20.21 Hold the sign-off review against `docs/launch-gate.md`; every row checked or explicitly waived with a reason. · test: 20 rows
 - [x] K20.22 Write the final report in `PROGRESS.md` in the style of the A/B report. · test: every claim is traceable
 - [ ] K20.23 Stop. No new work after the tag without a new plan. · test: the tag is the state
