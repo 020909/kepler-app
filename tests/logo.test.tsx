@@ -20,6 +20,7 @@ import path from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { App } from '../src/renderer/src/App.tsx';
 import { GalleryStation } from '../src/renderer/src/stations/gallery/GalleryStation.tsx';
 import { LOGO_SIZES } from '../src/renderer/src/stations/gallery/gallery-logo.tsx';
 import { MARK_PATH, MARK_SMALL_PATH } from '../src/renderer/src/components/kit/mark.ts';
@@ -104,5 +105,36 @@ describe('the mark', () => {
       // the computed width resolves to the declared pixel value
       expect(getComputedStyle(box as HTMLElement).width).toBe(`${specimen.size}px`);
     }
+  });
+});
+
+describe('the placements', () => {
+  it('draws the mark in the rail at 20 and over Home\'s empty state at 48, and nowhere else', async () => {
+    await act(async () => {
+      tree.render(<App />);
+    });
+    /**
+     * The whole shell is mounted and idle: the rail is the title strip at top-left, and Home is the
+     * station the window opens on, showing its empty state. The two marks are read from the live DOM,
+     * so a placement added elsewhere is a count of three and fails here rather than passing quietly.
+     */
+    const marks = [...container.querySelectorAll<SVGSVGElement>('[data-kepler-mark]')];
+    expect(marks).toHaveLength(2);
+
+    const rail = container.querySelector<SVGSVGElement>('.rail-logo[data-kepler-mark]');
+    expect(rail, 'the rail mark').not.toBeNull();
+    expect(rail?.getAttribute('width')).toBe('20');
+    expect(rail?.getAttribute('height')).toBe('20');
+    expect(rail?.dataset['markSize']).toBe('20');
+    expect(rail?.dataset['markVariant']).toBe('small');
+    expect(rail?.getAttribute('viewBox')).toBe('0 0 640 640');
+
+    const home = container.querySelector<SVGSVGElement>('[data-loop-empty-frame] [data-kepler-mark]');
+    expect(home, "Home's empty-state mark").not.toBeNull();
+    expect(home?.getAttribute('width')).toBe('48');
+    expect(home?.getAttribute('height')).toBe('48');
+    expect(home?.dataset['markSize']).toBe('48');
+    expect(home?.dataset['markVariant']).toBe('canonical');
+    expect(home?.getAttribute('viewBox')).toBe('0 0 640 640');
   });
 });

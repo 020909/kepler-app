@@ -1,9 +1,9 @@
 scene: station-loop-1280x800
 image: docs/captures/station-loop-1280x800.png
 pixels: 1280x800
-sha256: cfe022f308c26e260cab08b2f68203a028a5d87580e4c74f9c9729d6026dd582
-frame: 506 distinct colours, 64.5% dominant
-taken: 2026-12-02T21:43:35.799Z
+sha256: 094a8bcdddd545dd63ab1fe4fca56bcaa521754ea59e64f8f80e1920511f14ef
+frame: 205 distinct colours, 63.8% dominant
+taken: 2026-12-02T23:40:44.912Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 657
+text length: 806
 adopt: null
 deploy-state: null
 deploy source: null
@@ -55,4 +55,12 @@ loop steps: 0 (0 running)
 loop result: null — null
 attempt: null — null — word null null
 subject: 2 × pick up the wide cup
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
 horizontal overflow: 0px
