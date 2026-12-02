@@ -140,6 +140,13 @@ navigation belongs.
 **Sidebar density, type scale, colour, empty states and motion** are not described in this article.
 Nothing claimed.
 
+## What these references are measured against
+
+The redesign's target palette is fixed by §1 of `docs/LAUNCH-PLAN-ADDENDUM.md` — A3 Mono, eight dark
+neutrals in pure grey, one blue for focus and selection, verdict hues for verdicts, the orange
+retired. Every "colour discipline" note above is judged against those values rather than against a
+preference for grey, and `audit.md` carries the arithmetic of how far today's registry is from them.
+
 ## The short version
 
 The four ideas worth acting on first, in order of how much of Kepler's cheapness they remove:

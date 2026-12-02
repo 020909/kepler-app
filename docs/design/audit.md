@@ -20,7 +20,12 @@ separate on purpose:
   named.
 
 A picture on this machine is not evidence by itself, and neither is a probe on its own; the two
-together are, which is why nothing below rests on one of them alone.
+together are, which is why nothing below rests on one of them alone. One limit has to be said in the
+first paragraph rather than a footnote: **this route does not render an image**, so every judgement
+here was formed from the probe numbers, the measured geometry and the stylesheets, never from looking
+at the PNG. Anything visible only in the pixels — a glyph drawn off its baseline, an icon at the wrong
+weight, a colour that reads wrong beside another — is a gap in this audit rather than a passed check.
+A later reader should treat the frames as the evidence and this document as one reading of them.
 
 Two screens are **not captured**: the Settings sheet at 1440×900 (only `update-1280x800.png`
 exists, which is the sheet's Updates section at 1280) and a window below 1280×800, which the
@@ -36,6 +41,13 @@ another.** Above the canvas: the iteration strip (48 px, `station-*-1440x900.png
 carries a 1 px bottom hairline; the context bar carries none; the layout controls carry none. Three
 stacked bars with one rule between them is already a lot of chrome, and the one-pixel difference
 between the second and third is invisible until you measure it and then cannot be unseen.
+
+**Two of those three rows are the ones the plan already deletes.** `.context-bar` renders the
+`no project / no iteration / no dataset` chip row (`ContextBar.tsx:175-182`) and `.layout-controls`
+renders the four presets, the **"Inspector width" slider** (`LayoutControls.tsx:78-89`) and the tab
+order arrows. K21.24 removes both from the top of the window, which means the header stack the
+addendum is aiming for is the strip's 48 px alone. The 109 px measured here is not a number to tune;
+it is a number that should not survive the redesign at all.
 
 **The bars shrink when a station is tall.** The same three bars measure 109 px with Code open
 (`station-code-1440x900.png`), 104 px with Record open (`station-record-1440x900.png`) and 98 px
@@ -282,6 +294,46 @@ states are the same empty canvas with different sentences.
 
 ---
 
+**`cross-sim-1280x800.png` and `attribution-1280x800.png` are the two Replay panels opened, and they
+are the best-looking frames in the set by the only measure available.** 687 and 724 distinct colours
+with 65.2 % and 55.8 % dominant — against Replay's own closed state at 569 colours and 65.6 %. They
+are the two frames in the set where content, not chrome, decides the pixel budget: the attribution
+panel draws a ranked list of causes and the cross-sim panel draws a two-column report, and neither
+needs a rule or a heading to hold it together. Whatever the redesign does to the shell, it should not
+do it to these.
+
+**`physical-1280x800.png` carries 3,473 characters, the most in the set** — nearly six times Code's
+586 — at 731 colours and 51.7 % dominant. It is the one frame where the density question is already
+answered in the product's favour, and it is a Code sub-view at 1280 rather than a station.
+
+## The nine states, and the four the product cannot show
+
+The redesign's quality gate is per screen *and per state*: `UI-REDESIGN-BRIEF.md` Phase 3 step 4 names
+nine — empty, loading, partial, missing asset, invalid config, offline, failed, cancelled, done — and
+`docs/states.md` fixes an overlapping vocabulary with `permission` in it. `scripts/capture-surface.mjs`
+can produce exactly five: `state-loading-1280x800.png`, `state-partial-1280x800.png`,
+`state-done-1280x800.png`, `state-error-1280x800.png` and `state-permission-1280x800.png`. Empty is
+carried by the station frames themselves, which all open on one.
+
+So **five of the brief's nine have a frame and four have no scene that could produce one**:
+
+- **missing asset** — no scene, no frame. Nothing in the harness knows how to ask for it.
+- **invalid config** — no scene, no frame. `docs/states.md` proves the settings sheet's refusal
+  sentences exist (`Value refused`, `Read-only cache root`), so the copy is real and has never been
+  photographed.
+- **offline** — no scene, no frame, and `docs/states.md` records why: "Offline is not reachable in
+  this build", because the only channel that could answer that way is the update check and for an
+  unsigned build its word is `manual`.
+- **cancelled** — no scene, no frame, and `docs/states.md` again: the state "is drawn by
+  `LoadingState` and mounted nowhere. No attempt, operation, run or scan in this build exposes a stop
+  a person can press, so the state exists as a component and as a test and never as a frame."
+
+That is a finding in its own right and it is a bigger one than any single screen: four of the nine
+states a redesign is required to make look finished do not currently exist as something a person can
+see. A screen-by-screen pass in K25 that assumes nine states per screen will write five and invent
+four. The two that are reachable only by building something first — a stop control for `cancelled`, a
+message for `offline` — are product work, not styling work.
+
 ## Cross-cutting: the type scale has no ratio
 
 The registry ships nine sizes: 12, 13, 14, 15, 17, 24, 30, 44, 64. The steps between them are
@@ -303,6 +355,51 @@ one. `--inspector-width: 360px` is emitted and then shadowed by `.shell`'s own `
 matches `SHELL_METRICS.railCollapsedWidth`, and the 232 px drawn is `railWidth`. The pattern is the
 same either way — a token nobody reads is a token nobody checks, and two of the three have drifted
 away from the numbers the layout actually uses.
+
+## Cross-cutting: the palette, measured against A3 Mono
+
+The redesign's target is fixed by §1 of `docs/LAUNCH-PLAN-ADDENDUM.md`: dark neutrals `#0A0A0A`
+window, `#0F0F0F` panels, `#161616` raised and inputs, `#1F1F1F` selected, `#262626` hairlines,
+`#EDEDED` text, `#B5B5B5` body, `#737373` muted, one blue (`#3B82F6`) for focus and selection only,
+verdict hues for verdicts only, and the orange retired with `--accent` becoming the neutral primary.
+Judged against those eight numbers rather than against a taste for grey, today's registry is off in
+four ways, and each of them is arithmetic rather than opinion.
+
+**Every neutral is warm, by two to nine units per channel.** The red-minus-blue difference across the
+eight values that map onto A3's eight roles runs 2, 2, 3, 3, 4, 3, 6 and 9 — the canvas is `#0F0E0D`,
+not `#0F0F0F`. A3 asks for pure neutral greys with no warm tint anywhere, and not one of those eight
+satisfies it. The measured ladder in the Home section is the same fact from the other side: it is warm
+*and* its steps are only 5 to 9 units apart, which is why the frames read flat even though the
+registry carries nine values.
+
+**The text ramp is too light by a third, and it has three levels too many.** `--body` measures
+29 / 27 / 23 units above A3's `#B5B5B5`, and `--mute` 47 / 44 / 38 above `#737373`. The whole point
+of A3's body and muted values is that the two ranks separate by 66 units; today they separate by 49,
+and both sit much closer to `--ink`. That is the mechanism behind "everything on the screen has the
+same weight", which is what the frames show: 5 to 7 distinct text colours per station, none of them
+doing a different job from its neighbour. The registry ships six text levels — `ink`, `charcoal`,
+`body`, `mute`, `ash`, `stone` — where A3 allows three.
+
+**`--info: #57C1FF` is a second blue.** A3 permits exactly one blue and only for focus, selection, the
+active tab and the playhead. `--info` is `87, 193, 255` against A3's `59, 130, 246` — 28, 63 and 9
+units away on the three channels, a lighter and cyan-er colour in the same family — and it is read
+ten times in the stylesheets. It is the one colour in the registry that A3 has no role for at all, so
+K21.8 has to decide what those ten uses become.
+
+**The orange is on the screen, once per frame.** `--accent: #FF6A3D` is the only background in either
+`station-loop-1440x900.png` or `station-code-1440x900.png` that is not a grey — the measured
+background list for each frame ends with exactly one `rgb(255, 106, 61)` element. One saturated
+orange element per screen, in a product whose palette is otherwise nine greys, is the strongest single
+reason the current look reads as a different product from the one §1 describes.
+
+`--pass: #59D499`, `--warn: #FFC533` and `--fail: #FF6161` are already the three most saturated
+values in the registry, so the colours themselves are what A3 asks for. Whether every *use* is a
+verdict is not something this audit can settle: the stylesheets read `--fail` 49 times, `--warn` 101
+and `--pass` 22, and the eight I sampled are `color`, `border-color` and one `background` spread across
+`cross-sim.css`, `builtin-models.css`, `wall.css`, `rig.css`, `brief.css`, `bill.css`, `sweep.css`
+and `discriminate.css` — not one component, and not obviously eight verdicts. 101 uses of a hue that A3 reserves for "a near-limit or a warning" is a
+question for K21.8's walk over the stylesheets, and it is the one item here that needs that walk
+rather than a frame.
 
 ## What is not a finding
 

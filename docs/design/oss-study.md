@@ -21,7 +21,17 @@ checked to exist at the cloned head.
 | Continue | `continuedev/continue` | `5522c6f` | 470 MB | Apache-2.0 — `LICENSE` | reuse with notice |
 | Cline | `cline/cline` | `fa6a345` | 162 MB | Apache-2.0 — `LICENSE` | reuse with notice |
 
-No clone failed. Six clones, 1.28 GB on disk, all `--depth=1`.
+No clone failed. Six clones, 1.28 GB on disk, all `--depth=1`. OpenHands is cloned from
+`All-Hands-AI/OpenHands`; §4 of the addendum names it as `OpenHands/openhands`, which is the same
+repository under its later name, and the remote that answered is the one recorded here.
+
+**There are no screenshots of these six, and that is a gap rather than an oversight.** The brief's
+Phase 0 step 3 asks for them. None of these applications was built or run: Zed is a Rust workspace
+whose release build is hours on this laptop, Void and Cline are VS Code extensions whose UI exists
+only inside an editor, and Continue and OpenHands each need a dev server and a browser before they
+draw a single frame — all of which would have to happen inside the one heavy-work slot. So every
+claim in this document is read from source, and none of it is a claim about how the running
+application looks.
 
 Zed is the one project where the licence decides the answer to every question below: nothing from
 `crates/**` may be copied into Kepler. It earns its place in this study because its *measurements*
