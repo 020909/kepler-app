@@ -1,0 +1,119 @@
+/* The layout controls: the four presets, one width and the reset a hand-built layout needs. */
+.layout-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-6) var(--space-12);
+  border-bottom: var(--border) solid var(--hairline);
+  background: var(--surface);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.layout-presets {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.layout-preset {
+  height: 22px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-xs);
+  color: var(--mute);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.layout-preset:hover {
+  background: var(--elevated);
+  color: var(--ink);
+}
+
+.layout-preset[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.layout-size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.layout-size input {
+  width: 96px;
+  accent-color: var(--accent);
+}
+
+.layout-size-value {
+  min-width: 42px;
+  color: var(--body);
+  font-variant-numeric: tabular-nums;
+}
+
+.layout-tabs {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.layout-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  color: var(--body);
+}
+
+.layout-tab-move {
+  width: 14px;
+  height: 18px;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.layout-tab-move:disabled {
+  color: var(--stone);
+}
+
+.layout-reset {
+  margin-left: auto;
+  height: 22px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  color: var(--body);
+  cursor: pointer;
+}
+
+.layout-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-left: auto;
+}
+
+.layout-confirm-line {
+  margin: 0;
+  color: var(--body);
+}
+
+.layout-confirm-yes,
+.layout-confirm-no {
+  height: 22px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.layout-confirm-yes {
+  border: var(--border) solid var(--fail);
+  color: var(--ink);
+}
+
+.layout-confirm-no {
+  border: var(--border) solid var(--hairline);
+  color: var(--mute);
+}

@@ -1,0 +1,111 @@
+/*
+ * The command palette: a scrim, a field and a list. It is the one surface in the frame that sits
+ * over everything, so it takes the scrim's darkness and nothing else from the ladder.
+ */
+.palette-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 92vw);
+  max-height: 60vh;
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  transition: opacity var(--motion-hover) var(--ease-hover);
+}
+
+.palette-field {
+  flex: none;
+  height: var(--field-height);
+  padding: 0 var(--space-12);
+  border: 0;
+  border-bottom: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--elevated);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-body);
+  outline: none;
+}
+
+.palette-field::placeholder {
+  color: var(--ash);
+}
+
+.palette-results {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) 0;
+}
+
+.palette-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.palette-group-label {
+  margin: var(--space-8) var(--space-12) var(--space-4);
+  color: var(--ash);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.palette-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-height: var(--row-height);
+  padding: 0 var(--space-12);
+  color: var(--body);
+  cursor: pointer;
+}
+
+.palette-row[aria-selected='true'] {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.palette-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-detail {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-empty {
+  margin: 0;
+  padding: var(--space-12);
+  color: var(--mute);
+  font-size: var(--type-body);
+}
+
+.palette-foot {
+  flex: none;
+  margin: 0;
+  padding: var(--space-6) var(--space-12);
+  border-top: var(--border) solid var(--hairline);
+  color: var(--ash);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
