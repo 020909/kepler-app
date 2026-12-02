@@ -263,17 +263,11 @@ const SCENES = {
    * whose live behaviour is that state. Nothing here is a fixture: every one is a real surface
    * reached through the door a person uses, over a real folder, a real process or the real keychain.
    *
-   * `state-cancelled-1280x800` is not here because this build has no cancel a person can press;
-   * see `docs/LAUNCH-PLAN.md` K15.24 for the one-line reason.
+   * Two words are not here. `empty` is `station-project-1280x800`: the empty state at this size is
+   * the Project station's own frame, and a second scene of it would be one picture under two names.
+   * `cancelled` is not here because this build has no cancel a person can press — see
+   * `docs/LAUNCH-PLAN.md` K15.24 for the one-line reason.
    */
-  'state-empty-1280x800': {
-    size: [1280, 800],
-    station: 'project',
-    rows: '[data-empty-action]',
-    subject: '.empty-title',
-    expect: { station: 'project', rowText: 'Open a folder' },
-    settle: 1800,
-  },
   /**
    * Loading and partial are the same run at two moments: the loop's own nine steps, in the main
    * process, over a sentence typed into the field. `waitUntil` takes the frame at the tick the page

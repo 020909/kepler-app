@@ -3,7 +3,7 @@ image: docs/captures/station-record-1440x900.png
 pixels: 1440x900
 sha256: 9051251037badef650e3b17cd2a566256004fc2eb83334c682bf3ba30bb49ed1
 frame: 407 distinct colours, 71.9% dominant
-taken: 2026-12-02T20:56:22.531Z
+taken: 2026-12-02T21:00:17.773Z
 
 title: Kepler
 station: record
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 1236
+text length: 1247
 adopt: null
 deploy-state: null
 deploy source: null

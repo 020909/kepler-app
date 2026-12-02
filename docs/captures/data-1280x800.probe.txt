@@ -3,7 +3,7 @@ image: docs/captures/data-1280x800.png
 pixels: 1280x800
 sha256: 188420b64cd910ff907e28b5bc703b143d3004784ff3d7932d6a270bb9667995
 frame: 683 distinct colours, 57.9% dominant
-taken: 2026-12-02T20:57:18.802Z
+taken: 2026-12-02T21:02:11.036Z
 
 title: Kepler
 station: data

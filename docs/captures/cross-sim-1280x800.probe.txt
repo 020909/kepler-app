@@ -1,9 +1,9 @@
 scene: cross-sim-1280x800
 image: docs/captures/cross-sim-1280x800.png
 pixels: 1280x800
-sha256: f168983ccd1e0f536e15da4ec67f400692cc0d7e503b4666c5fc7085f8469177
-frame: 858 distinct colours, 58.2% dominant
-taken: 2026-12-02T20:57:46.352Z
+sha256: e22bdf3b4dc16c366ac3abaf6ead569c07d85a951d83ff78f58714d5caf42ad7
+frame: 771 distinct colours, 58.8% dominant
+taken: 2026-12-02T21:02:38.153Z
 
 title: Kepler
 station: replay
@@ -14,7 +14,7 @@ rows: 1
 dataset id: null
 error file: null
 error sentence: 
-text length: 1407
+text length: 1340
 adopt: null
 deploy-state: null
 deploy source: null
@@ -32,7 +32,7 @@ update sentence:
 panel in view: .cross-sim in view
 cross-sim label: solver variant, not a second engine
 cross-sim coming soon: second engine: coming soon — PyBullet has no macOS wheel for the Python 3.11 this build pins (docs/probes.md, K0.9)
-cross-sim refusal: /Users/alymaknojiya/.capy/worktrees/jam_01M8W76866ZWMR8AGYTPAEZ0HX/kepler-app/.cache/conformance/mujoco-menagerie/franka_emika_panda/scene.xml is not on this ma
+cross-sim refusal: no interpreter with MuJoCo answers on this machine, so there is no second run to compare: build the simulator environment, or set KEPLER_PYTHON to one that impo
 attribution state: empty
 attribution marker: null
 attribution causes: 0

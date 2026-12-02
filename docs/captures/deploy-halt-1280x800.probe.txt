@@ -3,7 +3,7 @@ image: docs/captures/deploy-halt-1280x800.png
 pixels: 1280x800
 sha256: 6bc084b578bdbbac6869e26327de0fa16d0a9a85e1bb08c686b6b517e7ab300e
 frame: 516 distinct colours, 60.7% dominant
-taken: 2026-12-02T20:57:29.120Z
+taken: 2026-12-02T21:02:21.147Z
 
 title: Kepler
 station: train

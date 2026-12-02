@@ -1,9 +1,9 @@
 scene: polish-data-1280x800
 image: docs/captures/polish-data-1280x800.png
 pixels: 1280x800
-sha256: 676558ce434cca7d349ef33cf4c9bcaf5ef5d58c19fa1660364d62f827b61813
-frame: 613 distinct colours, 52.8% dominant
-taken: 2026-12-02T20:52:18.976Z
+sha256: 1507a31e1d4bb659393c701203431851f1c832ec5415f74ea1c3f9713984e920
+frame: 515 distinct colours, 66.4% dominant
+taken: 2026-12-02T21:03:44.815Z
 
 title: Kepler
 station: data
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 715
+text length: 832
 adopt: null
 deploy-state: null
 deploy source: null
@@ -43,7 +43,7 @@ physical rows: 0
 physical file: null
 physical assumption: null
 station title: Data
-canvas: 584x231 at 56,116
+canvas: 1048x218 at 232,109
 data state: empty
 workbench: null
 agent pane: null
@@ -55,4 +55,4 @@ loop steps: 0 (0 running)
 loop result: null — null
 attempt: null — null — word null null
 subject: 3 × Open a folder
-horizontal overflow: 132px
+horizontal overflow: 0px

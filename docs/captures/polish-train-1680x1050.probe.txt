@@ -1,9 +1,9 @@
 scene: polish-train-1680x1050
 image: docs/captures/polish-train-1680x1050.png
 pixels: 1680x1050
-sha256: f4eb40a3401d6eba01d788216d0a843171641ec95224f3900eb4ecdd3d048c40
-frame: 585 distinct colours, 39.4% dominant
-taken: 2026-12-02T20:52:40.682Z
+sha256: 87bccc04883e3a7d75215b417afe014311141945469dd72418b11f740da3655d
+frame: 601 distinct colours, 50.5% dominant
+taken: 2026-12-02T21:04:07.053Z
 
 title: Kepler
 station: train
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 1287
+text length: 1404
 adopt: null
 deploy-state: null
 deploy source: null
@@ -43,7 +43,7 @@ physical rows: 0
 physical file: null
 physical assumption: null
 station title: Train
-canvas: 784x374 at 56,98
+canvas: 1448x893 at 232,104
 data state: null
 workbench: null
 agent pane: null

@@ -3,7 +3,7 @@ image: docs/captures/station-train-1280x800.png
 pixels: 1280x800
 sha256: 08e1c78805fc5c4b863856ccb200498172382e5f29f738e385cd20e92092e69a
 frame: 692 distinct colours, 47.2% dominant
-taken: 2026-12-02T20:56:28.206Z
+taken: 2026-12-02T21:00:22.567Z
 
 title: Kepler
 station: train

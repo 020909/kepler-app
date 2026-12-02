@@ -3,7 +3,7 @@ image: docs/captures/station-project-1440x900.png
 pixels: 1440x900
 sha256: 6f6c68abb1903b5c55654abffe551f823c0c1a71fd19e6e4500e5fe484099397
 frame: 336 distinct colours, 70% dominant
-taken: 2026-12-02T20:56:02.210Z
+taken: 2026-12-02T20:59:59.216Z
 
 title: Kepler
 station: project

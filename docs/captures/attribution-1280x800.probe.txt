@@ -3,7 +3,7 @@ image: docs/captures/attribution-1280x800.png
 pixels: 1280x800
 sha256: 9de524ddae8fa72f0be48b52876f38f76d51a39bab47f2b14996a4e3b3917b3a
 frame: 712 distinct colours, 46.6% dominant
-taken: 2026-12-02T20:57:51.082Z
+taken: 2026-12-02T21:02:42.915Z
 
 title: Kepler
 station: replay

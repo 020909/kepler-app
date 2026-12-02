@@ -1,9 +1,9 @@
 scene: shell-200pct
 image: docs/captures/shell-200pct.png
 pixels: 1280x800
-sha256: b52eb8d04e6b5e50fd947b608b9d045a8eec1847b4659c4360a47a763bf4a753
-frame: 588 distinct colours, 48% dominant
-taken: 2026-12-02T20:57:13.203Z
+sha256: 2241c0077a9bfef54da1d3ce349a30f87e2ccc9070ab54b21d16e292ad2563a4
+frame: 580 distinct colours, 47.1% dominant
+taken: 2026-12-02T21:02:05.270Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 540
+text length: 528
 adopt: null
 deploy-state: null
 deploy source: null

@@ -1,9 +1,9 @@
 scene: polish-shell-1440x900
 image: docs/captures/polish-shell-1440x900.png
 pixels: 1440x900
-sha256: 9aed24f158c137cd28ce5b5a68827e223a1103a0eae0c0b0c743efe6b96f59c3
-frame: 623 distinct colours, 48.7% dominant
-taken: 2026-12-02T20:52:09.278Z
+sha256: 84a8f5925e94c43ca8fec127ce0590321eb3fb7af34bb9a3f4ed1fac31eaaaa6
+frame: 563 distinct colours, 47% dominant
+taken: 2026-12-02T21:03:34.917Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 936
+text length: 1057
 adopt: null
 deploy-state: null
 deploy source: null
@@ -43,7 +43,7 @@ physical rows: 0
 physical file: null
 physical assumption: null
 station title: What should the robot learn?
-canvas: 664x276 at 56,119
+canvas: 780x726 at 232,119
 data state: null
 workbench: null
 agent pane: null
@@ -55,4 +55,4 @@ loop steps: 0 (0 running)
 loop result: null — null
 attempt: null — null — word null null
 subject: 1 × AgentNo modelRecordCloseChatProposed diffsTraceCloud models are coming sooncloud models: coming soon — this beta ships no cloud key. This run is a script until 
-horizontal overflow: 52px
+horizontal overflow: 0px

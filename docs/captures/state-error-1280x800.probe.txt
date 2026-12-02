@@ -1,9 +1,9 @@
 scene: state-error-1280x800
 image: docs/captures/state-error-1280x800.png
 pixels: 1280x800
-sha256: 5f94cd3f958425859fb248857c309b36d82b06c74b0215de65e10b82c5836b1f
-frame: 684 distinct colours, 57.9% dominant
-taken: 2026-12-02T20:53:18.052Z
+sha256: c8fdbd0789acaf87fcdc5f0b0b5d8d5140baddddcea5752cb6a5083f91a3bfa1
+frame: 647 distinct colours, 46.9% dominant
+taken: 2026-12-02T21:07:37.772Z
 
 title: Kepler
 station: data
@@ -14,7 +14,7 @@ rows: 0
 dataset id: null
 error file: /Users/alymaknojiya/.capy/worktrees/jam_01M8W76866ZWMR8AGYTPAEZ0HX/kepler-app/fixtures/vocabulary/data/pusht_vocab
 error sentence: Kepler cannot read this dataset: there is no episode metadata under meta/episodes
-text length: 739
+text length: 1494
 adopt: null
 deploy-state: null
 deploy source: null
@@ -43,7 +43,7 @@ physical rows: 0
 physical file: null
 physical assumption: null
 station title: Data
-canvas: 584x237 at 56,110
+canvas: 728x322 at 232,119
 data state: error
 workbench: null
 agent pane: null
@@ -55,4 +55,4 @@ loop steps: 0 (0 running)
 loop result: null — null
 attempt: null — null — word null null
 subject: 1 × Data/Users/alymaknojiya/.capy/worktrees/jam_01M8W76866ZWMR8AGYTPAEZ0HX/kepler-app/fixtures/vocabulary/data/pusht_vocabKepler cannot read this dataset: there is 
-horizontal overflow: 132px
+horizontal overflow: 0px

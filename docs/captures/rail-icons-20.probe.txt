@@ -1,9 +1,9 @@
 scene: rail-icons-20
 image: docs/captures/rail-icons-20.png
 pixels: 1280x800
-sha256: eb058a4723cf74fa926f116671c2e97b3de51651865c2473ddf65dc30c6934df
-frame: 579 distinct colours, 47.7% dominant
-taken: 2026-12-02T20:51:59.123Z
+sha256: dc3d0a0cf020f0643f800f9d04399241e7df61b89f0478e1b8a92480dfab662a
+frame: 507 distinct colours, 64.5% dominant
+taken: 2026-12-02T21:03:24.894Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 536
+text length: 657
 adopt: null
 deploy-state: null
 deploy source: null
@@ -43,7 +43,7 @@ physical rows: 0
 physical file: null
 physical assumption: null
 station title: What should the robot learn?
-canvas: 584x226 at 56,119
+canvas: 1048x636 at 232,109
 data state: null
 workbench: null
 agent pane: null
@@ -55,15 +55,15 @@ loop steps: 0 (0 running)
 loop result: null — null
 attempt: null — null — word null null
 subject: 9 × 
-horizontal overflow: 132px
+horizontal overflow: 0px
 
 glyphs: station | svg px | svg centre dy | ink padding L/R/T/B | label gap | paths
-  loop       | 16x16 at x=10 | 0 | 2.5/2.5/2.5/2.5 | -35.5 | 1
-  project    | 16x16 at x=10 | 0 | 2.5/2.5/2/3.5 | -35.5 | 2
-  code       | 16x16 at x=10 | 0 | 2/2/4.5/4.5 | -35.5 | 2
-  record     | 16x16 at x=10 | 0 | 2/2/2/2 | -35.5 | 2
-  train      | 16x16 at x=10 | 0 | 2/2/3.5/2.5 | -35.5 | 2
-  data       | 16x16 at x=10 | 0 | 2.5/2.5/2/2 | -35.5 | 2
-  visualise  | 16x16 at x=10 | 0 | 2.5/2.5/2.5/2.5 | -35.5 | 4
-  replay     | 16x16 at x=10 | 0 | 5/3.5/3.5/3.5 | -35.5 | 1
-  evaluate   | 16x16 at x=10 | 0 | 2/2/2/2 | -35.5 | 2
+  loop       | 16x16 at x=10 | 0 | 2.5/2.5/2.5/2.5 | 10 | 1
+  project    | 16x16 at x=10 | 0 | 2.5/2.5/2/3.5 | 10 | 2
+  code       | 16x16 at x=10 | 0 | 2/2/4.5/4.5 | 10 | 2
+  record     | 16x16 at x=10 | 0 | 2/2/2/2 | 10 | 2
+  train      | 16x16 at x=10 | 0 | 2/2/3.5/2.5 | 10 | 2
+  data       | 16x16 at x=10 | 0 | 2.5/2.5/2/2 | 10 | 2
+  visualise  | 16x16 at x=10 | 0 | 2.5/2.5/2.5/2.5 | 10 | 4
+  replay     | 16x16 at x=10 | 0 | 5/3.5/3.5/3.5 | 10 | 1
+  evaluate   | 16x16 at x=10 | 0 | 2/2/2/2 | 10 | 2

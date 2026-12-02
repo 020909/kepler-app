@@ -1,0 +1,44 @@
+station-loop-1280x800 | 1280x800 | 506c | 64.5% | ec74afeb611ec7d2 | loop | needs-you | 2×pick up the wide cup
+station-loop-1440x900 | 1440x900 | 378c | 67.2% | 6e78462b8efd57f8 | loop | needs-you | 2×pick up the wide cup
+station-project-1280x800 | 1280x800 | 419c | 68% | 30721e76068f42bb | project | none | 0×
+station-project-1440x900 | 1440x900 | 336c | 70% | 6f6c68abb1903b5c | project | none | 0×
+station-code-1280x800 | 1280x800 | 418c | 54.2% | 00eb8939a454824c | code | none | 3×Workbench
+station-code-1440x900 | 1440x900 | 330c | 57.7% | aa5deed8e4024b20 | code | none | 3×Workbench
+station-record-1280x800 | 1280x800 | 492c | 77.5% | bb322f533e3f39fc | record | needs-you | 0×
+station-record-1440x900 | 1440x900 | 407c | 71.9% | 9051251037badef6 | record | needs-you | 0×
+station-train-1280x800 | 1280x800 | 692c | 47.2% | 08e1c78805fc5c4b | train | composing | 0×
+station-train-1440x900 | 1440x900 | 584c | 48.6% | 32919e2f89c81504 | train | composing | 0×
+station-data-1280x800 | 1280x800 | 515c | 66.4% | 1507a31e1d4bb659 | data | empty | 3×Open a folder
+station-data-1440x900 | 1440x900 | 404c | 68.7% | 4f772414f36e7e73 | data | empty | 3×Open a folder
+station-visualise-1280x800 | 1280x800 | 444c | 67.9% | 5a2c4557851eab4f | visualise | none | 0×
+station-visualise-1440x900 | 1440x900 | 346c | 69.9% | ad9d1da99c36e0b4 | visualise | none | 0×
+station-replay-1280x800 | 1280x800 | 572c | 65.6% | 6d033d0d6819a8d0 | replay | none | 1×Open a folder
+station-replay-1440x900 | 1440x900 | 468c | 68.3% | 96448a5e6baf717f | replay | none | 1×Open a folder
+station-evaluate-1280x800 | 1280x800 | 399c | 65.4% | b54073a0fa7dce56 | evaluate | none | 1×Open a folder
+station-evaluate-1440x900 | 1440x900 | 321c | 67.7% | 427d91309135c69e | evaluate | none | 1×Open a folder
+shell-200pct | 1280x800 | 580c | 47.1% | 2241c0077a9bfef5 | loop | needs-you | null×
+data-1280x800 | 1280x800 | 683c | 57.9% | 188420b64cd910ff | data | error | null×
+deploy-1280x800 | 1280x800 | 534c | 62.3% | 2d9c4c0b18db65c4 | train | none | null×
+deploy-halt-1280x800 | 1280x800 | 516c | 60.7% | 6bc084b578bdbbac | train | none | null×
+deploy-refused-1280x800 | 1280x800 | 543c | 57.9% | 88c08f84455adc0c | train | none | null×
+first-launch-1280x800 | 1280x800 | 366c | 93.8% | be3d835b98215c84 | train | composing | null×
+cross-sim-1280x800 | 1280x800 | 771c | 58.8% | e22bdf3b4dc16c36 | replay | none | null×
+attribution-1280x800 | 1280x800 | 712c | 46.6% | 9de524ddae8fa72f | replay | none | null×
+physical-1280x800 | 1280x800 | 601c | 53.9% | a5debbdd5144b887 | code | none | null×
+update-1280x800 | 1280x800 | 516c | 51.4% | 677c9dcb94c69e49 | loop | needs-you | null×
+rail-icons-16 | 1280x800 | 506c | 64.5% | 5687a79d2f385c96 | loop | needs-you | 9×
+rail-icons-20 | 1280x800 | 507c | 64.5% | dc3d0a0cf020f064 | loop | needs-you | 9×
+polish-shell-1280x800 | 1280x800 | 678c | 48.9% | 18a59c4dac528d6c | loop | needs-you | 1×AgentNo modelRecordCloseChatProposed dif
+polish-shell-1440x900 | 1440x900 | 563c | 47% | 84a8f5925e94c43c | loop | needs-you | 1×AgentNo modelRecordCloseChatProposed dif
+polish-shell-1680x1050 | 1680x1050 | 481c | 49% | 4e804d6c67dffeac | loop | needs-you | 1×AgentNo modelRecordCloseChatProposed dif
+polish-data-1280x800 | 1280x800 | 515c | 66.4% | 1507a31e1d4bb659 | data | empty | 3×Open a folder
+polish-data-1440x900 | 1440x900 | 404c | 68.7% | 4f772414f36e7e73 | data | empty | 3×Open a folder
+polish-data-1680x1050 | 1680x1050 | 380c | 74.6% | 43f54b1d41d3b752 | data | empty | 3×Open a folder
+polish-train-1280x800 | 1280x800 | 692c | 47.2% | 08e1c78805fc5c4b | train | composing | 0×
+polish-train-1440x900 | 1440x900 | 586c | 48.6% | a93c664e2db0f6a4 | train | composing | 0×
+polish-train-1680x1050 | 1680x1050 | 601c | 50.5% | 87bccc04883e3a7d | train | composing | 0×
+state-loading-1280x800 | 1280x800 | 634c | 47.3% | 6d27f809af339952 | train | started | 1×attempt sleep-mx6m8699 · running
+state-partial-1280x800 | 1280x800 | 806c | 46% | 8a5aed8d741fdfa7 | loop | running | 9×parsedone0.0 spick-and-place · table (un
+state-error-1280x800 | 1280x800 | 647c | 46.9% | c8fdbd0789acaf87 | data | error | 1×Data/Users/alymaknojiya/.capy/worktrees/
+state-permission-1280x800 | 1280x800 | 410c | 24.4% | 21e07db73032e00e | loop | needs-you | 1×No model connected. Add a key to chat.
+state-done-1280x800 | 1280x800 | 660c | 47.4% | 092b5b607534ea89 | train | started | 1×attempt echo-mx6manme · exited · exit 0
