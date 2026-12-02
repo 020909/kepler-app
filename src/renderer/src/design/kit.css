@@ -178,7 +178,7 @@
 .operation-primary {
   border-color: transparent;
   background: var(--ink);
-  color: var(--void);
+  color: var(--on-accent);
 }
 
 .wb-open {
@@ -190,7 +190,7 @@
 .compose-go:hover:not(:disabled),
 .sweep-run:hover:not(:disabled),
 .operation-primary:hover:not(:disabled) {
-  background: var(--on-dark);
+  background: var(--accent-pressed);
 }
 
 .takes-open:hover,
@@ -298,13 +298,13 @@ select {
   border-color: transparent;
   border-radius: var(--radius-md);
   background: var(--ink);
-  color: var(--void);
+  color: var(--on-accent);
   font-weight: var(--weight-500);
 }
 
 .rig-connect:hover:not(:disabled),
 .launch-confirm:hover:not(:disabled) {
-  background: var(--on-dark);
+  background: var(--accent-pressed);
 }
 
 /* Record: the rig checklist reads as rows, not a log. ------------------- */
@@ -488,7 +488,7 @@ select {
   padding: 0 var(--space-12);
   border-radius: var(--radius-md);
   background: var(--ink);
-  color: var(--void);
+  color: var(--on-accent);
   font-size: var(--type-caption);
   font-weight: var(--weight-500);
   cursor: pointer;
@@ -530,7 +530,7 @@ select {
   height: 30px;
   border-radius: var(--radius-md);
   background: var(--accent);
-  color: var(--void);
+  color: var(--on-accent);
 }
 
 .operation-form .operation-primary:disabled {
@@ -650,7 +650,7 @@ select {
   padding: 0 var(--space-12);
   border-radius: var(--radius-md);
   background: var(--ink);
-  color: var(--void);
+  color: var(--on-accent);
   font-weight: var(--weight-500);
 }
 

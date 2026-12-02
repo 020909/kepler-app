@@ -14,6 +14,7 @@ import {
   radii,
   shell,
   spaceScale,
+  themeValues,
   typeScale,
 } from './tokens.ts';
 
@@ -21,13 +22,17 @@ const HEADER = `/*
  * Generated from src/renderer/src/design/tokens.ts by scripts/emit-tokens.mjs.
  * Do not edit: edit the registry and run \`pnpm tokens:emit\`.
  *
- * One theme. There is no light variant and no attribute switches these values.
+ * Two themes, one set of names. Dark is the default. Light is selected by the operating
+ * system's \`prefers-color-scheme\` and overridden by an explicit \`data-theme\` on the root
+ * element, which is the appearance setting's own switch: \`dark\` or \`light\` pins the theme,
+ * and its absence follows the system.
  */
 `;
 
-function colorBlock(): string {
-  return Object.entries(colorTokens)
-    .map(([name, token]) => `  --${name}: ${token.value};`)
+/** The colour declarations for one theme, in the registry's own order. */
+function colorBlock(values: Readonly<Record<string, string>>): string {
+  return Object.keys(colorTokens)
+    .map((name) => `  --${name}: ${values[name]};`)
     .join('\n');
 }
 
@@ -140,12 +145,11 @@ export function unemittedReads(
   return missing;
 }
 
-export function emitTokensCss(): string {
-  return [
-    HEADER,
-    `:root {
+function themeBlock(): string {
+  const light = colorBlock(themeValues.light);
+  return `:root {
   color-scheme: dark;
-${colorBlock()}
+${colorBlock(themeValues.dark)}
 ${typeBlock()}
 ${spaceBlock()}
 ${motionBlock()}
@@ -153,15 +157,39 @@ ${motionBlock()}
   --field-height: ${density.field}px;
 }
 
+/*
+ * The system's preference, unless the appearance setting has pinned a theme. The \`not\` is what
+ * makes an explicit \`data-theme="dark"\` survive a light operating system.
+ */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+${indent(light, 4)}
+  }
+}
+
+/* The explicit setting. It wins over the media query by coming last, at the same specificity. */
+:root[data-theme='light'] {
+  color-scheme: light;
+${indent(light, 2)}
+}
+
 @media (min-width: ${density.compactBelow}px) {
   :root {
     --row-height: ${density.regular}px;
   }
+}`;
 }
 
-${frameBlock()}
-`,
-    tailwindThemeBlock(),
-    '',
-  ].join('\n');
+/** Re-indents an emitted block so a nested theme reads as nested rather than as pasted. */
+function indent(block: string, spaces: number): string {
+  const pad = ' '.repeat(spaces);
+  return block
+    .split('\n')
+    .map((line) => pad + line)
+    .join('\n');
+}
+
+export function emitTokensCss(): string {
+  return [HEADER, themeBlock(), '', frameBlock(), '', tailwindThemeBlock(), ''].join('\n');
 }

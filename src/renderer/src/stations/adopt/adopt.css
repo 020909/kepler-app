@@ -253,8 +253,8 @@
 }
 
 .adopt-acts[data-primary='open'] .adopt-open:hover {
-  background: var(--on-dark);
-  color: var(--void);
+  background: var(--accent-pressed);
+  color: var(--on-accent);
 }
 
 .adopt-foot {

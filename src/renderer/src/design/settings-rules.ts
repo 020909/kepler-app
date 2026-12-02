@@ -161,7 +161,10 @@ export function editorOptionsOf(values: Readonly<Record<string, SettingValue>>):
 
 /**
  * The CSS variables the appearance settings set. The stylesheet reads them; nothing here draws.
- * Theme is dark only for the beta, so there is no variable to switch: the one theme is the theme.
+ *
+ * The theme is not one of them. It is an attribute rather than a variable because the generated
+ * stylesheet has to hold two whole palettes, and a variable can only override one of them at a
+ * time; see `themeOf` and `applyAppearance`.
  */
 export function appearanceVariables(values: Readonly<Record<string, SettingValue>>): Readonly<Record<string, string>> {
   const density = values['appearance.density'] === 'compact' ? '30px' : '32px';
@@ -186,4 +189,13 @@ export function appearanceVariables(values: Readonly<Record<string, SettingValue
 export function applyAppearance(target: HTMLElement, values: Readonly<Record<string, SettingValue>>): void {
   for (const [name, value] of Object.entries(appearanceVariables(values))) target.style.setProperty(name, value);
   target.setAttribute('data-frame-cap', String(frameBudgetOf(values).fps));
+  const theme = themeOf(values);
+  if (theme === 'system') target.removeAttribute('data-theme');
+  else target.setAttribute('data-theme', theme);
+}
+
+/** The theme the appearance setting pins, or `system` to let the operating system choose. */
+export function themeOf(values: Readonly<Record<string, SettingValue>>): 'system' | 'dark' | 'light' {
+  const value = values['appearance.theme'];
+  return value === 'dark' || value === 'light' ? value : 'system';
 }

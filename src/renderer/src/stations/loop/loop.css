@@ -145,7 +145,7 @@
   margin-left: auto;
   border-radius: 9px;
   background: var(--accent);
-  color: var(--void);
+  color: var(--on-accent);
   cursor: pointer;
   transition: background-color var(--motion-hover) var(--ease-hover), opacity var(--motion-hover) var(--ease-hover);
 }
@@ -676,13 +676,13 @@
   padding: 0 var(--space-12);
   border-radius: var(--radius-md);
   background: var(--ink);
-  color: var(--void);
+  color: var(--on-accent);
   font-weight: var(--weight-500);
   cursor: pointer;
 }
 
 .loop-sign:hover {
-  background: var(--on-dark);
+  background: var(--accent-pressed);
 }
 
 .loop-foot {

@@ -124,7 +124,7 @@
   padding: var(--space-4) var(--space-12);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--void);
+  color: var(--on-accent);
   background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);

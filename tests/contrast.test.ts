@@ -12,8 +12,17 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AA, contrastPairs, contrastRatio, failingPairs, luminance, parseColor } from '../src/renderer/src/design/contrast.ts';
-import { colorTokens, semanticTokens, textTokens } from '../src/renderer/src/design/tokens.ts';
+import {
+  AA,
+  THEMES,
+  contrastPairs,
+  contrastRatio,
+  failingPairs,
+  filledPairs,
+  luminance,
+  parseColor,
+} from '../src/renderer/src/design/contrast.ts';
+import { colorTokens, semanticTokens, textTokens, themeValues } from '../src/renderer/src/design/tokens.ts';
 
 describe('contrast', () => {
   it('computes the ratios WCAG publishes', () => {
@@ -25,15 +34,30 @@ describe('contrast', () => {
     expect(parseColor('rgba(255, 255, 255, 0.72)')).toMatchObject({ alpha: 0.72 });
   });
 
-  it('paints every information colour at AA on every surface', () => {
-    const failures = failingPairs();
-    expect(failures.map((pair) => `${pair.foreground} on ${pair.background} is ${pair.ratio.toFixed(2)}:1`)).toEqual([]);
+  it('paints every information colour at AA on every surface, in both themes', () => {
+    for (const theme of THEMES) {
+      const failures = failingPairs(theme);
+      expect(
+        failures.map((pair) => `${theme}: ${pair.foreground} on ${pair.background} is ${pair.ratio.toFixed(2)}:1`),
+      ).toEqual([]);
+    }
   });
 
-  it('judges all five surfaces and all eight information colours', () => {
-    const pairs = contrastPairs();
-    expect(pairs).toHaveLength(5 * 8);
-    for (const pair of pairs) expect(pair.ratio).toBeGreaterThanOrEqual(AA.text);
+  it('judges all five surfaces and all eight information colours, in both themes', () => {
+    for (const theme of THEMES) {
+      const pairs = contrastPairs(theme);
+      expect(pairs, theme).toHaveLength(5 * 8);
+      for (const pair of pairs) expect(pair.ratio, `${theme}: ${pair.foreground} on ${pair.background}`).toBeGreaterThanOrEqual(AA.text);
+    }
+  });
+
+  it('paints the label on a filled primary at AA, and inverts it with the theme', () => {
+    for (const theme of THEMES) {
+      for (const pair of filledPairs(theme)) expect(pair.ratio, `${theme}: ${pair.foreground}`).toBeGreaterThanOrEqual(AA.text);
+    }
+    // The label is the one token that has to flip: dark text on a light fill, light on a dark one.
+    expect(luminance(parseColor(themeValues.dark['on-accent']))).toBeLessThan(luminance(parseColor(themeValues.dark.accent)));
+    expect(luminance(parseColor(themeValues.light['on-accent']))).toBeGreaterThan(luminance(parseColor(themeValues.light.accent)));
   });
 
   it('keeps ash and stone out of the information set', () => {
@@ -75,6 +99,11 @@ describe('contrast', () => {
     expect(selected).toBeGreaterThanOrEqual(AA.text);
     const accentOnSurface = contrastRatio(parseColor(colorTokens.accent.value), parseColor(colorTokens.surface.value));
     expect(accentOnSurface).toBeGreaterThanOrEqual(AA.text);
+    for (const theme of THEMES) {
+      const values = themeValues[theme];
+      expect(contrastRatio(parseColor(values.ink), parseColor(values.card)), theme).toBeGreaterThanOrEqual(AA.text);
+      expect(contrastRatio(parseColor(values.accent), parseColor(values.surface)), theme).toBeGreaterThanOrEqual(AA.text);
+    }
   });
 });
 

@@ -248,7 +248,7 @@
   padding: 0 var(--space-12);
   border-radius: var(--radius-md);
   background: var(--ink);
-  color: var(--void);
+  color: var(--on-accent);
   font-size: var(--type-caption);
   font-weight: var(--weight-500);
   cursor: pointer;

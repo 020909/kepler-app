@@ -6,12 +6,16 @@
  * product actually puts on screen, so "the text is readable" is a number a test can check against
  * the AA threshold instead of a claim in a design document.
  *
+ * Every pair is judged per theme, because there are two palettes and one of them reads on #1F1F1F
+ * while the other reads on #E9E9E9. A value that passes in one theme says nothing about the other:
+ * the dark palette's amber is 13:1 on its own card and 1.5:1 on the light one.
+ *
  * `ash` and `stone` are deliberately outside the information pairs: the registry says they are for
  * disabled text and for marks, never for information, so they are exempt from the body-text
  * threshold in the same way a disabled control is exempt from WCAG. Anything that carries a word a
  * person must read is in the table below and must pass.
  */
-import { colorTokens } from './tokens.ts';
+import { THEME_NAMES, themeValues, type ColorTokenName, type ThemeName } from './tokens.ts';
 
 export type Rgb = { readonly r: number; readonly g: number; readonly b: number };
 
@@ -56,6 +60,8 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
 /** The AA thresholds: 4.5 for body text, 3 for large text and for a non-text mark. */
 export const AA = { text: 4.5, large: 3 } as const;
 
+export const THEMES: readonly ThemeName[] = THEME_NAMES;
+
 /** The surfaces text is painted on. */
 const SURFACES = ['canvas', 'well', 'surface', 'elevated', 'card'] as const;
 
@@ -70,13 +76,14 @@ export interface ContrastPair {
   readonly passes: boolean;
 }
 
-/** Every information colour on every surface: the table the test judges. */
-export function contrastPairs(): readonly ContrastPair[] {
+/** Every information colour on every surface, in one theme: the table the test judges. */
+export function contrastPairs(theme: ThemeName = 'dark'): readonly ContrastPair[] {
+  const values = themeValues[theme];
   const pairs: ContrastPair[] = [];
   for (const backdrop of SURFACES) {
-    const background = parseColor(colorTokens[backdrop].value);
+    const background = parseColor(values[backdrop]);
     for (const name of INFORMATION) {
-      const foreground = composite(parseColor(colorTokens[name].value), background);
+      const foreground = composite(parseColor(values[name]), background);
       const ratio = contrastRatio(foreground, background);
       pairs.push({ foreground: name, background: backdrop, ratio, threshold: AA.text, passes: ratio >= AA.text });
     }
@@ -84,7 +91,27 @@ export function contrastPairs(): readonly ContrastPair[] {
   return pairs;
 }
 
-/** The pairs that fail AA, which the test asserts is empty. */
-export function failingPairs(): readonly ContrastPair[] {
-  return contrastPairs().filter((pair) => !pair.passes);
+/** The pairs that fail AA in a theme, which the test asserts is empty. */
+export function failingPairs(theme: ThemeName = 'dark'): readonly ContrastPair[] {
+  return contrastPairs(theme).filter((pair) => !pair.passes);
+}
+
+/**
+ * The label on a control filled with a token, which is a pair the surface table cannot see.
+ *
+ * A filled primary is a light fill in the dark theme and a dark one in the light theme, so its
+ * label is the one colour in the ramp that has to invert with it. `--on-accent` exists for this
+ * pair and nothing else.
+ */
+export function filledPairs(theme: ThemeName = 'dark'): readonly ContrastPair[] {
+  const values = themeValues[theme];
+  const background = parseColor(values.accent);
+  const foreground = parseColor(values['on-accent']);
+  const ratio = contrastRatio(foreground, background);
+  return [{ foreground: 'on-accent on accent', background: 'accent', ratio, threshold: AA.text, passes: ratio >= AA.text }];
+}
+
+/** The value of one token in one theme, for a test that needs the string. */
+export function tokenValue(theme: ThemeName, name: ColorTokenName): string {
+  return themeValues[theme][name];
 }

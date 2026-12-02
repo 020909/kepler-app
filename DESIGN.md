@@ -16,21 +16,29 @@ Kepler is Cursor for physical AI. It should feel like Cursor's agents window, Li
 
 Everything lives in `src/renderer/src/design/tokens.ts`. Run `pnpm tokens:emit` after any change. Never hard-code a colour.
 
-| Use | Token | Value |
-| --- | --- | --- |
-| Window background | `--canvas` | `#0F0E0D` (warm near-black, never pure black) |
-| Sidebar, cards, panels | `--surface` | `#141312` |
-| Inputs, hovered rows | `--elevated` | `#1B1A18` |
-| Selected row, raised chip | `--card` | `#22211F` |
-| Borders (always 1px) | `--hairline` | `#2B2A27` |
-| Headings, primary text | `--ink` | `#EDECEA` |
-| Body text | `--body` | `#D2D0CC` |
-| Secondary text (lowest level for information) | `--mute` | `#A29F99` |
-| Hints, disabled | `--ash` | `#6E6B66` |
-| Accent | `--accent` | `#FF6A3D` signal orange, flat, never glowing |
-| Verdicts | `--pass` `--warn` `--fail` `--info` | green, amber, red, blue: results only, never chrome |
+There are two themes and they share one set of names. Dark is the default. Light is chosen by the operating system's `prefers-color-scheme` and overridden by `appearance.theme` in Settings, which sets `data-theme` on the root element; `system` removes it and hands the choice back to the operating system. A theme never adds a token name: the same `--ink` is #EDEDED in one and #0A0A0A in the other.
 
-**Accent rules.** Orange is for the one main action on a screen (the Run button in the composer, the agent's send button), the logo and the running state. It is never a border glow, a gradient or a shadow. Selected navigation uses `--card`, not orange.
+| Use | Token | Dark | Light |
+| --- | --- | --- | --- |
+| Window background | `--canvas` | `#0A0A0A` | `#FFFFFF` |
+| Recess, code well | `--well` | `#060606` | `#F6F6F6` |
+| Sidebar, cards, panels | `--surface` | `#0F0F0F` | `#FAFAFA` |
+| Inputs, hovered rows | `--elevated` | `#161616` | `#F1F1F1` |
+| Selected row, raised chip | `--card` | `#1F1F1F` | `#E9E9E9` |
+| Borders (always 1px) | `--hairline` | `#262626` | `#E2E2E2` |
+| Headings, primary text | `--ink` | `#EDEDED` | `#0A0A0A` |
+| Body text | `--body` | `#B5B5B5` | `#3F3F3F` |
+| Secondary text (lowest level for information) | `--mute` | `#8C8C8C` | `#5C5C5C` |
+| Hints, disabled | `--ash` | `#5C5C5C` | `#8A8A8A` |
+| Primary emphasis | `--accent` | `#EDEDED` | `#0A0A0A` |
+| Label on a filled primary | `--on-accent` | `#0A0A0A` | `#FFFFFF` |
+| Verdicts | `--pass` `--warn` `--fail` `--info` | green, amber, red, blue | retuned for white: `#15702F` `#8A5A00` `#B32020` `#1660C0` |
+
+Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both themes. There is no shadow anywhere: depth is the ladder.
+
+**Accent rules.** The chrome has no hue. Orange is retired. `--accent` is the neutral primary, and it is for the one main action on a screen (the Run button in the composer, the agent's send button) and the logo. Selected navigation uses `--card`, not the primary.
+
+**The verdict hues are the only saturated colour on the screen.** They are identical in meaning across the two themes and never appear on chrome.
 
 **Type scale** (Geist): 12 micro · 13 caption · 14 body · 15 title · 17 section · 24 page title · 30 stat. The Home question is 32px/600. A hero number (a success rate) is 56px/600 with -0.04em tracking. Weights are 400, 500 and 600 only.
 

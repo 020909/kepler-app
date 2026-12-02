@@ -304,6 +304,8 @@ function optionsFor(key: string): readonly string[] {
   switch (key) {
     case 'appearance.density':
       return ['comfortable', 'compact'];
+    case 'appearance.theme':
+      return ['system', 'dark', 'light'];
     case 'editor.diagnostics':
       return ['error', 'warning', 'off'];
     case 'storage.prune':

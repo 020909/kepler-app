@@ -111,7 +111,7 @@
   background: var(--accent);
   border: none;
   border-radius: var(--radius-sm);
-  color: var(--ink);
+  color: var(--on-accent);
   font-size: var(--type-caption);
 }
 

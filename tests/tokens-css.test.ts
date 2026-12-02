@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emitTokensCss, unemittedReads } from '../src/renderer/src/design/emit.ts';
-import { colorTokens } from '../src/renderer/src/design/tokens.ts';
+import { colorTokens, lightValues } from '../src/renderer/src/design/tokens.ts';
 
 const STYLESHEET = 'src/renderer/src/design/tokens.generated.css';
 
@@ -19,11 +19,27 @@ describe('the token stylesheet', () => {
     }
   });
 
-  it('is one dark theme, with no attribute to switch it', () => {
+  it('carries both themes, and switches on the system preference and on the explicit setting', () => {
     const css = emitTokensCss();
     expect(css).toContain('color-scheme: dark');
-    expect(css).not.toContain('data-theme');
-    expect(css).not.toContain('color-scheme: light');
+    expect(css).toContain('color-scheme: light');
+    expect(css).toContain('@media (prefers-color-scheme: light)');
+    expect(css).toContain(":root[data-theme='light']");
+    // The system preference must not beat a person who pinned dark.
+    expect(css).toContain(":root:not([data-theme='dark'])");
+    // Same names in both blocks: a token the light theme forgets is a declaration that resolves
+    // to the dark value and paints a white label on a white input.
+    const light = /:root\[data-theme='light'\]\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    for (const name of Object.keys(colorTokens)) {
+      expect(light, name).toContain(`--${name}: ${lightValues[name as keyof typeof lightValues]};`);
+    }
+  });
+
+  it('rides no colour on the system preference block that the registry does not own', () => {
+    const css = emitTokensCss();
+    const system = /@media \(prefers-color-scheme: light\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    expect(system).toContain('--canvas: #FFFFFF;');
+    expect(system).not.toContain('--canvas: #0A0A0A;');
   });
 
   it('carries no shadow, because depth is the surface ladder', () => {

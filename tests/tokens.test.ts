@@ -17,6 +17,9 @@ import {
   surfaceTokens,
   textTokens,
   typeScale,
+  THEME_NAMES,
+  lightValues,
+  themeValues,
 } from '../src/renderer/src/design/tokens.ts';
 
 const HEX = /^#[0-9A-F]{6}$/;
@@ -49,19 +52,38 @@ describe('colour', () => {
     }
   });
 
-  it('has no light theme to switch to', () => {
+  it('carries two themes, dark and light, under one set of names', () => {
+    expect(THEME_NAMES).toEqual(['dark', 'light']);
+    // A token is one name and one role, and each theme supplies a value for it. There is no
+    // `-light` suffix in the vocabulary and no separate light ramp for a sheet to reach for.
     for (const token of Object.values(colorTokens)) {
       expect(Object.keys(token)).not.toContain('light');
       expect(Object.keys(token)).not.toContain('dark');
     }
+    const names = Object.keys(colorTokens).sort();
+    expect(Object.keys(lightValues).sort()).toEqual(names);
+    for (const theme of THEME_NAMES) expect(Object.keys(themeValues[theme]).sort(), theme).toEqual(names);
   });
 
-  it('carries the surface ladder as four steps, lightest last', () => {
-    const ladder = [surfaceTokens.canvas, surfaceTokens.surface, surfaceTokens.elevated, surfaceTokens.card];
-    const values = ladder.map((token) => luminance(token.value));
-    expect([...values].sort((a, b) => a - b)).toEqual(values);
+  it('gives the light theme every token a value, and none of them empty', () => {
+    for (const [name, value] of Object.entries(lightValues)) {
+      expect(value, name).toMatch(HEX.test(value) ? HEX : RGBA);
+    }
+    const dark = Object.fromEntries(Object.entries(colorTokens).map(([name, token]) => [name, token.value]));
+    expect(lightValues).not.toEqual(dark);
+  });
+
+  it('carries the surface ladder as four steps, and it runs the other way in the light theme', () => {
     expect(elevation.model).toBe('surface-ladder');
     expect(elevation.levels).toEqual(['canvas', 'surface', 'elevated', 'card']);
+    const rungs = ['canvas', 'surface', 'elevated', 'card'] as const;
+    const dark = rungs.map((rung) => luminance(themeValues.dark[rung]));
+    expect([...dark].sort((a, b) => a - b), 'dark climbs from canvas').toEqual(dark);
+    const light = rungs.map((rung) => luminance(themeValues.light[rung]));
+    expect([...light].sort((a, b) => b - a), 'light descends from canvas').toEqual(light);
+    // Well is a recess, not a rung: it sits below the surface it is cut into, in both themes.
+    expect(luminance(themeValues.dark.well)).toBeLessThan(luminance(themeValues.dark.surface));
+    expect(luminance(themeValues.light.well)).toBeLessThan(luminance(themeValues.light.surface));
   });
 
   it('carries the four semantic hues and only four', () => {
@@ -115,19 +137,23 @@ describe('colour', () => {
     }
   });
 
-  it('keeps the information ramp at 4.5 to 1 on every surface it is used on', () => {
+  it('keeps the information ramp at 4.5 to 1 on every surface it is used on, in both themes', () => {
     const planes = ['canvas', 'surface', 'elevated', 'card'] as const;
-    for (const plane of planes) {
-      for (const text of ['ink', 'body', 'charcoal', 'mute'] as const) {
-        const ratio = contrast(textTokens[text].value, surfaceTokens[plane].value);
-        expect(ratio, `${text} on ${plane}`).toBeGreaterThanOrEqual(4.5);
+    for (const theme of THEME_NAMES) {
+      for (const plane of planes) {
+        for (const text of ['ink', 'body', 'charcoal', 'mute'] as const) {
+          const ratio = contrast(themeValues[theme][text], themeValues[theme][plane]);
+          expect(ratio, `${theme}: ${text} on ${plane}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });
 
   it('keeps disabled and least emphasis text out of the information ramp', () => {
-    expect(contrast(textTokens.ash.value, surfaceTokens.canvas.value)).toBeLessThan(4.5);
-    expect(contrast(textTokens.stone.value, surfaceTokens.canvas.value)).toBeLessThan(4.5);
+    for (const theme of THEME_NAMES) {
+      expect(contrast(themeValues[theme].ash, themeValues[theme].canvas), theme).toBeLessThan(4.5);
+      expect(contrast(themeValues[theme].stone, themeValues[theme].canvas), theme).toBeLessThan(4.5);
+    }
   });
 });
 

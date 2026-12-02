@@ -12,7 +12,10 @@
  * Part 6.4 and 6.6 and is not the document's to set: a tool holding nine video
  * tiles and a 1,693 row table cannot breathe like a landing page.
  *
- * There is one theme. Not a light one that is off by default: none.
+ * There are two themes and they share one set of names. `colorTokens` is the dark palette, which
+ * is the default; `lightValues` is the same token names inverted onto white. Neither is a coat of
+ * paint over the other: the light theme carries its own text ramp and its own verdict hues,
+ * because a green that reads on #1F1F1F reads at 1.7:1 on white.
  */
 
 export type ColorToken = {
@@ -107,6 +110,10 @@ export const textTokens = {
     value: 'rgba(255, 255, 255, 0.72)',
     role: 'Translucent secondary text on dark',
   },
+  'on-accent': {
+    value: '#0A0A0A',
+    role: 'The label on a control filled with the neutral primary. It inverts with the theme, so a filled button is dark-on-light in the dark theme and light-on-dark in the light one',
+  },
   void: {
     value: '#000000',
     role: 'The scrim under an overlay. Never a surface, never a label',
@@ -181,7 +188,63 @@ export const colorTokens = {
   ...judgementToken,
 } as const;
 
+/** The themes the product ships. Dark is the default; light is the one the system can pick. */
+export const THEME_NAMES = ['dark', 'light'] as const satisfies readonly string[];
+export type ThemeName = (typeof THEME_NAMES)[number];
 export type ColorTokenName = keyof typeof colorTokens;
+
+/**
+ * The light palette: the same names, inverted onto white.
+ *
+ * The ladder flips direction rather than shades, because depth in a light theme is a slightly
+ * darker fill, so `card` — the top rung, the selected row — is the darkest thing here. The text
+ * ramp is the dark ramp read backwards and one step at a time, and `accent` is the neutral primary
+ * inverted, which is why a filled button is dark with a light label in this theme.
+ *
+ * The four verdict hues are not the dark ones lightened: amber at #FFC533 reads 1.5:1 on this
+ * theme's `card` and would be a colour no one can read. Each is retuned to the darkest value that
+ * still looks like its hue, and each is proved at AA against the darkest surface it can land on.
+ */
+export const lightValues = {
+  canvas: '#FFFFFF',
+  well: '#F6F6F6',
+  surface: '#FAFAFA',
+  elevated: '#F1F1F1',
+  card: '#E9E9E9',
+  hairline: '#E2E2E2',
+  'hairline-soft': 'rgba(0, 0, 0, 0.08)',
+  'hairline-strong': 'rgba(0, 0, 0, 0.16)',
+  ink: '#0A0A0A',
+  body: '#3F3F3F',
+  charcoal: '#2E2E2E',
+  mute: '#5C5C5C',
+  ash: '#8A8A8A',
+  stone: '#A6A6A6',
+  'on-dark': '#FFFFFF',
+  'on-dark-mute': 'rgba(255, 255, 255, 0.72)',
+  'on-accent': '#FFFFFF',
+  void: '#000000',
+  accent: '#0A0A0A',
+  'accent-pressed': '#2E2E2E',
+  'accent-soft': 'rgba(0, 0, 0, 0.06)',
+  pass: '#15702F',
+  warn: '#8A5A00',
+  fail: '#B32020',
+  info: '#1660C0',
+  judgement: '#0A0A0A',
+} as const satisfies Record<ColorTokenName, string>;
+
+/** The dark palette as plain values, so the two themes are read the same way. */
+export const darkValues = Object.fromEntries(
+  Object.entries(colorTokens).map(([name, token]) => [name, token.value]),
+) as Record<ColorTokenName, string>;
+
+/** Both themes, by name. One registry, two values per token. */
+export const themeValues: Readonly<Record<ThemeName, Readonly<Record<ColorTokenName, string>>>> = {
+  dark: darkValues,
+  light: lightValues,
+};
+
 export type SemanticTokenName = keyof typeof semanticTokens;
 
 /** Chrome is everything that is not a verdict or a piece of information. */
