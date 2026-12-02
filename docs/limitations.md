@@ -29,12 +29,18 @@ These are limits, not bugs to be discovered later.
   panel (`stations/compare/CrossSimPanel`) are built, tested and driven by their own tests, and no
   station body renders either one yet. Their tests prove the component; nothing proves a person can
   reach it, and this page is where that difference is written down instead of implied.
-- **A dead renderer is a dead window.** A renderer crash does not take the application down: the
-  window and its main process stay up and a redacted `kind renderer` report is written under the
-  profile's `crashes/`. But nothing reloads the page and nothing on screen says what happened, so a
-  person is left with a window that will not redraw or answer, and the next launch comes up normally
-  without mentioning it. `scripts/renderer-kill-drill.mjs` fails on exactly that; the launch gate
-  row that depends on this sentence stays open.
+- **A renderer that dies is reloaded; a window that keeps dying is not.** A renderer crash does not
+  take the application down. The window and its main process stay up, a redacted `kind renderer`
+  report is written under the profile's `crashes/`, the window that lost its renderer is reloaded,
+  and the reloaded page carries one sentence naming the crash and the report
+  (`src/main/crash/recovery.ts`, `tests/crash-renderer-recovery.test.ts`). Two reloads inside a
+  minute are allowed; a third death in that minute stops the reloading rather than reload in a loop,
+  and from then on the window stays dead until Kepler is reopened — the next launch prints the same
+  sentence instead of opening as if nothing happened. Proved on the dmg built from the tree now at
+  `86f9061a3`: `scripts/renderer-kill-drill.mjs` 11 of 11, the page reading back as station `loop`
+  872 ms after the `SIGKILL`, the recovery sentence naming `crashes/crash-1ea6140efab5.txt`, two
+  hidden window loads with `visible false`, and the relaunch on the same profile printing the
+  renderer sentence with safe mode off. The limit is the third death: nothing repaints after it.
 - **A fixed lie does not clear.** The one-click fix writes the physical overlay and the preview
   shows the difference, but discovery does not read `.kepler/overlay.v1.yaml` back, so the finding
   stays on screen after the fix is applied.
