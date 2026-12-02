@@ -1,6 +1,7 @@
 import { useMemo, useState, type JSX } from 'react';
 import type { Embodiment, Quaternion } from '../../../../shared/embodiment/types.ts';
 import type { SimulateResult } from '../../../../shared/mujoco.ts';
+import { refusalSentence } from '../../../../shared/refusal.ts';
 import { resolveObject, selectObject, useSelectedObject } from '@renderer/design/object-selection';
 import {
   detailOf,
@@ -123,7 +124,7 @@ export function WorldsSurface({ embodiment, modelFile = null, engine = 'MuJoCo',
     setRunning(true);
     void onSimulate({ id: embodiment.id })
       .then((answer) => setResult(answer))
-      .catch((error: unknown) => setResult({ ok: false, code: 'WORKER_CRASHED', sentence: error instanceof Error ? error.message : String(error) }))
+      .catch((error: unknown) => setResult({ ok: false, code: 'WORKER_CRASHED', sentence: refusalSentence(error) }))
       .finally(() => setRunning(false));
   };
 

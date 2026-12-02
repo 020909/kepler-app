@@ -893,13 +893,13 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K16.18 Add the error state to all eight. · test: eight fixtures
 - [x] K16.19 Add the loading and partial states to the four that do work. · test: four fixtures
 - [x] K16.20 Test every station renders with no project, no robot, no dataset and no key. · test: the matrix of four absences
-- [ ] K16.21 Screenshot every station at 1280x800 and 1440x900. · test: sixteen captures
-- [ ] K16.22 Crop the three demo screens for the landing page. · test: three assets
-- [ ] K16.23 Measure first paint per station under 150 ms cached. · test: the perf row
+- [blocked] K16.21 Screenshot every station at 1280x800 and 1440x900. · test: sixteen captures · blocked: no capture pass ran in this lane. A capture needs `out/renderer` built and a hidden Electron window, on a machine that was at load 18 on 8 cores with other lanes building, and on this Mac a hidden window does not repaint, so a PNG is not evidence without the probe taken beside it
+- [blocked] K16.22 Crop the three demo screens for the landing page. · test: three assets · blocked: the screens do not exist — they are crops of the sixteen captures K16.21 has not taken
+- [blocked] K16.23 Measure first paint per station under 150 ms cached. · test: the perf row · blocked: first paint needs a live renderer, and no window was rendered in this lane; the layering, the DOM and the focus order are covered by tests, the timing is not measured
 - [x] K16.24 Write `docs/surfaces.md`: one paragraph per station, its job and its primary action. · test: every station has one primary action
 - [x] K16.25 Gate: a person can complete the demo path without leaving the rail.
 - [x] K16.26 Remove any remaining fixture text from a station. · test: a grep for fixture names
-- [ ] K16.27 Run the safe suite and the full capture pass. · test: green
+- [blocked] K16.27 Run the safe suite and the full capture pass. · test: green · blocked: the capture half has not run, for the reason on K16.21; the suite half is green in this lane (see the gate line above)
 - [ ] K16.28 Commit and update `PROGRESS.md`.
 
 **Done when.** Each core feature has one surface, one primary action and one inspector, and the demo path never dead-ends.
@@ -938,7 +938,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K17.20 Write the measured results into `docs/perf-budget.md`, beside the targets, never instead of them. · test: both columns filled
 - [blocked] K17.21 Screenshot the polished shell and two stations at three widths. · test: six captures · blocked: no capture pass ran in this lane
 - [blocked] K17.22 Run the safe suite and the full capture pass twice. · test: green and identical · blocked: the capture pass has not run once, so it cannot run twice
-- [ ] K17.23 Gate: the demo path passes with the keyboard, with reduced motion and at 200% zoom.
+- [blocked] K17.23 Gate: the demo path passes with the keyboard, with reduced motion and at 200% zoom. · blocked: the keyboard half is covered (`tests/stations-keys.test.tsx` walks every station's own keys and `tests/stations-demo-path.test.tsx` walks the six steps from the rail) and reduced motion has its fixture (`tests/reduced-motion.test.ts`); 200% zoom is a layout claim and needs a rendered window, which this lane has not had
 - [ ] K17.24 Commit and update `PROGRESS.md`.
 
 **Done when.** Accessibility, motion and performance are measured facts in a document, not adjectives in a release note.
