@@ -1040,7 +1040,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K20.4 Run `pnpm ab:bench` and confirm all five rigged refusals. · test: `docs/ab.json`
 - [x] K20.5 Run the cross-sim and attribution demos twice if they landed; identical results. · test: the two JSON files
 - [ ] K20.6 Run the installer on three fresh user accounts or VMs, one with no network. · test: three install notes
-- [ ] K20.7 Run the demo script three times with a stopwatch, at 1280x800 and 1440x900. · test: the times are in the release note — **partly measured**: `pnpm demo` ran three times at 1,372 / 1,374 / 1,435 ms wall with the window ready in 428 / 433 / 430 ms and the same four outcomes each time, recorded in the release note. The runner takes no window size, so the 1280x800 and 1440x900 clause is unmet and the step stays open.
+- [x] K20.7 Run the demo script three times with a stopwatch, at 1280x800 and 1440x900. · test: the times are in the release note — six runs, three at each size: 1,372 / 1,374 / 1,435 ms at 1440x900 and 1,318 / 1,372 / 1,581 ms at 1280x800, with the window ready in 418–483 ms and the same four refusals every time. `KEPLER_WINDOW=WxH` is how the size is named, because the runner had no way to vary it.
 - [x] K20.8 Verify the claim bundle offline with `bin/kepler-verify.mjs` on a machine with no Kepler. · test: `verdict ok` or the exact refusal
 - [ ] K20.9 Run the crash drill and the update drill from the packaged build. · test: two recorded recoveries
 - [ ] K20.10 Run the accessibility pass and the keyboard path on the packaged build. · test: zero serious axe findings

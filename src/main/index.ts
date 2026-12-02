@@ -292,10 +292,25 @@ function installMenu(): void {
   );
 }
 
+/**
+ * The window size, which a run may name.
+ *
+ * `KEPLER_WINDOW=1280x800` exists so the demo and the smoke can be measured at the size a smaller
+ * laptop gives them without a second registry: the frame is the same one, drawn narrower, and a
+ * measurement that cannot name its window is not a measurement of anything in particular.
+ */
+function windowSize(): { readonly width: number; readonly height: number } {
+  const named = process.env['KEPLER_WINDOW'];
+  const match = named === undefined ? null : /^(\d{3,5})x(\d{3,5})$/.exec(named.trim());
+  if (match === null) return { width: WINDOW.width, height: WINDOW.height };
+  return { width: Number(match[1]), height: Number(match[2]) };
+}
+
 function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow {
+  const size = windowSize();
   const window = new BrowserWindow({
-    width: WINDOW.width,
-    height: WINDOW.height,
+    width: size.width,
+    height: size.height,
     minWidth: WINDOW.minWidth,
     minHeight: WINDOW.minHeight,
     show: false,
