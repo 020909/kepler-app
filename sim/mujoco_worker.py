@@ -302,6 +302,7 @@ class Session:
         for index in range(int(model.nbody)):
             bodies.append({
                 "name": model.body(index).name,
+                "parent": model.body(int(model.body_parentid[index])).name,
                 "mass": float(model.body_mass[index]),
                 "inertia": [float(value) for value in model.body_inertia[index]],
                 "geoms": int(sum(1 for geom in range(int(model.ngeom)) if int(model.geom_bodyid[geom]) == index)),

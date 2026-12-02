@@ -39,7 +39,7 @@ export interface MujocoModelReport {
   readonly integrator: string;
   readonly iterations: number;
   readonly timestep: number;
-  readonly bodies: readonly { readonly name: string; readonly mass: number; readonly inertia: readonly number[]; readonly geoms: number; readonly joints: number }[];
+  readonly bodies: readonly { readonly name: string; readonly parent: string; readonly mass: number; readonly inertia: readonly number[]; readonly geoms: number; readonly joints: number }[];
   readonly joints: readonly { readonly name: string; readonly type: number; readonly damping: number | null; readonly armature: number | null }[];
 }
 
