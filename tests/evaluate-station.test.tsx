@@ -88,6 +88,13 @@ describe('the Evaluate station', () => {
     await settle();
   };
 
+  it('asks the project reader for the file inside the folder, not a bare name', async () => {
+    await mount();
+    await load();
+    const asked = (window.kepler as unknown as { readProjectFile: ReturnType<typeof vi.fn> }).readProjectFile;
+    expect(asked).toHaveBeenCalledWith({ root: '/lab', file: '/lab/comparison.json' });
+  });
+
   it('lays out the suite column, the verdict strip, the matrix and the failures', async () => {
     await mount();
     await load();

@@ -56,7 +56,9 @@ export function EvaluateStation(): JSX.Element {
     setStreamed([]);
     setSelected(null);
     try {
-      const answer = await bridge.readProjectFile({ root, file });
+      // The reader takes an absolute path and refuses anything outside the folder, so a relative
+      // name typed into the field is resolved against the project first.
+      const answer = await bridge.readProjectFile({ root, file: absoluteIn(root, file) });
       const result = readComparison(answer.text);
       if (result.comparison === null) {
         setComparison(null);
@@ -321,6 +323,13 @@ export function EvaluateStation(): JSX.Element {
       {sentence !== null && state === 'ready' ? <p className="workspace-note" data-evaluate-say>{sentence}</p> : null}
     </section>
   );
+}
+
+/** A project-relative name, turned into the absolute path the project reader takes. */
+function absoluteIn(root: string, file: string): string {
+  const trimmed = file.trim();
+  if (trimmed.startsWith('/')) return trimmed;
+  return `${root.replace(/[\\/]+$/, '')}/${trimmed.replace(/^\.?[\\/]+/, '')}`;
 }
 
 /**
