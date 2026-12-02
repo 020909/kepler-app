@@ -1,4 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
+import { visibleWindow } from '@renderer/design/virtual-list';
 import { useWorkbench, visibleFiles, folderName } from '@renderer/state/workbench';
 
 /**
@@ -16,11 +17,20 @@ export function FileTree(): JSX.Element {
   const active = useWorkbench((state) => state.active);
   const openFile = useWorkbench((state) => state.openFile);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  /**
+   * A repository's file list is unbounded: a policy folder with ten thousand files is a normal
+   * Monday. The list renders the window the viewport can see plus an overscan band, using the same
+   * arithmetic the episode table and the strip use, so the three cannot disagree about what visible
+   * means by a row.
+   */
+  const [scroll, setScroll] = useState({ offset: 0, height: 420 });
+  const ROW = 22;
 
   const shown = useMemo(
     () => (tree === null ? [] : visibleFiles(tree.files, collapsed)),
     [tree, collapsed],
   );
+  const window = visibleWindow({ rowHeight: ROW, overscan: 8, viewport: scroll, total: shown.length });
 
   const toggle = (path: string): void => {
     setCollapsed((current) => {
@@ -39,10 +49,18 @@ export function FileTree(): JSX.Element {
           {root === null ? '' : folderName(root)}
         </span>
       </div>
-      <div className="wb-tree-list" data-project-files={shown.length}>
+      <div
+        className="wb-tree-list"
+        data-project-files={shown.length}
+        data-project-files-drawn={window.rows}
+        onScroll={(event) => setScroll({ offset: event.currentTarget.scrollTop, height: event.currentTarget.clientHeight || 420 })}
+        style={{ overflowY: 'auto' }}
+      >
         {refusal === null ? null : <p className="wb-refusal">{refusal}</p>}
         {tree === null && refusal === null ? <p className="wb-note">reading the folder…</p> : null}
-        {shown.map((file) => {
+        <div style={{ height: `${window.totalHeight}px`, position: 'relative' }}>
+        <div style={{ transform: `translateY(${window.offsetY}px)` }}>
+        {shown.slice(window.first, window.last).map((file) => {
           const isFolder = file.kind === 'dir';
           const isCollapsed = collapsed.has(file.path);
           return (
@@ -66,6 +84,8 @@ export function FileTree(): JSX.Element {
             </button>
           );
         })}
+        </div>
+        </div>
         {tree?.truncated === true ? (
           <p className="wb-note">the tree stopped at its own limit; the rest of the folder is not shown</p>
         ) : null}

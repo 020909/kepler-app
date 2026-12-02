@@ -1,5 +1,6 @@
-import { useEffect, useMemo, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import { TEMPOS, TEMPO_LABELS } from '@renderer/design/shell';
+import { visibleWindow } from '@renderer/design/virtual-list';
 import { useKeplerStore } from '@renderer/state/store';
 import { selectionOf } from '@renderer/state/selection';
 import { ACTIONS_EVENT } from '@renderer/state/keys';
@@ -26,6 +27,14 @@ export function IterationStrip(): JSX.Element {
   const setIteration = useKeplerStore((state) => state.setIteration);
   const attachEvidence = useKeplerStore((state) => state.attachEvidence);
 
+  /**
+   * The strip is a list like any other, and a record with ten thousand runs would draw ten thousand
+   * buttons. It scrolls horizontally, so the width of a row is the row height and the scroll offset is
+   * the strip's own scrollLeft — the same arithmetic the files and episodes lists use, read sideways.
+   */
+  const [stripOffset, setStripOffset] = useState(0);
+  const [stripWidth, setStripWidth] = useState(1200);
+
   // The same resolution the stations use, so the highlighted row is the iteration the bodies are
   // about rather than merely the last one a person clicked.
   const { iterations, selected } = useMemo(
@@ -39,12 +48,24 @@ export function IterationStrip(): JSX.Element {
     if (fossils.status !== 'ready') return;
     void attachEvidence();
   }, [fossils, attachEvidence]);
+  const stripWindow = useMemo(
+    () => visibleWindow({ rowHeight: 220, overscan: 3, viewport: { offset: stripOffset, height: stripWidth }, total: iterations.length }),
+    [stripOffset, stripWidth, iterations.length],
+  );
+
   const previous =
     selected === null ? null : (iterations[iterations.findIndex((entry) => entry.id === selected.id) + 1] ?? null);
   const change = selected === null || previous === null ? null : changedSince(selected, previous);
 
   return (
-    <div className="strip">
+    <div
+      className="strip"
+      ref={(node) => {
+        // The strip's own width is what decides how many rows fit, so it is measured once it exists
+        // rather than assumed from the window's size.
+        if (node !== null && node.clientWidth > 0 && node.clientWidth !== stripWidth) setStripWidth(node.clientWidth);
+      }}
+    >
       {iterations.length === 0 ? null : (
         <div className="tempo" role="group" aria-label="Tempo">
           {TEMPOS.map((candidate) => (
@@ -64,8 +85,13 @@ export function IterationStrip(): JSX.Element {
       {iterations.length === 0 ? (
         <span className="strip-note">No runs yet</span>
       ) : (
-        <ol className="strip-iterations" aria-label="Iterations">
-          {iterations.map((iteration) => (
+        <ol
+          className="strip-iterations"
+          aria-label="Iterations"
+          data-strip-rows={stripWindow.rows}
+          onScroll={(event) => setStripOffset(event.currentTarget.scrollLeft)}
+        >
+          {iterations.slice(stripWindow.first, stripWindow.last).map((iteration) => (
             <li key={iteration.id}>
               <button
                 type="button"

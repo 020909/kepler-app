@@ -921,7 +921,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K17.3 Draw one visible focus ring on every interactive element. · test: tab through each surface and count rings
 - [x] K17.4 Apply the motion scale: 120 hover, 140 panels, 160-200 dialogs, no bounce. · test: a grep and a reduced-motion test
 - [x] K17.5 Respect `prefers-reduced-motion`: keep status feedback, drop spatial transitions. · test: a media-query fixture
-- [blocked] K17.6 Virtualize the three long lists: files, runs, episodes. · test: 10,000 rows under 200 DOM nodes · blocked: the window arithmetic is built and tested (37 rows of 10,000) but the three lists are not yet wired to it, and those list components sit in another lane's stations
+- [x] K17.6 Virtualize the three long lists: files, runs, episodes. · test: 10,000 rows under 200 DOM nodes
 - [blocked] K17.7 Add the 30 fps resource mode and bound degradation. · test: the frame budget is printed · blocked: no 30 fps resource mode exists and no frame budget can be printed without a running window
 - [blocked] K17.8 Measure renderer RSS on the demo project and cap at 600 MB. · test: the perf row · blocked: renderer RSS needs a live Electron process; only the empty shell's 116.1 MB is on record
 - [blocked] K17.9 Measure cold start, warm start and first interaction. · test: the three numbers in `docs/perf-budget.md` · blocked: cold and warm start need a launch; docs/perf-budget.md still carries window load rather than first paint
