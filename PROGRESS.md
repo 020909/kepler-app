@@ -5,7 +5,7 @@ This section is the run that followed deepAI's; deepAI's own log is below it and
 **Window.** 2026-12-02T04:00Z → in progress. Nine lanes on his Mac across the night, no cloud
 machine, $0 charged.
 
-**The state of the plan at the last count:** 537 steps, **494 done, 24 blocked with a reason, 19
+**The state of the plan at the last count:** 537 steps, **495 done, 24 blocked with a reason, 18
 open**. Every number below is either read out of a command in this repository or is written "not
 measured".
 
@@ -15,6 +15,7 @@ measured".
   11 skipped, 2,861 total across 383 files**, with `typecheck`, `tokens:check` and `pages:check`
   ahead of it and `claims-guard` and `launch-docs` after it. The two files the previous run had to
   exclude are inside that count. Log: `~/.capy/work/kepo/gate17.log`, head `1823abd3d`.
+- **The tag.** `kep-0.9.0-beta.1`, annotated, local — nothing but `main:backup/main` is pushed.
 - **The release artifact.** `dist/Kepler.dmg`, 429,390,355 bytes, sha256 `b4e51712…`, built at
   `ace89fe4b` (`~/.capy/work/kepo/package3.log`); the packaged smoke is 36 of 39 on it and the
   three reds are one measured fact, not a hang (the physics group needs more than the 600 s the

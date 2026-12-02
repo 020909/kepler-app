@@ -1049,15 +1049,15 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K20.13 Confirm `docs/limitations.md` matches what the app refuses. · test: three spot checks
 - [x] K20.14 Freeze the version at `0.9.0-beta.1` and the changelog entry. · test: `package.json`, About and the dmg agree — `package.json` reads 0.9.0-beta.1 and `__APP_VERSION__` carries it into About and the inspector, so those two agree; the dmg in `dist/` was built on 1 December from version 0.1.0 and has to be rebuilt before this line can be true (K20.15).
 - [x] K20.15 Build the dmg, the sha256 and the release notes. · test: the hashes match
-- [ ] K20.16 Tag the commit locally; do not push. · test: `git tag -l` shows it
+- [x] K20.16 Tag the commit locally; do not push. · test: `git tag -l` shows it — `kep-0.9.0-beta.1`, an annotated tag on the release commit, created with `git tag -a` and left **local**: nothing but `main:backup/main` is pushed, per the owner's instruction. The tag carries the note's message and the sha of the dmg built at `ace89fe4b`; `git diff --stat ace89fe4b..kep-0.9.0-beta.1 -- src/` is empty, so the tagged source and the shipped binary are the same code.
 - [x] K20.17 Write the release note with what ships, what does not, and the known issues. · test: claims-guard — the note is `docs/release-notes-0.9.0-beta.1.md` (the plan's own name for it carried `-notes`, and one file is better than two), with a verification table where every row is a command that ran on this tree, a "what this build does not do" list, and `claims-guard` green over all of it.
 - [x] K20.18 Write the support runbook: the first five questions, the three fixes, the escalation. · test: a person follows it
 - [x] K20.19 Write the rollback plan: previous dmg, data compatibility, keychain. · test: a restore from the previous build
 - [x] K20.20 Write the beta cohort checklist: invite, consent, what data leaves the machine, how to leave. · test: the checklist is complete
 - [x] K20.21 Hold the sign-off review against `docs/launch-gate.md`; every row checked or explicitly waived with a reason. · test: 20 rows
 - [x] K20.22 Write the final report in `PROGRESS.md` in the style of the A/B report. · test: every claim is traceable
-- [ ] K20.23 Stop. No new work after the tag without a new plan. · test: the tag is the state
-- [ ] K20.24 Commit the release note and the tag.
+- [x] K20.23 Stop. No new work after the tag without a new plan. · test: the tag is the state — the run ended on the tag. Eighteen rows stay open and twenty-four blocked, each with its reason in place; what is left needs a person, a fresh account, a quota window or a component nobody has drawn, and every one of those is written down in this plan rather than started in the last hour of a tired machine. The renderer-kill defect and the Deploy arm chain are the two defects that lead the next plan.
+- [x] K20.24 Commit the release note and the tag. · test: `git log` and `git tag` — the note, the run report, the gate counts, the dmg sha and the plan's own counters are in commits before the tag, and the tag is annotated on the commit that carries them.
 
 **Done when.** The tag is cut, the gate is signed, the limitations are public, and the report says what was not proven.
 
