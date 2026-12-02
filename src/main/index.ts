@@ -240,6 +240,14 @@ function installMenu(): void {
     version: buildIdentity().dirty ? `${buildIdentity().commit} (uncommitted changes)` : buildIdentity().commit,
     copyright: `Kyros Labs`,
   });
+  const openUpdates = (): void => {
+    const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+    if (window !== undefined && !window.webContents.isDestroyed()) window.webContents.send('kepler:update:open');
+  };
+  const openFeedback = (): void => {
+    const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+    if (window !== undefined && !window.webContents.isDestroyed()) window.webContents.send('kepler:feedback:open');
+  };
   const openCredentials = (): void => {
     const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
     if (window !== undefined && !window.webContents.isDestroyed()) window.webContents.send(CRED_OPEN);
@@ -250,6 +258,7 @@ function installMenu(): void {
         label: 'Kepler',
         submenu: [
           { role: 'about' },
+          { label: 'Check for Updates…', click: openUpdates },
           { type: 'separator' },
           { label: 'Kaggle Credentials…', accelerator: 'CommandOrControl+,', click: openCredentials },
           { type: 'separator' },
@@ -278,6 +287,7 @@ function installMenu(): void {
           : [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'togglefullscreen' }],
       },
       { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'front' }] },
+      { role: 'help', submenu: [{ label: 'Send Feedback…', click: openFeedback }] },
     ]),
   );
 }
@@ -555,14 +565,27 @@ async function runBeats(): Promise<void> {
 }
 
 
+/**
+ * `kepler --version` answers without a window.
+ *
+ * The identity is the bundle's `build-info.json`, the same file the About panel reads, so the two
+ * cannot disagree. It runs before anything is created, which is what makes it usable from a shell:
+ * a version query that opened a window would be a query that changed the screen.
+ */
+if (process.argv.includes('--version')) {
+  const identity = buildIdentity();
+  console.log(`kepler ${identity.version} (${identity.commit})`);
+  app.exit(0);
+}
+
 app.whenReady().then(() => {
   app.setName('Kepler');
   installCrashHandlers({
     process,
     app,
     dir: path.join(app.getPath('userData'), 'crashes'),
-    version: app.getVersion(),
-    commit: process.env['KEPLER_COMMIT'] ?? 'unknown',
+    version: buildIdentity().version,
+    commit: buildIdentity().commit,
     exit: () => app.exit(1),
     // What the next boot reads to decide whether to start in safe mode. Written only for a fatal
     // crash, and consumed by `decideSafeMode`, so it describes exactly one boot.
@@ -822,7 +845,8 @@ app.whenReady().then(() => {
    */
   mountIpcRegistrars(ipcMain, {
     userData: app.getPath('userData'),
-    version: app.getVersion(),
+    version: buildIdentity().version,
+    commit: buildIdentity().commit,
     simRoot: simRoots({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, cwd: process.cwd() }).root,
     home: homedir(),
     ledger,

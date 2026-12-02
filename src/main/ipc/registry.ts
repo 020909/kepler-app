@@ -19,6 +19,7 @@ import path from 'node:path';
 import { shell } from 'electron';
 import type { IpcMain } from 'electron';
 import { registerUpdateIpc } from '../update/register.ts';
+import { registerFeedbackIpc } from '../feedback/register.ts';
 import type { EnvProgress } from '../../shared/environment.ts';
 import type { RemoteView } from '../../shared/remote.ts';
 import type { IntakeProgress } from '../../shared/intake.ts';
@@ -124,6 +125,8 @@ export interface IpcDeps {
   readonly userData: string;
   /** The version this build is, which the About panel and the update channel both report. */
   readonly version: string;
+  /** The commit it was built from, which About and a feedback bundle both name. */
+  readonly commit: string;
   /**
    * Where `sim/` sits: the checkout in development, the bundle's own resources once packaged.
    *
@@ -244,6 +247,7 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * no background fetch, because an unsigned beta that phones home on launch is a different
      * product from the one the docs describe.
      */
+    { name: 'feedback', register: (ipcMain) => registerFeedbackIpc(ipcMain, { userData: deps.userData, version: deps.version, commit: deps.commit, address: process.env['KEPLER_FEEDBACK'] ?? null }) },
     {
       name: 'update',
       register: (ipcMain) =>

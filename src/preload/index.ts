@@ -688,6 +688,26 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:update:reveal', update) as Promise<{ readonly ok: boolean; readonly sentence: string }>;
   },
 
+  prepareFeedback(): Promise<{ readonly ok: boolean; readonly preview: string; readonly mailto: string | null; readonly sentence: string }> {
+    return ipcRenderer.invoke('kepler:feedback:prepare') as Promise<{ readonly ok: boolean; readonly preview: string; readonly mailto: string | null; readonly sentence: string }>;
+  },
+
+  onOpenUpdates(listener: () => void): () => void {
+    const handler = (): void => listener();
+    ipcRenderer.on('kepler:update:open', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:update:open', handler);
+    };
+  },
+
+  onOpenFeedback(listener: () => void): () => void {
+    const handler = (): void => listener();
+    ipcRenderer.on('kepler:feedback:open', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:feedback:open', handler);
+    };
+  },
+
   saveCredential(credential: { readonly username: string; readonly key: string }): Promise<CredentialStatus> {
     return ipcRenderer.invoke('kepler:cred:save', credential) as Promise<CredentialStatus>;
   },
