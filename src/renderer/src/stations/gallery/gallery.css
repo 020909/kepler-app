@@ -1,0 +1,200 @@
+/*
+ * The gallery's own layout. Not a station's sheet: this is the page the kit is looked at on.
+ *
+ * Everything here is spacing and arrangement — the components bring their own look, and none of
+ * this sheet styles a component. The one exception is deliberate: a specimen's frame is a neutral
+ * box so a state can be seen against the same ground on every section.
+ */
+
+.gal {
+  min-height: 100vh;
+  padding-bottom: var(--space-32);
+  background: var(--canvas);
+  color: var(--body);
+}
+
+.gal-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-24);
+  padding: var(--space-16) var(--space-24);
+  border-bottom: var(--border) solid var(--hairline);
+  background: var(--canvas);
+}
+
+.gal-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 720px;
+}
+
+.gal-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-page);
+  line-height: var(--leading-page);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.02em;
+}
+
+.gal-statement {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.gal-meta {
+  margin: 0;
+  flex: none;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  white-space: nowrap;
+}
+
+/* The two themes, side by side, before anything else. ------------------- */
+
+.gal-themes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-16);
+  padding: var(--space-16) var(--space-24);
+}
+
+.gal-island {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-16);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  color: var(--body);
+}
+
+.gal-island-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-4);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gal-island-note {
+  color: var(--mute);
+  font-family: var(--font-sans);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.gal-island-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+/* One section per primitive. -------------------------------------------- */
+
+.gal-section {
+  padding: var(--space-16) var(--space-24);
+  border-top: var(--border) solid var(--hairline);
+  scroll-margin-top: 96px;
+}
+
+.gal-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.gal-index {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+.gal-section-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-section);
+  line-height: var(--leading-section);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.01em;
+}
+
+.gal-count {
+  margin-left: auto;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+.gal-section-statement {
+  margin: var(--space-4) 0 0;
+  max-width: 760px;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.gal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: var(--space-12);
+  margin-top: var(--space-12);
+}
+
+.gal-specimen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+  min-height: 104px;
+  margin: 0;
+  padding: var(--space-8) var(--space-12) var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.gal-label {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+/* The stage is the room a specimen is looked at in, and never a style of its own. */
+.gal-stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.gal-stage > * {
+  max-width: 100%;
+}
+
+.gal-stage .k-field {
+  width: 100%;
+}
+
+.gal-manifest {
+  display: none;
+}

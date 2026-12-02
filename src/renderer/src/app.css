@@ -39,6 +39,8 @@
 @import './stations/adopt/adopt.css';
 @import './stations/iteration.css';
 @import './design/kit.css';
+/* The dev-only gallery's own layout. Loaded last: it lays out the page the kit is looked at on. */
+@import './stations/gallery/gallery.css';
 
 /* The diagnostic a repair card hangs off, kept on screen above it. */
 .code-diagnostic {
