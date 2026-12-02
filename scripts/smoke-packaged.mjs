@@ -608,6 +608,8 @@ try {
   const shutByTheOtherKey = await operationNow();
   await press('A', true);
   await sleep(300);
+  await press('A', true);
+  await sleep(300);
   const shiftAShut = await operationNow();
   check(
     'Cmd Shift A opens the one conversation, and closes it again',
@@ -752,7 +754,7 @@ try {
   check(
     'both worlds are on the panel with the cost measured on this machine',
     mode.kinematic?.ms !== 'none' && mode.physics?.ms !== 'none' && mode.kinematic?.refused === 'no' && mode.physics?.refused === 'no',
-    `kinematic ${String(mode.kinematic?.ms)} ms · physics ${String(mode.physics?.ms)} ms${mode.physics?.refused === 'yes' ? ` · ${String(mode.note).slice(0, 200)}` : ''}`,
+    `kinematic ${String(mode.kinematic?.ms)} ms${mode.kinematic?.disabled === true ? ' (disabled)' : ''} · physics ${String(mode.physics?.ms)} ms${mode.physics?.disabled === true ? ' (disabled)' : ''}${mode.physics?.refused === 'yes' ? ` · ${String(mode.note).slice(0, 200)}` : ''}`,
   );
 
   await evaluate(`(() => { document.querySelector('[data-loop-mode-option="physics"]')?.click(); return true; })()`);

@@ -5,6 +5,7 @@ import { Rail } from '../src/renderer/src/components/Rail.tsx';
 import { ClaimFiling } from '../src/renderer/src/stations/brief/ClaimFiling.tsx';
 import { StationSurface } from '../src/renderer/src/components/StationSurface.tsx';
 import { availabilityOf, availabilityStateOf } from '../src/renderer/src/design/availability.ts';
+import { STATION_IDS } from '../src/renderer/src/design/shell.ts';
 import { commandFor } from '../src/renderer/src/state/keys.ts';
 import { useKeplerStore } from '../src/renderer/src/state/store.ts';
 import { useReports } from '../src/renderer/src/state/reports.ts';
@@ -339,5 +340,22 @@ describe('a station that reports lights its own pip', () => {
     });
     await settle();
     expect(useReports.getState().pips.evaluate).toBe('claim');
+  });
+
+  it('declares the accelerator the keymap honours, on the button it opens', async () => {
+    act(() => root.render(<Rail />));
+    await settle();
+    const button = (id: string): HTMLButtonElement => container.querySelector(`[data-station="${id}"]`) as HTMLButtonElement;
+    STATION_IDS.forEach((id, index) => {
+      const digit = String(index + 1);
+      // The two sides of one contract: what the button tells assistive technology, and what the
+      // keymap does with that keystroke. A rail that advertised a digit the keymap does not answer
+      // is the same defect as a keymap nobody can find.
+      expect(button(id).getAttribute('aria-keyshortcuts')).toBe(`Meta+${digit} Control+${digit}`);
+      expect(commandFor({ key: digit, metaKey: true }, { station: 'loop', tempo: 'take', typing: false })).toEqual({
+        kind: 'station',
+        station: id,
+      });
+    });
   });
 });
