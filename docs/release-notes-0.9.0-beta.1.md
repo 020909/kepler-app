@@ -54,6 +54,7 @@ Every number here was produced by a command on the tagged tree, and the logs are
 | `pnpm ab:bench` | the honest pair eligible, 8 of 8 impostors refused |
 | `pnpm capture` | exit 0, both widths written |
 | `pnpm attribute:bench`, run twice | identical apart from `generatedAt` |
+| `pnpm demo`, three runs | 1,372 / 1,374 / 1,435 ms wall; the window ready in 428 / 433 / 430 ms; `fixture ok · wrong key refused · retargeted closes · 0 egress rows` all three times |
 
 Two files were quarantined by the previous run and are inside those counts: `experiment-preflight`
 was not slow, it was not hermetic (its training port reached the network with no timeout), and
