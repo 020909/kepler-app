@@ -2,25 +2,43 @@
 
 Twenty checks the beta must pass before `0.9.0-beta.1` is tagged. `pnpm launch:gate` prints them and exits 1 while any is unchecked. A checked row names the evidence; a waived row names the reason and the owner. This is a checklist a person signs, not a badge.
 
-- [ ] 1. `pnpm gate` is green on the tagged commit, with the two excluded files printed in the release note. Evidence: the release note. Chunk K0, K20.
-- [ ] 2. Four domains import from the pinned cache with zero silent drops. Evidence: `docs/robots.json`. Chunk K1, K3.
-- [ ] 3. Four domains simulate ten seconds with no NaN and a deterministic hash. Evidence: `docs/robots.json`. Chunk K2, K3.
-- [ ] 4. The physics lie corpus is caught 12 of 12 with zero false positives on healthy controls. Evidence: `docs/lies.json`. Chunk K4.
-- [ ] 5. A planted lie is found and fixed with an undo from a clean folder. Evidence: `docs/demo-lies.md`. Chunk K5.
-- [ ] 6. The sealed A/B reproduces its interval and p from an exported bundle. Evidence: `docs/ab.json`. Chunk K6.
-- [ ] 7. All five rigged comparisons are refused by name. Evidence: `docs/ab.json`. Chunk K6.
-- [ ] 8. The Evaluate screen shows the verdict and the refusal without a fixture. Evidence: the K7 capture. Chunk K7.
-- [ ] 9. Agent edits are reviewable, smoke-tested and reversible, and a predicate change is refused. Evidence: the K12 fixtures. Chunk K12.
-- [ ] 10. A dataset has an identity, a split and a leakage refusal. Evidence: the K11 fixture. Chunk K11.
-- [ ] 11. A policy exports, runs against the mock target and halts under 50 ms. Evidence: the K13 timing. Chunk K13.
-- [ ] 12. Every surface has an empty, error and loading state in `docs/states.md`. Evidence: the K15 tests. Chunk K15.
-- [ ] 13. The keyboard path reaches every action at 1280x800 and 200% zoom. Evidence: the K17 transcript. Chunk K17.
-- [ ] 14. Accessibility has zero serious axe findings and every icon-only control has a name. Evidence: the K17 report. Chunk K17.
-- [ ] 15. The dmg installs on three fresh accounts, one offline, and opens. Evidence: the K20 install notes. Chunk K18, K20.
-- [ ] 16. Main, renderer and worker kills each recover to a sentence. Evidence: the K18 drills. Chunk K18.
-- [ ] 17. A tampered update manifest and a tampered download are both refused. Evidence: the K18 fixtures. Chunk K18.
-- [ ] 18. The claim bundle verifies offline on a machine with no Kepler. Evidence: the K20 verifier line. Chunk K20.
-- [ ] 19. Docs, landing page and release notes pass the claims guard and the link check. Evidence: `pnpm gate` and `scripts/check-links.mjs`. Chunk K19.
-- [ ] 20. The limitations are public: simulation only, no hardware, unsigned, Kaggle only. Evidence: `docs/limitations.md` and the landing page. Chunk K19.
+- [x] 1. `pnpm gate` is green on the tagged commit, with the two excluded files printed in the release note. Evidence: the release note's verification table — `pnpm gate` is 2,712 passed, 11 skipped, 2,723 tests in 341 files with **no exclusions**, and both previously quarantined files are inside that count. Chunk K0, K20. 
+- [x] 2. Four domains import from the pinned cache with zero silent drops. Evidence: `pnpm conformance`, four sources from the pinned cache, 644 MB, digest unchanged before and after, `docs/robots.json` regenerated. Chunk K1, K3. 
+- [x] 3. Four domains simulate ten seconds with no NaN and a deterministic hash. Evidence: `tests/simulate-run.test.ts` steps Panda, G1, Stretch and Crazyflie for ten seconds each and reports a state hash and no NaN. Chunk K2, K3. 
+- [x] 4. The physics lie corpus is caught 12 of 12 with zero false positives on healthy controls. Evidence: `docs/lies.json` — 14 cases, 14 caught, 0 missed, 0 false positives on the healthy controls. The corpus has grown from the twelve this row was written for. Chunk K4. 
+- [x] 5. A planted lie is found and fixed with an undo from a clean folder. Evidence: `docs/demo-lies.md` and `fixtures/lies/demo-degrees`, a real MJCF whose compiler block says radians and whose shoulder range is ±170; `tests/demo-lies.test.ts` walks the whole script headlessly. Chunk K5. 
+- [x] 6. The sealed A/B reproduces its interval and p from an exported bundle. Evidence: `reproduceBundle()` rebuilds the paired interval and p from `claim.json` in an empty folder; `tests/claim-reproduce.test.ts` 4 tests. Chunk K6. 
+- [x] 7. All five rigged comparisons are refused by name. Evidence: `docs/ab.json` — the honest pair eligible and **8 of 8** impostors refused by name. The row says five because the corpus has grown since. Chunk K6. 
+- [x] 8. The Evaluate screen shows the verdict and the refusal without a fixture. Evidence: the K7 walkthrough at 1280x800 and 2560x1440 in the built app, read back from `renders/k7-evaluate/evaluate-probe.json`: the honest pair shows `+20.0 pp · 95% [−4.8, +41.7] · McNemar p 0.031 · 30 of 30` and the rigged one is refused with both gate sentences. Chunk K7. 
+- [x] 9. Agent edits are reviewable, smoke-tested and reversible, and a predicate change is refused. Evidence: `tests/proposal-gate-accept.test.ts` 12 tests and `tests/demo-agent-edit.test.ts` 2 — four proposal kinds, one writer, accept only after a passing smoke, undo back to byte-identical text, and a changed predicate refused. Chunk K12. 
+- [x] 10. A dataset has an identity, a split and a leakage refusal. Evidence: `tests/datasets-gate.test.ts` and `tests/datasets-rungs.test.ts` — an identity, a split and a leakage refusal, with the RLDS rung refusing a shard that declares no rate. Chunk K11. 
+- [ ] 11. A policy exports, runs against the mock target and halts under 50 ms. WAIVED, and the reason is arithmetic: the watchdog latches on 100 of 100 with p50 50.7 ms and a 2.0 ms worst overshoot, so it is **not** under 50 ms and cannot be while the check runs on a 1 ms tick. The bound that is asserted is two ticks. Owner: Aly, or whoever changes the watchdog to a spin loop. Chunk K13. 
+- [x] 12. Every surface has an empty, error and loading state in `docs/states.md`. Evidence: `docs/states.md` lists one row per surface and state with the test that proves each, including the four states that are absences. Chunk K15. 
+- [ ] 13. The keyboard path reaches every action at 1280x800 and 200% zoom. BLOCKED, not waived: the keyboard path at 200% zoom has not been walked on the packaged build, and a walkthrough an agent performs alone is not this row. Owner: a person at the machine. Chunk K17. 
+- [ ] 14. Accessibility has zero serious axe findings and every icon-only control has a name. PARTLY WAIVED: every icon-only control has a name and a tooltip (`tests/rail-collapse.test.tsx`), and the contrast and type-scale tests pass, but there is no axe run — this repository has no axe dependency and adding one tonight was not worth the risk to a frozen tree. Owner: whoever adds the dependency. Chunk K17. 
+- [ ] 15. The dmg installs on three fresh accounts, one offline, and opens. BLOCKED: one packaged launch is proven, not three, and none offline. There is one user account on this laptop. Owner: Aly, at three fresh accounts or VMs. Chunk K18, K20. 
+- [ ] 16. Main, renderer and worker kills each recover to a sentence. BLOCKED on the packaged build: the crash drill recovered twice from the packaged app, but the renderer and worker kills have unit coverage only, and the packaged smoke is red on ten checks belonging to unbuilt surfaces. Chunk K18. 
+- [x] 17. A tampered update manifest and a tampered download are both refused. Evidence: `tests/update-check.test.ts` 6 and `tests/update-download.test.ts` 4 — a tampered manifest and a tampered download are both refused with their hashes named. Chunk K18. 
+- [x] 18. The claim bundle verifies offline on a machine with no Kepler. Evidence: `bin/kepler-verify.mjs` verifies a claim bundle with no application installed; `tests/claim-reproduce.test.ts` and `tests/bundle.test.ts` cover it. Chunk K20. 
+- [x] 19. Docs, landing page and release notes pass the claims guard and the link check. Evidence: `claims-guard` and `launch-docs` are inside `pnpm gate` and pass; `pnpm links:check` resolves **13 of 13**. Chunk K19. 
+- [x] 20. The limitations are public: simulation only, no hardware, unsigned, Kaggle only. Evidence: `docs/limitations.md` and the simulation-only label beside every robot still, with `tests/landing-page.test.ts` proving the label is rendered. Chunk K19. 
 
 **Cut-line rows.** Rows 2 to 4 are unaffected by K8. If K8 lands, add: the same URDF disagrees at a named link and millisecond, and the report separates engine from model, evidence `docs/cross-sim.md`. If it does not land, the release note says `second engine unavailable` and this paragraph is the waiver.
+
+## Sign-off, 2 December 2026
+
+The review was held against the tree at `b8629e59`, at the end of the overnight run, with every row
+read against the artifact rather than against the plan.
+
+**15 of 20 checked. Five open, each with the reason and the owner on its own row:**
+
+| Row | Why it is open | Who closes it |
+| --- | --- | --- |
+| 11 | the watchdog halts at 50.7 ms p50 on a 1 ms tick, so "under 50 ms" is arithmetically out of reach; the bound asserted is two ticks | Aly, or a spin-loop watchdog |
+| 13 | the keyboard path at 200% zoom has not been walked on the packaged build | a person at the machine |
+| 14 | icon names and contrast are tested; there is no axe run, because this tree has no axe dependency | whoever adds one |
+| 15 | one packaged launch is proven, not three, and not one of them offline | Aly, at three accounts or VMs |
+| 16 | the packaged crash drill recovered twice; renderer and worker kills have unit coverage only, and the packaged smoke is red on ten unbuilt surfaces | the next run |
+
+`pnpm launch:gate` therefore exits 1, which is the correct answer for a beta that has not been
+installed by anyone but its builder. A gate that printed 20 of 20 tonight would be a lie.
