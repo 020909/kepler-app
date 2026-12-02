@@ -22,7 +22,7 @@ Runs on Kaggle rather than on the laptop because `tensorflow` has no macOS x86_6
 this build can install, and because the shards are gigabytes.
 
 Usage:
-    python rlds-convert.py --input <dir with *.tfrecord*> --out <folder> [--fps 15] [--limit 5]
+    python rlds-convert.py --input <dir with *.tfrecord*> --out <folder> --fps 15 [--limit 5]
 """
 import argparse
 import glob
@@ -150,10 +150,19 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True)
     parser.add_argument("--out", required=True)
-    parser.add_argument("--fps", type=float, default=15.0)
+    parser.add_argument(
+        "--fps",
+        type=float,
+        default=None,
+        help="the rate this corpus is declared to run at; required, because an RLDS shard as DROID publishes it carries no timestamp per step and a default here is a clock nobody chose",
+    )
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--robot-type", default="droid")
     args = parser.parse_args()
+    if args.fps is None or args.fps <= 0:
+        raise SystemExit(
+            "no --fps was declared and an RLDS shard carries no rate of its own: pass --fps <rate> so every timestamp is frame_index / fps, or the converted dataset would claim a clock nobody measured (RT-1, DROID and Open X-Embodiment do not agree on a default)"
+        )
 
     shards = sorted(glob.glob(os.path.join(args.input, "*.tfrecord*")))
     if not shards:
