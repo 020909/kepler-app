@@ -1,0 +1,32 @@
+scene: deploy-refused-1280x800
+image: docs/captures/deploy-refused-1280x800.png
+pixels: 1280x800
+sha256: 3defe99839662cddf8b42937adc2385947b911a03c8f71859732d01ae56dfb4c
+frame: 627 distinct colours, 65.4% dominant
+taken: 2026-12-02T15:55:02.019Z
+
+title: Kepler
+station: train
+surface-state: null
+heading: Train
+subheading: Target
+rows: 1
+dataset id: null
+error file: null
+error sentence: 
+text length: 1692
+adopt: null
+deploy-state: idle
+deploy source: live
+deploy halt label: HALT (nothing is armed)
+deploy dry run: none
+deploy fixture note: 
+deploy halt in view: true
+arm refusal: named — this target is not armed: no policy is loaded, and this beta has no way to load one, so there is nothing to check against this target
+checklist ready: false
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+horizontal overflow: 0px

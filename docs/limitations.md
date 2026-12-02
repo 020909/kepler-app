@@ -8,14 +8,23 @@ These are limits, not bugs to be discovered later.
 - **Kaggle only for training.** 30 GPU-hours a week and a 12-hour session cap. No SSH or Slurm backend yet.
 - **One engine.** PyBullet cannot install on this machine, so the cross-simulator comparison is a MuJoCo solver variant, not a second engine.
 - **No hardware bridge.** ROS 2 and a Linux edge runner are later.
-- **Deploy cannot be armed.** The Deploy station is built and tested and it is mounted, as the Train
-  station's second view, where it draws the target, the envelope, the checklist and the stop. The
-  halt latch behind it is real and the gate and the watchdog run, but a person cannot reach a halt:
-  `arm` refuses while any checklist item fails, and two items can never pass. After acknowledging,
-  validating the envelope and pressing dry run, `compatibility` still reads *no compatibility report
-  has been produced* because no action produces one, and `dry-run` still fails because the dry-run
-  intent writes `dryRunRefusal` and never `dryRun` (`src/renderer/src/stations/deploy/live.ts`). The
-  arm button stays `disabled` and the stop reads *HALT (nothing is armed)*.
+- **Deploy cannot be armed without a policy, and this beta cannot load one.** The Deploy station is
+  built and tested and it is mounted, as the Train station's second view, where it draws the target,
+  the envelope, the checklist, the dry run and the stop. Its two closed rows now say why in their own
+  sentences rather than reporting an absence. Compatibility reads *no policy is loaded, and this beta
+  has no way to load one, so there is nothing to check against this target*: the report itself is
+  computed by `compatibility()` in `src/main/deploy/envelope.ts` from a policy's own IO contract the
+  moment a project has one, and nothing in the bridge carries a policy — `exportPolicy` is reached
+  only by its own gate. The dry run reads *a dry run needs a policy to speak to the mock controller
+  and a run to sample its latency; this project has neither, so no commands were computed*, and that
+  refusal is correct: it reports the controller's measured latency, so a project with no run has no
+  number to print and this surface does not invent one. The arm button stays `disabled` and the stop
+  reads *HALT (nothing is armed)*. The latch behind it is real — one keydown listener for the
+  window's life (`tests/deploy-station.test.tsx` counts it) and a hundred halts under 50 ms
+  (`tests/deploy-gate.test.ts`) — and `docs/captures/deploy-halt-1280x800.png` is a picture of it
+  taken from a **fixture**, labelled as one on the frame and in its probe, not a person reaching it.
+  Driven through the reducer with a policy and a run's samples the whole chain runs, acknowledge →
+  validate → dry run → arm → halt, which is what `tests/deploy-arm-chain.test.tsx` holds.
 - **Two built surfaces have no door.** The Inspect station (`stations/inspect`) and the cross-sim
   panel (`stations/compare/CrossSimPanel`) are built, tested and driven by their own tests, and no
   station body renders either one yet. Their tests prove the component; nothing proves a person can

@@ -1,0 +1,32 @@
+scene: deploy-halt-1280x800
+image: docs/captures/deploy-halt-1280x800.png
+pixels: 1280x800
+sha256: da45dd755a1d6f8bf3863914f100df3eab8e23f7e3dcb5c033a37e8680fa4178
+frame: 609 distinct colours, 65.9% dominant
+taken: 2026-12-02T15:54:55.969Z
+
+title: Kepler
+station: train
+surface-state: null
+heading: Train
+subheading: Target
+rows: 1
+dataset id: null
+error file: null
+error sentence: 
+text length: 1586
+adopt: null
+deploy-state: halted
+deploy source: fixture
+deploy halt label: HALTED
+deploy dry run: passed
+deploy fixture note: recorded fixture · this armed and halted state was built by a fixture, because a project in this beta has no policy to load and cannot reach it
+deploy halt in view: true
+arm refusal:  — every check passed: arming this target sends nothing to a robot
+checklist ready: true
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+horizontal overflow: 0px

@@ -1,9 +1,9 @@
 scene: deploy-1280x800
 image: docs/captures/deploy-1280x800.png
 pixels: 1280x800
-sha256: 3af34493385833da40297dfe818064af4e28e70188da7c90b5266c35188256c3
-frame: 534 distinct colours, 62.3% dominant
-taken: 2026-12-02T12:44:04.483Z
+sha256: 09f36b61f72e672815b8ba2fa8cb5cb9d804fe7ad65151f13683ae6927c5ed99
+frame: 644 distinct colours, 65.2% dominant
+taken: 2026-12-02T15:54:50.552Z
 
 title: Kepler
 station: train
@@ -14,10 +14,19 @@ rows: 1
 dataset id: null
 error file: null
 error sentence: 
-text length: 1212
+text length: 1395
 adopt: null
 deploy-state: idle
+deploy source: live
+deploy halt label: HALT (nothing is armed)
+deploy dry run: none
+deploy fixture note: 
+deploy halt in view: false
 arm refusal: named — this target is not armed: nobody has acknowledged that this is a simulated deployment
 checklist ready: false
-settings: closed
-horizontal overflow: 132px
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+horizontal overflow: 0px

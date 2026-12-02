@@ -69,6 +69,25 @@ const SCENES = {
   /** The Deploy station: Train's second view, with the target, the envelope and the stop. */
   'deploy-1280x800': { size: [1280, 800], station: 'train', trainView: 'deploy', rows: '[data-deploy-state]' },
   /**
+   * The latched stop. No project in this beta can reach it — there is no policy to load, so the arm
+   * gate never closes — so the frame is of the fixture the surface labels *recorded fixture*, and
+   * the probe carries the same word. It is a picture of the latch, not of a person reaching it.
+   */
+  'deploy-halt-1280x800': { size: [1280, 800], station: 'train', trainView: 'deploy', deploy: 'halt', rows: '[data-deploy-state]', scrollTo: '[data-deploy-halt]' },
+  /**
+   * The same station after a person has done everything the checklist asks: acknowledge, validate,
+   * dry run. The two rows that stay closed say why in their own sentences, which is the finding this
+   * picture carries.
+   */
+  'deploy-refused-1280x800': {
+    size: [1280, 800],
+    station: 'train',
+    trainView: 'deploy',
+    clicks: ['[data-deploy-ack]', '[data-deploy-validate]', '[data-deploy-dry-run]'],
+    rows: '[data-deploy-state]',
+    scrollTo: '[data-deploy-arm]',
+  },
+  /**
    * The first-launch screen, where the Gatekeeper note is, from the machine's own scan.
    *
    * This is the one scene that wants the adoption overlay: every other scene names `adopt=none`,
@@ -109,6 +128,17 @@ function readProbe(selector, headingSelector) {
       textLength: (document.body.innerText ?? '').length,
       adopt: attr('[data-adopt]', 'data-adopt'),
       deployState: attr('[data-deploy-state]', 'data-deploy-state'),
+      deploySource: attr('[data-deploy-source]', 'data-deploy-source'),
+      deployHalt: (document.querySelector('[data-deploy-halt]')?.textContent ?? '').trim(),
+      deployDryRun: attr('[data-dry-run]', 'data-dry-run'),
+      deployFixtureNote: (document.querySelector('[data-deploy-fixture]')?.textContent ?? '').trim().slice(0, 200),
+      /** The stop is at the foot of a tall station: whether the frame contains it is a fact, not a hope. */
+      deployHaltInView: (() => {
+        const stop = document.querySelector('[data-deploy-halt]');
+        if (stop === null) return null;
+        const box = stop.getBoundingClientRect();
+        return box.top >= 0 && box.bottom <= window.innerHeight;
+      })(),
       armRefusal: attr('[data-arm-refusal]', 'data-arm-refusal'),
       armRefusalSentence: text('[data-arm-refusal]'),
       checklistReady: attr('[data-checklist-ready]', 'data-checklist-ready'),
@@ -205,6 +235,8 @@ async function capture(name) {
   try {
     const params = [];
     if (scene.dataset !== undefined) params.push(`dataset=${path.resolve(scene.dataset)}`);
+    /** A scene that photographs a fixture names it here, and the surface and probe both say so. */
+    if (scene.deploy !== undefined) params.push(`deploy=${scene.deploy}`);
     if (scene.adopt !== true) params.push('adopt=none');
     const hash = params.join('&');
     await window.loadFile(indexFile, hash === '' ? {} : { hash });
@@ -218,6 +250,19 @@ async function capture(name) {
     }
     if (scene.trainView !== undefined) {
       await click(webContents, `[data-train-view="${scene.trainView}"]`);
+      await sleep(SETTLE_MS);
+    }
+    /** The presses a scene makes before the frame, in the order a person makes them. */
+    for (const selector of scene.clicks ?? []) {
+      await click(webContents, selector);
+      await sleep(SETTLE_MS / 3);
+    }
+    /** A station taller than the window: the scene says which part of it the frame is of. */
+    if (scene.scrollTo !== undefined) {
+      const scrolled = await webContents.executeJavaScript(
+        `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); if (e === null) return false; e.scrollIntoView({ block: 'center' }); return true; })()`,
+      );
+      if (!scrolled) log(`no element to scroll to: ${scene.scrollTo}`);
       await sleep(SETTLE_MS);
     }
     if (scene.settings === true) {
@@ -309,6 +354,11 @@ async function capture(name) {
       `text length: ${probe.textLength}`,
       `adopt: ${String(probe.adopt)}`,
       `deploy-state: ${String(probe.deployState)}`,
+      `deploy source: ${String(probe.deploySource)}`,
+      `deploy halt label: ${String(probe.deployHalt)}`,
+      `deploy dry run: ${String(probe.deployDryRun)}`,
+      `deploy fixture note: ${String(probe.deployFixtureNote)}`,
+      `deploy halt in view: ${String(probe.deployHaltInView)}`,
       `arm refusal: ${String(probe.armRefusal)} — ${String(probe.armRefusalSentence)}`,
       `checklist ready: ${String(probe.checklistReady)}`,
       `settings dialog: ${String(probe.settingsDialog)}`,
