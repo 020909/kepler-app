@@ -81,7 +81,7 @@
 
 .evaluate-suite[aria-pressed='true'] {
   border-color: var(--focus);
-  background: var(--focus-soft);
+  background: var(--card);
 }
 
 .evaluate-suite-version {
@@ -224,8 +224,19 @@
   font-weight: 500;
 }
 
-.evaluate-matrix tr[aria-selected='true'] {
-  background: var(--focus-soft);
+.evaluate-matrix tr[aria-selected='true'] > :is(td, th) {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.evaluate-matrix tr[aria-selected='true'] > :first-child {
+  border-left: var(--space-2) solid var(--mute);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.evaluate-matrix tr[aria-selected='true']:focus-visible > :first-child {
+  border-left-color: var(--focus);
 }
 
 .evaluate-matrix tr[data-evaluate-category='regressed'] td:last-child {

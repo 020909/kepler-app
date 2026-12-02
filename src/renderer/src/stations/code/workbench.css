@@ -171,8 +171,15 @@
 }
 
 .wb-entry[aria-current='true'] {
-  background: var(--focus-soft);
+  background: var(--card);
   color: var(--ink);
+  border-left: var(--space-2) solid var(--mute);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.wb-entry[aria-current='true']:focus-visible {
+  border-left-color: var(--focus);
 }
 
 .wb-entry[data-kind='dir'] {

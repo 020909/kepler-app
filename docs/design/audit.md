@@ -598,3 +598,12 @@ three strings it holds fails the walk.
 suite compiles Tailwind's `@theme inline` block to a `:root` block — jsdom cannot read an at-rule it
 does not know, so the token that names the sans stack was missing and *every* test about families
 would have passed on nothing. `tests/support/styles.ts` does that substitution and says why.
+
+**Item 1, the rest of "everywhere".** The kit was not the only place a selection was painted: four
+station rules in `stations/episode/episodes.css`, `stations/code/workbench.css` and
+`stations/compare/evaluate.css` filled a selected row with `var(--focus-soft)`. All four now take the
+kit's rule — the card fill and a 2 px leading rule, `mute` at rest and the blue on `:focus-visible` —
+and `--focus-soft` is deleted from the registry because nothing in the renderer reads it any more
+(`pnpm tokens:check` emits 46 colour tokens, and the three stylesheets that read `var(--focus` all sit
+on a focus or selected selector). The blue is now a ring, a bar, text, a dot or a playhead, and there
+is no fifth form anywhere in the tree.

@@ -202,10 +202,6 @@ export const focusTokens = {
     value: '#3B82F6',
     role: 'A focus ring, the active tab, the selected chip and the playhead. The only four uses',
   },
-  'focus-soft': {
-    value: 'rgba(59, 130, 246, 0.18)',
-    role: 'The wash behind a selected row or chip, paired with the focus rule',
-  },
 } as const satisfies Record<string, ColorToken>;
 
 /**
@@ -302,7 +298,6 @@ export const lightValues = {
   'control-border-hover': 'rgba(0, 0, 0, 0.20)',
   'control-border-pressed': 'rgba(0, 0, 0, 0.28)',
   focus: '#3B82F6',
-  'focus-soft': 'rgba(59, 130, 246, 0.18)',
   pass: '#15702F',
   warn: '#8A5A00',
   fail: '#B32020',
