@@ -45,6 +45,22 @@ Legend:
   closed chain by name (`tests/embodiment-urdf.test.ts`), which is import coverage, not a working
   operation on those models.
 
+## Cross-simulate (K8)
+
+**Not demonstrated as a cross-simulator.** What is demonstrated is a solver-variant comparison, and the
+two are different claims: PyBullet does not install on this machine, so K8.3 to K8.7 are `[blocked]`
+with the compiler error in `docs/probes.md` and the row below says so.
+
+| Operation | Demonstrated on the Panda | Evidence |
+| --- | --- | --- |
+| Replay one command stream through two solver regimes and report where they part | yes | `tests/cross-sim-replay.test.ts` — an identical configuration is zero on every link, Newton/Euler/100 against CG/RK4/20 finds a first divergence with its link, frame and contact count, and a planted contact-stiffness difference stays silent until the frame the ball lands |
+| Compare the URDF and the MJCF of the same robot as models | yes | `tests/cross-sim-model-loss.test.ts` — per-link mass and inertia named with both numbers; the same file against itself finds nothing |
+| Draw it | yes, as a component | `tests/cross-sim-panel.test.tsx` — the link selector, the marker, the two regime cards and a heatmap whose node count follows the selection |
+| Cross-simulate a second engine | **not demonstrated** | K8.3–K8.7 `[blocked]`: `import pybullet` raises `ModuleNotFoundError`; the sdist dies in its bundled zlib (`docs/probes.md`, K0.9) |
+
+The label is `solver variant, not a second engine`, held on the module, the panel and the document by
+`tests/claims-guard.test.ts`, and the numbers behind the rows are in `docs/cross-sim.md`.
+
 ## Reproduce the demonstrations
 
 ```sh
@@ -58,6 +74,11 @@ npx vitest run tests/embodiment-mjcf.test.ts tests/embodiment-mjcf-builtins.test
   tests/embodiment-urdf.test.ts tests/embodiment-cache.test.ts tests/embodiment-mjcf-property.test.ts
 npx vitest run tests/simulate-run.test.ts tests/mujoco-worker.test.ts tests/simulator-adapter.test.ts \
   tests/sim-supervisor.test.ts tests/builtin-models-panel.test.tsx
+# The cross-simulate row: the replay, the model-loss report, the rates, the panel.
+KEPLER_MENAGERIE=.cache/conformance/mujoco-menagerie npx vitest run \
+  tests/second-engine-urdf.test.ts tests/second-engine-urdf-load.test.ts \
+  tests/cross-sim-replay.test.ts tests/cross-sim-model-loss.test.ts \
+  tests/cross-sim-budget.test.ts tests/cross-sim-rate.test.ts tests/cross-sim-panel.test.tsx
 # The Check column's surface: the four models, the panel's three surfaces, a run's frame, the demo.
 KEPLER_MENAGERIE=.cache/conformance/mujoco-menagerie npx vitest run \
   tests/lie-panel-models.test.ts tests/lie-panel.test.tsx tests/lie-panel-runtime.test.tsx \
