@@ -87,10 +87,12 @@ export interface TextFieldProps {
   readonly error?: string;
   readonly disabled?: boolean;
   readonly state?: string;
+  /** `path` for a folder or a file, `number` for a field that holds a count or a rate. */
+  readonly mono?: 'path' | 'number';
   readonly onChange?: (value: string) => void;
 }
 
-export function TextField({ label, value, placeholder, hint, error, disabled = false, state, onChange }: TextFieldProps): JSX.Element {
+export function TextField({ label, value, placeholder, hint, error, disabled = false, state, mono, onChange }: TextFieldProps): JSX.Element {
   // A field's id comes from React rather than from its label: two fields with the same name on one
   // page is normal, and they are not the same field.
   const id = useId();
@@ -106,6 +108,7 @@ export function TextField({ label, value, placeholder, hint, error, disabled = f
         placeholder={placeholder ?? ''}
         disabled={disabled}
         onChange={(event) => onChange?.(event.target.value)}
+        {...(mono === undefined ? {} : { 'data-mono': mono })}
         {...(error === undefined ? {} : { 'aria-invalid': true as const })}
         {...(described === undefined ? {} : { 'aria-describedby': described })}
         {...stateAttr(state)}
@@ -203,7 +206,13 @@ export interface BadgeProps {
 
 export function Badge({ children, tone = 'neutral', variant = 'soft', state }: BadgeProps): JSX.Element {
   return (
-    <span className="k-badge" data-tone={tone} data-variant={variant} {...stateAttr(state)}>
+    <span
+      className="k-badge"
+      data-tone={tone}
+      data-variant={variant}
+      {...(variant === 'count' ? { 'data-mono': 'number' as const } : {})}
+      {...stateAttr(state)}
+    >
       {variant === 'dot' ? <span className="k-badge-dot" aria-hidden="true" /> : null}
       {children}
     </span>

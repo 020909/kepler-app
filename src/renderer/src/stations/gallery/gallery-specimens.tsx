@@ -77,7 +77,8 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
   ],
   input: [
     { state: 'default', node: <TextField label="Episode range" /> },
-    { state: 'filled', node: <TextField label="Episode range" value="0–120" /> },
+    { state: 'filled', node: <TextField label="Episode range" value="0–120" mono="number" /> },
+    { state: 'path', node: <TextField label="Root" value="/lab/lerobot/pusht" mono="path" /> },
     { state: 'placeholder', node: <TextField label="Root" placeholder="/lab/lerobot/pusht" /> },
     { state: 'hover', node: <TextField label="Episode range" value="0–120" state="hover" /> },
     { state: 'pressed', node: <TextField label="Episode range" value="0–120" state="pressed" /> },
@@ -128,7 +129,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
   'tree-row': [
     { state: 'default', node: <TreeRow label="pusht" hasChildren expanded /> },
     { state: 'level-2', node: <TreeRow label="chunk-000" level={2} hasChildren /> },
-    { state: 'expanded', node: <TreeRow label="episode_000000.parquet" level={3} meta="4.1 MB" /> },
+    { state: 'expanded', node: <TreeRow label="episode_000000.parquet" level={3} meta="4.1 MB" mono="path" /> },
     { state: 'selected', node: <TreeRow label="episode_000001.parquet" level={3} selected meta="3.8 MB" /> },
     { state: 'hover', node: <TreeRow label="episode_000002.parquet" level={3} state="hover" meta="3.9 MB" /> },
     { state: 'pressed', node: <TreeRow label="episode_000002.parquet" level={3} state="pressed" meta="3.9 MB" /> },
@@ -186,7 +187,9 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
       state: 'bottom',
       node: (
         <Dock title="Terminal" edge="bottom">
-          <p style={{ margin: 0, fontFamily: 'var(--font-mono)' }}>$ kepler verify --root ./pusht</p>
+          <p style={{ margin: 0 }} data-mono="code">
+            $ kepler verify --root ./pusht
+          </p>
         </Dock>
       ),
     },
@@ -348,7 +351,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
   'status-bar': [
     {
       state: 'default',
-      node: <StatusBar segments={[{ label: 'pusht' }, { label: '30 fps' }, { label: 'load 0.4' }]} />,
+      node: <StatusBar segments={[{ label: 'pusht' }, { label: '30 fps' }, { label: 'load 0.4', mono: 'number' }]} />,
     },
     {
       state: 'with-verdict',

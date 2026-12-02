@@ -309,3 +309,69 @@ describe('2. every interactive state is visible', () => {
     }
   });
 });
+
+describe('3. mono is only for code, paths and numbers', () => {
+  const MONO = /Geist Mono|ui-monospace|SF Mono|monospace/;
+  const ALLOWED = ['path', 'code', 'number'];
+
+  /** Every element whose computed family resolves mono, with what it is inside. */
+  function monoNodes(): readonly { element: HTMLElement; tag: string }[] {
+    const found: { element: HTMLElement; tag: string }[] = [];
+    for (const element of everything()) {
+      if (!MONO.test(computed(element, 'font-family'))) continue;
+      found.push({ element, tag: element.closest('[data-mono]')?.getAttribute('data-mono') ?? '' });
+    }
+    return found;
+  }
+
+  it('sets Geist Mono on nothing that is not tagged a path, a code or a number', async () => {
+    const offenders: string[] = [];
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      for (const { element, tag } of monoNodes()) {
+        if (ALLOWED.includes(tag)) continue;
+        const where = element === container ? 'the gallery root' : `${element.tagName.toLowerCase()}.${element.className}`;
+        offenders.push(`${next}: ${where} reads ${JSON.stringify((element.textContent ?? '').trim().slice(0, 40))} in mono with no tag`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps the specimen labels and the header meta out of mono, at 12 px and muted', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const labels = [...all('.gal-label'), ...all('.gal-meta')];
+      expect(labels.length).toBeGreaterThan(20);
+      for (const label of labels) {
+        expect(computed(label, 'font-family'), `${next} ${label.className}`).not.toMatch(MONO);
+        expect(computed(label, 'font-size'), `${next} ${label.className}`).toBe('12px');
+        expect(colourOf(computed(label, 'color')), `${next} ${label.className}`).toEqual({ ...token('--mute'), alpha: 1 });
+      }
+    }
+  });
+
+  it('sets it on the path a person copies and on the numbers under each other', async () => {
+    await renderGallery('dark');
+    // The path in an input.
+    const pathField = one("[data-kit-component='input'][data-kit-state='path'] .k-input");
+    expect(pathField).not.toBeNull();
+    expect(pathField?.getAttribute('data-mono')).toBe('path');
+    expect(computed(pathField as Element, 'font-family')).toMatch(MONO);
+    // The filename in a tree row.
+    const file = one("[data-kit-component='tree-row'][data-kit-state='expanded'] .k-tree-label");
+    expect(file?.getAttribute('data-mono')).toBe('path');
+    expect(computed(file as Element, 'font-family')).toMatch(MONO);
+    // A number: the frames column, right aligned and in tabular figures.
+    const numbers = all(".k-table th[data-mono='number'], .k-table td[data-mono='number']");
+    expect(numbers.length).toBeGreaterThan(0);
+    for (const cell of numbers) {
+      expect(computed(cell, 'font-family')).toMatch(MONO);
+      expect(computed(cell, 'font-variant-numeric')).toBe('tabular-nums');
+      expect(computed(cell, 'text-align')).toBe('right');
+    }
+    // And the counts: the sidebar's, the badge's and the gallery's own.
+    expect(one('.k-side-count')?.getAttribute('data-mono')).toBe('number');
+    expect(one(".k-badge[data-variant='count']")?.getAttribute('data-mono')).toBe('number');
+    expect(one('.gal-count')?.getAttribute('data-mono')).toBe('number');
+  });
+});

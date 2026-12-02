@@ -92,9 +92,11 @@ export function GalleryStation({ route }: GalleryStationProps): JSX.Element {
         return (
           <section key={component.name} className="gal-section" id={`gal-${component.name}`} data-gallery-section={component.name}>
             <div className="gal-section-head">
-              <span className="gal-index">{String(index + 1).padStart(2, '0')}</span>
+              <span className="gal-index" data-mono="number">
+                {String(index + 1).padStart(2, '0')}
+              </span>
               <h2 className="gal-section-title">{component.title}</h2>
-              <span className="gal-count" data-gallery-count={component.name}>
+              <span className="gal-count" data-gallery-count={component.name} data-mono="number">
                 {specimens.length} of {component.states.length} states
               </span>
             </div>

@@ -561,3 +561,40 @@ that clears it from `#EFEFEF`. Border alphas measure 0.12 / 0.20 / 0.28 on a but
 **The one exception, named rather than hidden.** The danger button's hover is the 8 % red wash of item
 10, not a ladder step, so its measured step is smaller than 3 by design; it is judged by item 10 and
 by the contrast table, and the ladder test excludes it on that stated ground.
+
+## 3. Mono only for code, paths and numbers
+
+**The defect.** Mono had become the kit's small voice. The specimen labels (`default`, `primary`), the
+gallery's own header meta, the theme island's label, a panel's "Working…" and the sidebar's counts
+were all Geist Mono, and none of them is a string a person copies or a number that has to line up. A
+mono label at 12 px reads as a caption from a different product, and there were five separate class
+rules emitting it with no rule saying where it belonged.
+
+**The fix.** One attribute, one declaration. `[data-mono]` is the only place the family is set, and
+its value names which of the three kinds the string is: `path` (a folder, a file, the Root field's
+value), `code` (a key chord, a terminal line) or `number` (a count, a rate, a reading, a column of
+frames). Numeric cells keep `tabular-nums` and the right alignment they had. Specimen labels and the
+header meta are sans at 12 px in `mute`; the theme island's label is a label token (item 4). Mono came
+off `.k-panel-busy`, `.k-side-count`, `.k-tree-meta`, `.k-menu-hint`, `.k-badge[data-variant='count']`
+and `.k-table [data-numeric]` — five class rules replaced by one attribute.
+
+**The measurements**, both themes, from `tests/kit-gallery.test.tsx` (3 assertions):
+
+| measure | dark | light |
+|---|---|---|
+| elements in the gallery | 1087 | 1087 |
+| elements computing Geist Mono | 76 | 76 |
+| of those, inside a `[data-mono]` naming path / code / number | **76** | **76** |
+| specimen labels and header meta | 111 nodes, sans, 12 px, `mute` | same |
+| the Root field's value | `path`, mono | `path`, mono |
+| `episode_000000.parquet` in a tree row | `path`, mono | `path`, mono |
+| numeric cells | mono, `tabular-nums`, right aligned | same |
+| sidebar count, badge count, section count | `number`, mono | same |
+
+The law is the tag, not the class: a new component that reaches for mono without saying which of the
+three strings it holds fails the walk.
+
+**A limit of the suite, named.** jsdom computes every element's `font-family` as `monospace` until the
+suite compiles Tailwind's `@theme inline` block to a `:root` block — jsdom cannot read an at-rule it
+does not know, so the token that names the sans stack was missing and *every* test about families
+would have passed on nothing. `tests/support/styles.ts` does that substitution and says why.

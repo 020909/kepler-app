@@ -62,11 +62,20 @@ export function Table({ caption, columns, rows, selectedRow, compact = false, em
               {row.map((cell, cellIndex) => {
                 const first = cellIndex === 0;
                 return first ? (
-                  <th key={`${String(cellIndex)}`} scope="row" data-numeric={columns[cellIndex]?.numeric === true ? 'true' : undefined}>
+                  <th
+                    key={`${String(cellIndex)}`}
+                    scope="row"
+                    data-numeric={columns[cellIndex]?.numeric === true ? 'true' : undefined}
+                    data-mono={columns[cellIndex]?.numeric === true ? 'number' : undefined}
+                  >
                     {cell}
                   </th>
                 ) : (
-                  <td key={`${String(cellIndex)}`} data-numeric={columns[cellIndex]?.numeric === true ? 'true' : undefined}>
+                  <td
+                    key={`${String(cellIndex)}`}
+                    data-numeric={columns[cellIndex]?.numeric === true ? 'true' : undefined}
+                    data-mono={columns[cellIndex]?.numeric === true ? 'number' : undefined}
+                  >
                     {cell}
                   </td>
                 );
@@ -103,7 +112,11 @@ export function SidebarItem({ label, glyph, count, current = false, disabled = f
         </span>
       )}
       <span className="k-side-label">{label}</span>
-      {count === undefined ? null : <span className="k-side-count">{count}</span>}
+      {count === undefined ? null : (
+        <span className="k-side-count" data-mono="number">
+          {count}
+        </span>
+      )}
     </button>
   );
 }
@@ -115,10 +128,12 @@ export interface TreeRowProps {
   readonly expanded?: boolean;
   readonly selected?: boolean;
   readonly meta?: string;
+  /** `path` when the label is a file or a folder name, which is a string a person copies. */
+  readonly mono?: 'path';
   readonly state?: string;
 }
 
-export function TreeRow({ label, level = 1, hasChildren = false, expanded = false, selected = false, meta, state }: TreeRowProps): JSX.Element {
+export function TreeRow({ label, level = 1, hasChildren = false, expanded = false, selected = false, meta, mono, state }: TreeRowProps): JSX.Element {
   return (
     <div
       className="k-tree-row"
@@ -133,8 +148,14 @@ export function TreeRow({ label, level = 1, hasChildren = false, expanded = fals
       <span className="k-tree-caret" aria-hidden="true">
         {hasChildren ? (expanded ? '▾' : '▸') : ''}
       </span>
-      <span className="k-tree-label">{label}</span>
-      {meta === undefined ? null : <span className="k-tree-meta">{meta}</span>}
+      <span className="k-tree-label" data-mono={mono}>
+        {label}
+      </span>
+      {meta === undefined ? null : (
+        <span className="k-tree-meta" data-mono="number">
+          {meta}
+        </span>
+      )}
     </div>
   );
 }
@@ -160,6 +181,8 @@ export function EmptyState({ title, line, action, compact = false, state }: Empt
 export interface StatusSegment {
   readonly label: string;
   readonly tone?: 'neutral' | 'pass' | 'warn' | 'fail';
+  /** `number` when the segment carries a reading — a rate, a load, a count — rather than a word. */
+  readonly mono?: 'number';
 }
 
 export interface StatusBarProps {
@@ -172,7 +195,12 @@ export function StatusBar({ segments, busy = false, state }: StatusBarProps): JS
   return (
     <div className="k-status" data-busy={busy ? 'true' : undefined} {...stateAttr(state)}>
       {segments.map((segment) => (
-        <span key={segment.label} className="k-status-seg" data-tone={segment.tone ?? 'neutral'}>
+        <span
+          key={segment.label}
+          className="k-status-seg"
+          data-tone={segment.tone ?? 'neutral'}
+          {...(segment.mono === undefined ? {} : { 'data-mono': segment.mono })}
+        >
           <span className="k-status-dot" aria-hidden="true" />
           {segment.label}
         </span>

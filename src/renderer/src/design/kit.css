@@ -394,7 +394,6 @@
 
 .k-side-count {
   color: var(--mute);
-  font-family: var(--font-mono);
   font-size: var(--type-micro);
 }
 
@@ -465,7 +464,6 @@
 
 .k-tree-meta {
   color: var(--mute);
-  font-family: var(--font-mono);
   font-size: var(--type-micro);
 }
 
@@ -528,8 +526,6 @@
 }
 
 .k-table [data-numeric='true'] {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -746,7 +742,6 @@
 
 .k-menu-hint {
   color: var(--mute);
-  font-family: var(--font-mono);
   font-size: var(--type-micro);
 }
 
@@ -956,7 +951,6 @@
   min-width: 20px;
   padding: 0 6px;
   justify-content: center;
-  font-family: var(--font-mono);
 }
 
 .k-badge[data-variant='dot'] {
@@ -1205,6 +1199,24 @@
 .k-menu-item[aria-checked='true']:focus-visible,
 .k-table tbody tr[aria-selected='true']:focus-visible > :first-child {
   border-left-color: var(--focus);
+}
+
+/*
+ * Mono, and where it is allowed.
+ *
+ * Geist Mono is for three kinds of string and nothing else: a path, a code (a key chord, a terminal
+ * line, an identifier), and a number that has to line up under another number. A label, a sentence
+ * and a heading are sans at every size. The rule is one attribute rather than twenty class
+ * declarations, so a new component cannot quietly borrow mono for a word: the gallery suite walks
+ * every element and fails on mono that is not inside a `[data-mono]`, with the value naming which of
+ * the three it is.
+ */
+[data-mono] {
+  font-family: var(--font-mono);
+}
+
+[data-mono='number'] {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Reduced motion ---------------------------------------------------------- */

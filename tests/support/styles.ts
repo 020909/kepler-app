@@ -55,7 +55,13 @@ export function installStyles(): void {
     .join('\n');
   const style = document.createElement('style');
   style.setAttribute('data-kit-suite', 'styles');
-  style.textContent = text;
+  /**
+   * Tailwind's `@theme inline` is where `--font-sans` and `--font-mono` are declared, and jsdom
+   * cannot read an at-rule it does not know: without this the whole document computes `monospace`
+   * and a test about which family a node reads would pass on nothing. Tailwind compiles the block
+   * to `:root`, so the suite does the same rather than inventing a value.
+   */
+  style.textContent = text.replace(/@theme inline\s*\{/g, ':root {');
   document.head.append(style);
   installed = true;
 }

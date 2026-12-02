@@ -110,7 +110,11 @@ export function Menu({ label, items, state }: MenuProps): JSX.Element {
               {item.checked === true ? '✓' : ''}
             </span>
             <span className="k-menu-label">{item.label}</span>
-            {item.hint === undefined ? null : <span className="k-menu-hint">{item.hint}</span>}
+            {item.hint === undefined ? null : (
+              <span className="k-menu-hint" data-mono="code">
+                {item.hint}
+              </span>
+            )}
           </button>
         </div>
       ))}

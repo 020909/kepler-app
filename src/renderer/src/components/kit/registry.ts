@@ -29,7 +29,7 @@ export const KIT_COMPONENTS = [
     name: 'input',
     title: 'Input',
     statement: 'A field is one step taller than a row. Focus is the blue ring, invalid is the failure colour at the border.',
-    states: ['default', 'filled', 'placeholder', 'focus', 'invalid', 'disabled', 'with-hint', 'hover', 'pressed'],
+    states: ['default', 'filled', 'path', 'placeholder', 'focus', 'invalid', 'disabled', 'with-hint', 'hover', 'pressed'],
   },
   {
     name: 'select',
