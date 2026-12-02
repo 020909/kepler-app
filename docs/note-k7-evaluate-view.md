@@ -38,13 +38,33 @@ headline can be checked against the matrix; and it asserts the rigged pair carri
 outcomes and an identical delta, which is the demo's whole point — the arithmetic did not change, the
 design did.
 
-## Two things in the way, named
+## The captures, and what they are worth
 
-- **The station is not mounted.** `src/renderer/src/components/StationSurface.tsx` still renders the
-  morning brief as the Evaluate station's body. The station and its tests are complete and the mount
-  is one import and one line in that router — a file this lane does not own. Until it lands, the
-  demo's first step lands on the brief and the two-width capture cannot be taken: **K7.14 is
-  `[blocked]`** on exactly that line, not on the build.
+`scripts/capture-evaluate.mjs` drives the built application: it opens `fixtures/ab-demo`, presses the
+rail's Evaluate control, types `honest.json`, loads it, opens the pair on row 1, then loads
+`rigged.json` and ticks `Show regressions only`. It reads every value out of the page and captures
+both widths in both states.
+
+The probe is the evidence and the PNG is decoration, and this run is the third proof of why: the two
+`rigged` captures are **byte-identical** to the two `honest` captures (`dd15e861…` at 1280×800,
+`d9716ff6…` at 1440×900), because a hidden offscreen window does not repaint. The script says so in
+its own log — `rigged/1280x800 repeats honest/1280x800 — the PNG is NOT evidence for that state`.
+Here is the DOM instead, at 1440×900, no horizontal overflow at either width:
+
+```
+honest          station ready · reported · +20.0 pp · 95% [−4.8, +41.7] · McNemar p 0.031 · 30 of 30
+                sentence  +20.0 pp [−4.8 pp, +41.7 pp] at 95%, the interval spans no difference
+                preflight ready · 12.5 min estimated · export enabled
+                categories both pass, both fail, fixed — and no regressed
+row 1 opened    baseline fail · candidate pass
+rigged          refused · refusals SEEDS_DIFFERENT ×2 — "the arms used different seed lists (20 and 30)",
+                "10 paired scene(s) are not in the declared seed list"
+                same delta, same interval, same p · export disabled with that first reason
+regressions on  the table empties and reads No regressions in this comparison
+```
+
+## One thing in the way still, named
+
 - **The demo's outcomes are declared, not recorded.** There is no trained checkpoint on this machine
   (K10's fit is blocked on the Kaggle quota until 5 December), so no scripted-versus-ACT measurement
   exists to show. The documents carry `provenance: "declared"`, the script states the outcome rule it
@@ -52,7 +72,7 @@ design did.
   a person would otherwise assume a policy was run. The statistics are real; the outcomes are the one
   declared input.
 - **K7.21 is open.** Its gate is a stranger reading the verdict and the refusal without asking what
-  sealed means. That needs a stranger, so it is `[blocked]` in the plan tonight.
+  sealed means. That needs a stranger, so it is `[blocked]` in the plan.
 
 ## A note for whoever wires the live run
 
