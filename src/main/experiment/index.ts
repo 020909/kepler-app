@@ -198,9 +198,28 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   record?.append({ kind: 'run-start', say: `run ${runId}: "${request.sentence.trim()}"`, data: { folder, episodes, heldOut, seed } });
 
   const push = (row: ExperimentStep): void => {
-    steps.push(row);
+    // A step's outcome replaces the row that step was reporting while it ran, so a trial carries one
+    // row per step and the reading of it does not depend on which of the two a reader found first.
+    const seen = steps.findIndex((existing) => existing.step === row.step && existing.status === 'working');
+    if (seen < 0) steps.push(row);
+    else steps[seen] = row;
     record?.append({ kind: row.status === 'refused' ? 'refusal' : 'operation', say: `${row.step} · ${row.sentence}`, data: { ...row.data, step: row.step, status: row.status, ms: row.ms } });
     deps.onStep?.(row);
+  };
+
+  /**
+   * What a long step says while it is still running.
+   *
+   * The one step here whose length nothing in this build controls is the environment a physics run
+   * steps in, which a first launch builds with `pip`. Without this the panel showed the step before
+   * it for the whole install: two of nine, twelve minutes, no word about why.
+   */
+  let announcedAt = 0;
+  const announce = (sentence: string): void => {
+    const now = performance.now();
+    if (now - announcedAt < 400) return;
+    announcedAt = now;
+    push(step('demonstrate', 'working', sentence, demoStarted, { environment: true }));
   };
 
   const finish = (spec: Trial['spec'], result: ExperimentResult | null, failures: readonly FailureGroup[], claim: ExperimentClaim | null, said: string): Trial => {
@@ -279,7 +298,21 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   let session: PhysicsSession | null = null;
   if (mode === 'physics') {
     try {
-      const interpreter = await resolvePhysicsInterpreter({ profile, configured: request.python ?? null, root: deps.simRoot ?? process.cwd() });
+      const interpreter = await resolvePhysicsInterpreter({
+        profile,
+        configured: request.python ?? null,
+        root: deps.simRoot ?? process.cwd(),
+        ...(request.environmentTimeoutMs === undefined ? {} : { timeoutMs: request.environmentTimeoutMs }),
+        report: (progress) => {
+          announce(
+            progress.kind === 'failed'
+              ? `building the simulator environment · ${progress.reason}`
+              : progress.kind === 'done'
+                ? `building the simulator environment · ready at ${progress.python}`
+                : `building the simulator environment · ${progress.text}`,
+          );
+        },
+      });
       session = new PhysicsSession({ python: interpreter, simRoot: deps.simRoot ?? process.cwd() });
       const probed = await session.probe();
       physical = await generatePhysicalDemonstrations({
@@ -287,7 +320,13 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
         episodes,
         seed,
         session,
-        ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row), onEpisode: (phase, episode, succeeded) => stepLog.endEpisode(phase, episode, succeeded) }),
+        ...(stepLog === null ? {} : { onFrame: (row) => stepLog.add(row) }),
+        // Stepping two hundred demonstrations is a couple of minutes with nothing else to say for
+        // itself, so the row says where it has got to rather than leaving a clock as the only sign.
+        onEpisode: (phase, episode, succeeded) => {
+          stepLog?.endEpisode(phase, episode, succeeded);
+          if (episode % 25 === 0) announce(`stepped ${String(episode)} of ${String(episodes)} demonstrations in physics · ${String(probed.version)}`);
+        },
       });
       generated = physical.kinematic;
       record?.append({ kind: 'operation', say: `physics ${probed.version} on ${probed.python}`, data: { physics: physical.timing } });

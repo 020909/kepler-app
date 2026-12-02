@@ -321,6 +321,37 @@ describe('the loop, in the window', () => {
     expect(subscriptions).toBe(1);
   });
 
+  it('says what the step in flight is doing while it is still doing it', async () => {
+    stub({ preflight: PREFLIGHT_OK, run: () => new Promise<Trial>(() => undefined) });
+    await act(async () => root.render(<LoopStation />));
+    type(SENTENCE);
+    submit();
+    await settle();
+    expect(states().slice(0, 2)).toEqual(['ran', 'ran']);
+
+    // A packaged application builds its simulator environment here, which is minutes of `pip` that
+    // nothing in this build controls. The row reports itself rather than leaving the panel on the
+    // step before it.
+    act(() => progress[0]?.(PARSE));
+    act(() => progress[0]?.(REACH));
+    act(() => progress[0]?.(row('scene', 'ran', 'scene.mjcf written · 3 bodies')));
+    act(() => progress[0]?.(row('demonstrate', 'working', 'building the simulator environment · installing mujoco==3.4.0', 4_000, { environment: true })));
+    await settle();
+
+    const demonstrate = container.querySelector('[data-loop-step="demonstrate"]');
+    expect(demonstrate?.getAttribute('data-state')).toBe('working');
+    expect(demonstrate?.textContent).toContain('installing mujoco==3.4.0');
+    expect(demonstrate?.querySelector('[data-loop-row-sentence]')?.textContent).toContain('building the simulator environment');
+    // Nothing else claims to be in flight while this step is the one running.
+    expect(states().filter((state) => state === 'running')).toHaveLength(0);
+
+    // The row the step lands on is the same row it was reporting from.
+    act(() => progress[0]?.(row('demonstrate', 'ran', 'wall clock 104 s · 200 demonstrations before evaluation and 200 after it', 104_000)));
+    await settle();
+    expect(container.querySelectorAll('[data-loop-step="demonstrate"]')).toHaveLength(1);
+    expect(container.querySelector('[data-loop-step="demonstrate"]')?.getAttribute('data-state')).toBe('ran');
+  });
+
   it('shows the number, the failures with the frame they happened at, and the verifier line untouched', async () => {
     stub({ preflight: PREFLIGHT_OK });
     await act(async () => root.render(<LoopStation />));

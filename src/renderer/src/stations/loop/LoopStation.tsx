@@ -18,6 +18,7 @@ const STATE_WORD: Readonly<Record<RowState, string>> = {
   ran: 'done',
   refused: 'refused',
   skipped: 'skipped',
+  working: 'working',
 };
 
 const PLACEHOLDER = 'pick up the red cup and put it in the drawer';

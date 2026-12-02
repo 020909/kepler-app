@@ -82,7 +82,14 @@ export const STEP_LABEL: Readonly<Record<StepName, string>> = {
   claim: 'the claim, written and signed',
 };
 
-export type StepStatus = 'ran' | 'refused' | 'skipped';
+/**
+ * What a step did, or what it is doing.
+ *
+ * `working` exists for the one step whose length nothing in this build controls - building the
+ * environment a physics run steps in - so a panel can say what it is waiting for and for how long
+ * instead of showing a counter that has stopped. A step that finishes replaces its working row.
+ */
+export type StepStatus = 'ran' | 'refused' | 'skipped' | 'working';
 
 /** One number nobody measured, named with the sentence that says why it exists. */
 export interface StatedAssumption {
@@ -336,6 +343,13 @@ export interface ExperimentRequest {
    * one from a base interpreter this machine has. It never guesses a `python3`.
    */
   readonly python?: string;
+  /**
+   * How long a first-time environment build may take before the run stops waiting for it.
+   *
+   * Absent, the ceiling is the one `src/main/env` publishes. A caller with its own budget — a
+   * harness, a test — sets it here rather than waiting on an install it did not plan for.
+   */
+  readonly environmentTimeoutMs?: number;
   /**
    * Whether a person is at this machine to authorise the signature.
    *

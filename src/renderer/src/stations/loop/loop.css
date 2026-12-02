@@ -364,7 +364,8 @@
   background: var(--pass);
 }
 
-.loop-step[data-state='running'] .loop-step-node {
+.loop-step[data-state='running'] .loop-step-node,
+.loop-step[data-state='working'] .loop-step-node {
   border-color: var(--accent);
   background: var(--accent-soft);
 }

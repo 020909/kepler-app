@@ -77,7 +77,15 @@ export const useLoopRun = create<LoopRunState>()((set) => ({
   checked: (answer, rows, refused) => set({ answer, rows, phase: refused ? 'refused' : 'checking', lastRowAt: performance.now() }),
   started: () => set({ phase: 'running', lastRowAt: performance.now() }),
   row: (row, at) =>
-    set((state) => (state.rows.some((existing) => existing.step === row.step) ? { lastRowAt: at } : { rows: [...state.rows, row], lastRowAt: at })),
+    set((state) => {
+      // The newest word about a step is the one that stands: the environment build reports itself
+      // while it runs, and the row it lands on is the same one its outcome will land on.
+      const seen = state.rows.findIndex((existing) => existing.step === row.step);
+      if (seen < 0) return { rows: [...state.rows, row], lastRowAt: at };
+      const rows = [...state.rows];
+      rows[seen] = row;
+      return { rows, lastRowAt: at };
+    }),
   finished: (trial, answer) => set({ phase: 'done', trial, rows: trial.steps, answer }),
   failed: (detail) => set({ phase: 'failed', detail }),
   signWith: (signature) => set({ signature }),

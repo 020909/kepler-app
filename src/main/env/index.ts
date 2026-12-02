@@ -92,12 +92,24 @@ export async function resolveInterpreter(root: string, configured?: string): Pro
  * machine that has neither builds one from a base interpreter it already has. Nothing is guessed:
  * a configured path that cannot import a simulator is refused by name rather than silently rebuilt.
  */
+/**
+ * How long a first-time environment build may take before the run stops waiting for it.
+ *
+ * Building is a virtual environment and a `pip install` of the simulator and its dependencies, over
+ * whatever link the machine has: it is the one step in a run whose duration nothing here controls.
+ * Twenty minutes is a ceiling on an install that has hung, not a budget for a slow one — a run that
+ * hits it says what it was still installing, so the person can finish the install or fix the link.
+ */
+export const ENVIRONMENT_TIMEOUT_MS = 20 * 60_000;
+
 export async function resolvePhysicsInterpreter(options: {
   readonly profile: string;
   readonly configured: string | null;
   readonly root: string;
   readonly report?: (progress: EnvProgress) => void;
   readonly run?: CommandRunner;
+  /** The ceiling on a build, for a caller with its own budget. Defaults to the one above. */
+  readonly timeoutMs?: number;
 }): Promise<string> {
   const canImport = async (candidate: string): Promise<boolean> =>
     (await interpreterVersion(candidate, options.run ?? spawnRunner)) !== null &&
@@ -137,7 +149,49 @@ export async function resolvePhysicsInterpreter(options: {
       'physics mode needs an interpreter with mujoco, this machine has no environment that has one, and none of the base interpreters tried is in the window this build supports. Install a Python between 3.10 and 3.13 and run the build again.',
     );
   }
-  return buildEnvironment({ root: options.profile, base: chosen.base, backend: true }, options.report ?? (() => undefined));
+  /**
+   * The build is reported and bounded, because it is the one step nothing here controls the speed of.
+   *
+   * A packaged application opened for the first time has no environment, so a physics run begins by
+   * creating one and installing MuJoCo into it. That is minutes of a person's time with a `pip`
+   * writing to a pipe nobody reads, and until now the run waited on it with no ceiling and no line
+   * on screen: the panel sat at two of nine steps for twelve minutes and read as a hang. It is not
+   * a hang - it is an install - and the two are told apart by saying so and by stopping.
+   */
+  const report = options.report ?? (() => undefined);
+  let latest = 'choosing the interpreter to build from';
+  const bounded = options.timeoutMs ?? ENVIRONMENT_TIMEOUT_MS;
+  const building = buildEnvironment({ root: options.profile, base: chosen.base, backend: true, ...(options.run === undefined ? {} : { run: options.run }) }, (progress) => {
+    latest =
+      progress.kind === 'failed'
+        ? progress.reason
+        : progress.kind === 'done'
+          ? `the environment at ${progress.python}`
+          : progress.text;
+    report(progress);
+  });
+  return await new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(
+        new Error(
+          `building the simulator environment did not finish in ${Math.round(bounded / 1000)} s: it was still at "${latest}" when the run stopped waiting for it, and physics mode steps a simulator rather than measuring the plan it was given`,
+        ),
+      );
+    }, bounded);
+    building.then(
+      (python) => {
+        clearTimeout(timer);
+        resolve(python);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+    // The install itself is not killed: it finishes on its own and leaves the environment the next
+    // run finds. What stops is this run waiting for it, which is the part this build owns.
+    building.catch(() => undefined);
+  });
 }
 
 /** How a command is run, injected so a test can watch it without installing anything. */

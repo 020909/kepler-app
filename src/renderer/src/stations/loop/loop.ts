@@ -9,7 +9,7 @@
  */
 import { STEPS, STEP_LABEL, type ExperimentResult, type ExperimentStep, type FailureGroup, type StepName } from '../../../../shared/experiment.ts';
 
-export type RowState = 'waiting' | 'running' | 'ran' | 'refused' | 'skipped';
+export type RowState = 'waiting' | 'running' | 'ran' | 'refused' | 'skipped' | 'working';
 
 /** What one row of the nine shows. */
 export interface RowView {
@@ -39,7 +39,14 @@ export function rowsOf(options: {
   readonly running: boolean;
 }): readonly RowView[] {
   const landed = new Map(options.steps.map((row) => [row.step, row]));
-  let inFlight = true;
+  /**
+   * The step in flight is the first one with no row, unless a row already says it is working.
+   *
+   * A long step reports itself, so the panel can name what it is waiting for and how long it has
+   * been waiting rather than leaving the counter at the step before it.
+   */
+  const working = options.steps.find((row) => row.status === 'working')?.step ?? null;
+  let inFlight = working === null;
   return STEPS.map((step) => {
     const row = landed.get(step);
     if (row !== undefined) {
