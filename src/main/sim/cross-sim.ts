@@ -81,6 +81,8 @@ async function replay(options: CrossSimOptions, config: SolverConfig, engine: 'l
   const onAbort = (): void => worker.killNow();
   options.signal?.addEventListener('abort', onAbort, { once: true });
   try {
+    // A comparison that is already cancelled must not start a process it will immediately kill.
+    checkBudget(options.signal, deadline, `${engine} start`);
     worker.start();
     if (worker.pid !== null) options.onWorkerStart?.({ engine, pid: worker.pid });
     checkBudget(options.signal, deadline, `${engine} load`);
