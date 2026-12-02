@@ -45,3 +45,36 @@ export function conflictsOf(shortcuts: readonly Shortcut[] = SHORTCUTS): readonl
 export function stationForShortcut(key: string): StationId | null {
   return SHORTCUTS.find((shortcut) => shortcut.action === 'station' && shortcut.keys === key)?.station ?? null;
 }
+/**
+ * Keys the product will not give away, whatever a person asks for.
+ *
+ * `Esc` halts the mock target from any screen, and it is the one binding that must not be
+ * rebindable: a person who has moved it is a person who cannot stop the thing in front of them.
+ * The rest of the map is theirs.
+ */
+export const RESERVED_KEYS: readonly string[] = ['escape'];
+
+export type RebindResult =
+  | { readonly ok: true; readonly shortcuts: readonly Shortcut[] }
+  | { readonly ok: false; readonly refusal: string };
+
+/**
+ * Rebindings, refused with the reason rather than silently applied.
+ *
+ * The three refusals are the three ways a keyboard map becomes a lie: a reserved key, a key already
+ * meaning something, and a key that is not a key. A person who is told which one happened can pick
+ * another; a rebind that quietly shadows the halt is a bug nobody reports until it matters.
+ */
+export function rebind(shortcuts: readonly Shortcut[], keys: string, action: Shortcut['action'], label?: string): RebindResult {
+  const key = keys.trim().toLowerCase();
+  if (key === '') return { ok: false, refusal: 'A binding needs a key.' };
+  if (RESERVED_KEYS.includes(key)) return { ok: false, refusal: `${keys} is reserved: it halts the mock target from every screen.` };
+  if (shortcuts.some((shortcut) => shortcut.keys === key)) return { ok: false, refusal: `${keys} already means ${shortcuts.find((shortcut) => shortcut.keys === key)?.label}.` };
+  return { ok: true, shortcuts: [...shortcuts, { keys: key, label: label ?? action, action }] };
+}
+
+/** Whether a key may be offered in a rebinding control at all. */
+export function keyIsAvailable(shortcuts: readonly Shortcut[], keys: string = ''): boolean {
+  const key = keys.trim().toLowerCase();
+  return key !== '' && !RESERVED_KEYS.includes(key) && !shortcuts.some((shortcut) => shortcut.keys === key);
+}

@@ -13,3 +13,83 @@
 .settings-scopes { display: flex; gap: 4px; margin-bottom: 10px; }
 .settings-scope-button { height: 22px; padding: 0 8px; border: 1px solid var(--hairline); border-radius: 5px; background: transparent; color: var(--mute); font-size: 11px; cursor: pointer; }
 .settings-scope-button[aria-pressed="true"] { color: var(--ink); background: var(--elevated); }
+
+/* A live row: the control, the two actions and the sentence when a value is refused. */
+.settings-row {
+  border-bottom: var(--border) solid var(--hairline-soft);
+  padding: var(--space-8) 0;
+}
+
+.settings-row.is-invalid {
+  border-left: 2px solid var(--fail);
+  padding-left: var(--space-8);
+}
+
+.settings-control {
+  height: 26px;
+  margin-top: var(--space-4);
+  padding: 0 var(--space-6);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--elevated);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-caption);
+}
+
+.settings-control[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.settings-row-actions {
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+
+.settings-row-action {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  cursor: pointer;
+}
+
+.settings-row-action:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.settings-row-action:disabled {
+  color: var(--stone);
+  cursor: default;
+}
+
+.settings-row-error {
+  margin: var(--space-4) 0 0;
+  color: var(--fail);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.settings-row-path {
+  margin: var(--space-4) 0 0;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+.settings-check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+
+.settings-check-line {
+  margin: var(--space-8) 0 0;
+  color: var(--body);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
