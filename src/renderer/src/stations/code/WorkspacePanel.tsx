@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { useWorkbench } from '@renderer/state/workbench';
-import { useWorkspaceDiagnostics } from '@renderer/state/workspace-diagnostics';
+import { NO_FINDINGS, useWorkspaceDiagnostics } from '@renderer/state/workspace-diagnostics';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import type { WorkspaceLoadView, WorkspaceScanView } from '../../../../shared/discovery.ts';
 import type { LiveProbeStatusView } from '../../../../shared/live-probe.ts';
@@ -8,6 +8,7 @@ import type { WorkspaceDiagnostic, WorkspaceUnknown } from '../../../../shared/w
 import type { OverlaySnapshot } from '../../../../shared/overlay.ts';
 import type { Embodiment } from '../../../../shared/embodiment/types.ts';
 import { buildPhysicalOverlayScene, type PhysicalOverlayToggles } from '@renderer/stations/spatial/physical-overlays';
+import { RuntimeLiePanel } from '@renderer/stations/spatial/RuntimeLiePanel';
 import * as THREE from 'three';
 import './workspace.css';
 
@@ -148,6 +149,7 @@ function WorkspacePhysicalScene({ embodiment, toggles, selectedLink }: { readonl
  */
 export function WorkspacePanel(): JSX.Element | null {
   const root = useWorkbench((state) => state.root);
+  const run = useWorkspaceDiagnostics((state) => state.run);
   const selectedFile = useWorkbench((state) => state.reveal?.file ?? state.active);
   const openFile = useWorkbench((state) => state.openFile);
   const revealAt = useWorkbench((state) => state.revealAt);
@@ -479,6 +481,8 @@ export function WorkspacePanel(): JSX.Element | null {
           ))}
         </div>
       )}
+
+      <RuntimeLiePanel trace={run?.trace ?? null} findings={run?.findings ?? NO_FINDINGS} />
 
       {sentence !== null && state === 'ready' ? (
         <p className="workspace-note" data-workspace-sentence>{sentence}</p>

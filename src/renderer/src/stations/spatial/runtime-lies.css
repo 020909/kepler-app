@@ -1,0 +1,107 @@
+/*
+ * The run findings panel: the codes, the instants, and the playhead.
+ *
+ * Tokens only, like every other surface's stylesheet: the one literal is the scrubber's height,
+ * which is a property of a range input rather than of this surface.
+ */
+
+.runtime-lies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+}
+
+.runtime-lies-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.runtime-lies-count {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.runtime-lies-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.runtime-lies-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 24px;
+  padding: var(--space-2) var(--space-8);
+  border: var(--border) solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  color: var(--body);
+  font-size: var(--type-micro);
+  text-align: left;
+  cursor: pointer;
+}
+
+.runtime-lies-open:hover,
+.runtime-lies-open[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.runtime-lies-code {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+.runtime-lies-code[data-severity='error'] {
+  color: var(--fail);
+}
+
+.runtime-lies-subject,
+.runtime-lies-tick {
+  overflow: hidden;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runtime-lies-playhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.runtime-lies-scrub {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 1 1 auto;
+}
+
+.runtime-lies-scrub input {
+  flex: 1 1 auto;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.runtime-lies-readout {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
