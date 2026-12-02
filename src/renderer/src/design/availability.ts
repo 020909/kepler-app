@@ -70,6 +70,10 @@ export function availabilityOf(station: StationId, state: AvailabilityState): Av
       return live(true, '');
     case 'train':
       return live(state.folder !== null, `no folder is open, so there are no attempts to fit \u00b7 ${OPEN}`);
+    case 'data':
+      // The station draws an empty dataset honestly, so it opens without one; what it cannot do is
+      // show a dataset that was never imported, and it says so in its own words.
+      return live(true, '');
     case 'visualise':
       return live(state.dataset !== null, `no dataset is open, so there is no episode to show \u00b7 ${OPEN} and choose one`);
     case 'replay':

@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { Inspector } from './components/Inspector';
 import { CorpusDrawer } from './components/CorpusDrawer';
 import { ReviewPanel } from './components/ReviewPanel';
@@ -29,6 +29,11 @@ import { FirstLaunch } from './stations/adopt/FirstLaunch';
 import { CredentialsPanel } from './components/CredentialsPanel';
 import { OperationPane } from './components/OperationPane';
 import { ConsentPanel } from './components/ConsentPanel';
+import { CommandPalette } from './components/CommandPalette';
+import { LayoutControls } from './components/LayoutControls';
+import { RightDock } from './components/RightDock';
+import { paletteIndex, PALETTE_KIND_STATIONS } from './design/palette';
+import { useWorkbench } from './state/workbench';
 
 /**
  * What each action invalidates, read from the registry when the surface loads it. Kept
@@ -147,6 +152,43 @@ export function App(): JSX.Element {
    */
   const inspectorLive = useKeplerStore((state) => state.dataset.status !== 'idle' || state.selection !== null);
   const agentOpen = useKeplerStore((state) => state.operationOpen);
+  const root = useWorkbench((state) => state.root);
+  /**
+   * The palette, on the keystroke people already use for one.
+   *
+   * Its rows are the things this product holds. Runs come from the verdicts the store has recorded,
+   * because that is the list that is already in the renderer; files, datasets and embodiments need
+   * their own store slices and until they have them the palette shows the runs it does have rather
+   * than dressing an empty index up as a feature.
+   */
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const verdicts = useKeplerStore((state) => state.verdicts);
+  const paletteItems = useMemo(
+    () =>
+      paletteIndex({
+        files: [],
+        runs: verdicts.map((verdict) => ({ id: verdict.id, detail: String(verdict.reason) })),
+        datasets: [],
+        embodiments: [],
+        signals: [],
+        actions: [],
+      }),
+    [verdicts],
+  );
+  const chooseFromPalette = useCallback((item: { readonly kind: keyof typeof PALETTE_KIND_STATIONS }) => {
+    setPaletteOpen(false);
+    useKeplerStore.getState().setStation(PALETTE_KIND_STATIONS[item.kind]);
+  }, []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // The first launch is the whole window; a docked agent behind it is a mode nobody can see.
   useEffect(() => {
@@ -161,6 +203,7 @@ export function App(): JSX.Element {
       <div className="column">
         <IterationStrip />
         <ContextBar />
+        <LayoutControls project={root ?? 'none'} focus={null} />
         <PanelBoundary name="Station">
           <StationSurface />
         </PanelBoundary>
@@ -174,9 +217,10 @@ export function App(): JSX.Element {
       */}
       {inspectorLive ? (
         <div className="column-right">
-          <Inspector />
+          <RightDock tabs={['Inspector', 'Agent']} inspector={<Inspector />} agent={<OperationPane />} />
         </div>
       ) : null}
+      <CommandPalette open={paletteOpen} items={paletteItems} onChoose={chooseFromPalette} onClose={() => setPaletteOpen(false)} />
       {adopting ? (
         <div className="shell-adopt">
           <FirstLaunch

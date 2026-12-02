@@ -4,6 +4,7 @@ import { useKeplerStore } from '@renderer/state/store';
 import { CodeStation } from '@renderer/stations/code/CodeStation';
 import { CompareStation } from '@renderer/stations/compare/CompareStation';
 import { EvaluateStation } from '@renderer/stations/compare/EvaluateStation';
+import { DataStation } from '@renderer/stations/data/DataStation';
 import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 import { TrainStation } from '@renderer/stations/train/TrainStation';
 import { LoopStation } from '@renderer/stations/loop/LoopStation';
@@ -59,6 +60,11 @@ function bodyFor(station: StationId): JSX.Element {
   // belongs to the station that launches.
   if (station === 'train') {
     return <TrainStation />;
+  }
+  // The Data station reads a dataset record. Nothing imports one into the app yet, so the honest
+  // state is the empty one: a station that says what it would show rather than inventing a dataset.
+  if (station === 'data') {
+    return <DataStation source={{ status: 'empty' }} />;
   }
 
   if (station === 'visualise') {

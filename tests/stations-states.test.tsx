@@ -143,7 +143,7 @@ describe('first launch', () => {
  */
 const OWNED: ReadonlySet<string> = new Set(['project', 'record', 'train', 'visualise']);
 
-describe('the eight surfaces with nothing open', () => {
+describe('the nine surfaces with nothing open', () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -161,7 +161,7 @@ describe('the eight surfaces with nothing open', () => {
   });
 
   it('renders each station with no project, no robot, no dataset and no key', async () => {
-    expect(STATION_IDS).toHaveLength(8);
+    expect(STATION_IDS).toHaveLength(9);
     for (const station of STATION_IDS) {
       useKeplerStore.setState({ station, dataset: { status: 'idle' }, fossils: { status: 'idle' }, selection: null } as never);
       await act(async () => root.render(<StationSurface />));

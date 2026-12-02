@@ -1,12 +1,13 @@
 import { PLATFORMS, type KeplerBridge, type Platform } from '../../../shared/bridge.ts';
 
-export type StationId = 'project' | 'code' | 'record' | 'train' | 'visualise' | 'replay' | 'evaluate' | 'loop';
+export type StationId = 'project' | 'code' | 'record' | 'train' | 'data' | 'visualise' | 'replay' | 'evaluate' | 'loop';
 
 export const STATION_IDS: readonly StationId[] = [
   'project',
   'code',
   'record',
   'train',
+  'data',
   'visualise',
   'replay',
   'evaluate',
@@ -52,6 +53,13 @@ export const STATIONS: readonly Station[] = [
     statement: 'The fit as a process Kepler owns, not a curve a library reports.',
     action: 'Paste a training command',
     arrivesAt: 'step 14 of 18',
+  },
+  {
+    id: 'data',
+    title: 'Data',
+    statement: 'What this dataset is, what the checks found in it, and exactly what a fit would read.',
+    action: 'Open a dataset',
+    arrivesAt: 'now',
   },
   {
     id: 'visualise',
