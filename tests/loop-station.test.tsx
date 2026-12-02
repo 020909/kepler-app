@@ -428,8 +428,35 @@ describe('the loop, in the window', () => {
     expect(container.querySelector('[data-loop-sign]')).not.toBeNull();
   });
 
-  it('says a claim that does not verify when somebody was there, without calling it unsigned', async () => {
-    const broken: ExperimentClaim = { ...CLAIM, verified: false, verify: 'verdict  refused: the recompute disagrees', presence: { present: true, how: 'osascript-dialog' } };
+  it('says unsigned for a claim the verifier accepted when nobody signed it, and offers the signature', async () => {
+    /*
+     * The fourth combination of the claim's two facts, and the one the packaged run produced: the
+     * arithmetic verified and no person stood behind it. The surface used to read `verified` first,
+     * so it announced Verified and hid the sign button — the promise going missing exactly when it
+     * should appear.
+     */
+    const verifiedByNobody: ExperimentClaim = {
+      ...CLAIM,
+      verified: true,
+      verify: 'verdict  ok',
+      presence: { present: false, how: 'none' },
+      sentence: 'the claim is written at /tmp/kepler-loop/claims/claim-blake3-9f2c41ab77de1a.json and its bundle verifies: verdict  ok',
+    };
+    stub({ preflight: PREFLIGHT_OK, run: async () => trial({ claim: verifiedByNobody }) });
+    await act(async () => root.render(<LoopStation />));
+    type(SENTENCE);
+    submit();
+    await settle();
+
+    expect(container.querySelector('[data-loop-claim="unsigned"]')).not.toBeNull();
+    expect(container.querySelector('[data-loop-unsigned]')?.textContent).toBe(UNSIGNED);
+    expect(container.querySelector('[data-loop-sign]')).not.toBeNull();
+    // The verdict it does carry is still printed verbatim: unsigned is a fact about the person, not
+    // a claim that the numbers disagreed.
+    expect(container.querySelector('[data-loop-verify]')?.textContent).toBe('verdict  ok');
+  });
+
+  it('says a claim that does not verify when somebody was there, without calling it unsigned', async () => {    const broken: ExperimentClaim = { ...CLAIM, verified: false, verify: 'verdict  refused: the recompute disagrees', presence: { present: true, how: 'osascript-dialog' } };
     stub({ preflight: PREFLIGHT_OK, run: async () => trial({ claim: broken }) });
     await act(async () => root.render(<LoopStation />));
     type(SENTENCE);

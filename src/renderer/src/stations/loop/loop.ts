@@ -151,9 +151,24 @@ export function whatOf(result: ExperimentResult, groups: readonly FailureGroup[]
  * this product is the line somebody signed, and a product that cried wolf about its absence would
  * teach a person to skip it.
  */
+/**
+ * The claim's own state, from the two facts the run recorded about it.
+ *
+ * A claim nobody was present to sign is still complete and still checkable, so the surface says
+ * `unsigned` as a statement of fact and never as a failure: the one line that means something in
+ * this product is the line somebody signed, and a product that cried wolf about its absence would
+ * teach a person to skip it.
+ *
+ * **Who was there decides it, not the verifier.** The two facts are independent — a claim whose
+ * numbers the bundled verifier accepted is still unsigned when nobody stood behind it — and that
+ * fourth combination, verified by the arithmetic and signed by nobody, is the one a packaged
+ * physics run produced. Reading `verified` first made the surface announce `Verified` for a claim
+ * no person had signed *and* hide the button that offers the signature, so the promise this product
+ * makes went missing exactly when it should have appeared.
+ */
 export function claimState(claim: { readonly verified: boolean; readonly presence: { readonly present: boolean } }): 'verified' | 'unsigned' | 'unverifiable' {
-  if (claim.verified) return 'verified';
-  return claim.presence.present ? 'unverifiable' : 'unsigned';
+  if (!claim.presence.present) return 'unsigned';
+  return claim.verified ? 'verified' : 'unverifiable';
 }
 
 /** The line a person reads when the claim is not signed, in the product's own words. */

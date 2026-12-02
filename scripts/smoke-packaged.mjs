@@ -813,6 +813,12 @@ try {
    * from a measurement of this machine rather than from a round number that was true on somebody
    * else's laptop. Past it the run is refused rather than waited on, in a sentence that names the
    * measurement and the multiple, because a ceiling nobody can read is a timeout.
+   *
+   * The phase is read from `[data-loop-phase]` on the station, not from the answer paragraph: the
+   * surface draws the answer until a trial lands and then replaces it with the result panel, so a
+   * probe that read the paragraph saw `null` for every run that *finished* and waited out its whole
+   * ceiling on a run that was done in three minutes. That is what this check was doing at 190 s of a
+   * 1280 s budget on 2 December, with MuJoCo and 100.0% already on screen.
    */
   const estimateMs = Number(mode.physics?.ms);
   const hasEstimate = Number.isFinite(estimateMs) && estimateMs > 0;
@@ -831,7 +837,7 @@ try {
   const startDeadline = Date.now() + 60_000;
   while (Date.now() < startDeadline) {
     running = await evaluate(`(() => ({
-      phase: document.querySelector('[data-loop-answer]')?.getAttribute('data-loop-answer') ?? null,
+      phase: document.querySelector('[data-loop-phase]')?.getAttribute('data-loop-phase') ?? null,
       mode: document.querySelector('[data-loop-mode]')?.getAttribute('data-loop-mode') ?? null,
       progress: (document.querySelector('[data-loop-progress]')?.textContent ?? '').trim(),
       detail: (document.querySelector('[data-loop-detail]')?.textContent ?? '').trim(),
@@ -850,7 +856,7 @@ try {
   let seenProgress = null;
   while (hasEstimate && Date.now() < runDeadline) {
     finished = await evaluate(`(() => ({
-      phase: document.querySelector('[data-loop-answer]')?.getAttribute('data-loop-answer') ?? null,
+      phase: document.querySelector('[data-loop-phase]')?.getAttribute('data-loop-phase') ?? null,
       resultMode: (document.querySelector('[data-loop-result-mode]')?.textContent ?? '').trim(),
       rate: (document.querySelector('[data-loop-rate]')?.textContent ?? '').trim(),
       what: (document.querySelector('[data-loop-what]')?.textContent ?? '').trim(),
