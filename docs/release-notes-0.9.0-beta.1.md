@@ -51,6 +51,7 @@ Every number here was produced by a command on the tagged tree, and the logs are
 | `pnpm lies:bench` | 14 of 14 lies caught, 0 false positives |
 | `pnpm ab:bench` | the honest pair eligible, 8 of 8 impostors refused |
 | `pnpm capture` | exit 0, both widths written |
+| `pnpm attribute:bench`, run twice | identical apart from `generatedAt` |
 
 Two files were quarantined by the previous run and are inside those counts: `experiment-preflight`
 was not slow, it was not hermetic (its training port reached the network with no timeout), and
