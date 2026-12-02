@@ -1,13 +1,13 @@
 # Kepler 0.9.0-beta.1 — release note (unsigned)
 
-**Built 2 December 2026 at 06:05 UTC · macOS Intel · simulation only.**
+**Built 2 December 2026 at 12:33 UTC · macOS Intel · simulation only.**
 
 | Artifact | `dist/Kepler.dmg` |
 | --- | --- |
-| Size | 428,826,604 bytes (409 MiB) |
-| SHA-256 | `b64f1ce64e976cac40fff4bb6e8315ffaa46a3539a4d4cb5a59f951efd31ebbf` |
+| Size | 429,390,355 bytes (410 MiB) |
+| SHA-256 | `b4e51712135d3e8627f978c22070c595ec6e53ad88b9d7fed5181d2c488dfa9b` |
 | Version | `0.9.0-beta.1`, from `package.json`, the packaged `Info.plist` and `build-info.json` |
-| Commit | `105107aaa`, with uncommitted working-tree changes recorded as `dirty: true` |
+| Commit | `ace89fe4b`; every tracked file committed. `build-info.json` records `dirty: true` because five **untracked** files sit beside the tree — `.claude/`, `CAPY-CONTEXT.md`, `ANSWERS-FROM-CAPY.md`, `DEEPAI-BRIEF.md`, `DEEPAI-QUEUE.md` — which the owner asked to keep out of the repository |
 | Signature | none; this build is unsigned |
 | Update channel | `manual` — the app never replaces itself |
 
@@ -42,11 +42,11 @@ path. The dmg carries an `Applications` link and this checksum.
 
 ## Verification at the tag
 
-Every number here was produced by a command on the tagged tree, and the logs are named beside it.
+Every number here was produced by a command in this run, and the log is named beside it. The gate, the three benches and the package ran at `ace89fe4b`, the commit this note ships with; the conformance, capture and demo rows were measured earlier in the run on the same tree plus later merges, and each says which. Nothing is carried over from the previous release's numbers.
 
 | Check | Result |
 | --- | --- |
-| `pnpm gate`, one command, **no exclusions** | 2,712 passed, 11 skipped, 2,723 tests in 341 files; `typecheck`, `tokens:check` and `pages:check` green; `claims-guard` and `launch-docs` green |
+| `pnpm gate`, one command, **no exclusions** | 2,848 passed, 11 skipped, 2,859 tests in 382 files (379 passed, 3 skipped); `typecheck`, `tokens:check` and `pages:check` green; `claims-guard` and `launch-docs` green. Log `~/.capy/work/kepo/gate15.log` |
 | `pnpm build` | exit 0, `out/renderer/index.html` written |
 | `pnpm conformance` | all B10 assertions pass, four sources, 644 MB cached, digest unchanged |
 | `pnpm robots:verify` | both domains pass with the negative twins failing as designed |
