@@ -953,7 +953,7 @@ try {
       paint: dom.paint ?? null,
       adoption: { state: adoptState, progress: dom.progress ?? null, sources: dom.rows ?? [] },
       opening: { body: dom.body, title: dom.title, focus: focusNow, overflows },
-      agent: beforeAgent,
+      agent: openedByRail,
       operation: { before: operationBefore, open: operationOpen },
       loop: { chip: chipWrote, field: afterChip, run: pressedRun, answer },
       worlds: { measured: mode, chosen, running, finished, physicsRunMs: runMs },

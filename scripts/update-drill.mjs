@@ -23,7 +23,7 @@
  */
 import { execFile, spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { closeSync, createReadStream, mkdtempSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
@@ -179,7 +179,6 @@ async function launchAndCheck(options) {
   const profile = options.profile;
   await mkdir(profile, { recursive: true });
   if (options.publicKey === true) writeFileSync(path.join(profile, 'update-public-key.pem'), publicPem);
-  const out = openSync(path.join(work, `${options.label}.out`), 'w');
   const child = spawn(binary, ['--remote-debugging-port=0'], {
     cwd: os.tmpdir(),
     env: {
@@ -190,9 +189,9 @@ async function launchAndCheck(options) {
       ELECTRON_DISABLE_SECURITY_WARNINGS: '1',
       ...(options.feed === null ? {} : { KEPLER_UPDATE_FEED: options.feed }),
     },
-    stdio: ['ignore', out, out],
+    // Pipes, not a file descriptor: the debugger endpoint is printed on this stream.
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
-  closeSync(out);
   const from = printed.length;
   child.stdout?.on('data', (chunk) => (printed += String(chunk)));
   child.stderr?.on('data', (chunk) => (printed += String(chunk)));
