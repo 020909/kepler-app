@@ -71,14 +71,37 @@ interface Measurement {
   readonly renders: unknown[];
 }
 
+/**
+ * Ceilings for the two children this file runs, and for the file itself.
+ *
+ * Both are real work rather than a wait on a shared resource: `pnpm build` compiles the
+ * application the measurement drives, and the harness boots it in a hidden window and drives 300
+ * frames eight times. On this laptop at a load average of 76 to 111 on 8 cores — it is shared with
+ * the other build lanes — the whole file took 175 s alone, of which the build was the first third.
+ * The old 240 s ceiling was one slow build away from failing on the laptop rather than on the
+ * table, which is how this file read as a hang inside a parallel suite. Each child now has its own
+ * ceiling so a wedged build says so by name instead of surfacing as a bare vitest timeout, and the
+ * test itself has four times the measured cost.
+ */
+const BUILD_CEILING_MS = 480_000;
+const MEASURE_CEILING_MS = 480_000;
+const FILE_CEILING_MS = 900_000;
+
 function measure(): Measurement {
-  execFileSync('pnpm', ['build'], { cwd: root, stdio: 'pipe' });
+  try {
+    execFileSync('pnpm', ['build'], { cwd: root, stdio: 'pipe', timeout: BUILD_CEILING_MS });
+  } catch (error) {
+    const stderr = (error as { stderr?: string | Buffer }).stderr;
+    const tried = (error as { signal?: string }).signal === 'SIGTERM' ? `it did not finish in ${BUILD_CEILING_MS} ms` : 'it failed';
+    throw new Error(`the build the measurement drives ${tried}: ${(stderr === undefined ? String(error) : stderr.toString()).trim().slice(-600)}`);
+  }
   let stdout: string;
   try {
     stdout = execFileSync(electron, ['scripts/measure-episodes.mjs'], {
       cwd: root,
       encoding: 'utf8',
       maxBuffer: 8 * 1024 * 1024,
+      timeout: MEASURE_CEILING_MS,
     });
   } catch (error) {
     // The harness refuses by channel name when the bridge it booted cannot answer one. That line
@@ -176,5 +199,5 @@ describe.skipIf(!measurable)('the episode table at speed', () => {
         }
       }
     }
-  }, 240_000);
+  }, FILE_CEILING_MS);
 });

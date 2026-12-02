@@ -10,6 +10,20 @@ import { readdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+/**
+ * How long a whole experiment is allowed to take here.
+ *
+ * Each of the two calls below runs one complete experiment — parse, reach, demonstrations, a
+ * closed-loop rollout over eight scenes, the statistics, the claim bundle and the stranger's
+ * verifier — so this is wall clock spent on real work, not a wait on anything shared. Measured on
+ * this laptop on 2 December 2026 at a load average of 10 on 8 cores: 75.2 s and 58.5 s. The old
+ * 120 s ceiling sat barely above the first of those, which is why the file failed inside a
+ * parallel suite and passed alone. The ceiling is 300 s: four times the measured cost, so a
+ * four-way suite being slow does not read as an experiment that stopped working. It is a ceiling
+ * and not a target — nothing in this file is skipped when the machine is fast.
+ */
+const RUN_CEILING_MS = 300_000;
 import { preflightOf } from '../src/main/ipc/experiment.ts';
 import { readSentence, runExperiment } from '../src/main/experiment/index.ts';
 import type { StepName } from '../src/shared/experiment.ts';
@@ -64,7 +78,7 @@ describe('the check a surface asks before it spends anything', () => {
     );
     expect(trial.steps.slice(0, 2).map((step) => step.sentence)).toEqual(preflight.steps.map((step) => step.sentence));
     expect(trial.steps.slice(0, 2).map((step) => step.status)).toEqual(preflight.steps.map((step) => step.status));
-  }, 120_000);
+  }, RUN_CEILING_MS);
 
   it('reads a sentence without touching a folder it was not given', () => {
     const read = readSentence(POSSIBLE);
@@ -94,5 +108,5 @@ describe('the rows a surface watches', () => {
     finished = true;
     expect(seen).toEqual(trial.steps.map((step) => step.step));
     expect(seen).toHaveLength(9);
-  }, 120_000);
+  }, RUN_CEILING_MS);
 });
