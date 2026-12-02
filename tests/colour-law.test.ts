@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AA, focusPairs, parseColor, contrastRatio, THEMES } from '../src/renderer/src/design/contrast.ts';
-import { focusTokens, themeValues } from '../src/renderer/src/design/tokens.ts';
+import { chromeTokens, focusTokens, themeValues } from '../src/renderer/src/design/tokens.ts';
 
 /** The only selectors allowed to reach the blue, and the use each one is. */
 const LEGAL = [
@@ -101,6 +101,22 @@ describe('the colour law', () => {
   it('stands off every surface in both themes at the non-text threshold', () => {
     for (const theme of THEMES) {
       for (const pair of focusPairs(theme)) expect(pair.ratio, `${theme}: focus on ${pair.background}`).toBeGreaterThanOrEqual(AA.large);
+    }
+  });
+
+  it('keeps the chrome achromatic, the blue aside, because the orange is retired', () => {
+    // The old chrome had one warm hue and this is the law that it does not come back. Every chrome
+    // token is a grey except the blue, whose channels are allowed to differ because it is the one
+    // colour the chrome owns. A token that is neither grey nor the blue is a hue nobody signed off.
+    for (const theme of THEMES) {
+      for (const name of Object.keys(chromeTokens)) {
+        if (name.startsWith('focus')) continue;
+        const value = themeValues[theme][name as keyof typeof themeValues.dark];
+        if (!value.startsWith('#')) continue;
+        const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(value.slice(at, at + 2), 16)) as [number, number, number];
+        const spread = Math.max(r, g, b) - Math.min(r, g, b);
+        expect(spread, `${theme}: ${name} is ${value}`).toBeLessThanOrEqual(1);
+      }
     }
   });
 

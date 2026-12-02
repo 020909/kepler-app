@@ -65,7 +65,7 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 
 - **Sidebar** (`components/Rail.tsx`): the logo and open folder, a New task button, Home, the Workbench group, then Agent and Settings pinned at the bottom. Below 1100px it collapses to icons.
 - **Top bar** (`components/IterationStrip.tsx`): the run picker on the left and the ⌘K search on the right. Nothing else.
-- **Home** (`stations/loop`): idle, it shows one centred question ("What should the robot learn?"), one composer with the Kinematic/Physics switch and an orange send button, plus suggestion chips. Once a run starts, it shows a timeline on the left and result cards on the right. Method details and the claim file sit behind disclosures.
+- **Home** (`stations/loop`): idle, it shows one centred question ("What should the robot learn?"), one composer with the Kinematic/Physics switch and a neutral send button, plus suggestion chips. Once a run starts, it shows a timeline on the left and result cards on the right. Method details and the claim file sit behind disclosures.
 - **Agent** (`components/OperationPane.tsx`): a docked chat panel. With no model key, it shows "Connect a model to start" and the model form, and sending is disabled.
 - **Settings** (`components/CredentialsPanel.tsx`, opened by `kepler:open-settings`): one sheet with sections for Model and Kaggle.
 
@@ -73,7 +73,7 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 
 - **Page header**: `.station-head` > `.station-title` (24px/600). An optional `.station-scope` line appears only when an iteration is selected.
 - **Card**: surface background, hairline border, 12px radius, 16 to 24px padding.
-- **Primary button**: ink fill with dark text, 32px tall, 8px radius. Use it for one action per panel. The composer's send button is the only orange one.
+- **Primary button**: ink fill with dark text, 32px tall, 8px radius. Use it for one action per panel. There is no coloured button anywhere: the send button in the composer is the neutral primary.
 - **Secondary button**: `--elevated` fill with a strong hairline border.
 - **Tabs**: a segmented strip (`[role=tablist]`), with the selected tab raised on `--card`.
 - **Empty state**: centred, a title at 15px/500 in ink, one line at 14px in mute, one button. Use `.standing` > `.standing-label` + `.standing-reason`.

@@ -366,8 +366,8 @@
 
 .loop-step[data-state='running'] .loop-step-node,
 .loop-step[data-state='working'] .loop-step-node {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--info);
+  background: color-mix(in srgb, var(--info) 14%, transparent);
 }
 
 .loop-step[data-state='refused'] .loop-step-node {
@@ -407,7 +407,7 @@
 }
 
 .loop-step-state[data-loop-state='running'] {
-  color: var(--accent);
+  color: var(--info);
 }
 
 .loop-step-state[data-loop-state='refused'] {

@@ -60,7 +60,7 @@
 }
 
 .deploy-item[data-ok='true'] .deploy-mark {
-  color: var(--accent);
+  color: var(--pass);
 }
 
 .deploy-item[data-ok='false'] .deploy-mark {
