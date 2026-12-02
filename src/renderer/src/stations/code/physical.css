@@ -80,7 +80,7 @@
 .physical-table th {
   text-align: left;
   font-weight: var(--weight-500);
-  color: var(--stone);
+  color: var(--mute);
   border-bottom: 1px solid var(--hairline);
   padding: var(--space-2) var(--space-4);
 }

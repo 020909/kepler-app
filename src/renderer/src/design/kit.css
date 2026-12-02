@@ -253,7 +253,7 @@ select {
 }
 
 :is(.runbar-framework, .launch-state, .fit-state, .expectation-check-note, .lanes-foot, .launch-cwd, .runbar-cwd, .rig-drift, .rig-line, .recorder-sessions) {
-  color: var(--ash);
+  color: var(--mute);
   font-family: var(--font-sans);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
@@ -334,7 +334,7 @@ select {
 }
 
 .rig-cell-reading {
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-caption);
 }
 
@@ -505,7 +505,7 @@ select {
 
 .operation-empty {
   margin: auto 0;
-  color: var(--ash);
+  color: var(--mute);
   text-align: center;
 }
 

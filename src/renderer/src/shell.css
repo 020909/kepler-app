@@ -318,7 +318,7 @@ samp,
 
 .rail-group {
   margin: var(--space-16) 10px var(--space-4);
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: 16px;
   font-weight: var(--weight-500);
@@ -326,7 +326,7 @@ samp,
 
 .rail-kbd {
   margin-left: auto;
-  color: var(--ash);
+  color: var(--mute);
   font-family: var(--font-mono);
   font-size: 11px;
 }
@@ -407,7 +407,7 @@ samp,
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--surface);
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-caption);
   cursor: pointer;
   transition: border-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
@@ -465,7 +465,7 @@ samp,
 
 .strip-change {
   flex: none;
-  color: var(--stone);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: 14px;
 }

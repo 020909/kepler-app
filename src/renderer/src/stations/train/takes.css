@@ -67,7 +67,7 @@
 }
 
 .takes-row.is-unrecorded .takes-row-line {
-  color: var(--stone);
+  color: var(--mute);
 }
 
 .takes-row-config {

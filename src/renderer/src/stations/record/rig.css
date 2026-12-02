@@ -99,7 +99,7 @@
 }
 
 .rig-cell[data-cell-state='wait'] .rig-cell-label {
-  color: var(--stone);
+  color: var(--mute);
 }
 
 .rig-cell-reading {
@@ -142,7 +142,7 @@
   grid-column: 2 / -1;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .rig-fact-label {
@@ -161,13 +161,13 @@
 }
 
 .rig-fact[data-fact-state='unknown'] .rig-fact-value {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .rig-fact-hash {
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--stone);
+  color: var(--mute);
   text-align: right;
 }
 
@@ -247,7 +247,7 @@
   justify-content: center;
   min-height: 120px;
   font-size: var(--type-micro);
-  color: var(--stone);
+  color: var(--mute);
 }
 
 .capture-badge,
@@ -260,7 +260,7 @@
 }
 
 .capture-bus {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 /* The inset is the framing the policy receives, so it is drawn at its own size rather than stretched:
@@ -284,7 +284,7 @@
   margin: var(--space-8) 0 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .strip-gate {
@@ -304,7 +304,7 @@
   margin: 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .gate-keep {
@@ -331,7 +331,7 @@
 
 .gate-keep[data-gate-keep='wait'] {
   border-color: var(--stone);
-  color: var(--stone);
+  color: var(--mute);
 }
 
 .gate-cells {
@@ -388,7 +388,7 @@
 }
 
 .gate-cell[data-gate-state='none'] .gate-cell-reading {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .gate-sentence,
@@ -410,7 +410,7 @@
 
 .gate-wait,
 .gate-kept {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .teleprompter {
@@ -464,7 +464,7 @@
 
 .teleprompter-objects,
 .teleprompter-source {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .teleprompter-refusal {
@@ -496,7 +496,7 @@
   margin: 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .equivalence-verdict {
@@ -547,11 +547,11 @@
 }
 
 .equivalence-row[data-equivalence-verdict='differs'][data-equivalence-matters='no'] {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .equivalence-row[data-equivalence-verdict='unknown'] .equivalence-value {
-  color: var(--stone);
+  color: var(--mute);
 }
 
 .equivalence-drift,
@@ -559,7 +559,7 @@
   margin: var(--space-8) 0 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .bench-sheet {
@@ -576,7 +576,7 @@
   margin: 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .bench-rows {
@@ -608,11 +608,11 @@
 }
 
 .bench-row[data-bench-state='cannot'] .bench-label {
-  color: var(--stone);
+  color: var(--mute);
 }
 
 .bench-row[data-bench-state='cannot'] .bench-measures {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .bench-commissioning {
@@ -631,7 +631,7 @@
 }
 
 .bench-protocol {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .bench-verdict {

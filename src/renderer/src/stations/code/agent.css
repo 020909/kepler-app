@@ -48,7 +48,7 @@
 
 .agent-run,
 .agent-undo-line {
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
 }
@@ -94,7 +94,7 @@
 .agent-verb {
   flex: 0 0 auto;
   min-width: 64px;
-  color: var(--ash);
+  color: var(--mute);
   font: var(--weight-500) var(--type-micro) / var(--leading-micro) var(--font-sans);
 }
 
@@ -155,7 +155,7 @@
 }
 
 .agent-diff-mark {
-  color: var(--stone);
+  color: var(--mute);
   text-align: center;
   user-select: none;
 }
@@ -189,7 +189,7 @@
 
 .agent-diff-row.file .agent-diff-text,
 .agent-diff-row.file .agent-diff-mark {
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .agent-diff-row.context .agent-diff-text {
@@ -198,7 +198,7 @@
 
 .agent-count {
   margin-left: auto;
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-micro);
   white-space: nowrap;
 }
@@ -287,7 +287,7 @@
 .agent-approved,
 .agent-disposition {
   margin: 0;
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
 }

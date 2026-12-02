@@ -121,7 +121,7 @@
   margin: 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 /* Green belongs to a validator closing a diagnostic, and to nothing else. */

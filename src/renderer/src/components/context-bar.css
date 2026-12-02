@@ -56,7 +56,7 @@
 
 .context-fact .context-item::after {
   content: '\25BE';
-  color: var(--stone);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: 1;
   line-height: 1;

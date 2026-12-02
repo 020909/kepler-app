@@ -128,7 +128,7 @@
 }
 
 .loop-mode-cost {
-  color: var(--ash);
+  color: var(--mute);
   font-family: var(--font-mono);
   font-size: var(--type-micro);
 }
@@ -315,7 +315,7 @@
 }
 
 .loop-column-count {
-  color: var(--ash);
+  color: var(--mute);
   font-family: var(--font-mono);
   font-size: var(--type-micro);
 }
@@ -398,7 +398,7 @@
 }
 
 .loop-step-state {
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-caption);
 }
 
@@ -425,7 +425,7 @@
 
 .loop-step-clock {
   margin-left: auto;
-  color: var(--ash);
+  color: var(--mute);
   font-family: var(--font-mono);
   font-size: var(--type-micro);
 }
@@ -687,7 +687,7 @@
 
 .loop-foot {
   margin: auto 0 0;
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-caption);
 }
 

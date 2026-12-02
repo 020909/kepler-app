@@ -135,7 +135,7 @@
 .sample-thumb-missing {
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .sample-state-id {

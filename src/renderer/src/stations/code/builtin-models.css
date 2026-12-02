@@ -88,7 +88,7 @@
 }
 
 .bm-unknown-line {
-  color: var(--ash);
+  color: var(--mute);
   font-variant-numeric: tabular-nums;
 }
 
@@ -131,5 +131,5 @@
 .bm-caps {
   margin-top: 2px;
   font-size: 12px;
-  color: var(--ash);
+  color: var(--mute);
 }

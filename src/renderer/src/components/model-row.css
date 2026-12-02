@@ -19,7 +19,7 @@
 }
 
 .model-row-label {
-  color: var(--stone);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: 14px;
 }
@@ -38,7 +38,7 @@
   display: -webkit-box;
   margin: var(--space-2) 0;
   overflow: hidden;
-  color: var(--stone);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: 14px;
   -webkit-box-orient: vertical;

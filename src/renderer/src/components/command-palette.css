@@ -55,7 +55,7 @@
 
 .palette-group-label {
   margin: var(--space-8) var(--space-12) var(--space-4);
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   letter-spacing: 0.02em;
@@ -104,7 +104,7 @@
   margin: 0;
   padding: var(--space-4) var(--space-12);
   border-top: var(--border) solid var(--hairline);
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
 }

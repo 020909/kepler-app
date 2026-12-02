@@ -12,7 +12,7 @@ Measured 2 December 2026 on the tree at `lane/l19-axe`, axe-core 4.14.1, WCAG 2.
 | Run | Where | Surfaces | Serious | Other |
 | --- | --- | --- | --- | --- |
 | `npx vitest run tests/axe-surfaces.test.tsx` | the component tree in jsdom | 26 | 0 | 0 |
-| `npx electron scripts/axe-a11y.mjs` | `out/renderer/index.html`, hidden, 1280×800 and 200 % | 20 | 14 | 0 |
+| `npx electron scripts/axe-a11y.mjs` | `out/renderer/index.html`, hidden, 1280×800 and 200 % | 20 | 0 | 0 |
 
 The 26 jsdom surfaces are the nine stations; the command palette empty and populated; the corpus,
 review, data diff, sweep, registry, ladder, intake, consent and operation surfaces; the credential
@@ -61,32 +61,42 @@ that every button in the rail has a name from an attribute — `aria-label`, `ar
 
 No test was weakened or deleted. No icon moved, no label was reworded and no layout changed.
 
-## What is still open: contrast on the muted tokens
+## The hint tone: a token that drifted from its meaning
 
-Fourteen serious findings remain in the Chromium pass, all `color-contrast`, across eighteen
-distinct elements. They are one palette decision wearing eight declarations:
+The first Chromium run found fourteen serious `color-contrast` findings across eighteen elements,
+all of them one palette decision wearing eight declarations. `--ash` `#6E6B66` is 3.49:1 on
+`--surface` and 3.03:1 on `--card`, `--stone` `#4A4844` is 2.11:1 on `--canvas`, and AA's floor for
+that text size is 4.5:1. The declarations were:
 
-| Declaration | Token | Ratio | AA floor |
-| --- | --- | --- | --- |
-| `src/renderer/src/shell.css:321` `.rail-group` | `--ash` `#6E6B66` on `--surface` | 3.49:1 | 4.5:1 |
-| `src/renderer/src/shell.css:329` `.rail-kbd` | `--ash` on `--surface` | 3.49:1 | 4.5:1 |
-| `src/renderer/src/shell.css:410` `.strip-search` | `--ash` on `--surface` | 3.49:1 | 4.5:1 |
-| `src/renderer/src/design/kit.css:337` `.rig-cell-reading` | `--ash` on `--surface` | 3.49:1 | 4.5:1 |
-| `src/renderer/src/design/kit.css:256` the caption group (`.expectation-check-note`, `.runbar-cwd`, `.recorder-sessions`, …) | `--ash` on `--card` | 3.03:1 | 4.5:1 |
-| `src/renderer/src/stations/loop/loop.css:131` `.loop-mode-cost` | `--ash` on `--card` | 3.03:1 | 4.5:1 |
-| `src/renderer/src/components/command-palette.css:107` `.palette-foot` | `--ash` on `--surface` | 3.49:1 | 4.5:1 |
-| `src/renderer/src/stations/compare/cross-sim.css:38` `.cross-sim-coming-soon` | `--stone` `#4A4844` on `--canvas` | 2.11:1 | 4.5:1 |
+| Declaration | Token then | Ratio then |
+| --- | --- | --- |
+| `shell.css` `.rail-group` | `--ash` on `--surface` | 3.49:1 |
+| `shell.css` `.rail-kbd` | `--ash` on `--surface` | 3.49:1 |
+| `shell.css` `.strip-search` | `--ash` on `--surface` | 3.49:1 |
+| `design/kit.css` `.rig-cell-reading` | `--ash` on `--surface` | 3.49:1 |
+| `design/kit.css` the caption group (`.expectation-check-note`, `.runbar-cwd`, `.recorder-sessions`, …) | `--ash` on `--card` | 3.03:1 |
+| `stations/loop/loop.css` `.loop-mode-cost` | `--ash` on `--card` | 3.03:1 |
+| `components/command-palette.css` `.palette-foot` | `--ash` on `--surface` | 3.49:1 |
+| `stations/compare/cross-sim.css` `.cross-sim-coming-soon` | `--stone` on `--canvas` | 2.11:1 |
 
-`DESIGN.md` lists `--ash` as "Hints, disabled", so this is the palette doing what it says it does,
-and it is a decision rather than a slip: raising these to `--mute` `#A29F99` takes every one of them
-to 6.09–7.31:1 and, in the same stroke, stops hints reading as a level below secondary text. That is
-a visible change on every screen, which is why this lane did not make it under "do not restyle". The
-row stays open until the owner calls it.
+They were not eight slips. The registry says `ash` and `stone` are for text nobody must read, and
+the stylesheets had quietly moved information into them — a rail group heading, key hints, a search
+affordance, a reading off a rig. The token's meaning and its use had drifted apart, so the fix went
+into the use: **every text colour in the stylesheets that is not on a disabled control or a
+placeholder now uses `--mute` `#A29F99`, the registry's floor for information**, which measures
+6.09–7.31:1 on every surface. Seventy-eight declarations moved; twenty-eight stayed, and every one of
+those sits on a `:disabled`, `[aria-disabled]`, `[disabled]`, `is-disabled` or `::placeholder`
+selector, where the hint tone is what the registry says it is for.
 
-`tests/contrast.test.ts` is not wrong about this and does not cover it: it proves every *information*
-token passes on every surface, and asserts `ash` and `stone` are outside the information set — it
-cannot see a stylesheet painting an information label in a token the registry reserves for hints.
-That gap is the reason the axe pass needed a browser.
+That is a visible change — hints are brighter everywhere — and it was the owner's call, taken on the
+reasoning that a brighter hint costs less than a hint nobody can read.
+
+`tests/contrast.test.ts` now asserts the rule where the drift happened: a `color: var(--ash)` or
+`color: var(--stone)` declaration is legal only under a selector that names a disabled or placeholder
+state, and it walks every stylesheet under `src/renderer/src` rather than a list, so a new one cannot
+opt out. Its own comment records the count it was written against. Before the fix that test fails on
+seventy-eight declarations; a guard that cannot fail is not a guard, and this one was checked against
+the old code.
 
 ## The keyboard path
 
@@ -181,8 +191,7 @@ At 200 % the window is 640 CSS pixels wide and the rail collapses to icons: labe
   pass introduced.
 - Every control keeps a name once the labels go, which is the fix above. Before it, three of them
   had none.
-- Nine of the ten surfaces have no serious finding at 200 %; the remaining ones are the same
-  contrast declarations as at 100 %.
+- All ten surfaces have no serious axe finding at 200 %, the same as at 100 %.
 
 ### Three places the keymap tells you something it does not do
 
@@ -205,5 +214,6 @@ pnpm build
 ~/.capy/work/kepler-mutex.sh a11y npx electron scripts/axe-a11y.mjs docs/captures/a11y-1280x800.probe.json
 ```
 
-The second exits 1 while any serious finding remains, so a tree that fixes the contrast declarations
-turns it green without anyone editing the script. `docs/launch-gate.md` row 14 records what is left.
+The second exits 1 while any serious finding remains, so it is a gate and not a report:
+`docs/launch-gate.md` row 14 is signed off on the strength of it, and a new serious finding turns that
+row red by turning this command red.

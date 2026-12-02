@@ -114,7 +114,7 @@
   margin: 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--stone);
+  color: var(--mute);
   opacity: 1;
 }
 

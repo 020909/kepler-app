@@ -56,7 +56,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--stone);
+  color: var(--mute);
   font-size: 10px;
   line-height: 14px;
   text-overflow: ellipsis;
@@ -110,7 +110,7 @@
   margin: 0;
   padding: var(--space-8) var(--space-12);
   border-bottom: var(--border) solid var(--hairline);
-  color: var(--stone);
+  color: var(--mute);
   font-size: 10px;
   line-height: 15px;
   display: -webkit-box;
@@ -190,7 +190,7 @@
 .operation-status {
   padding: 0;
   border: 0;
-  color: var(--stone);
+  color: var(--mute);
   font-size: 10px;
   line-height: 14px;
 }
@@ -239,14 +239,14 @@
 }
 
 .operation-class {
-  color: var(--stone);
+  color: var(--mute);
   font-family: var(--font-mono);
   font-size: 9px;
   line-height: 14px;
 }
 
 .operation-ms {
-  color: var(--stone);
+  color: var(--mute);
   font-family: var(--font-mono);
   font-size: 9px;
   line-height: 14px;
@@ -254,7 +254,7 @@
 
 .operation-gate {
   margin-left: auto;
-  color: var(--stone);
+  color: var(--mute);
   font-family: var(--font-mono);
   font-size: 9px;
   line-height: 14px;
@@ -285,7 +285,7 @@
 }
 
 .operation-call-more > summary {
-  color: var(--stone);
+  color: var(--mute);
   font-size: 9px;
   line-height: 14px;
   cursor: pointer;
@@ -300,7 +300,7 @@
   content: '+';
   display: inline-block;
   width: 10px;
-  color: var(--stone);
+  color: var(--mute);
 }
 
 .operation-call-more[open] > summary::before {
@@ -310,7 +310,7 @@
 .operation-args,
 .operation-surface {
   margin: var(--space-2) 0 0;
-  color: var(--stone);
+  color: var(--mute);
   font-family: var(--font-mono);
   font-size: 9px;
   line-height: 13px;
@@ -326,13 +326,13 @@
   margin: 0;
   padding: 0;
   border: 0;
-  color: var(--stone);
+  color: var(--mute);
   font-size: 10px;
   line-height: 14px;
 }
 
 .operation-thought-label {
-  color: var(--stone);
+  color: var(--mute);
   font-size: 9px;
   line-height: 14px;
   cursor: pointer;
@@ -369,7 +369,7 @@
 
 .operation-working {
   margin: 0;
-  color: var(--stone);
+  color: var(--mute);
   font-size: 9px;
   line-height: 14px;
 }
@@ -400,7 +400,7 @@
 
 .operation-empty {
   margin: 0;
-  color: var(--stone);
+  color: var(--mute);
   font-size: var(--type-body);
   line-height: var(--leading-body);
 }

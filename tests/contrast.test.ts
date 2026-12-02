@@ -9,6 +9,8 @@
  * Exempt, by the registry's own wording: `ash` and `stone` are disabled text and marks, never
  * information. They are asserted to be *only* that, so the exemption cannot quietly absorb a label.
  */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AA, contrastPairs, contrastRatio, failingPairs, luminance, parseColor } from '../src/renderer/src/design/contrast.ts';
 import { colorTokens, semanticTokens, textTokens } from '../src/renderer/src/design/tokens.ts';
@@ -42,6 +44,32 @@ describe('contrast', () => {
     }
   });
 
+  /**
+   * The other side of the contract, which the table alone could not see.
+   *
+   * `contrastPairs()` proves every information token passes; it cannot prove a stylesheet paints an
+   * information label in `ash`, and on 2 December 2026 seventy-eight declarations did — the rail's
+   * group heading and key hints, the search affordance, rig readings, the run bar's captions, the
+   * palette's footer. axe found them in a browser and nothing in this suite could have. So the
+   * rule is asserted where the drift happened, in the stylesheets: a text colour from `ash` or
+   * `stone` is legal only on a control that is disabled or a placeholder, where the token's own
+   * role — text nobody has to read — is what is on screen.
+   */
+  it('paints no label in a token the registry keeps for disabled text', () => {
+    const DISABLED = /:disabled\b|\[disabled\]|aria-disabled|is-disabled|placeholder/;
+    const offenders: string[] = [];
+    for (const file of stylesheets(join(process.cwd(), 'src', 'renderer', 'src'))) {
+      const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const selector = (rule[1] ?? '').replace(/@media[^{]*/g, '').trim();
+        if (!/^\s*color:\s*var\(--(ash|stone)\)/m.test(rule[2] ?? '')) continue;
+        if (DISABLED.test(selector)) continue;
+        offenders.push(`${relative(process.cwd(), file)}: ${selector.replace(/\s+/g, ' ')}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('reads the selected state at AA too, because selection is information', () => {
     const selected = contrastRatio(parseColor(colorTokens.ink.value), parseColor(colorTokens.card.value));
     expect(selected).toBeGreaterThanOrEqual(AA.text);
@@ -49,3 +77,14 @@ describe('contrast', () => {
     expect(accentOnSurface).toBeGreaterThanOrEqual(AA.text);
   });
 });
+
+/** Every stylesheet the renderer ships, walked rather than listed, so a new one cannot opt out. */
+function stylesheets(directory: string): readonly string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(directory)) {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) found.push(...stylesheets(path));
+    else if (entry.endsWith('.css')) found.push(path);
+  }
+  return found;
+}

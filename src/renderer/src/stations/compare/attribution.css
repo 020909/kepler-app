@@ -97,7 +97,7 @@
 }
 
 .attribution-evidence-row[data-evidence='source'] {
-  color: var(--stone);
+  color: var(--mute);
 }
 
 .attribution-verdict {

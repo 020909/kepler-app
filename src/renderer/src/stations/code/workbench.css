@@ -142,7 +142,7 @@
   white-space: nowrap;
   text-transform: none;
   letter-spacing: 0;
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .wb-tree-list {
@@ -182,7 +182,7 @@
 .wb-entry-mark {
   width: 10px;
   flex: none;
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .wb-entry-name {
@@ -217,7 +217,7 @@
   align-self: center;
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .wb-tab {
@@ -259,7 +259,7 @@
 .wb-tab-close {
   width: 20px;
   height: 28px;
-  color: var(--ash);
+  color: var(--mute);
   font-size: var(--type-caption);
 }
 
@@ -284,7 +284,7 @@
   text-align: center;
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 /* The bindings panel ----------------------------------------------------- */
@@ -449,7 +449,7 @@
   white-space: nowrap;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 /* A value from a defaults entry names its file; the file on screen is the quieter case. */
@@ -556,7 +556,7 @@
 .wb-references-more {
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--ash);
+  color: var(--mute);
 }
 
 .wb-rename-report {
