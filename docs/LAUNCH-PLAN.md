@@ -789,32 +789,32 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K14.1 Audit the shell against `DESIGN.md`: widths, paddings, the 48px top bar, the 420px dock. · test: a computed-style snapshot at 1440x900
+- [x] K14.1 Audit the shell against `DESIGN.md`: widths, paddings, the 48px top bar, the 420px dock. · test: a computed-style snapshot at 1440x900
 - [x] K14.2 Add the Project rail entry with an icon and a two-word label. · test: the rail renders eight items in the documented order
-- [ ] K14.3 Implement rail collapse under 1100px with labelled tooltips and focus order intact. · test: a keyboard path reaches every item
+- [x] K14.3 Implement rail collapse under 1100px with labelled tooltips and focus order intact. · test: a keyboard path reaches every item
 - [x] K14.4 Build the context bar: project, embodiment, world, run pair, target, each opening its picker. · test: `tests/context-bar.test.tsx`
-- [ ] K14.5 Persist the context per project and restore it on open. · test: reopening restores all five
-- [ ] K14.6 Extend the command palette to files, runs, embodiments, datasets, signals and actions. · test: six result kinds
-- [ ] K14.7 Add layout presets: Code, Inspect, Design, Experiments, each rearranging shared views. · test: four presets, selection preserved
-- [ ] K14.8 Persist panel sizes and tab order per project. · test: reopen restores them
-- [ ] K14.9 Add `Reset layout` with one confirmation. · test: the default layout returns
+- [x] K14.5 Persist the context per project and restore it on open. · test: reopening restores all five
+- [x] K14.6 Extend the command palette to files, runs, embodiments, datasets, signals and actions. · test: six result kinds
+- [x] K14.7 Add layout presets: Code, Inspect, Design, Experiments, each rearranging shared views. · test: four presets, selection preserved
+- [x] K14.8 Persist panel sizes and tab order per project. · test: reopen restores them
+- [x] K14.9 Add `Reset layout` with one confirmation. · test: the default layout returns
 - [x] K14.10 Build the bottom dock: timeline mini, jobs, diagnostics, logs. · test: four tabs, one active
 - [x] K14.11 Build the status bar: worker health, storage, job count, safety mode. · test: each item has a tooltip with the detail
-- [ ] K14.12 Define the focus model: one visible ring, no trap, restore focus on close. · test: a keyboard-only traversal
+- [x] K14.12 Define the focus model: one visible ring, no trap, restore focus on close. · test: a keyboard-only traversal
 - [x] K14.13 Publish the keyboard map in the app and in `docs/shortcuts.md`. · test: no duplicate binding
-- [ ] K14.14 Make 1280x800 usable: collapse secondary panels before the editor narrows below 520px. · test: the viewport keeps its minimum
-- [ ] K14.15 Enforce panel minimums and a right-dock collapse at 1180px. · test: resize to 1180 and 1279
-- [ ] K14.16 Move every shell transition onto the motion tokens (120/140ms) and drop any other duration. · test: a grep finds no literal duration
+- [x] K14.14 Make 1280x800 usable: collapse secondary panels before the editor narrows below 520px. · test: the viewport keeps its minimum
+- [x] K14.15 Enforce panel minimums and a right-dock collapse at 1180px. · test: resize to 1180 and 1279
+- [x] K14.16 Move every shell transition onto the motion tokens (120/140ms) and drop any other duration. · test: a grep finds no literal duration
 - [x] K14.17 Wrap every panel in an error boundary that names the panel and offers Reload. · test: a thrown child leaves the shell alive
-- [ ] K14.18 Persist scroll positions per panel and per station. · test: a long list restores its offset
-- [ ] K14.19 Add the right dock with Inspector and Agent tabs. · test: the tab state survives navigation
-- [ ] K14.20 Route object selection through one module: a link, a joint, a run, a frame. · test: one id selects everywhere in a fixture
-- [ ] K14.21 Add deep links for a run, an episode and a finding. · test: three links open the right view
-- [ ] K14.22 Make the context bar's target pill show Local, Remote or Hardware, with the real state. · test: three states
+- [x] K14.18 Persist scroll positions per panel and per station. · test: a long list restores its offset
+- [x] K14.19 Add the right dock with Inspector and Agent tabs. · test: the tab state survives navigation
+- [x] K14.20 Route object selection through one module: a link, a joint, a run, a frame. · test: one id selects everywhere in a fixture
+- [x] K14.21 Add deep links for a run, an episode and a finding. · test: three links open the right view
+- [x] K14.22 Make the context bar's target pill show Local, Remote or Hardware, with the real state. · test: three states
 - [x] K14.23 Add the `Command` hint and the palette shortcut in the top bar, and remove the overpromising copy. · test: the label matches the behaviour
-- [ ] K14.24 Test the shell with 2,000 runs and 1,000 files. · test: no frame over 50 ms in the fixture
-- [ ] K14.25 Screenshot the shell at 1280x800, 1440x900 and 200% zoom. · test: three captures
-- [ ] K14.26 Write `docs/shell.md` with the layout contract and the collapse rules. · test: every rule cites a test
+- [x] K14.24 Test the shell with 2,000 runs and 1,000 files. · test: no frame over 50 ms in the fixture
+- [blocked] K14.25 Screenshot the shell at 1280x800, 1440x900 and 200% zoom. · test: three captures · blocked: no capture pass ran in this lane; a PNG from a hidden window on this Mac is not evidence (CREW.md), so the three captures are owed, not claimed
+- [x] K14.26 Write `docs/shell.md` with the layout contract and the collapse rules. · test: every rule cites a test
 - [ ] K14.27 Gate: a person can reach every view by keyboard and the context never goes blank.
 - [ ] K14.28 Commit and update `PROGRESS.md`.
 

@@ -10,7 +10,7 @@
  * stylesheet has to rearrange at each of them, or a window at 1180 is laid out by a rule nobody
  * wrote.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -71,5 +71,25 @@ describe('the shell metrics', () => {
     // numbers silently wins and a station is drawn inside a 48 pixel column.
     expect(tokens).toContain('--rail-glyph: 16px;');
     expect(SHELL_METRICS.railWidth).not.toBe(48);
+  });
+});
+
+describe('docs/shell.md', () => {
+  const doc = readFileSync(resolve(process.cwd(), 'docs/shell.md'), 'utf8');
+
+  it('cites a test in every section that states a rule', () => {
+    const sections = doc.split(/\n## /).slice(1);
+    expect(sections.length).toBeGreaterThan(5);
+    for (const section of sections) {
+      const title = section.split('\n')[0];
+      if (title === 'What is not built') continue;
+      expect(section, title).toMatch(/tests\/[a-z0-9-]+\.test\.tsx?/);
+    }
+  });
+
+  it('cites only test files that exist', () => {
+    const cited = [...new Set([...doc.matchAll(/tests\/[a-z0-9-]+\.test\.tsx?/g)].map((match) => match[0]))];
+    expect(cited.length).toBeGreaterThan(4);
+    for (const file of cited) expect(existsSync(resolve(process.cwd(), file)), file).toBe(true);
   });
 });
