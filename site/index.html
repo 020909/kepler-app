@@ -28,6 +28,7 @@
     figure img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
     figcaption { padding: 10px 12px; color: var(--mute); font-size: 13px; }
     .caption-note { color: var(--mute); font-size: 12px; }
+    .sim-only { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin-right: 8px; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--mute); }
   </style>
 </head>
 <body>
@@ -51,9 +52,9 @@
   <h2>See it</h2>
   <p>The demo opens <code>fixtures/lies/degree-lie</code>, finds the degree lie at its file and line, opens the source, then shows a refused comparison and the four-domain matrix. The scripts are in the repository under <code>docs/demo-lies.md</code> and <code>docs/fairness.md</code>.</p>
   <div class="stills">
-    <figure><img src="stills/loop-empty.png" alt="The Loop station before a run, with the sentence field and the empty plan"><figcaption>Loop before a run: the sentence field and what the plan will do.</figcaption></figure>
-    <figure><img src="stills/train.png" alt="The Train station before a fit, with the preflight rows"><figcaption>Train before a fit: the preflight, the recipe and the cost line.</figcaption></figure>
-    <figure><img src="stills/record.png" alt="The Record station's nine rig cells over the window"><figcaption>Record: the nine rig cells over the window, with the record behind them.</figcaption></figure>
+    <figure><img src="stills/loop-empty.png" alt="The Loop station before a run, with the sentence field and the empty plan"><figcaption><span class="sim-only" data-sim-only>Simulation only</span>Loop before a run: the sentence field and what the plan will do.</figcaption></figure>
+    <figure><img src="stills/train.png" alt="The Train station before a fit, with the preflight rows"><figcaption><span class="sim-only" data-sim-only>Simulation only</span>Train before a fit: the preflight, the recipe and the cost line.</figcaption></figure>
+    <figure><img src="stills/record.png" alt="The Record station's nine rig cells over the window"><figcaption><span class="sim-only" data-sim-only>Simulation only</span>Record: the nine rig cells over the window, with the record behind them.</figcaption></figure>
   </div>
   <p class="caption-note">Captured 30 November 2026 from the beta; the Project station and later chrome are not in these frames.</p>
 
