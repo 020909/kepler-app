@@ -10,7 +10,7 @@ import path from 'node:path';
 import type { SimulateResult } from '../../shared/mujoco.ts';
 import { BUILTIN_MJCF, loadMjcfFile } from '../embodiment/mjcf-builtins.ts';
 import { checkInvariants } from '../../shared/invariants/index.ts';
-import { checkRuntime } from '../../shared/invariants/runtime.ts';
+import { checkRuntime, type RuntimeTrace } from '../../shared/invariants/runtime.ts';
 import { MujocoError, MujocoWorker } from './mujoco.ts';
 import { StepLog } from './step-log.ts';
 
@@ -58,6 +58,23 @@ export async function simulateModel(id: string, environment: SimulateEnvironment
     const ms = Date.now() - started;
     const log = new StepLog({ dir: environment.logDir }).write(`${builtin.id}-${ran.hash}`, ran.frames);
     const last = ran.frames.at(-1);
+    /**
+     * The run, in the shape the runtime checks read. The joints and channels are left empty because
+     * this is a diagnostic step of a published model, not a policy run: a check that needs a joint
+     * list skips rather than inventing one, and penetration, NaN, reset, clock and solver flags run.
+     */
+    const trace: RuntimeTrace = {
+      frames: ran.frames.map((frame) => ({
+        t: frame.t,
+        qpos: frame.qpos,
+        qvel: frame.qvel,
+        ...(frame.contact_depth === undefined ? {} : { contactDepth: frame.contact_depth }),
+        ...(frame.contact_count === undefined ? {} : { contactCount: frame.contact_count }),
+      })),
+      joints: [],
+      channels: [],
+    };
+    const findings = checkRuntime({ trace });
     return {
       ok: true,
       id: builtin.id,
@@ -72,6 +89,8 @@ export async function simulateModel(id: string, environment: SimulateEnvironment
       truncated: log.truncated,
       finalQpos: last?.qpos ?? [],
       tool: last?.tool ?? [],
+      trace,
+      findings,
       sentence: `${builtin.label} stepped ${steps} times in ${ms} ms`,
     };
   } catch (error) {

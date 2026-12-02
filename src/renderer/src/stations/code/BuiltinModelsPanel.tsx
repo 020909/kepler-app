@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX } from 'react';
 import type { BuiltinModelsView } from '../../../../shared/embodiment-builtins.ts';
 import type { SimulateResult } from '../../../../shared/mujoco.ts';
 import { refusalSentence } from '../../../../shared/refusal.ts';
+import { useWorkspaceDiagnostics } from '../../state/workspace-diagnostics.ts';
 import './builtin-models.css';
 
 /**
@@ -63,6 +64,9 @@ export function BuiltinModelsPanel(): JSX.Element | null {
     try {
       const result = await bridge.simulateModel({ id });
       setResults((held) => ({ ...held, [id]: result }));
+      // The run panel reads what the invariants said about this run, so the demo's third step has a
+      // real feed instead of a screenshot of one.
+      if (result.ok) useWorkspaceDiagnostics.getState().setRun({ trace: result.trace, findings: result.findings });
     } catch (error) {
       setResults((held) => ({ ...held, [id]: { ok: false, code: 'WORKER_CRASHED', sentence: refusalSentence(error) } }));
     } finally {

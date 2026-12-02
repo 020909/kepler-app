@@ -2,6 +2,9 @@
 
 export type MujocoCode = 'BAD_REQUEST' | 'MODEL_INVALID' | 'PHYSICS_NAN' | 'TIMEOUT' | 'UNSUPPORTED' | 'BOUND_REACHED' | 'WORKER_CRASHED' | 'CANCELLED' | 'SIM_BINARY_MISSING';
 
+import type { RuntimeTrace } from './invariants/runtime.ts';
+import type { InvariantFinding } from './invariants/types.ts';
+
 export interface MujocoFrame {
   readonly t: number;
   readonly qpos: readonly number[];
@@ -68,6 +71,10 @@ export type SimulateResult =
       readonly truncated: boolean;
       readonly finalQpos: readonly number[];
       readonly tool: readonly number[];
+      /** The kept frames as a runtime trace, so a finding can be placed on the run that made it. */
+      readonly trace: RuntimeTrace;
+      /** What the runtime invariants returned for this run. */
+      readonly findings: readonly InvariantFinding[];
       readonly sentence: string;
     }
   | { readonly ok: false; readonly code: MujocoCode; readonly sentence: string };

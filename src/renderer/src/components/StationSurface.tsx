@@ -1,9 +1,9 @@
 import type { JSX } from 'react';
 import { stationById, type StationId } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
-import { BriefStation } from '@renderer/stations/brief/BriefStation';
 import { CodeStation } from '@renderer/stations/code/CodeStation';
 import { CompareStation } from '@renderer/stations/compare/CompareStation';
+import { EvaluateStation } from '@renderer/stations/compare/EvaluateStation';
 import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 import { TrainStation } from '@renderer/stations/train/TrainStation';
 import { LoopStation } from '@renderer/stations/loop/LoopStation';
@@ -69,7 +69,7 @@ function bodyFor(station: StationId): JSX.Element {
   // and which rows need a person. It lives on Evaluate because that is the
   // station whose question it is.
   if (station === 'evaluate') {
-    return <BriefStation />;
+    return <EvaluateStation />;
   }
 
   // Replay is where two evaluations are read together: the same seeds, one axis,
