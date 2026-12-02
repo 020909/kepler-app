@@ -12,7 +12,7 @@
 
 .onboarding-steps {
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .onboarding-dot {
@@ -94,7 +94,7 @@
   grid-template-columns: 120px 72px 1fr;
   gap: var(--space-8);
   align-items: baseline;
-  padding: var(--space-6) var(--space-8);
+  padding: var(--space-4) var(--space-8);
   border-bottom: var(--border) solid var(--hairline-soft);
 }
 

@@ -102,7 +102,7 @@
 .palette-foot {
   flex: none;
   margin: 0;
-  padding: var(--space-6) var(--space-12);
+  padding: var(--space-4) var(--space-12);
   border-top: var(--border) solid var(--hairline);
   color: var(--ash);
   font-size: var(--type-micro);

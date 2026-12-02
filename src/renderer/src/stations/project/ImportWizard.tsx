@@ -11,7 +11,7 @@ import './project.css';
  * will not establish.
  */
 export function ImportWizard(props: {
-  readonly onImport?: (summary: { readonly format: string; readonly values: Readonly<Record<string, string>>; readonly sentence: string }) => void;
+  readonly onImport?: ((summary: { readonly format: string; readonly values: Readonly<Record<string, string>>; readonly sentence: string }) => void) | undefined;
 }): JSX.Element {
   const [format, setFormat] = useState<ImportFormatId>('urdf');
   const [values, setValues] = useState<Readonly<Record<string, string>>>({});

@@ -28,7 +28,7 @@
 .settings-control {
   height: 26px;
   margin-top: var(--space-4);
-  padding: 0 var(--space-6);
+  padding: 0 var(--space-4);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-xs);
   background: var(--elevated);

@@ -113,12 +113,12 @@
 .project-entry {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .project-entry-button {
   height: 28px;
-  padding: 0 var(--space-10);
+  padding: 0 var(--space-8);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--elevated);
@@ -140,7 +140,7 @@
 
 .project-rescan-button {
   height: 28px;
-  padding: 0 var(--space-10);
+  padding: 0 var(--space-8);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-md);
   color: var(--ink);
@@ -208,7 +208,7 @@
 
 .import-input {
   height: 26px;
-  padding: 0 var(--space-6);
+  padding: 0 var(--space-4);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-xs);
   background: var(--elevated);

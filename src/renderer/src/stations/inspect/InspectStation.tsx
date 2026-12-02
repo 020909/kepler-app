@@ -98,7 +98,7 @@ export function InspectStation(props: { readonly episode?: InspectEpisode | null
         </div>
 
         <div className="inspect-timeline" data-inspect-timeline>
-          <div className="inspect-timeline-bar" style={{ ['--cursor' as string]: `${total <= 1 ? 0 : (frame / (total - 1)) * 100}%` } as never} data-inspect-cursor={frame}>
+          <div className="inspect-timeline-bar" style={{ ['--inspect-cursor' as string]: `${total <= 1 ? 0 : (frame / (total - 1)) * 100}%` } as never} data-inspect-cursor={frame}>
             {gaps.map((span) => (
               <span
                 key={`${span.kind}:${span.from}`}
