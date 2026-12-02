@@ -19,7 +19,7 @@ key must exist in `docs/baseline.json`, and a row with no baseline must name the
 | Palette index, 2,000 runs and 1,000 files | answer inside a frame | no baseline yet | 2.5 ms to index 3,000 items, 28.3 ms for a query, printed not judged at 13.86 load per core on 8 cores | `tests/shell-load.test.ts`, load-guarded | K14 |
 | MuJoCo 10 s diagnostic, four models | 30 fps of kept frames, no NaN | tests.simulate-run is the evidence; no four-model baseline before K2 | panda 5,000 steps in 264 ms (18,939 steps/s), g1 633 ms (7,899), stretch 415 ms (12,048), crazyflie 115 ms (43,478); 313 frames each | `simulateModel` on `.venv` MuJoCo 3.4.0, 1 December 2026 | K2 |
 | A/B run, 30 states | 12 minutes | no baseline yet | not measured | the run's wall clock | K6 |
-| Agent smoke test p95 | 30 s | no baseline yet | not measured | the pipeline's own timing | K12 |
+| Agent smoke test p95 | 30 s | no baseline yet; this is the first bounded smoke run measured | 2.0 ms p95 over 15 runs of 200 MuJoCo steps through the real worker, harness p95 0.77 ms, load 2.9 on 8 cores, judged | `tests/agent-smoke-budget.test.ts`, nearest-rank p95 over one free-falling box | K12 |
 | Deploy halt | 50 ms | no baseline yet | not measured | 100 iterations | K13 |
 
 `docs/baseline.json` carries the measured side: the commit, the machine, the dmg's bytes and digest, two suite

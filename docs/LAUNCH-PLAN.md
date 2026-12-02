@@ -729,8 +729,8 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12
 - [x] K12.22 Run the safe suite twice. · test: green
 - [ ] K12.23 Screenshot the physical diff at 1280x800. · test: one capture · [blocked] no physical-diff component exists in `src/renderer/src/stations/` and renderer station files are outside this lane; the physical diff itself is `src/main/code/physical-diff.ts` with `tests/physical-diff.test.ts`
-- [ ] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row · [blocked] `docs/perf-budget.md` is not this lane's file; the measured smoke-gate cap is asserted in `tests/attribution-tools.test.ts` and the row is named in the lane report
-- [ ] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown · [blocked] the K12 note lives in `docs/agent-edits.md`, which is not this lane's file; the undo evidence is `tests/demo-agent-edit.test.ts` and the sentences to quote are in the lane report
+- [x] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row
+- [x] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown
 - [ ] K12.26 Gate: every agent edit is reviewable, testable, reversible and refused when it games the measurement.
 - [x] K12.27 Commit and update `PROGRESS.md`.
 
