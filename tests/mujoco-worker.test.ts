@@ -37,6 +37,11 @@ function model(): string {
   return file;
 }
 
+/** Whether a process is still there, asked of the machine rather than of the object that spawned it. */
+function alive(pid: number): boolean {
+  return spawnSync('ps', ['-o', 'pid=', '-p', String(pid)]).stdout.toString().trim() !== '';
+}
+
 function worker(): MujocoWorker {
   return new MujocoWorker({ python: PYTHON, script: path.join(ROOT, 'sim', 'mujoco_worker.py'), cwd: ROOT });
 }
@@ -139,9 +144,18 @@ describe.skipIf(!available)('the MuJoCo session', () => {
     live = worker();
     const file = model();
     await live.load(file);
+    const killed = live.pid;
+    expect(killed).not.toBeNull();
     await expect(live.run(200_000, 0, { timeoutMs: 1 })).rejects.toBeInstanceOf(MujocoError);
+    // A kill is a signal, not a synchronous exit. Under a loaded suite it lands after the rejection
+    // has already reached the caller, and a call made in between is answered by the worker that was
+    // supposed to be gone — which read as "the next call failed to fail" and made this file depend on
+    // how busy the machine was. Wait for the process to be gone, then read what its replacement says.
+    const gone = Date.now() + 10_000;
+    while (Date.now() < gone && alive(killed as number)) await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(alive(killed as number)).toBe(false);
     const failure = await live.run(1).catch((error: { code?: string }) => error);
-    // The killed process is replaced on the next call, which then has no model loaded.
+    // The replacement is spawned on the next call and has no model loaded.
     expect(['WORKER_CRASHED', 'BAD_REQUEST']).toContain(failure.code);
   }, 30_000);
 });

@@ -27,7 +27,7 @@ complete, thirteen are partial, four have not started.
 | K15 | 5/26 | inventory, sheet, scope, error state, secret guard; reset, validation, onboarding, states open |
 | K16 | 0/28 | not started |
 | K17 | 0/24 | not started |
-| K18 | 19/26 | update manifest, dmg link/checksum, packaged smoke, crash handlers, resumable download, packaged crash drill, reveal with a bundle guard, crash drill with a stated budget; safe mode's decision and the update check are built and tested but their surfaces are the main process's, About/`--version` likewise, and K18.22's `smoke:packaged` is red on K14/K15 surfaces |
+| K18 | 19/26 | update manifest, dmg link/checksum, packaged smoke, crash handlers, resumable download, packaged crash drill, reveal with a bundle guard, crash drill with a stated budget; safe mode's decision and the update check are built and tested but their surfaces are the main process's, About/`--version` likewise, and K18.22's `smoke:packaged` now reaches 26 checks with none red, after ten of its reds were traced to the harness itself rather than to K14/K15 |
 | K19 | 20/24 | docs and landing, adapters, the simulation-only labels, the feedback mail; Pages deploy, Help menu, the usability pass and the install gate are open |
 | K20 | 0/24 | release candidate not started |
 
