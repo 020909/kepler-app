@@ -4,6 +4,7 @@ import { inertiaIsPhysical } from './mechanics.ts';
 export * from './types.ts';
 export * from './runtime.ts';
 export { inertiaIsPhysical } from './mechanics.ts';
+export { selfCollisionsAtZero, zeroPoseFrames } from './self-collision.ts';
 
 import {
   DEFAULT_INVARIANT_POLICY,
@@ -18,6 +19,7 @@ import {
   type TrialCount,
 } from './types.ts';
 import { checkMeshScale } from './runtime.ts';
+import { selfCollisionsAtZero } from './self-collision.ts';
 
 function evidenceOf(provenance: Provenance | null | undefined): { readonly file: string; readonly line: number } | null {
   if (provenance === null || provenance === undefined) return null;
@@ -171,6 +173,28 @@ export function checkFrames(embodiment: Embodiment | null | undefined): readonly
   return findings;
 }
 
+/**
+ * Two links whose collision geometry is inside one another with every joint at zero.
+ *
+ * The pair is named, because a person has to know which two parts of their robot are stacked. A
+ * model whose only colliding shapes are meshes is not judged: the mesh's vertices are not in the
+ * contract, so the check has nothing to measure and says nothing rather than passing.
+ */
+export function checkSelfCollision(embodiment: Embodiment | null | undefined, policy: InvariantPolicy): readonly InvariantFinding[] {
+  if (embodiment === null || embodiment === undefined) return [];
+  const { pairs } = selfCollisionsAtZero(embodiment, policy.selfCollisionShrinkM);
+  return pairs.map((pair) =>
+    finding({
+      code: 'SELF_COLLISION_AT_ZERO',
+      severity: 'error',
+      subject: `${pair.a}/${pair.b}`,
+      sentence: `${pair.a} and ${pair.b} intersect at the zero pose: their collision geometry still overlaps with each shape shrunk by ${(policy.selfCollisionShrinkM * 1000).toFixed(1)} mm`,
+      evidence: pair.evidence,
+      threshold: policy.selfCollisionShrinkM,
+    }),
+  );
+}
+
 /** A dynamic link with a visual mesh and no collision geometry cannot be hit. */
 export function checkCollisions(embodiment: Embodiment | null | undefined): readonly InvariantFinding[] {
   if (embodiment === null || embodiment === undefined) return [];
@@ -210,6 +234,7 @@ export function checkInvariants(input: InvariantInput): InvariantReport {
     ...checkSkew(input.skews, policy),
     ...checkFrames(input.embodiment),
     ...checkCollisions(input.embodiment),
+    ...checkSelfCollision(input.embodiment, policy),
     ...checkTrials(input.trials, policy),
   ];
   return { findings, policy };

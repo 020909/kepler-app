@@ -13,7 +13,7 @@ complete, thirteen are partial, four have not started.
 | Chunk | Done | State |
 | --- | --- | --- |
 | K0–K3 | 96/96 | complete: import, simulate, invariants, scale probe |
-| K4 | 27/28 | one open: self-collision at the zero pose |
+| K4 | 28/28 | closed: self-collision at the zero pose |
 | K5 | 10/24 | findings panel and markers; overlays, fix-it, demo gate open |
 | K6 | 24/28 | gate, seal, runner, stats; claim bundle, stale, reproduce open |
 | K7 | 0/22 | Evaluate screen not started |

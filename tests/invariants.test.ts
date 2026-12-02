@@ -31,8 +31,8 @@ const inertial = (moments: readonly [number, number, number]): Inertial => ({
   ],
 });
 
-const mesh: LinkShape = { name: 'mesh', geometry: { kind: 'mesh', file: 'arm.stl', scale: [1, 1, 1] }, provenance: PROVENANCE };
-const collision: LinkShape = { name: 'collision', geometry: { kind: 'cylinder', radius: 0.03, length: 0.2 }, provenance: PROVENANCE };
+const mesh: LinkShape = { name: 'mesh', geometry: { kind: 'mesh', file: 'arm.stl', scale: [1, 1, 1] }, origin: { translation: [0, 0, 0], rotation: { x: 0, y: 0, z: 0, w: 1 } }, provenance: PROVENANCE };
+const collision: LinkShape = { name: 'collision', geometry: { kind: 'cylinder', radius: 0.03, length: 0.2 }, origin: { translation: [0, 0, 0], rotation: { x: 0, y: 0, z: 0, w: 1 } }, provenance: PROVENANCE };
 
 function link(name: string, role: LinkSpec['role'], body: Inertial | null, visuals: readonly LinkShape[] = [], collisions: readonly LinkShape[] = []): LinkSpec {
   return { name, role, inertial: body, visuals, collisions, provenance: PROVENANCE };

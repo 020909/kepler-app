@@ -192,8 +192,17 @@ export type Geometry =
 export interface LinkShape {
   /** The shape's name in the source, or a stable generated name when the source has none. */
   readonly name: string;
-  /** The geometry, in the link frame. */
+  /** The geometry, in the shape's own frame. */
   readonly geometry: Geometry;
+  /**
+   * The shape's pose in its link's frame.
+   *
+   * A URDF `<collision><origin xyz rpy>` and an MJCF `<geom pos quat>` are the same fact, and a
+   * shape that dropped it would sit at its link's origin whichever shape the file really wrote.
+   * A source that declares no offset is the identity, which is what MJCF means by omitting `pos`
+   * and what URDF means by omitting `<origin>`.
+   */
+  readonly origin: Transform;
   /** Where this shape was read from. */
   readonly provenance: Provenance;
 }

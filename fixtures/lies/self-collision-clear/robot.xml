@@ -1,0 +1,26 @@
+<mujoco model="self-collision-clear">
+  <!-- The same gripper with its jaws where they belong: 0.06 m apart instead of 0.01, so the two
+       pads are 0.04 m of air apart at the zero pose and nothing else in the model comes close.
+       One fact differs from the overlapping model — the fingers' x — and it is this one. -->
+  <worldbody>
+    <body name="base">
+      <geom type="cylinder" size="0.03 0.02"/>
+      <inertial pos="0 0 0" mass="0.4" diaginertia="0.001 0.001 0.001"/>
+      <body name="arm" pos="0 0 0.20">
+        <joint name="shoulder" type="hinge" axis="0 0 1" range="-3.14 3.14"/>
+        <geom type="box" size="0.01 0.01 0.01"/>
+        <inertial pos="0 0 0" mass="0.1" diaginertia="0.0001 0.0001 0.0001"/>
+        <body name="left_finger" pos="-0.03 0 0.05">
+          <joint name="left_joint" type="slide" axis="1 0 0" range="-0.02 0.02"/>
+          <geom name="left_pad" type="box" size="0.01 0.015 0.05"/>
+          <inertial pos="0 0 0" mass="0.05" diaginertia="0.0001 0.0001 0.0001"/>
+        </body>
+        <body name="right_finger" pos="0.03 0 0.05">
+          <joint name="right_joint" type="slide" axis="1 0 0" range="-0.02 0.02"/>
+          <geom name="right_pad" type="box" size="0.01 0.015 0.05"/>
+          <inertial pos="0 0 0" mass="0.05" diaginertia="0.0001 0.0001 0.0001"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

@@ -78,10 +78,10 @@ const SAMPLE = {
         ],
       },
       visuals: [
-        { name: 'arm mesh', geometry: { kind: 'mesh', file: 'meshes/arm.stl', scale: [1, 1, 1] }, provenance: PARSED },
+        { name: 'arm mesh', geometry: { kind: 'mesh', file: 'meshes/arm.stl', scale: [1, 1, 1] }, origin: { translation: [0, 0, 0], rotation: { x: 0, y: 0, z: 0, w: 1 } }, provenance: PARSED },
       ],
       collisions: [
-        { name: 'arm capsule', geometry: { kind: 'capsule', radius: 0.03, length: 0.2 }, provenance: PARSED },
+        { name: 'arm capsule', geometry: { kind: 'capsule', radius: 0.03, length: 0.2 }, origin: { translation: [0, 0, 0], rotation: { x: 0, y: 0, z: 0, w: 1 } }, provenance: PARSED },
       ],
       provenance: PARSED,
     },

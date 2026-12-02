@@ -17,6 +17,7 @@ trace. `pnpm lies:bench` runs one crafted case per runtime check plus a healthy 
 | `STREAM_SKEW_EXCEEDS_POLICY` | warning | a measured skew above policy | 16.6 ms |
 | `FRAME_GAP` | error | a joint, sensor or tool naming no link | — |
 | `COLLISION_GEOMETRY_MISSING` | warning | a visual mesh with no collision shape | — |
+| `SELF_COLLISION_AT_ZERO` | error | two links whose collision geometry is inside each other at the zero pose, named by the pair | 1 mm shrink |
 | `TRIALS_BELOW_POLICY` | warning | a result under the paired-trial policy, with its interval | 30 |
 | `GRAVITY_UP_AXIS_INCONSISTENT` | error | gravity not opposite the declared up axis | cosine -0.9 |
 | `MESH_SCALE_OFF_BY_1000` | warning | a mesh scale more than 100x from 1, the mm-in-a-metre signature | 100x |
@@ -38,9 +39,13 @@ trace. `pnpm lies:bench` runs one crafted case per runtime check plus a healthy 
 - **Solver ejection.** The existing audit in `src/main/audit/physics.ts` reads a different log format
   (per-substep body movement). Its flags are accepted into this registry as `SOLVER_EJECTION`; the
   substep arithmetic is not duplicated.
-- **Self-collision at zero.** The `Geometry` contract has no position or rotation per shape, so a
-  link's shapes cannot be placed in its frame. Reporting an overlap from local extents would be a
-  guess; the check is not written and K4.15 carries the gap.
+- **Self-collision on a mesh.** `LinkShape.origin` places a primitive and GJK measures it, but a
+  mesh's vertices are not in the contract — neither reader loads an asset — so a mesh pair is
+  skipped and counted rather than passed. On a model whose collision geometry is all meshes the
+  check reports nothing, which is a fact about the check and not a fact about the model.
+- **A link against itself, or against the link a joint pins it to.** Two shapes on one link, and
+  the two links of one joint, meet at a frame they share by construction; they are excluded so a
+  healthy model is never refused. An overlap that no joint explains is the one refused.
 - **A wrong success predicate.** A predicate that scores the wrong thing looks healthy to every
   check here. The sealed suite's predicate hash is the guard for that, not this catalogue.
 - **Calibration drift over time.** A camera with plausible intrinsics that are stale is not visible

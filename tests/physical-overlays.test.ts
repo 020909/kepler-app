@@ -10,12 +10,12 @@ const embodiment: Embodiment = {
     {
       name: 'base', role: 'dynamic',
       inertial: { mass: 1.2, centerOfMass: [0, 0, 0] as const, inertia: [[0.01, 0, 0] as const, [0, 0.01, 0] as const, [0, 0, 0.01] as const] },
-      visuals: [{ name: 'base-visual', geometry: { kind: 'box', size: [0.2, 0.1, 0.08] }, provenance }],
-      collisions: [{ name: 'base-collision', geometry: { kind: 'box', size: [0.2, 0.1, 0.08] }, provenance }],
+      visuals: [{ name: 'base-visual', geometry: { kind: 'box', size: [0.2, 0.1, 0.08] }, origin: { translation: [0, 0, 0], rotation: { x: 0, y: 0, z: 0, w: 1 } }, provenance }],
+      collisions: [{ name: 'base-collision', geometry: { kind: 'box', size: [0.2, 0.1, 0.08] }, origin: { translation: [0, 0, 0], rotation: { x: 0, y: 0, z: 0, w: 1 } }, provenance }],
       provenance,
     },
     { name: 'tool', role: 'fixed', inertial: null, visuals: [], collisions: [], provenance },
-    { name: 'tip', role: 'fixed', inertial: null, visuals: [], collisions: [{ name: 'tip-collision', geometry: { kind: 'box', size: [0.05, 0.05, 0.05] }, provenance }], provenance },
+    { name: 'tip', role: 'fixed', inertial: null, visuals: [], collisions: [{ name: 'tip-collision', geometry: { kind: 'box', size: [0.05, 0.05, 0.05] }, origin: { translation: [0, 0, 0], rotation: { x: 0, y: 0, z: 0, w: 1 } }, provenance }], provenance },
   ],
   joints: [{
     name: 'mount', kind: 'fixed', parent: 'base', child: 'tool', axis: null,

@@ -215,8 +215,25 @@ function quaternionFromEuler(sequence: string, angles: Vec3): Quaternion | null 
 }
 
 
-/** The transform a body declares relative to its parent. */
-function bodyTransform(node: XmlNode, angleScale: number, notes: UnsupportedFeature[], file: string): Transform {
+/**
+ * The pose an element declares relative to its parent: `pos` plus whichever rotation it wrote.
+ *
+ * MJCF writes a rotation as `quat` (wxyz), `euler` in the compiler's sequence, or `axisangle`.
+ * A shape that writes none of them sits at its parent's origin, which is the identity here rather
+ * than an absence, because every shape has a pose and one this contract cannot place is a lie.
+ */
+function poseTransform(node: XmlNode, angleScale: number, notes: UnsupportedFeature[], file: string, what: string): Transform {
+  const ends = geometryEndpoints(node);
+  if (ends !== null) {
+    // `fromto` supersedes `pos` and the rotation for the shapes MuJoCo places end to end.
+    const kind = attr(node, 'type') ?? 'sphere';
+    if (what === 'geom' && (kind === 'capsule' || kind === 'cylinder')) {
+      return {
+        translation: [(ends.a[0] + ends.b[0]) / 2, (ends.a[1] + ends.b[1]) / 2, (ends.a[2] + ends.b[2]) / 2],
+        rotation: quaternionFromZTo([ends.b[0] - ends.a[0], ends.b[1] - ends.a[1], ends.b[2] - ends.a[2]]),
+      };
+    }
+  }
   const translation = vec3(attr(node, 'pos'), [0, 0, 0]);
   const quat = numbers(attr(node, 'quat'));
   if (quat.length === 4) {
@@ -230,7 +247,7 @@ function bodyTransform(node: XmlNode, angleScale: number, notes: UnsupportedFeat
       (euler[2] as number) * angleScale,
     ]);
     if (rotation !== null) return { translation, rotation };
-    notes.push(unsupported('euler sequence', 'only the xyz sequence is converted; this body keeps its translation and an identity rotation', file, node.line));
+    notes.push(unsupported('euler sequence', `only the xyz sequence is converted; this ${what} keeps its translation and an identity rotation`, file, node.line));
     return { translation, rotation: IDENTITY.rotation };
   }
   const axisAngle = numbers(attr(node, 'axisangle'));
@@ -267,6 +284,45 @@ function resolved(node: XmlNode, defaults: Defaults, inheritedClass: string | nu
   return { ...(held?.get(element) ?? {}), ...node.attrs };
 }
 
+/**
+ * The two points an MJCF `fromto` names, or null when the geom wrote none.
+ *
+ * MuJoCo uses `fromto` to place a capsule, cylinder, box or ellipsoid by its ends instead of by
+ * `pos` and a rotation: the shape's z axis runs from the first point to the second and its centre
+ * sits halfway. A reader that ignored it would put the shape at its link's origin pointing the
+ * wrong way, which is a placement error and not a missing fact.
+ */
+function geometryEndpoints(node: XmlNode): { readonly a: Vec3; readonly b: Vec3 } | null {
+  const parts = numbers(attr(node, 'fromto'));
+  if (parts.length !== 6 || parts.some((part) => !Number.isFinite(part))) return null;
+  return {
+    a: [parts[0] as number, parts[1] as number, parts[2] as number],
+    b: [parts[3] as number, parts[4] as number, parts[5] as number],
+  };
+}
+
+/** An endpoint-placed shape's full length along its own axis. */
+function endpointLength(node: XmlNode): number {
+  const ends = geometryEndpoints(node);
+  if (ends === null) return 0;
+  return Math.hypot(ends.b[0] - ends.a[0], ends.b[1] - ends.a[1], ends.b[2] - ends.a[2]);
+}
+
+/** The rotation taking +z onto `direction`, or the identity when the direction has no length. */
+function quaternionFromZTo(direction: Vec3): Quaternion {
+  const length = Math.hypot(direction[0], direction[1], direction[2]);
+  if (length < 1e-12) return { x: 0, y: 0, z: 0, w: 1 };
+  const x = direction[0] / length;
+  const y = direction[1] / length;
+  const z = direction[2] / length;
+  // Halfway between +z and the target: (z_hat + dir) normalised, with the antiparallel case handled.
+  if (z > -1 + 1e-9) {
+    const q = quaternionFromWxyz(1 + z, -y, x, 0);
+    return { x: q.x, y: q.y, z: q.z, w: q.w };
+  }
+  return { x: 0, y: 1, z: 0, w: 0 };
+}
+
 function geometryOf(node: XmlNode, meshDir: string, file: string, notes: UnsupportedFeature[]): Geometry | null {
   const kind = attr(node, 'type') ?? 'sphere';
   const size = numbers(attr(node, 'size'));
@@ -286,8 +342,8 @@ function geometryOf(node: XmlNode, meshDir: string, file: string, notes: Unsuppo
     return { kind: 'box', size: [half[0] * 2, half[1] * 2, half[2] * 2] };
   }
   if (kind === 'sphere') return { kind: 'sphere', radius: size[0] ?? 0 };
-  if (kind === 'cylinder') return { kind: 'cylinder', radius: size[0] ?? 0, length: (size[1] ?? 0) * 2 };
-  if (kind === 'capsule') return { kind: 'capsule', radius: size[0] ?? 0, length: (size[1] ?? 0) * 2 };
+  if (kind === 'cylinder') return { kind: 'cylinder', radius: size[0] ?? 0, length: geometryEndpoints(node) === null ? (size[1] ?? 0) * 2 : endpointLength(node) };
+  if (kind === 'capsule') return { kind: 'capsule', radius: size[0] ?? 0, length: geometryEndpoints(node) === null ? (size[1] ?? 0) * 2 : endpointLength(node) };
   if (kind === 'plane') return { kind: 'plane', normal: [0, 0, 1], offset: 0 };
   notes.push(unsupported(`geom type ${kind}`, 'this contract has no shape for it, so the geom is reported rather than dropped', file, node.line));
   return null;
@@ -468,12 +524,16 @@ export function parseMjcf(source: MjcfSource): MjcfParseResult {
     const collisions: LinkShape[] = [];
     let index = 0;
     for (const geom of children(node, 'geom')) {
-      const geometry = geometryOf(geom, meshDir, file, notes);
+      // A default class can carry the geom's type, size and pose, so every geom is read through
+      // its class before any of those is believed.
+      const resolvedGeom: XmlNode = { ...geom, attrs: resolved(geom, defaults, childClass, 'geom') };
+      const geometry = geometryOf(resolvedGeom, meshDir, file, notes);
       if (geometry === null) continue;
       index += 1;
       const shape: LinkShape = {
         name: shapeName(geom, `${name}_geom_${index}`),
         geometry,
+        origin: poseTransform(resolvedGeom, angleScale, notes, file, 'geom'),
         provenance: parsed(file, geom.line),
       };
       if (isVisual(geom, defaults, childClass)) visuals.push(shape);
@@ -485,7 +545,7 @@ export function parseMjcf(source: MjcfSource): MjcfParseResult {
     const role: LinkSpec['role'] = inertial === null && visuals.length === 0 && collisions.length === 0 ? 'frame' : freeJoint ? 'dynamic' : jointNodes.length > 0 || child(node, 'freejoint') !== null ? 'dynamic' : 'fixed';
     links.push({ name, role, inertial, visuals, collisions, provenance: parsed(file, node.line) });
 
-    const transform = bodyTransform(node, angleScale, notes, file);
+    const transform = poseTransform(node, angleScale, notes, file, 'body');
     if (freeJoint) {
       joints.push({
         name: `${name}_free`,

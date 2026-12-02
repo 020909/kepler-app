@@ -74,7 +74,7 @@ function limitLine(limit: { readonly lower: number | null; readonly upper: numbe
 function collisionLine(embodiment: Embodiment, link: string): string {
   const shapes = embodiment.links.find((candidate) => candidate.name === link)?.collisions ?? [];
   return shapes
-    .map((shape) => `${shape.name}:${shape.geometry.kind === 'mesh' ? shape.geometry.file : shape.geometry.kind}:${shape.provenance.file}:${'line' in shape.provenance ? shape.provenance.line : ''}`)
+    .map((shape) => `${shape.name}:${shape.geometry.kind === 'mesh' ? shape.geometry.file : shape.geometry.kind}:${shape.origin.translation.map((part) => part.toFixed(4)).join(',')}:${shape.provenance.file}:${'line' in shape.provenance ? shape.provenance.line : ''}`)
     .sort()
     .join('|');
 }

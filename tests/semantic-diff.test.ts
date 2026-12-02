@@ -12,6 +12,7 @@ import type { Embodiment, Inertial, JointSpec, LinkShape, LinkSpec } from '../sr
 import { diffSemantics, loadGate, semanticSnapshot } from '../src/shared/embodiment/semantic-diff.ts';
 import type { AssumedNumber } from '../src/shared/scene.ts';
 
+const NO_ORIGIN = { translation: [0, 0, 0], rotation: { x: 0, y: 0, z: 0, w: 1 } };
 const PROVENANCE = { source: 'parsed' as const, file: 'robot.urdf', line: 4 };
 const ORIGIN = { translation: [0, 0, 0] as const, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
@@ -28,6 +29,7 @@ const inertial: Inertial = {
 const collision: LinkShape = {
   name: 'arm-collision',
   geometry: { kind: 'mesh', file: 'arm.stl', scale: [1, 1, 1] },
+  origin: NO_ORIGIN,
   provenance: PROVENANCE,
 };
 

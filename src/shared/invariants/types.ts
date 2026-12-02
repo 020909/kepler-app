@@ -12,6 +12,7 @@ export type InvariantCode =
   | 'STREAM_SKEW_EXCEEDS_POLICY'
   | 'FRAME_GAP'
   | 'COLLISION_GEOMETRY_MISSING'
+  | 'SELF_COLLISION_AT_ZERO'
   | 'TRIALS_BELOW_POLICY'
   | 'GRAVITY_UP_AXIS_INCONSISTENT'
   | 'MESH_SCALE_OFF_BY_1000'
@@ -38,6 +39,14 @@ export interface InvariantPolicy {
   readonly suspectDegreesAboveRadians: number;
   /** How far a quaternion norm may sit from one. */
   readonly quaternionTolerance: number;
+  /**
+   * How far each collision shape is shrunk, in metres, before the zero-pose overlap test.
+   *
+   * Two links whose shapes only touch are not refused: a shape shrunk by this much must still reach
+   * the other one, which means the real shapes interpenetrate by more than twice it. One millimetre
+   * is the same order as the contact-penetration threshold, and it is the number in the sentence.
+   */
+  readonly selfCollisionShrinkM: number;
 }
 
 export const DEFAULT_INVARIANT_POLICY: InvariantPolicy = {
@@ -45,6 +54,7 @@ export const DEFAULT_INVARIANT_POLICY: InvariantPolicy = {
   minPairedTrials: 30,
   suspectDegreesAboveRadians: Math.PI * 2,
   quaternionTolerance: 1e-6,
+  selfCollisionShrinkM: 0.001,
 };
 
 /** A stream's timestamps, in the source's own clock. */
