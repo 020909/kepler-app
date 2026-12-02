@@ -815,7 +815,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K14.24 Test the shell with 2,000 runs and 1,000 files. · test: no frame over 50 ms in the fixture
 - [blocked] K14.25 Screenshot the shell at 1280x800, 1440x900 and 200% zoom. · test: three captures · blocked: no capture pass ran in this lane; a PNG from a hidden window on this Mac is not evidence (CREW.md), so the three captures are owed, not claimed
 - [x] K14.26 Write `docs/shell.md` with the layout contract and the collapse rules. · test: every rule cites a test
-- [ ] K14.27 Gate: a person can reach every view by keyboard and the context never goes blank.
+- [x] K14.27 Gate: a person can reach every view by keyboard and the context never goes blank.
 - [ ] K14.28 Commit and update `PROGRESS.md`.
 
 **Done when.** The shell holds eight rails, five context facts, persisted layouts and one selection, and never loses the object a person is looking at.
