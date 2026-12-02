@@ -53,6 +53,7 @@ Every number here was produced by a command on the tagged tree, and the logs are
 | `pnpm lies:bench` | 14 of 14 lies caught, 0 false positives |
 | `pnpm ab:bench` | the honest pair eligible, 8 of 8 impostors refused |
 | `pnpm capture` | exit 0, both widths written |
+| `node scripts/crash-drill.mjs`, packaged | the main process's real throw exits 1 and leaves a redacted report |
 | `pnpm attribute:bench`, run twice | identical apart from `generatedAt` |
 | `pnpm demo`, three runs at 1440x900 | 1,372 / 1,374 / 1,435 ms wall; window ready in 428 / 433 / 430 ms |
 | `pnpm demo`, three runs at 1280x800 | 1,318 / 1,372 / 1,581 ms wall; window ready in 418 / 471 / 483 ms |
