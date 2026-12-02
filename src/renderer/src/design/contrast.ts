@@ -111,6 +111,24 @@ export function filledPairs(theme: ThemeName = 'dark'): readonly ContrastPair[] 
   return [{ foreground: 'on-accent on accent', background: 'accent', ratio, threshold: AA.text, passes: ratio >= AA.text }];
 }
 
+/**
+ * The blue, at the threshold a non-text mark owes: 3:1, not 4.5:1.
+ *
+ * A focus ring, a selected chip's rule and a playhead are shapes rather than words, so the rule that
+ * governs them is WCAG's large-and-graphical threshold. This is the pair table for `--focus` and it
+ * is judged against every surface in both themes, because a ring lands on whichever rung the thing
+ * it focuses happens to sit on.
+ */
+export function focusPairs(theme: ThemeName = 'dark'): readonly ContrastPair[] {
+  const values = themeValues[theme];
+  return SURFACES.map((backdrop) => {
+    const background = parseColor(values[backdrop]);
+    const foreground = parseColor(values.focus);
+    const ratio = contrastRatio(foreground, background);
+    return { foreground: 'focus', background: backdrop, ratio, threshold: AA.large, passes: ratio >= AA.large };
+  });
+}
+
 /** The value of one token in one theme, for a test that needs the string. */
 export function tokenValue(theme: ThemeName, name: ColorTokenName): string {
   return themeValues[theme][name];

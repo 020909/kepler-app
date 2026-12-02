@@ -488,8 +488,8 @@
 }
 
 .operation-tab[aria-selected='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--focus);
+  color: var(--ink);
 }
 
 .operation-diffs,

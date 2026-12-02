@@ -107,7 +107,7 @@
   bottom: -2px;
   left: var(--inspect-cursor);
   width: 1px;
-  background: var(--accent);
+  background: var(--focus);
 }
 
 .inspect-gap {
@@ -124,7 +124,7 @@
 
 .inspect-scrub {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--focus);
 }
 
 /* The range a person marks and hands to the agent. */

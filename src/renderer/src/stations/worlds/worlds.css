@@ -72,8 +72,8 @@
 }
 
 .worlds-node[aria-pressed='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--focus);
+  color: var(--ink);
 }
 
 .worlds-plate {

@@ -144,6 +144,26 @@ export const accentTokens = {
 } as const satisfies Record<string, ColorToken>;
 
 /**
+ * The blue, which is the one hue the chrome is allowed and the only one.
+ *
+ * It has exactly four uses: a focus ring, the active tab, the selected chip, and the playhead.
+ * Nothing else on chrome may read it — not a primary button, not a hover, not a label — and
+ * `tests/colour-law.test.ts` reads every stylesheet in the renderer to hold that. It is the same
+ * value in both themes because a focus ring is a non-text mark: what it has to do is stand off
+ * the surface behind it at 3:1, and this blue does on all five rungs of both ladders.
+ */
+export const focusTokens = {
+  focus: {
+    value: '#3B82F6',
+    role: 'A focus ring, the active tab, the selected chip and the playhead. The only four uses',
+  },
+  'focus-soft': {
+    value: 'rgba(59, 130, 246, 0.18)',
+    role: 'The wash behind a selected row or chip, paired with the focus rule',
+  },
+} as const satisfies Record<string, ColorToken>;
+
+/**
  * Four semantic hues, and they never appear on chrome. Green, amber and red are
  * verdicts; blue is information. A test fails the build if a chrome token is one
  * of these values, so a green cannot creep into the rail.
@@ -184,6 +204,7 @@ export const colorTokens = {
   ...surfaceTokens,
   ...textTokens,
   ...accentTokens,
+  ...focusTokens,
   ...semanticTokens,
   ...judgementToken,
 } as const;
@@ -227,6 +248,8 @@ export const lightValues = {
   accent: '#0A0A0A',
   'accent-pressed': '#2E2E2E',
   'accent-soft': 'rgba(0, 0, 0, 0.06)',
+  focus: '#3B82F6',
+  'focus-soft': 'rgba(59, 130, 246, 0.18)',
   pass: '#15702F',
   warn: '#8A5A00',
   fail: '#B32020',
@@ -252,6 +275,7 @@ export const chromeTokens = {
   ...surfaceTokens,
   ...textTokens,
   ...accentTokens,
+  ...focusTokens,
   ...judgementToken,
 } as const;
 

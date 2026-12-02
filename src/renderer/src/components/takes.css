@@ -31,7 +31,7 @@
 }
 
 .takes-toggle.is-on {
-  border-color: var(--accent);
+  border-color: var(--focus);
   color: var(--ink);
 }
 

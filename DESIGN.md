@@ -30,13 +30,16 @@ There are two themes and they share one set of names. Dark is the default. Light
 | Body text | `--body` | `#B5B5B5` | `#3F3F3F` |
 | Secondary text (lowest level for information) | `--mute` | `#8C8C8C` | `#5C5C5C` |
 | Hints, disabled | `--ash` | `#5C5C5C` | `#8A8A8A` |
+| Focus ring, active tab, selected chip, playhead | `--focus` | `#3B82F6` | `#3B82F6` |
 | Primary emphasis | `--accent` | `#EDEDED` | `#0A0A0A` |
 | Label on a filled primary | `--on-accent` | `#0A0A0A` | `#FFFFFF` |
 | Verdicts | `--pass` `--warn` `--fail` `--info` | green, amber, red, blue | retuned for white: `#15702F` `#8A5A00` `#B32020` `#1660C0` |
 
 Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both themes. There is no shadow anywhere: depth is the ladder.
 
-**Accent rules.** The chrome has no hue. Orange is retired. `--accent` is the neutral primary, and it is for the one main action on a screen (the Run button in the composer, the agent's send button) and the logo. Selected navigation uses `--card`, not the primary.
+**Accent rules.** The chrome has no hue. Orange is retired. `--accent` is the neutral primary, and it is for the one main action on a screen (the Run button in the composer, the agent's send button) and the logo.
+
+**The blue.** `--focus` is `#3B82F6` in both themes and it has exactly four jobs: a focus ring, the active tab, the selected chip, and the playhead. Nothing else may read it — not a primary button, not a hover, not a label — and `tests/colour-law.test.ts` reads every stylesheet in the renderer to hold that. It is the same value in both themes because a focus ring is a shape rather than a word: what it owes is 3:1 against whatever surface it lands on, and it holds that at 4.48:1 on the light theme's darkest rung and 5.51:1 on its lightest.
 
 **The verdict hues are the only saturated colour on the screen.** They are identical in meaning across the two themes and never appear on chrome.
 

@@ -31,6 +31,8 @@
   --accent: #EDEDED;
   --accent-pressed: #FFFFFF;
   --accent-soft: rgba(237, 237, 237, 0.10);
+  --focus: #3B82F6;
+  --focus-soft: rgba(59, 130, 246, 0.18);
   --pass: #59D499;
   --warn: #FFC533;
   --fail: #FF6161;
@@ -118,6 +120,8 @@
       --accent: #0A0A0A;
       --accent-pressed: #2E2E2E;
       --accent-soft: rgba(0, 0, 0, 0.06);
+      --focus: #3B82F6;
+      --focus-soft: rgba(59, 130, 246, 0.18);
       --pass: #15702F;
       --warn: #8A5A00;
       --fail: #B32020;
@@ -150,6 +154,8 @@
     --accent: #0A0A0A;
     --accent-pressed: #2E2E2E;
     --accent-soft: rgba(0, 0, 0, 0.06);
+    --focus: #3B82F6;
+    --focus-soft: rgba(59, 130, 246, 0.18);
     --pass: #15702F;
     --warn: #8A5A00;
     --fail: #B32020;

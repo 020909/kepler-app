@@ -80,8 +80,8 @@
 }
 
 .evaluate-suite[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--focus);
+  background: var(--focus-soft);
 }
 
 .evaluate-suite-version {
@@ -225,7 +225,7 @@
 }
 
 .evaluate-matrix tr[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--focus-soft);
 }
 
 .evaluate-matrix tr[data-evaluate-category='regressed'] td:last-child {

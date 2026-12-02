@@ -131,7 +131,7 @@
   min-width: 0;
   height: var(--leading-micro);
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--focus);
 }
 
 .spatial-time,

@@ -158,7 +158,7 @@
 /* Selection is IBM Blue and nothing else: a soft wash, and the same two pixel
    rule the rail carries on the current station. */
 .episode-row[data-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--focus-soft);
   color: var(--ink);
 }
 
@@ -169,7 +169,7 @@
   top: 0;
   bottom: 0;
   width: var(--space-2);
-  background: var(--accent);
+  background: var(--focus);
 }
 
 .episode-cell {
@@ -351,7 +351,7 @@
 }
 
 .query-input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 

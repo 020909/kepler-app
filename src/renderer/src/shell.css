@@ -45,7 +45,7 @@ button {
 }
 
 :focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -698,7 +698,7 @@ samp,
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--focus);
 }
 
 .rail-reason {

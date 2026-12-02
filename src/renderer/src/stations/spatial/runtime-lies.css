@@ -57,7 +57,7 @@
 
 .runtime-lies-open:hover,
 .runtime-lies-open[aria-pressed='true'] {
-  border-color: var(--accent);
+  border-color: var(--focus);
 }
 
 .runtime-lies-code {
@@ -95,7 +95,7 @@
 .runtime-lies-scrub input {
   flex: 1 1 auto;
   height: 16px;
-  accent-color: var(--accent);
+  accent-color: var(--focus);
 }
 
 .runtime-lies-readout {

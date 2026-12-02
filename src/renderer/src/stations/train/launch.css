@@ -121,7 +121,7 @@
 .launch-start:focus-visible,
 .launch-run:focus-visible,
 .launch-cancel:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 

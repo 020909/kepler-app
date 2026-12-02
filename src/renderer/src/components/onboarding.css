@@ -22,7 +22,7 @@
 }
 
 .onboarding-dot[data-active='true'] {
-  background: var(--accent);
+  background: var(--focus);
 }
 
 .onboarding-body {

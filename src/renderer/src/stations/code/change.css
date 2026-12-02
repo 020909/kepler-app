@@ -204,7 +204,7 @@
 
 .change-accept:focus-visible,
 .change-refuse:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -273,7 +273,7 @@
 
 .compose-input:focus-visible,
 .compose-after:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 

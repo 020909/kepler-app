@@ -37,8 +37,8 @@
 }
 
 .data-filter[aria-pressed='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--focus);
+  color: var(--ink);
 }
 
 .data-action[disabled] {

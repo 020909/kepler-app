@@ -63,7 +63,7 @@
 
 .runbar-input:focus,
 .runbar-settings:focus {
-  border-color: var(--accent);
+  border-color: var(--focus);
 }
 
 .runbar-command {
