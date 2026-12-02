@@ -8,6 +8,11 @@ These are limits, not bugs to be discovered later.
 - **Kaggle only for training.** 30 GPU-hours a week and a 12-hour session cap. No SSH or Slurm backend yet.
 - **One engine.** PyBullet cannot install on this machine, so the cross-simulator comparison is a MuJoCo solver variant, not a second engine.
 - **No hardware bridge.** ROS 2 and a Linux edge runner are later.
-- **UI surfaces.** Evaluate and Deploy, the 3D overlays and the one-click fix are not built; the data and gates behind them are.
+- **Deploy has no screen.** The Deploy station is built and tested but takes a deployment record
+  nothing in the app produces yet, so it is not mounted; the gate, the envelope and the watchdog
+  behind it all run.
+- **A fixed lie does not clear.** The one-click fix writes the physical overlay and the preview
+  shows the difference, but discovery does not read `.kepler/overlay.v1.yaml` back, so the finding
+  stays on screen after the fix is applied.
 
 `docs/capability-matrix.md` is the operation-by-operation status; a cell names a test or says not demonstrated.
