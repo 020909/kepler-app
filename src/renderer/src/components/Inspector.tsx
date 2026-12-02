@@ -214,7 +214,7 @@ export function Inspector(): JSX.Element {
       </section>
 
       <p className="inspector-foot mono">
-        {`kepler ${bridge?.version ?? '0.1.0'} \u00b7 ${bridge?.platform ?? 'unknown platform'}`}
+        {`kepler ${bridge?.version ?? '0.9.0-beta.1'} \u00b7 ${bridge?.platform ?? 'unknown platform'}`}
       </p>
     </aside>
   );
