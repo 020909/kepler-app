@@ -474,3 +474,12 @@ colour variants (`kepler-logo-white.svg`, `kepler-logo-black.svg`) are the same 
 fill. `kepler-logo-small.svg` opens the interlock by 16 source px so the channel survives at 16 px;
 every other gap is 160 px and needs no adjustment. `scripts/logo.mjs` owns the geometry and emits all
 of them plus the overlay and this measurement.
+
+**The app icon.** `scripts/icon.mjs` sets the mark on a `#0A0A0A` squircle at Apple's grid — a 1024
+canvas, an 824 superellipse (n = 5) centred with 100 px all round, the mark at 58 % of the tile in
+white — and emits `build/icon.icns` (the ten sizes `iconutil` wants, 16 through 1024), `build/icon.ico`
+(16, 32, 48, 64, 128, 256 as PNG entries) and `src/renderer/public/favicon.ico` (16, 32). The icon is
+read back out of `kepler-logo.svg`, so it draws the same path the chrome does. `scripts/package.mjs`
+already copied `build/icon.icns` into the bundle and set `CFBundleIconFile`; the window now carries
+`build/icon.png` on the platforms that read an icon from the window rather than the bundle, and the
+renderer links the favicon. `docs/design/logo/icon.probe.txt` records the grid and every size.

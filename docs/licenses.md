@@ -7,6 +7,7 @@ isolation, not compliance.
 | Track | Item | Licence | Evidence |
 | --- | --- | --- | --- |
 | Application code | Kepler itself (this repository) | private, Kyros Labs | repository ownership |
+| App icon | Kepler's own mark, set on a `#0A0A0A` squircle and rendered from `design/logo/kepler-logo.svg` by `scripts/icon.mjs` (no third-party art) | private, Kyros Labs | `build/icon.icns` (16–1024), `build/icon.ico` (16–256), `src/renderer/public/favicon.ico` (16, 32); sizes recorded in `docs/design/logo/icon.probe.txt` |
 | Runtime | Electron | MIT | `node_modules/electron` |
 | Runtime | React and React DOM | MIT | `package.json` |
 | Runtime | Monaco Editor | MIT | `package.json` |

@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, Menu, protocol, shell, type WebContents } from 'electron';
-import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -309,6 +309,13 @@ function windowSize(): { readonly width: number; readonly height: number } {
   return { width: Number(match[1]), height: Number(match[2]) };
 }
 
+/** The window icon for a platform that reads one from the window rather than the bundle. */
+function windowIcon(): { readonly icon?: string } {
+  if (process.platform === 'darwin') return {};
+  const file = join(app.isPackaged ? process.resourcesPath : process.cwd(), 'build/icon.png');
+  return existsSync(file) ? { icon: file } : {};
+}
+
 function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow {
   const size = windowSize();
   const window = new BrowserWindow({
@@ -319,6 +326,12 @@ function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow 
     show: false,
     backgroundColor: WINDOW.background,
     title: 'Kepler',
+    /**
+     * The window icon is the linux and windows dock icon; macOS takes the bundle's `.icns` instead,
+     * which `scripts/package.mjs` writes from the same file. Guarded because build/ is not in a
+     * packaged asar, and a missing icon path should leave the default rather than fail a launch.
+     */
+    ...windowIcon(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
