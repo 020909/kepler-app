@@ -39,6 +39,13 @@ export interface DivergenceResult {
   readonly t: number | null;
   readonly signal: 'qpos' | 'qvel' | 'contact' | 'frame' | null;
   readonly frame: number | null;
+  /**
+   * Which joint left the band, or null when the signal was not a joint's.
+   *
+   * The index travels on its own because every surface that shows a failure has to name the joint,
+   * and a caller that parsed it back out of the sentence would be reading prose for a number.
+   */
+  readonly joint: number | null;
   readonly magnitude: number | null;
   readonly threshold: number | null;
   readonly compared: number;
@@ -64,16 +71,16 @@ export function firstDivergence(input: DivergenceInput): DivergenceResult {
     for (let joint = 0; joint < joints; joint += 1) {
       const qpos = Math.abs((failed.qpos[joint] ?? 0) - (other.qpos[joint] ?? 0));
       if (qpos > threshold.qpos) {
-        return { t: failed.t, signal: 'qpos', frame: index, magnitude: qpos, threshold: threshold.qpos, compared, sentence: `joint ${joint} left the baseline by ${qpos.toFixed(3)} at t=${failed.t.toFixed(3)} s (frame ${index})` };
+        return { t: failed.t, signal: 'qpos', frame: index, joint, magnitude: qpos, threshold: threshold.qpos, compared, sentence: `joint ${joint} left the baseline by ${qpos.toFixed(3)} at t=${failed.t.toFixed(3)} s (frame ${index})` };
       }
       const qvel = Math.abs((failed.qvel[joint] ?? 0) - (other.qvel[joint] ?? 0));
       if (qvel > threshold.qvel) {
-        return { t: failed.t, signal: 'qvel', frame: index, magnitude: qvel, threshold: threshold.qvel, compared, sentence: `joint ${joint} velocity left the baseline by ${qvel.toFixed(3)} at t=${failed.t.toFixed(3)} s (frame ${index})` };
+        return { t: failed.t, signal: 'qvel', frame: index, joint, magnitude: qvel, threshold: threshold.qvel, compared, sentence: `joint ${joint} velocity left the baseline by ${qvel.toFixed(3)} at t=${failed.t.toFixed(3)} s (frame ${index})` };
       }
     }
     const depth = Math.abs((failed.contactDepth ?? 0) - (other.contactDepth ?? 0));
     if (depth > threshold.contactDepth) {
-      return { t: failed.t, signal: 'contact', frame: index, magnitude: depth, threshold: threshold.contactDepth, compared, sentence: `contact depth left the baseline by ${(depth * 1000).toFixed(1)} mm at t=${failed.t.toFixed(3)} s (frame ${index})` };
+      return { t: failed.t, signal: 'contact', frame: index, joint: null, magnitude: depth, threshold: threshold.contactDepth, compared, sentence: `contact depth left the baseline by ${(depth * 1000).toFixed(1)} mm at t=${failed.t.toFixed(3)} s (frame ${index})` };
     }
   }
   const failedFrames = input.failedFrames ?? [];
@@ -83,10 +90,10 @@ export function firstDivergence(input: DivergenceInput): DivergenceResult {
     if (other === undefined) continue;
     const late = arrival.t - other;
     if (late > threshold.frameLate) {
-      return { t: arrival.t, signal: 'frame', frame: arrival.frame, magnitude: late, threshold: threshold.frameLate, compared, sentence: `camera frame ${arrival.frame} arrived ${(late * 1000).toFixed(0)} ms late at t=${arrival.t.toFixed(3)} s` };
+      return { t: arrival.t, signal: 'frame', frame: arrival.frame, joint: null, magnitude: late, threshold: threshold.frameLate, compared, sentence: `camera frame ${arrival.frame} arrived ${(late * 1000).toFixed(0)} ms late at t=${arrival.t.toFixed(3)} s` };
     }
   }
-  return { t: null, signal: null, frame: null, magnitude: null, threshold: null, compared, sentence: compared === 0 ? 'no overlapping frames: this pair cannot say where they diverged' : `no divergence past the thresholds over ${compared} frames` };
+  return { t: null, signal: null, frame: null, joint: null, magnitude: null, threshold: null, compared, sentence: compared === 0 ? 'no overlapping frames: this pair cannot say where they diverged' : `no divergence past the thresholds over ${compared} frames` };
 }
 
 function indexByTimeLoose(frames: readonly FrameArrival[]): Map<number, number> {
