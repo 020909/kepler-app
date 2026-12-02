@@ -1044,7 +1044,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K20.8 Verify the claim bundle offline with `bin/kepler-verify.mjs` on a machine with no Kepler. · test: `verdict ok` or the exact refusal
 - [ ] K20.9 Run the crash drill and the update drill from the packaged build. · test: two recorded recoveries
 - [ ] K20.10 Run the accessibility pass and the keyboard path on the packaged build. · test: zero serious axe findings
-- [ ] K20.11 Measure memory and CPU over a 30-minute session with the demo project. · test: the budgets hold
+- [ ] K20.11 Measure memory and CPU over a 30-minute session with the demo project. · test: the budgets hold — **measured, but not the row's input**: the packaged beta held 313 MB median RSS and 0.0 % median CPU across 30 minutes and 60 samples, recorded in `docs/perf-budget.md`, on a machine with no project open, because the packaged app has no argument that opens one. The demo-project session is still unmeasured.
 - [x] K20.12 Confirm every capability-matrix cell names a test or says not demonstrated. · test: a matrix parser
 - [x] K20.13 Confirm `docs/limitations.md` matches what the app refuses. · test: three spot checks
 - [x] K20.14 Freeze the version at `0.9.0-beta.1` and the changelog entry. · test: `package.json`, About and the dmg agree — `package.json` reads 0.9.0-beta.1 and `__APP_VERSION__` carries it into About and the inspector, so those two agree; the dmg in `dist/` was built on 1 December from version 0.1.0 and has to be rebuilt before this line can be true (K20.15).
