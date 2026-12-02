@@ -11,6 +11,7 @@ import { LoopStation } from '@renderer/stations/loop/LoopStation';
 import { RigBoard } from '@renderer/stations/record/RigPanel';
 import { ProjectStation } from '@renderer/stations/project/ProjectStation';
 import { dataSourceOf } from './data-source';
+import { openFolderFlow } from '@renderer/state/open-folder';
 import type { DatasetState } from '@renderer/state/episodes';
 
 /**
@@ -68,7 +69,19 @@ function bodyFor(station: StationId, dataset: DatasetState): JSX.Element {
   // so the two surfaces are about one folder. With nothing open it is its own empty state, which
   // offers the three ways in rather than a blank plane.
   if (station === 'data') {
-    return <DataStation source={dataSourceOf(dataset)} />;
+    return (
+      <DataStation
+        source={dataSourceOf(dataset)}
+        onAction={(action) => {
+          // Two of the three ways in are a route rather than a read: the import wizard is on
+          // Project and the generator is the loop, so a button that says "import a rung" goes to
+          // the surface that does it instead of sitting inert.
+          if (action.kind === 'open-folder') void openFolderFlow();
+          else if (action.kind === 'import') useKeplerStore.getState().setStation('project');
+          else if (action.kind === 'generate') useKeplerStore.getState().setStation('loop');
+        }}
+      />
+    );
   }
 
   if (station === 'visualise') {

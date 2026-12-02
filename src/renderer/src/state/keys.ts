@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { STATION_IDS, type StationId, type Tempo } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
-import { useWorkbench } from '@renderer/state/workbench';
+import { openFolderFlow } from '@renderer/state/open-folder';
 
 /**
  * The keys the demo is performed with, and nothing else (E1).
@@ -299,36 +299,7 @@ export function installKeymap(): void {
 
       switch (command.kind) {
         case 'open-folder': {
-          const folder = window.kepler?.openFolder;
-          if (typeof folder !== 'function') {
-            console.error('Cmd O: this build exposes no folder dialog');
-            return;
-          }
-          void folder().then((root) => {
-            if (root === null) {
-              return;
-            }
-            // A chosen folder can be a dataset, a run's outputs, the run itself, or
-            // a policy repository, so three doors are opened on the same path and
-            // the one that finds nothing says so in its own station. The workbench
-            // is the one that always has something: a folder is a tree.
-            void useWorkbench.getState().openProject(root);
-            void useKeplerStore
-              .getState()
-              .openDataset(root)
-              .then(() => {
-                // Choosing a folder and landing on a station that shows nothing reads
-                // as a failed open. The station that shows what was chosen is where a
-                // person belongs after choosing it.
-                useKeplerStore.getState().setStation('visualise');
-              })
-              .catch(() => {
-                // Not a dataset: a repository full of configs belongs in the
-                // workbench, which is the Code station.
-                useKeplerStore.getState().setStation('code');
-              });
-            void useKeplerStore.getState().openFossils(root);
-          });
+          void openFolderFlow();
           return;
         }
         case 'station': {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { useWorkbench } from '@renderer/state/workbench';
-import { openRoot, useKeplerStore } from '@renderer/state/store';
+import { openFolderFlow } from '@renderer/state/open-folder';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import type { SuiteView, TaskSuite } from '../../../../shared/suite.ts';
 import {
@@ -144,7 +144,7 @@ export function EvaluateStation(): JSX.Element {
         {/* A station with no folder still says what it is for: this is the one a person opens to
             read a sealed comparison, and the sentence tells them the one thing to do first. */}
         <p className="workspace-note">Open a project to read the sealed comparisons it holds.</p>
-        <button type="button" className="evaluate-action" data-evaluate-open onClick={() => void openRoot(useKeplerStore.getState())}>
+        <button type="button" className="evaluate-action" data-evaluate-open onClick={() => void openFolderFlow()}>
           Open a folder
         </button>
       </section>

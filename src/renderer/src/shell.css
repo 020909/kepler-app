@@ -578,6 +578,23 @@ samp,
   color: var(--ink);
 }
 
+/*
+ * The way out of a standing state, for the states that used to be a sentence and nothing else.
+ * Same measurements as the shared empty state's one action, so a person meets the same control
+ * whether the sentence comes from a component or from a station's own standing block.
+ */
+.standing-escape {
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
+  color: var(--body);
+  font-size: var(--type-micro);
+  cursor: pointer;
+}
+
 /* Inspector -------------------------------------------------------------- */
 
 .inspector {

@@ -22,7 +22,7 @@ import type { Viewport } from './virtual';
 
 import { scopeLine, useSelection } from '@renderer/state/selection';
 import { EmptyState } from '@renderer/components/EmptyState';
-import { openRoot } from '@renderer/state/store';
+import { openFolderFlow } from '@renderer/state/open-folder';
 import { evidenceOf, headerFacts, successOf, type Evidence } from './evidence';
 
 const STATION = stationById('visualise');
@@ -169,6 +169,11 @@ function Unreadable(): JSX.Element | null {
       <p className="standing-reason">{dataset.label}</p>
       <p className="standing-reason">{dataset.reason}</p>
       <p className="standing-action">Nothing was changed on disk.</p>
+      {/* A folder that would not read is a state a person is stuck in until they choose another
+          one, so the way out is here rather than only on the key that opens the dialog. */}
+      <button type="button" className="standing-escape" data-episode-open onClick={() => void openFolderFlow()}>
+        Choose another folder
+      </button>
     </div>
   );
 }
@@ -179,7 +184,7 @@ function Nothing(): JSX.Element {
       title="No dataset open"
       line="Kepler lists every episode in a LeRobot v3 folder with its task, its length and the revision it was read from."
       actionLabel="Open a folder"
-      onAction={() => void openRoot(useKeplerStore.getState())}
+      onAction={() => void openFolderFlow()}
     />
   );
 }
@@ -190,7 +195,7 @@ function EmptyDataset(): JSX.Element {
       title="No episodes"
       line="This dataset read cleanly and holds no episodes: an episodes metadata file with no rows is a collection that never wrote a take."
       actionLabel="Choose another folder"
-      onAction={() => void openRoot(useKeplerStore.getState())}
+      onAction={() => void openFolderFlow()}
     />
   );
 }

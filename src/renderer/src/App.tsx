@@ -18,6 +18,7 @@ import { ActionSurface } from './stations/actions/ActionSurface';
 import { ACTION_ENTRIES } from './stations/actions/action-fixtures';
 import { entryFromPreview, type ActionEntry } from './stations/actions/actions';
 import { openRoot } from './state/store';
+import { openFolderFlow } from './state/open-folder';
 import { pinParams } from './state/pin-params';
 import { useKeplerStore } from './state/store';
 import type { FactId } from '../../shared/loop';
@@ -241,7 +242,7 @@ export function App(): JSX.Element {
             onDone={adoption.dismiss}
             onOpenFolder={() => {
               adoption.dismiss();
-              void openRoot(useKeplerStore.getState());
+              void openFolderFlow();
             }}
             onOpenDataset={(folder) => {
               // Opening what the scan found is the first useful screen, so it lands on the station

@@ -1,5 +1,6 @@
 import { useEffect, type JSX } from 'react';
 import { useWorkbench } from '@renderer/state/workbench';
+import { chooseFolder } from '@renderer/state/open-folder';
 import { FileTree } from './FileTree';
 import { EditorPane } from './EditorPane';
 import { BindingsPanel } from './BindingsPanel';
@@ -84,9 +85,7 @@ export function Workbench(): JSX.Element {
 
   if (root === null) {
     const choose = (): void => {
-      const dialog = window.kepler?.openFolder;
-      if (typeof dialog !== 'function') return;
-      void dialog().then((folder) => {
+      void chooseFolder().then((folder) => {
         if (folder !== null) void openProject(folder);
       });
     };

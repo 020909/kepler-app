@@ -1,6 +1,7 @@
 import { useMemo, useState, type JSX } from 'react';
 import { visibleWindow } from '@renderer/design/virtual-list';
 import { useWorkbench, visibleFiles, folderName } from '@renderer/state/workbench';
+import { chooseFolder } from '@renderer/state/open-folder';
 
 /**
  * The project, as a tree.
@@ -56,7 +57,25 @@ export function FileTree(): JSX.Element {
         onScroll={(event) => setScroll({ offset: event.currentTarget.scrollTop, height: event.currentTarget.clientHeight || 420 })}
         style={{ overflowY: 'auto' }}
       >
-        {refusal === null ? null : <p className="wb-refusal">{refusal}</p>}
+        {refusal === null ? null : (
+          <>
+            <p className="wb-refusal">{refusal}</p>
+            {/* A folder that would not walk is a dead end without this: the only other way out was
+                a key a person had no way to know was bound. */}
+            <button
+              type="button"
+              className="standing-escape"
+              data-tree-escape
+              onClick={() => {
+                void chooseFolder().then((folder) => {
+                  if (folder !== null) void useWorkbench.getState().openProject(folder);
+                });
+              }}
+            >
+              Choose another folder
+            </button>
+          </>
+        )}
         {tree === null && refusal === null ? <p className="wb-note">reading the folder…</p> : null}
         <div style={{ height: `${window.totalHeight}px`, position: 'relative' }}>
         <div style={{ transform: `translateY(${window.offsetY}px)` }}>

@@ -4,6 +4,7 @@ import type { PairingReport } from '../../../../shared/pairing';
 import { stationById } from '@renderer/design/shell';
 import { intervalOf, pairFor, seedRange } from '@renderer/stations/brief/brief';
 import { useKeplerStore } from '@renderer/state/store';
+import { openFolderFlow } from '@renderer/state/open-folder';
 import { scopeLine, useSelection } from '@renderer/state/selection';
 import { useBeatReady } from '@renderer/state/beats';
 import { PAIRED_EVENT, PLAYHEAD_EVENT } from '@renderer/state/keys';
@@ -406,12 +407,20 @@ export function CompareStation(): JSX.Element {
         </section>
       ) : null}
 
+      {/*
+        Four ways this station has nothing to draw, and one way out of all four: another folder.
+        Every one of them used to be a sentence with no control under it, so a person who landed
+        here on a fresh launch could read what they needed and had no way to do it.
+      */}
       {fossils.status !== 'ready' ? (
         <div className="standing">
           <p className="standing-label">Nothing read yet</p>
           <p className="standing-reason">
             Open a folder with two evaluations of the same seeds to compare them.
           </p>
+          <button type="button" className="standing-escape" data-compare-open onClick={() => void openFolderFlow()}>
+            Open a folder
+          </button>
         </div>
       ) : pair === null ? (
         <div className="standing">
@@ -420,17 +429,26 @@ export function CompareStation(): JSX.Element {
             No two evaluations in this folder share a starting seed, so no pair of them is one
             prefix of the other.
           </p>
+          <button type="button" className="standing-escape" data-compare-open onClick={() => void openFolderFlow()}>
+            Choose another folder
+          </button>
         </div>
       ) : refusal !== null ? (
         <div className="standing" data-compare-refusal={refusal.code}>
           <p className="standing-label">Cannot compare these two</p>
           <p className="standing-reason">{refusal.message}</p>
           <p className="standing-action">Two intervals over different samples are not a comparison.</p>
+          <button type="button" className="standing-escape" data-compare-open onClick={() => void openFolderFlow()}>
+            Choose another folder
+          </button>
         </div>
       ) : bars.axis === null ? (
         <div className="standing">
           <p className="standing-label">No interval to draw</p>
           <p className="standing-reason">Neither evaluation has rollouts to compute an interval from.</p>
+          <button type="button" className="standing-escape" data-compare-open onClick={() => void openFolderFlow()}>
+            Choose another folder
+          </button>
         </div>
       ) : (
         <>

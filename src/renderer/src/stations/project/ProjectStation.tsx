@@ -6,7 +6,7 @@ import { ProjectSurface } from './ProjectSurface';
 import { BuiltinModelsPanel } from '@renderer/stations/code/BuiltinModelsPanel';
 import { EmptyState } from '@renderer/components/EmptyState';
 import { useWorkbench } from '@renderer/state/workbench';
-import { openRoot, useKeplerStore } from '@renderer/state/store';
+import { openFolderFlow } from '@renderer/state/open-folder';
 import { useStationKeys } from '@renderer/components/station-keys';
 
 /**
@@ -52,13 +52,13 @@ export function ProjectStation(): JSX.Element {
         )}
       </div>
       {root === null ? (
-        <EmptyState title="No project" line="Open a folder to see what it is, what it can run and what the checks found." actionLabel="Open a folder" onAction={() => void openRoot(useKeplerStore.getState())} />
+        <EmptyState title="No project" line="Open a folder to see what it is, what it can run and what the checks found." actionLabel="Open a folder" onAction={() => void openFolderFlow()} />
       ) : view === 'scene' ? (
         <div data-project-body="scene">
           <WorldsSurface
             embodiment={SO101_EMBODIMENT}
             engine="MuJoCo"
-            onOpenFolder={() => void openRoot(useKeplerStore.getState())}
+            onOpenFolder={() => void openFolderFlow()}
             {...(typeof window !== 'undefined' && typeof window.kepler?.simulateModel === 'function'
               ? { onSimulate: (request: { readonly id: string }) => window.kepler.simulateModel(request) }
               : {})}

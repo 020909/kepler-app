@@ -2,7 +2,8 @@ import { useMemo, useState, type JSX } from 'react';
 import { capabilityRows, unknownsOf, RESCAN_STEPS, type CapabilityEvidence, type CapabilityState, type ProjectFacts } from './capability';
 import { ImportWizard } from './ImportWizard';
 import { useWorkbench } from '@renderer/state/workbench';
-import { openRoot, useKeplerStore } from '@renderer/state/store';
+import { useKeplerStore } from '@renderer/state/store';
+import { readRoot } from '@renderer/state/open-folder';
 import { STATIONS, type StationId } from '@renderer/design/shell';
 import './project.css';
 
@@ -98,8 +99,11 @@ export function ProjectSurface(props: {
             setRescanning(true);
             setRescanNote(`Re-reading ${RESCAN_STEPS.join(', ')}.`);
             try {
-              if (props.onRescan === undefined) void openRoot(useKeplerStore.getState());
-              else props.onRescan();
+              if (props.onRescan === undefined) {
+                if (root !== null) void readRoot(root);
+              } else {
+                props.onRescan();
+              }
             } finally {
               setRescanning(false);
             }
