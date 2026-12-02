@@ -69,7 +69,6 @@
 
 .model-row-form select:focus,
 .model-row-form input:focus {
-  outline: none;
   border-color: var(--hairline-strong);
   background: var(--elevated);
 }

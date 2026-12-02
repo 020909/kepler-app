@@ -361,7 +361,6 @@ select {
 
 .station :is(input, select, textarea):focus {
   border-color: var(--hairline-strong);
-  outline: none;
 }
 
 /* Agent pane: docked to the right edge, full height, chat-shaped. -------- */
@@ -525,7 +524,6 @@ select {
 }
 
 .operation-prompt:focus {
-  outline: none;
 }
 
 .operation-form .operation-primary {

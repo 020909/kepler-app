@@ -1,0 +1,87 @@
+// @vitest-environment jsdom
+/**
+ * The rail below 1100 pixels: labels go, the controls stay, and a keyboard can still reach every
+ * one of them.
+ *
+ * jsdom does not evaluate a media query, so the collapse itself is asserted against the stylesheet
+ * that implements it, and the part that can be exercised — the order of the tab stops and the name
+ * every control carries — is exercised in the DOM. A collapsed rail that loses a station's name is
+ * a row of eight identical glyphs.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Rail } from '../src/renderer/src/components/Rail.tsx';
+import { BREAKPOINTS, SHELL_METRICS } from '../src/renderer/src/design/metrics.ts';
+import { focusablesIn } from '../src/renderer/src/design/focus.ts';
+import { STATION_IDS } from '../src/renderer/src/design/shell.ts';
+import { useKeplerStore } from '../src/renderer/src/state/store.ts';
+import { useWorkbench } from '../src/renderer/src/state/workbench.ts';
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const shellCss = readFileSync(resolve(process.cwd(), 'src/renderer/src/shell.css'), 'utf8');
+
+describe('the rail', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    useWorkbench.setState({ root: null });
+    useKeplerStore.setState({ dataset: { status: 'idle' }, fossils: { status: 'idle' }, station: 'loop' });
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('collapses its labels at the width the contract names, and keeps the hit targets', () => {
+    const block = shellCss.slice(shellCss.indexOf(`@media (max-width: ${BREAKPOINTS.railCollapse}px)`));
+    expect(block).toContain(`--rail-width: ${SHELL_METRICS.railCollapsedWidth}px;`);
+    expect(block).toContain('.rail-label,');
+    expect(block).toMatch(/\.rail-label,[\s\S]*?display: none;/);
+    // The collapsed target is 36 pixels wide, which is still a target and not a line of pixels.
+    expect(block).toMatch(/width: 36px;/);
+  });
+
+  it('gives every control a name and a tooltip, so a collapsed glyph still says what it is', async () => {
+    await act(async () => root.render(<Rail />));
+    const stations = [...container.querySelectorAll('[data-station]')];
+    expect(stations).toHaveLength(8);
+    for (const station of stations) {
+      expect(station.getAttribute('aria-label'), station.getAttribute('data-station') ?? '').toBeTruthy();
+      expect(station.getAttribute('title'), station.getAttribute('data-station') ?? '').toBeTruthy();
+    }
+    for (const control of [container.querySelector('[data-rail-agent]'), container.querySelector('[data-rail-settings]')]) {
+      expect(control?.getAttribute('aria-label') ?? control?.textContent).toBeTruthy();
+    }
+  });
+
+  it('puts every control in the tab order, in the order a person reads them', async () => {
+    await act(async () => root.render(<Rail />));
+    const nav = container.querySelector('nav.rail') as HTMLElement;
+    const names = focusablesIn(nav).map(
+      (element) =>
+        element.getAttribute('data-station') ??
+        (element.hasAttribute('data-rail-agent') ? 'agent' : element.hasAttribute('data-rail-settings') ? 'settings' : 'new'),
+    );
+    expect(names).toEqual(['new', 'loop', ...STATION_IDS.filter((id) => id !== 'loop'), 'agent', 'settings']);
+    // Every stop is the first stop of nothing: a traveller reaches each one without a mouse.
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('selects a station from the keyboard through the same button the mouse presses', async () => {
+    await act(async () => root.render(<Rail />));
+    const project = container.querySelector('[data-station="project"]') as HTMLButtonElement;
+    project.focus();
+    await act(async () => project.click());
+    expect(useKeplerStore.getState().station).toBe('project');
+    expect(project.getAttribute('aria-current')).toBe('true');
+  });
+});

@@ -35,7 +35,6 @@
   color: var(--ink);
   font: inherit;
   font-size: var(--type-body);
-  outline: none;
 }
 
 .palette-field::placeholder {

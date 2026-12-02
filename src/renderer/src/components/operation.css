@@ -448,7 +448,6 @@
 }
 
 .operation-prompt:focus {
-  outline: none;
   border-color: var(--hairline-strong);
   background: var(--elevated);
 }
