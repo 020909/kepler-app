@@ -1,0 +1,291 @@
+/* The Evaluate station: the suite column, the verdict strip, the matrix and the pair behind a row. */
+
+.evaluate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-height: 0;
+}
+
+.evaluate-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.evaluate-load {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-8);
+}
+
+.evaluate-file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.evaluate-file input {
+  min-width: 220px;
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+.evaluate-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-16);
+  min-height: 0;
+}
+
+.evaluate-suites {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.evaluate-suite-rows,
+.evaluate-refusal-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evaluate-suite {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body);
+  font-size: var(--type-micro);
+  text-align: left;
+  cursor: pointer;
+}
+
+.evaluate-suite[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.evaluate-suite-version {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.evaluate-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.evaluate-verdict {
+  display: grid;
+  grid-template-columns: auto auto auto auto auto;
+  align-items: baseline;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--elevated);
+}
+
+.evaluate-verdict[data-evaluate-verdict='refused'] {
+  border-color: var(--fail);
+}
+
+.evaluate-verdict[data-evaluate-verdict='inconclusive'] {
+  border-color: var(--warn);
+}
+
+.evaluate-delta {
+  color: var(--ink);
+  font-size: var(--type-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.evaluate-interval,
+.evaluate-p,
+.evaluate-pairs {
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.evaluate-status {
+  justify-self: end;
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+.evaluate-sentence {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.evaluate-refusals,
+.evaluate-preflight,
+.evaluate-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.evaluate-refusals {
+  border-color: var(--fail);
+}
+
+.evaluate-refusal-rows li {
+  display: flex;
+  gap: var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.evaluate-code {
+  flex: none;
+  color: var(--fail);
+  font-family: var(--font-mono);
+}
+
+.evaluate-refusal-sentence,
+.evaluate-preflight-line,
+.evaluate-pair-line {
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.evaluate-preflight {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.evaluate-matrix-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.evaluate-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+  color: var(--body);
+  font-size: var(--type-micro);
+}
+
+.evaluate-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.evaluate-matrix th,
+.evaluate-matrix td {
+  padding: var(--space-2) var(--space-8);
+  border-bottom: 1px solid var(--hairline-soft);
+  text-align: left;
+}
+
+.evaluate-matrix th {
+  color: var(--mute);
+  font-weight: 500;
+}
+
+.evaluate-matrix tr[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.evaluate-matrix tr[data-evaluate-category='regressed'] td:last-child {
+  color: var(--fail);
+}
+
+.evaluate-matrix tr[data-evaluate-category='fixed'] td:last-child {
+  color: var(--pass);
+}
+
+.evaluate-scene {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  cursor: pointer;
+}
+
+.evaluate-action {
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--type-micro);
+  cursor: pointer;
+}
+
+.evaluate-action:disabled {
+  color: var(--mute);
+  cursor: not-allowed;
+}
+
+.evaluate-identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-8) 0 0;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.evaluate-identity-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.evaluate-identity-row dt {
+  color: var(--mute);
+}
+
+.evaluate-identity-row dd {
+  margin: 0;
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,227 @@
+{
+  "schema": "kepler.comparison.v1",
+  "provenance": "declared",
+  "generatedAt": "2026-12-02T04:16:16.888Z",
+  "suite": {
+    "id": "panda-pick-place",
+    "version": "v1",
+    "referenceSetRoot": "fixtures/datasets/pick-place-v1",
+    "predicate": "cube-in-bin",
+    "worldHash": "sha256:0d8f1c7a",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+    ],
+    "engine": "mujoco",
+    "engineVersion": "3.4.0",
+    "rig": "this-laptop"
+  },
+  "arms": {
+    "baseline": "scripted-controller",
+    "candidate": "scripted-controller@faster"
+  },
+  "pairs": [
+    {
+      "scene": 0,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 1,
+      "baseline": false,
+      "candidate": true
+    },
+    {
+      "scene": 2,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 3,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 4,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 5,
+      "baseline": false,
+      "candidate": true
+    },
+    {
+      "scene": 6,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 7,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 8,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 9,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 10,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 11,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 12,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 13,
+      "baseline": false,
+      "candidate": true
+    },
+    {
+      "scene": 14,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 15,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 16,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 17,
+      "baseline": false,
+      "candidate": true
+    },
+    {
+      "scene": 18,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 19,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 20,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 21,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 22,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 23,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 24,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 25,
+      "baseline": false,
+      "candidate": true
+    },
+    {
+      "scene": 26,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 27,
+      "baseline": true,
+      "candidate": true
+    },
+    {
+      "scene": 28,
+      "baseline": false,
+      "candidate": false
+    },
+    {
+      "scene": 29,
+      "baseline": false,
+      "candidate": true
+    }
+  ],
+  "minimumPairs": 30,
+  "statistics": {
+    "delta": 0.2,
+    "low": -0.048085189960111824,
+    "high": 0.4165584061364863,
+    "confidence": 0.95,
+    "method": "newcombe-hybrid-score",
+    "p": 0.031250000000000014,
+    "pMethod": "mcnemar-exact"
+  },
+  "eligibility": {
+    "eligible": false,
+    "refusals": [
+      {
+        "code": "SEEDS_DIFFERENT",
+        "sentence": "the arms used different seed lists (20 and 30)"
+      },
+      {
+        "code": "SEEDS_DIFFERENT",
+        "sentence": "10 paired scene(s) are not in the declared seed list"
+      }
+    ]
+  },
+  "secondsPerPair": 12.5
+}
