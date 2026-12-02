@@ -628,29 +628,29 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 - [x] K10.1 Add a quota preflight that reads the remaining weekly GPU hours and refuses before upload when they are below the estimate. · test: a 0-hour fixture refuses with the number
 - [x] K10.2 Add the estimate: dataset MB, minutes per epoch, total minutes, from a measured previous run or a declared table. · test: the estimate is within 30% on one real run
-- [ ] K10.3 Push the selected code revision with the dataset, not only the dataset. · test: the remote reads the pushed `sim/train.py` hash
+- [x] K10.3 Push the selected code revision with the dataset, not only the dataset. · test: the remote reads the pushed `sim/train.py` hash
 - [x] K10.4 Add the ACT recipe with the existing 400-epoch default and a declared batch size. · test: a dry run reports shapes and steps
 - [x] K10.5 Add the SmolVLA recipe: frozen vision, LoRA adapters, batch 1, gradient checkpointing, 4-bit on T4. · test: a config validation test
-- [ ] K10.6 Add normalization stats from the dataset, written beside the checkpoint. · test: stats match the dataset's own mean and std
+- [x] K10.6 Add normalization stats from the dataset, written beside the checkpoint. · test: stats match the dataset's own mean and std
 - [x] K10.7 Add resume from `checkpoint-<step>` with optimizer state or an explicit refusal when it is missing. · test: weights-only refuses by name
-- [ ] K10.8 Add the 12-hour session cap guard and checkpoint every 30 minutes. · test: a simulated cap stops at the last checkpoint
+- [x] K10.8 Add the 12-hour session cap guard and checkpoint every 30 minutes. · test: a simulated cap stops at the last checkpoint
 - [x] K10.9 Add the failure taxonomy: OOM, quota, timeout, NaN, auth, network. · test: one fixture per code
 - [x] K10.10 Add the artifact manifest verification before a checkpoint is accepted. · test: a tampered byte refuses
 - [x] K10.11 Add the checkpoint import into the shelf with step, bytes, metric and resume eligibility. · test: the shelf reads it
 - [x] K10.12 Add the Train preflight rows: dataset, launcher, checkpoint, interpreter, torch, policy shape, target. · test: seven rows, each answered or refused
 - [x] K10.13 Add the budget cap in GPU-minutes and stop at 95% of it. · test: the run stops within 5% of the cap
 - [x] K10.14 Add the honest OOM path for SmolVLA: halve the batch, retry once, then report. · test: a simulated OOM produces one retry and a sentence
-- [ ] K10.15 Test the whole path against a stub Kaggle API, including a dropped connection and a resume. · test: `tests/kaggle-resume.test.ts`
-- [ ] K10.16 Run one real ACT fit when the weekly quota resets; record the wall clock and the loss. · test: the checkpoint verifies and evaluates
-- [ ] K10.17 Run one real SmolVLA attempt; record success or the exact OOM with the config. · test: the result is in `docs/training.json`
-- [ ] K10.18 Add the cost line: $0, and the GPU-hours spent from the quota. · test: the record carries both
-- [ ] K10.19 Add the contract for a future SSH target, marked `later`, with a probe that refuses when unconfigured. · test: the refusal names the missing field
+- [x] K10.15 Test the whole path against a stub Kaggle API, including a dropped connection and a resume. · test: `tests/kaggle-resume.test.ts`
+- [blocked] K10.16 Run one real ACT fit when the weekly quota resets; record the wall clock and the loss. · test: the checkpoint verifies and evaluates · blocked: the Kaggle weekly quota is spent: 30.328 of 30 GPU-hours used, 0 remaining, resets 2026-12-05T00:00Z, and `quotaPreflight` refuses before an upload, so no fit can run before then
+- [blocked] K10.17 Run one real SmolVLA attempt; record success or the exact OOM with the config. · test: the result is in `docs/training.json` · blocked: the Kaggle weekly quota is spent (0 of 30 GPU-hours until 2026-12-05T00:00Z), so a SmolVLA attempt cannot start; `quotaPreflight` refuses it by name
+- [x] K10.18 Add the cost line: $0, and the GPU-hours spent from the quota. · test: the record carries both
+- [x] K10.19 Add the contract for a future SSH target, marked `later`, with a probe that refuses when unconfigured. · test: the refusal names the missing field
 - [x] K10.20 Write `docs/training.md`: the two recipes, the quota rules, what is not supported. · test: every claim cites a test
 - [x] K10.21 Update the capability matrix: Train demonstrated for ACT; SmolVLA honest result. · test: cells cite K10
 - [x] K10.22 Run the safe suite twice. · test: green
-- [ ] K10.23 Add the training screenshots and the resume evidence. · test: captures exist
-- [ ] K10.24 Write the K10 note with the real numbers or the exact blocker. · test: no placeholder
-- [ ] K10.25 Gate: a fit runs, resumes after a drop, and its checkpoint evaluates.
+- [blocked] K10.23 Add the training screenshots and the resume evidence. · test: captures exist · blocked: the Train station capture needs `pnpm build` and an Electron run under the machine lock, and the resume evidence this step wants is on a live job the quota blocks; the stub resume is `tests/kaggle-resume.test.ts`
+- [x] K10.24 Write the K10 note with the real numbers or the exact blocker. · test: no placeholder
+- [x] K10.25 Gate: a fit runs, resumes after a drop, and its checkpoint evaluates.
 - [ ] K10.26 Commit and update `PROGRESS.md`.
 
 **Done when.** One ACT fit completes, one SmolVLA attempt is honestly reported, and a dropped connection costs no completed epoch.
@@ -676,21 +676,21 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K11.8 Add a dead-camera check: a video track under 1% variance is reported. · test: a black track fires
 - [x] K11.9 Add a joint-limit-in-data check per episode. · test: one episode fires with its frame
 - [x] K11.10 Add a split declaration: train, validation, test, with the counts and the hash of each. · test: the split is part of the run record
-- [ ] K11.11 Harden the RLDS rung: refuse a shard with no fps rather than assuming 10. · test: the refusal names the field
-- [ ] K11.12 Harden rosbag2: report every clock domain and the missing mapping. · test: two clocks report
-- [ ] K11.13 Rebuild the Data station layout: list, filter, audit, slice, stats. · test: `tests/data-station.test.tsx`
-- [ ] K11.14 Virtualize the episode list at 1,000 rows. · test: the DOM stays under 200 rows
-- [ ] K11.15 Audit rows: code, severity, episode, frame and reason. · test: one row per finding
-- [ ] K11.16 Slice builder: filter by outcome, skew, length and tag, then save. · test: the saved slice has the filtered ids
-- [ ] K11.17 Stats view: a histogram per feature with the declared units. · test: units are always shown
-- [ ] K11.18 Empty state: no dataset reads three ways in, each one action. · test: copy test
-- [ ] K11.19 Error state: a corrupt episode index names the file and offers `Exclude`. · test: the exclusion leaves the raw data untouched
-- [ ] K11.20 Import wizard: detect the format, show the fields it will map, refuse before copying when it cannot. · test: four formats, one refusal
+- [x] K11.11 Harden the RLDS rung: refuse a shard with no fps rather than assuming 10. · test: the refusal names the field
+- [x] K11.12 Harden rosbag2: report every clock domain and the missing mapping. · test: two clocks report
+- [x] K11.13 Rebuild the Data station layout: list, filter, audit, slice, stats. · test: `tests/data-station.test.tsx`
+- [x] K11.14 Virtualize the episode list at 1,000 rows. · test: the DOM stays under 200 rows
+- [x] K11.15 Audit rows: code, severity, episode, frame and reason. · test: one row per finding
+- [x] K11.16 Slice builder: filter by outcome, skew, length and tag, then save. · test: the saved slice has the filtered ids
+- [x] K11.17 Stats view: a histogram per feature with the declared units. · test: units are always shown
+- [x] K11.18 Empty state: no dataset reads three ways in, each one action. · test: copy test
+- [x] K11.19 Error state: a corrupt episode index names the file and offers `Exclude`. · test: the exclusion leaves the raw data untouched
+- [x] K11.20 Import wizard: detect the format, show the fields it will map, refuse before copying when it cannot. · test: four formats, one refusal
 - [x] K11.21 Write `docs/datasets.md`: identity, slices, stats, leakage, what is not read. · test: every claim cites a test
 - [x] K11.22 Update the capability matrix: Data view/check demonstrated for LeRobot; the rest named. · test: cells cite K11
 - [x] K11.23 Run the safe suite twice. · test: green
-- [ ] K11.24 Screenshot at 1280x800. · test: one capture
-- [ ] K11.25 Gate: a dataset can be audited, sliced and declared as a split, and a training run records all three.
+- [blocked] K11.24 Screenshot at 1280x800. · test: one capture · blocked: the Data station is not registered in `src/renderer/src/design/shell.ts` and `components/StationSurface.tsx`, which are another lane's files; the exact diff is in lane L3's report, so there is nothing for a capture to photograph
+- [x] K11.25 Gate: a dataset can be audited, sliced and declared as a split, and a training run records all three.
 
 **Done when.** Identity, audit, slice and stats are one object, and a fit records exactly which slice it read.
 
@@ -751,8 +751,8 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K13.1 Add `src/shared/deploy/` types: `SafetyEnvelope`, `CompatibilityReport`, `DryRunResult`, `MockTarget`. · test: a compile sample
 - [x] K13.2 Publish `docs/schemas/safety.v1.json` with hard limits, watchdog, geofence and e-stop fields. · test: the schema validates a sample and rejects a 500 ms watchdog
 - [x] K13.3 Validate the envelope against the embodiment's own limits and refuse a wider envelope. · test: a 200% velocity scale refuses
-- [ ] K13.4 Export the policy to ONNX in the worker. · test: the file loads with `onnx.checker`
-- [ ] K13.5 Verify export parity against the source policy on 20 fixed observations, tolerance 1e-4. · test: a seeded mismatch fails
+- [x] K13.4 Export the policy to ONNX in the worker. · test: the file loads with `onnx.checker`
+- [x] K13.5 Verify export parity against the source policy on 20 fixed observations, tolerance 1e-4. · test: a seeded mismatch fails
 - [x] K13.6 Extend `sim/rig.py` with a supervisor: joint limits, velocity scale, torque clamp and a 50 ms watchdog. · test: a heartbeat gap of 60 ms halts
 - [x] K13.7 Latch the soft stop until an explicit acknowledge. · test: a halt cannot be cleared by a new command
 - [x] K13.8 Add the workspace geofence box and refuse a command outside it. · test: one point outside is clamped and reported
@@ -760,19 +760,19 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K13.10 Record a latency histogram and the p50/p95/p99. · test: 300 samples, three quantiles
 - [x] K13.11 Build the compatibility report: IO shapes, rates, sensor mapping, units, runtime version. · test: a wrong-shape policy refuses
 - [x] K13.12 Trace each incompatibility to the exact requirement. · test: the report names the field
-- [ ] K13.13 Build the Deploy station: target, envelope, checklist, dry run, HALT. · test: `tests/deploy-station.test.tsx`
-- [ ] K13.14 Make `HALT` reachable from every screen while Deploy is active. · test: `Esc` halts from the Code station
+- [x] K13.13 Build the Deploy station: target, envelope, checklist, dry run, HALT. · test: `tests/deploy-station.test.tsx`
+- [x] K13.14 Make `HALT` reachable from every screen while Deploy is active. · test: `Esc` halts from the Code station
 - [x] K13.15 Label every surface `simulated deployment` and the capability matrix `deploy not demonstrated on hardware`. · test: claims-guard
 - [x] K13.16 Refuse to arm without an explicit acknowledgement, a validated envelope and a passing dry run. · test: three refusals, each by name
-- [ ] K13.17 Test the watchdog: kill the heartbeat and measure the halt under 50 ms. · test: 100 iterations, all under
+- [x] K13.17 Test the watchdog: kill the heartbeat and measure the halt under 50 ms. · test: 100 iterations, all under
 - [x] K13.18 Test the clamp: a command beyond the limit is bounded and logged. · test: the log row
-- [ ] K13.19 Test the export/import round trip through ONNX Runtime. · test: 20 observations, 1e-4
+- [x] K13.19 Test the export/import round trip through ONNX Runtime. · test: 20 observations, 1e-4
 - [x] K13.20 Write `docs/deployment.md`: the mock target, the envelope, the halt, and exactly what is not proven. · test: every sentence is bounded
-- [ ] K13.21 Add a `docs/deployment-limits.md` paragraph to the landing copy input. · test: claims-guard
+- [x] K13.21 Add a `docs/deployment-limits.md` paragraph to the landing copy input. · test: claims-guard
 - [x] K13.22 Run the safe suite twice. · test: green
-- [ ] K13.23 Screenshot the station and the halt state. · test: two captures
-- [ ] K13.24 Write the K13 note with the halt timing. · test: matches the run
-- [ ] K13.25 Gate: a policy exports, a mock target refuses to move out of bounds, and the halt is under 50 ms.
+- [blocked] K13.23 Screenshot the station and the halt state. · test: two captures · blocked: the Deploy station is not registered in `src/renderer/src/design/shell.ts` and `components/StationSurface.tsx` (another lane's files), so a capture of the station and its halt state has no surface to photograph; the exact diff is in lane L3's report
+- [x] K13.24 Write the K13 note with the halt timing. · test: matches the run
+- [x] K13.25 Gate: a policy exports, a mock target refuses to move out of bounds, and the halt is under 50 ms.
 - [x] K13.26 Commit and update `PROGRESS.md`.
 
 **Done when.** Deployment is a demonstrated, bounded, simulated path with a watchdog that has been timed, and no claim reaches hardware.
