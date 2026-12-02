@@ -136,3 +136,33 @@ JSONL step log through `src/main/sim/step-log.ts`.
 
 Protocol 2 is in `docs/protocol-v2.md`. The tests are `tests/mujoco-worker.test.ts`,
 `tests/simulator-adapter.test.ts`, `tests/sim-supervisor.test.ts` and `tests/simulate-run.test.ts`.
+### The two engines, and which of them is an adapter
+
+| Engine | Where it lives | State on this machine |
+| --- | --- | --- |
+| MuJoCo 3.4.0 | `sim/mujoco_worker.py` behind `src/main/sim/mujoco.ts`, wrapped by `src/main/sim/adapter.ts` | the only engine that steps: loads, resets, steps, reports contacts and a state hash |
+| PyBullet | nowhere: no module, no wheel | refused at install, so there is no second adapter and the cross-simulator diff runs as a labelled solver variant |
+
+The MuJoCo adapter is the reference for the family. It is a process boundary rather than an import,
+because a simulator that segfaults must not take the window with it: `probe` is static and checks the
+model file is inside the folder it was given, `health` loads the model and closes the worker, and a
+step that exceeds its budget kills the worker instead of hanging. The supervisor restarts a crashed
+worker at most three times and keeps its stderr tail for the crash file.
+
+```sh
+pnpm robots:import                              # the four published models through the parser
+npx vitest run tests/simulator-adapter.test.ts tests/sim-supervisor.test.ts
+npx vitest run tests/mujoco-worker.test.ts tests/simulate-run.test.ts
+```
+
+The PyBullet adapter does not exist, and the reason is recorded rather than implied. `pip install
+pybullet` was tried on this Intel Mac twice: PyPI has no `cp311` wheel and the source build fails in
+bundled zlib, which is in `docs/probes.md` under K0.9. ADR-004 made that failure a cut line, so
+`src/main/sim/cross-sim.ts` compares two MuJoCo runs and says `solver variant, not a second engine`
+in the sentence it prints, and the panel says `second engine unavailable`.
+
+A second engine, when one can install, is the same contract in a different process: a Python worker
+that speaks protocol 2, an adapter in `src/main/sim/` that owns its lifecycle, a `probe` that is
+static, and a refusal with a code when it cannot step. It does not get a parallel copy of the
+comparison: `cross-sim.ts` already takes two run traces and a tolerance, so the second engine feeds
+the same function the labelled variant feeds today.
