@@ -9,10 +9,6 @@
 import type { AttributionPanel } from '../main/attribution/panel.ts';
 import type { CrossSimReport } from './simulator-cross-sim.ts';
 
-export const PANELS_ATTRIBUTION = 'kepler:panels:attribution';
-export const PANELS_PHYSICAL = 'kepler:panels:physical';
-export const PANELS_CROSS_SIM = 'kepler:panels:cross-sim';
-
 /** What the attribution panel is asked about: two step logs, and the ablations when a run ranked any. */
 export interface AttributionRequest {
   /** The folder the paths are relative to, when the window has one open. */

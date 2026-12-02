@@ -24,17 +24,17 @@ import { compareSolvers } from '../sim/cross-sim.ts';
 import { simulatorPython } from './sim.ts';
 import type { SolverConfig } from '../../shared/simulator-cross-sim.ts';
 import type { RuntimeFrame } from '../../shared/invariants/runtime.ts';
-import {
-  PANELS_ATTRIBUTION,
-  PANELS_CROSS_SIM,
-  PANELS_PHYSICAL,
-  type AttributionAnswer,
-  type AttributionRequest,
-  type CrossSimAnswer,
-  type PhysicalRequest,
+import type {
+  AttributionAnswer,
+  AttributionRequest,
+  CrossSimAnswer,
+  PhysicalRequest,
 } from '../../shared/panels.ts';
 
-export { PANELS_ATTRIBUTION, PANELS_CROSS_SIM, PANELS_PHYSICAL };
+/** The three channel names, declared beside the handlers that answer them. */
+export const PANELS_ATTRIBUTION = 'kepler:panels:attribution';
+export const PANELS_PHYSICAL = 'kepler:panels:physical';
+export const PANELS_CROSS_SIM = 'kepler:panels:cross-sim';
 
 function resolve(root: string | null, file: string): string {
   return root === null || path.isAbsolute(file) ? file : path.resolve(root, file);

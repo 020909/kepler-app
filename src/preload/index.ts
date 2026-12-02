@@ -101,7 +101,6 @@ import type {
 } from '../shared/project.ts';
 import type { OverlayApplyResult, OverlayDiff, OverlayFix, OverlaySnapshot } from '../shared/overlay.ts';
 import type { AttributionAnswer, AttributionRequest, CrossSimAnswer, PhysicalRequest } from '../shared/panels.ts';
-import { PANELS_CROSS_SIM } from '../shared/panels.ts';
 import type { PhysicalDiffResult } from '../main/code/physical-diff.ts';
 
 /** The channel one parsed line from a child crosses on. Named once, used by both sides. */
@@ -255,7 +254,7 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:panels:physical', request) as Promise<PhysicalDiffResult>;
   },
   crossSim(): Promise<CrossSimAnswer> {
-    return ipcRenderer.invoke(PANELS_CROSS_SIM) as Promise<CrossSimAnswer>;
+    return ipcRenderer.invoke('kepler:panels:cross-sim') as Promise<CrossSimAnswer>;
   },
   rejectAgentChange(request: { root: string; id: string; reason: string }): Promise<CodeProposal | CodeRefusal> {
     return ipcRenderer.invoke('kepler:agent:reject', request) as Promise<CodeProposal | CodeRefusal>;

@@ -1,4 +1,5 @@
 import { useEffect, useState, type JSX } from 'react';
+import { refusalSentence } from '../../../../shared/refusal';
 import type { PhysicalRequest } from '../../../../shared/panels';
 import type { PhysicalDiff, PhysicalDiffResult } from '../../../../main/code/physical-diff';
 import './physical.css';
@@ -52,7 +53,7 @@ export function PhysicalDiffPanel({ request }: { readonly request: PhysicalReque
         if (live) setResult(answer);
       })
       .catch((error: unknown) => {
-        if (live) setResult({ ok: false, sentence: error instanceof Error ? error.message : String(error) });
+        if (live) setResult({ ok: false, sentence: refusalSentence(error) });
       });
     return () => {
       live = false;

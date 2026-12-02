@@ -1,4 +1,5 @@
 import { useEffect, useState, type JSX } from 'react';
+import { refusalSentence } from '../../../../shared/refusal';
 import type { AttributionAnswer, AttributionRequest } from '../../../../shared/panels';
 import type { AttributionPanel as Panel } from '../../../../main/attribution/panel';
 import './attribution.css';
@@ -53,7 +54,7 @@ export function AttributionPanel({ request }: { readonly request: AttributionReq
       .catch((error: unknown) => {
         if (!live) return;
         setPanel(null);
-        setRefusal(error instanceof Error ? error.message : String(error));
+        setRefusal(refusalSentence(error));
       });
     return () => {
       live = false;

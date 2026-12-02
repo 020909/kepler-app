@@ -1,5 +1,6 @@
 import { useCallback, useState, type JSX } from 'react';
 import type { CrossSimAnswer } from '../../../../shared/panels';
+import { refusalSentence } from '../../../../shared/refusal';
 import type { CrossSimReport } from '../../../../shared/simulator-cross-sim';
 import { CrossSimPanel } from './CrossSimPanel';
 
@@ -43,9 +44,9 @@ export function CrossSimDoor(): JSX.Element {
         setRefusal(answer.sentence);
       })
       .catch((error: unknown) => {
-        // A refusal is content, not a crash: the surface says what it could not do.
+        // A refusal is content, not a crash, and it reads in the one place every surface does.
         setReport(null);
-        setRefusal(error instanceof Error ? error.message : String(error));
+        setRefusal(refusalSentence(error));
       })
       .finally(() => setRunning(false));
   }, []);
