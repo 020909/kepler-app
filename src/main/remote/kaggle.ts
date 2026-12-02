@@ -18,6 +18,7 @@ import path from 'node:path';
 import { ARTEFACT_RECORD, parseArtefactManifest, type ArtefactEntry, type ArtefactManifest } from '../../shared/artefact.ts';
 import type { RemoteDriver, RemoteJob, RemoteReport } from '../../shared/remote.ts';
 import { isOutputFile, redact } from '../../shared/remote.ts';
+import { PUSHED_ROLLOUT, PUSHED_TRAINER, codeRevision, revisionCheck } from './revision.ts';
 
 export type { KaggleCredential } from '../credentials/index.ts';
 import type { KaggleCredential } from '../credentials/index.ts';
@@ -175,11 +176,38 @@ export function fitKernelSource(job: RemoteJob, sources: FitSources): string {
   ]
     .filter((pair) => pair.length === 2)
     .flat();
-  const tail = tuning.length === 0 ? '' : `, ${tuning.map((value) => JSON.stringify(value)).join(', ')}`;
   const dataset = sources.dataset;
+  /**
+   * The revision of the two scripts this push carries (K10.3).
+   *
+   * It is computed from the text that goes into the kernel, so it cannot describe a file the job did
+   * not receive, and the kernel checks it before training: a script mangled in transit refuses
+   * rather than fitting a program nobody asked for.
+   */
+  const revision = codeRevision([
+    { path: PUSHED_TRAINER, text: sources.trainer },
+    { path: PUSHED_ROLLOUT, text: sources.rollout },
+  ]);
+  /**
+   * The session cap and the checkpoint interval travel as arguments, because the service kills a
+   * job at its cap and a fit that only saves at the end loses every epoch it ran (K10.8).
+   */
+  const session = [
+    typeof job.params['session_cap_minutes'] === 'number' ? ['--session-cap-minutes', String(job.params['session_cap_minutes'])] : [],
+    typeof job.params['checkpoint_every_minutes'] === 'number' ? ['--checkpoint-every-minutes', String(job.params['checkpoint_every_minutes'])] : [],
+  ]
+    .filter((pair) => pair.length === 2)
+    .flat();
+  /** One argv tail for both branches, so a dataset run and a generated run are told the same things. */
+  const fitArgs = [...tuning, ...session, '--code-revision', revision.hash]
+    .map((value) => JSON.stringify(value))
+    .join(', ');
+  const fitTail = `, ${fitArgs}`;
   const lines = [
     'import glob, json, pathlib, subprocess, sys, time',
     `pathlib.Path("train.py").write_text(${JSON.stringify(sources.trainer)})`,
+    'pathlib.Path("rollout.py").write_text(' + JSON.stringify(sources.rollout) + ')',
+    revisionCheck(sources),
     'started = time.time()',
     '# A dataset is a folder with LeRobot v3 metadata, and the mount nests it one level deeper',
     '# than the slug suggests: a dataset source arrives at /kaggle/input/datasets/<owner>/<slug>/,',
@@ -189,18 +217,18 @@ export function fitKernelSource(job: RemoteJob, sources: FitSources): string {
     'if found:',
     '    root = str(pathlib.Path(found[0]).parent.parent)',
     `    print(json.dumps({"kind": "input", "source": "dataset", "root": root, "ref": ${JSON.stringify(dataset ?? null)}}), flush=True)`,
-    `    code = subprocess.run([sys.executable, "train.py", "--dataset", root, "--epochs", "${epochs}", "--out", "checkpoint.json", "--run-record", "run.json"${tail}]).returncode`,
+    `    code = subprocess.run([sys.executable, "train.py", "--dataset", root, "--epochs", "${epochs}", "--out", "checkpoint.json", "--run-record", "run.json"${fitTail}]).returncode`,
     'else:',
     '    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gymnasium==1.0.0", "numpy<2", "gym-pusht==0.1.8"], check=True)',
-    `    pathlib.Path("rollout.py").write_text(${JSON.stringify(sources.rollout)})`,
     '    print(json.dumps({"kind": "input", "source": "generated"}), flush=True)',
     `    roll = subprocess.run([sys.executable, "rollout.py", "--episodes", "${job.episodes}", "--seed", "${job.seed}", "--policy", "expert", "--out", "."])`,
     '    if roll.returncode != 0: raise SystemExit(roll.returncode)',
-    `    code = subprocess.run([sys.executable, "train.py", "--takes", ".", "--epochs", "${epochs}", "--out", "checkpoint.json", "--run-record", "run.json"${tail}]).returncode`,
+    `    code = subprocess.run([sys.executable, "train.py", "--takes", ".", "--epochs", "${epochs}", "--out", "checkpoint.json", "--run-record", "run.json"${fitTail}]).returncode`,
     '# The record the application reads beside the checkpoint, and the reason it exists at all.',
     'record = json.loads(pathlib.Path("run.json").read_text()) if pathlib.Path("run.json").exists() else {}',
     'record["input"] = source',
     `record["datasetRef"] = ${JSON.stringify(dataset ?? null)}`,
+    'record["codeRevision"] = CODE_REVISION',
     'record["wallMs"] = round((time.time() - started) * 1000)',
     'pathlib.Path("run.json").write_text(json.dumps(record, indent=2))',
     'raise SystemExit(code)',

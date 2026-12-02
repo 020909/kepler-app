@@ -39,8 +39,13 @@ export type RemoteState = 'queued' | 'running' | 'complete' | 'failed' | 'lost';
  * the dataset the fit read and the wall clock. A checkpoint without it is weights somebody cannot
  * say the origin of, so the two travel together and a fit that came back with one and not the other
  * is a fit whose provenance is missing rather than a fit that ran.
+ *
+ * `norm_stats.json` is the fourth, for the same reason: a policy trained on divided numbers is only
+ * driveable by a reader that divides them the same way, so the statistics are written beside the
+ * weights and collected with them. A checkpoint whose statistics stayed on the remote machine is a
+ * checkpoint with no way in.
  */
-export const OUTPUT_FILE = /^(episode-\d+|checkpoint|run)\.json$/;
+export const OUTPUT_FILE = /^(episode-\d+|checkpoint|run|norm_stats)\.json$/;
 
 export function isOutputFile(name: string): boolean {
   return OUTPUT_FILE.test(name);

@@ -16,12 +16,15 @@ import { artefactSentence, type ArtefactManifest, type CollectedArtefact } from 
 import { STALL_POLLS, isOutputFile, redact, type RemoteDriver, type RemoteJob, type RemoteReport, type RemoteState, type RemoteView } from '../../shared/remote.ts';
 import type { AttemptBook } from '../attempts/index.ts';
 import { collectArtefact } from './collect.ts';
+import { costLine, writeCostLine } from './cost.ts';
 
 export interface RemoteLauncherOptions {
   readonly book: AttemptBook;
   readonly driver: RemoteDriver;
   /** Anything that must never reach a file, a note or a log. */
   readonly secrets?: readonly string[];
+  /** The clock, injected so a cost line is a measurement a test can restate. */
+  readonly now?: () => number;
 }
 
 /** The folder a remote attempt writes its takes into, derived from its identity. */
@@ -50,11 +53,17 @@ export class RemoteLauncher {
   private readonly serviceNotes = new Map<string, string | null>();
   /** Jobs whose artefact has been collected once, so a repeated poll does not re-verify gigabytes. */
   private readonly collected = new Set<string>();
+  /** When each job was submitted, so a run's cost is its own duration rather than the app's uptime. */
+  private readonly submittedAt = new Map<string, number>();
+  /** Whether each job asked for a card, which is what makes an hour of it quota rather than CPU. */
+  private readonly gpu = new Map<string, boolean>();
+  private readonly now: () => number;
 
   constructor(options: RemoteLauncherOptions) {
     this.book = options.book;
     this.driver = options.driver;
     this.secrets = options.secrets ?? [];
+    this.now = options.now ?? (() => Date.now());
   }
 
   /**
@@ -73,6 +82,8 @@ export class RemoteLauncher {
       gpu: job.gpu === true,
     };
     const recorded = this.book.plan(plan);
+    this.submittedAt.set(attemptId, this.now());
+    this.gpu.set(attemptId, job.gpu === true);
     await mkdir(outFolder, { recursive: true });
     let report: RemoteReport;
     let foreignId: string;
@@ -226,6 +237,18 @@ export class RemoteLauncher {
     const state = BOOK_STATE[view.state];
     const updated = this.book.observed(attemptId, state, view.note);
     if (report.lines !== undefined) this.book.seen(attemptId, report.lines);
+    /**
+     * What the run cost, written beside its files the moment it finishes.
+     *
+     * A CPU job spends no GPU quota and still gets a line, because a zero that is stated and a zero
+     * that is assumed read the same in a report and only one of them can be checked.
+     */
+    if (report.state === 'complete' || report.state === 'failed') {
+      const submittedAt = this.submittedAt.get(attemptId);
+      const minutes = submittedAt === undefined ? 0 : (this.now() - submittedAt) / 60_000;
+      const line = costLine({ gpuMinutes: this.gpu.get(attemptId) === true ? minutes : 0 });
+      await writeCostLine(out, line).catch(() => undefined);
+    }
     /** A finished job's last take goes in the record, the same way a child's did. */
     if (view.state === 'complete' || view.state === 'failed') {
       const exitCode = view.state === 'complete' ? 0 : 1;
