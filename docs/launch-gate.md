@@ -17,7 +17,7 @@ Twenty checks the beta must pass before `0.9.0-beta.1` is tagged. `pnpm launch:g
 - [ ] 13. The keyboard path reaches every action at 1280x800 and 200% zoom. BLOCKED, not waived: the keyboard path at 200% zoom has not been walked on the packaged build, and a walkthrough an agent performs alone is not this row. Owner: a person at the machine. Chunk K17. 
 - [ ] 14. Accessibility has zero serious axe findings and every icon-only control has a name. PARTLY WAIVED: every icon-only control has a name and a tooltip (`tests/rail-collapse.test.tsx`), and the contrast and type-scale tests pass, but there is no axe run — this repository has no axe dependency and adding one tonight was not worth the risk to a frozen tree. Owner: whoever adds the dependency. Chunk K17. 
 - [ ] 15. The dmg installs on three fresh accounts, one offline, and opens. BLOCKED: one packaged launch is proven, not three, and none offline. There is one user account on this laptop. Owner: Aly, at three fresh accounts or VMs. Chunk K18, K20. 
-- [ ] 16. Main, renderer and worker kills each recover to a sentence. BLOCKED on the packaged build: the crash drill recovered twice from the packaged app, but the renderer and worker kills have unit coverage only, and the packaged smoke is red on ten checks belonging to unbuilt surfaces. Chunk K18. 
+- [ ] 16. Main, renderer and worker kills each recover to a sentence. PARTLY PROVED on the packaged build at `449e984b3`, and the renderer is the part that fails. **Main:** `scripts/crash-kill-drill.mjs` 9 of 9 — a whole-app SIGKILL relaunches on the same profile with the station restored, no safe mode and no run resumed. **Worker:** `scripts/worker-kill-drill.mjs` 11 of 11 — `SIGKILL` of `sim/physics.py` mid-run stops the run at the demonstrate step with `physics mode refused: the physics backend exited with null`, and a `SIGSTOP` that leaves the pipe open is ended by the one-minute ceiling at `the physics backend did not answer step in 60 s, so the run stopped waiting for it`; the application stays up both times. **Renderer: not survived.** `scripts/renderer-kill-drill.mjs` kills the renderer process while the Loop station is drawn, named by the app's own browser endpoint rather than guessed from `ps`. The main process stays up and writes a redacted `kind renderer` report into the profile's `crashes/`, but the window is left with no reload, no replacement renderer and no sentence: 25 s after the kill a page target is still listed and no document reads back from it, and the next launch is a normal boot that does not mention the crash. Nine of eleven assertions pass and two fail on exactly that. Written up in `docs/limitations.md`. Chunk K18, L8, L12. 
 - [x] 17. A tampered update manifest and a tampered download are both refused. Evidence: `tests/update-check.test.ts` 6 and `tests/update-download.test.ts` 4 — a tampered manifest and a tampered download are both refused with their hashes named. Chunk K18. 
 - [x] 18. The claim bundle verifies offline on a machine with no Kepler. Evidence: `bin/kepler-verify.mjs` verifies a claim bundle with no application installed; `tests/claim-reproduce.test.ts` and `tests/bundle.test.ts` cover it. Chunk K20. 
 - [x] 19. Docs, landing page and release notes pass the claims guard and the link check. Evidence: `claims-guard` and `launch-docs` are inside `pnpm gate` and pass; `pnpm links:check` resolves **13 of 13**. Chunk K19. 
@@ -38,7 +38,16 @@ read against the artifact rather than against the plan.
 | 13 | the keyboard path at 200% zoom has not been walked on the packaged build | a person at the machine |
 | 14 | icon names and contrast are tested; there is no axe run, because this tree has no axe dependency | whoever adds one |
 | 15 | one packaged launch is proven, not three, and not one of them offline | Aly, at three accounts or VMs |
-| 16 | the packaged crash drill recovered twice; renderer and worker kills have unit coverage only, and the packaged smoke is red on ten unbuilt surfaces | the next run |
+| 16 | main and worker are now proved on the packaged build (9/9 and 11/11); the renderer kill leaves a window nothing redraws and no sentence, so the row is not signed off | the shell's renderer-gone handler, which currently only writes a report |
 
 `pnpm launch:gate` therefore exits 1, which is the correct answer for a beta that has not been
 installed by anyone but its builder. A gate that printed 20 of 20 tonight would be a lie.
+
+**Re-run on the packaged build, 2 December, L12.** Row 16 was carried as `the next run` and this was
+the run. `pnpm package` at `449e984b3` produced `dist/Kepler.app` (built 12:30Z, sha256
+`5f1c2669…`), and the two kills that were missing were exercised against it with the window hidden:
+the worker kill recovers twice over (an exited backend and a wedged one) and the renderer kill does
+not recover at all. Row 16 stays open; the sentence the renderer owes a person is the shell's to
+write, and `docs/limitations.md` now says out loud what a person gets instead.
+Logs: `~/.capy/work/l12/renderer-kill.log`, `~/.capy/work/l12/worker-kill.log` beside their
+JSON records.
