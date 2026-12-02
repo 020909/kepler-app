@@ -1050,7 +1050,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K20.14 Freeze the version at `0.9.0-beta.1` and the changelog entry. · test: `package.json`, About and the dmg agree — `package.json` reads 0.9.0-beta.1 and `__APP_VERSION__` carries it into About and the inspector, so those two agree; the dmg in `dist/` was built on 1 December from version 0.1.0 and has to be rebuilt before this line can be true (K20.15).
 - [x] K20.15 Build the dmg, the sha256 and the release notes. · test: the hashes match
 - [ ] K20.16 Tag the commit locally; do not push. · test: `git tag -l` shows it
-- [ ] K20.17 Write `docs/release-0.9.0-beta.1.md` with what ships, what does not, and the known issues. · test: claims-guard
+- [x] K20.17 Write the release note with what ships, what does not, and the known issues. · test: claims-guard — the note is `docs/release-notes-0.9.0-beta.1.md` (the plan's own name for it carried `-notes`, and one file is better than two), with a verification table where every row is a command that ran on this tree, a "what this build does not do" list, and `claims-guard` green over all of it.
 - [x] K20.18 Write the support runbook: the first five questions, the three fixes, the escalation. · test: a person follows it
 - [x] K20.19 Write the rollback plan: previous dmg, data compatibility, keychain. · test: a restore from the previous build
 - [x] K20.20 Write the beta cohort checklist: invite, consent, what data leaves the machine, how to leave. · test: the checklist is complete
