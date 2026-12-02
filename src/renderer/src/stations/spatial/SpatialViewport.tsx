@@ -24,7 +24,7 @@ import {
 import { SO101_SOURCE, scriptedPose } from './so101';
 import { segmentsFor, toolPoint } from './kinematics';
 import { createSpatialDraw, type SpatialDraw } from './render';
-import { currentFrameBudget, frameDue } from '@renderer/design/frame-budget';
+import { currentFrameBudget, frameDue, recordPaintedFrame } from '@renderer/design/frame-budget';
 
 /** Ten seconds of the scripted reach when no episode is open: a clock, not an episode. */
 const SIM_SECONDS = 10;
@@ -220,6 +220,7 @@ export function SpatialViewport({
         return;
       }
       drawnAt = now;
+      recordPaintedFrame(now);
       if (held.cast < held.rays) {
         const started = typeof performance === 'undefined' ? 0 : performance.now();
         held.step(chunk);

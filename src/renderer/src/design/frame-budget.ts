@@ -53,6 +53,44 @@ export function frameDue(nowMs: number, lastMs: number, budget: FrameBudget): bo
   return nowMs - lastMs + 0.5 >= budget.frameMs;
 }
 
+/**
+ * What the gate has let through, so the budget can be measured instead of asserted.
+ *
+ * `frameDue` is a pure predicate and stays one; a loop that drew a frame calls `recordPaintedFrame`
+ * with the stamp it drew at. The intervals are the last few hundred, which is enough for a harness to
+ * read a rate and a longest frame out of the window that actually painted, and small enough that it
+ * cannot grow. The counters are also `window.keplerFrameStats` — a read-only snapshot, so a person
+ * or a script can ask the window what it painted rather than inferring it from pixels.
+ */
+const RECENT_INTERVALS = 512;
+let drawn = 0;
+let lastDrawnAt = 0;
+let recent: number[] = [];
+
+export function recordPaintedFrame(nowMs: number): void {
+  if (lastDrawnAt > 0) {
+    recent.push(nowMs - lastDrawnAt);
+    if (recent.length > RECENT_INTERVALS) recent.shift();
+  }
+  drawn += 1;
+  lastDrawnAt = nowMs;
+}
+
+export interface FrameStats {
+  /** Frames the gate has let through since this document loaded. */
+  readonly drawn: number;
+  /** The gaps between them, newest last. */
+  readonly intervals: readonly number[];
+}
+
+export function frameStats(): FrameStats {
+  return { drawn, intervals: [...recent] };
+}
+
+if (typeof window !== 'undefined') {
+  (window as unknown as { keplerFrameStats: () => FrameStats }).keplerFrameStats = frameStats;
+}
+
 let live: FrameBudget = FULL_RATE;
 const listeners = new Set<() => void>();
 
