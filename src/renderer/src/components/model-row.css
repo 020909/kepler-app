@@ -102,3 +102,10 @@
   font-size: var(--type-micro);
   line-height: 13px;
 }
+
+.model-row-coming-soon {
+  margin: var(--space-2) 0 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 13px;
+}

@@ -1,6 +1,7 @@
 import { useMemo, useState, type JSX } from 'react';
 import type { ModelLossReport } from '../../../../main/sim/model-loss';
 import type { CrossSimReport } from '../../../../shared/simulator-cross-sim';
+import { SECOND_ENGINE_COMING_SOON } from '../../../../shared/coming-soon';
 import { degrees, heatmapChain, millimetres, SOLVER_VARIANT_LABEL, worstLink } from '../../../../shared/simulator-cross-sim';
 import './cross-sim.css';
 
@@ -15,6 +16,11 @@ import './cross-sim.css';
  * The heatmap walks the model's own parent chain from the root to the selected link, so choosing a
  * deeper link adds nodes. A heatmap that recoloured the same nodes would pass a colour test and tell
  * a person nothing about which link moved.
+ *
+ * The second line carries the other half of the same truth: the comparison a person can run is not
+ * the one the product is for, and the real two-engine comparison is coming soon with the reason it
+ * is not here yet. A reader who sees only `solver variant, not a second engine` learns what this is
+ * not; the coming-soon line tells them what it waits on, in the same glance, without a click.
  */
 export interface CrossSimPanelProps {
   readonly report: CrossSimReport | null;
@@ -46,6 +52,9 @@ export function CrossSimPanel({ report, modelLoss, onRun, running = false }: Cro
         <div>
           <h3 className="cross-sim-title">Cross-simulator comparison</h3>
           <p className="cross-sim-label">{SOLVER_VARIANT_LABEL}</p>
+          <p className="cross-sim-coming-soon" data-cross-sim-coming-soon>
+            {SECOND_ENGINE_COMING_SOON}
+          </p>
         </div>
         {onRun === undefined ? null : (
           <button type="button" className="cross-sim-run" onClick={onRun} disabled={running}>

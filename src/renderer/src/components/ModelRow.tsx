@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react';
 import type { AgentStatus, ProviderKind } from '../../../shared/agent';
-import { DEFAULT_BASE_URL, PRESET_MODEL, PROVIDER_KINDS, PROVIDER_LABELS } from '../../../shared/agent';
+import { DEFAULT_BASE_URL, isCloudProvider, PRESET_MODEL, PROVIDER_KINDS, PROVIDER_LABELS } from '../../../shared/agent';
+import { CLOUD_MODELS_COMING_SOON, COMING_SOON } from '../../../shared/coming-soon';
 import { refusalSentence } from '../../../shared/refusal';
 import './model-row.css';
 
@@ -18,7 +19,12 @@ import './model-row.css';
 export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [status, setStatus] = useState<AgentStatus | null>(null);
-  const [kind, setKind] = useState<ProviderKind>('anthropic');
+  /**
+   * The one provider this beta can actually reach, so the picker does not open on a choice that
+   * cannot answer. The three hosted kinds stay in the list — a person is told they exist — but they
+   * carry `coming soon` and cannot be chosen, because no cloud key ships with this build.
+   */
+  const [kind, setKind] = useState<ProviderKind>('local');
   const [model, setModel] = useState('');
   const [baseUrl, setBaseUrl] = useState(DEFAULT_BASE_URL.anthropic);
   const [keyDraft, setKeyDraft] = useState('');
@@ -96,7 +102,7 @@ export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element
   const summary = status === null
     ? 'reading'
     : status.state === 'ready' && status.provider !== null
-      ? `${PROVIDER_LABELS[status.provider.kind]} · ${status.provider.model}`
+      ? `${PROVIDER_LABELS[status.provider.kind]} · ${status.provider.model}${isCloudProvider(status.provider.kind) ? ` — ${COMING_SOON}` : ''}`
       : 'not configured';
 
   return (
@@ -117,8 +123,8 @@ export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element
       >
         <select aria-label="Provider" value={kind} onChange={(event) => choose(event.target.value as ProviderKind)}>
           {PROVIDER_KINDS.map((one) => (
-            <option key={one} value={one}>
-              {PROVIDER_LABELS[one]}
+            <option key={one} value={one} disabled={isCloudProvider(one)}>
+              {isCloudProvider(one) ? `${PROVIDER_LABELS[one]} — ${COMING_SOON}` : PROVIDER_LABELS[one]}
             </option>
           ))}
         </select>
@@ -130,11 +136,16 @@ export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element
           spellCheck={false}
           autoComplete="off"
         />
-        <button type="submit" disabled={busy || model.trim() === ''} data-model-action="save">
+        <button type="submit" disabled={busy || model.trim() === '' || isCloudProvider(kind)} data-model-action="save">
           Save
         </button>
       </form>
-      {configured && status?.state === 'no-key' && kind !== 'local' ? (
+      {isCloudProvider(kind) || (status?.provider != null && isCloudProvider(status.provider.kind)) ? (
+        <p className="model-row-coming-soon" role="status" data-model-coming-soon>
+          {CLOUD_MODELS_COMING_SOON}
+        </p>
+      ) : null}
+      {configured && status?.state === 'no-key' && !isCloudProvider(kind) ? (
         <form
           className="model-row-form"
           onSubmit={(event) => {

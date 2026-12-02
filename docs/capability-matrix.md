@@ -56,10 +56,11 @@ with the compiler error in `docs/probes.md` and the row below says so.
 | Replay one command stream through two solver regimes and report where they part | yes | `tests/cross-sim-replay.test.ts` — an identical configuration is zero on every link, Newton/Euler/100 against CG/RK4/20 finds a first divergence with its link, frame and contact count, and a planted contact-stiffness difference stays silent until the frame the ball lands |
 | Compare the URDF and the MJCF of the same robot as models | yes | `tests/cross-sim-model-loss.test.ts` — per-link mass and inertia named with both numbers; the same file against itself finds nothing |
 | Draw it | yes, as a component | `tests/cross-sim-panel.test.tsx` — the link selector, the marker, the two regime cards and a heatmap whose node count follows the selection |
-| Cross-simulate a second engine | **not demonstrated** | K8.3–K8.7 `[blocked]`: `import pybullet` raises `ModuleNotFoundError`; the sdist dies in its bundled zlib (`docs/probes.md`, K0.9) |
+| Cross-simulate a second engine | **not demonstrated** — coming soon | K8.3–K8.7 `[blocked]`: `import pybullet` raises `ModuleNotFoundError`; the sdist dies in its bundled zlib (`docs/probes.md`, K0.9). The panel says `second engine: coming soon` beside the solver-variant label, on `tests/coming-soon.test.tsx` |
 
 The label is `solver variant, not a second engine`, held on the module, the panel and the document by
-`tests/claims-guard.test.ts`, and the numbers behind the rows are in `docs/cross-sim.md`.
+`tests/claims-guard.test.ts`, and the numbers behind the rows are in `docs/cross-sim.md`. Beside it the
+panel says `second engine: coming soon` and how to see it for yourself is the probe in `docs/probes.md`.
 
 ## Attribute a failure (K9)
 

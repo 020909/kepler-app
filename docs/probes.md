@@ -40,7 +40,7 @@ raises `ModuleNotFoundError`.
 **What this means.** ADR-004 made PyBullet a cut line on exactly this outcome. There is no wheel for this
 platform and no source build without patching a vendored third-party library, which is not a change this
 beta should make to a simulator it has not shipped. The honest options are the two the plan already names:
-the panel says `second engine unavailable` and the release note repeats it, or PyBullet runs on a Kaggle CPU
+the panel says `second engine: coming soon` beside `solver variant, not a second engine`, and the release note repeats it, or PyBullet runs on a Kaggle CPU
 image (Linux, where the manylinux wheel exists) and the cross-simulator demo moves there. K8's gate cannot
 be met locally on this machine by installing the pinned wheel.
 
@@ -93,4 +93,4 @@ server, which is why the packaged smoke test boots the real app rather than trus
 - **K2 (MuJoCo):** keep the repository's existing `mujoco==3.4.0` pin (confirmed here); do not float to 4.x on this machine and do not downgrade to 3.3.7. Rendering uses CGL and needs a
   window-server session; an offscreen render in a headless daemon is not demonstrated here.
 - **K8 (PyBullet):** the cut line is live before K8 starts. Either the second engine moves to a Linux CPU
-  run, or the panel says `second engine unavailable` and the release note says it.
+  run, or the panel says `second engine: coming soon` and the release note says it.

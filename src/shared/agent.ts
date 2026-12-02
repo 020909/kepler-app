@@ -73,6 +73,18 @@ export function keyFromEnvironment(_kind: ProviderKind): boolean {
   return false;
 }
 
+/**
+ * Whether a provider needs a cloud key, which is what makes it unavailable in this beta.
+ *
+ * `local` is a model on this machine and needs no account anywhere; the other three are hosted and
+ * cannot answer a turn without a key this build does not ship. The picker and
+ * `tests/coming-soon.test.tsx` both read this rather than listing the three kinds again, so a new
+ * hosted provider is labelled by existing rather than by somebody remembering to label it.
+ */
+export function isCloudProvider(kind: ProviderKind): boolean {
+  return kind !== 'local';
+}
+
 /** Ollama has its own API; llama.cpp, vLLM and most gateways speak OpenAI's. */
 export type LocalShape = 'ollama' | 'openai';
 

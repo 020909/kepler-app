@@ -6,7 +6,8 @@ These are limits, not bugs to be discovered later.
 - **Unsigned.** The app is not notarised; macOS warns on first launch and the app cannot silently update.
 - **Intel macOS.** The pinned MuJoCo is 3.4.0 for `darwin-x64`; 4.x has no wheel here. A dmg built on Apple Silicon is a different pin.
 - **Kaggle only for training.** 30 GPU-hours a week and a 12-hour session cap. No SSH or Slurm backend yet.
-- **One engine.** PyBullet cannot install on this machine, so the cross-simulator comparison is a MuJoCo solver variant, not a second engine.
+- **One engine, and the second one is coming soon.** PyBullet cannot install on this machine, so the cross-simulator comparison is a MuJoCo solver variant, not a second engine, and the panel says both things on one line. The real two-engine comparison is **coming soon**: PyBullet publishes no macOS wheel for the Python 3.11 this build pins and its source build dies in its own zlib (`docs/probes.md`, K0.9), so it waits on a wheel or on the Linux CPU run ADR-004 names.
+- **No cloud models.** The model picker names Anthropic, an OpenAI-compatible gateway and NVIDIA NIM, and every one of them is disabled and labelled **coming soon**: this beta ships no cloud key, so a hosted provider has no account to answer with. The agent pane runs as a script, and says so, until a model on this machine answers.
 - **No hardware bridge.** ROS 2 and a Linux edge runner are later.
 - **Deploy cannot be armed without a policy, and this beta cannot load one.** The Deploy station is
   built and tested and it is mounted, as the Train station's second view, where it draws the target,

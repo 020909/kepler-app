@@ -10,6 +10,7 @@ import {
   type OperationRunState,
   type ProvenanceVerdict,
 } from '../../../shared/operation';
+import { CLOUD_MODELS_COMING_SOON } from '../../../shared/coming-soon';
 import { refusalSentence } from '../../../shared/refusal';
 import { callsOf, proposedOf } from './agent-panes';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
@@ -320,8 +321,10 @@ export function OperationPane(): JSX.Element | null {
         */}
         {catalogue?.scripted === true ? (
           <div className="operation-keyless" role="status" data-operation-model="scripted" data-operation-model-sentence={catalogue.sentence}>
-            <p className="operation-keyless-title">Connect a model to start</p>
-            <p className="operation-keyless-text">Add an Anthropic or OpenAI-compatible key below.</p>
+            <p className="operation-keyless-title">Cloud models are coming soon</p>
+            <p className="operation-keyless-text" data-operation-coming-soon>
+              {CLOUD_MODELS_COMING_SOON}. This run is a script until a model answers.
+            </p>
           </div>
         ) : catalogue === null ? null : (
           <span className="vh" data-operation-model="model" data-operation-model-sentence={catalogue.sentence}>

@@ -9,7 +9,7 @@ Kepler is Cursor for physical AI. It should feel like Cursor's agents window, Li
 1. **Few words.** No explainer paragraphs, no "this is what this does" captions, no instructions on the main screen. A label is two or three words. A status is one short phrase ("Not connected", "No run selected"). Long detail goes behind a `<details>` disclosure or a `title` tooltip.
 2. **Sentence case, plain English.** "Sign claim", not "ask this machine to sign it". No ALL CAPS labels, no `text-transform: uppercase`. No semicolons or chains of dashes in UI copy.
 3. **Mono only for code.** Commands, file contents, hashes and verifier output use `<pre>`, `<code>` or `.mono-code`. Numbers use the sans font with tabular figures (the `.mono` class now does exactly that). Never set a sentence in monospace.
-4. **No placeholders.** Never show fake data, demo text or a pre-filled input. If something needs a key, a folder or a robot, show a short empty state with one button that gets it (example: the agent asks for an Anthropic or OpenAI-compatible key).
+4. **No placeholders.** Never show fake data, demo text or a pre-filled input. If something needs a key, a folder or a robot, show a short empty state with one button that gets it (example: the agent says cloud models are coming soon and runs a script instead).
 5. **One look per object.** Use the kit in `src/renderer/src/design/kit.css` before writing new CSS. A new station uses the same header, card, button, tab strip and empty state as the others.
 
 ## Tokens

@@ -5,7 +5,7 @@
 3. Click a finding. The editor opens at the line and the marker is on it. F8 steps through the visible findings; the severity buttons filter them.
 4. Press **Simulate 10 s** on a published model. You get frames, contacts, a state hash and the wall clock. Nothing is uploaded.
 5. Run `pnpm robots:verify` in a checkout to reproduce the four-domain matrix, and `pnpm lies:bench` for the runtime lie corpus.
-6. Open Settings for the model key, storage, simulation paths and compute. Every station works without a key; the agent pane says what to add.
+6. Open Settings for the model key, storage, simulation paths and compute. Every station works without a key; the agent pane says what to add. Cloud models are coming soon — this beta ships no cloud key — so the model the agent can reach is one on this machine.
 
 ## What you can do today
 
@@ -19,5 +19,6 @@
 
 - Drive a physical robot.
 - Train a policy without a Kaggle quota.
-- Replay two different engines; the implemented comparison is a labelled solver variant.
+- Replay two different engines; the implemented comparison is a labelled solver variant, and the true two-engine comparison is coming soon.
+- Chat with a cloud model; cloud models are coming soon, because no cloud key ships with this beta.
 - Use the full Evaluate or Deploy surfaces; they are the next UI chunks.

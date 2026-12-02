@@ -3,8 +3,11 @@
 K8's intended second engine was PyBullet over URDF. **It cannot install on this machine**, so the
 comparison that ships is one MuJoCo model under two physics configurations — a *solver variant*, not
 a second engine. The same sentence is the label on the screen, in the report and in this document:
-**solver variant, not a second engine**. Everything below is written to that distinction, and every
-number in it is either measured by a named test or a named record, or it is not here.
+**solver variant, not a second engine**. Under it, on the same screen in the same glance, the panel
+says **second engine: coming soon**, with the probe result that stops it: PyBullet publishes no macOS
+wheel for the Python 3.11 this build pins, and its source build dies in its own zlib (`docs/probes.md`,
+K0.9). Everything below is written to that distinction, and every number in it is either measured by a
+named test or a named record, or it is not here.
 
 ## The cut line, with the error
 
@@ -22,7 +25,7 @@ examples/ThirdPartyLibs/zlib/zutil.h:128:26: note: expanded from macro 'fdopen'
 `reset`/`snapshot`/`restore` and the adapter with `no_mjcf` — are marked `[blocked]` in
 `docs/LAUNCH-PLAN.md` for exactly that reason. They are not stubbed, not written against a mock, and
 not counted as work. The two honest routes out are named in ADR-004: a Linux CPU run (where the
-manylinux wheel exists) or the panel saying `second engine unavailable` and the release note saying
+manylinux wheel exists) or the panel saying `second engine: coming soon` and the release note saying
 it too. This chunk takes the second route and builds the labelled fallback properly.
 
 ## What the comparison measures

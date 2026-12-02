@@ -159,7 +159,7 @@ The PyBullet adapter does not exist, and the reason is recorded rather than impl
 pybullet` was tried on this Intel Mac twice: PyPI has no `cp311` wheel and the source build fails in
 bundled zlib, which is in `docs/probes.md` under K0.9. ADR-004 made that failure a cut line, so
 `src/main/sim/cross-sim.ts` compares two MuJoCo runs and says `solver variant, not a second engine`
-in the sentence it prints, and the panel says `second engine unavailable`.
+in the sentence it prints, and the panel says `second engine: coming soon`.
 
 A second engine, when one can install, is the same contract in a different process: a Python worker
 that speaks protocol 2, an adapter in `src/main/sim/` that owns its lifecycle, a `probe` that is

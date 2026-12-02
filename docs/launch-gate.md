@@ -23,7 +23,7 @@ Twenty checks the beta must pass before `0.9.0-beta.1` is tagged. `pnpm launch:g
 - [x] 19. Docs, landing page and release notes pass the claims guard and the link check. Evidence: `claims-guard` and `launch-docs` are inside `pnpm gate` and pass; `pnpm links:check` resolves **13 of 13**. Chunk K19. 
 - [x] 20. The limitations are public: simulation only, no hardware, unsigned, Kaggle only. Evidence: `docs/limitations.md` and the simulation-only label beside every robot still, with `tests/landing-page.test.ts` proving the label is rendered. Chunk K19. 
 
-**Cut-line rows.** Rows 2 to 4 are unaffected by K8. If K8 lands, add: the same URDF disagrees at a named link and millisecond, and the report separates engine from model, evidence `docs/cross-sim.md`. If it does not land, the release note says `second engine unavailable` and this paragraph is the waiver.
+**Cut-line rows.** Rows 2 to 4 are unaffected by K8. If K8 lands, add: the same URDF disagrees at a named link and millisecond, and the report separates engine from model, evidence `docs/cross-sim.md`. If it does not land, the release note says `second engine: coming soon` and this paragraph is the waiver.
 
 ## Sign-off, 2 December 2026
 

@@ -90,7 +90,7 @@ All 33 `core` rows name the chunk that owns them. The rest of each K-chunk is ha
 
 ## The cut rule
 
-If K8 misses its gate it is not retried in this beta: the panel says `second engine unavailable`, the release
+If K8 misses its gate it is not retried in this beta: the panel says `second engine: coming soon`, the release
 note names it, and the plan continues at K9 on K6 alone. The same rule applies to SmolVLA inside K10: one
 honest OOM and the ACT number carries the beta. No row in this file is silently dropped; a cut is written
 here and in `LAUNCH-PROGRESS.md`.

@@ -31,6 +31,13 @@
   text-transform: none;
 }
 
+.cross-sim-coming-soon {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--stone);
+}
+
 .cross-sim-run {
   font: inherit;
   font-size: var(--type-micro);

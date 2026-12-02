@@ -37,7 +37,12 @@ path. The dmg carries an `Applications` link and this checksum.
 - **Deploy from a screen.** The Evaluate station exists and reads a sealed comparison; the Deploy station is built and tested but takes a deployment record nothing in the app produces yet, so it is not mounted.
 - **Train without a Kaggle quota.** The weekly quota is exhausted; SmolVLA has not run.
 - **Use a second engine.** PyBullet cannot install here; the cross-simulator comparison is a
-  labelled MuJoCo solver variant.
+  labelled MuJoCo solver variant, and the true two-engine comparison is **coming soon** — PyBullet
+  publishes no macOS wheel for the Python 3.11 this build pins, and its source build dies in its own
+  zlib (`docs/probes.md`, K0.9).
+- **Use a cloud model.** The picker names Anthropic, an OpenAI-compatible gateway and NVIDIA NIM;
+  cloud models are **coming soon**, because this beta ships no cloud key, so a hosted provider has no
+  account to answer with. The agent runs as a script until a model on this machine answers.
 - **Prove three fresh installs or offline use.** One packaged launch is proven; that is not three.
 
 ## Verification at the tag

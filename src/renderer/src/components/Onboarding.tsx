@@ -1,4 +1,5 @@
 import { useState, type JSX } from 'react';
+import { CLOUD_MODELS_COMING_SOON } from '../../../shared/coming-soon';
 import './onboarding.css';
 
 /**
@@ -102,6 +103,9 @@ export function Onboarding(props: {
               : props.modelStatus === 'unreachable'
                 ? 'A key is stored but the endpoint did not answer. Every station still works without it.'
                 : 'The agent needs a model to read and propose changes. Every station works without one, so this can wait.'}
+          </p>
+          <p className="onboarding-line" data-onboarding-coming-soon>
+            {CLOUD_MODELS_COMING_SOON}.
           </p>
           <div className="onboarding-actions">
             {props.modelStatus === 'present' ? null : (
