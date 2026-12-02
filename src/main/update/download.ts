@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, existsSync, statSync, unlinkSync } from 'node:fs';
 import { Readable } from 'node:stream';
+import { spaceForDownload } from './check.ts';
 import { pipeline } from 'node:stream/promises';
 
 export interface DownloadOptions {
@@ -19,6 +20,14 @@ export interface DownloadOptions {
   readonly attempts?: number;
   /** Only a local test may allow http; the signed manifest must use https. */
   readonly allowInsecure?: boolean;
+  /**
+   * The size the manifest promised and the free space the caller read, so a download that cannot
+   * fit is refused in a sentence about the disk instead of arriving as a hash mismatch at the last
+   * megabyte. Both are optional: a caller that cannot read the disk still downloads and can still
+   * fail honestly.
+   */
+  readonly expectedBytes?: number;
+  readonly freeBytes?: number | null;
 }
 
 export interface DownloadResult {
@@ -41,6 +50,10 @@ async function hashOf(file: string): Promise<string> {
 export async function downloadUpdate(options: DownloadOptions): Promise<DownloadResult> {
   if (options.allowInsecure !== true && !options.url.startsWith('https://')) {
     return { ok: false, resumed: false, bytes: 0, sentence: 'refusing an update over anything but https' };
+  }
+  if (options.expectedBytes !== undefined && options.freeBytes !== undefined) {
+    const room = spaceForDownload(options.expectedBytes, options.freeBytes ?? null);
+    if (!room.ok) return { ok: false, resumed: false, bytes: 0, sentence: room.sentence };
   }
   const fetchImpl = options.fetchImpl ?? fetch;
   const attempts = options.attempts ?? 2;

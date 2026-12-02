@@ -64,9 +64,14 @@ export function spaceForDownload(expectedBytes: number, freeBytes: number | null
   if (freeBytes === null) {
     return { ok: true, sentence: `the free space could not be read, so the download proceeds and can still fail on its hash` };
   }
-  const needed = Math.round(expectedBytes / 1_000_000);
-  const free = Math.round(freeBytes / 1_000_000);
-  return free >= needed
+  /**
+   * Compared in bytes and printed in megabytes: rounding both sides to the nearest megabyte made a
+   * 300 kB download "0 MB" against 1,000 free bytes and called it a fit, which is the same bug the
+   * preflight exists to prevent, one order of magnitude down.
+   */
+  const needed = Math.ceil(expectedBytes / 1_000_000);
+  const free = Math.floor(freeBytes / 1_000_000);
+  return freeBytes >= expectedBytes
     ? { ok: true, sentence: `${free} MB free is enough for the ${needed} MB download` }
     : { ok: false, sentence: `the download needs ${needed} MB and ${free} MB is free; free some space and try again` };
 }

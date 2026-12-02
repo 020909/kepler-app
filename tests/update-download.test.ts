@@ -56,6 +56,18 @@ describe('the update download', () => {
     expect(result.sentence).toContain('https');
   });
 
+  it('refuses on the disk before fetching a byte, in a sentence about space', async () => {
+    const { url, ranges } = await serve();
+    const dir = mkdtempSync(path.join(tmpdir(), 'kepler-dl-'));
+    const dest = path.join(dir, 'Kepler.dmg');
+    const result = await downloadUpdate({ url, dest, sha256: digest, allowInsecure: true, expectedBytes: payload.length, freeBytes: 1_000 });
+    expect(result.ok).toBe(false);
+    expect(result.sentence).toContain('free some space');
+    // Nothing was asked of the server and nothing was written: the refusal came before the fetch.
+    expect(ranges).toEqual([]);
+    expect(existsSync(dest)).toBe(false);
+  });
+
   it('deletes a download that does not match its hash', async () => {
     const { url } = await serve();
     const dir = mkdtempSync(path.join(tmpdir(), 'kepler-dl-'));
