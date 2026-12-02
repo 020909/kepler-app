@@ -383,6 +383,20 @@ try {
     (dom.stations ?? []).join(', '),
   );
   /**
+   * The digit the product binds to each station, read from the product.
+   *
+   * This walk used to press `index + 1` for a station's place in `STATION_ORDER`, which is not the
+   * rail's order: that list starts at Code while the digits follow the rail from Project, so every
+   * press landed one station early and every read showed the station before the one it named — a
+   * harness reading coherent, correct app output and calling it a lag. The rail declares its own
+   * accelerator in `aria-keyshortcuts`, so the walk asks for it instead of counting.
+   */
+  const railDigits = await evaluate(`(() => Object.fromEntries([...document.querySelectorAll('.rail-station[aria-keyshortcuts]')].map((button) => {
+    const keys = button.getAttribute('aria-keyshortcuts') ?? '';
+    const first = keys.split(' ')[0] ?? '';
+    return [button.getAttribute('data-station'), first.split('+').pop() || null];
+  })))()`);
+  /**
    * Where a first launch lands, and what it has the cursor in.
    *
    * The loop is the call that composes the other six, so the window opens on it rather than on the
@@ -420,6 +434,35 @@ try {
     'the adoption line carries a source and a count',
     adoptState === 'empty' ? (dom.progress ?? '').length > 0 : Array.isArray(dom.rows) && dom.rows.length > 0,
     adoptState === 'empty' ? String(dom.progress) : `${(dom.rows ?? []).length} sources · ${String(dom.progress).slice(0, 80)}`,
+  );
+  /**
+   * The first launch steps aside, the way a person dismisses it.
+   *
+   * The adoption screen is the whole window and it is deliberately on top: while it is drawn, the
+   * conversation is not mounted at all (`App.tsx` renders it only when this is gone), so every key
+   * and pane below would be read from a place the launch has not reached yet. Pressing its own
+   * continue button is what a person does first, and every check after this one runs where a person
+   * is once they have done it.
+   */
+  const dismissed = await evaluate(`(() => {
+    const done = document.querySelector('.adopt-done');
+    if (done === null) return { clicked: false, text: null };
+    const text = done.textContent?.trim() ?? null;
+    done.click();
+    return { clicked: true, text };
+  })()`);
+  let adoptGone = false;
+  const adoptDeadline = Date.now() + 5_000;
+  while (Date.now() < adoptDeadline && adoptGone === false) {
+    await sleep(150);
+    adoptGone = (await evaluate(`document.querySelector('[data-adopt]') === null`)) === true;
+  }
+  check(
+    'the first launch steps aside for the application behind it',
+    dismissed?.clicked === true && adoptGone === true,
+    dismissed?.clicked === true
+      ? `"${String(dismissed.text)}" · the overlay ${adoptGone ? 'is gone' : 'is still drawn'}`
+      : 'the screen offers no continue button',
   );
   /**
    * Zero horizontal scroll at both sizes, measured by overriding the viewport rather than by
@@ -464,17 +507,26 @@ try {
    * screenshot: every value is a live DOM read, because a hidden window on this Mac does not repaint
    * and a picture of it is not evidence.
    */
+  /**
+   * The one conversation, read where the product actually prints it.
+   *
+   * `data-agent-pane` is the Code station's *proposal* pane, which draws nothing but "no agent has
+   * run on this folder yet" until an agent turns a proposal there; the sentence a machine with no
+   * key owes a person is the operation surface's, as `data-operation-model="scripted"` beside the
+   * copy that names what to add. Reading the first and calling it the second is how five checks
+   * stayed red on a build where the surface they meant was working.
+   */
   const agentNow = () =>
     evaluate(`(() => {
-      // The pane the app renders carries data-agent-pane. The older data-agent-state was a name
-      // this script invented and the component never had, which is why four checks read null on a
-      // build where the agent pane was on the screen the whole time.
-      const pane = document.querySelector('[data-agent-pane]');
+      const pane = document.querySelector('[data-operation="pane"]');
+      const model = document.querySelector('[data-operation-model]');
       return {
-        state: pane?.getAttribute('data-agent-pane') ?? null,
-        closed: pane === null ? null : !pane.classList.contains('agent-open'),
-        sentence: document.querySelector('[data-agent-pane]')?.textContent?.trim() ?? null,
-        fields: document.querySelectorAll('[data-agent-pane]').length,
+        open: pane !== null,
+        model: model?.getAttribute('data-operation-model') ?? null,
+        sentence: model?.getAttribute('data-operation-model-sentence') ?? null,
+        title: document.querySelector('.operation-keyless-title')?.textContent?.trim() ?? null,
+        text: document.querySelector('.operation-keyless-text')?.textContent?.trim() ?? null,
+        controls: [...document.querySelectorAll('[data-operation="pane"] [data-operation-tab]')].map((tab) => tab.getAttribute('data-operation-tab')),
       };
     })()`);
 
@@ -486,18 +538,44 @@ try {
       return event.defaultPrevented;
     })()`);
 
-  const beforeAgent = await agentNow();
-  const sentence = String(beforeAgent?.sentence ?? '');
-  check('the agent pane is open on a first launch rather than hidden behind a key', beforeAgent?.closed === false, `state ${String(beforeAgent?.state)}`);
+  /**
+   * The agent is a control a person can name, not a keystroke they have to be told.
+   *
+   * The rail's own Agent button carries the label and the accelerator, and clicking it is the way
+   * somebody finds the conversation without having read the map — so the check presses the button
+   * rather than the key, and reads the pane it opens.
+   */
+  const viaRail = await evaluate(`(() => {
+    const button = document.querySelector('[data-rail-agent]');
+    if (button === null) return { found: false, pressed: null, label: null };
+    const label = button.textContent?.trim() ?? null;
+    const pressed = button.getAttribute('aria-pressed');
+    button.click();
+    return { found: true, pressed, label };
+  })()`);
+  await sleep(400);
+  const openedByRail = await agentNow();
+  const railClosed = await evaluate(`(() => {
+    const button = document.querySelector('[data-rail-agent]');
+    button?.click();
+    return button === null ? null : button.getAttribute('aria-pressed');
+  })()`);
+  await sleep(250);
+  const shutByRail = await agentNow();
   check(
-    'with no key the agent pane says what to add, not that it is reading',
-    beforeAgent?.state === 'unconfigured',
-    `${String(beforeAgent?.state)} · "${sentence.slice(0, 140)}"`,
+    'the agent is a named control in the rail rather than a keystroke nobody is told',
+    viaRail?.found === true && viaRail?.pressed !== 'true' && openedByRail?.open === true && shutByRail?.open === false,
+    `"${String(viaRail?.label)}" · opened ${String(openedByRail?.open)}, closed again ${String(shutByRail?.open)}`,
+  );
+  check(
+    'with no key the agent surface says what to add, not that it is reading',
+    openedByRail?.model === 'scripted' && openedByRail?.title !== null && (openedByRail?.controls ?? []).length > 0,
+    `${String(openedByRail?.model)} · "${String(openedByRail?.title).slice(0, 80)}" · ${(openedByRail?.controls ?? []).join('/')}`,
   );
   check(
     'the sentence names what to add and where it goes',
-    /no model is configured/i.test(sentence) && /agent pane/i.test(sentence) && /(Anthropic|OpenAI-compatible|on this machine)/i.test(sentence),
-    sentence.length > 0 ? `${sentence.length} chars` : 'the sentence is empty',
+    /Anthropic|OpenAI-compatible/i.test(String(openedByRail?.text)) && /model/i.test(String(openedByRail?.sentence)),
+    `"${String(openedByRail?.text).slice(0, 120)}" · catalogue "${String(openedByRail?.sentence).slice(0, 120)}"`,
   );
 
   /** The one conversation: its pane, its state, and the sentence the catalogue gives it. */
@@ -518,14 +596,16 @@ try {
    * One conversation, and both keys reach it.
    *
    * `Cmd Shift A` used to open a second chat with no tools, and a person had to know which panel a
-   * request belonged in. It is the same surface as `Cmd J` now, so the check is that it opens and
-   * closes that pane while the agent pane beside it stays open — the pane is what says what to add,
-   * and a key that closed it would take that sentence off a first launch.
+   * request belonged in. It is the same store flag as `Cmd J` now, so the two are one pane: the key
+   * that did not open it is the key that closes it, and a second pane appearing would be the old
+   * defect wearing a new name.
    */
   await press('A', true);
   await sleep(400);
   const viaShiftA = await operationNow();
-  const agentBeside = await agentNow();
+  await press('j');
+  await sleep(300);
+  const shutByTheOtherKey = await operationNow();
   await press('A', true);
   await sleep(300);
   const shiftAShut = await operationNow();
@@ -535,9 +615,9 @@ try {
     `opened ${String(viaShiftA?.open)}, again ${String(shiftAShut?.open)}`,
   );
   check(
-    'the agent pane stays open beside the conversation',
-    agentBeside?.closed === false && agentBeside?.state === 'unconfigured',
-    `${String(agentBeside?.state)} ${String(agentBeside?.closed)}`,
+    'the conversation is one pane, so the other key closes it rather than opening a second',
+    viaShiftA?.open === true && shutByTheOtherKey?.open === false,
+    `opened by Cmd Shift A ${String(viaShiftA?.open)} · Cmd J left it ${String(shutByTheOtherKey?.open)}`,
   );
 
   await press('j');
@@ -565,9 +645,11 @@ try {
    * live DOM of the packaged app, with no key configured, because this is the moment the whole
    * first minute is built around and until now it had only ever been proved in a dev tree.
    */
-  // Loop is the ninth station and the ninth digit: the rail gained Data between Train and
-  // Visualise, and this press used to land on Replay.
-  await press('9');
+  // The digit comes from the rail's own declaration rather than from a count: the rail gained Data
+  // between Train and Visualise, and a count here is the second source of truth that put this
+  // press on Replay.
+  const loopDigit = railDigits?.['loop'] ?? null;
+  if (loopDigit !== null) await press(loopDigit);
   await sleep(400);
   const atLoop = await evaluate(`(() => ({
     selected: document.querySelector('.rail-station[aria-current="true"]')?.getAttribute('data-station') ?? null,
@@ -576,9 +658,9 @@ try {
     chip: document.querySelector('[data-loop-chip="wide"]')?.textContent?.trim() ?? null,
   }))()`);
   check(
-    'Cmd 7 reaches the loop',
-    atLoop?.selected === 'loop' && atLoop?.body === 'loop' && atLoop?.field === true,
-    `selected ${String(atLoop?.selected)} · body ${String(atLoop?.body)}`,
+    'the loop is one digit away, and that digit reaches it',
+    loopDigit !== null && atLoop?.selected === 'loop' && atLoop?.body === 'loop' && atLoop?.field === true,
+    `digit ${String(loopDigit)} · selected ${String(atLoop?.selected)} · body ${String(atLoop?.body)}`,
   );
 
   const chipWrote = await evaluate(`(() => {
@@ -807,10 +889,15 @@ try {
    * The rail's `aria-current` is what the store says is selected and the `.station` sections are what
    * is drawn, so both are read: a keymap that sets the store and a surface that ignores it would be
    * a station that opens and shows the one before it.
+   *
+   * Each press is the digit the rail declares for that station, not its place in this list. The list
+   * begins at Code while the digits begin at Project, so counting places here pressed one station
+   * early for every entry and read back a faithful, correct application that looked like it lagged.
    */
   const walked = [];
-  for (const [index, id] of STATION_ORDER.entries()) {
-    await press(String(index + 1));
+  for (const id of STATION_ORDER) {
+    const digit = railDigits?.[id] ?? null;
+    if (digit !== null) await press(digit);
     await sleep(400);
     const one = await evaluate(`(() => {
       const selected = document.querySelector('.rail-station[aria-current="true"]')?.getAttribute('data-station') ?? null;
@@ -829,7 +916,7 @@ try {
     walked.push({ id, ...one });
     console.log(`smoke: station ${id} · selected ${String(one.selected)} · "${String(one.opening).slice(0, 110)}"`);
   }
-  const unwalked = walked.filter((one) => one.selected !== one.id || (one.title ?? '') === '' || one.chars < 40);
+  const unwalked = walked.filter((one) => (railDigits?.[one.id] ?? null) === null || one.selected !== one.id || (one.title ?? '') === '' || one.chars < 40);
   check(
     'the six stations and the loop each open, select in the rail, and draw a body of their own',
     unwalked.length === 0,
