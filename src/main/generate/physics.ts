@@ -127,8 +127,19 @@ export class PhysicsSession implements PhysicsTransport {
     this.child.stderr.on('data', (chunk: Buffer) => {
       stderr = (stderr + chunk.toString()).slice(-2000);
     });
-    this.child.on('exit', (code) => {
-      this.failure = `the physics backend exited with ${String(code)}${stderr === '' ? '' : `: ${stderr.trim()}`}`;
+    /**
+     * A backend killed by a signal has no exit code, and `exited with null` is a sentence that tells
+     * a person nothing about which thing happened to it. The signal is what the process was ended
+     * by, so it is what the sentence names.
+     */
+    this.child.on('exit', (code, signal) => {
+      const how =
+        code !== null
+          ? `exited with ${String(code)}`
+          : signal === null
+            ? 'exited with no code and no signal'
+            : `was killed by ${signal}`;
+      this.failure = `the physics backend ${how}${stderr === '' ? '' : `: ${stderr.trim()}`}`;
       for (const [, waiter] of this.pending) waiter.reject(new Error(this.failure));
       this.pending.clear();
     });

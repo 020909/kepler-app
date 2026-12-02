@@ -8,6 +8,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CrashNotice } from '../src/renderer/src/components/CrashNotice.tsx';
 import { SafeModeNotice } from '../src/renderer/src/components/SafeModeNotice.tsx';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -36,6 +37,41 @@ describe('the safe-mode notice', () => {
   it('renders nothing on a normal launch, not an empty banner', async () => {
     await act(async () => root.render(<SafeModeNotice sentence="" />));
     expect(container.querySelector('[data-safe-mode]')).toBeNull();
+    expect(container.innerHTML).toBe('');
+  });
+});
+
+describe('the renderer-recovery notice', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  /**
+   * The recovery drill reads this element by its attribute, so the attribute is the thing the test
+   * asserts rather than the styling: a sentence nobody can find is a sentence a person does not read.
+   */
+  it('renders the recovery sentence and names the report it points at', async () => {
+    const sentence = "the window's renderer stopped (reason: killed) and Kepler reloaded the page, so you are back where you were. The crash report is /tmp/p/crashes/crash-abc123.txt.";
+    await act(async () => root.render(<CrashNotice sentence={sentence} report="/tmp/p/crashes/crash-abc123.txt" />));
+    const notice = container.querySelector('[data-crash-notice]');
+    expect(notice?.textContent).toBe(sentence);
+    expect(notice?.getAttribute('data-report')).toBe('/tmp/p/crashes/crash-abc123.txt');
+    expect(notice?.getAttribute('role')).toBe('status');
+  });
+
+  it('renders nothing when there is no renderer death to report', async () => {
+    await act(async () => root.render(<CrashNotice sentence="" report={null} />));
+    expect(container.querySelector('[data-crash-notice]')).toBeNull();
     expect(container.innerHTML).toBe('');
   });
 });

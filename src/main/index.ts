@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, protocol, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, protocol, shell, type WebContents } from 'electron';
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import { installCrashHandlers } from './crash/install.ts';
 import { FATAL_MARKER, decideSafeMode, safeModeBoot } from './crash/safe-mode.ts';
+import { RENDERER_MARKER, decideRendererNotice, decideRendererRecovery, type RendererDeath } from './crash/recovery.ts';
+import type { CrashNotice } from './ipc/crash.ts';
 import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
@@ -609,18 +611,61 @@ const SAFE_MODE = decideSafeMode({
 const SAFE_BOOT = safeModeBoot(SAFE_MODE);
 if (SAFE_BOOT.disableHardwareAcceleration) app.disableHardwareAcceleration();
 
+/**
+ * What this boot owes a person about the renderer the last launch lost.
+ *
+ * A renderer crash is not a fatal main crash, so it does not turn anything off and it does not
+ * start safe mode. What it does owe is a sentence saying the window lost its renderer, naming the
+ * report the previous run wrote, once. The marker is consumed here for the same reason the fatal
+ * one is: a sentence repeated on every launch from then on is noise, not a record.
+ */
+const RENDERER_NOTICE = decideRendererNotice(join(app.getPath('userData'), 'crashes'));
+
+/** What the window is told about a renderer it lost, this run or the last one. */
+const CRASH_NOTICE: { current: CrashNotice } = { current: { on: RENDERER_NOTICE.sentence !== '', sentence: RENDERER_NOTICE.sentence, report: RENDERER_NOTICE.report } };
+
+/** Every renderer death this run, so a burst is bounded rather than a reload loop. */
+const RENDERER_DEATHS: RendererDeath[] = [];
+
 app.whenReady().then(() => {
   app.setName('Kepler');
+  const crashesDir = join(app.getPath('userData'), 'crashes');
   installCrashHandlers({
     process,
     app,
-    dir: path.join(app.getPath('userData'), 'crashes'),
+    dir: crashesDir,
     version: buildIdentity().version,
     commit: buildIdentity().commit,
     exit: () => app.exit(1),
     // What the next boot reads to decide whether to start in safe mode. Written only for a fatal
     // crash, and consumed by `decideSafeMode`, so it describes exactly one boot.
-    fatalMarker: join(app.getPath('userData'), 'crashes', FATAL_MARKER),
+    fatalMarker: join(crashesDir, FATAL_MARKER),
+    // What the next boot reads to say what happened to the renderer, written on every renderer
+    // death and consumed by `decideRendererNotice`.
+    rendererMarker: join(crashesDir, RENDERER_MARKER),
+    /**
+     * The window that lost its renderer is reloaded, because a frame nothing can draw into is the
+     * failure this handler exists to answer. The reload restores the station from the profile, so
+     * the person is returned to where they were; the sentence they read after it comes from
+     * `CRASH_NOTICE`, which the surface asks for on mount.
+     *
+     * A renderer that dies three times inside a minute is not answered with a fourth reload. At
+     * that point the reloads would be the loop, so reloading stops and the record says why.
+     */
+    onRendererGone: ({ reason, report, contents }) => {
+      const now = Date.now();
+      RENDERER_DEATHS.push({ at: now, reason });
+      while (RENDERER_DEATHS.length > 8) RENDERER_DEATHS.shift();
+      const decision = decideRendererRecovery({ deaths: RENDERER_DEATHS, now, report });
+      CRASH_NOTICE.current = { on: true, sentence: decision.sentence, report };
+      console.log(`kepler-renderer-gone: ${reason} · ${decision.reload ? 'reloading' : 'not reloading'} · ${decision.sentence}`);
+      if (!decision.reload) return;
+      const window = BrowserWindow.fromWebContents(contents as WebContents) ?? BrowserWindow.getAllWindows()[0] ?? null;
+      if (window === null || window.webContents.isDestroyed()) return;
+      setTimeout(() => {
+        if (!window.webContents.isDestroyed()) window.webContents.reload();
+      }, 250);
+    },
   });
   /**
    * The crash drill is a real thrown error in the packaged main process, not a simulated one. The
@@ -879,6 +924,7 @@ app.whenReady().then(() => {
     version: buildIdentity().version,
     commit: buildIdentity().commit,
     safeMode: { on: SAFE_MODE.on, sentence: SAFE_MODE.sentence },
+    crashNotice: () => CRASH_NOTICE.current,
     simRoot: simRoots({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, cwd: process.cwd() }).root,
     home: homedir(),
     ledger,

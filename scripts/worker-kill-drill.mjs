@@ -12,7 +12,7 @@
  *
  * This drill proves both on the packaged build, mid-run, with the run's own words read off the page:
  *
- *   1. SIGKILL the backend. The pipe closes, the session records `the physics backend exited with -9`,
+ *   1. SIGKILL the backend. The pipe closes, the session records `the physics backend was killed by SIGKILL`,
  *      the run stops at the step it was in, and the surface says so.
  *   2. SIGSTOP the backend of a second run. The pipe stays open and nothing answers, so the run can
  *      only escape by the ceiling: within about a minute it stops with `did not answer <op> in 60 s`.
@@ -304,7 +304,7 @@ try {
   );
   check(
     'the sentence names the backend and what happened to it, in words a person reads on the surface',
-    /physics backend/i.test(firstSentence) && /exited|closed|stopped/i.test(firstSentence),
+    /physics backend/i.test(firstSentence) && /exited|closed|stopped|killed/i.test(firstSentence),
     `"${firstSentence.slice(0, 260)}"`,
   );
 

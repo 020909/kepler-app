@@ -30,6 +30,7 @@ import { FirstLaunch } from './stations/adopt/FirstLaunch';
 import { CredentialsPanel } from './components/CredentialsPanel';
 import { OperationPane } from './components/OperationPane';
 import { ConsentPanel } from './components/ConsentPanel';
+import { CrashNotice } from './components/CrashNotice';
 import { SafeModeNotice } from './components/SafeModeNotice';
 import { CommandPalette } from './components/CommandPalette';
 import { LayoutControls } from './components/LayoutControls';
@@ -162,6 +163,20 @@ export function App(): JSX.Element {
     if (typeof bridge?.safeMode !== 'function') return;
     void bridge.safeMode().then((status) => setSafeModeSentence(status.on ? status.sentence : '')).catch(() => undefined);
   }, []);
+  /**
+   * What this window is owed about a renderer it lost — this run's, or the last one's. Asked on
+   * mount rather than pushed, because the page that has to show it is the reload that followed the
+   * death: a pushed message would land in the renderer that died.
+   */
+  const [crashNotice, setCrashNotice] = useState<{ readonly sentence: string; readonly report: string | null }>({ sentence: '', report: null });
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (typeof bridge?.crashNotice !== 'function') return;
+    void bridge
+      .crashNotice()
+      .then((notice) => setCrashNotice({ sentence: notice.sentence, report: notice.report }))
+      .catch(() => undefined);
+  }, []);
   const adoption = useAdoption();
   const adopting = adoption.phase === 'reading' || adoption.phase === 'found' || adoption.phase === 'empty';
   /**
@@ -239,6 +254,7 @@ export function App(): JSX.Element {
         </div>
       ) : null}
       <SafeModeNotice sentence={safeModeSentence} />
+      <CrashNotice sentence={crashNotice.sentence} report={crashNotice.report} />
       <CommandPalette open={paletteOpen} items={paletteItems} onChoose={chooseFromPalette} onClose={() => setPaletteOpen(false)} />
       {adopting ? (
         <div className="shell-adopt">
