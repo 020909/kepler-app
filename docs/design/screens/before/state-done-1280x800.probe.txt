@@ -1,0 +1,58 @@
+scene: state-done-1280x800
+image: docs/design/screens/before/state-done-1280x800.png
+pixels: 1280x800
+sha256: 232e41d4d0ccb0822e1c58298c76826e4b6fcfe4b77e5b6aac8694ff5434f55f
+frame: 663 distinct colours, 47.4% dominant
+taken: 2026-12-02T22:46:17.113Z
+
+title: Kepler
+station: train
+surface-state: null
+heading: Train
+subheading: null
+rows: 1
+dataset id: null
+error file: null
+error sentence: 
+text length: 1498
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Train
+canvas: 1048x652 at 232,95
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: started — attempt echo-mx6pt5f6 · exited · exit 0 — word exited exit 0
+subject: 1 × attempt echo-mx6pt5f6 · exited · exit 0
+horizontal overflow: 0px

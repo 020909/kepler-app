@@ -1,0 +1,58 @@
+scene: update-1280x800
+image: docs/design/screens/before/update-1280x800.png
+pixels: 1280x800
+sha256: 7a244e96f92d105244ed13ae4c18f766576d1e184d1a3f743fec497195d55080
+frame: 560 distinct colours, 31.7% dominant
+taken: 2026-12-02T22:45:55.042Z
+
+title: Kepler
+station: loop
+surface-state: needs-you
+heading: Updates
+subheading: Settings
+rows: 1
+dataset id: null
+error file: null
+error sentence: 
+text length: 1435
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: open
+updates section: Updates Check for updates this build carries no update feed: a new version is installed by hand from its dmg Nothing is downloaded on this machine yet, so there is nothing to show in Finder. Kepler 45.4.1 (unknown) is on the manual channel:
+update check: live
+update status: manual
+update sentence: this build carries no update feed: a new version is installed by hand from its dmg
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: What should the robot learn?
+canvas: 1048x636 at 232,109
+data state: null
+workbench: null
+agent pane: null
+model row: unconfigured — not configured — No model connected. Add a key to chat.
+adopt state: null
+loop phase: idle — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: null × null
+horizontal overflow: 0px

@@ -1,0 +1,331 @@
+# The audit before the redesign — what makes each screen look cheap
+
+L24, 2 December 2026, against `main` at `5f55e73c4`.
+
+This is an audit of the product as it stands, not of the redesign. Every paragraph names the frame
+it is about and the number it rests on. The numbers come from three places and they are kept
+separate on purpose:
+
+- **The frames.** 32 PNGs and their probes in `docs/design/screens/before/`, captured through
+  `scripts/capture-surface.mjs` at 1440×900 and 1280×800, in the app's only theme (the registry
+  states "One theme. There is no light variant", so "dark" is not a setting — it is the product).
+  Every run printed `kepler-window: hidden true · visible false · windows 0 · ipc-only true`.
+  The 18 station frames are listed in `manifest.txt`; the 14 additional views in `manifest-views.txt`.
+- **The page's own geometry.** `measurements.md` beside this file holds what the live page reported
+  about its own boxes — grid tracks, the rail, the strip, the station head, the resolved padding
+  and the fonts it actually used. That harness lives at `~/.capy/work/l24/measure-geometry.mjs`,
+  ran with the same `KEPLER_HIDDEN`/`KEPLER_IPC_ONLY` guarantees, and wrote its JSON there; the
+  table in `measurements.md` is generated from it.
+- **The stylesheets.** Where a number is a rule rather than a rendering, the file and line are
+  named.
+
+A picture on this machine is not evidence by itself, and neither is a probe on its own; the two
+together are, which is why nothing below rests on one of them alone.
+
+Two screens are **not captured**: the Settings sheet at 1440×900 (only `update-1280x800.png`
+exists, which is the sheet's Updates section at 1280) and a window below 1280×800, which the
+product does not lay out for. Nothing is said about either.
+
+---
+
+## The shell, measured
+
+**The top of the window is three bars totalling 109 px, and one of them is one pixel taller than
+another.** Above the canvas: the iteration strip (48 px, `station-*-1440x900.png`), the context bar
+(30 px), and the layout controls (31 px), which is where the station begins at y=109. The strip
+carries a 1 px bottom hairline; the context bar carries none; the layout controls carry none. Three
+stacked bars with one rule between them is already a lot of chrome, and the one-pixel difference
+between the second and third is invisible until you measure it and then cannot be unseen.
+
+**The bars shrink when a station is tall.** The same three bars measure 109 px with Code open
+(`station-code-1440x900.png`), 104 px with Record open (`station-record-1440x900.png`) and 98 px
+with Train open (`station-train-1440x900.png`), because the strip is the only one of the three with
+a fixed height and the other two are content-sized inside a flex column. The chrome moves by 11 px
+when you change station. Nothing in `design/metrics.ts` describes this — it has `topBarHeight: 48`
+and nothing about the 61 px below it.
+
+**The rail's first gap is 38 px and its next eight are 1 px.** In every station frame the rail rows
+sit at y = 104 (Home), 174 (Project), 207, 240, 273, 306, 339, 372, 405 — so Home is separated from
+Project by 38 px and the remaining eight stations by 1 px each. Either Home is a different kind of
+thing or the gap is a mistake; the 1 px is `gap: 1px` on `.rail`, so the 38 is something else
+entirely. The settings row is 390 px below Evaluate at the foot.
+
+**The rail's padding is `12px 8px 8px 8px`** — 12 px at the top and 8 px at the bottom, with 8 px
+sides, in a product whose space scale is 2, 4, 8, 12, 16, 24, 32. Every one of those numbers is on
+the scale; using three different ones for the four sides is not.
+
+**The context bar pads `0 14px`.** 14 is in the type scale (`--type-body: 14px`) and in no space
+token. It is the only 14 px spacing in the shell.
+
+**`.station` is defined three times, in two files, with three different paddings.** `shell.css:504`
+sets `16px 24px`, the `@media (max-height: 860px)` block at `shell.css:166` sets `12px 24px`, and
+`design/kit.css:9` — which is imported last — sets `24px 32px`. The measured padding at 1280×800 is
+`24px 32px` (`station-data-1280x800.png`), which means **the small-window rule never applies**: an
+800 px-tall window gets the same 24/32 padding as a 900 px one, and the `@media` block that was
+written to tighten it is dead. The same block sets `.strip { height: 44px }`; the measured strip at
+1280×800 is 48 px. Both halves of that media query are overridden by kit.css's later, equally
+specific rules.
+
+**The Home station's padding is asymmetric and neither value is on the scale.** `24px 32px 72px
+32px` at 1440×900 and `24px 32px 64px 32px` at 1280×800 (`station-loop-1440x900.png`,
+`station-loop-1280x800.png`). A 72 px bottom padding is not a token; a 64 px one is not either.
+
+---
+
+## Home — `station-loop-1440x900.png`, `station-loop-1280x800.png`
+
+**This screen is the only one that uses a 30 px heading, and it writes its own leading to get
+there.** The title measures 30 px / 40 px. `loop.css:30-32` sets `font-size: var(--type-stat)` —
+the token reserved for a statistic — and then `line-height: 40px`, a literal. `--leading-stat` is
+36 px, so the pair is neither the stat pair nor any other pair in the registry. Against the other
+eight stations' 24 px / 30 px this is the one heading that changed size when somebody wanted Home
+to feel bigger.
+
+**The heading is inset 408 px from the station's own left padding edge.** The station's content
+starts at x=264 (232 rail + 32 padding); the `.loop-head` box starts at x=640.8 and is 390.4 wide,
+because `loop.css:26-28` centres it and the form below it is 720 wide. There are three content
+widths on one screen — 390.4 for the heading, 720 for the ask form, 460 for the empty state — and
+none of them is the 1144 available. That is what makes the screen read as unfinished: nothing lines
+up with anything else.
+
+**It is also the only station whose content starts 140 px below its own top edge**: station top
+109, first child 249.5. The other stations put their head at 133, i.e. their 24 px padding.
+
+**Eleven pixels appears nine times and is not a token.** The registry's smallest type step is
+`--type-micro: 12px`. `shell.css:331` and `shell.css:434` set `font-size: 11px`, and
+`components/takes.css` sets it four more times. The measured font list for this frame contains
+`11px / 21px`, `11px / 16px` and `11px / 21px / 500` as three distinct styles. Below the smallest
+token, by hand, three ways.
+
+**Fourteen text nodes render at `12px / 21px`.** The registry pairs 12 px with
+`--leading-micro: 16px`. Twenty-one is `--leading-body`. So the micro size is wearing the body's
+line height in more than a third of this screen's text, which is why small labels look loose.
+
+**Fifteen distinct type styles and six text colours on one screen.** The other stations land
+between 13 and 19 styles; Home is 15. There is no screen in the product with fewer than 13.
+
+**Two thirds of the frame is one colour.** The probe reads 427 distinct colours with 66.8 % of the
+frame the same pixel. The stylesheet knows why: the only backgrounds in use are `#0F0E0D` (canvas),
+`#141312` (rail), `#1B1A18` (elevated) and `#22211F` (card) — a four-step ladder whose top two
+neighbours differ by 7 units per channel, which at this darkness is a hairline rather than a step.
+
+---
+
+## Project — `station-project-1440x900.png`, `station-project-1280x800.png`
+
+**The station is 265 px tall in a 852 px canvas: 31 % of the available height.** The probe reads
+578 characters of text. Below the empty state there are 587 px of nothing.
+
+**The screen is one box.** `.station-head` (30 px) and a `.empty-state` at 460×171 — half the width
+of the 1144 column, hard against the left padding — and then stop. There is no second column, no
+summary, no list of what a project contains. If this is a station, it is a station with one row.
+
+**The heading is 24 px and the empty state's copy is 12–14 px, but the box below the heading is 171
+px tall** — for a heading, a sentence and a button. That is a 171 px box whose content is one line
+of explanation, which is the visual signature of a container sized by its own padding rather than
+by what is in it.
+
+---
+
+## Code — `station-code-1440x900.png`, `station-code-1280x800.png`
+
+**A 332 px station in an 852 px canvas, with the bottom dock parked underneath it at y=441.** The
+"bottom dock" is not at the bottom: it begins 49 % of the way down the window, immediately after
+the station, and leaves 428 px of empty canvas below it. A dock that follows its content is a panel;
+calling it a dock and drawing it mid-window is the mismatch.
+
+**The content is three visible rows.** Station head (30), the view switcher (`div.code-views`,
+236.3×28), and the workbench (1144×194). That is 252 px of interface in a 1208 px column. The probe
+counts 586 characters — the least text of any station except Evaluate — over a progress bar, a
+button row and a sentence.
+
+**The view switcher is 236.3 px wide inside a 1144 px row.** 236.3 is a content width — the box the
+switcher's own children add up to — and it is not a token, so whether it aligns with anything else
+on the screen is a coincidence rather than a rule.
+
+**14 distinct type styles here, 19 on Record.** Code carries the fewest of the two, and the
+difference between them is that Record renders the same shell with more panels open.
+
+---
+
+## Record — `station-record-1440x900.png`, `station-record-1280x800.png`
+
+**The heading the probe read is the wrong one, and that is a real defect.** Record's frames report
+heading "What should the robot learn?" — Home's question. `StationSurface.tsx:38-49` renders a
+`record-window` containing a `record-under` layer marked `aria-hidden` and `inert`, and the live
+`section.station.record-layer` on top of it. Both layers contain an `h1.station-title`, and the
+under layer comes first in the document, so `document.querySelector('h1')` returns the covered
+screen's heading. `inert` keeps that out of a screen reader, so this is not an accessibility
+failure — it is worse in one narrow way: every tool, every probe and every scrape of this window
+gets the wrong name for the screen, and the capture harness that produced this audit did exactly
+that. Any verification of this station that trusts the first `h1` is verifying Home.
+
+**Record wears Code's clothes.** Its children are `.station-head`, `.code-views` (236.3×28 — the
+same box as Code's switcher) and `.code-workbench` (1144×194 — the same box as Code's workbench).
+Two stations, one component set, no naming that says so.
+
+**19 distinct type styles and 7 text colours** — the most type in the product, on a station that
+occupies 39 % of the canvas. The extra five styles against Code are the rig cells and their labels;
+the frame reads 1,395 characters, which is more than double Code's 586 in the same 332 px.
+
+**The station sits 5 px higher than the others** (y=103.9 against 109) because the bars above it
+compress, so Record's top edge does not line up with Code's when you switch between them.
+
+---
+
+## Train — `station-train-1440x900.png`, `station-train-1280x800.png`
+
+**This is the only station that scrolls, and it admits it.** `.station.train` computes
+`overflow-y: auto` with `scrollHeight 1150` against `clientHeight 749` — 401 px of form below the
+fold. The harness knows: `deploy-1280x800.png` and its two siblings need `scrollTo` to photograph
+the arm controls at all. A station whose own capture has to scroll to find the button is a station
+whose primary action is off-screen at the size the product is designed for.
+
+**The chrome above it is 11 px shorter than everywhere else** (98 px against 109), so the one screen
+with too much content is also the one where the header stack gives way, unevenly, by an amount
+nobody chose.
+
+**Two columns, then a form that runs the height of both.** The children are a full-width head, a
+566-wide `.code-views`, and a 566-wide unclassed `div` that measures **1,060 px tall**. An unclassed
+`div` carrying a thousand pixels of form is the clearest sign that this screen was assembled rather
+than designed; everything else in the product has a name.
+
+**18 distinct type styles.** Only Record has more. On a screen whose subject is a sequence of
+decisions, the heading, the field labels, the help text, the unit suffixes and the fixture notes are
+all sized separately.
+
+**586... 749 px of station, 1,429 characters.** It is one of the two stations that fills its canvas
+(88 %), and it is the one that looks most like a settings form.
+
+---
+
+## Data — `station-data-1440x900.png`, `station-data-1280x800.png`
+
+**218 px of station in 852 px of canvas: 26 %, the emptiest screen in the product.** `data-empty` is
+1144×124 — full width, unlike every other empty state at 460 — and the probe reads 857 characters.
+So this screen is a single full-width band of explanation and 634 px of nothing beneath it.
+
+**It is also the only station whose empty state is full width**, which means the one screen that
+most resembles the others least is the one with the same job as the others: saying how to start.
+
+**`data-1280x800.png` is the same screen with a folder open**, and it is the one frame in the
+capture set where the page reads a real path off disk. It reports `rows: 0` and an error file,
+because the repository's only dataset carries no `meta/episodes`. The picture is honest; the screen
+is empty for a reason, and the reason is one sentence at the top of an otherwise blank window.
+
+---
+
+## Visualise — `station-visualise-1440x900.png`, `station-visualise-1280x800.png`
+
+**736 px of station, 622 characters, and the same 460×171 empty state as Project.** Two children:
+the head and the box. The station fills 86 % of the canvas — not because there is content but
+because the container is sized to the window and the empty state is centred in it.
+
+**Visualise and Project render the identical empty-state box at the identical size** (460×171) and
+differ only in the copy. `station-project-1440x900.png` and `station-visualise-1440x900.png` are two
+names for one layout: a heading, a 460 px box, and a large area of nothing, at two different
+heights.
+
+---
+
+## Replay — `station-replay-1440x900.png`, `station-replay-1280x800.png`
+
+**442 px, four children: head, empty state, attribution panel, cross-sim panel.** The empty state at
+460×150 sits above two full-width panels (1144×73 and 1144×93), so the eye crosses a narrow box, a
+wide bar, and another wide bar in 442 px. Three different widths in one column.
+
+**The panels are 73 and 93 px tall** — 20 px apart, neither of them a token, both driven by their
+own content. Two panels that do the same kind of job (a report over the run) at two different
+heights, 20 px apart.
+
+**The probe reads 1,310 characters over 442 px of station.** Replay is the screen where text is
+doing all the work: there is no timeline, no scrubber and no picture in the frame, so a report over
+a run is two paragraphs of prose and two bars.
+
+---
+
+## Evaluate — `station-evaluate-1440x900.png`, `station-evaluate-1280x800.png`
+
+**This station has no `.station-head`.** Its first child is `header.evaluate-head` — a different
+class doing the same job, outside the kit rule that styles every other station's header. It lands on
+the same 30 px and the same 24 px title because the styles are restated, which is exactly the
+duplication `kit.css` exists to prevent. The measurement reads `head: none` because nothing in this
+station matches the selector every other station uses.
+
+**244 px in 852: 29 %, and 565 characters — the least text of any station.** A heading, a 460×150
+empty state and a stop. The thinnest screen in the product is the one whose subject (did the policy
+work?) is the product's actual output.
+
+---
+
+## The additional views
+
+**`first-launch-1280x800.png` is 95.5 % one colour.** The probe's dominant-pixel share is the
+highest in the set by 15 points; the next highest station is 77.5 %. Five rows of text, 1,918
+characters, over a field that is 95.5 % a single dark value. Of everything in this audit, this is
+the frame that most looks like a placeholder, and it is the first screen a person ever sees.
+
+**`deploy-1280x800.png`, `deploy-halt-1280x800.png` and `deploy-refused-1280x800.png` are three
+states of one 1,420–1,717 character form**, all needing a scroll to reach the state they photograph.
+The halt and refused frames carry 1,611 and 1,717 characters, so the difference between "the stop is
+latched" and "the stop is refused" is about 100 characters in a form the person is scrolling.
+
+**`update-1280x800.png` is the only Settings frame, and its dominant share is 31.7 %** — the lowest
+in the set, because it is the one screen with a dialog over content. It is the visual proof that the
+product *can* carry density: the sheet's layered surfaces give 560 distinct colours where a station
+gives 330–430.
+
+**The five `state-*.png` frames** (loading, partial, done, error, permission) are 1,267–1,520
+characters each and 45.8–47.4 % dominant except `state-permission-1280x800.png`, which is 32 % — the
+permission state is the only one of the five that puts a second surface on screen. Four of the five
+states are the same empty canvas with different sentences.
+
+---
+
+## Cross-cutting: the type scale has no ratio
+
+The registry ships nine sizes: 12, 13, 14, 15, 17, 24, 30, 44, 64. The steps between them are
+1.083, 1.077, 1.071, 1.133, 1.412, 1.25, 1.467, 1.455. Four of the nine steps live inside a 3 px
+band (12–15 px) where the ratios differ by 1 %, and the next jump is 41 %. That is not a scale, it
+is a list — and it is why screens carry 13 to 19 distinct type styles: there is always another step
+available, so there is never a reason to reuse one.
+
+Measured consequences: Home's heading is 30 px because `--type-stat` was the nearest token big
+enough, and Train needs 18 styles because 12, 13 and 14 are all legal for a field label.
+
+## Cross-cutting: three tokens are emitted and unread, and two of them are wrong
+
+`--strip-height: 32px` is emitted by the registry and read by no stylesheet (0 uses). The strip
+measures 48 px, which is `SHELL_METRICS.topBarHeight`, so the emitted value is 16 px from the drawn
+one. `--inspector-width: 360px` is emitted and then shadowed by `.shell`'s own `320px`
+(`shell.css:73-75`) and by `SHELL_METRICS.inspectorWidth`, which also says 320 — so the registry is
+40 px from the number the frame uses. `--rail-width: 48px` is the one of the three that is right: it
+matches `SHELL_METRICS.railCollapsedWidth`, and the 232 px drawn is `railWidth`. The pattern is the
+same either way — a token nobody reads is a token nobody checks, and two of the three have drifted
+away from the numbers the layout actually uses.
+
+## What is not a finding
+
+Three things in this build look like defects and are positions, and a redesign that "fixes" them
+would undo a decision:
+
+- **There is no shadow anywhere.** `shell.css` says so in its header comment, and depth is carried
+  by the surface ladder and a 1 px hairline. It is a defensible look; the cheapness above comes from
+  empty space and inconsistent numbers, not from flatness.
+- **There is one theme.** `tokens.generated.css` states there is no light variant and no attribute
+  switches it. A redesign that adds a theme is a scope decision, not a fix.
+- **The rail is 232 px, not the registry's 48 px.** The 48 px value in the registry is the collapsed
+  glyph strip; `.shell` overrides it locally and `design/metrics.ts` is the authority. The dead
+  token is the finding; the 232 px is correct.
+
+## The five cheapest things to fix, in order
+
+1. **Delete the `@media (max-height: 860px)` block or make it win.** It is currently dead code that
+   claims the small window is handled.
+2. **Give `.station` one definition.** Three paddings across two files is why a 1280 window and a
+   1440 window lay out identically and why the small-window rules cannot be reasoned about.
+3. **Make the top chrome one bar of 109 px, or three bars of one height.** 48 + 30 + 31, shrinking
+   to 98 on Train, is the first thing a designer would redraw.
+4. **Retire 11 px and give 12 px its own leading.** Nine nodes below the smallest token and fourteen
+   at body leading under a micro size is the difference between "small print" and "unfinished".
+5. **One empty state, one width.** 460×171 on four stations, 460×150 on two, 1144×124 on one.

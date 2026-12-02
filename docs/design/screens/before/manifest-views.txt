@@ -1,0 +1,14 @@
+first-launch-1280x800 | 1280x800 | 466c | 95.5% | 3cf80ca6d1a8c679 | loop | needs-you | 1918ch | null×
+deploy-1280x800 | 1280x800 | 627c | 65.2% | d129450644f989ef | train | none | 1420ch | null×
+deploy-halt-1280x800 | 1280x800 | 594c | 65.9% | e494a4b71af653bf | train | none | 1611ch | null×
+deploy-refused-1280x800 | 1280x800 | 612c | 65.4% | 95883e7dbada2859 | train | none | 1717ch | null×
+data-1280x800 | 1280x800 | 638c | 47.1% | d926206a994dc911 | data | error | 1382ch | null×
+cross-sim-1280x800 | 1280x800 | 687c | 65.2% | 142dc1741a9ec414 | replay | none | 1482ch | null×
+attribution-1280x800 | 1280x800 | 724c | 55.8% | 6264ffc3913798a9 | replay | none | 1491ch | null×
+physical-1280x800 | 1280x800 | 731c | 51.7% | 979366d1e881d02a | code | none | 3473ch | null×
+update-1280x800 | 1280x800 | 560c | 31.7% | 7a244e96f92d1052 | loop | needs-you | 1435ch | null×
+state-loading-1280x800 | 1280x800 | 632c | 47.3% | 987737e947ad87a1 | train | started | 1416ch | 1×attempt sleep-mx6pstmu · running
+state-partial-1280x800 | 1280x800 | 803c | 45.8% | 6761857912a35825 | loop | running | 1499ch | 9×parsedone0.0 spick-and-place · table (un
+state-done-1280x800 | 1280x800 | 663c | 47.4% | 232e41d4d0ccb082 | train | started | 1498ch | 1×attempt echo-mx6pt5f6 · exited · exit 0
+state-error-1280x800 | 1280x800 | 634c | 46.9% | 0b060b7e086d51ec | data | error | 1520ch | 1×Data/Users/alymaknojiya/.capy/worktrees/
+state-permission-1280x800 | 1280x800 | 509c | 32% | c55d0137c9c7babf | loop | needs-you | 1267ch | 1×No model connected. Add a key to chat.

@@ -1,0 +1,58 @@
+scene: station-project-1280x800
+image: docs/design/screens/before/station-project-1280x800.png
+pixels: 1280x800
+sha256: d803c7e53ba454d34249272a109e8445f99e7b882324d1806433061460251ac3
+frame: 422 distinct colours, 68% dominant
+taken: 2026-12-02T22:43:46.268Z
+
+title: Kepler
+station: project
+surface-state: null
+heading: Project
+subheading: null
+rows: 9
+dataset id: null
+error file: null
+error sentence: 
+text length: 578
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Project
+canvas: 1048x265 at 232,109
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: 0 × null
+horizontal overflow: 0px
