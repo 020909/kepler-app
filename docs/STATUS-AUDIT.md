@@ -120,14 +120,24 @@ and 1280 audit (K16/K17). The code behind several of them exists and is tested; 
 because they are load-sensitive. The safe suite is green; it is not the whole suite. The full
 `pnpm test` was not run in this audit.
 
-Corrected 2 December: both files were diagnosed rather than re-quarantined. `experiment-preflight`'s
-two experiment tests measured 75.2 s and 58.5 s alone against a 120 s ceiling, which is a ceiling
-sized for an idle machine on a laptop four lanes share; `episode-budget` measured 175 s against a
-240 s ceiling with the build inside it, and the harness's readiness wait was 15 s for a page the
-suite itself was starving. Both ceilings now state the measurement beside them and both waits name
-themselves instead of surfacing as a bare timeout. `package.json`'s `test:safe` still carries the two
-exclusions until the main process owner drops them; the full run's counts are reported to the
-orchestrator.
+Corrected 2 December: both files were diagnosed rather than re-quarantined, and the diagnosis was not
+what the exclusion said.
+
+`experiment-preflight` was not load-sensitive. It was **not hermetic**: `runExperiment` takes a
+training port that defaults to `trainOnKaggle`, and on a machine with a stored Kaggle credential that
+path reads the quota and can open an upload over https with no timeout. The suite run that hung for a
+whole ten-minute budget held one established https socket to a Google host and an event loop with
+nothing else in it. With the port injected and refusing locally — a refusal is still one of the nine
+rows, so both claims the file makes are unchanged — the whole file runs in **1.35 s**, against the
+75.2 s and 58.5 s it used to take when the network answered and the never-finish it took when it did
+not.
+
+`episode-budget` was not a container for a slow table either: the harness that drives it deleted its
+Chromium profile with a synchronous recursive remove at exit, racing Chromium's own writes, so a
+finished 545 s run reported `ENOTEMPTY` with a directory name where the reason should be. Cleanup now
+retries and never decides the verdict, and the readiness wait is 45 s rather than 15 s for a page the
+suite itself was starving. `package.json`'s `test:safe` still carries the two exclusions until the
+main process owner drops them; the full run's counts are reported to the orchestrator.
 
 ## Half-made, by user-visible behaviour
 
