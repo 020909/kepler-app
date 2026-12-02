@@ -606,9 +606,9 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K9.21 Write `docs/attribution.md`: the loop, the limits and the coupling case. · test: every claim cites a test
 - [x] K9.22 Add `pnpm attribute:bench` over the three fixtures. · test: writes `docs/attribution.json`
 - [x] K9.23 Run the safe suite twice. · test: green
-- [blocked] K9.24 Screenshot the panel at 1280x800. · test: one capture — blocked: no panel component exists in `src/renderer/src/stations/` and renderer station files are outside this lane; the panel's content is `src/main/attribution/panel.ts` with `tests/attribution-panel.test.ts`, so there is nothing to capture yet
+- [ ] K9.24 Screenshot the panel at 1280x800. · test: one capture · [blocked] no panel component exists in `src/renderer/src/stations/` and renderer station files are outside this lane; the panel's content is `src/main/attribution/panel.ts` with `tests/attribution-panel.test.ts`, so there is nothing to capture yet
 - [x] K9.25 Write the K9 note with the three ranked results. · test: matches the JSON
-- [blocked] K9.26 Update the capability matrix: Attribute demonstrated on the Panda. · test: cell cites K9 — blocked: `docs/capability-matrix.md` is not this lane's file; the cells to change are named in the lane report
+- [ ] K9.26 Update the capability matrix: Attribute demonstrated on the Panda. · test: cell cites K9 · [blocked] `docs/capability-matrix.md` is not this lane's file; the cells to change are named in the lane report
 - [x] K9.27 Gate: the two injected bugs are found and the coupled case is not overclaimed.
 - [x] K9.28 Commit and update `PROGRESS.md`.
 
@@ -716,7 +716,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K12.8 Highlight the changed geometry in the 3D view with the old outline behind it. · test: two outlines for one change
 - [x] K12.9 Show the assumptions a proposal depends on. · test: a unit fix lists the convention
 - [x] K12.10 Add the undo history: every accept is a row, every undo restores the previous bytes. · test: create, modify and delete each undo cleanly
-- [blocked] K12.11 Support a multi-file proposal as one review with one accept. · test: three files, one undo — blocked: the review half is done — `AcceptGate.review` validates three documents as one proposal and one accept (`tests/proposal-gate-accept.test.ts`) — but one undo for three files needs a grouped write in `src/main/code/session.ts:298-360`, which is not this lane's file: `accept` and `undo` each act on one file and one `lastWrite` row
+- [ ] K12.11 Support a multi-file proposal as one review with one accept. · test: three files, one undo · [blocked] the review half is done — `AcceptGate.review` validates three documents as one proposal and one accept (`tests/proposal-gate-accept.test.ts`) — but one undo for three files needs a grouped write in `src/main/code/session.ts:298-360`, which is not this lane's file: `accept` and `undo` each act on one file and one `lastWrite` row
 - [x] K12.12 Refuse an accept when a file changed on disk since the proposal. · test: `STALE_PROPOSAL`
 - [x] K12.13 Add the agent tool `proposePhysicalFix` bound to a finding. · test: the tool returns a diff, not prose
 - [x] K12.14 Add transcript rows for validate, smoke, A/B, accept and undo. · test: five row kinds
@@ -726,11 +726,11 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K12.18 Negative fixture: a proposal that improves the score by changing the predicate is refused. · test: `PREDICATE_CHANGED`
 - [x] K12.19 Negative fixture: a proposal that memorizes the test set is refused by the leakage check. · test: the refusal names the overlap
 - [x] K12.20 Write `docs/agent-edits.md`: the pipeline, the refusals and the undo contract. · test: every claim cites a test
-- [blocked] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12 — blocked: `docs/capability-matrix.md` is not this lane's file; the cells to change are named in the lane report
+- [ ] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12 · [blocked] `docs/capability-matrix.md` is not this lane's file; the cells to change are named in the lane report
 - [ ] K12.22 Run the safe suite twice. · test: green
-- [blocked] K12.23 Screenshot the physical diff at 1280x800. · test: one capture — blocked: no physical-diff component exists in `src/renderer/src/stations/` and renderer station files are outside this lane; the physical diff itself is `src/main/code/physical-diff.ts` with `tests/physical-diff.test.ts`
-- [blocked] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row — blocked: `docs/perf-budget.md` is not this lane's file; the measured smoke-gate cap is asserted in `tests/attribution-tools.test.ts` and the row is named in the lane report
-- [blocked] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown — blocked: the K12 note lives in `docs/agent-edits.md`, which is not this lane's file; the undo evidence is `tests/demo-agent-edit.test.ts` and the sentences to quote are in the lane report
+- [ ] K12.23 Screenshot the physical diff at 1280x800. · test: one capture · [blocked] no physical-diff component exists in `src/renderer/src/stations/` and renderer station files are outside this lane; the physical diff itself is `src/main/code/physical-diff.ts` with `tests/physical-diff.test.ts`
+- [ ] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row · [blocked] `docs/perf-budget.md` is not this lane's file; the measured smoke-gate cap is asserted in `tests/attribution-tools.test.ts` and the row is named in the lane report
+- [ ] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown · [blocked] the K12 note lives in `docs/agent-edits.md`, which is not this lane's file; the undo evidence is `tests/demo-agent-edit.test.ts` and the sentences to quote are in the lane report
 - [ ] K12.26 Gate: every agent edit is reviewable, testable, reversible and refused when it games the measurement.
 - [ ] K12.27 Commit and update `PROGRESS.md`.
 
