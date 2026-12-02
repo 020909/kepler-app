@@ -95,6 +95,23 @@ async function main() {
   /** The dock and the dmg carry the mark, not Electron's default icon. */
   await cp(path.join(root, 'build/icon.icns'), path.join(appPath, 'Contents/Resources/Kepler.icns'));
 
+  /**
+   * The three values a person is told when they ask what this build is: the version, the commit it
+   * was made from and when it was made. They are read once, here, and written into the bundle so the
+   * About panel, `--version` and the release check can only ever agree. The version comes from
+   * `package.json` unless `KEPLER_VERSION` overrides it, and the commit is `unknown` rather than a
+   * guess when this is not a git checkout.
+   */
+  const versionFile = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+  const version = process.env['KEPLER_VERSION'] ?? versionFile.version ?? '0.0.0';
+  const commit = await run('git', ['rev-parse', '--short=9', 'HEAD'], { cwd: root })
+    .then((result) => result.stdout.trim())
+    .catch(() => 'unknown');
+  const dirty = await run('git', ['status', '--porcelain'], { cwd: root })
+    .then((result) => result.stdout.trim() !== '')
+    .catch(() => false);
+  const builtAt = new Date().toISOString();
+
   const plistPath = path.join(appPath, 'Contents/Info.plist');
   const plist = await readFile(plistPath, 'utf8');
   const patched = plist
@@ -111,7 +128,17 @@ async function main() {
       /<key>CFBundleIdentifier<\/key>\s*<string>[^<]*<\/string>/,
       '<key>CFBundleIdentifier</key><string>ai.kyros.kepler</string>',
     )
-    .replace(/<key>CFBundleIconFile<\/key>\s*<string>[^<]*<\/string>/, '<key>CFBundleIconFile</key><string>Kepler</string>');
+    .replace(/<key>CFBundleIconFile<\/key>\s*<string>[^<]*<\/string>/, '<key>CFBundleIconFile</key><string>Kepler</string>')
+    /**
+     * The version macOS shows in Finder and in About. The copied Electron bundle carries Electron's
+     * own version in both keys, and a Finder "Get Info" that says 45.4.1 is a build whose identity is
+     * somebody else's.
+     */
+    .replace(
+      /<key>CFBundleShortVersionString<\/key>\s*<string>[^<]*<\/string>/,
+      `<key>CFBundleShortVersionString</key><string>${version}</string>`,
+    )
+    .replace(/<key>CFBundleVersion<\/key>\s*<string>[^<]*<\/string>/, `<key>CFBundleVersion</key><string>${commit}</string>`);
   await writeFile(plistPath, patched);
 
   const resources = path.join(appPath, 'Contents/Resources/app');
@@ -133,8 +160,14 @@ async function main() {
   await copyRuntimeModules(path.join(root, 'node_modules'), path.join(resources, 'node_modules'));
   await writeFile(
     path.join(resources, 'package.json'),
-    `${JSON.stringify({ name: 'kepler', version: '0.1.0', main: 'out/main/index.js' }, null, 2)}\n`,
+    `${JSON.stringify({ name: 'kepler', version, main: 'out/main/index.js' }, null, 2)}\n`,
   );
+  /**
+   * The build's identity, beside the code that reports it. `dirty` is not decoration: a bundle made
+   * from a tree with uncommitted changes cannot be reproduced from its commit, and the About panel is
+   * the only place a person would ever find that out.
+   */
+  await writeFile(path.join(resources, 'build-info.json'), `${JSON.stringify({ version, commit, builtAt, dirty }, null, 2)}\n`);
 
   /**
    * A read-write image, mounted so the Applications link can be written, then converted. The link
@@ -163,6 +196,7 @@ async function main() {
   console.log(`package: ${path.relative(root, appPath)}`);
   console.log(`package: ${path.relative(root, dmgPath)} (${Math.round(size / 1_000_000)} MB, unsigned)`);
   console.log(`package: sha256 ${digest}`);
+  console.log(`package: version ${version} · commit ${commit}${dirty ? ' (working tree has uncommitted changes)' : ''} · built ${builtAt}`);
 }
 
 await main();

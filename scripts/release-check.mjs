@@ -57,6 +57,46 @@ if (missingCsp.length > 0) {
 }
 
 /**
+ * The build's identity: the version, the commit and the time, in the three places a person or a
+ * program can ask. `app.getVersion()` reads the resources' `package.json`, Finder and About read
+ * `Info.plist`, and `build-info.json` is the record both were written from — so a bundle whose three
+ * answers disagree is a build whose name is a rumour.
+ *
+ * `Kepler --version` is not asserted here: this build has no handler for it, so the binary boots the
+ * window instead of printing, and a check that opens a window on somebody's screen to answer a
+ * question is worse than the question. That handler is reported to the owner of the main process.
+ */
+const identityFile = path.join(root, 'dist/Kepler.app/Contents/Resources/app/build-info.json');
+let identity;
+try {
+  identity = JSON.parse(await readFile(identityFile, 'utf8'));
+} catch (error) {
+  console.error(`release: the bundle has no readable build-info.json (${String(error)}), so it cannot say what it is`);
+  process.exit(1);
+}
+const shippedVersion = JSON.parse(await readFile(path.join(root, 'dist/Kepler.app/Contents/Resources/app/package.json'), 'utf8')).version;
+const plist = await readFile(path.join(root, 'dist/Kepler.app/Contents/Info.plist'), 'utf8');
+const plistVersion = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]*)<\/string>/.exec(plist)?.[1] ?? '';
+const plistCommit = /<key>CFBundleVersion<\/key>\s*<string>([^<]*)<\/string>/.exec(plist)?.[1] ?? '';
+const builtAt = Date.parse(identity.builtAt ?? '');
+const disagreement = [
+  identity.version === undefined ? 'build-info.json has no version' : null,
+  identity.commit === undefined ? 'build-info.json has no commit' : null,
+  Number.isNaN(builtAt) ? 'build-info.json has no parseable build time' : null,
+  shippedVersion === identity.version ? null : `the bundle's package.json says ${String(shippedVersion)} and build-info.json says ${String(identity.version)}`,
+  plistVersion === identity.version ? null : `Info.plist says ${plistVersion || 'nothing'} and build-info.json says ${String(identity.version)}`,
+  plistCommit === identity.commit ? null : `Info.plist records commit ${plistCommit || 'nothing'} and build-info.json says ${String(identity.commit)}`,
+  Number.isNaN(builtAt) || Math.abs(artefact.mtime.getTime() - builtAt) < 3_600_000
+    ? null
+    : `the dmg was written at ${artefact.mtime.toISOString()} and the recorded build time is ${String(identity.builtAt)}`,
+].filter((entry) => entry !== null);
+if (disagreement.length > 0) {
+  for (const line of disagreement) console.error(`release: ${line}`);
+  process.exit(1);
+}
+console.log(`release: identity ${identity.version} · ${identity.commit}${identity.dirty === true ? ' (built from a tree with uncommitted changes)' : ''} · ${identity.builtAt}`);
+
+/**
  * The runner ships inside the bundle, and this is the assertion that stops a dmg which cannot start
  * a run from being handed to anybody. Checked as a file the packaged application would launch, from
  * the packaged resources rather than the checkout, because the two are different trees.
