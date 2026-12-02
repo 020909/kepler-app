@@ -44,8 +44,14 @@ capability is missing), **offline** (the endpoint or the worker is not answering
 
 Recorded here rather than implied by a blank space:
 
-- **Offline** has a sentence in the agent pane and nowhere else. A station whose worker dies shows
-  the panel boundary's error, not an offline state of its own.
+- **Offline** is not reachable in this build, and it is not in the agent pane either — that sentence
+  does not exist. The update check is the one channel an offline answer could come from, and for an
+  unsigned build its own status word is `manual`, because there is no feed to be offline from:
+  `docs/captures/update-1280x800.probe.txt` reads `update status: manual`. A station whose worker
+  dies shows the panel boundary's error, not an offline state of its own.
+- **Cancelled** is drawn by `LoadingState` and mounted nowhere. No attempt, operation, run or scan in
+  this build exposes a stop a person can press, so the state exists as a component and as a test and
+  never as a frame.
 - **Permission denied** exists for the model key and the cache root. It does not exist for a
   folder Kepler cannot read, which shows `Could not read` with the operating system's reason.
 - **Replay** shows a sentence with no way out when no evaluations are open. Code, Evaluate and Home
