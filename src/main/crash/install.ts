@@ -22,16 +22,24 @@ export interface CrashHandlerOptions {
   readonly logTail?: () => readonly string[];
   /** Called after a fatal main crash is written, so the handler cannot leave a broken process alive. */
   readonly exit?: () => void;
+  /**
+   * Where a fatal main crash leaves its marker, which the next launch reads to decide on safe mode.
+   * Omitted by a caller that only wants the report; the surface that boots with safe mode passes it.
+   */
+  readonly fatalMarker?: string;
 }
 
 export function installCrashHandlers(options: CrashHandlerOptions): void {
-  const write = (kind: CrashKind, message: string, stack: string | null): void => {
+  const write = (kind: CrashKind, message: string, stack: string | null, fatal = false): void => {
     try {
       mkdirSync(options.dir, { recursive: true });
       const report = buildCrashReport({ kind, message, stack, version: options.version, commit: options.commit, logTail: options.logTail?.() ?? [] });
       const file = path.join(options.dir, crashFileName(report.id));
       writeFileSync(file, report.text, { mode: 0o600 });
       chmodSync(file, 0o600);
+      if (fatal && options.fatalMarker !== undefined) {
+        writeFileSync(options.fatalMarker, JSON.stringify({ id: report.id, at: new Date().toISOString(), kind }), { mode: 0o600 });
+      }
     } catch {
       // A crash handler that throws replaces the crash with its own; the console is the fallback.
     }
@@ -39,7 +47,7 @@ export function installCrashHandlers(options: CrashHandlerOptions): void {
 
   options.process.on('uncaughtException', ((error: unknown) => {
     const value = error instanceof Error ? error : new Error(String(error));
-    write('main', value.message, value.stack ?? null);
+    write('main', value.message, value.stack ?? null, true);
     options.exit?.();
   }) as (...args: never[]) => void);
 
