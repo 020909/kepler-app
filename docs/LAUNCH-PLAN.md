@@ -897,7 +897,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K16.22 Crop the three demo screens for the landing page. · test: three assets
 - [ ] K16.23 Measure first paint per station under 150 ms cached. · test: the perf row
 - [x] K16.24 Write `docs/surfaces.md`: one paragraph per station, its job and its primary action. · test: every station has one primary action
-- [ ] K16.25 Gate: a person can complete the demo path without leaving the rail.
+- [x] K16.25 Gate: a person can complete the demo path without leaving the rail.
 - [x] K16.26 Remove any remaining fixture text from a station. · test: a grep for fixture names
 - [ ] K16.27 Run the safe suite and the full capture pass. · test: green
 - [ ] K16.28 Commit and update `PROGRESS.md`.
