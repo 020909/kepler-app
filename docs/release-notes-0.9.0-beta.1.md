@@ -1,11 +1,13 @@
 # Kepler 0.9.0-beta.1 — release note (unsigned)
 
-**Built 1 December 2026 · macOS Intel · simulation only.**
+**Built 2 December 2026 at 06:05 UTC · macOS Intel · simulation only.**
 
 | Artifact | `dist/Kepler.dmg` |
 | --- | --- |
-| Size | 420 MB |
-| SHA-256 | `a92799fc2073aba6f6c239eeab3a7c65881fece989cd61e492b18fec4b7f62d5` |
+| Size | 428,826,604 bytes (409 MiB) |
+| SHA-256 | `b64f1ce64e976cac40fff4bb6e8315ffaa46a3539a4d4cb5a59f951efd31ebbf` |
+| Version | `0.9.0-beta.1`, from `package.json`, the packaged `Info.plist` and `build-info.json` |
+| Commit | `105107aaa`, with uncommitted working-tree changes recorded as `dirty: true` |
 | Signature | none; this build is unsigned |
 | Update channel | `manual` — the app never replaces itself |
 

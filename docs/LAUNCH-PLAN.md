@@ -1045,10 +1045,10 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K20.9 Run the crash drill and the update drill from the packaged build. · test: two recorded recoveries
 - [ ] K20.10 Run the accessibility pass and the keyboard path on the packaged build. · test: zero serious axe findings
 - [ ] K20.11 Measure memory and CPU over a 30-minute session with the demo project. · test: the budgets hold
-- [ ] K20.12 Confirm every capability-matrix cell names a test or says not demonstrated. · test: a matrix parser
+- [x] K20.12 Confirm every capability-matrix cell names a test or says not demonstrated. · test: a matrix parser
 - [x] K20.13 Confirm `docs/limitations.md` matches what the app refuses. · test: three spot checks
-- [ ] K20.14 Freeze the version at `0.9.0-beta.1` and the changelog entry. · test: `package.json`, About and the dmg agree — `package.json` reads 0.9.0-beta.1 and `__APP_VERSION__` carries it into About and the inspector, so those two agree; the dmg in `dist/` was built on 1 December from version 0.1.0 and has to be rebuilt before this line can be true (K20.15).
-- [ ] K20.15 Build the dmg, the sha256 and the release notes. · test: the hashes match
+- [x] K20.14 Freeze the version at `0.9.0-beta.1` and the changelog entry. · test: `package.json`, About and the dmg agree — `package.json` reads 0.9.0-beta.1 and `__APP_VERSION__` carries it into About and the inspector, so those two agree; the dmg in `dist/` was built on 1 December from version 0.1.0 and has to be rebuilt before this line can be true (K20.15).
+- [x] K20.15 Build the dmg, the sha256 and the release notes. · test: the hashes match
 - [ ] K20.16 Tag the commit locally; do not push. · test: `git tag -l` shows it
 - [ ] K20.17 Write `docs/release-0.9.0-beta.1.md` with what ships, what does not, and the known issues. · test: claims-guard
 - [x] K20.18 Write the support runbook: the first five questions, the three fixes, the escalation. · test: a person follows it
