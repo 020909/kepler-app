@@ -8,7 +8,7 @@
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import type { MujocoAnswer, MujocoCode, MujocoContact, MujocoLoad, MujocoRun, MujocoSnapshot } from '../../shared/mujoco.ts';
+import type { MujocoAnswer, MujocoCode, MujocoContact, MujocoLoad, MujocoModelReport, MujocoRun, MujocoSnapshot } from '../../shared/mujoco.ts';
 
 export class MujocoError extends Error {
   readonly code: MujocoCode;
@@ -145,7 +145,14 @@ export class MujocoWorker {
   async load(
     path: string,
     timeoutMs = this.options.timeoutMs,
-    options?: { readonly solver?: 'newton' | 'cg'; readonly integrator?: 'euler' | 'rk4'; readonly iterations?: number; readonly timestep?: number },
+    options?: {
+      readonly solver?: 'newton' | 'cg';
+      readonly integrator?: 'euler' | 'rk4';
+      readonly iterations?: number;
+      readonly timestep?: number;
+      /** (timeconst, dampratio) applied to every geom: a stiffer or softer contact, not a model edit. */
+      readonly contact_solref?: readonly [number, number];
+    },
   ): Promise<MujocoLoad> {
     return (await this.request({ op: 'load', path, ...(options === undefined ? {} : { options }) }, timeoutMs)) as unknown as MujocoLoad;
   }
@@ -158,6 +165,8 @@ export class MujocoWorker {
       ctrlMode?: 'hold' | 'zero';
       ctrlOffset?: { readonly joint: string; readonly delta: number };
       toolBody?: string;
+      /** Body names to sample per frame; a per-link divergence needs the links, not the joint vector. */
+      sampleBodies?: readonly string[];
       timeoutMs?: number;
     } = {},
   ): Promise<MujocoRun> {
@@ -166,6 +175,7 @@ export class MujocoWorker {
     if (options.ctrlMode !== undefined) request.ctrl_mode = options.ctrlMode;
     if (options.ctrlOffset !== undefined) request.ctrl_offset = options.ctrlOffset;
     if (options.toolBody !== undefined) request.tool_body = options.toolBody;
+    if (options.sampleBodies !== undefined) request.sample_bodies = [...options.sampleBodies];
     return (await this.request(request, options.timeoutMs)) as unknown as MujocoRun;
   }
 
@@ -180,6 +190,11 @@ export class MujocoWorker {
 
   async restore(snapshot: MujocoSnapshot): Promise<{ hash: string; time: number }> {
     return (await this.request({ op: 'restore', snapshot })) as unknown as { hash: string; time: number };
+  }
+
+  /** What the loaded model is, without stepping it: masses, inertias, joints and solver options. */
+  async model(): Promise<MujocoModelReport> {
+    return (await this.request({ op: 'model' })) as unknown as MujocoModelReport;
   }
 
   async contacts(): Promise<readonly MujocoContact[]> {

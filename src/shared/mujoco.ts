@@ -5,6 +5,12 @@ export type MujocoCode = 'BAD_REQUEST' | 'MODEL_INVALID' | 'PHYSICS_NAN' | 'TIME
 import type { RuntimeTrace } from './invariants/runtime.ts';
 import type { InvariantFinding } from './invariants/types.ts';
 
+/** One body's pose at one sample: the unit a per-link divergence is measured in. */
+export interface MujocoBodyPose {
+  readonly xpos: readonly number[];
+  readonly xquat: readonly number[];
+}
+
 export interface MujocoFrame {
   readonly t: number;
   readonly qpos: readonly number[];
@@ -14,9 +20,32 @@ export interface MujocoFrame {
   readonly contact_depth?: number;
   readonly contact_count?: number;
   readonly tool?: readonly number[];
+  /** Potential plus kinetic energy of the whole model, in joules. */
+  readonly energy?: number;
+  /** Present only when the run asked for named bodies. */
+  readonly bodies?: Readonly<Record<string, MujocoBodyPose>>;
+}
+
+/** What a compiled model is, without stepping it: the input a URDF-to-MJCF loss report reads. */
+export interface MujocoModelReport {
+  readonly nbody: number;
+  readonly njnt: number;
+  readonly nq: number;
+  readonly nv: number;
+  readonly nu: number;
+  readonly ngeom: number;
+  readonly totalMass: number;
+  readonly solver: string;
+  readonly integrator: string;
+  readonly iterations: number;
+  readonly timestep: number;
+  readonly bodies: readonly { readonly name: string; readonly mass: number; readonly inertia: readonly number[]; readonly geoms: number; readonly joints: number }[];
+  readonly joints: readonly { readonly name: string; readonly type: number; readonly damping: number | null; readonly armature: number | null }[];
 }
 
 export interface MujocoLoad {
+  /** Which reader compiled the file: a URDF goes through the same importer as an MJCF. */
+  readonly format?: 'mjcf' | 'urdf';
   readonly nq: number;
   readonly nv: number;
   readonly nu: number;
