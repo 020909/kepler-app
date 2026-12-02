@@ -75,6 +75,12 @@ const SCENES = {
    * because the scan finishes a few seconds after the window loads and takes the whole frame.
    */
   'first-launch-1280x800': { size: [1280, 800], rows: '[data-adopt] li', heading: '.adopt-title', adopt: true, settle: 4000 },
+  /**
+   * The Settings sheet the rail's settings control opens, scrolled to its Updates section, which is
+   * where `UpdatePanel` lives. The frame is of the door a person actually has: the rail control, not
+   * a hash and not a fixture.
+   */
+  'update-1280x800': { size: [1280, 800], settings: true, checkUpdate: true, rows: '[data-settings-update]', heading: '[aria-label="Updates"] .cred-section-title' },
 };
 
 const log = (line) => process.stderr.write(`capture-surface: ${line}\n`);
@@ -106,7 +112,11 @@ function readProbe(selector, headingSelector) {
       armRefusal: attr('[data-arm-refusal]', 'data-arm-refusal'),
       armRefusalSentence: text('[data-arm-refusal]'),
       checklistReady: attr('[data-checklist-ready]', 'data-checklist-ready'),
-      settings: attr('[data-settings-sheet]', 'data-settings-sheet') === null ? 'closed' : 'open',
+      settingsDialog: document.querySelector('[role="dialog"][aria-label="Settings"]') === null ? 'closed' : 'open',
+      updatesSection: (document.querySelector('[aria-label="Updates"]')?.innerText ?? '').trim().replace(/\\s+/g, ' ').slice(0, 240),
+      updateCheck: document.querySelector('[data-settings-check-update]') === null ? 'absent' : document.querySelector('[data-settings-check-update]').disabled ? 'disabled' : 'live',
+      updateStatus: document.querySelector('[data-settings-update-status]')?.getAttribute('data-settings-update-status') ?? null,
+      updateSentence: (document.querySelector('[data-settings-update-status]')?.textContent ?? document.querySelector('[data-settings-update-unavailable]')?.textContent ?? '').trim().slice(0, 240),
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   })()`;
@@ -210,6 +220,32 @@ async function capture(name) {
       await click(webContents, `[data-train-view="${scene.trainView}"]`);
       await sleep(SETTLE_MS);
     }
+    if (scene.settings === true) {
+      await click(webContents, '[data-rail-settings]');
+      await sleep(SETTLE_MS);
+      /** The sheet is taller than the window, so the Updates section is brought into the frame. */
+      const scrolled = await webContents.executeJavaScript(
+        `(() => { const section = document.querySelector('[aria-label="Updates"]'); if (section === null) return false; section.scrollIntoView({ block: 'center' }); return true; })()`,
+      );
+      if (!scrolled) log('no Updates section in the settings sheet');
+      await sleep(SETTLE_MS);
+      /**
+       * The row is about the update check, so the frame is taken after it has been asked: the
+       * sentence the check produced is the thing a person would read, and a picture of a button
+       * nobody pressed proves only that a button exists.
+       */
+      if (scene.checkUpdate === true) {
+        await click(webContents, '[data-settings-check-update]');
+        for (let waited = 0; waited < 8000; waited += 250) {
+          const answered = await webContents.executeJavaScript(
+            `document.querySelector('[data-settings-update-status]') !== null || document.querySelector('[data-settings-update-unavailable]') !== null`,
+          );
+          if (answered) break;
+          await sleep(250);
+        }
+        await sleep(SETTLE_MS);
+      }
+    }
     await sleep(SETTLE_MS);
 
     webContents.startPainting();
@@ -275,7 +311,11 @@ async function capture(name) {
       `deploy-state: ${String(probe.deployState)}`,
       `arm refusal: ${String(probe.armRefusal)} — ${String(probe.armRefusalSentence)}`,
       `checklist ready: ${String(probe.checklistReady)}`,
-      `settings: ${String(probe.settings)}`,
+      `settings dialog: ${String(probe.settingsDialog)}`,
+      `updates section: ${String(probe.updatesSection)}`,
+      `update check: ${String(probe.updateCheck)}`,
+      `update status: ${String(probe.updateStatus)}`,
+      `update sentence: ${String(probe.updateSentence)}`,
       `horizontal overflow: ${probe.overflowX}px`,
       '',
     ];

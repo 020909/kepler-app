@@ -1,0 +1,27 @@
+scene: update-1280x800
+image: docs/captures/update-1280x800.png
+pixels: 1280x800
+sha256: 5d8620eddeb264054861fdf8b4fb7a2eb61b43dcc323298efdf53fe0220b3995
+frame: 487 distinct colours, 28.4% dominant
+taken: 2026-12-02T12:57:35.749Z
+
+title: Kepler
+station: loop
+surface-state: needs-you
+heading: Updates
+subheading: Settings
+rows: 1
+dataset id: null
+error file: null
+error sentence: 
+text length: 1022
+adopt: null
+deploy-state: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: open
+updates section: Updates Check for updates this build carries no update feed: a new version is installed by hand from its dmg Nothing is downloaded on this machine yet, so there is nothing to show in Finder.
+update check: live
+update status: manual
+update sentence: this build carries no update feed: a new version is installed by hand from its dmg
+horizontal overflow: 0px
