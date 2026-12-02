@@ -49,9 +49,18 @@ A second pass over the recent code found and fixed:
 
 Full suite after these fixes: **2,417 passed, 4 skipped**; `release-check` passes.
 
-Still open from the review: the dmg was **not rebuilt** after these changes, so it predates them; the
-updater has no disk-space preflight and relies on the system TLS store rather than certificate
-pinning; and there is still no update UI.
+Corrected 2 December: this paragraph used to say the dmg was **not rebuilt** after those fixes and
+therefore predates them. That was false, and the artifact says so. `dist/Kepler.dmg` is 419,623,958
+bytes, written 2026-12-01 22:01Z, and hashes to `a92799fc…` — but a timestamp proves when a file was
+written, not what is in it. What is in it is the reviewed code: the packaged `out/main/index.js`
+carries the widened secret pattern (`xox[bap]`, `AKIA`), three `chmodSync` calls and the `exit(1)` on
+a fatal main crash, none of which existed before the review.
+
+Still open after the review: the updater now has a disk-space preflight (`spaceForDownload` in
+`src/main/update/check.ts`). It still relies on the system TLS store rather than certificate pinning,
+there is still no release key to sign a manifest with, and the Settings row and app-menu item that
+call the check are not built. The channel and the check itself are (`src/main/update/register.ts`,
+`tests/update-check.test.ts`, `tests/update-install.test.ts`).
 
 ## Green, with evidence
 
@@ -67,7 +76,7 @@ pinning; and there is still no update UI.
 
 ## Red: not working
 
-### 1. The dmg was rebuilt; the packaged smoke still fails
+### 1. The dmg was rebuilt and the packaged smoke passes; a fresh-account install does not exist
 
 `dist/Kepler.dmg` is now **420 MB, built 22:02Z**, and contains `mujoco_worker.py`, `load.py` and
 `supervisor.py`. The dmg mounts with an `Applications -> /Applications` link, and
@@ -86,10 +95,13 @@ an automated gate; each line names evidence that does not exist yet (K7 capture,
 transcript, K18 drills, K20 install notes). This is consistent with K7, K16, K17 and K20 being
 unstarted.
 
-### 3. GitHub is 132 commits behind and CI is red
+### 3. GitHub is 145 commits behind and CI is red
 
 - `origin` is `github.com/020909/kepler-app`, **private**.
-- Local `main` is **132 commits ahead** of `origin/main`; the last push was 30 November 19:54Z.
+- Local `main` is **145 commits ahead** of `origin/main` (`git rev-list --count origin/main..main`,
+  measured 2 December; `origin/main` is `6c9d3197` from 30 November 19:54Z). This audit said 132 in
+  one place and 143 in another; both were stale counts of a moving branch, and the command beside the
+  date is the only honest way to state it.
 - There are **no tags and no GitHub releases**.
 - The last three CI runs (30 November) **failed in about 4 seconds**; their logs are gone. The
   workflow expects pnpm 12.14.0, Node 24 and Rust on Ubuntu. It has not been proven green since the
@@ -108,6 +120,15 @@ and 1280 audit (K16/K17). The code behind several of them exists and is tested; 
 because they are load-sensitive. The safe suite is green; it is not the whole suite. The full
 `pnpm test` was not run in this audit.
 
+Corrected 2 December: both files were diagnosed rather than re-quarantined. `experiment-preflight`'s
+two experiment tests measured 75.2 s and 58.5 s alone against a 120 s ceiling, which is a ceiling
+sized for an idle machine on a laptop four lanes share; `episode-budget` measured 175 s against a
+240 s ceiling with the build inside it, and the harness's readiness wait was 15 s for a page the
+suite itself was starving. Both ceilings now state the measurement beside them and both waits name
+themselves instead of surfacing as a bare timeout. `package.json`'s `test:safe` still carries the two
+exclusions until the main process owner drops them; the full run's counts are reported to the
+orchestrator.
+
 ## Half-made, by user-visible behaviour
 
 - **Settings**: the sheet searches and filters by scope, but saving is not wired; the sheet says so.
@@ -125,7 +146,7 @@ because they are load-sensitive. The safe suite is green; it is not the whole su
 
 ## Repository and folder
 
-- Branch `main`, clean tracked tree; 132 unpushed commits.
+- Branch `main`, clean tracked tree; 145 unpushed commits.
 - 1,164 tracked files, ~96,600 lines under `src/`; 302 files under `tests/`.
 - 40 files under `docs/`.
 - Disk: 3.9 GB total, `node_modules` 758 MB, `.venv` 976 MB, `dist` 1.4 GB.
@@ -134,7 +155,10 @@ because they are load-sensitive. The safe suite is green; it is not the whole su
   `RESEARCH-ROUND-2.md`, `design-mockups/`, `docs/research/`.
 - `checkpoint.json` at the root is tracked (12 KB), a stray trained checkpoint rather than a build
   input; it is not referenced by the installer.
-- No Applications symlink in the dmg, so the drag-to-install affordance is missing.
+- The dmg mounts with an `Applications -> /Applications` symlink (verified 2 December with
+  `hdiutil attach -readonly` and `readlink`), so drag-to-install is present. An earlier draft of this
+  audit said it was missing, which was true of the dmg built before `scripts/package.mjs` created a
+  read-write image and added the link.
 
 ## Documentation defects found
 
