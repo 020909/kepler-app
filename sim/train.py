@@ -37,20 +37,28 @@ def fail(kind: str, reason: str, code: int):
     raise SystemExit(code)
 
 
-def load_samples(takes: str) -> tuple[list[list[float]], list[list[float]]]:
-    """Every (state, action) pair in the takes folder, in the order the episodes wrote them."""
+def load_samples(takes: str, slice_ids: set[int] | None = None) -> tuple[list[list[float]], list[list[float]]]:
+    """Every (state, action) pair in the takes folder, in the order the episodes wrote them.
+
+    A slice narrows which episodes are read, by index, rather than copying them anywhere: the files
+    stay where they are and the fit reads the ids the slice names. That is the whole point of a slice
+    being a list, and a fit that recorded a slice it did not honour would be a result about a
+    different dataset.
+    """
     states: list[list[float]] = []
     actions: list[list[float]] = []
     for path in sorted(glob.glob(os.path.join(takes, "episode-*.json"))):
         with open(path, encoding="utf-8") as handle:
             take = json.load(handle)
+        if slice_ids is not None and int(take.get("episode", -1)) not in slice_ids:
+            continue
         for state, action in zip(take.get("states", []), take.get("actions", [])):
             states.append([float(value) for value in state])
             actions.append([float(value) for value in action])
     return states, actions
 
 
-def load_dataset(root: str) -> tuple[list[list[float]], list[list[float]], dict]:
+def load_dataset(root: str, slice_ids: set[int] | None = None) -> tuple[list[list[float]], list[list[float]], dict]:
     """Every (state, action) pair in a LeRobot v3 folder, with the provenance its metadata carries.
 
     The dataset a scene generates is a **LeRobot v3 folder**, not a folder of takes: `meta/info.json`
@@ -90,6 +98,9 @@ def load_dataset(root: str) -> tuple[list[list[float]], list[list[float]], dict]
             columns = {name: frame[name].tolist() for name in frame.columns}
         for index in range(len(columns["observation.state"])):
             rows.append({name: columns[name][index] for name in columns})
+
+    if slice_ids is not None:
+        rows = [row for row in rows if int(row["episode_index"]) in slice_ids]
 
     # The scene every episode was drawn in, read from each episode's own first frame: the cup has
     # not moved yet at frame 0, the drawer's slide is constant for the whole episode, and the pose the
@@ -429,6 +440,21 @@ def main(argv: list[str]) -> int:
     )
     parser.add_argument("--run-record", default=None, help="where to write what this fit read and where it ran")
     parser.add_argument(
+        "--dataset-id",
+        default=None,
+        help="the identity of the dataset this fit reads, so the record names the object rather than the folder",
+    )
+    parser.add_argument(
+        "--slice-ids",
+        default=None,
+        help="a comma separated list of episode ids: the slice this fit reads, by id, with nothing copied",
+    )
+    parser.add_argument(
+        "--split-hash",
+        default=None,
+        help="the hash of the train/validation/test declaration this fit was launched under",
+    )
+    parser.add_argument(
         "--code-revision",
         default=None,
         help="the digest of the code this job was pushed with, carried into the record so a result names the revision that produced it",
@@ -448,13 +474,22 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     started = time.time()
+    slice_ids = None
+    if args.slice_ids is not None and args.slice_ids.strip() != "":
+        try:
+            slice_ids = {int(value) for value in args.slice_ids.split(",") if value.strip() != ""}
+        except ValueError:
+            fail("refused", f"--slice-ids {args.slice_ids} is not a list of episode ids", 2)
+    provenance = {"datasetId": args.dataset_id, "sliceIds": sorted(slice_ids) if slice_ids is not None else None, "splitHash": args.split_hash}
     if args.dataset is not None:
-        states, actions, source = load_dataset(args.dataset)
+        states, actions, source = load_dataset(args.dataset, slice_ids)
         takes = None
     else:
         takes = args.takes if args.takes is not None else "."
-        states, actions = load_samples(takes)
-        source = {"path": os.path.abspath(takes), "kind": "takes", "episodes": len(glob.glob(os.path.join(takes, "episode-*.json")))}
+        states, actions = load_samples(takes, slice_ids)
+        read = len(glob.glob(os.path.join(takes, "episode-*.json"))) if slice_ids is None else len(slice_ids)
+        source = {"path": os.path.abspath(takes), "kind": "takes", "episodes": read}
+    source = {**source, **provenance}
     # The names, in order, of what one observation row is. A checkpoint that names its inputs can be
     # driven by a reader that never saw this trainer; a checkpoint that only records a width cannot.
     observation = source.get("features") or ["observation.state"]
