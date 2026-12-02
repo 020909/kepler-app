@@ -136,9 +136,18 @@ describe('the plan is whole', () => {
   it('keeps all 21 chunks and 537 step lines', async () => {
     const raw = await load('docs/LAUNCH-PLAN.md');
     const chunks = raw.match(/^### K\d+\./gm) ?? [];
-    const steps = raw.match(/^- \[(?:[ x]|blocked)\] K\d+\.\d+/gm) ?? [];
+    const steps = raw.match(/^- \[(?:[ x]|blocked|superseded|deferred)\] K\d+\.\d+/gm) ?? [];
     expect(chunks).toHaveLength(21);
     expect(steps).toHaveLength(537);
+    // Two states came in with the redesign on 2 December: a row whose work a later chunk will redo
+    // on the new design (`superseded`), and a row that is genuinely owed but not attempted
+    // (`deferred`). Neither is a tick, and each has to say why it is not one.
+    for (const line of raw.split('\n').filter((one) => one.startsWith('- [superseded] '))) {
+      expect(line, line.slice(0, 40)).toMatch(/superseded by K\d+/);
+    }
+    for (const line of raw.split('\n').filter((one) => one.startsWith('- [deferred] '))) {
+      expect(line.toLowerCase(), line.slice(0, 40)).toContain('deferred');
+    }
     // A blocked step is a step that exists and is named as blocked, with the reason beside it. The
     // count above is the thing that catches a lost step; this catches a blocked one with no reason.
     const blocked = raw.split('\n').filter((line) => line.startsWith('- [blocked] '));
