@@ -18,6 +18,9 @@ import { TakesPanel } from './TakesPanel';
 import { takesFromHash } from './takes-fixtures';
 import { useLiveTakes } from '@renderer/state/liveTakes';
 import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } from './launch';
+import { DeployStation } from '@renderer/stations/deploy/DeployStation';
+import { SO101_EMBODIMENT } from '../../../../shared/embodiment/so101.ts';
+import { applyIntent, initialState, type DeployIntent } from '@renderer/stations/deploy/live';
 
 const STATION = stationById('train');
 
@@ -103,6 +106,14 @@ export function TrainStation(): JSX.Element {
   // rather than a flag, so the thing a person reads is the thing that was decided.
   const [unstarted, setUnstarted] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  /**
+   * Two jobs at this station: the fit, and what happens to what it produced.
+   *
+   * Deploy is a view here rather than a station of its own because a policy that has no fit behind it
+   * is not a deployment waiting to happen — it is the same job one step later.
+   */
+  const [view, setView] = useState<'fit' | 'deploy'>('fit');
+  const [deploy, setDeploy] = useState(() => initialState(SO101_EMBODIMENT));
   const takes = useMemo(() => takesFromHash(window.location.hash) ?? null, []);
   // A running attempt streams its takes; a capture feeds the same panel from a fixture, so
   // the surface being rendered is the surface that runs.
@@ -214,6 +225,42 @@ export function TrainStation(): JSX.Element {
         </h1>
       </div>
 
+      <div className="code-views" role="tablist" aria-label="Train views">
+        <button
+          type="button"
+          role="tab"
+          className="code-view"
+          aria-selected={view === 'fit'}
+          data-train-view="fit"
+          onClick={() => setView('fit')}
+        >
+          Fit
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="code-view"
+          aria-selected={view === 'deploy'}
+          data-train-view="deploy"
+          onClick={() => setView('deploy')}
+        >
+          Deploy
+        </button>
+      </div>
+
+      {view === 'deploy' ? (
+        <div data-train-view-body="deploy">
+          <DeployStation
+            state={deploy}
+            onAction={(action) => {
+              const intent: DeployIntent =
+                action.kind === 'halt' ? { kind: 'halt', reason: 'a person pressed the stop on the mock target' } : action;
+              setDeploy((current) => applyIntent(current, intent, SO101_EMBODIMENT));
+            }}
+          />
+        </div>
+      ) : (
+        <div data-train-view-body="fit">
       <ExpectationBox
         attemptId={attemptId}
         referenceEpisodes={referenceEpisodes ?? NO_EPISODES}
@@ -291,6 +338,8 @@ export function TrainStation(): JSX.Element {
       <ShelfPanel attemptRoot={shelfRoot} onResume={resumeFrom} />
       {/* 2.9: the run's own numbers and this machine's, on one axis, marks only. */}
       <LanesPanel attemptRoot={shelfRoot} />
+        </div>
+      )}
     </section>
   );
 }

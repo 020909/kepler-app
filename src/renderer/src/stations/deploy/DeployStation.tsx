@@ -93,6 +93,11 @@ export function DeployStation({ state, onAction }: DeployStationProps): JSX.Elem
         <button type="button" className="deploy-action" data-deploy-dry-run="" onClick={() => onAction?.({ kind: 'dry-run' })}>
           Run in shadow mode
         </button>
+        {state.dryRunRefusal === null || state.dryRunRefusal === undefined ? null : (
+          <p className="deploy-sentence" role="status" data-dry-run-refusal>
+            {state.dryRunRefusal}
+          </p>
+        )}
       </div>
 
       <div className="deploy-arm">

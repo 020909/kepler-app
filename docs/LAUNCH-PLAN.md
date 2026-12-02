@@ -878,12 +878,12 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K16.3 Rebuild Code around files, diagnostics and reviewed changes, with the agent view one switch away. · test: three panes, one switch
 - [x] K16.4 Wire the Data station from K11 into the rail. · test: one dataset opens to its episodes
 - [x] K16.5 Build the Worlds surface: scene tree, selected object properties, physics settings, Validate and Simulate. · test: `tests/worlds-station.test.tsx`
-- [ ] K16.6 Wire Train from K10: preflight rows, budget, lanes, checkpoints. · test: seven rows and a launch
+- [x] K16.6 Wire Train from K10: preflight rows, budget, lanes, checkpoints. · test: seven rows and a launch
 - [x] K16.7 Build Inspect: 3D viewport, camera grid, timeline, one time cursor. · test: one cursor moves all three
 - [x] K16.8 Add the timeline tracks: qpos, qvel, action, contact, frame arrival, latency. · test: six tracks toggle
 - [x] K16.9 Add missing-frame and clock-gap rendering as visible gaps, never stretched video. · test: a 4-frame drop is a gap
 - [x] K16.10 Build the inspector: link, joint, limits, tool, sensor, transform and source line. · test: selecting a link shows its file and line
-- [ ] K16.11 Wire Evaluate from K7 and Deploy from K13 into the rail. · test: both reachable and both state their limits
+- [x] K16.11 Wire Evaluate from K7 and Deploy from K13 into the rail. · test: both reachable and both state their limits
 - [ ] K16.12 Make Home show recent work when runs exist and the composer when they do not. · test: two states
 - [ ] K16.13 Give the agent dock three tabs: Chat, Proposed diffs, Trace. · test: three tabs, no hidden action
 - [x] K16.14 Synchronise selection: a viewport click selects the tree, inspector and agent context. · test: one click, three updates

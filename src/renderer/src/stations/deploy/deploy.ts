@@ -36,6 +36,8 @@ export interface DeployState {
   readonly envelopeFindings: readonly { readonly code: string; readonly sentence: string }[];
   readonly compatibility: CompatibilityReport | null;
   readonly dryRun: DryRunResult | null;
+  /** Why pressing the dry run produced nothing, when it could not: a dry run is a measurement. */
+  readonly dryRunRefusal?: string | null;
   readonly acknowledged: boolean;
   readonly armed: boolean;
   readonly halted: boolean;
