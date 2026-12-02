@@ -32,11 +32,30 @@ path. The dmg carries an `Applications` link and this checksum.
 - **Drive a robot.** No command reaches hardware; every deployment surface is simulated.
 - **Auto-update.** The manifest signature is verified, but installation is a manual drag.
 - **Sign or notarise.** Apple signing is an owner decision and is not in this build.
-- **Evaluate or deploy from a screen.** The gates exist; the Evaluate and Deploy surfaces do not.
+- **Deploy from a screen.** The Evaluate station exists and reads a sealed comparison; the Deploy station is built and tested but takes a deployment record nothing in the app produces yet, so it is not mounted.
 - **Train without a Kaggle quota.** The weekly quota is exhausted; SmolVLA has not run.
 - **Use a second engine.** PyBullet cannot install here; the cross-simulator comparison is a
   labelled MuJoCo solver variant.
 - **Prove three fresh installs or offline use.** One packaged launch is proven; that is not three.
+
+## Verification at the tag
+
+Every number here was produced by a command on the tagged tree, and the logs are named beside it.
+
+| Check | Result |
+| --- | --- |
+| `pnpm gate`, one command, **no exclusions** | 2,712 passed, 11 skipped, 2,723 tests in 341 files; `typecheck`, `tokens:check` and `pages:check` green; `claims-guard` and `launch-docs` green |
+| `pnpm build` | exit 0, `out/renderer/index.html` written |
+| `pnpm conformance` | all B10 assertions pass, four sources, 644 MB cached, digest unchanged |
+| `pnpm robots:verify` | both domains pass with the negative twins failing as designed |
+| `pnpm lies:bench` | 14 of 14 lies caught, 0 false positives |
+| `pnpm ab:bench` | the honest pair eligible, 8 of 8 impostors refused |
+| `pnpm capture` | exit 0, both widths written |
+
+Two files were quarantined by the previous run and are inside those counts: `experiment-preflight`
+was not slow, it was not hermetic (its training port reached the network with no timeout), and
+`episode-budget` was failing its own measurement harness, which deleted its Chromium profile while
+Chromium was still writing into it.
 
 ## Updates
 

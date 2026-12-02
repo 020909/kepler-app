@@ -1034,7 +1034,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K20.1 Run `pnpm gate` and the full suite; record every exclusion and every failure honestly. · test: the counts are in the release note
+- [x] K20.1 Run `pnpm gate` and the full suite; record every exclusion and every failure honestly. · test: the counts are in the release note
 - [x] K20.2 Run `pnpm conformance` and `pnpm robots:verify`; all four domains green. · test: `docs/robots.json` regenerated
 - [x] K20.3 Run `pnpm lies:bench` and confirm 12/12 and zero false positives. · test: `docs/lies.json`
 - [x] K20.4 Run `pnpm ab:bench` and confirm all five rigged refusals. · test: `docs/ab.json`
