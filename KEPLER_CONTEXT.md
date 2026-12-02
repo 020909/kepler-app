@@ -1,6 +1,6 @@
 # Kepler: Full Context for a New Agent
 
-**Last updated:** 1 December 2026
+**Last updated:** 2 December 2026
 **Owner:** Aly Maknojiya, Kyros Labs
 **Repository:** github.com/020909/kepler-app (private)
 **Design:** read [`DESIGN.md`](DESIGN.md) before any UI change. It is the visual and copy standard for every screen.
@@ -11,7 +11,7 @@
 
 New modules: `src/shared/embodiment/from-mjcf.ts`, `src/shared/invariants/{runtime,lies}.ts`, `src/main/embodiment/{mjcf-builtins,cache,builtins-view}.ts`, `src/main/sim/{mujoco,supervisor,step-log,adapter,desk,registry,run,scenarios}.ts`, `sim/mujoco_worker.py`. Protocol: `docs/protocol-v2.md`. Evidence: `docs/any-robot.md`, `docs/robots.json`, `docs/lies.json`, `docs/lies.md`.
 
-K4 is 28 of 28: self-collision at the zero pose landed once `LinkShape.origin` carried the shape's pose, and it names the two links. K5 is 10 of 24: findings are in the panel with F8 and severity filters, but the 3D overlays and fix-it are open. K6 is 20 of 28: the fairness gate, suite seal, interleaved runner and nine rigged impostors are proven. K8 is 4 of 27: PyBullet is unavailable, so the implemented comparison is a labelled MuJoCo solver variant, not a second engine, and since 2 December the panel says `second engine: coming soon` beside that label with the probe that stops it. Cloud models say the same: the picker names Anthropic, an OpenAI-compatible gateway and NVIDIA NIM, and all three are disabled and labelled **coming soon**, because this beta ships no cloud key. `tests/coming-soon.test.tsx` holds both labels against the documents.
+K4 is 28 of 28: self-collision at the zero pose landed once `LinkShape.origin` carried the shape's pose, and it names the two links. K5 is 10 of 24: findings are in the panel with F8 and severity filters, but the 3D overlays and fix-it are open. K6 is 20 of 28: the fairness gate, suite seal, interleaved runner and nine rigged impostors are proven. K8 is 4 of 27: PyBullet is unavailable, so the implemented comparison is a labelled MuJoCo solver variant, not a second engine, and since 2 December the panel says `second engine: coming soon` beside that label with the probe that stops it. Cloud models say the same: the picker names Anthropic, an OpenAI-compatible gateway and NVIDIA NIM, and all three are disabled and labelled **coming soon**, because this beta ships no cloud key. `tests/coming-soon.test.tsx` holds both labels against the documents. **Three surfaces that had content and no door have one now:** the cross-simulator panel is drawn in Replay beside the divergence ledger and asks the main process to step both regimes from its own Compare control, the attribution panel is under that ledger (`kepler:panels:attribution`, filled by `attributionPanel`), and the physical diff is in Code's Change view under the source diff (`kepler:panels:physical`, filled by `physicalDiff`). `docs/captures/cross-sim-1280x800`, `attribution-1280x800` and `physical-1280x800` are the frames with their probes; K9.24 and K12.23 are ticked on them, and the attribution and physical frames are of labelled fixtures because no physics run has left a step log on this machine.
 
 ---
 

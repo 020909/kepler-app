@@ -1,0 +1,17 @@
+[
+  {
+    "factor": "observation latency",
+    "trials": 6,
+    "flips": 6
+  },
+  {
+    "factor": "friction",
+    "trials": 6,
+    "flips": 1
+  },
+  {
+    "factor": "sensor noise",
+    "trials": 6,
+    "flips": 0
+  }
+]

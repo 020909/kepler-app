@@ -100,6 +100,9 @@ import type {
   SymbolRenameRequest,
 } from '../shared/project.ts';
 import type { OverlayApplyResult, OverlayDiff, OverlayFix, OverlaySnapshot } from '../shared/overlay.ts';
+import type { AttributionAnswer, AttributionRequest, CrossSimAnswer, PhysicalRequest } from '../shared/panels.ts';
+import { PANELS_CROSS_SIM } from '../shared/panels.ts';
+import type { PhysicalDiffResult } from '../main/code/physical-diff.ts';
 
 /** The channel one parsed line from a child crosses on. Named once, used by both sides. */
 const ATTEMPT_EVENT = 'kepler:attempt:event';
@@ -240,6 +243,19 @@ const bridge: KeplerBridge = {
   },
   codeRun(request: { root: string; command: string; timeoutMs?: number; network?: boolean }): Promise<CodeRunResult> {
     return ipcRenderer.invoke('kepler:agent:run', request) as Promise<CodeRunResult>;
+  },
+  /**
+   * The three panels that had content and no door. Each is one call into the module that owns the
+   * answer; a panel that computed its own copy could describe a report the report does not hold.
+   */
+  attributionPanel(request: AttributionRequest): Promise<AttributionAnswer> {
+    return ipcRenderer.invoke('kepler:panels:attribution', request) as Promise<AttributionAnswer>;
+  },
+  physicalDiff(request: PhysicalRequest): Promise<PhysicalDiffResult> {
+    return ipcRenderer.invoke('kepler:panels:physical', request) as Promise<PhysicalDiffResult>;
+  },
+  crossSim(): Promise<CrossSimAnswer> {
+    return ipcRenderer.invoke(PANELS_CROSS_SIM) as Promise<CrossSimAnswer>;
   },
   rejectAgentChange(request: { root: string; id: string; reason: string }): Promise<CodeProposal | CodeRefusal> {
     return ipcRenderer.invoke('kepler:agent:reject', request) as Promise<CodeProposal | CodeRefusal>;

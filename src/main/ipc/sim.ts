@@ -7,7 +7,7 @@ import { simulateModel } from '../sim/run.ts';
 
 export const SIM_SIMULATE = 'kepler:sim:simulate';
 
-async function simulatorPython(simRoot: string, userData: string): Promise<string | null> {
+export async function simulatorPython(simRoot: string, userData: string): Promise<string | null> {
   const configured = process.env.KEPLER_PYTHON;
   if (configured !== undefined && existsSync(configured)) return configured;
   const built = await usableEnvironment(userData);

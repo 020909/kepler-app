@@ -1,0 +1,45 @@
+scene: cross-sim-1280x800
+image: docs/captures/cross-sim-1280x800.png
+pixels: 1280x800
+sha256: 1f3900bdcc47724f6832a3889629e6a023522fd1e882d29ae7270f8c33aa6901
+frame: 732 distinct colours, 65.1% dominant
+taken: 2026-12-02T16:32:43.259Z
+
+title: Kepler
+station: replay
+surface-state: null
+heading: Replay
+subheading: null
+rows: 1
+dataset id: null
+error file: null
+error sentence: 
+text length: 1457
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: .cross-sim in view
+cross-sim label: solver variant, not a second engine
+cross-sim coming soon: second engine: coming soon — PyBullet has no macOS wheel for the Python 3.11 this build pins (docs/probes.md, K0.9)
+cross-sim refusal: no interpreter with MuJoCo answers on this machine, so there is no second run to compare: build the simulator environment, or set KEPLER_PYTHON to one that impo
+attribution state: empty
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+horizontal overflow: 0px

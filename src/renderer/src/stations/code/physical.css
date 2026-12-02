@@ -1,0 +1,115 @@
+/* The physical diff: the source lines a reviewer reads, and the robot the same change moves. */
+
+.physical {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-12);
+}
+
+.physical-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.physical-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.physical-sub,
+.physical-note,
+.physical-caption,
+.physical-sentence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.physical-note[role='alert'] {
+  color: var(--warn);
+}
+
+.physical-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.physical-source,
+.physical-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.physical-diff {
+  margin: 0;
+  max-height: 280px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  background: var(--well);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  padding: var(--space-8);
+  white-space: pre;
+}
+
+.physical-sentence {
+  color: var(--ink);
+}
+
+.physical-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.physical-table th {
+  text-align: left;
+  font-weight: var(--weight-500);
+  color: var(--stone);
+  border-bottom: 1px solid var(--hairline);
+  padding: var(--space-2) var(--space-4);
+}
+
+.physical-table td {
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--hairline-soft);
+  vertical-align: top;
+}
+
+.physical-subject {
+  color: var(--mute);
+}
+
+.physical-table tr[data-physical-row='inertia'] .physical-subject {
+  color: var(--info);
+}
+
+.physical-table tr[data-physical-row='joint'] .physical-subject {
+  color: var(--accent);
+}
+
+.physical-assumptions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-16);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}

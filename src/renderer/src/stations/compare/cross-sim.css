@@ -208,3 +208,12 @@
   line-height: var(--leading-micro);
   color: var(--mute);
 }
+
+/* A comparison this machine cannot run says why, in the words the main process answered with. */
+.cross-sim-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+  max-width: 78ch;
+}

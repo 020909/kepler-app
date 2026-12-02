@@ -1,0 +1,45 @@
+scene: physical-1280x800
+image: docs/captures/physical-1280x800.png
+pixels: 1280x800
+sha256: 437c7be12f80f496e1289f53d2748ac55fa28fe6cfc4dc2281961c772d950695
+frame: 748 distinct colours, 51.7% dominant
+taken: 2026-12-02T16:32:53.963Z
+
+title: Kepler
+station: code
+surface-state: null
+heading: Code
+subheading: null
+rows: 2
+dataset id: null
+error file: null
+error sentence: 
+text length: 3448
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: .physical in view
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: diff
+physical rows: 2
+physical file: models/gripper.xml · 6 added, 8 removed
+physical assumption: this change rests on no convention beyond the source it edits: no unit or frame is reinterpreted
+horizontal overflow: 0px

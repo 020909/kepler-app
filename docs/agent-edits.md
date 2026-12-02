@@ -73,9 +73,14 @@ the exact bytes the test wrote.
 
 ## What is not built
 
-- **The accept dialog and the physical-diff view.** There is no renderer component for either. The
-  content is `src/main/code/accept-gate.ts` and `src/main/code/physical-diff.ts`, and the matrix says
-  `not demonstrated` for the drawing rather than naming a surface that does not exist.
+- **The accept dialog.** There is no renderer component for it: the content is
+  `src/main/code/accept-gate.ts`, and the matrix says `not demonstrated` for that drawing rather than
+  naming a surface that does not exist. **The physical-diff view is no longer in this list** — 
+  `src/renderer/src/stations/code/PhysicalDiffPanel.tsx` draws it in the Code station's Change view,
+  under the source diff, filled over `kepler:panels:physical`, and `docs/captures/physical-1280x800.png`
+  with its probe is the picture of it. What it still waits on is a proposal that touches a model
+  arriving in the agent's record: the panel reads the newest one, and says what to propose when there
+  is none.
 - **A smoke run against a policy.** The bounded run is proven against MuJoCo stepping a free-falling
   box; no trained policy exists on this machine, so no smoke test of one has been timed.
 

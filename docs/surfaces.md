@@ -33,6 +33,9 @@ one primary action per station — and both tests read the same file.
 | Visualise | `src/renderer/src/stations/episode/EpisodeStation.tsx` `Nothing` — `EmptyState` "No dataset open" over `openFolderFlow` | `src/renderer/src/stations/episode/EpisodeStation.tsx` `Unreadable` — "Could not read", the folder, the reader's reason, and "Nothing was changed on disk" | `src/renderer/src/stations/episode/EpisodeStation.tsx` `Unreadable` — `data-episode-open` "Choose another folder" calls `openFolderFlow` |
 | Replay | `src/renderer/src/stations/compare/CompareStation.tsx` `CompareStation` — "Nothing read yet" with `data-compare-open` | `src/renderer/src/stations/compare/CompareStation.tsx` `CompareStation` — `data-compare-refusal`, carrying the code and message from `refusalFor` (`src/renderer/src/stations/compare/compare.ts`) | `src/renderer/src/stations/compare/CompareStation.tsx` `CompareStation` — `data-compare-open` "Choose another folder" calls `openFolderFlow`, on all four dead ends |
 | Evaluate | `src/renderer/src/stations/compare/EvaluateStation.tsx` `EvaluateStation` — `data-evaluate="absent"`, "Open a project to read the sealed comparisons it holds", `data-evaluate-open` | `src/renderer/src/stations/compare/EvaluateStation.tsx` `EvaluateStation` — `data-evaluate-refused`, the "Not claim eligible" list of codes and sentences, and `data-evaluate-note="error"` for a document that would not read | `src/renderer/src/stations/compare/EvaluateStation.tsx` `EvaluateStation` — `data-evaluate-read` "Load" reads another document; `data-evaluate-open` opens another folder |
+| Replay — cross-simulator panel | `src/renderer/src/stations/compare/CrossSimDoor.tsx` `CrossSimDoor` over `src/renderer/src/stations/compare/CrossSimPanel.tsx` `CrossSimPanel` — the two labels (`solver variant, not a second engine`, `second engine: coming soon`) and the empty sentence "No comparison yet", with `Compare` beside them | `src/renderer/src/stations/compare/CrossSimDoor.tsx` `CrossSimDoor` — `data-cross-sim-refusal` carrying the main process's own sentence, "no interpreter with MuJoCo answers on this machine, so there is no second run to compare" | `src/renderer/src/stations/compare/CrossSimPanel.tsx` `CrossSimPanel` — the `Compare` control on the same panel asks `src/main/ipc/panels.ts` again once an interpreter answers; what is **Not built** is a way inside the app to build the one the refusal names |
+| Replay — attribution panel | `src/renderer/src/stations/compare/AttributionPanelView.tsx` `AttributionPanel` — `data-attribution="empty"` with the module's own "No passing baseline to compare" and the sentence naming the two step logs to point at | `src/renderer/src/stations/compare/AttributionPanelView.tsx` `AttributionPanel` — `data-attribution="error"` naming the artifact that is missing, from `src/main/attribution/panel.ts` `attributionPanel`, and `data-attribution="refused"` for a log that is there and will not parse | Not built — the panel has no picker: a run's two step logs are named by the window (`attribution-failed`, `attribution-baseline`) and what would be built is a pair of file fields reading the folder's own `physics/*.jsonl` |
+| Code — physical diff panel | `src/renderer/src/stations/code/PhysicalDiffPanel.tsx` `PhysicalDiffPanel` — `data-physical="absent"`, "No model change is open", with what a model proposal is reviewed as | `src/renderer/src/stations/code/PhysicalDiffPanel.tsx` `PhysicalDiffPanel` — `data-physical="refused"` naming the side that would not read, or the model that would not parse | `src/renderer/src/stations/code/AgentPane.tsx` `AgentPane` — a proposal against an `.xml` model in the Agent tab is what fills this panel; there is nothing to press on the panel itself |
 | Home | `src/renderer/src/stations/loop/LoopStation.tsx` `LoopStation` — the sentence field, the `data-loop-try` chips, and the state from `loopStateOf` (`src/renderer/src/design/states.ts`) | `src/renderer/src/stations/loop/LoopStation.tsx` `LoopStation` — `data-loop-answer` with `data-loop-refusal="yes"`, the `refused` phase `checked` writes (`src/renderer/src/state/loop-run.ts`) | `src/renderer/src/stations/loop/LoopStation.tsx` `LoopStation` — the field and `data-loop-run`: editing the sentence and pressing Run begins again from the refusal |
 
 ## What the audit changed
@@ -155,6 +158,32 @@ at an evaluation output.**
 The refusal that matters is "Not claim eligible": a list of codes with a sentence each, printed
 above the number rather than instead of it, so a person reads the reason beside the value it
 disqualifies. The way out is a different document, which is the `Load` beside the file field.
+
+
+## The three doors
+
+Three surfaces were built, tested and unreachable — the cross-simulator panel, the attribution panel
+and the physical diff — and each is now drawn where a person can get to it. The distinction they were
+stuck behind is the one this page exists for: a component its own test renders is a component, and a
+surface a person can open is a door.
+
+**Cross-simulator** (`CrossSimDoor` in Replay, beside the divergence ledger). One model, two solver
+regimes, and the one control that runs both. It carries both labels in every state, because a screen
+that showed a comparison without saying it is a solver variant would be the claim K8 must not make.
+What it cannot do on this machine is run: the comparison needs an interpreter that imports MuJoCo,
+and the refusal says so in the main process's own words rather than showing an empty plot.
+
+**Attribution** (`AttributionPanel` in Replay, under the divergence ledger). Where the failed run left
+its baseline, which joint moved, and the ablations that flip the outcome when they are removed. Every
+number and sentence is `attributionPanel`'s; the panel places them and composes nothing. A folder with
+no baseline says that, and a step log that is missing is named — the two absences are different and
+neither is a silence.
+
+**Physical diff** (`PhysicalDiffPanel` in Code's Change view, under the source diff). The same patch
+read twice: the lines a reviewer reads on one side and the links, joints, inertia and frames it moves
+on the other, each with the line it was read from, and the conventions the change rests on printed
+underneath. It fills from a proposal the agent's record holds against an `.xml` model, and it is empty
+— in words that say what to propose — when there is none.
 
 ## What no surface does
 

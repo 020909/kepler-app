@@ -15,6 +15,8 @@ import { membershipOf, type Membership } from '../../../../shared/design';
 import { SamplePanel } from './SamplePanel';
 import { BisectPanel, useBisectMembers } from './BisectPanel';
 import { DivergencePanel } from './DivergencePanel';
+import { AttributionPanel } from './AttributionPanelView';
+import { CrossSimDoor } from './CrossSimDoor';
 import { TrialPanel } from './TrialPanel';
 import { designFromHash } from './design-fixtures';
 import { selectionOf } from '@renderer/state/selection';
@@ -24,6 +26,7 @@ import { DesignForm } from './DesignForm';
 import { ReconstructionPanel } from './ReconstructionPanel';
 import type { DesignRecord } from '../../../../shared/design';
 import { sampleRefFor } from './design-draft';
+import type { AttributionRequest } from '../../../../shared/panels';
 import {
   axisFor,
   barFor,
@@ -87,6 +90,20 @@ export function CompareStation(): JSX.Element {
     }),
     [datasetIndex],
   );
+  /**
+   * The two runs an attribution is read from. A window named on the command line with
+   * `attribution-failed` and `attribution-baseline` is asking for a specific pair of step logs;
+   * otherwise the panel is empty and says which two logs it needs, in its own words.
+   */
+  const attributionRequest = useMemo<AttributionRequest>(() => {
+    const params = new URLSearchParams((typeof window === 'undefined' ? '' : window.location.hash).replace(/^#/, ''));
+    return {
+      root: params.get('attribution-root') ?? datasetIndex?.root ?? null,
+      failed: params.get('attribution-failed'),
+      baseline: params.get('attribution-baseline'),
+      ablations: params.get('attribution-ablations'),
+    };
+  }, [datasetIndex]);
   const fossils = useKeplerStore((state) => state.fossils);
   const [playhead, setPlayhead] = useState(0.5);
   const [answered, setAnswered] = useState(false);
@@ -558,6 +575,12 @@ export function CompareStation(): JSX.Element {
 
       {/* `V`: two episodes of the open folder held as one and stepped by event. */}
       <DivergencePanel request={divergenceRequest} />
+
+      {/* Where the two part, and why: the divergence marker, the ranked causes and the evidence. */}
+      <AttributionPanel request={attributionRequest} />
+
+      {/* One model under two solver regimes: built and labelled since K8, and reachable from here. */}
+      <CrossSimDoor />
 
       {/* `X`: the paired trial, one row per state per arm, blind until the row is scored. */}
       <TrialPanel request={trialRequest} />

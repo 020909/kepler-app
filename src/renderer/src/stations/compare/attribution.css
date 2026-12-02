@@ -1,0 +1,112 @@
+/* The attribution panel: one failed episode against one passing baseline, and what flips it. */
+
+.attribution {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-12);
+}
+
+.attribution-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.attribution-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.attribution-sub {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.attribution-note {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  max-width: 78ch;
+}
+
+.attribution-note[role='alert'] {
+  color: var(--warn);
+}
+
+.attribution-marker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+  border-left: 2px solid var(--info);
+  padding-left: var(--space-8);
+}
+
+.attribution-causes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attribution-cause {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  padding: var(--space-8);
+}
+
+.attribution-cause-line {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.attribution-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attribution-evidence-row {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.attribution-evidence-row[data-evidence='frame'] {
+  color: var(--info);
+}
+
+.attribution-evidence-row[data-evidence='source'] {
+  color: var(--stone);
+}
+
+.attribution-verdict {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.attribution-verdict[data-attribution-verdict='cause'] {
+  color: var(--ink);
+}

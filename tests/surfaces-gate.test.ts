@@ -63,6 +63,11 @@ function symbolsIn(cell: string): readonly { readonly file: string; readonly sym
 
 const NOT_BUILT = /^not built\b/i;
 
+/** The station a row is about: the whole cell for a station, the part before the dash for a panel. */
+function stationOf(surface: string): string {
+  return (surface.split(' — ')[0] ?? '').trim().toLowerCase();
+}
+
 describe('the surfaces gate', () => {
   const text = readFileSync(PAGE, 'utf8');
   const table = rows(text);
@@ -118,14 +123,18 @@ describe('the surfaces gate', () => {
   });
 
   it('has a row for every station the shell mounts', () => {
-    const listed = new Set(table.map((row) => row.surface.toLowerCase()));
+    const listed = new Set(table.map((row) => stationOf(row.surface)));
     for (const station of STATIONS) {
       expect(listed.has(station.title.toLowerCase()), `${station.id} is mounted and has no row`).toBe(true);
     }
-    // And a row for something that is not mounted is a surface nobody can reach.
+    /**
+     * And a row for something that is not mounted is a surface nobody can reach. A panel inside a
+     * station is written `<Station> — <panel>`, so it is held to the same bar: the row has to name a
+     * station the shell actually mounts, and the row's own cells have to name the code that draws it.
+     */
     const mounted = new Set(STATIONS.map((station) => station.title.toLowerCase()));
     for (const row of table) {
-      expect(mounted.has(row.surface.toLowerCase()), `${row.surface} on line ${row.line} is not a station the shell mounts`).toBe(true);
+      expect(mounted.has(stationOf(row.surface)), `${row.surface} on line ${row.line} is not a station the shell mounts`).toBe(true);
     }
   });
 });

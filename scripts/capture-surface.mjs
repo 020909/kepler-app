@@ -95,6 +95,63 @@ const SCENES = {
    */
   'first-launch-1280x800': { size: [1280, 800], rows: '[data-adopt] li', heading: '.adopt-title', adopt: true, settle: 4000 },
   /**
+   * The cross-simulator comparison, from the door a person has: the Replay station, then the panel's
+   * own Compare control, which asks the main process to step both regimes. On a machine with no
+   * MuJoCo interpreter the answer is the sentence naming that, which is what this frame carries: the
+   * panel mounted, both labels on it, and the refusal that says why there is no report beside them.
+   */
+  'cross-sim-1280x800': {
+    size: [1280, 800],
+    panel: '.cross-sim',
+    station: 'replay',
+    clicks: ['.cross-sim-run'],
+    rows: '.cross-sim-refusal',
+    scrollTo: '.cross-sim',
+    waitFor: '.cross-sim-refusal',
+    settle: 1500,
+  },
+  /**
+   * The attribution panel over the recorded fixture pair in `fixtures/attribution` — two step logs
+   * and the ablation rows, which `scripts/attribution-fixture.mjs` writes from the same planted
+   * divergence `scripts/attribute-bench.mjs` measures. Every number in the frame is computed by
+   * `attributionPanel` from those three files at capture time; the fixture is what makes a page of
+   * rankings exist on a machine with no physics run to attribute.
+   */
+  'attribution-1280x800': {
+    size: [1280, 800],
+    panel: '.attribution',
+    station: 'replay',
+    params: {
+      'attribution-failed': path.resolve('fixtures/attribution/failed.jsonl'),
+      'attribution-baseline': path.resolve('fixtures/attribution/baseline.jsonl'),
+      'attribution-ablations': path.resolve('fixtures/attribution/ablations.json'),
+    },
+    rows: '[data-attribution-verdict]',
+    scrollTo: '.attribution',
+    waitFor: '[data-attribution-verdict]',
+    settle: 1500,
+  },
+  /**
+   * The physical diff, over two committed models: the gripper with its jaws stacked on each other and
+   * the same gripper with them where they belong. The rows are `physicalDiff`'s own, read through the
+   * importer's parser; the source side is the unified diff of the same two files.
+   */
+  'physical-1280x800': {
+    size: [1280, 800],
+    panel: '.physical',
+    station: 'code',
+    params: {
+      proposal: 'accepted',
+      'physical-before': path.resolve('fixtures/lies/self-collision-zero/robot.xml'),
+      'physical-after': path.resolve('fixtures/lies/self-collision-clear/robot.xml'),
+      'physical-file': 'models/gripper.xml',
+    },
+    rows: '[data-physical-row]',
+    scrollTo: '.physical',
+    waitFor: '[data-physical-row]',
+    settle: 1500,
+  },
+  /**
    * The Settings sheet the rail's settings control opens, scrolled to its Updates section, which is
    * where `UpdatePanel` lives. The frame is of the door a person actually has: the rail control, not
    * a hash and not a fixture.
@@ -106,7 +163,7 @@ const log = (line) => process.stderr.write(`capture-surface: ${line}\n`);
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 
 /** The page's own account of the frame, read out of the live DOM. */
-function readProbe(selector, headingSelector) {
+function readProbe(selector, headingSelector, panelSelector) {
   return `(() => {
     const text = (s) => {
       const found = document.querySelector(s);
@@ -147,6 +204,32 @@ function readProbe(selector, headingSelector) {
       updateCheck: document.querySelector('[data-settings-check-update]') === null ? 'absent' : document.querySelector('[data-settings-check-update]').disabled ? 'disabled' : 'live',
       updateStatus: document.querySelector('[data-settings-update-status]')?.getAttribute('data-settings-update-status') ?? null,
       updateSentence: (document.querySelector('[data-settings-update-status]')?.textContent ?? document.querySelector('[data-settings-update-unavailable]')?.textContent ?? '').trim().slice(0, 240),
+      /**
+       * Whether the panel a scene photographs is actually inside the frame. A picture of a station
+       * scrolled past its subject is a picture of something else.
+       */
+      panelInView: (() => {
+        const selector = ${JSON.stringify(panelSelector ?? null)};
+        const found = selector === null ? null : document.querySelector(selector);
+        if (found === null) return null;
+        const box = found.getBoundingClientRect();
+        return selector + ' ' + (box.top >= 0 && box.bottom <= window.innerHeight ? 'in' : 'out of') + ' view';
+      })(),
+      /** The cross-sim panel's own words: both labels, and the refusal when this machine cannot run it. */
+      crossSimLabel: text('.cross-sim-label'),
+      crossSimComingSoon: text('[data-cross-sim-coming-soon]'),
+      crossSimRefusal: text('[data-cross-sim-refusal]'),
+      /** The attribution panel: its state, the marker, the ranked causes and the verdict it drew. */
+      attributionState: attr('.attribution', 'data-attribution'),
+      attributionMarker: text('[data-attribution-marker]'),
+      attributionCauses: document.querySelectorAll('.attribution-cause').length,
+      attributionLead: text('.attribution-cause-line'),
+      attributionVerdict: attr('[data-attribution-verdict]', 'data-attribution-verdict'),
+      /** The physical diff: its state, the file it reviewed, the rows and one assumption. */
+      physicalState: attr('.physical', 'data-physical'),
+      physicalRows: document.querySelectorAll('[data-physical-row]').length,
+      physicalFile: text('[data-physical-file]'),
+      physicalAssumption: text('[data-physical-assumptions] li'),
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   })()`;
@@ -237,6 +320,8 @@ async function capture(name) {
     if (scene.dataset !== undefined) params.push(`dataset=${path.resolve(scene.dataset)}`);
     /** A scene that photographs a fixture names it here, and the surface and probe both say so. */
     if (scene.deploy !== undefined) params.push(`deploy=${scene.deploy}`);
+    /** A scene that names files the window reads passes them here, resolved from this checkout. */
+    for (const [key, value] of Object.entries(scene.params ?? {})) params.push(`${key}=${value}`);
     if (scene.adopt !== true) params.push('adopt=none');
     const hash = params.join('&');
     await window.loadFile(indexFile, hash === '' ? {} : { hash });
@@ -256,6 +341,19 @@ async function capture(name) {
     for (const selector of scene.clicks ?? []) {
       await click(webContents, selector);
       await sleep(SETTLE_MS / 3);
+    }
+    /**
+     * A scene whose content arrives over the bridge waits for it by selector rather than by clock: a
+     * fixed sleep is how a frame gets written of a page that had not answered yet.
+     */
+    if (scene.waitFor !== undefined) {
+      for (let waited = 0; waited < 15000; waited += 200) {
+        const there = await webContents.executeJavaScript(
+          `document.querySelector(${JSON.stringify(scene.waitFor)}) !== null`,
+        );
+        if (there) break;
+        await sleep(200);
+      }
     }
     /** A station taller than the window: the scene says which part of it the frame is of. */
     if (scene.scrollTo !== undefined) {
@@ -299,7 +397,7 @@ async function capture(name) {
     /** Let the first frame settle into the composed one before the probe and the picture are taken. */
     await sleep(SETTLE_MS);
 
-    const probe = await webContents.executeJavaScript(readProbe(scene.rows, scene.heading));
+    const probe = await webContents.executeJavaScript(readProbe(scene.rows, scene.heading, scene.panel));
     const png = frame;
     const image = nativeImage.createFromBuffer(png);
     const stats = frameStats(image);
@@ -366,6 +464,19 @@ async function capture(name) {
       `update check: ${String(probe.updateCheck)}`,
       `update status: ${String(probe.updateStatus)}`,
       `update sentence: ${String(probe.updateSentence)}`,
+      `panel in view: ${String(probe.panelInView)}`,
+      `cross-sim label: ${String(probe.crossSimLabel)}`,
+      `cross-sim coming soon: ${String(probe.crossSimComingSoon)}`,
+      `cross-sim refusal: ${String(probe.crossSimRefusal)}`,
+      `attribution state: ${String(probe.attributionState)}`,
+      `attribution marker: ${String(probe.attributionMarker)}`,
+      `attribution causes: ${probe.attributionCauses}`,
+      `attribution lead: ${String(probe.attributionLead)}`,
+      `attribution verdict: ${String(probe.attributionVerdict)}`,
+      `physical state: ${String(probe.physicalState)}`,
+      `physical rows: ${probe.physicalRows}`,
+      `physical file: ${String(probe.physicalFile)}`,
+      `physical assumption: ${String(probe.physicalAssumption)}`,
       `horizontal overflow: ${probe.overflowX}px`,
       '',
     ];

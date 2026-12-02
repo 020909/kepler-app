@@ -26,10 +26,20 @@ These are limits, not bugs to be discovered later.
   taken from a **fixture**, labelled as one on the frame and in its probe, not a person reaching it.
   Driven through the reducer with a policy and a run's samples the whole chain runs, acknowledge →
   validate → dry run → arm → halt, which is what `tests/deploy-arm-chain.test.tsx` holds.
-- **Two built surfaces have no door.** The Inspect station (`stations/inspect`) and the cross-sim
-  panel (`stations/compare/CrossSimPanel`) are built, tested and driven by their own tests, and no
-  station body renders either one yet. Their tests prove the component; nothing proves a person can
-  reach it, and this page is where that difference is written down instead of implied.
+- **One built surface has no door, and three have one now.** The cross-sim panel, the attribution
+  panel and the physical diff were built and unreachable; each is now drawn inside a station that a
+  person already opens — the cross-simulator in Replay beside the divergence ledger, the attribution
+  panel under the same ledger, the physical diff in Code's Change view — and each has a frame with a
+  probe beside it in `docs/captures/` (`cross-sim-1280x800`, `attribution-1280x800`,
+  `physical-1280x800`). What they still cannot do is start themselves: the cross-simulator needs an
+  interpreter that imports MuJoCo and says so when there is none, the attribution panel is handed the
+  two step logs a window names rather than picking from a folder, and the physical diff fills from a
+  proposal against an `.xml` model. **The Inspect station (`stations/inspect`) is the one still
+  without a door** — it is built and tested and no station body renders it. Its test proves the
+  component; nothing proves a person can reach it, and this page is where that difference is written
+  down instead of implied. Also unchanged: the two captures of the attribution panel and the physical
+  diff are of fixtures — a recorded step-log pair and two committed models — labelled as such on the
+  frame and in the probe, because no physics run has left a step log on this machine.
 - **A renderer that dies is reloaded; a window that keeps dying is not.** A renderer crash does not
   take the application down. The window and its main process stay up, a redacted `kind renderer`
   report is written under the profile's `crashes/`, the window that lost its renderer is reloaded,

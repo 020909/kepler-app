@@ -92,6 +92,7 @@ import {
   registerOverlayIpc,
   registerEmbodimentIpc,
   registerSimIpc,
+  registerPanelsIpc,
   datasetTools,
   hubTools,
   takeTools,
@@ -277,6 +278,8 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
         ),
     },
     { name: 'sim', register: (ipcMain) => registerSimIpc(ipcMain, { simRoot: deps.simRoot, userData: deps.userData }) },
+    /** The three panels that had content and no door: attribution, the physical diff, the cross-sim. */
+    { name: 'panels', register: (ipcMain) => registerPanelsIpc(ipcMain, { simRoot: deps.simRoot, userData: deps.userData }) },
     { name: 'terminal', register: (ipcMain) => registerTerminalIpc(ipcMain, deps.terminal) },
     { name: 'attempt', register: (ipcMain) => registerAttemptIpc(ipcMain, deps.launcher) },
     { name: 'rig', register: (ipcMain) => registerRigIpc(ipcMain, deps.rigs) },

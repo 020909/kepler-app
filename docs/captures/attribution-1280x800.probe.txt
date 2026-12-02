@@ -1,0 +1,45 @@
+scene: attribution-1280x800
+image: docs/captures/attribution-1280x800.png
+pixels: 1280x800
+sha256: eddebfd585a4f490d08cd5d5cbfe437d530fad1d56b85628214a8a6b0030f03d
+frame: 748 distinct colours, 55.8% dominant
+taken: 2026-12-02T16:32:48.923Z
+
+title: Kepler
+station: replay
+surface-state: null
+heading: Replay
+subheading: null
+rows: 1
+dataset id: null
+error file: null
+error sentence: 
+text length: 1466
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: .attribution in view
+cross-sim label: solver variant, not a second engine
+cross-sim coming soon: second engine: coming soon — PyBullet has no macOS wheel for the Python 3.11 this build pins (docs/probes.md, K0.9)
+cross-sim refusal: null
+attribution state: ranked
+attribution marker: joint 0 left the baseline by 0.400 at t=1.200 s (frame 120); joint 0 passed 0.05 by 0.4
+attribution causes: 2
+attribution lead: observation latency flipped 6 of 6 (100%, 61-100%) at joint 0 and t=1.200 s
+attribution verdict: cause
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+horizontal overflow: 0px

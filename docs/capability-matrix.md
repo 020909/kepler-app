@@ -93,7 +93,8 @@ and the undo are real: the file bytes are read back from disk before and after.
 | Bound the agent: ten proposals, five minutes, cancellable | yes | `tests/proposal-gate-accept.test.ts` — the eleventh refuses, a run past its clock refuses, a cancelled run takes none |
 | Accept three files as one change and undo them as one, byte for byte | yes | `tests/demo-agent-edit.test.ts` — one accept writes all three, one undo restores every file to its exact bytes, a stale file stops the whole accept, and a failed write puts back what it wrote |
 | Refuse a proposal that games the measurement | yes | `tests/proposal-gate.test.ts` — `PREDICATE_CHANGED`, `TEST_LEAK`, `STALE_PROPOSAL` and `NEW_BLOCKING_LIE`, each refused by its own code |
-| The accept dialog and the panel that draws the physical diff | **not demonstrated** | no renderer component exists; the content is `src/main/code/accept-gate.ts` and `src/main/code/physical-diff.ts` |
+| The panel that draws the physical diff | yes | `src/renderer/src/stations/code/PhysicalDiffPanel.tsx`, mounted in the Code station's Change view over `kepler:panels:physical`; `tests/panel-surfaces.test.tsx` draws its three states, `tests/panels-door.test.ts` drives the channel, and `docs/captures/physical-1280x800.png` with its probe is K12.23's frame — of two committed models, labelled as fixtures |
+| The accept dialog | **not demonstrated** | no renderer component exists; the content is `src/main/code/accept-gate.ts` |
 
 ## Reproduce the demonstrations
 

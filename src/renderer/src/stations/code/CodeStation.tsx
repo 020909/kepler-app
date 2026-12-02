@@ -5,6 +5,7 @@ import { useKeplerStore } from '@renderer/state/store';
 import { stationById } from '@renderer/design/shell';
 import { ProposalSlot } from './ProposalSlot';
 import { ChangePanel } from './ChangePanel';
+import { PhysicalDiffPanel } from './PhysicalDiffPanel';
 import { BillStrip } from './BillStrip';
 import { billFromHash } from './bill-fixtures';
 import { requestFromHash } from './change-fixtures';
@@ -18,6 +19,7 @@ import { useAgentRecord } from '@renderer/state/agent';
 import { scopeLine, useSelection } from '@renderer/state/selection';
 import { useStationKeys } from '@renderer/components/station-keys';
 import type { RepairOutcome } from './proposal';
+import type { PhysicalRequest } from '../../../../shared/panels';
 
 const STATION = stationById('code');
 
@@ -78,6 +80,28 @@ export function CodeStation(): JSX.Element {
    * button hoped.
    */
   const agent = useAgentRecord(root);
+  /**
+   * The model pair the physical diff draws, when there is one.
+   *
+   * Two ways in, and both end at the same panel: a window named on the command line with
+   * `physical-before` and `physical-after` is asking to review that pair, and otherwise the newest
+   * proposal the agent's record holds against an MJCF file is the change under review. A change to
+   * anything else is not a physical change and the panel does not pretend it is.
+   */
+  const physicalRequest = useMemo<PhysicalRequest | null>(() => {
+    const params = new URLSearchParams((typeof window === 'undefined' ? '' : window.location.hash).replace(/^#/, ''));
+    const before = params.get('physical-before');
+    const after = params.get('physical-after');
+    if (before !== null && after !== null) {
+      return { root, file: params.get('physical-file') ?? before, before, after };
+    }
+    const model = (agent.state?.proposals ?? []).filter(
+      (proposal) => /\.(xml|mjcf)$/i.test(proposal.file) && proposal.before !== null && proposal.after !== null,
+    );
+    const newest = model[model.length - 1];
+    if (newest === undefined || newest.before === null || newest.after === null) return null;
+    return { root, file: newest.file, before: newest.before, after: newest.after };
+  }, [root, agent.state]);
   const answer = useCallback(
     async (call: () => Promise<unknown>) => {
       try {
@@ -292,6 +316,8 @@ export function CodeStation(): JSX.Element {
               acceptance here is a preview and the panel says so rather than reporting
               a file it did not touch. */}
           <ChangePanel change={change} refusal={changeRefusal} reference={changeReference} />
+          {/* The same change to a model, read as the robot it moves rather than the lines it edits. */}
+          <PhysicalDiffPanel request={physicalRequest} />
           <BillStrip bill={bill} />
 
           {outcome === null && change === null ? (

@@ -11,6 +11,8 @@ import type { WorkspaceLoadRequestView, WorkspaceLoadView, WorkspaceScanView } f
 import type { LiveProbeStatusView } from './live-probe.ts';
 import type { BuiltinModelsView } from './embodiment-builtins.ts';
 import type { SimulateResult } from './mujoco.ts';
+import type { AttributionAnswer, AttributionRequest, CrossSimAnswer, PhysicalRequest } from './panels.ts';
+import type { PhysicalDiffResult } from '../main/code/physical-diff.ts';
 import type { FossilIndexView } from './fossil.ts';
 import type { ComposedConfig } from './config.ts';
 import type { AuditReport } from './audit.ts';
@@ -798,4 +800,11 @@ export interface KeplerBridge {
   cancelAgentCommand(request: { readonly root: string; readonly id: string }): Promise<boolean>;
   agentRules(request?: { readonly rules?: readonly ApprovalRule[] }): Promise<{ readonly rules: readonly ApprovalRule[] }>;
   onAgentEvent(listener: (event: CodeEvent) => void): () => void;
+  /**
+   * The three panels that had content and no door: attribution, the physical diff and the
+   * cross-simulator comparison. Each one call is answered by the module that owns the content.
+   */
+  attributionPanel(request: AttributionRequest): Promise<AttributionAnswer>;
+  physicalDiff(request: PhysicalRequest): Promise<PhysicalDiffResult>;
+  crossSim(): Promise<CrossSimAnswer>;
 }
