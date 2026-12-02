@@ -108,6 +108,35 @@ export async function writeClaim(input: ClaimInput): Promise<ClaimWrite> {
         .join('; ')}`,
     );
   }
+
+  /**
+   * A comparison that is not claim-eligible is refused here rather than written with a footnote.
+   *
+   * The fairness gate has already read the two arms; this is the one place a claim document could
+   * still be produced from them, so the refusal belongs here. A claim over different suites, moved
+   * seeds or a changed predicate is not a weaker number, it is a number about something else, and
+   * filing it — even with the refusal printed beside it — is how an honest refusal becomes a quote.
+   */
+  const comparison = input.comparison ?? null;
+  if (comparison !== null && !comparison.eligibility.eligible) {
+    problems.push(
+      `this comparison is not claim-eligible (${comparison.eligibility.refusals.join(', ') || 'the gate named no code'}), so its number is about a different experiment than the one it names`,
+    );
+  }
+
+  /**
+   * The vectors and the rate have to be the same run.
+   *
+   * A claim whose per-episode vector covers fewer scenes than its number claims trials is not
+   * recomputable: the reader would rebuild a table that disagrees with the rate beside it and have
+   * no way to say which half was the measurement.
+   */
+  if (comparison !== null && number !== null && comparison.episodes.length !== number.trials) {
+    problems.push(
+      `the comparison carries ${comparison.episodes.length} episode vectors and the number says ${number.trials} trials, so the vector does not cover the rate`,
+    );
+  }
+
   if (trialsMismatch) {
     problems.push(
       `the number says ${number.trials} trials and the pinned set holds ${surviving} episodes after ${
@@ -137,6 +166,7 @@ export async function writeClaim(input: ClaimInput): Promise<ClaimWrite> {
     exclusionsSentence,
     assisted_by: input.assistedBy,
     proposals: input.proposals,
+    comparison,
   };
   const claim: Claim = { ...content, id: await hashBytes(new TextEncoder().encode(canonicalJson(content))) };
 

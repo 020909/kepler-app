@@ -71,6 +71,70 @@ export interface AssistedBy {
   readonly acceptedAt: string;
 }
 
+/**
+ * The comparison a number came from, when it came from two arms rather than one.
+ *
+ * A paired rate is recomputable only if the claim carries both arms' outcome on every scene, so the
+ * episodes travel rather than only the table they fold into: a stranger with the vector can rebuild
+ * the 2x2, the interval and the p value, and a claim whose vector disagrees with its own rate is
+ * caught by arithmetic instead of taken on trust. The suite, the engine and the rig travel beside it
+ * because a number measured on a different sample of worlds is a different number.
+ *
+ * The eligibility block is the proof, not a badge: it names the gate that ran, how many pairs it
+ * demanded and which refusals it found, so "claim-eligible" is a sentence a reader can check against
+ * the same vectors this document carries.
+ */
+export interface ClaimComparison {
+  readonly suiteId: string;
+  readonly suiteVersion: string;
+  readonly referenceSetRoot: string | null;
+  readonly engine: string;
+  readonly engineVersion: string;
+  readonly rig: string | null;
+  readonly predicate: string;
+  readonly seeds: readonly number[];
+  /** The two arms, by the policy pin each one is addressed by. */
+  readonly baseline: string;
+  readonly candidate: string;
+  /** Every paired scene, both arms' outcomes, in the order the run recorded them. */
+  readonly episodes: readonly ComparisonEpisode[];
+  readonly difference: number;
+  readonly low: number;
+  readonly high: number;
+  readonly p: number;
+  readonly eligibility: ComparisonEligibility;
+  /**
+   * The embodiment's physical identity, or null when the run was not tied to one.
+   *
+   * A friction value edited into the overlay after the run is a different robot wearing the same
+   * name, so the digest is what lets a later read say `STALE_EMBODIMENT` instead of comparing two
+   * numbers about different machines.
+   */
+  readonly embodiment: EmbodimentPin | null;
+}
+
+/** One scene, under both arms. */
+export interface ComparisonEpisode {
+  readonly scene: number;
+  readonly baseline: boolean;
+  readonly candidate: boolean;
+}
+
+/** What the fairness gate decided, in the numbers and codes it decided them with. */
+export interface ComparisonEligibility {
+  readonly gate: string;
+  readonly eligible: boolean;
+  readonly refusals: readonly string[];
+  readonly pairs: number;
+  readonly minimumPairs: number;
+}
+
+/** An embodiment's name and the digest of its physical parameters. */
+export interface EmbodimentPin {
+  readonly id: string;
+  readonly digest: string;
+}
+
 export interface Claim {
   readonly version: 1;
   /** The hash of everything else in the claim, so the claim has an identity of its own. */
@@ -95,6 +159,8 @@ export interface Claim {
   readonly exclusions: readonly ExcludedEpisode[];
   /** The exclusions in the sentence a reader needs, or null when there were none. */
   readonly exclusionsSentence: string | null;
+  /** The comparison the number came from, or null for a single-arm claim. */
+  readonly comparison?: ClaimComparison | null;
 }
 
 export interface ClaimInput {
@@ -111,6 +177,8 @@ export interface ClaimInput {
   readonly exclusions?: readonly ExcludedEpisode[];
   /** How many entries the pin holds before the exclusions, so the two can be checked against the number. */
   readonly referenceSetSize?: number | null;
+  /** The comparison the number came from, or null/absent for a single-arm claim. */
+  readonly comparison?: ClaimComparison | null;
   /** Where the claim file and the ledger live. */
   readonly into: string;
   readonly writtenAt?: string;

@@ -8,6 +8,7 @@
  * file decides whether they may be quoted.
  */
 import type { PairedResult } from '../../shared/paired.ts';
+import type { ClaimComparison, EmbodimentPin } from '../../shared/claim.ts';
 
 export type FairnessRefusalCode =
   | 'SUITE_DIFFERENT'
@@ -105,4 +106,48 @@ export function assessFairness(input: FairnessInput): FairnessReport {
     ? `claim-eligible · ${pairs} paired scenes · ${baseline.policy} against ${candidate.policy}`
     : `not claim-eligible · ${refusals.map((refusal) => refusal.code).join(', ')}`;
   return { eligible, refusals, pairs, minimumPairs, sentence };
+}
+
+/**
+ * The comparison as the claim carries it: both arms' identity, every paired episode, and the proof
+ * the gate beside it produced.
+ *
+ * One function rather than a literal at each call site, because the shape has two ways to lie that a
+ * caller would not notice: an episode list taken from one arm's result while the rate came from the
+ * other, and an eligibility block written by hand as `{ eligible: true }`. Here both come from the
+ * same two sides and the same report, so a claim that says it was eligible carries the codes the gate
+ * actually returned.
+ */
+export function comparisonOf(input: {
+  readonly baseline: ComparisonSide;
+  readonly candidate: ComparisonSide;
+  readonly report: FairnessReport;
+  readonly embodiment?: EmbodimentPin | null;
+}): ClaimComparison {
+  const { baseline, candidate, report } = input;
+  return {
+    suiteId: candidate.suiteId,
+    suiteVersion: candidate.suiteVersion,
+    referenceSetRoot: candidate.referenceSetRoot,
+    engine: candidate.engine,
+    engineVersion: candidate.engineVersion,
+    rig: candidate.rig,
+    predicate: candidate.predicate,
+    seeds: candidate.seeds,
+    baseline: baseline.policy,
+    candidate: candidate.policy,
+    episodes: baseline.paired.pairs.map((pair) => ({ scene: pair.scene, baseline: pair.baseline, candidate: pair.trained })),
+    difference: candidate.paired.difference,
+    low: candidate.paired.low,
+    high: candidate.paired.high,
+    p: candidate.paired.p,
+    eligibility: {
+      gate: 'fairness',
+      eligible: report.eligible,
+      refusals: report.refusals.map((refusal) => refusal.code),
+      pairs: report.pairs,
+      minimumPairs: report.minimumPairs,
+    },
+    embodiment: input.embodiment ?? null,
+  };
 }
