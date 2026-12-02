@@ -60,6 +60,8 @@ app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('force-device-scale-factor', '1');
 
 const SETTLE_MS = 700;
+/** Injected into every scene when set: the diagnostic hook described at the insert. */
+const extraCss = process.env['KEPLER_CAPTURE_EXTRA_CSS'] ?? null;
 /** A mode (`--icons`, `--crop`, `--compare`) names its folder after its own flag. */
 const outputDir = path.resolve(process.argv[2]?.startsWith('--') === true ? (process.argv[3] ?? 'docs/captures') : (process.argv[2] ?? 'docs/captures'));
 /** Where the pass's comparable lines go; `KEPLER_CAPTURE_MANIFEST` names another file for a second run. */
@@ -645,6 +647,12 @@ async function capture(name) {
       await webContents.insertCSS(scene.css);
       await sleep(SETTLE_MS);
     }
+    /**
+     * A diagnostic hook, not a scene: `KEPLER_CAPTURE_EXTRA_CSS` is injected into every scene, so two
+     * runs of one scene with and without a rule can answer a question about what moved between them
+     * without a second harness. It is off unless somebody sets it.
+     */
+    if (extraCss !== null) await webContents.insertCSS(extraCss);
     if (scene.station !== undefined) {
       await click(webContents, `[data-station="${scene.station}"]`);
       await sleep(SETTLE_MS);
