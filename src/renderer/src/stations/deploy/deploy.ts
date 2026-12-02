@@ -29,6 +29,24 @@ export const MOCK_TARGET: MockTarget = {
   joints: 2,
 };
 
+/**
+ * What a dry run needs to be a measurement rather than a claim: a run to sample the mock
+ * controller's round trip, and the number of commands that run would compute.
+ */
+export interface DryRunEvidence {
+  readonly samples: readonly number[];
+  readonly commands: number;
+}
+
+/**
+ * The compatibility row's sentence when there is no policy, which is every project in this beta:
+ * no surface loads one, nothing in the bridge carries one, and the export in `main/deploy` is
+ * reached only by its own gate. A row that said *no report has been produced* told a person the app
+ * had failed; the fact is that there is nothing to compare the target with.
+ */
+export const NO_POLICY =
+  'no policy is loaded, and this beta has no way to load one, so there is nothing to check against this target';
+
 export interface DeployState {
   readonly target: MockTarget;
   readonly envelope: SafetyEnvelope | null;
@@ -44,6 +62,12 @@ export interface DeployState {
   readonly haltReason: string | null;
   /** The policy file that would be deployed, by name. */
   readonly policy: string | null;
+  /**
+   * True when this state was built by a capture fixture rather than by a project. The surface says
+   * so in words, because a picture of a latched stop nobody can reach otherwise is evidence only if
+   * the frame admits what it is.
+   */
+  readonly fixture?: boolean;
 }
 
 export interface ChecklistItem {
@@ -74,13 +98,19 @@ export function checklist(state: DeployState): readonly ChecklistItem[] {
       id: 'compatibility',
       label: 'compatibility',
       ok: state.compatibility?.ok === true,
-      sentence: state.compatibility === null ? 'no compatibility report has been produced' : state.compatibility.ok ? 'the policy speaks this target’s shapes, units and rate' : (state.compatibility.fields.find((field) => !field.ok)?.sentence ?? 'the compatibility report is not clean'),
+      sentence:
+        state.compatibility === null
+          ? NO_POLICY
+          : state.compatibility.ok
+            ? 'the policy speaks this target’s shapes, units and rate'
+            : (state.compatibility.fields.find((field) => !field.ok)?.sentence ?? 'the compatibility report is not clean'),
     },
     {
       id: 'dry-run',
       label: 'dry run',
       ok: state.dryRun !== null,
-      sentence: state.dryRun === null ? 'no dry run has passed' : state.dryRun.sentence,
+      /** Once the button has been pressed, the row repeats the refusal rather than forgetting it. */
+      sentence: state.dryRun === null ? (state.dryRunRefusal ?? 'no dry run has passed') : state.dryRun.sentence,
     },
   ];
 }

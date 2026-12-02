@@ -21,6 +21,7 @@ import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } fro
 import { DeployStation } from '@renderer/stations/deploy/DeployStation';
 import { SO101_EMBODIMENT } from '../../../../shared/embodiment/so101.ts';
 import { applyIntent, initialState, type DeployIntent } from '@renderer/stations/deploy/live';
+import { deployFromHash } from '@renderer/stations/deploy/deploy-fixtures';
 import { useStationKeys } from '@renderer/components/station-keys';
 
 const STATION = stationById('train');
@@ -114,7 +115,11 @@ export function TrainStation(): JSX.Element {
    * is not a deployment waiting to happen — it is the same job one step later.
    */
   const [view, setView] = useState<'fit' | 'deploy'>('fit');
-  const [deploy, setDeploy] = useState(() => initialState(SO101_EMBODIMENT));
+  // A capture has no policy to load and no run to arm, so a hash may name the recorded fixture the
+  // halt picture is taken from; every other page starts from the state this project can produce.
+  const [deploy, setDeploy] = useState(
+    () => deployFromHash(typeof window === 'undefined' ? '' : window.location.hash, SO101_EMBODIMENT) ?? initialState(SO101_EMBODIMENT),
+  );
   // The station's own keys, declared in components/station-keys.ts: f for the fit, d for the deploy.
   useStationKeys('train', { f: () => setView('fit'), d: () => setView('deploy') });
   const takes = useMemo(() => takesFromHash(window.location.hash) ?? null, []);

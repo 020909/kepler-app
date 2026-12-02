@@ -23,7 +23,12 @@ export function DeployStation({ state, onAction }: DeployStationProps): JSX.Elem
   const items = checklist(state);
   const refusal = armRefusalFor(state);
   return (
-    <section className="station deploy-station" data-deploy-state={state.armed ? 'armed' : state.halted ? 'halted' : 'idle'} aria-labelledby="deploy-title">
+    <section
+      className="station deploy-station"
+      data-deploy-state={state.armed ? 'armed' : state.halted ? 'halted' : 'idle'}
+      data-deploy-source={state.fixture === true ? 'fixture' : 'live'}
+      aria-labelledby="deploy-title"
+    >
       <header className="station-head">
         <h1 className="station-title" id="deploy-title">
           Deploy
@@ -31,6 +36,12 @@ export function DeployStation({ state, onAction }: DeployStationProps): JSX.Elem
         <p className="deploy-label" data-simulated="simulated deployment">
           simulated deployment · no robot, no fleet, no customer
         </p>
+        {state.fixture === true ? (
+          <p className="deploy-fixture" role="note" data-deploy-fixture="recorded">
+            recorded fixture · this armed and halted state was built by a fixture, because a project in this beta has no
+            policy to load and cannot reach it
+          </p>
+        ) : null}
       </header>
 
       <div className="deploy-target" data-target-kind={state.target.kind}>

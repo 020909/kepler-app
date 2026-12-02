@@ -2,25 +2,28 @@
  * A deploy surface with something real behind it.
  *
  * The station is a checklist over a state, and until this module existed every state it could show
- * came from a fixture. Two of its facts are computable from the model in front of a person: the
- * safety envelope can be derived from the embodiment's own limits, and whether that envelope is
- * wider than the model is a check the deployment gate already knows how to make. So this builds the
- * envelope from the model, validates it with the same `validateEnvelope` the main process uses, and
- * refuses the two facts it cannot produce — a policy's IO contract and a dry run — in sentences that
- * say why rather than with numbers nobody measured.
+ * came from a fixture. Three of its facts are computable from what is in front of a person: the
+ * safety envelope from the embodiment's own limits, whether a policy speaks this target from the
+ * policy's IO contract, and a dry run from a run's measured latency. So this builds the envelope
+ * from the model, validates it with the same `validateEnvelope` the main process uses, and computes
+ * the compatibility report with the same `compatibility` — and refuses the dry run in a sentence
+ * when there is no run to sample, rather than with numbers nobody measured.
  *
  * Nothing here applies a command to anything. The target is the mock controller, and it says so on
  * every line of the surface.
  */
-import { validateEnvelope } from '../../../../main/deploy/envelope.ts';
+import { compatibility, dryRun as dryRunOver, validateEnvelope } from '../../../../main/deploy/envelope.ts';
 import type { Embodiment } from '../../../../shared/embodiment/types.ts';
-import type { SafetyEnvelope } from '../../../../shared/deploy/types.ts';
-import { HALT, MOCK_TARGET, type DeployState } from './deploy';
+import type { PolicyIo, SafetyEnvelope } from '../../../../shared/deploy/types.ts';
+import { HALT, MOCK_TARGET, type DeployState, type DryRunEvidence } from './deploy';
 
 export type DeployIntent =
   | { readonly kind: 'acknowledge' }
   | { readonly kind: 'validate-envelope' }
-  | { readonly kind: 'dry-run' }
+  /** The policy this project would deploy, with the IO contract its own file declares. */
+  | { readonly kind: 'select-policy'; readonly name: string; readonly io: PolicyIo }
+  /** `evidence` is a run's samples and command count; without them the dry run refuses in a sentence. */
+  | { readonly kind: 'dry-run'; readonly evidence?: DryRunEvidence }
   | { readonly kind: 'arm' }
   | { readonly kind: 'halt'; readonly reason?: string }
   | { readonly kind: 'clear-halt' };
@@ -61,6 +64,10 @@ export function envelopeFor(embodiment: Embodiment): SafetyEnvelope {
 export const NO_DRY_RUN =
   'a dry run needs a policy to speak to the mock controller and a run to sample its latency; this project has neither, so no commands were computed';
 
+/** The same refusal once a policy is loaded: what is missing is the run, not the policy. */
+export const NO_RUN_TO_SAMPLE =
+  'a dry run reports the mock controller’s own latency over a run, and this project has no run to sample, so no commands were computed';
+
 export function initialState(embodiment: Embodiment): DeployState {
   const envelope = envelopeFor(embodiment);
   return {
@@ -91,11 +98,31 @@ export function applyIntent(state: DeployState, intent: DeployIntent, model?: Em
       const findings = validateEnvelope(state.envelope, model);
       return { ...state, envelopeFindings: findings.map((finding) => ({ code: finding.code, sentence: finding.sentence })) };
     }
-    case 'dry-run':
-      return { ...state, dryRunRefusal: NO_DRY_RUN };
+    /**
+     * The report the checklist's third row reads. It is the model's own comparison — a policy's
+     * action dimension, unit and rate against the embodiment's channels — so the row is a fact about
+     * what was loaded rather than a constant that never changes.
+     */
+    case 'select-policy': {
+      if (model === undefined) return state;
+      return { ...state, policy: intent.name, compatibility: compatibility(intent.io, model) };
+    }
+    case 'dry-run': {
+      if (state.policy === null) return { ...state, dryRun: null, dryRunRefusal: NO_DRY_RUN };
+      const evidence = intent.evidence;
+      if (evidence === undefined || evidence.samples.length === 0) return { ...state, dryRun: null, dryRunRefusal: NO_RUN_TO_SAMPLE };
+      return { ...state, dryRunRefusal: null, dryRun: dryRunOver(evidence.samples, evidence.commands) };
+    }
     case 'arm':
       // Arming is the latch, and the checklist is what decides whether it may close.
-      if (state.envelope === null || state.envelopeFindings.length > 0 || state.dryRun === null || !state.acknowledged) return state;
+      if (
+        state.envelope === null ||
+        state.envelopeFindings.length > 0 ||
+        state.compatibility?.ok !== true ||
+        state.dryRun === null ||
+        !state.acknowledged
+      )
+        return state;
       HALT.arm();
       return { ...state, armed: true, halted: false, haltReason: null };
     case 'halt': {
