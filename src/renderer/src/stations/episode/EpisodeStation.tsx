@@ -21,6 +21,8 @@ import { formatCount, formatDuration, shortDigest, type EpisodeRow } from './sou
 import type { Viewport } from './virtual';
 
 import { scopeLine, useSelection } from '@renderer/state/selection';
+import { EmptyState } from '@renderer/components/EmptyState';
+import { openRoot } from '@renderer/state/store';
 import { evidenceOf, headerFacts, successOf, type Evidence } from './evidence';
 
 const STATION = stationById('visualise');
@@ -173,30 +175,23 @@ function Unreadable(): JSX.Element | null {
 
 function Nothing(): JSX.Element {
   return (
-    <div className="standing">
-      <p className="standing-label">No dataset open</p>
-      <p className="standing-reason">
-        Kepler lists every episode in a LeRobot v3 folder with its task, its length and the revision
-        it was read from. Nothing is open, so there is nothing to list.
-      </p>
-      <p className="standing-action">
-        <span className="action-name">Open a folder</span>
-        {' \u00b7 read through the main process, one folder at a time'}
-      </p>
-    </div>
+    <EmptyState
+      title="No dataset open"
+      line="Kepler lists every episode in a LeRobot v3 folder with its task, its length and the revision it was read from."
+      actionLabel="Open a folder"
+      onAction={() => void openRoot(useKeplerStore.getState())}
+    />
   );
 }
 
 function EmptyDataset(): JSX.Element {
   return (
-    <div className="standing">
-      <p className="standing-label">No episodes</p>
-      <p className="standing-reason">
-        This dataset read cleanly and holds no episodes. An episodes metadata file with no rows is
-        a collection that never wrote a take.
-      </p>
-      <p className="standing-action">Record a take, or point Kepler at a different folder.</p>
-    </div>
+    <EmptyState
+      title="No episodes"
+      line="This dataset read cleanly and holds no episodes: an episodes metadata file with no rows is a collection that never wrote a take."
+      actionLabel="Choose another folder"
+      onAction={() => void openRoot(useKeplerStore.getState())}
+    />
   );
 }
 

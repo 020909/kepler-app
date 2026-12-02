@@ -1,0 +1,135 @@
+/* First launch: one column, one job per step, nothing competing for the first minute. */
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  width: min(560px, 92vw);
+  padding: var(--space-32);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.onboarding-steps {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.onboarding-dot {
+  width: 18px;
+  height: 2px;
+  background: var(--hairline-strong);
+}
+
+.onboarding-dot[data-active='true'] {
+  background: var(--accent);
+}
+
+.onboarding-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.onboarding-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-page);
+  line-height: var(--leading-page);
+  font-weight: var(--weight-500);
+  letter-spacing: -0.01em;
+}
+
+.onboarding-line {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+.onboarding-actions {
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+
+.onboarding-primary {
+  height: 32px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--void);
+  font-weight: var(--weight-500);
+  cursor: pointer;
+}
+
+.onboarding-secondary {
+  height: 32px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--elevated);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.onboarding-foot {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.onboarding-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-row {
+  display: grid;
+  grid-template-columns: 120px 72px 1fr;
+  gap: var(--space-8);
+  align-items: baseline;
+  padding: var(--space-6) var(--space-8);
+  border-bottom: var(--border) solid var(--hairline-soft);
+}
+
+.onboarding-row-label {
+  color: var(--ink);
+  font-weight: var(--weight-500);
+}
+
+.onboarding-row-state {
+  font-size: var(--type-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.onboarding-row[data-capability-state='measured'] .onboarding-row-state {
+  color: var(--pass);
+}
+
+.onboarding-row[data-capability-state='unknown'] .onboarding-row-state {
+  color: var(--mute);
+}
+
+.onboarding-row[data-capability-state='refused'] .onboarding-row-state {
+  color: var(--warn);
+}
+
+.onboarding-row-sentence {
+  color: var(--body);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.onboarding-row-source {
+  grid-column: 3;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
