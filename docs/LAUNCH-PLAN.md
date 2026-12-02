@@ -641,14 +641,14 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K10.13 Add the budget cap in GPU-minutes and stop at 95% of it. · test: the run stops within 5% of the cap
 - [x] K10.14 Add the honest OOM path for SmolVLA: halve the batch, retry once, then report. · test: a simulated OOM produces one retry and a sentence
 - [x] K10.15 Test the whole path against a stub Kaggle API, including a dropped connection and a resume. · test: `tests/kaggle-resume.test.ts`
-- [blocked] K10.16 Run one real ACT fit when the weekly quota resets; record the wall clock and the loss. · test: the checkpoint verifies and evaluates · blocked: the Kaggle weekly quota is spent: 30.328 of 30 GPU-hours used, 0 remaining, resets 2026-12-05T00:00Z, and `quotaPreflight` refuses before an upload, so no fit can run before then
-- [blocked] K10.17 Run one real SmolVLA attempt; record success or the exact OOM with the config. · test: the result is in `docs/training.json` · blocked: the Kaggle weekly quota is spent (0 of 30 GPU-hours until 2026-12-05T00:00Z), so a SmolVLA attempt cannot start; `quotaPreflight` refuses it by name
+- [ ] K10.16 Run one real ACT fit when the weekly quota resets; record the wall clock and the loss. · test: the checkpoint verifies and evaluates · blocked: the Kaggle weekly quota is spent: 30.328 of 30 GPU-hours used, 0 remaining, resets 2026-12-05T00:00Z, and `quotaPreflight` refuses before an upload, so no fit can run before then
+- [ ] K10.17 Run one real SmolVLA attempt; record success or the exact OOM with the config. · test: the result is in `docs/training.json` · blocked: the Kaggle weekly quota is spent (0 of 30 GPU-hours until 2026-12-05T00:00Z), so a SmolVLA attempt cannot start; `quotaPreflight` refuses it by name
 - [x] K10.18 Add the cost line: $0, and the GPU-hours spent from the quota. · test: the record carries both
 - [x] K10.19 Add the contract for a future SSH target, marked `later`, with a probe that refuses when unconfigured. · test: the refusal names the missing field
 - [x] K10.20 Write `docs/training.md`: the two recipes, the quota rules, what is not supported. · test: every claim cites a test
 - [x] K10.21 Update the capability matrix: Train demonstrated for ACT; SmolVLA honest result. · test: cells cite K10
 - [x] K10.22 Run the safe suite twice. · test: green
-- [blocked] K10.23 Add the training screenshots and the resume evidence. · test: captures exist · blocked: the Train station capture needs `pnpm build` and an Electron run under the machine lock, and the resume evidence this step wants is on a live job the quota blocks; the stub resume is `tests/kaggle-resume.test.ts`
+- [ ] K10.23 Add the training screenshots and the resume evidence. · test: captures exist · blocked: the Train station capture needs `pnpm build` and an Electron run under the machine lock, and the resume evidence this step wants is on a live job the quota blocks; the stub resume is `tests/kaggle-resume.test.ts`
 - [x] K10.24 Write the K10 note with the real numbers or the exact blocker. · test: no placeholder
 - [x] K10.25 Gate: a fit runs, resumes after a drop, and its checkpoint evaluates.
 - [ ] K10.26 Commit and update `PROGRESS.md`.
@@ -689,7 +689,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K11.21 Write `docs/datasets.md`: identity, slices, stats, leakage, what is not read. · test: every claim cites a test
 - [x] K11.22 Update the capability matrix: Data view/check demonstrated for LeRobot; the rest named. · test: cells cite K11
 - [x] K11.23 Run the safe suite twice. · test: green
-- [blocked] K11.24 Screenshot at 1280x800. · test: one capture · blocked: the Data station is not registered in `src/renderer/src/design/shell.ts` and `components/StationSurface.tsx`, which are another lane's files; the exact diff is in lane L3's report, so there is nothing for a capture to photograph
+- [ ] K11.24 Screenshot at 1280x800. · test: one capture · blocked: the Data station is not registered in `src/renderer/src/design/shell.ts` and `components/StationSurface.tsx`, which are another lane's files; the exact diff is in lane L3's report, so there is nothing for a capture to photograph
 - [x] K11.25 Gate: a dataset can be audited, sliced and declared as a split, and a training run records all three.
 
 **Done when.** Identity, audit, slice and stats are one object, and a fit records exactly which slice it read.
@@ -770,7 +770,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K13.20 Write `docs/deployment.md`: the mock target, the envelope, the halt, and exactly what is not proven. · test: every sentence is bounded
 - [x] K13.21 Add a `docs/deployment-limits.md` paragraph to the landing copy input. · test: claims-guard
 - [x] K13.22 Run the safe suite twice. · test: green
-- [blocked] K13.23 Screenshot the station and the halt state. · test: two captures · blocked: the Deploy station is not registered in `src/renderer/src/design/shell.ts` and `components/StationSurface.tsx` (another lane's files), so a capture of the station and its halt state has no surface to photograph; the exact diff is in lane L3's report
+- [ ] K13.23 Screenshot the station and the halt state. · test: two captures · blocked: the Deploy station is not registered in `src/renderer/src/design/shell.ts` and `components/StationSurface.tsx` (another lane's files), so a capture of the station and its halt state has no surface to photograph; the exact diff is in lane L3's report
 - [x] K13.24 Write the K13 note with the halt timing. · test: matches the run
 - [x] K13.25 Gate: a policy exports, a mock target refuses to move out of bounds, and the halt is under 50 ms.
 - [x] K13.26 Commit and update `PROGRESS.md`.
