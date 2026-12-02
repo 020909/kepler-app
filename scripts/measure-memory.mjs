@@ -538,7 +538,8 @@ async function leak() {
     const baseline = await snapshot(bundle);
     report.baseline = { renderer: mb(baseline.roles.renderer), total: mb(baseline.total), main: mb(baseline.roles.main) };
 
-    writeFileSync(CSV, 'navigation,station,wall_ms,renderer_mb,total_mb,gpu_mb,main_mb,retained_at\n');
+    const header = 'navigation,station,wall_ms,renderer_mb,total_mb,gpu_mb,main_mb,retained_mb';
+    writeFileSync(CSV, `${header}\n`);
 
     let ticks = 0;
     let retained = report.baseline.renderer;
@@ -560,7 +561,7 @@ async function leak() {
         retained: null,
       };
       rows.push(raw);
-      if (index % 10 === 0) {
+      if (index % 5 === 0) {
         await collect();
         const after = await snapshot(bundle);
         ticks += 1;
@@ -571,15 +572,11 @@ async function leak() {
       writeFileSync(
         CSV,
         [
-          raw.navigation,
-          raw.station,
-          raw.wall,
-          raw.renderer,
-          raw.total,
-          raw.gpu,
-          raw.main,
-          raw.retained ?? '',
-        ].join(',') + '\n',
+          header,
+          ...rows.map((one) =>
+            [one.navigation, one.station, one.wall, one.renderer, one.total, one.gpu, one.main, one.retained ?? ''].join(','),
+          ),
+        ].join('\n') + '\n',
       );
     }
 
@@ -591,6 +588,7 @@ async function leak() {
     report.final = { renderer: rendererAfter, total: mb(final.total), main: mb(final.roles.main), gpu: mb(final.roles.gpu) };
     report.frames = client.frames;
     report.rawSeries = rows.map((row) => row.renderer);
+    report.retainedSeries = rows.filter((row) => row.retained !== null).map((row) => ({ at: row.navigation, renderer: row.retained }));
     report.rawMedianFirst10 = rows.slice(0, 10).map((row) => row.renderer).sort((left, right) => left - right)[4];
     report.rawMedianLast10 = rows.slice(-10).map((row) => row.renderer).sort((left, right) => left - right)[4];
     report.retainedGrowing = ticks > 0;
