@@ -19,6 +19,14 @@ export interface RevealResult {
 }
 
 export function revealVerifiedUpdate(version: string, dmgPath: string, deps: RevealDeps): RevealResult {
+  /**
+   * An update is a dmg and nothing else. The guard lives here rather than in the channel that will
+   * call it, so no caller — a channel, a menu item, a future surface — can point Finder at an
+   * arbitrary file on the machine.
+   */
+  if (!dmgPath.endsWith('.dmg')) {
+    return { ok: false, sentence: `refusing to reveal ${dmgPath === '' ? 'nothing' : dmgPath}: an update is a dmg and nothing else` };
+  }
   try {
     deps.reveal(dmgPath);
   } catch (error) {
