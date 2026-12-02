@@ -29,6 +29,7 @@ import { FirstLaunch } from './stations/adopt/FirstLaunch';
 import { CredentialsPanel } from './components/CredentialsPanel';
 import { OperationPane } from './components/OperationPane';
 import { ConsentPanel } from './components/ConsentPanel';
+import { SafeModeNotice } from './components/SafeModeNotice';
 import { CommandPalette } from './components/CommandPalette';
 import { LayoutControls } from './components/LayoutControls';
 import { RightDock } from './components/RightDock';
@@ -144,6 +145,16 @@ export function App(): JSX.Element {
     window.addEventListener('kepler:open-settings', open);
     return () => window.removeEventListener('kepler:open-settings', open);
   }, []);
+  /**
+   * What this boot is running without. The decision was made before the app was ready — the GPU
+   * process has to be off before it starts — so the window asks instead of recomputing it.
+   */
+  const [safeModeSentence, setSafeModeSentence] = useState('');
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (typeof bridge?.safeMode !== 'function') return;
+    void bridge.safeMode().then((status) => setSafeModeSentence(status.on ? status.sentence : '')).catch(() => undefined);
+  }, []);
   const adoption = useAdoption();
   const adopting = adoption.phase === 'reading' || adoption.phase === 'found' || adoption.phase === 'empty';
   /**
@@ -220,6 +231,7 @@ export function App(): JSX.Element {
           <RightDock tabs={['Inspector', 'Agent']} inspector={<Inspector />} agent={<OperationPane />} />
         </div>
       ) : null}
+      <SafeModeNotice sentence={safeModeSentence} />
       <CommandPalette open={paletteOpen} items={paletteItems} onChoose={chooseFromPalette} onClose={() => setPaletteOpen(false)} />
       {adopting ? (
         <div className="shell-adopt">

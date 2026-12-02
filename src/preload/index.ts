@@ -688,6 +688,10 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:update:reveal', update) as Promise<{ readonly ok: boolean; readonly sentence: string }>;
   },
 
+  safeMode(): Promise<{ readonly on: boolean; readonly sentence: string }> {
+    return ipcRenderer.invoke('kepler:safe-mode:status') as Promise<{ readonly on: boolean; readonly sentence: string }>;
+  },
+
   prepareFeedback(): Promise<{ readonly ok: boolean; readonly preview: string; readonly mailto: string | null; readonly sentence: string }> {
     return ipcRenderer.invoke('kepler:feedback:prepare') as Promise<{ readonly ok: boolean; readonly preview: string; readonly mailto: string | null; readonly sentence: string }>;
   },

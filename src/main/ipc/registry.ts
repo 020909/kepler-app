@@ -20,6 +20,7 @@ import { shell } from 'electron';
 import type { IpcMain } from 'electron';
 import { registerUpdateIpc } from '../update/register.ts';
 import { registerFeedbackIpc } from '../feedback/register.ts';
+import { registerCrashIpc } from './crash.ts';
 import type { EnvProgress } from '../../shared/environment.ts';
 import type { RemoteView } from '../../shared/remote.ts';
 import type { IntakeProgress } from '../../shared/intake.ts';
@@ -127,6 +128,8 @@ export interface IpcDeps {
   readonly version: string;
   /** The commit it was built from, which About and a feedback bundle both name. */
   readonly commit: string;
+  /** What this boot decided about safe mode, decided before the app was ready. */
+  readonly safeMode: { readonly on: boolean; readonly sentence: string };
   /**
    * Where `sim/` sits: the checkout in development, the bundle's own resources once packaged.
    *
@@ -247,6 +250,7 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * no background fetch, because an unsigned beta that phones home on launch is a different
      * product from the one the docs describe.
      */
+    { name: 'crash', register: (ipcMain) => registerCrashIpc(ipcMain, deps.safeMode) },
     { name: 'feedback', register: (ipcMain) => registerFeedbackIpc(ipcMain, { userData: deps.userData, version: deps.version, commit: deps.commit, address: process.env['KEPLER_FEEDBACK'] ?? null }) },
     {
       name: 'update',

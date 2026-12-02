@@ -666,6 +666,8 @@ export interface KeplerBridge {
   checkForUpdate(): Promise<{ readonly status: string; readonly sentence: string }>;
   /** Reveal a dmg the guard has already verified, in Finder. */
   revealUpdate(update: { readonly version: string; readonly path: string }): Promise<{ readonly ok: boolean; readonly sentence: string }>;
+  /** What this boot is running without, decided before the app was ready. */
+  safeMode(): Promise<{ readonly on: boolean; readonly sentence: string }>;
   /** The redacted report and the mail URL that carries it; nothing is sent from here. */
   prepareFeedback(): Promise<{ readonly ok: boolean; readonly preview: string; readonly mailto: string | null; readonly sentence: string }>;
   /** The menu's two doors, so a menu item opens the sheet's own group rather than a second sheet. */

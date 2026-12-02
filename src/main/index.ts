@@ -5,7 +5,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runDemoPass } from './demo/index.ts';
 import { installCrashHandlers } from './crash/install.ts';
-import { FATAL_MARKER } from './crash/safe-mode.ts';
+import { FATAL_MARKER, decideSafeMode, safeModeBoot } from './crash/safe-mode.ts';
 import type { EnvProgress } from '../shared/environment.ts';
 import { runKeystrokes } from './demo/keys.ts';
 import path from 'node:path';
@@ -593,6 +593,22 @@ if (process.argv.includes('--version')) {
   app.exit(0);
 }
 
+/**
+ * Safe mode, decided before anything is created.
+ *
+ * The GPU process starts with the app, so the decision has to be made first: a launch that reads
+ * the previous run's fatal marker after `whenReady` has already paid for the thing it is turning
+ * off. `decideSafeMode` consumes the marker, so safe mode is one boot wide and a normal launch is
+ * one quit away — which is what the sentence it prints promises.
+ */
+const SAFE_MODE = decideSafeMode({
+  argv: process.argv,
+  env: process.env,
+  crashesDir: join(app.getPath('userData'), 'crashes'),
+});
+const SAFE_BOOT = safeModeBoot(SAFE_MODE);
+if (SAFE_BOOT.disableHardwareAcceleration) app.disableHardwareAcceleration();
+
 app.whenReady().then(() => {
   app.setName('Kepler');
   installCrashHandlers({
@@ -862,6 +878,7 @@ app.whenReady().then(() => {
     userData: app.getPath('userData'),
     version: buildIdentity().version,
     commit: buildIdentity().commit,
+    safeMode: { on: SAFE_MODE.on, sentence: SAFE_MODE.sentence },
     simRoot: simRoots({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, cwd: process.cwd() }).root,
     home: homedir(),
     ledger,
