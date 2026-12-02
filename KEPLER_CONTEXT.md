@@ -181,10 +181,10 @@ Never compete with Antioch on simulation fidelity. Compete on the gripper. Compe
 
 ## What is built today
 
-A real Electron desktop app (Electron 45, React 19, TypeScript, Zustand, Monaco, Three.js), a Rust statistics sidecar and two Python processes, with seven stations on one rail and one agent conversation.
+A real Electron desktop app (Electron 45, React 19, TypeScript, Zustand, Monaco, Three.js), a Rust statistics sidecar and two Python processes, with nine stations on one rail and one agent conversation.
 
 **Working:**
-- Seven stations on one rail: code, record, train, visualise, replay, evaluate, loop. Loop is the default.
+- Nine stations on one rail: project, code, record, train, data, visualise, replay, evaluate, loop. Loop is the default. The rail carries one digit per station, `Cmd 1` through `Cmd 9`.
 - Evidence ledger and signed claims (BLAKE3, Ed25519, DSSE/in-toto attestation; `bin/kepler-verify.mjs` checks one with no app installed).
 - One agent surface: code tools (read, list, search, propose a diff, run a command with approval and undo) and typed operation tools (dataset, takes, claims, experiment) in one transcript, behind one egress gate and one provenance check.
 - MuJoCo physics backend (`sim/physics.py`): contact pairs, solver counters, worst substep move, and a JSONL step log per episode.
