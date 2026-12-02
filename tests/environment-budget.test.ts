@@ -87,3 +87,26 @@ describe('a step that reports itself', () => {
     expect(view.find((one) => one.step === 'demonstrate')?.sentence).toContain('200 demonstrations');
   });
 });
+
+describe('a backend that stops answering', () => {
+  it('is refused by name rather than waited on forever', async () => {
+    const { PhysicsSession } = await import('../src/main/generate/physics.ts');
+    const root = path.join(workspace, 'sim-root');
+    await mkdir(path.join(root, 'sim'), { recursive: true });
+    // `sh` reads each line and answers nothing, which is exactly the state a wedged simulation
+    // leaves the run in: the pipe is open, the write succeeded, and nothing comes back.
+    await writeFile(path.join(root, 'sim', 'physics.py'), '#!/bin/sh\nwhile read line; do :; done\n', 'utf8');
+    const session = new PhysicsSession({ python: '/bin/sh', simRoot: root, timeoutMs: 2_000 });
+    try {
+      await expect(session.probe()).rejects.toThrow(/did not answer probe in 2 s, so the run stopped waiting for it/);
+    } finally {
+      await session.close().catch(() => undefined);
+    }
+  }, 20_000);
+
+  it('publishes the ceiling it uses when a caller names none', async () => {
+    const { PHYSICS_REQUEST_TIMEOUT_MS } = await import('../src/main/generate/physics.ts');
+    expect(PHYSICS_REQUEST_TIMEOUT_MS).toBeGreaterThan(0);
+    expect(PHYSICS_REQUEST_TIMEOUT_MS).toBeLessThanOrEqual(ENVIRONMENT_TIMEOUT_MS);
+  });
+});

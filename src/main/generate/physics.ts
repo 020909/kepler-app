@@ -68,6 +68,16 @@ export interface PhysicsTransport {
 }
 
 /**
+ * How long one request to the stepping backend may take before the run stops waiting for it.
+ *
+ * A step of this scene is milliseconds and a reset is a fraction of a second, so a minute is not a
+ * budget: it is the point at which the backend has stopped answering rather than working. The
+ * simulation the loop measures cannot be hurried by waiting longer, and a run that waits forever
+ * reports nothing at all.
+ */
+export const PHYSICS_REQUEST_TIMEOUT_MS = 60_000;
+
+/**
  * The load command, with the body the tool tip is measured at.
  *
  * The default is deliberately the embodiment's tool link rather than a literal here: A5's point is
@@ -91,8 +101,10 @@ export class PhysicsSession implements PhysicsTransport {
   private next = 1;
   private closed = false;
   private failure: string | null = null;
+  private readonly timeoutMs: number;
 
-  constructor(options: { readonly python: string; readonly simRoot: string }) {
+  constructor(options: { readonly python: string; readonly simRoot: string; readonly timeoutMs?: number }) {
+    this.timeoutMs = options.timeoutMs ?? PHYSICS_REQUEST_TIMEOUT_MS;
     this.child = spawn(options.python, [path.join(options.simRoot, 'sim', 'physics.py')], {
       cwd: options.simRoot,
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -122,14 +134,40 @@ export class PhysicsSession implements PhysicsTransport {
     });
   }
 
-  /** One command, one answer. A refusal is thrown as the sentence the backend printed. */
+  /**
+   * One command, one answer, and a ceiling on the answer.
+   *
+   * A line written to a pipe nobody reads is the worst kind of wait this build can produce: the run
+   * has nothing to report and no reason to stop, so a panel sits on the step before it forever. The
+   * backend answers in milliseconds when it answers at all, so a request that has not come back in a
+   * minute is a backend that is gone or wedged, and the sentence says which command and for how long.
+   */
   private request(payload: Record<string, unknown>): Promise<Answer> {
     if (this.failure !== null) return Promise.reject(new Error(this.failure));
     if (this.closed) return Promise.reject(new Error('the physics backend is closed'));
     const id = this.next;
     this.next += 1;
+    const op = String(payload['op'] ?? 'request');
     return new Promise<Answer>((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      const timer = setTimeout(() => {
+        if (!this.pending.has(id)) return;
+        this.pending.delete(id);
+        this.failure = `the physics backend did not answer ${op} in ${Math.round(this.timeoutMs / 1000)} s, so the run stopped waiting for it`;
+        // A backend that has stopped answering is not reusable: the next request would queue behind
+        // this one and wait for it forever.
+        this.child.kill();
+        reject(new Error(this.failure));
+      }, this.timeoutMs);
+      this.pending.set(id, {
+        resolve: (answer) => {
+          clearTimeout(timer);
+          resolve(answer);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
       this.child.stdin.write(`${JSON.stringify({ id, ...payload })}\n`);
     }).then((answer) => {
       if (answer.kind === 'refused') throw new Error(String(answer['reason'] ?? 'the physics backend refused'));
