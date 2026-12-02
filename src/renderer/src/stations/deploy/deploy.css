@@ -1,0 +1,122 @@
+/* The Deploy station: a mock target, an envelope, a checklist, a dry run and a stop. */
+.deploy-station {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.deploy-label {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--warn);
+  text-transform: none;
+}
+
+.deploy-heading {
+  margin: 0 0 var(--space-4);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.deploy-sentence,
+.deploy-meta {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.deploy-target,
+.deploy-envelope,
+.deploy-checklist,
+.deploy-dry-run,
+.deploy-arm,
+.deploy-halt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-8);
+}
+
+.deploy-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.deploy-item {
+  display: grid;
+  grid-template-columns: 16px 112px 1fr;
+  gap: var(--space-8);
+  align-items: baseline;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.deploy-item[data-ok='true'] .deploy-mark {
+  color: var(--accent);
+}
+
+.deploy-item[data-ok='false'] .deploy-mark {
+  color: var(--fail);
+}
+
+.deploy-item-label {
+  color: var(--ink);
+}
+
+.deploy-item-sentence {
+  color: var(--mute);
+}
+
+.deploy-action,
+.deploy-halt-button {
+  align-self: flex-start;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  padding: var(--space-4) var(--space-8);
+  cursor: pointer;
+}
+
+.deploy-action[disabled] {
+  color: var(--mute);
+  cursor: not-allowed;
+}
+
+.deploy-halt-button {
+  border-color: var(--fail);
+  color: var(--fail);
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+  padding: var(--space-8) var(--space-12);
+}
+
+.deploy-halt-button[data-halted='true'] {
+  background: var(--fail);
+  color: var(--ink);
+}
+
+.deploy-findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.deploy-finding {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--fail);
+}
