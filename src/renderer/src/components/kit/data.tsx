@@ -1,0 +1,208 @@
+import type { JSX, ReactNode } from 'react';
+
+/**
+ * The kit's data surfaces: a table, a tree, a place in a sidebar, and the frames that hold them.
+ *
+ * These are the components that carry the most text, so their rules are the ones contrast and
+ * density touch: every label is a ramp token that passes AA, every row is a density height rather
+ * than a padding, and a number is mono because a column of digits has to line up.
+ */
+
+function stateAttr(state: string | undefined): { readonly 'data-kit-state'?: string } {
+  return state === undefined ? {} : { 'data-kit-state': state };
+}
+
+export interface TableColumn {
+  readonly title: string;
+  readonly numeric?: boolean;
+  readonly sort?: 'ascending' | 'descending';
+}
+
+export interface TableProps {
+  readonly caption: string;
+  readonly columns: readonly TableColumn[];
+  readonly rows: readonly (readonly string[])[];
+  readonly selectedRow?: number;
+  readonly compact?: boolean;
+  readonly emptyLabel?: string;
+  readonly state?: string;
+}
+
+export function Table({ caption, columns, rows, selectedRow, compact = false, emptyLabel, state }: TableProps): JSX.Element {
+  return (
+    <table className="k-table" data-density={compact ? 'compact' : 'regular'} {...stateAttr(state)}>
+      <caption className="k-table-caption">{caption}</caption>
+      <thead>
+        <tr>
+          {columns.map((column) => (
+            <th
+              key={column.title}
+              scope="col"
+              data-numeric={column.numeric === true ? 'true' : undefined}
+              {...(column.sort === undefined ? {} : { 'aria-sort': column.sort })}
+            >
+              {column.title}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.length === 0 ? (
+          <tr className="k-table-empty">
+            <td colSpan={columns.length}>{emptyLabel ?? 'Nothing to read yet.'}</td>
+          </tr>
+        ) : (
+          rows.map((row, index) => (
+            <tr key={`${String(index)}`} aria-selected={index === selectedRow ? true : undefined}>
+              {row.map((cell, cellIndex) => {
+                const first = cellIndex === 0;
+                return first ? (
+                  <th key={`${String(cellIndex)}`} scope="row" data-numeric={columns[cellIndex]?.numeric === true ? 'true' : undefined}>
+                    {cell}
+                  </th>
+                ) : (
+                  <td key={`${String(cellIndex)}`} data-numeric={columns[cellIndex]?.numeric === true ? 'true' : undefined}>
+                    {cell}
+                  </td>
+                );
+              })}
+            </tr>
+          ))
+        )}
+      </tbody>
+    </table>
+  );
+}
+
+export interface SidebarItemProps {
+  readonly label: string;
+  readonly glyph?: ReactNode;
+  readonly count?: string;
+  readonly current?: boolean;
+  readonly disabled?: boolean;
+  readonly state?: string;
+}
+
+export function SidebarItem({ label, glyph, count, current = false, disabled = false, state }: SidebarItemProps): JSX.Element {
+  return (
+    <button
+      type="button"
+      className="k-side"
+      aria-current={current ? true : undefined}
+      disabled={disabled}
+      {...stateAttr(state)}
+    >
+      {glyph === undefined ? null : (
+        <span className="k-side-glyph" aria-hidden="true">
+          {glyph}
+        </span>
+      )}
+      <span className="k-side-label">{label}</span>
+      {count === undefined ? null : <span className="k-side-count">{count}</span>}
+    </button>
+  );
+}
+
+export interface TreeRowProps {
+  readonly label: string;
+  readonly level?: 1 | 2 | 3;
+  readonly hasChildren?: boolean;
+  readonly expanded?: boolean;
+  readonly selected?: boolean;
+  readonly meta?: string;
+  readonly state?: string;
+}
+
+export function TreeRow({ label, level = 1, hasChildren = false, expanded = false, selected = false, meta, state }: TreeRowProps): JSX.Element {
+  return (
+    <div
+      className="k-tree-row"
+      role="treeitem"
+      aria-level={level}
+      aria-selected={selected}
+      aria-expanded={hasChildren ? expanded : undefined}
+      data-level={level}
+      {...stateAttr(state)}
+    >
+      <span className="k-tree-caret" aria-hidden="true">
+        {hasChildren ? (expanded ? '▾' : '▸') : ''}
+      </span>
+      <span className="k-tree-label">{label}</span>
+      {meta === undefined ? null : <span className="k-tree-meta">{meta}</span>}
+    </div>
+  );
+}
+
+export interface EmptyStateProps {
+  readonly title: string;
+  readonly line: string;
+  readonly action?: ReactNode;
+  readonly compact?: boolean;
+  readonly state?: string;
+}
+
+export function EmptyState({ title, line, action, compact = false, state }: EmptyStateProps): JSX.Element {
+  return (
+    <div className="k-empty" data-compact={compact ? 'true' : undefined} {...stateAttr(state)}>
+      <p className="k-empty-title">{title}</p>
+      <p className="k-empty-line">{line}</p>
+      {action === undefined ? null : <div className="k-empty-action">{action}</div>}
+    </div>
+  );
+}
+
+export interface StatusSegment {
+  readonly label: string;
+  readonly tone?: 'neutral' | 'pass' | 'warn' | 'fail';
+}
+
+export interface StatusBarProps {
+  readonly segments: readonly StatusSegment[];
+  readonly busy?: boolean;
+  readonly state?: string;
+}
+
+export function StatusBar({ segments, busy = false, state }: StatusBarProps): JSX.Element {
+  return (
+    <div className="k-status" data-busy={busy ? 'true' : undefined} {...stateAttr(state)}>
+      {segments.map((segment) => (
+        <span key={segment.label} className="k-status-seg" data-tone={segment.tone ?? 'neutral'}>
+          <span className="k-status-dot" aria-hidden="true" />
+          {segment.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export interface SplitPaneProps {
+  readonly start: ReactNode;
+  readonly end: ReactNode;
+  readonly orientation?: 'horizontal' | 'vertical';
+  readonly ratio?: number;
+  readonly state?: string;
+}
+
+export function SplitPane({ start, end, orientation = 'horizontal', ratio = 50, state }: SplitPaneProps): JSX.Element {
+  const style =
+    orientation === 'horizontal'
+      ? { gridTemplateColumns: `minmax(0, ${String(ratio)}fr) var(--border) minmax(0, ${String(100 - ratio)}fr)` }
+      : { gridTemplateRows: `minmax(0, ${String(ratio)}fr) var(--border) minmax(0, ${String(100 - ratio)}fr)` };
+  return (
+    <div className="k-split" data-orientation={orientation} style={style} {...stateAttr(state)}>
+      <div className="k-split-pane" data-pane="start">
+        {start}
+      </div>
+      <div
+        className="k-split-handle"
+        role="separator"
+        aria-orientation={orientation === 'horizontal' ? 'vertical' : 'horizontal'}
+        aria-label="Resize the panes"
+        tabIndex={0}
+      />
+      <div className="k-split-pane" data-pane="end">
+        {end}
+      </div>
+    </div>
+  );
+}
