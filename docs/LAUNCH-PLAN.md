@@ -716,7 +716,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K12.8 Highlight the changed geometry in the 3D view with the old outline behind it. · test: two outlines for one change
 - [x] K12.9 Show the assumptions a proposal depends on. · test: a unit fix lists the convention
 - [x] K12.10 Add the undo history: every accept is a row, every undo restores the previous bytes. · test: create, modify and delete each undo cleanly
-- [ ] K12.11 Support a multi-file proposal as one review with one accept. · test: three files, one undo · [blocked] the review half is done — `AcceptGate.review` validates three documents as one proposal and one accept (`tests/proposal-gate-accept.test.ts`) — but one undo for three files needs a grouped write in `src/main/code/session.ts:298-360`, which is not this lane's file: `accept` and `undo` each act on one file and one `lastWrite` row
+- [x] K12.11 Support a multi-file proposal as one review with one accept. · test: three files, one undo
 - [x] K12.12 Refuse an accept when a file changed on disk since the proposal. · test: `STALE_PROPOSAL`
 - [x] K12.13 Add the agent tool `proposePhysicalFix` bound to a finding. · test: the tool returns a diff, not prose
 - [x] K12.14 Add transcript rows for validate, smoke, A/B, accept and undo. · test: five row kinds
