@@ -12,21 +12,45 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 /**
- * How long a whole experiment is allowed to take here.
+ * How long a whole experiment is allowed to take here, and why the file is hermetic.
  *
- * Each of the two calls below runs one complete experiment — parse, reach, demonstrations, a
- * closed-loop rollout over eight scenes, the statistics, the claim bundle and the stranger's
- * verifier — so this is wall clock spent on real work, not a wait on anything shared. Measured on
- * this laptop on 2 December 2026 at a load average of 10 on 8 cores: 75.2 s and 58.5 s. The old
- * 120 s ceiling sat barely above the first of those, which is why the file failed inside a
- * parallel suite and passed alone. The ceiling is 300 s: four times the measured cost, so a
- * four-way suite being slow does not read as an experiment that stopped working. It is a ceiling
- * and not a target — nothing in this file is skipped when the machine is fast.
+ * This file used to reach the network without saying so. `runExperiment` takes a training port that
+ * defaults to `trainOnKaggle`, and on a machine with a stored Kaggle credential that path reads the
+ * quota and can open an upload over https — with no fetch timeout. The suite that hung for a run's
+ * whole ten-minute budget had one established https socket open to a Google host and an event loop
+ * with nothing else in it: it was not measuring the machine, it was waiting on the network. Two
+ * runs of this file took 75.2 s and 58.5 s when the network answered and never finished when it did
+ * not, which is exactly the "green alone, red in the suite" shape the quarantine listed.
+ *
+ * So the training port is injected and refuses locally in one sentence. The run still pushes its
+ * nine rows — a refusal is a row — and what this file is about is the seam a surface sees: the
+ * preflight's two rows are the run's first two rows, and the rows reach a listener while the run is
+ * still going. Neither claim is about a GPU, so nothing here needs one or a network to reach it.
+ *
+ * Measured after that change, on this laptop on 2 December 2026 at a load average of 3.7 on 8 cores:
+ * the whole file in **1.35 s**, with the two experiment tests at 466 ms and 379 ms. The old 75 s was
+ * the network, not the work, and the 120 s ceiling it was compared against was sized for a cost that
+ * did not exist. The ceiling here is 60 s — two orders of magnitude above the measurement, because a
+ * shared laptop is allowed to be slow, and still a bound rather than a target: nothing in this file
+ * is skipped when the machine is fast.
  */
-const RUN_CEILING_MS = 300_000;
+const RUN_CEILING_MS = 60_000;
+
+/** A training port that answers without a credential, a socket or a GPU. */
+const NO_TRAINING: TrainingPort = async () => ({
+  status: 'refused',
+  sentence: 'training is not part of this test: it asks a surface question about the rows before a run, so nothing was submitted anywhere',
+  data: {},
+  policyName: 'none',
+  checkpointHash: null,
+  checkpointText: null,
+  run: null,
+  hours: null,
+});
 import { preflightOf } from '../src/main/ipc/experiment.ts';
 import { readSentence, runExperiment } from '../src/main/experiment/index.ts';
 import type { StepName } from '../src/shared/experiment.ts';
+import type { TrainingPort } from '../src/main/experiment/train.ts';
 
 const IMPOSSIBLE = 'make the SO-101 pick up the wide cup and put it in the drawer';
 const POSSIBLE = 'make the SO-101 pick up the red cup and put it in the drawer';
@@ -74,7 +98,7 @@ describe('the check a surface asks before it spends anything', () => {
 
     const trial = await runExperiment(
       { sentence: POSSIBLE, folder: path.join(workspace, 'run'), episodes: 4, heldOut: 4, presence: NOBODY, profile: workspace },
-      { verifier: VERIFY },
+      { verifier: VERIFY, training: NO_TRAINING },
     );
     expect(trial.steps.slice(0, 2).map((step) => step.sentence)).toEqual(preflight.steps.map((step) => step.sentence));
     expect(trial.steps.slice(0, 2).map((step) => step.status)).toEqual(preflight.steps.map((step) => step.status));
@@ -97,6 +121,7 @@ describe('the rows a surface watches', () => {
       { sentence: POSSIBLE, folder: path.join(workspace, 'stream'), episodes: 4, heldOut: 4, presence: NOBODY, profile: workspace },
       {
         verifier: VERIFY,
+        training: NO_TRAINING,
         onStep: (row) => {
           // Every row reached the listener before this promise resolved: nine rows are watched,
           // not printed at the end.
