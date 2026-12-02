@@ -93,3 +93,35 @@
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
+
+/* The two blocks under Updates and diagnostics: the check, and the report a person sends by hand. */
+.settings-subtitle {
+  margin: var(--space-16) 0 var(--space-4);
+  font-size: var(--type-caption);
+  color: var(--body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.settings-feedback-preview {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  white-space: pre-wrap;
+}
+
+.settings-safe-mode {
+  margin: 0 0 var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border-left: 2px solid var(--warn);
+  background: var(--elevated);
+  color: var(--body);
+  font-size: var(--type-caption);
+}

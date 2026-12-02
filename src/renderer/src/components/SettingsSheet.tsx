@@ -14,6 +14,8 @@ import {
   type SettingsState,
 } from '@renderer/design/settings-store';
 import { validateSetting } from '@renderer/design/settings-rules';
+import { FeedbackPanel, type FeedbackProbe } from './FeedbackPanel.tsx';
+import { UpdatePanel, type UpdateProbe } from './UpdatePanel.tsx';
 import './settings-sheet.css';
 
 /**
@@ -36,6 +38,10 @@ export interface SettingsProbe {
   readonly hasModelKey?: boolean;
   /** A model check the sheet can run, so a 401 is a sentence in the sheet and not a dialog. */
   readonly checkModel?: () => Promise<{ readonly ok: boolean; readonly code?: string; readonly sentence: string }>;
+  /** `Check for updates`, and the reveal step when this machine holds a verified dmg. */
+  readonly update?: UpdateProbe;
+  /** The feedback preview, which is the mail. */
+  readonly feedback?: FeedbackProbe;
 }
 
 export function SettingsSheet(props: { readonly probes?: SettingsProbe }): JSX.Element {
@@ -212,6 +218,15 @@ export function SettingsSheet(props: { readonly probes?: SettingsProbe }): JSX.E
             ))}
           </>
         )}
+
+        {active?.id === 'updates' ? (
+          <>
+            <h3 className="settings-subtitle" data-settings-update-heading>Check for updates</h3>
+            <UpdatePanel probe={props.probes?.update} />
+            <h3 className="settings-subtitle" data-settings-feedback-heading>Send feedback</h3>
+            <FeedbackPanel probe={props.probes?.feedback} />
+          </>
+        ) : null}
 
         {active?.id === 'models' && props.probes?.checkModel !== undefined ? (
           <div className="settings-check" data-settings-model-check>
