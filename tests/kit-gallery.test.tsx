@@ -24,6 +24,7 @@ import {
   installStyles,
   isBlue,
   lightnessStep,
+  oklchLightness,
   over,
   type Rgba,
 } from './support/styles.ts';
@@ -212,5 +213,99 @@ describe('1. selection is one style everywhere', () => {
     }
     expect(washes).toEqual([]);
     expect(fills).toHaveLength(1);
+  });
+});
+
+describe('2. every interactive state is visible', () => {
+  /** The element in a specimen that paints the fill, per primitive. */
+  function painted(component: string, state: string): HTMLElement {
+    const specimen = one(`[data-kit-specimen][data-kit-component='${component}'][data-kit-state='${state}']`);
+    if (specimen === null) throw new Error(`no specimen ${component} ${state}`);
+    const selector: Readonly<Record<string, string>> = {
+      button: '.k-btn',
+      'icon-button': '.k-icon-btn',
+      input: '.k-input',
+      select: '.k-select',
+      // A tab's rest is an unselected tab: the selected one is already the filled chip, and the
+      // ladder's first step is measured from the ground rather than from the current view.
+      tabs: state === 'segmented' ? ".k-tab:not([aria-selected='true'])" : `.k-tab[data-kit-state='${state}']`,
+      'sidebar-item': '.k-side',
+      'tree-row': '.k-tree-row',
+      menu: state === 'default' ? '.k-menu-item' : `.k-menu-item[data-kit-state='${state}']`,
+      table: 'tbody tr > :first-child',
+    };
+    const found = specimen.querySelector<HTMLElement>(selector[component] ?? '');
+    if (found === null) throw new Error(`no painted node for ${component} ${state}`);
+    return found;
+  }
+
+  const LADDER = [
+    ['button', 'default', 'hover', 'pressed'],
+    ['icon-button', 'default', 'hover', 'pressed'],
+    ['input', 'default', 'hover', 'pressed'],
+    ['select', 'default', 'hover', 'pressed'],
+    ['tabs', 'segmented', 'hover', 'pressed'],
+    ['sidebar-item', 'default', 'hover', 'pressed'],
+    ['tree-row', 'default', 'hover', 'pressed'],
+    ['menu', 'default', 'hover', 'pressed'],
+    ['table', 'default', 'hover', 'pressed'],
+  ] as const;
+
+  it('moves the fill one visible rung at each step, for every primitive, in both themes', async () => {
+    const measured: string[] = [];
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const surface = token('--surface');
+      const rest = token('--control-rest');
+      const hover = token('--control-hover');
+      const pressed = token('--control-pressed');
+      for (const [component, atRest, onHover, onPress] of LADDER) {
+        const groundOf = (state: string): Rgba => over(colourOf(computed(painted(component, state), 'background-color')), surface);
+        const resting = groundOf(atRest);
+        const hovering = groundOf(onHover);
+        const pressing = groundOf(onPress);
+        // The primitives that carry a fill at rest wear the ladder's own first rung. A row and a tab
+        // rest on the surface with no fill of their own — that is what makes a list a list rather
+        // than a stack of cards — so their first step is the surface climbing to the hover rung, and
+        // it is judged by the same two steps.
+        if (['button', 'input', 'select'].includes(component)) {
+          expect(resting, `${next} ${component} rest`).toEqual({ ...rest, alpha: 1 });
+        }
+        expect(lightnessStep(resting, hover), `${next} ${component} rest to hover`).toBeGreaterThanOrEqual(3);
+        expect(lightnessStep(hover, pressing), `${next} ${component} hover to pressed`).toBeGreaterThanOrEqual(3);
+        expect(resting, `${next} ${component} rest`).not.toEqual({ ...hover, alpha: 1 });
+        measured.push(
+          `${next} ${component}: rest ${oklchLightness(resting).toFixed(2)} → hover ${oklchLightness(hovering).toFixed(2)} → pressed ${oklchLightness(pressing).toFixed(2)}`,
+        );
+      }
+    }
+    // Nine primitives, two themes, eighteen ladders, each with two visible steps.
+    expect(measured).toHaveLength(18);
+  });
+
+  it('steps the border up with the fill, so a hovered control does not keep its resting edge', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const edge = (state: string): number => colourOf(computed(painted('button', state), 'border-top-color')).alpha;
+      const [rest, hover, pressed] = [edge('default'), edge('hover'), edge('pressed')];
+      expect(rest, `${next} rest alpha`).toBeLessThan(hover);
+      expect(hover, `${next} hover alpha`).toBeLessThan(pressed);
+      expect([rest, hover, pressed].map((alpha) => Number(alpha.toFixed(2))), next).toEqual([0.12, 0.2, 0.28]);
+    }
+  });
+
+  it('leaves the ghost with no fill at rest, and the hover rung under the pointer', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const ghost = (state: string): HTMLElement => {
+        const specimen = one(`[data-kit-specimen][data-kit-component='button'][data-kit-state='${state}'] .k-btn`);
+        if (specimen === null) throw new Error(`no ghost ${state}`);
+        return specimen;
+      };
+      expect(colourOf(computed(ghost('ghost'), 'background-color')).alpha, `${next} ghost at rest`).toBe(0);
+      const surface = token('--surface');
+      const hover = over(colourOf(computed(ghost('hover'), 'background-color')), surface);
+      expect(hover, `${next} ghost hover`).toEqual({ ...token('--control-hover'), alpha: 1 });
+    }
   });
 });

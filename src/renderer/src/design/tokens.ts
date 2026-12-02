@@ -133,13 +133,58 @@ export const accentTokens = {
     value: '#EDEDED',
     role: 'The neutral primary: a filled primary action and the one strong chrome mark that is not selection',
   },
+  'accent-hover': {
+    value: '#E2E2E2',
+    role: 'Hovered fill of a control filled with the neutral primary: 90 % of the way from the primary to the surface beneath it',
+  },
   'accent-pressed': {
     value: '#FFFFFF',
-    role: 'Hovered and pressed fill of a control filled with the neutral primary',
+    role: 'The pressed fill of a control filled with the neutral primary, one step past the hover rung',
   },
   'accent-soft': {
     value: 'rgba(237, 237, 237, 0.10)',
     role: 'A neutral wash behind a hovered row. Never selection',
+  },
+} as const satisfies Record<string, ColorToken>;
+
+/**
+ * The interaction ladder: one rest, one hover and one press, for every interactive primitive.
+ *
+ * In the dark theme the ladder climbs a rung at each step and the light theme takes the mirrored
+ * steps, because depth in a light theme is a slightly darker fill. The values are not chosen by eye:
+ * two adjacent rungs have to differ by at least 3 on OKLCH's lightness axis, which is the smallest
+ * step this product calls visible at a glance, and `tests/kit-gallery.test.tsx` measures that from
+ * the computed styles of every primitive in both themes. The dark rungs measure 3.91 and 6.19; the
+ * light ones 3.30 and 5.15.
+ *
+ * The border rungs step with the fill, in alpha rather than in a new hue: 0.12, then 0.20, then
+ * 0.28. A border that did not move with the fill left a hovered control with the resting edge,
+ * which is the state that reads as "nothing happened".
+ */
+export const interactionTokens = {
+  'control-rest': {
+    value: '#161616',
+    role: 'The resting fill of a neutral control: a button, a field, a row a person is not standing on',
+  },
+  'control-hover': {
+    value: '#1F1F1F',
+    role: 'The fill of a neutral control under the pointer, one visible rung above its rest',
+  },
+  'control-pressed': {
+    value: '#2E2E2E',
+    role: 'The fill of a neutral control while it is pressed, one visible rung above its hover',
+  },
+  'control-border': {
+    value: 'rgba(255, 255, 255, 0.12)',
+    role: 'The resting border of a neutral control, and the first rung of the edge ladder',
+  },
+  'control-border-hover': {
+    value: 'rgba(255, 255, 255, 0.20)',
+    role: 'The border of a neutral control under the pointer: the edge steps up with the fill',
+  },
+  'control-border-pressed': {
+    value: 'rgba(255, 255, 255, 0.28)',
+    role: 'The border of a neutral control while pressed, one rung above its hover',
   },
 } as const satisfies Record<string, ColorToken>;
 
@@ -204,6 +249,7 @@ export const colorTokens = {
   ...surfaceTokens,
   ...textTokens,
   ...accentTokens,
+  ...interactionTokens,
   ...focusTokens,
   ...semanticTokens,
   ...judgementToken,
@@ -246,8 +292,15 @@ export const lightValues = {
   'on-accent': '#FFFFFF',
   void: '#000000',
   accent: '#0A0A0A',
-  'accent-pressed': '#2E2E2E',
+  'accent-hover': '#262626',
+  'accent-pressed': '#1A1A1A',
   'accent-soft': 'rgba(0, 0, 0, 0.06)',
+  'control-rest': '#FAFAFA',
+  'control-hover': '#EFEFEF',
+  'control-pressed': '#DEDEDE',
+  'control-border': 'rgba(0, 0, 0, 0.12)',
+  'control-border-hover': 'rgba(0, 0, 0, 0.20)',
+  'control-border-pressed': 'rgba(0, 0, 0, 0.28)',
   focus: '#3B82F6',
   'focus-soft': 'rgba(59, 130, 246, 0.18)',
   pass: '#15702F',
@@ -275,6 +328,7 @@ export const chromeTokens = {
   ...surfaceTokens,
   ...textTokens,
   ...accentTokens,
+  ...interactionTokens,
   ...focusTokens,
   ...judgementToken,
 } as const;

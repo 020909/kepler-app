@@ -525,3 +525,39 @@ the row has `:focus-visible`. The three old blocks are deleted, so there is exac
 
 The focused bar clears the 3:1 non-text threshold in both themes (3.03 is the worst, in light, where
 `--card` is the darkest rung). Selection is now information carried by a rule, not by a colour block.
+
+## 2. Every interactive state is visible
+
+**The defect.** In the dark theme a control at rest, under the pointer and under the press were the
+same three pixels. `.k-btn` sat on `--elevated` and its hover was `--card` — a step of 3.9 on the
+lightness axis, but on the tree row, the menu item and the table row the hover was the same rung as
+the surface and the press did not exist at all. Nothing said "hover" except a cursor change.
+
+**The fix.** One ladder, in the registry as `interactionTokens`, used by every interactive primitive:
+`--control-rest` `#161616`, `--control-hover` `#1F1F1F`, `--control-pressed` `#2E2E2E` in dark, and
+the mirrored steps `#FAFAFA`, `#EFEFEF`, `#DEDEDE` in light. The border climbs with the fill in
+alpha — `0.12`, `0.20`, `0.28` — because a border that stayed put left a hovered control with its
+resting edge, which is the state that reads as "nothing happened". The primary is its own ladder
+(`#EDEDED` → `#E2E2E2` → `#FFFFFF` dark; `#0A0A0A` → `#262626` → `#1A1A1A` light), the ghost has no
+fill at rest and takes the hover rung, and every primitive gained a pressed state in the gallery.
+
+**The measurements**, OKLCH lightness (0–100), adjacent steps in both themes, from
+`tests/kit-gallery.test.tsx` (3 assertions over 18 ladders):
+
+| primitive | rest | hover | pressed | rest→hover | hover→pressed |
+|---|---|---|---|---|---|
+| button, input, select (dark) | 20.02 | 23.93 | 30.12 | **3.91** | **6.19** |
+| rows and tabs (dark) | 16.84 (surface) | 23.93 | 30.12 | **7.09** | **6.19** |
+| primary (dark) | 94.61 | 91.28 | 100.00 | **3.33** | **8.72** |
+| button, input, select (light) | 98.51 | 95.21 | 90.06 | **3.30** | **5.15** |
+| rows and tabs (light) | 98.51 (surface) | 95.21 | 90.06 | **3.30** | **5.15** |
+| primary (light) | 14.48 | 26.86 | 21.78 | **12.38** | **5.08** |
+
+Worst step is 3.30, in light, against the brief's floor of 3 — and it is not standing on the edge by
+accident: `#EFEFEF` is the first value that clears the floor from `#FAFAFA`, and `#DEDEDE` the first
+that clears it from `#EFEFEF`. Border alphas measure 0.12 / 0.20 / 0.28 on a button's computed
+`border-top-color` in both themes. Ghost background alpha is 0 at rest and `#1F1F1F` on hover in dark.
+
+**The one exception, named rather than hidden.** The danger button's hover is the 8 % red wash of item
+10, not a ladder step, so its measured step is smaller than 3 by design; it is judged by item 10 and
+by the contrast table, and the ladder test excludes it on that stated ground.

@@ -79,6 +79,8 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     { state: 'default', node: <TextField label="Episode range" /> },
     { state: 'filled', node: <TextField label="Episode range" value="0–120" /> },
     { state: 'placeholder', node: <TextField label="Root" placeholder="/lab/lerobot/pusht" /> },
+    { state: 'hover', node: <TextField label="Episode range" value="0–120" state="hover" /> },
+    { state: 'pressed', node: <TextField label="Episode range" value="0–120" state="pressed" /> },
     { state: 'focus', node: <TextField label="Episode range" value="0–120" state="focus" /> },
     { state: 'invalid', node: <TextField label="Learning rate" value="nought" error="A rate is a number, for example 1e-4." /> },
     { state: 'disabled', node: <TextField label="Seed" value="42" disabled /> },
@@ -86,6 +88,8 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
   ],
   select: [
     { state: 'default', node: <SelectField label="Density" options={['Compact', 'Regular']} /> },
+    { state: 'hover', node: <SelectField label="Density" options={['Compact', 'Regular']} state="hover" /> },
+    { state: 'pressed', node: <SelectField label="Density" options={['Compact', 'Regular']} state="pressed" /> },
     { state: 'focus', node: <SelectField label="Density" options={['Compact', 'Regular']} state="focus" /> },
     { state: 'invalid', node: <SelectField label="Density" options={['Choose one']} state="invalid" /> },
     { state: 'disabled', node: <SelectField label="Density" options={['Compact']} disabled /> },
@@ -104,6 +108,10 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
       node: <Tabs label="Project views" items={[{ label: 'Report' }, { label: 'Scene', state: 'hover' }]} selectedIndex={0} />,
     },
     {
+      state: 'pressed',
+      node: <Tabs label="Project views" items={[{ label: 'Report' }, { label: 'Scene', state: 'pressed' }]} selectedIndex={0} />,
+    },
+    {
       state: 'focus',
       node: <Tabs label="Project views" items={[{ label: 'Report' }, { label: 'Scene', state: 'focus' }]} selectedIndex={0} />,
     },
@@ -112,6 +120,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
   'sidebar-item': [
     { state: 'default', node: <SidebarItem label="Sessions" glyph={ONE} /> },
     { state: 'hover', node: <SidebarItem label="Sessions" glyph={ONE} state="hover" /> },
+    { state: 'pressed', node: <SidebarItem label="Sessions" glyph={ONE} state="pressed" /> },
     { state: 'current', node: <SidebarItem label="Datasets" glyph={ONE} count="12" current /> },
     { state: 'focus', node: <SidebarItem label="Datasets" glyph={ONE} state="focus" /> },
     { state: 'disabled', node: <SidebarItem label="Rigs" glyph={ONE} disabled /> },
@@ -122,6 +131,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     { state: 'expanded', node: <TreeRow label="episode_000000.parquet" level={3} meta="4.1 MB" /> },
     { state: 'selected', node: <TreeRow label="episode_000001.parquet" level={3} selected meta="3.8 MB" /> },
     { state: 'hover', node: <TreeRow label="episode_000002.parquet" level={3} state="hover" meta="3.9 MB" /> },
+    { state: 'pressed', node: <TreeRow label="episode_000002.parquet" level={3} state="pressed" meta="3.9 MB" /> },
     { state: 'focus', node: <TreeRow label="meta" level={2} state="focus" /> },
   ],
   table: [
@@ -138,6 +148,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     },
     { state: 'selected', node: <Table caption="Episodes" columns={COLUMNS} rows={ROWS.map((row) => [...row])} selectedRow={1} /> },
     { state: 'hover', node: <Table caption="Episodes" columns={COLUMNS} rows={ROWS.map((row) => [...row])} state="hover" /> },
+    { state: 'pressed', node: <Table caption="Episodes" columns={COLUMNS} rows={ROWS.map((row) => [...row])} state="pressed" /> },
     { state: 'empty', node: <Table caption="Episodes" columns={COLUMNS} rows={[]} emptyLabel="No episode in this folder has been read yet." /> },
     { state: 'compact', node: <Table caption="Episodes" columns={COLUMNS} rows={ROWS.map((row) => [...row])} compact /> },
   ],
@@ -213,6 +224,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
   menu: [
     { state: 'default', node: <Menu label="Row actions" items={[{ label: 'Open' }, { label: 'Duplicate' }]} /> },
     { state: 'hover', node: <Menu label="Row actions" items={[{ label: 'Open' }, { label: 'Duplicate', state: 'hover' }]} /> },
+    { state: 'pressed', node: <Menu label="Row actions" items={[{ label: 'Open' }, { label: 'Duplicate', state: 'pressed' }]} /> },
     {
       state: 'checked',
       node: <Menu label="Row actions" items={[{ label: 'Show verdicts', checked: true }, { label: 'Show paths', checked: false }]} />,

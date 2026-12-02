@@ -51,9 +51,9 @@
   gap: var(--space-8);
   height: 32px;
   padding: 0 var(--space-12);
-  border: var(--border) solid var(--hairline-strong);
+  border: var(--border) solid var(--control-border);
   border-radius: var(--radius-md);
-  background: var(--elevated);
+  background: var(--control-rest);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--type-caption);
@@ -79,15 +79,16 @@
   font-size: var(--type-body);
 }
 
-.k-btn[data-variant='secondary']:hover:not(:disabled),
-.k-btn[data-variant='secondary'][data-kit-state='hover'] {
-  background: var(--card);
+.k-btn:hover:not(:disabled),
+.k-btn[data-kit-state='hover'] {
+  background: var(--control-hover);
+  border-color: var(--control-border-hover);
 }
 
-.k-btn[data-variant='secondary']:active:not(:disabled),
-.k-btn[data-variant='secondary'][data-kit-state='pressed'] {
-  background: var(--elevated);
-  border-color: var(--hairline);
+.k-btn:active:not(:disabled),
+.k-btn[data-kit-state='pressed'] {
+  background: var(--control-pressed);
+  border-color: var(--control-border-pressed);
 }
 
 .k-btn[data-variant='primary'] {
@@ -98,12 +99,12 @@
 
 .k-btn[data-variant='primary']:hover:not(:disabled),
 .k-btn[data-variant='primary'][data-kit-state='hover'] {
-  background: var(--accent-pressed);
+  background: var(--accent-hover);
 }
 
 .k-btn[data-variant='primary']:active:not(:disabled),
 .k-btn[data-variant='primary'][data-kit-state='pressed'] {
-  background: var(--accent);
+  background: var(--accent-pressed);
 }
 
 .k-btn[data-variant='ghost'] {
@@ -114,13 +115,13 @@
 
 .k-btn[data-variant='ghost']:hover:not(:disabled),
 .k-btn[data-variant='ghost'][data-kit-state='hover'] {
-  background: var(--accent-soft);
+  background: var(--control-hover);
   color: var(--ink);
 }
 
 .k-btn[data-variant='ghost']:active:not(:disabled),
 .k-btn[data-variant='ghost'][data-kit-state='pressed'] {
-  background: var(--card);
+  background: var(--control-pressed);
 }
 
 /*
@@ -176,13 +177,14 @@
 
 .k-icon-btn:hover:not(:disabled),
 .k-icon-btn[data-kit-state='hover'] {
-  background: var(--card);
+  background: var(--control-hover);
   color: var(--ink);
 }
 
 .k-icon-btn:active:not(:disabled),
 .k-icon-btn[data-kit-state='pressed'] {
-  background: var(--accent-soft);
+  background: var(--control-pressed);
+  color: var(--ink);
 }
 
 .k-icon-btn:disabled,
@@ -214,9 +216,9 @@
 .k-select {
   height: 32px;
   padding: 0 var(--space-8);
-  border: var(--border) solid var(--hairline);
+  border: var(--border) solid var(--control-border);
   border-radius: var(--radius-md);
-  background: var(--elevated);
+  background: var(--control-rest);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--type-caption);
@@ -234,7 +236,16 @@
 .k-select:hover:not(:disabled),
 .k-input[data-kit-state='hover'],
 .k-select[data-kit-state='hover'] {
-  border-color: var(--hairline-strong);
+  border-color: var(--control-border-hover);
+  background: var(--control-hover);
+}
+
+.k-input:active:not(:disabled),
+.k-select:active:not(:disabled),
+.k-input[data-kit-state='pressed'],
+.k-select[data-kit-state='pressed'] {
+  border-color: var(--control-border-pressed);
+  background: var(--control-pressed);
 }
 
 .k-input:focus,
@@ -315,6 +326,13 @@
 
 .k-tab:hover:not(:disabled),
 .k-tab[data-kit-state='hover'] {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.k-tab:active:not(:disabled),
+.k-tab[data-kit-state='pressed'] {
+  background: var(--control-pressed);
   color: var(--ink);
 }
 
@@ -327,6 +345,11 @@
   border-bottom-color: transparent;
   background: var(--card);
   color: var(--ink);
+}
+
+.k-tabs[data-variant='segmented'] .k-tab[aria-selected='true']:hover:not(:disabled),
+.k-tabs[data-variant='segmented'] .k-tab[aria-selected='true'][data-kit-state='hover'] {
+  background: var(--card);
 }
 
 .k-tab:disabled,
@@ -377,7 +400,13 @@
 
 .k-side:hover:not(:disabled),
 .k-side[data-kit-state='hover'] {
-  background: var(--card);
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.k-side:active:not(:disabled),
+.k-side[data-kit-state='pressed'] {
+  background: var(--control-pressed);
   color: var(--ink);
 }
 
@@ -442,7 +471,13 @@
 
 .k-tree-row:hover,
 .k-tree-row[data-kit-state='hover'] {
-  background: var(--elevated);
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.k-tree-row:active,
+.k-tree-row[data-kit-state='pressed'] {
+  background: var(--control-pressed);
   color: var(--ink);
 }
 
@@ -514,7 +549,12 @@
 
 .k-table tbody tr:hover :is(td, th),
 .k-table[data-kit-state='hover'] tbody tr:first-child :is(td, th) {
-  background: var(--elevated);
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.k-table[data-kit-state='pressed'] tbody tr:first-child :is(td, th) {
+  background: var(--control-pressed);
   color: var(--ink);
 }
 
@@ -712,7 +752,13 @@
 
 .k-menu-item:hover:not(:disabled),
 .k-menu-item[data-kit-state='hover'] {
-  background: var(--card);
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.k-menu-item:active:not(:disabled),
+.k-menu-item[data-kit-state='pressed'] {
+  background: var(--control-pressed);
   color: var(--ink);
 }
 
