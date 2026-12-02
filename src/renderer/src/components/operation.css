@@ -467,3 +467,75 @@
   background: var(--elevated);
   color: var(--ash);
 }
+
+/* The agent's three panes: the same record read as a conversation, as changes, and as calls. */
+.operation-tabs {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--hairline-soft);
+  padding-bottom: var(--space-4);
+}
+
+.operation-tab {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  padding: var(--space-2) var(--space-8);
+  cursor: pointer;
+}
+
+.operation-tab[aria-selected='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.operation-diffs,
+.operation-trace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.operation-diff-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.operation-diff {
+  border-top: 1px solid var(--hairline-soft);
+  padding-top: var(--space-4);
+}
+
+.operation-diff-head {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--ink);
+}
+
+.operation-diff-note,
+.operation-diff-gate {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--mute);
+}
+
+.operation-diff-text {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+  white-space: pre-wrap;
+}

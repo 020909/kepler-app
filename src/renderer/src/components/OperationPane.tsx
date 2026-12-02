@@ -11,6 +11,7 @@ import {
   type ProvenanceVerdict,
 } from '../../../shared/operation';
 import { refusalSentence } from '../../../shared/refusal';
+import { callsOf, proposedOf } from './agent-panes';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
 import { ModelRow } from './ModelRow';
 import './operation.css';
@@ -105,6 +106,12 @@ export function OperationPane(): JSX.Element | null {
   const [source, setSource] = useState<'live' | 'record'>('live');
   /** The run a stop is aimed at, read at the instant the entry lands rather than captured by a render. */
   const runRef = useRef<string | null>(null);
+  /**
+   * Which of the dock's three panes is open. Chat is the run as a conversation, Proposed diffs is
+   * the changes it asked to make, and Trace is every call with the gate's verdict on it — the same
+   * record read three ways, so no fact is behind a keystroke that is not also in a tab.
+   */
+  const [panel, setPanel] = useState<'chat' | 'diffs' | 'trace'>('chat');
   /**
    * Prose between the moment it starts arriving and the moment its row lands. It is deliberately not
    * part of `entries`: a transcript that grew a row per token would be unreadable, and the point of
@@ -286,6 +293,27 @@ export function OperationPane(): JSX.Element | null {
           </div>
         </header>
 
+        <div className="operation-tabs" role="tablist" aria-label="Agent panes">
+          {([
+            ['chat', 'Chat'],
+            ['diffs', 'Proposed diffs'],
+            ['trace', 'Trace'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              className="operation-tab"
+              aria-selected={panel === id}
+              data-operation-tab={id}
+              onClick={() => setPanel(id)}
+            >
+              {label}
+              {id === 'diffs' && proposedOf(entries).length > 0 ? ` ${proposedOf(entries).length}` : ''}
+            </button>
+          ))}
+        </div>
+
         {/*
           What is answering, in the product's own words: a model with its source, or a script with
           exactly what to add and where. A scripted run is never left to be read as a model's.
@@ -307,7 +335,9 @@ export function OperationPane(): JSX.Element | null {
 
         {note === null ? null : <p className="operation-note" role="status">{note}</p>}
 
-        <div className="operation-thread">
+        {panel === 'chat' ? (
+        <>
+        <div className="operation-thread" data-operation-panel="chat">
           {asked === null ? null : (
             <div className="operation-user" data-operation-user="true">
               <p className="operation-user-text">{asked}</p>
@@ -413,6 +443,49 @@ export function OperationPane(): JSX.Element | null {
             Stop
           </button>
         </form>
+        </>
+        ) : panel === 'diffs' ? (
+          <div className="operation-diffs" role="tabpanel" data-operation-panel="diffs" data-operation-diffs={proposedOf(entries).length}>
+            {proposedOf(entries).length === 0 ? (
+              <p className="operation-empty">
+                No change has been proposed in this run. A proposal appears here as the diff it would write, and
+                nothing is written until a person accepts it in Code.
+              </p>
+            ) : (
+              <ol className="operation-diff-list">
+                {proposedOf(entries).map((change) => (
+                  <li key={change.id} className="operation-diff" data-operation-diff={change.id} data-operation-diff-file={change.file}>
+                    <p className="operation-diff-head mono">
+                      {`${change.deleting ? 'delete' : change.patch === null ? 'replace' : 'patch'} · ${change.file}`}
+                    </p>
+                    {change.patch === null ? (
+                      <p className="operation-diff-note">
+                        {change.deleting
+                          ? 'the whole file would be removed'
+                          : 'the whole file would be replaced; the diff is computed when it is reviewed in Code'}
+                      </p>
+                    ) : (
+                      <pre className="operation-diff-text">{change.patch}</pre>
+                    )}
+                    <p className="operation-diff-gate mono">{gateLabel(change.call)}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        ) : (
+          <div className="operation-trace" role="tabpanel" data-operation-panel="trace" data-operation-calls={callsOf(entries).length}>
+            {callsOf(entries).length === 0 ? (
+              <p className="operation-empty">No call has been made in this run.</p>
+            ) : (
+              <ol className="operation-transcript">
+                {callsOf(entries).map((call) => (
+                  <CallRow key={call.id} call={call} toolClass={catalogue?.tools.find((one) => one.name === call.tool)?.toolClass ?? null} />
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
       </section>
     </div>
   );
