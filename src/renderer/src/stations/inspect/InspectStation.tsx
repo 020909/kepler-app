@@ -22,7 +22,7 @@ export interface InspectEpisode {
   readonly cameras?: readonly string[];
 }
 
-export function InspectStation(props: { readonly episode?: InspectEpisode | null }): JSX.Element {
+export function InspectStation(props: { readonly episode?: InspectEpisode | null; readonly onOpenDataset?: () => void }): JSX.Element {
   const episode = props.episode ?? null;
   const cursor = useTime();
   const [tracks, setTracks] = useState<readonly TrackId[]>(DEFAULT_TRACKS);
@@ -47,7 +47,7 @@ export function InspectStation(props: { readonly episode?: InspectEpisode | null
           title="No episode to inspect"
           line="Inspect needs a recorded episode: frames, joint positions and the clock they arrived on."
           actionLabel="Open a dataset"
-          onAction={() => undefined}
+          onAction={() => props.onOpenDataset?.()}
         />
       </section>
     );

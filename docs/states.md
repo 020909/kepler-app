@@ -48,6 +48,11 @@ Recorded here rather than implied by a blank space:
   the panel boundary's error, not an offline state of its own.
 - **Permission denied** exists for the model key and the cache root. It does not exist for a
   folder Kepler cannot read, which shows `Could not read` with the operating system's reason.
-- **Code, Replay, Evaluate and Home** show a sentence with no way out when nothing is open. Their
-  empty states belong to the lanes that own those stations; the shared component is ready for them
-  (`tests/stations-states.test.tsx` asserts everything else about the eight surfaces).
+- **Replay** shows a sentence with no way out when no evaluations are open. Code, Evaluate and Home
+  were given their empty states by this lane; Replay is another lane's surface and is unchanged here.
+- **The error states are mostly the panel boundary's.** `components/surface-matrix.ts` lists, per
+  surface, whether an error is drawn by the surface itself (`Data`, `Train`, `Deploy`) or by the panel
+  boundary with a code and a `Reload`. A surface that grew its own error panel without the table
+  saying so fails `tests/stations-state-matrix.test.tsx`.
+- **Busy states exist on the four surfaces that do work** — Project, Data, Train and Evaluate — and
+  the other four cannot be loading, because nothing they draw takes time to arrive.

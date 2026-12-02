@@ -889,9 +889,9 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K16.14 Synchronise selection: a viewport click selects the tree, inspector and agent context. · test: one click, three updates
 - [x] K16.15 Add `Attach this range` from the timeline to the agent, as an immutable snapshot. · test: later navigation does not change the question
 - [x] K16.16 Add the per-station keyboard map and focus order. · test: a keyboard path through each station
-- [ ] K16.17 Add the empty state to all eight surfaces from `docs/states.md`. · test: eight fixtures
-- [ ] K16.18 Add the error state to all eight. · test: eight fixtures
-- [ ] K16.19 Add the loading and partial states to the four that do work. · test: four fixtures
+- [x] K16.17 Add the empty state to all eight surfaces from `docs/states.md`. · test: eight fixtures
+- [x] K16.18 Add the error state to all eight. · test: eight fixtures
+- [x] K16.19 Add the loading and partial states to the four that do work. · test: four fixtures
 - [x] K16.20 Test every station renders with no project, no robot, no dataset and no key. · test: the matrix of four absences
 - [ ] K16.21 Screenshot every station at 1280x800 and 1440x900. · test: sixteen captures
 - [ ] K16.22 Crop the three demo screens for the landing page. · test: three assets

@@ -58,6 +58,7 @@ export function ProjectStation(): JSX.Element {
           <WorldsSurface
             embodiment={SO101_EMBODIMENT}
             engine="MuJoCo"
+            onOpenFolder={() => void openRoot(useKeplerStore.getState())}
             {...(typeof window !== 'undefined' && typeof window.kepler?.simulateModel === 'function'
               ? { onSimulate: (request: { readonly id: string }) => window.kepler.simulateModel(request) }
               : {})}

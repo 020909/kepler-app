@@ -25,6 +25,8 @@ export interface WorldsSurfaceProps {
    * rather than hiding it — a missing action is indistinguishable from one nobody built.
    */
   readonly onSimulate?: (request: { readonly id: string }) => Promise<SimulateResult>;
+  /** What to do about an empty scene. Inert in a test or a preview, drawn and pressable in the app. */
+  readonly onOpenFolder?: () => void;
 }
 
 /**
@@ -40,7 +42,7 @@ export interface WorldsSurfaceProps {
  * simulator fact that MuJoCo reports when it loads a model, so before a load the row is `unknown`
  * with the sentence naming what would decide it, and no default is written in its place.
  */
-export function WorldsSurface({ embodiment, modelFile = null, engine = 'MuJoCo', onSimulate }: WorldsSurfaceProps): JSX.Element {
+export function WorldsSurface({ embodiment, modelFile = null, engine = 'MuJoCo', onSimulate, onOpenFolder }: WorldsSurfaceProps): JSX.Element {
   const nodes = useMemo<readonly SceneNode[]>(() => (embodiment === null ? [] : sceneTree(embodiment)), [embodiment]);
   const selected = useSelectedObject();
   const [validated, setValidated] = useState<readonly ReturnType<typeof validateModel>[number][] | null>(null);
@@ -92,8 +94,11 @@ export function WorldsSurface({ embodiment, modelFile = null, engine = 'MuJoCo',
         </h2>
         <p className="worlds-empty" data-worlds-empty>
           No scene has been read, so there is no tree to show. A folder holding a URDF or an MJCF is
-          what fills this: the report above names the file it would read.
+          what fills this: the report names the file it would read.
         </p>
+        <button type="button" className="worlds-action" data-worlds-action="open-folder" onClick={() => onOpenFolder?.()}>
+          Open a folder
+        </button>
       </section>
     );
   }
