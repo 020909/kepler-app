@@ -476,11 +476,11 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K6.13 Enforce a minimum pair count policy (default 30) and report the count beside the interval. · test: 8 pairs renders `inconclusive`
 - [x] K6.14 Build five rigged fixtures: different seed sets, cherry-picked episodes, changed predicate, unpinned engine, both arms the same checkpoint. · test: each is refused by its own code
 - [x] K6.15 Build the honest twin of each rigged fixture: the same experiment with the difference removed. · test: each is eligible
-- [ ] K6.16 Add the claim bundle fields for suite, engine, rig and per-episode vectors. · test: the bundle verifies with `bin/kepler-verify.mjs`
-- [ ] K6.17 Make the claim writer refuse an ineligible comparison. · test: no claim row is written
+- [x] K6.16 Add the claim bundle fields for suite, engine, rig and per-episode vectors. · test: the bundle verifies with `bin/kepler-verify.mjs`
+- [x] K6.17 Make the claim writer refuse an ineligible comparison. · test: no claim row is written
 - [x] K6.18 Stamp the eligible comparison in the evaluation record with the eligibility proof. · test: a later edit flips it to stale
-- [ ] K6.19 Test that editing one friction value in the overlay flips a sealed result to stale. · test: `STALE_EMBODIMENT`
-- [ ] K6.20 Reproduce a sealed result from its exported bundle on a clean folder. · test: identical interval and p
+- [x] K6.19 Test that editing one friction value in the overlay flips a sealed result to stale. · test: `STALE_EMBODIMENT`
+- [x] K6.20 Reproduce a sealed result from its exported bundle on a clean folder. · test: identical interval and p
 - [x] K6.21 Bound the run: 30 states at 10 s each under 12 minutes on this laptop. · test: the perf row
 - [x] K6.22 Add `pnpm ab:bench` over the honest and rigged fixtures. · test: the script writes `docs/ab.json`
 - [x] K6.23 Write `docs/fairness.md`: each rule, each refusal, and what it cannot detect. · test: every code has a row
