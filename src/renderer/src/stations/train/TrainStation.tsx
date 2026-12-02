@@ -21,6 +21,7 @@ import { refusedSentence, unwiredSentence, type AttemptView, type Launcher } fro
 import { DeployStation } from '@renderer/stations/deploy/DeployStation';
 import { SO101_EMBODIMENT } from '../../../../shared/embodiment/so101.ts';
 import { applyIntent, initialState, type DeployIntent } from '@renderer/stations/deploy/live';
+import { useStationKeys } from '@renderer/components/station-keys';
 
 const STATION = stationById('train');
 
@@ -114,6 +115,8 @@ export function TrainStation(): JSX.Element {
    */
   const [view, setView] = useState<'fit' | 'deploy'>('fit');
   const [deploy, setDeploy] = useState(() => initialState(SO101_EMBODIMENT));
+  // The station's own keys, declared in components/station-keys.ts: f for the fit, d for the deploy.
+  useStationKeys('train', { f: () => setView('fit'), d: () => setView('deploy') });
   const takes = useMemo(() => takesFromHash(window.location.hash) ?? null, []);
   // A running attempt streams its takes; a capture feeds the same panel from a fixture, so
   // the surface being rendered is the surface that runs.

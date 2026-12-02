@@ -16,6 +16,7 @@ import { Workbench } from './Workbench';
 import { AgentPane } from './AgentPane';
 import { useAgentRecord } from '@renderer/state/agent';
 import { scopeLine, useSelection } from '@renderer/state/selection';
+import { useStationKeys } from '@renderer/components/station-keys';
 import type { RepairOutcome } from './proposal';
 
 const STATION = stationById('code');
@@ -95,6 +96,8 @@ export function CodeStation(): JSX.Element {
     if (wasOutcome.current === null && outcome !== null) setView('change');
     wasOutcome.current = outcome;
   }, [outcome]);
+  // The station's own keys, declared in components/station-keys.ts: w, c and a for its three panes.
+  useStationKeys('code', { w: () => setView('workbench'), c: () => setView('change'), a: () => setView('agent') });
   const setOutcome = setProposalStore;
   const setDisposition = setDispositionStore;
 

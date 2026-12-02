@@ -1,6 +1,7 @@
 import { useMemo, useState, type JSX } from 'react';
 import { EmptyState } from '@renderer/components/EmptyState';
 import { clockGaps, DEFAULT_TRACKS, frameAt, missingFrames, setTime, TRACKS, useTime, type Span, type TrackId } from './timeline';
+import { attachRange, attachedRange, type AttachedRange } from './attachment';
 import './inspect.css';
 
 /**
@@ -25,6 +26,9 @@ export function InspectStation(props: { readonly episode?: InspectEpisode | null
   const episode = props.episode ?? null;
   const cursor = useTime();
   const [tracks, setTracks] = useState<readonly TrackId[]>(DEFAULT_TRACKS);
+  /** The range being marked, and the one already handed to the agent. */
+  const [marks, setMarks] = useState<{ readonly from: number | null; readonly to: number | null }>({ from: null, to: null });
+  const [attached, setAttached] = useState<AttachedRange | null>(() => attachedRange());
 
   const gaps = useMemo<readonly Span[]>(() => {
     if (episode === null) return [];
@@ -123,6 +127,39 @@ export function InspectStation(props: { readonly episode?: InspectEpisode | null
             aria-label="Frame"
             onChange={(event) => setTime(frameAt(Number(event.target.value) / Math.max(1, total - 1), total))}
           />
+          <div className="inspect-range" data-inspect-range={marks.from === null || marks.to === null ? 'unmarked' : 'marked'}>
+            <button type="button" className="inspect-mark" data-inspect-mark="in" onClick={() => setMarks({ ...marks, from: frame })}>
+              {`Mark in${marks.from === null ? '' : ` · ${episode.indices[marks.from] ?? marks.from}`}`}
+            </button>
+            <button type="button" className="inspect-mark" data-inspect-mark="out" onClick={() => setMarks({ ...marks, to: frame })}>
+              {`Mark out${marks.to === null ? '' : ` · ${episode.indices[marks.to] ?? marks.to}`}`}
+            </button>
+            <button
+              type="button"
+              className="inspect-mark inspect-mark-attach"
+              data-inspect-attach
+              disabled={marks.from === null || marks.to === null}
+              title={marks.from === null || marks.to === null ? 'mark both ends of the range first' : 'hand this range to the agent as a question that cannot move'}
+              onClick={() => {
+                if (marks.from === null || marks.to === null) return;
+                setAttached(
+                  attachRange({
+                    episode: episode.id,
+                    from: episode.indices[marks.from] ?? marks.from,
+                    to: episode.indices[marks.to] ?? marks.to,
+                    at: new Date(),
+                  }),
+                );
+              }}
+            >
+              Attach this range
+            </button>
+          </div>
+          {attached === null ? null : (
+            <p className="inspect-attached mono" role="status" data-inspect-attached={attached.question}>
+              {`attached to the agent: ${attached.question}`}
+            </p>
+          )}
         </div>
       </div>
     </section>

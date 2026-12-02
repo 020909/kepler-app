@@ -7,6 +7,7 @@ import { BuiltinModelsPanel } from '@renderer/stations/code/BuiltinModelsPanel';
 import { EmptyState } from '@renderer/components/EmptyState';
 import { useWorkbench } from '@renderer/state/workbench';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
+import { useStationKeys } from '@renderer/components/station-keys';
 
 /**
  * The Project station: what this repository is, and the four models this build can open.
@@ -19,6 +20,8 @@ import { openRoot, useKeplerStore } from '@renderer/state/store';
 export function ProjectStation(): JSX.Element {
   const root = useWorkbench((state) => state.root);
   const [view, setView] = useState<'report' | 'scene'>('report');
+  // The station's own keys, declared in components/station-keys.ts: r for the report, s for the scene.
+  useStationKeys('project', { r: () => setView('report'), s: () => setView('scene') });
   return (
     <section className="station" data-station="project" aria-labelledby="project-title">
       <div className="station-head">

@@ -126,3 +126,39 @@
   width: 100%;
   accent-color: var(--accent);
 }
+
+/* The range a person marks and hands to the agent. */
+.inspect-range {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.inspect-mark {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  padding: var(--space-2) var(--space-8);
+  cursor: pointer;
+}
+
+.inspect-mark-attach {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.inspect-mark[disabled] {
+  color: var(--mute);
+  border-color: var(--hairline-soft);
+  cursor: not-allowed;
+}
+
+.inspect-attached {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--accent);
+}
