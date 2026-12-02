@@ -1,4 +1,5 @@
 import { useState, type JSX } from 'react';
+import { refusalSentence } from '../../../shared/refusal.ts';
 
 /**
  * Check for updates, and the sentence the check produced, unaltered.
@@ -40,7 +41,7 @@ export function UpdatePanel(props: { readonly probe?: UpdateProbe | undefined })
       .catch((error: unknown) => {
         // A check that threw is not a statement about whether this build is current, and saying so
         // is the same rule the check itself follows one layer down.
-        setCheck({ status: 'failed', sentence: `the update check did not finish: ${error instanceof Error ? error.message : String(error)}; that is not a statement about whether this version is current` });
+        setCheck({ status: 'failed', sentence: `the update check did not finish: ${refusalSentence(error)}; that is not a statement about whether this version is current` });
       })
       .finally(() => setBusy(false));
   };
@@ -78,7 +79,7 @@ export function UpdatePanel(props: { readonly probe?: UpdateProbe | undefined })
             if (downloaded === undefined || downloaded === null || reveal === undefined) return;
             void reveal({ version: downloaded.version, path: downloaded.path })
               .then((result: { readonly sentence: string }) => setRevealed(result.sentence))
-              .catch((error: unknown) => setRevealed(`the dmg could not be shown: ${error instanceof Error ? error.message : String(error)}`));
+              .catch((error: unknown) => setRevealed(`the dmg could not be shown: ${refusalSentence(error)}`));
           }}
         >
           Show the dmg in Finder

@@ -1,4 +1,5 @@
 import { useState, type JSX } from 'react';
+import { refusalSentence } from '../../../shared/refusal.ts';
 
 /**
  * The feedback preview: what will be sent, before it is sent, and nothing hidden in between.
@@ -27,7 +28,7 @@ export function FeedbackPanel(props: { readonly probe?: FeedbackProbe | undefine
     setError(null);
     void prepare()
       .then((result) => setBundle(result))
-      .catch((thrown: unknown) => setError(`the report could not be built: ${thrown instanceof Error ? thrown.message : String(thrown)}`));
+      .catch((thrown: unknown) => setError(`the report could not be built: ${refusalSentence(thrown)}`));
   };
 
   if (probe?.prepare === undefined) {
