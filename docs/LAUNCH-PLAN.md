@@ -1038,7 +1038,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K20.2 Run `pnpm conformance` and `pnpm robots:verify`; all four domains green. · test: `docs/robots.json` regenerated
 - [x] K20.3 Run `pnpm lies:bench` and confirm 12/12 and zero false positives. · test: `docs/lies.json`
 - [x] K20.4 Run `pnpm ab:bench` and confirm all five rigged refusals. · test: `docs/ab.json`
-- [ ] K20.5 Run the cross-sim and attribution demos twice if they landed; identical results. · test: the two JSON files
+- [x] K20.5 Run the cross-sim and attribution demos twice if they landed; identical results. · test: the two JSON files
 - [ ] K20.6 Run the installer on three fresh user accounts or VMs, one with no network. · test: three install notes
 - [ ] K20.7 Run the demo script three times with a stopwatch, at 1280x800 and 1440x900. · test: the times are in the release note
 - [x] K20.8 Verify the claim bundle offline with `bin/kepler-verify.mjs` on a machine with no Kepler. · test: `verdict ok` or the exact refusal
