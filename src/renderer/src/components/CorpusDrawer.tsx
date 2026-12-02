@@ -324,6 +324,7 @@ export function CorpusDrawer(): JSX.Element | null {
           <select
             className="corpus-select mono"
             name="corpus-rig"
+            aria-label="Filter by rig"
             value={asked.rig}
             onChange={(event) => setAsked({ ...asked, rig: event.target.value })}
           >
@@ -354,6 +355,7 @@ export function CorpusDrawer(): JSX.Element | null {
                 key={field}
                 className="corpus-select mono"
                 name={`corpus-${field}`}
+                aria-label={`Filter by ${field}`}
                 value={chosen}
                 onChange={(event) =>
                   setQuery(

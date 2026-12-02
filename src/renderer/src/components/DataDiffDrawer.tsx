@@ -181,7 +181,7 @@ export function DataDiffDrawer(): JSX.Element | null {
           </p>
         )}
 
-        <div className="data-columns" aria-label="Added, removed and changed">
+        <div className="data-columns" role="group" aria-label="Added, removed and changed">
           <div className="data-column" data-data-added={diff.counts.added}>
             <p className="data-column-head">{`added · ${diff.counts.added}`}</p>
             {diff.added.length === 0 ? (
@@ -226,7 +226,7 @@ export function DataDiffDrawer(): JSX.Element | null {
           </div>
         </div>
 
-        <div className="data-strip" data-data-ticks={diff.ticks.length} aria-label="Episodes by membership">
+        <div className="data-strip" role="img" data-data-ticks={diff.ticks.length} aria-label="Episodes by membership">
           {diff.ticks.map((tick) => (
             <span key={tick.episode} className="data-tick" data-tick={tick.membership} title={`episode ${tick.episode}`} />
           ))}

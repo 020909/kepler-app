@@ -88,16 +88,21 @@ export function CommandPalette(props: {
           value={query}
           onChange={(event) => { setQuery(event.target.value); setCursor(0); }}
         />
+        {/* The empty sentence is a status beside the list, not a row in it: a listbox may hold
+            options and groups, and a paragraph inside one is a list that claims to be a list. */}
+        {results.length === 0 ? (
+          <p className="palette-empty" data-palette-empty role="status">
+            Nothing in this project matches “{query.trim()}”.
+          </p>
+        ) : null}
         <div className="palette-results" id="palette-results" role="listbox" aria-label="Results">
-          {results.length === 0 ? (
-            <p className="palette-empty" data-palette-empty>Nothing in this project matches “{query.trim()}”.</p>
-          ) : (
+          {results.length === 0 ? null : (
             groups.map((group) => {
               const start = offset;
               offset += group.rows.length;
               return (
                 <div className="palette-group" key={group.kind} role="group" aria-label={PALETTE_KIND_LABELS[group.kind]}>
-                  <p className="palette-group-label">{PALETTE_KIND_LABELS[group.kind]}</p>
+                  <p className="palette-group-label" aria-hidden="true">{PALETTE_KIND_LABELS[group.kind]}</p>
                   {group.rows.map((item, index) => {
                     const row = start + index;
                     return (

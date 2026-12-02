@@ -1,0 +1,885 @@
+{
+  "tool": "axe-core 4.14.1",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa"
+  ],
+  "window": "1280x800",
+  "hidden": true,
+  "bundle": "out/renderer/index.html",
+  "built": true,
+  "taken": "2026-12-02T16:54:50.828Z",
+  "surfaces": 20,
+  "serious": 14,
+  "keyboard": [
+    {
+      "step": "Tab from the top of the document",
+      "stops": [
+        {
+          "tag": "button",
+          "name": "kinematic carries the cup: the plan puts it in the hand, so no episode can fail",
+          "rail": false
+        },
+        {
+          "tag": "button",
+          "name": "pick up the wide cup",
+          "rail": false
+        },
+        {
+          "tag": "button",
+          "name": "pick up the red cup and put ",
+          "rail": false
+        },
+        {
+          "tag": "button",
+          "name": "Timeline",
+          "rail": false
+        },
+        {
+          "tag": "button",
+          "name": "Jobs",
+          "rail": false
+        },
+        {
+          "tag": "button",
+          "name": "Diagnostics 0",
+          "rail": false
+        },
+        {
+          "tag": "button",
+          "name": "Logs",
+          "rail": false
+        },
+        {
+          "tag": "button",
+          "name": "Show",
+          "rail": false
+        },
+        {
+          "tag": "body",
+          "name": "KeplerNew taskHomeWorkbenchP",
+          "rail": false
+        },
+        {
+          "tag": "button",
+          "name": "New task",
+          "rail": true
+        }
+      ]
+    },
+    {
+      "step": "digit 1",
+      "bare": {
+        "station": "loop",
+        "title": "What should the robot learn?"
+      },
+      "withCommand": {
+        "station": "project",
+        "title": "Project"
+      }
+    },
+    {
+      "step": "digit 2",
+      "bare": {
+        "station": "project",
+        "title": "Project"
+      },
+      "withCommand": {
+        "station": "code",
+        "title": "Code"
+      }
+    },
+    {
+      "step": "digit 3",
+      "bare": {
+        "station": "code",
+        "title": "Code"
+      },
+      "withCommand": {
+        "station": "record",
+        "title": "Code"
+      }
+    },
+    {
+      "step": "digit 4",
+      "bare": {
+        "station": "record",
+        "title": "Code"
+      },
+      "withCommand": {
+        "station": "train",
+        "title": "Train"
+      }
+    },
+    {
+      "step": "digit 5",
+      "bare": {
+        "station": "train",
+        "title": "Train"
+      },
+      "withCommand": {
+        "station": "data",
+        "title": "Data"
+      }
+    },
+    {
+      "step": "digit 6",
+      "bare": {
+        "station": "data",
+        "title": "Data"
+      },
+      "withCommand": {
+        "station": "visualise",
+        "title": "Visualise"
+      }
+    },
+    {
+      "step": "digit 7",
+      "bare": {
+        "station": "visualise",
+        "title": "Visualise"
+      },
+      "withCommand": {
+        "station": "replay",
+        "title": "Replay"
+      }
+    },
+    {
+      "step": "digit 8",
+      "bare": {
+        "station": "replay",
+        "title": "Replay"
+      },
+      "withCommand": {
+        "station": "evaluate",
+        "title": "Evaluate"
+      }
+    },
+    {
+      "step": "digit 9",
+      "bare": {
+        "station": "evaluate",
+        "title": "Evaluate"
+      },
+      "withCommand": {
+        "station": "loop",
+        "title": "What should the robot learn?"
+      }
+    },
+    {
+      "step": "Cmd J",
+      "operationPane": true
+    },
+    {
+      "step": "Cmd K",
+      "paletteOpen": true,
+      "focusInField": true,
+      "actionSurface": true
+    },
+    {
+      "step": "Escape from the palette",
+      "closed": true,
+      "focusReturned": "loop-input",
+      "actionSurfacePhase": null
+    }
+  ],
+  "zoom200": [
+    {
+      "surface": "200%: station: project",
+      "overflowX": 132,
+      "serious": 0
+    },
+    {
+      "surface": "200%: station: code",
+      "overflowX": 132,
+      "serious": 0
+    },
+    {
+      "surface": "200%: station: record",
+      "overflowX": 132,
+      "serious": 1
+    },
+    {
+      "surface": "200%: station: train",
+      "overflowX": 132,
+      "serious": 1
+    },
+    {
+      "surface": "200%: station: data",
+      "overflowX": 132,
+      "serious": 0
+    },
+    {
+      "surface": "200%: station: visualise",
+      "overflowX": 132,
+      "serious": 0
+    },
+    {
+      "surface": "200%: station: replay",
+      "overflowX": 132,
+      "serious": 0
+    },
+    {
+      "surface": "200%: station: evaluate",
+      "overflowX": 132,
+      "serious": 0
+    },
+    {
+      "surface": "200%: station: loop",
+      "overflowX": 132,
+      "serious": 1
+    }
+  ],
+  "report": [
+    {
+      "surface": "station: project",
+      "station": null,
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 334
+    },
+    {
+      "surface": "station: code",
+      "station": "Code",
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 379
+    },
+    {
+      "surface": "station: record",
+      "station": "Code",
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-0\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-1\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-2\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-3\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-4\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-5\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-6\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-7\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-8\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".recorder-sessions",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 392
+    },
+    {
+      "surface": "station: train",
+      "station": "Train",
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".expectation-check-note",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.03 (foreground color: #6e6b66, background color: #22211f, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".runbar-cwd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.03 (foreground color: #6e6b66, background color: #22211f, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 473
+    },
+    {
+      "surface": "station: data",
+      "station": null,
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 346
+    },
+    {
+      "surface": "station: visualise",
+      "station": "Visualise",
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 334
+    },
+    {
+      "surface": "station: replay",
+      "station": "Replay",
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".cross-sim-coming-soon",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 2.11 (foreground color: #4a4844, background color: #0f0e0d, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 353
+    },
+    {
+      "surface": "station: evaluate",
+      "station": null,
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 332
+    },
+    {
+      "surface": "station: loop",
+      "station": null,
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "span[data-loop-cost=\"kinematic\"]",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.03 (foreground color: #6e6b66, background color: #22211f, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 381
+    },
+    {
+      "surface": "command palette",
+      "station": null,
+      "overflowX": 0,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".rail-group",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".rail-kbd",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".strip-search > span",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "span[data-loop-cost=\"kinematic\"]",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.03 (foreground color: #6e6b66, background color: #22211f, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-required-children",
+          "impact": "critical",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 11
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 460
+    },
+    {
+      "surface": "200%: station: project",
+      "station": null,
+      "overflowX": 132,
+      "serious": 0,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 313
+    },
+    {
+      "surface": "200%: station: code",
+      "station": "Code",
+      "overflowX": 132,
+      "serious": 0,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 358
+    },
+    {
+      "surface": "200%: station: record",
+      "station": "Code",
+      "overflowX": 132,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": "li[data-cell=\"waiting-0\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-1\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-2\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-3\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "li[data-cell=\"waiting-4\"] > .rig-cell-reading.mono",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 349
+    },
+    {
+      "surface": "200%: station: train",
+      "station": "Train",
+      "overflowX": 132,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".expectation-check-note",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.03 (foreground color: #6e6b66, background color: #22211f, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 443
+    },
+    {
+      "surface": "200%: station: data",
+      "station": null,
+      "overflowX": 132,
+      "serious": 0,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 325
+    },
+    {
+      "surface": "200%: station: visualise",
+      "station": "Visualise",
+      "overflowX": 132,
+      "serious": 0,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 313
+    },
+    {
+      "surface": "200%: station: replay",
+      "station": "Replay",
+      "overflowX": 132,
+      "serious": 0,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 325
+    },
+    {
+      "surface": "200%: station: evaluate",
+      "station": null,
+      "overflowX": 132,
+      "serious": 0,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 311
+    },
+    {
+      "surface": "200%: station: loop",
+      "station": null,
+      "overflowX": 132,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": "span[data-loop-cost=\"kinematic\"]",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.03 (foreground color: #6e6b66, background color: #22211f, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 360
+    },
+    {
+      "surface": "200%: command palette",
+      "station": null,
+      "overflowX": 132,
+      "serious": 1,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": "span[data-loop-cost=\"kinematic\"]",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.03 (foreground color: #6e6b66, background color: #22211f, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".palette-foot",
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.49 (foreground color: #6e6b66, background color: #141312, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-required-children",
+          "impact": "critical",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 9
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 440
+    }
+  ]
+}

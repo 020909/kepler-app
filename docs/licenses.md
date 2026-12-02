@@ -43,7 +43,7 @@ index serves that night. The state column says whether the probe in `docs/probes
 | trimesh | `5.2.2` | MIT | mesh bounds and scale checks in the MJCF parser, K1 | not installed; `pip` metadata read on 1 December 2026 |
 | onnx | `1.23.2` | Apache-2.0 | policy graph inspection for the policy adapter, K10 | not installed; licence read from `onnx/onnx` on 1 December 2026 |
 | onnxruntime | `1.32.0` | MIT | running an exported policy through the adapter, K10 | not installed; `pip` metadata read on 1 December 2026 |
-| axe-core | `4.14.1` | MPL-2.0 | the accessibility gate in K17 | not installed; npm registry metadata read on 1 December 2026 |
+| axe-core | `4.14.1` | MPL-2.0 | the accessibility gate in K17 | dev dependency in `package.json`; the pass is `tests/axe-surfaces.test.tsx` and `scripts/axe-a11y.mjs`, recorded in `docs/accessibility.md` |
 
 A dependency whose licence cannot be read is not installed, and a dependency that is not installed has no
 row claiming otherwise. The pybullet row is the one that matters: the plan's risk table predicted it might

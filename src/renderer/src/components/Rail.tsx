@@ -92,6 +92,8 @@ export function Rail(): JSX.Element {
         type="button"
         className="rail-new"
         data-rail-new
+        aria-label="New task"
+        title="New task"
         onClick={() => {
           setStation('loop');
           window.setTimeout(() => document.querySelector<HTMLInputElement>('.loop-input')?.focus(), 0);
@@ -115,6 +117,9 @@ export function Rail(): JSX.Element {
           type="button"
           className="rail-station"
           data-rail-agent
+          aria-label="Agent ⌘J"
+          title="Agent ⌘J"
+          aria-keyshortcuts="Meta+J Control+J"
           aria-pressed={agentOpen}
           onClick={() => setOperationOpen(!agentOpen)}
         >
@@ -122,12 +127,14 @@ export function Rail(): JSX.Element {
             <path d="M2.5 3.5h11v7.5H6l-3.5 2.5z" />
           </svg>
           <span className="rail-label">Agent</span>
-          <kbd className="rail-kbd">⌘J</kbd>
+          <kbd className="rail-kbd" aria-hidden="true">⌘J</kbd>
         </button>
         <button
           type="button"
           className="rail-station"
           data-rail-settings
+          aria-label="Settings"
+          title="Settings"
           onClick={() => window.dispatchEvent(new CustomEvent('kepler:open-settings'))}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
