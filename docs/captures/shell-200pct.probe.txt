@@ -1,0 +1,23 @@
+scene: shell-200pct
+image: docs/captures/shell-200pct.png
+pixels: 1280x800
+sha256: a0b368130584ca2502e2f92eddcaf29de2613e9c97f80386877839a5c3365b5a
+frame: 576 distinct colours, 47.1% dominant
+taken: 2026-12-02T12:43:52.591Z
+
+title: Kepler
+station: loop
+surface-state: needs-you
+heading: What should the robot learn?
+subheading: null
+rows: 9
+dataset id: null
+error file: null
+error sentence: 
+text length: 529
+adopt: null
+deploy-state: null
+arm refusal: null — null
+checklist ready: null
+settings: closed
+horizontal overflow: 132px

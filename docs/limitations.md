@@ -8,9 +8,14 @@ These are limits, not bugs to be discovered later.
 - **Kaggle only for training.** 30 GPU-hours a week and a 12-hour session cap. No SSH or Slurm backend yet.
 - **One engine.** PyBullet cannot install on this machine, so the cross-simulator comparison is a MuJoCo solver variant, not a second engine.
 - **No hardware bridge.** ROS 2 and a Linux edge runner are later.
-- **Deploy has no screen.** The Deploy station is built and tested but takes a deployment record
-  nothing in the app produces yet, so it is not mounted; the gate, the envelope and the watchdog
-  behind it all run.
+- **Deploy cannot be armed.** The Deploy station is built and tested and it is mounted, as the Train
+  station's second view, where it draws the target, the envelope, the checklist and the stop. The
+  halt latch behind it is real and the gate and the watchdog run, but a person cannot reach a halt:
+  `arm` refuses while any checklist item fails, and two items can never pass. After acknowledging,
+  validating the envelope and pressing dry run, `compatibility` still reads *no compatibility report
+  has been produced* because no action produces one, and `dry-run` still fails because the dry-run
+  intent writes `dryRunRefusal` and never `dryRun` (`src/renderer/src/stations/deploy/live.ts`). The
+  arm button stays `disabled` and the stop reads *HALT (nothing is armed)*.
 - **Two built surfaces have no door.** The Inspect station (`stations/inspect`) and the cross-sim
   panel (`stations/compare/CrossSimPanel`) are built, tested and driven by their own tests, and no
   station body renders either one yet. Their tests prove the component; nothing proves a person can
@@ -24,5 +29,32 @@ These are limits, not bugs to be discovered later.
 - **A fixed lie does not clear.** The one-click fix writes the physical overlay and the preview
   shows the difference, but discovery does not read `.kepler/overlay.v1.yaml` back, so the finding
   stays on screen after the fix is applied.
+
+## How a screenshot is taken on this machine
+
+A picture is evidence only with the page's own reading of the same moment beside it, and getting a
+picture at all took three measurements. `scripts/capture-surface.mjs` is built from them; every
+capture writes a PNG and a `.probe.txt` in the same tick, and refuses to write either if the frame
+and the probe disagree.
+
+- **A hidden window does not composite.** `screencapture` is refused in this session, and
+  `capturePage()` on a window that was created hidden returns whatever frame the compositor last
+  had — on a build that never showed, nothing. That is where the black PNGs came from.
+- **An offscreen window's `paint` event is the frame.** `webPreferences: { offscreen: true }` renders
+  through software and hands each frame to a `paint` listener, and that image is only valid inside
+  the callback: holding the reference and converting it later returns one frame for every scene.
+  Taking the PNG in the handler gives real pixels at exactly the size asked for, with
+  `force-device-scale-factor=1` keeping 1280x800 from becoming 2560x1600 on a Retina display.
+- **One window is one picture.** An offscreen window stops delivering new pixels after its first few
+  frames while its paint events keep firing: a background flipped to red and then to green produced
+  byte-identical frames both times, and a resize did not renew it. So a scene gets its own window,
+  painting is held with `stopPainting` until the scene's clicks have landed, and the first frame
+  after `startPainting` is the one written.
+
+    ~/.capy/work/kepler-mutex.sh l10-captures npx electron scripts/capture-surface.mjs docs/captures
+
+`docs/captures/` holds the frames and their probes; `tests/captures-paired.test.ts` fails when a PNG
+has no probe, when the probe's size disagrees with the PNG's own header, or when a frame photographed
+a page with no rows and no text.
 
 `docs/capability-matrix.md` is the operation-by-operation status; a cell names a test or says not demonstrated.

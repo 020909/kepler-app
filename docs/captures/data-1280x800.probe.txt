@@ -1,0 +1,23 @@
+scene: data-1280x800
+image: docs/captures/data-1280x800.png
+pixels: 1280x800
+sha256: 620b0d9ba732bbba78db81b6b9ea3ba8a55f3b00d5b7eb2aecab9f79e0f1b9f7
+frame: 683 distinct colours, 58% dominant
+taken: 2026-12-02T12:43:59.393Z
+
+title: Kepler
+station: data
+surface-state: null
+heading: Data
+subheading: null
+rows: 0
+dataset id: null
+error file: /Users/alymaknojiya/.capy/worktrees/jam_01M8V96YDVPSJZFWF109E3TYER/kepler-app/fixtures/vocabulary/data/pusht_vocab
+error sentence: Kepler cannot read this dataset: there is no episode metadata under meta/episodes
+text length: 740
+adopt: null
+deploy-state: null
+arm refusal: null — null
+checklist ready: null
+settings: closed
+horizontal overflow: 132px

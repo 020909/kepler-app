@@ -1,0 +1,23 @@
+scene: deploy-1280x800
+image: docs/captures/deploy-1280x800.png
+pixels: 1280x800
+sha256: 3af34493385833da40297dfe818064af4e28e70188da7c90b5266c35188256c3
+frame: 534 distinct colours, 62.3% dominant
+taken: 2026-12-02T12:44:04.483Z
+
+title: Kepler
+station: train
+surface-state: null
+heading: Train
+subheading: Target
+rows: 1
+dataset id: null
+error file: null
+error sentence: 
+text length: 1212
+adopt: null
+deploy-state: idle
+arm refusal: named — this target is not armed: nobody has acknowledged that this is a simulated deployment
+checklist ready: false
+settings: closed
+horizontal overflow: 132px
