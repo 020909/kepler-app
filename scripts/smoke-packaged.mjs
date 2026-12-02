@@ -745,7 +745,15 @@ try {
       };
     })()`);
 
-  const modeDeadline = Date.now() + 120_000;
+  /**
+   * Both costs are measurements, so the wait is a ceiling on this laptop rather than on the app.
+   *
+   * Stepping one physics episode is 60.9 s on a quiet machine and **138.2 s** here with a build and
+   * a browser running beside it, which is why a 120 s wait reported `physics none ms` on runs where
+   * the app was working perfectly and the panel was still computing. The ceiling is 300 s and the
+   * measured number is printed, so a slow machine is visible as a number rather than as a defect.
+   */
+  const modeDeadline = Date.now() + 300_000;
   let mode = await loopModeNow();
   while (Date.now() < modeDeadline && (mode.physics?.ms ?? 'none') === 'none') {
     await sleep(250);
