@@ -63,7 +63,11 @@ samp,
   font-family: var(--font-mono);
 }
 
-/* The four regions, side by side and never rearranged. */
+/*
+ * The four regions, side by side and never rearranged. The three widths are the ones
+ * `design/metrics.ts` holds and `tests/shell-metrics.test.ts` compares against this file: a
+ * measurement written in two places is a measurement that drifts.
+ */
 .shell {
   /* The inspector is context, not a destination: 320 is enough for a value and a label. */
   --inspector-width: 320px;
@@ -136,6 +140,36 @@ samp,
 @media (max-width: 1180px) {
   .shell.shell-agent .column {
     padding-right: 0;
+  }
+
+  /*
+   * The inspector is the first thing to go, at the breakpoint `BREAKPOINTS.inspectorCollapse`
+   * names: 1180 is where the editor would otherwise narrow under its 520 pixel floor, and a
+   * file tree on a 460 pixel editor is worse than no inspector. The station keeps its own
+   * primary action, so nothing here strands a person on a panel they cannot close.
+   */
+  .shell:not(.shell-agent):not(.shell-focus) {
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  }
+
+  .shell:not(.shell-agent) .column-right {
+    display: none;
+  }
+}
+
+/*
+ * The smallest window the product is drawn for: 1280 by 800. Height is the scarce axis at that
+ * size, so the vertical rhythm tightens before anything is dropped, and the station keeps its
+ * full width because the width breakpoints above already decided the columns.
+ */
+@media (max-height: 860px) {
+  .station {
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-24);
+  }
+
+  .strip {
+    height: 44px;
   }
 }
 
