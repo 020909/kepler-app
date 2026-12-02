@@ -187,8 +187,9 @@ for *ideas* and only copy from when a specific file's provenance is obvious.
 **One palette, many providers, each behind a typed prefix.** `src/vs/platform/quickinput/common/
 quickAccess.ts` defines a registry: a provider registers with a `prefix`, the picker asks that
 provider whenever the typed value starts with it, and — the detail that makes it work — the
-prefix is stripped before filtering, `picker.filterValue = (value) => value.substring(prefix.length)`,
-so typing `>` and then a word searches commands rather than searching for the character. Switching
+prefix is stripped before filtering — the picker's `filterValue` is set to a function that returns the
+value minus the prefix — so typing `>` and then a word searches commands rather than searching for the
+character. Switching
 provider mid-typing rewrites the value and preserves what came after the prefix. Kepler's palette
 has six kinds hard-coded in `design/palette.ts`; the same product shape as a registry would let a
 station register its own source without the palette being edited.
