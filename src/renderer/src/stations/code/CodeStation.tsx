@@ -273,7 +273,9 @@ export function CodeStation(): JSX.Element {
           />
         </div>
       ) : view === 'workbench' ? (
-        <Workbench />
+        <div className="code-workbench" data-code-view-body="workbench">
+          <Workbench />
+        </div>
       ) : (
         <div className="code-change" data-code-view-body="change">
           {/* The way in: a change composed from a real file, priced from the folder's history. */}
