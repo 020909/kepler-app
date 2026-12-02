@@ -1,9 +1,9 @@
 scene: update-1280x800
 image: docs/captures/update-1280x800.png
 pixels: 1280x800
-sha256: 5d8620eddeb264054861fdf8b4fb7a2eb61b43dcc323298efdf53fe0220b3995
-frame: 487 distinct colours, 28.4% dominant
-taken: 2026-12-02T12:57:35.749Z
+sha256: 677c9dcb94c69e49b19654d0bc01d93c0e5cd16e9c200a44691150067afb5efe
+frame: 516 distinct colours, 51.4% dominant
+taken: 2026-12-02T20:58:02.544Z
 
 title: Kepler
 station: loop
@@ -14,9 +14,14 @@ rows: 1
 dataset id: null
 error file: null
 error sentence: 
-text length: 1022
+text length: 954
 adopt: null
 deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
 arm refusal: null — null
 checklist ready: null
 settings dialog: open
@@ -24,4 +29,30 @@ updates section: Updates Check for updates this build carries no update feed: a 
 update check: live
 update status: manual
 update sentence: this build carries no update feed: a new version is installed by hand from its dmg
-horizontal overflow: 0px
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: What should the robot learn?
+canvas: 584x226 at 56,119
+data state: null
+workbench: null
+agent pane: null
+model row: unconfigured — not configured — No model connected. Add a key to chat.
+adopt state: null
+loop phase: idle — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: null × null
+horizontal overflow: 132px

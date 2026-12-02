@@ -1,0 +1,58 @@
+scene: state-partial-1280x800
+image: docs/captures/state-partial-1280x800.png
+pixels: 1280x800
+sha256: 1c847113d387c343124696525d5b73c9d6f634202709c35086a4872e249ee9a3
+frame: 544 distinct colours, 48.2% dominant
+taken: 2026-12-02T20:53:00.761Z
+
+title: Kepler
+station: loop
+surface-state: working
+heading: Home
+subheading: null
+rows: 2
+dataset id: null
+error file: null
+error sentence: 
+text length: 1357
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Home
+canvas: 584x226 at 56,119
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: running — word working
+loop progress: 2/9
+loop steps: 9 (1 running)
+loop result: none — possible · the gripper opens 0.05 m and cup is 0.044 m across, 0.248 m from the base of a 0.476 m reach · and possible · drawer pulls 0.08 m away from the base 
+attempt: null — null — word null null
+subject: 9 × parsedone0.0 spick-and-place · table (under what is being picked up), drawer, red cup · 6 assumed numbers · 1 readings
+horizontal overflow: 132px

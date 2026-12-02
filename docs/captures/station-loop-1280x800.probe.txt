@@ -1,0 +1,58 @@
+scene: station-loop-1280x800
+image: docs/captures/station-loop-1280x800.png
+pixels: 1280x800
+sha256: 187774fad85f26c5ee9f9de40d6a7aade94edf67d0b5e94116120cc9d5d5ac5d
+frame: 506 distinct colours, 64.5% dominant
+taken: 2026-12-02T20:55:47.852Z
+
+title: Kepler
+station: loop
+surface-state: needs-you
+heading: What should the robot learn?
+subheading: null
+rows: 9
+dataset id: null
+error file: null
+error sentence: 
+text length: 657
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: What should the robot learn?
+canvas: 1048x636 at 232,109
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: idle — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: 2 × pick up the wide cup
+horizontal overflow: 0px

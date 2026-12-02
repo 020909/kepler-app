@@ -3,7 +3,7 @@ image: docs/captures/first-launch-1280x800.png
 pixels: 1280x800
 sha256: be3d835b98215c8448094dc81be8f80e287f8b0f529c43b24365f975f1d7096e
 frame: 366 distinct colours, 93.8% dominant
-taken: 2026-12-02T12:44:10.705Z
+taken: 2026-12-02T20:57:41.269Z
 
 title: Kepler
 station: train
@@ -17,7 +17,42 @@ error sentence:
 text length: 2412
 adopt: found
 deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
 arm refusal: null — null
 checklist ready: null
-settings: closed
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Train
+canvas: 584x252 at 56,95
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: found
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: composing — Not run yet — word null null
+subject: null × null
 horizontal overflow: 132px

@@ -1,0 +1,69 @@
+scene: rail-icons-16
+image: docs/captures/rail-icons-16.png
+pixels: 1280x800
+sha256: ba629b8288ead68900d61395030fd03df9d423d124c050357fc72d47132000e6
+frame: 580 distinct colours, 47.7% dominant
+taken: 2026-12-02T20:58:07.698Z
+
+title: Kepler
+station: loop
+surface-state: needs-you
+heading: What should the robot learn?
+subheading: null
+rows: 9
+dataset id: null
+error file: null
+error sentence: 
+text length: 536
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: What should the robot learn?
+canvas: 584x226 at 56,119
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: idle — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: 9 × 
+horizontal overflow: 132px
+
+glyphs: station | svg px | svg centre dy | ink padding L/R/T/B | label gap | paths
+  loop       | 16x16 at x=10 | 0 | 2.5/2.5/2.5/2.5 | -35.5 | 1
+  project    | 16x16 at x=10 | 0 | 2.5/2.5/2/3.5 | -35.5 | 2
+  code       | 16x16 at x=10 | 0 | 2/2/4.5/4.5 | -35.5 | 2
+  record     | 16x16 at x=10 | 0 | 2/2/2/2 | -35.5 | 2
+  train      | 16x16 at x=10 | 0 | 2/2/3.5/2.5 | -35.5 | 2
+  data       | 16x16 at x=10 | 0 | 2.5/2.5/2/2 | -35.5 | 2
+  visualise  | 16x16 at x=10 | 0 | 2.5/2.5/2.5/2.5 | -35.5 | 4
+  replay     | 16x16 at x=10 | 0 | 5/3.5/3.5/3.5 | -35.5 | 1
+  evaluate   | 16x16 at x=10 | 0 | 2/2/2/2 | -35.5 | 2

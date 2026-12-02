@@ -1,9 +1,9 @@
 scene: attribution-1280x800
 image: docs/captures/attribution-1280x800.png
 pixels: 1280x800
-sha256: eddebfd585a4f490d08cd5d5cbfe437d530fad1d56b85628214a8a6b0030f03d
-frame: 748 distinct colours, 55.8% dominant
-taken: 2026-12-02T16:32:48.923Z
+sha256: 9de524ddae8fa72f0be48b52876f38f76d51a39bab47f2b14996a4e3b3917b3a
+frame: 712 distinct colours, 46.6% dominant
+taken: 2026-12-02T20:57:51.082Z
 
 title: Kepler
 station: replay
@@ -14,7 +14,7 @@ rows: 1
 dataset id: null
 error file: null
 error sentence: 
-text length: 1466
+text length: 1349
 adopt: null
 deploy-state: null
 deploy source: null
@@ -42,4 +42,17 @@ physical state: null
 physical rows: 0
 physical file: null
 physical assumption: null
-horizontal overflow: 0px
+station title: Replay
+canvas: 584x247 at 56,76
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: null × null
+horizontal overflow: 132px

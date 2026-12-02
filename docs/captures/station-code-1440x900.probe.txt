@@ -1,0 +1,58 @@
+scene: station-code-1440x900
+image: docs/captures/station-code-1440x900.png
+pixels: 1440x900
+sha256: aa5deed8e4024b208b1cde9bbb054abc6a1b8b3a90266b5c30cfc8ddc9fc0b01
+frame: 330 distinct colours, 57.7% dominant
+taken: 2026-12-02T20:56:11.272Z
+
+title: Kepler
+station: code
+surface-state: null
+heading: Code
+subheading: null
+rows: 9
+dataset id: null
+error file: null
+error sentence: 
+text length: 561
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Code
+canvas: 1208x281 at 232,109
+data state: null
+workbench: empty
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: 3 × Workbench
+horizontal overflow: 0px

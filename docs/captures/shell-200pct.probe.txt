@@ -1,9 +1,9 @@
 scene: shell-200pct
 image: docs/captures/shell-200pct.png
 pixels: 1280x800
-sha256: a0b368130584ca2502e2f92eddcaf29de2613e9c97f80386877839a5c3365b5a
-frame: 576 distinct colours, 47.1% dominant
-taken: 2026-12-02T12:43:52.591Z
+sha256: b52eb8d04e6b5e50fd947b608b9d045a8eec1847b4659c4360a47a763bf4a753
+frame: 588 distinct colours, 48% dominant
+taken: 2026-12-02T20:57:13.203Z
 
 title: Kepler
 station: loop
@@ -14,10 +14,45 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 529
+text length: 540
 adopt: null
 deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
 arm refusal: null — null
 checklist ready: null
-settings: closed
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: What should the robot learn?
+canvas: 584x226 at 56,119
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: idle — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: null × null
 horizontal overflow: 132px

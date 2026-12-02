@@ -1,9 +1,9 @@
 scene: physical-1280x800
 image: docs/captures/physical-1280x800.png
 pixels: 1280x800
-sha256: 437c7be12f80f496e1289f53d2748ac55fa28fe6cfc4dc2281961c772d950695
-frame: 748 distinct colours, 51.7% dominant
-taken: 2026-12-02T16:32:53.963Z
+sha256: a5debbdd5144b887ccd027db4b82dbb73600e334a3716183dc7212e7f7429641
+frame: 601 distinct colours, 53.9% dominant
+taken: 2026-12-02T20:57:55.903Z
 
 title: Kepler
 station: code
@@ -14,7 +14,7 @@ rows: 2
 dataset id: null
 error file: null
 error sentence: 
-text length: 3448
+text length: 3331
 adopt: null
 deploy-state: null
 deploy source: null
@@ -29,7 +29,7 @@ updates section:
 update check: absent
 update status: null
 update sentence: 
-panel in view: .physical in view
+panel in view: .physical out of view
 cross-sim label: null
 cross-sim coming soon: null
 cross-sim refusal: null
@@ -42,4 +42,17 @@ physical state: diff
 physical rows: 2
 physical file: models/gripper.xml · 6 added, 8 removed
 physical assumption: this change rests on no convention beyond the source it edits: no unit or frame is reinterpreted
-horizontal overflow: 0px
+station title: Code
+canvas: 584x252 at 56,52
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: null × null
+horizontal overflow: 132px
