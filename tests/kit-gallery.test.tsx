@@ -375,3 +375,46 @@ describe('3. mono is only for code, paths and numbers', () => {
     expect(one('.gal-count')?.getAttribute('data-mono')).toBe('number');
   });
 });
+
+describe('4. one label style', () => {
+  const LABEL = { size: '11px', weight: '500', tracking: 0.44 };
+
+  it('gives every uppercase node the label token, in both themes', async () => {
+    const seen: string[] = [];
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      for (const element of everything()) {
+        if (computed(element, 'text-transform') !== 'uppercase') continue;
+        const where = `${next} ${element.tagName.toLowerCase()}.${element.className}`;
+        expect(computed(element, 'font-size'), where).toBe(LABEL.size);
+        expect(computed(element, 'font-weight'), where).toBe(LABEL.weight);
+        const tracking = Number.parseFloat(computed(element, 'letter-spacing'));
+        expect(tracking, where).toBeCloseTo(LABEL.tracking, 2);
+        // The page's theme and the theme island's theme differ on this page, so the mute a label is
+        // judged against is the one that element inherits, not the one the document carries.
+        const mute = colourOf(computed(element, '--mute'));
+        expect(colourOf(computed(element, 'color')), where).toEqual({ ...mute, alpha: 1 });
+        seen.push(`${element.className || element.tagName.toLowerCase()} ${(element.textContent ?? '').trim().slice(0, 24)}`);
+      }
+    }
+    // The gallery has labels in it: a law that matched nothing would pass on nothing.
+    expect(seen.length).toBeGreaterThan(20);
+  });
+
+  it('uses it for the table headers and the field labels', async () => {
+    await renderGallery('dark');
+    const headers = all('.k-table th[scope="col"]');
+    expect(headers.length).toBeGreaterThan(0);
+    for (const header of headers) {
+      expect(computed(header, 'font-size')).toBe('11px');
+      expect(computed(header, 'text-transform')).toBe('uppercase');
+      expect(computed(header, 'visibility')).not.toBe('hidden');
+    }
+    const labels = all('.k-field-label');
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) {
+      expect(computed(label, 'font-size')).toBe('11px');
+      expect(computed(label, 'letter-spacing')).toBe('0.44px');
+    }
+  });
+});

@@ -44,6 +44,8 @@
   --fail: #FF6161;
   --info: #57C1FF;
   --judgement: #FFFFFF;
+  --type-label: 11px;
+  --leading-label: 16px;
   --type-micro: 12px;
   --leading-micro: 16px;
   --type-caption: 13px;
@@ -289,6 +291,8 @@
 @theme inline {
   --font-sans: 'Geist', 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', monospace;
+  --text-label: var(--type-label);
+  --text-label--line-height: var(--leading-label);
   --text-micro: var(--type-micro);
   --text-micro--line-height: var(--leading-micro);
   --text-caption: var(--type-caption);

@@ -364,7 +364,13 @@ export interface TypeToken {
  * document has nothing below 12.
  */
 export const typeScale = {
-  micro: { size: 12, line: 16, role: 'Axis labels, units, table headers, uppercase at 0.02em', from: 'product' },
+  label: {
+    size: 11,
+    line: 16,
+    role: 'Every section label and table header: the only uppercase in the product, at 0.04em, weight 500, muted',
+    from: 'product',
+  },
+  micro: { size: 12, line: 16, role: 'Axis labels and units', from: 'product' },
   caption: { size: 13, line: 18, role: 'Secondary text, lane labels, the event log', from: 'caption-sm' },
   body: { size: 14, line: 21, role: 'Default interface, rows, inputs, every ledger row', from: 'caption-md' },
   title: { size: 15, line: 22, role: 'Panel headers, the inspector object name', from: 'body-sm' },

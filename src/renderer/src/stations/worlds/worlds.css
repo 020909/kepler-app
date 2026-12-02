@@ -14,8 +14,9 @@
 
 .worlds-title {
   margin: 0;
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+  font-weight: var(--weight-500);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--mute);
@@ -133,7 +134,9 @@
 }
 
 .worlds-object-kind {
-  font-size: var(--text-caption);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+  font-weight: var(--weight-500);
   color: var(--mute);
   text-transform: uppercase;
   letter-spacing: 0.04em;

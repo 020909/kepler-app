@@ -19,8 +19,10 @@
   margin: 0;
   padding: var(--space-4) var(--space-8);
   color: var(--mute);
-  font-size: var(--type-micro);
-  letter-spacing: 0.02em;
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 

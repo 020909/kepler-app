@@ -607,3 +607,33 @@ and `--focus-soft` is deleted from the registry because nothing in the renderer 
 (`pnpm tokens:check` emits 46 colour tokens, and the three stylesheets that read `var(--focus` all sit
 on a focus or selected selector). The blue is now a ring, a bar, text, a dot or a playhead, and there
 is no fifth form anywhere in the tree.
+
+## 4. One label style
+
+**The defect.** Uppercase was doing four jobs at two sizes. Table headers and field labels were 12 px
+at `0.02em`; the worlds title was 13 px at `0.04em`; the palette's group label, the inspector pane
+label, the project's three labels and the onboarding row state each wrote their own size and tracking;
+the gallery's theme island was 12 px at `0.04em`. Nine rules, three sizes, two trackings, and no token
+that a tenth could be added against.
+
+**The fix.** One `label` step in the type registry — 11 px / 16 px, weight 500, `0.04em`, `mute` — read
+by every label in the kit and by the eight station rules that were writing their own. `.k-field-label`
+and `.k-table th` take it, the gallery's island label takes it, and the station sheets
+(`inspect`, `worlds` ×2, `project` ×3, `command-palette`, `onboarding`) take it in the same commit, so
+there is no second uppercase in the tree. The one first-letter rule at `kit.css:1897` stays and is
+excluded on a stated ground: it makes a lowercase sentence read as a sentence, not as a label.
+
+**The measurements**, both themes, from `tests/kit-gallery.test.tsx` (2 assertions):
+
+| measure | dark | light |
+|---|---|---|
+| uppercase nodes in the gallery | 45 of 1087 | 45 of 1087 |
+| font size on every one | `11px` | `11px` |
+| font weight on every one | `500` | `500` |
+| letter spacing on every one | `0.44px` (0.04 × 11) | `0.44px` |
+| colour on every one | `--mute` of the element's own theme | same |
+| table `th[scope=col]` | 11 px, uppercase, visible | same |
+| `.k-field-label` | 11 px, `0.44px` | same |
+
+The count is the point: a law that matched zero nodes would be green and meaningless, so the test
+requires more than twenty and measures every one it finds rather than a list of names.

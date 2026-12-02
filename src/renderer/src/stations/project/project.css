@@ -58,8 +58,10 @@
 }
 
 .project-row-state {
-  font-size: var(--type-micro);
-  letter-spacing: 0.02em;
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -98,8 +100,10 @@
 .project-unknowns-title {
   margin: 0 0 var(--space-4);
   color: var(--mute);
-  font-size: var(--type-micro);
-  letter-spacing: 0.02em;
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -220,8 +224,10 @@
 .import-expected-label {
   margin: 0;
   color: var(--mute);
-  font-size: var(--type-micro);
-  letter-spacing: 0.02em;
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 

@@ -205,10 +205,10 @@
 .k-field-label {
   color: var(--mute);
   font-family: var(--font-sans);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
   font-weight: var(--weight-500);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -501,9 +501,10 @@
   padding: 0 var(--space-8);
   border-bottom: var(--border) solid var(--hairline);
   color: var(--mute);
-  font-size: var(--type-micro);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
   font-weight: var(--weight-500);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   text-align: left;
   text-transform: uppercase;
 }
