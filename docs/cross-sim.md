@@ -138,7 +138,9 @@ the cache.
 divergence series per link, a first-divergence marker, the two engine cards and the model-loss card.
 The heatmap walks the model's own parent chain from the root to the selected link, so the node count
 changes with the selection rather than only its colours (`heatmapChain` in
-`src/shared/simulator-cross-sim.ts`, tested in `tests/cross-sim-panel.test.tsx`).
+`src/shared/simulator-cross-sim.ts`, tested in `tests/cross-sim-panel.test.tsx`). It is a strip over
+the model's tree, not a texture on a 3D mesh set: the mesh overlay belongs to the 3D viewer, and this
+panel does not mount there yet.
 
 The demo script is `docs/demo-cross-sim.md` and `tests/demo-cross-sim.test.ts` walks it headless. It
 is a solver-variant demo. The label is on the screen, in the report and in the demonstration.

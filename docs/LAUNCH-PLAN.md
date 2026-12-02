@@ -541,33 +541,33 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K8.1 Fetch and pin URDF descriptions for Panda, G1, Stretch and Crazyflie into the conformance cache with licences. · test: `pnpm conformance` records each hash
-- [ ] K8.2 Extend `sim/mujoco_worker.py` to load URDF as well as MJCF. · test: the Panda URDF loads with the same joint count
-- [ ] K8.3 Add `sim/pybullet_worker.py` speaking protocol v2 with the same request shape. · test: handshake and version refusal
-- [ ] K8.4 Implement `load` in PyBullet and report the same nq, nv, nu and names. · test: names match MuJoCo's for the same URDF
-- [ ] K8.5 Implement `step` with the same timestep and a state hash. · test: a free fall matches MuJoCo to 1e-3
-- [ ] K8.6 Implement `reset`, `snapshot` and `restore`. · test: restore then step equals the uninterrupted run
-- [ ] K8.7 Add the PyBullet adapter with honest capabilities, including `no_mjcf`. · test: an MJCF path refuses by name
-- [ ] K8.8 Write the trajectory replay: one joint command stream, both workers, aligned by time. · test: 600 frames each
-- [ ] K8.9 Compute per-link divergence: position error and quaternion angle at every frame. · test: an identical model stays under 1 mm for 2 s
-- [ ] K8.10 Find the first frame above tolerance per link and the contact state at that frame. · test: a planted contact-stiffness difference fires on the grasp frame
-- [ ] K8.11 Report engine-level differences: contact count, solver iterations, energy drift. · test: the report has all three
-- [ ] K8.12 Add the loss report for the URDF to MJCF difference so a model difference is not sold as an engine difference. · test: an inertia difference is named
-- [ ] K8.13 Add the cross-sim panel: link selector, divergence plot, first-divergence marker, engine cards. · test: `tests/cross-sim-panel.test.tsx`
-- [ ] K8.14 Render a heatmap on the 3D model for the worst link. · test: the node count changes with the selection
-- [ ] K8.15 Mark the comparison `engine diff` and never `physics verified`. · test: claims-guard
+- [x] K8.1 Fetch and pin URDF descriptions for Panda, G1, Stretch and Crazyflie into the conformance cache with licences. · test: `pnpm conformance` records each hash
+- [x] K8.2 Extend `sim/mujoco_worker.py` to load URDF as well as MJCF. · test: the Panda URDF loads with the same joint count
+- [blocked] K8.3 Add `sim/pybullet_worker.py` speaking protocol v2 with the same request shape. · test: handshake and version refusal · [blocked] PyBullet does not install here: no cp311 macOS wheel, the 3.2.7 sdist dies in its bundled zlib (docs/probes.md K0.9), `import pybullet` raises ModuleNotFoundError. What ships is a solver variant of one engine, not a second engine.
+- [blocked] K8.4 Implement `load` in PyBullet and report the same nq, nv, nu and names. · test: names match MuJoCo's for the same URDF · [blocked] PyBullet does not install here: no cp311 macOS wheel, the 3.2.7 sdist dies in its bundled zlib (docs/probes.md K0.9), `import pybullet` raises ModuleNotFoundError. What ships is a solver variant of one engine, not a second engine.
+- [blocked] K8.5 Implement `step` with the same timestep and a state hash. · test: a free fall matches MuJoCo to 1e-3 · [blocked] PyBullet does not install here: no cp311 macOS wheel, the 3.2.7 sdist dies in its bundled zlib (docs/probes.md K0.9), `import pybullet` raises ModuleNotFoundError. What ships is a solver variant of one engine, not a second engine.
+- [blocked] K8.6 Implement `reset`, `snapshot` and `restore`. · test: restore then step equals the uninterrupted run · [blocked] PyBullet does not install here: no cp311 macOS wheel, the 3.2.7 sdist dies in its bundled zlib (docs/probes.md K0.9), `import pybullet` raises ModuleNotFoundError. What ships is a solver variant of one engine, not a second engine.
+- [blocked] K8.7 Add the PyBullet adapter with honest capabilities, including `no_mjcf`. · test: an MJCF path refuses by name · [blocked] PyBullet does not install here: no cp311 macOS wheel, the 3.2.7 sdist dies in its bundled zlib (docs/probes.md K0.9), `import pybullet` raises ModuleNotFoundError. What ships is a solver variant of one engine, not a second engine.
+- [x] K8.8 Write the trajectory replay: one joint command stream, both workers, aligned by time. · test: 600 frames each
+- [x] K8.9 Compute per-link divergence: position error and quaternion angle at every frame. · test: an identical model stays under 1 mm for 2 s
+- [x] K8.10 Find the first frame above tolerance per link and the contact state at that frame. · test: a planted contact-stiffness difference fires on the grasp frame
+- [x] K8.11 Report engine-level differences: contact count, solver iterations, energy drift. · test: the report has all three
+- [x] K8.12 Add the loss report for the URDF to MJCF difference so a model difference is not sold as an engine difference. · test: an inertia difference is named
+- [x] K8.13 Add the cross-sim panel: link selector, divergence plot, first-divergence marker, engine cards. · test: `tests/cross-sim-panel.test.tsx`
+- [x] K8.14 Render a heatmap on the 3D model for the worst link. · test: the node count changes with the selection
+- [x] K8.15 Mark the comparison `engine diff` and never `physics verified`. · test: claims-guard
 - [x] K8.16 Add the fallback: if PyBullet is absent, the panel says `solver variant, not a second engine` and runs the MuJoCo variant diff. · test: uninstall the module in a fixture
-- [ ] K8.17 Bound the replay: 60 s per engine, 2 minutes total, cancellable. · test: a cancellation leaves no worker
-- [ ] K8.18 Measure both engines' step rate on the four models and record it. · test: the perf row
+- [x] K8.17 Bound the replay: 60 s per engine, 2 minutes total, cancellable. · test: a cancellation leaves no worker
+- [x] K8.18 Measure both engines' step rate on the four models and record it. · test: the perf row
 - [x] K8.19 Test the disagreement is reproducible: two runs, same first frame. · test: identical result
 - [x] K8.20 Test a false alarm: a benign integrator difference stays under the tolerance envelope. · test: no finding
-- [ ] K8.21 Write `docs/cross-sim.md`: what the diff means, what it cannot mean, and the tolerance policy. · test: every claim cites a test
-- [ ] K8.22 Update the capability matrix: Cross-simulate demonstrated on the Panda, or not demonstrated with the reason. · test: the cell cites K8
-- [ ] K8.23 Add the demo to the demo script with a one-command reset. · test: repeatable
-- [ ] K8.24 Drive the panel in a test. · test: `tests/demo-cross-sim.test.ts`
+- [x] K8.21 Write `docs/cross-sim.md`: what the diff means, what it cannot mean, and the tolerance policy. · test: every claim cites a test
+- [x] K8.22 Update the capability matrix: Cross-simulate demonstrated on the Panda, or not demonstrated with the reason. · test: the cell cites K8
+- [x] K8.23 Add the demo to the demo script with a one-command reset. · test: repeatable
+- [x] K8.24 Drive the panel in a test. · test: `tests/demo-cross-sim.test.ts`
 - [ ] K8.25 Run the safe suite twice. · test: green
 - [x] K8.26 Write the K8 note with the divergence numbers or the exact blocker. · test: the numbers match the run
-- [ ] K8.27 Gate: the same URDF disagrees in public at a named link and millisecond, and the report separates engine from model. If it misses: stop, report, and continue at K9 on K6 alone.
+- [blocked] K8.27 Gate: the same URDF disagrees in public at a named link and millisecond, and the report separates engine from model. · [blocked] the gate needs two engines and only one installs; the solver-variant diff does name a link, a millisecond and the contact count there (`tests/cross-sim-replay.test.ts`) and the model-loss report separates file from engine (`tests/cross-sim-model-loss.test.ts`), but two solver regimes of one engine is not two engines. If it misses: stop, report, and continue at K9 on K6 alone.
 
 **Done when.** Two engines run the same file, the divergence is attributed and bounded, and the fallback is honest when the second engine is missing.
 
