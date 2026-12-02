@@ -89,6 +89,28 @@ two lanes would both want — `App.tsx`, `src/shared/bridge.ts`, the preload, `p
 of making it. That is why the merges conflicted in one place only, a table two lanes both added a
 row to.
 
+## Where it ended
+
+**495 of 537 at the tag.** This section is the only change after `kep-0.9.0-beta.1`, which is local
+and annotated on `d6fdc13c0`; nothing but `main:backup/main` was pushed, and the backup is at that
+commit plus this documentation commit.
+
+Three things close the night and are worth reading before the next plan:
+
+1. **A dead renderer is a dead window.** `scripts/renderer-kill-drill.mjs` kills the renderer by the
+   pid the app's own browser endpoint names: main survives, writes a redacted `kind renderer`
+   report, and then nothing reloads the page and nothing says what happened. The worker kill is
+   fine by contrast — `SIGKILL` on the simulator stops the run at the demonstrate step with
+   "the physics backend exited with null", and a `SIGSTOP` that leaves the pipe open is ended by
+   the sixty-second ceiling. The fix is small (`installCrashHandlers` gaining an `onRendererGone`)
+   and can only be proved by a rebuilt dmg; it is the first item of the next plan.
+2. **The Deploy arm chain is unreachable.** Acknowledge, validate and dry-run all pass and the
+   checklist still reads `compatibility=false dry-run=false`, so the arm button never enables — the
+   whole gate is closed to a person. Captured in `docs/captures/deploy-1280x800.png`.
+3. **Screenshots were never blocked by the Mac.** `screencapture` is refused in this session, but
+   Electron's offscreen rendering produces real pixels with a probe beside them; the seven frames in
+   `docs/captures/` are the proof, and the harness in `scripts/capture-surface.mjs` is one command.
+
 ## The honest shape of the night
 
 The plan was written for 21 nights of one lane each. Five lanes in one evening do not do the same
