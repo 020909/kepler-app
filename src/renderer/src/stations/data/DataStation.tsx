@@ -1,0 +1,341 @@
+import { useMemo, useState, type JSX } from 'react';
+import './data.css';
+import {
+  NO_FILTER,
+  applyFilter,
+  auditRows,
+  corruptIndex,
+  emptyCopy,
+  histogram,
+  previewSlice,
+  readImport,
+  tagsOf,
+  visibleWindow,
+  type DataFinding,
+  type DataSource,
+  type Filter,
+} from './data';
+
+/**
+ * The Data station: what is in this dataset, what the checks found in it, and exactly what a fit
+ * would read if it started now.
+ *
+ * The station is a view over a record, not a browser over a folder: it draws what a reader found and
+ * offers four actions — filter, exclude, slice, import — and every one of them names its consequence
+ * before it happens. `simulated` appears nowhere here because nothing on this surface is a simulation:
+ * the episodes are real files on this machine and the audit is arithmetic over their own rows.
+ *
+ * The list is virtualised because a dataset is not twenty episodes: a thousand rows in the DOM is a
+ * surface that takes a second to paint, so only the window in view is rendered and the count above it
+ * carries the rest.
+ */
+
+/** Rows drawn either side of the visible window, so a fast scroll does not show blank lines. */
+const OVERSCAN = 2;
+const ROW_HEIGHT = 26;
+const VIEWPORT = 312;
+
+export interface DataAction {
+  readonly kind: 'open-folder' | 'generate' | 'import' | 'save-slice' | 'exclude';
+  /** The slice, when the action is saving one. */
+  readonly episodes?: readonly number[];
+  /** The excluded episode, when the action is an exclusion. */
+  readonly episode?: number;
+}
+
+export interface DataStationProps {
+  readonly source: DataSource;
+  /** Undefined in a test or a preview: an action with no handler is drawn and inert, never hidden. */
+  readonly onAction?: (action: DataAction) => void;
+  /** The files an import wizard was pointed at. Null until the wizard is opened. */
+  readonly importFiles?: readonly string[] | null;
+}
+
+export function DataStation({ source, onAction, importFiles = null }: DataStationProps): JSX.Element {
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [excluded, setExcluded] = useState<readonly number[]>([]);
+
+  const episodes = source.status === 'ready' ? source.episodes.filter((episode) => !excluded.includes(episode.index)) : [];
+  const selected = useMemo(() => applyFilter(episodes, filter), [episodes, filter]);
+  const window = visibleWindow({ rows: selected.length, scrollTop, viewportHeight: VIEWPORT, rowHeight: ROW_HEIGHT, overscan: OVERSCAN });
+  const findings = source.status === 'ready' ? source.findings : [];
+
+  if (source.status === 'empty') {
+    const copy = emptyCopy();
+    return (
+      <section className="station data-station" data-data-state="empty" aria-labelledby="data-title">
+        <header className="station-head">
+          <h1 className="station-title" id="data-title">
+            Data
+          </h1>
+        </header>
+        <div className="data-empty">
+          <p className="standing-label">{copy.headline}</p>
+          <ul className="data-ways">
+            {copy.ways.map((way) => (
+              <li key={way.action} className="data-way">
+                <button type="button" className="data-action" data-way={way.action} onClick={() => onAction?.({ kind: way.action as DataAction['kind'] })}>
+                  {way.label}
+                </button>
+                <span className="data-way-sentence">{way.sentence}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
+
+  if (source.status === 'error') {
+    const reading = corruptIndex(source.file);
+    return (
+      <section className="station data-station" data-data-state="error" aria-labelledby="data-title">
+        <header className="station-head">
+          <h1 className="station-title" id="data-title">
+            Data
+          </h1>
+        </header>
+        <div className="data-error" role="alert">
+          <p className="data-error-file" data-error-file={reading.file}>
+            {reading.file}
+          </p>
+          <p className="data-error-sentence">{source.sentence}</p>
+          <div className="data-error-actions">
+            {reading.actions.map((action) => (
+              <button
+                key={action.action}
+                type="button"
+                className="data-action"
+                data-error-action={action.action}
+                title={action.sentence}
+                onClick={() => onAction?.({ kind: action.action === 'exclude' ? 'exclude' : 'open-folder' })}
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+          <ul className="data-ways">
+            {reading.actions.map((action) => (
+              <li key={`${action.action}-sentence`} className="data-way">
+                <span className="data-way-sentence" data-error-sentence={action.action}>
+                  {`${action.label}: ${action.sentence}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
+
+  const importReading = importFiles === null ? null : readImport(importFiles);
+  const slice = previewSlice(source.dataset.id, selected);
+  const tags = tagsOf(episodes);
+  const audit = auditRows(findings);
+
+  return (
+    <section className="station data-station" data-data-state="ready" aria-labelledby="data-title">
+      <header className="station-head">
+        <h1 className="station-title" id="data-title">
+          Data
+        </h1>
+        <p className="data-identity" data-dataset-id={source.dataset.id}>
+          {source.dataset.id} · {source.dataset.format} · {source.dataset.episodes} episodes · {source.dataset.fps === null ? 'no fps' : `${source.dataset.fps} fps`} · {source.dataset.robot ?? 'robot unnamed'} ·{' '}
+          {source.dataset.licence ?? 'licence unnamed'}
+        </p>
+      </header>
+
+      <div className="data-filters" role="group" aria-label="Filter episodes">
+        {(['all', 'success', 'failure'] as const).map((outcome) => (
+          <button
+            key={outcome}
+            type="button"
+            className="data-filter"
+            aria-pressed={filter.outcome === outcome}
+            data-filter-outcome={outcome}
+            onClick={() => setFilter({ ...filter, outcome })}
+          >
+            {outcome}
+          </button>
+        ))}
+        {tags.map((tag) => (
+          <button
+            key={tag}
+            type="button"
+            className="data-filter"
+            aria-pressed={filter.tag === tag}
+            data-filter-tag={tag}
+            onClick={() => setFilter({ ...filter, tag: filter.tag === tag ? null : tag })}
+          >
+            {tag}
+          </button>
+        ))}
+        <label className="data-filter-number">
+          min length
+          <input
+            type="number"
+            min={0}
+            value={filter.minLength ?? ''}
+            data-filter-min-length=""
+            onChange={(event) => setFilter({ ...filter, minLength: event.target.value === '' ? null : Number(event.target.value) })}
+          />
+        </label>
+        <label className="data-filter-number">
+          skew above ms
+          <input
+            type="number"
+            min={0}
+            step={1}
+            value={filter.skewAboveMs ?? ''}
+            data-filter-skew=""
+            onChange={(event) => setFilter({ ...filter, skewAboveMs: event.target.value === '' ? null : Number(event.target.value) })}
+          />
+        </label>
+      </div>
+
+      <div className="data-columns">
+        <div className="data-list" data-rows={selected.length}>
+          <div className="data-list-head">
+            <span>episode</span>
+            <span>frames</span>
+            <span>outcome</span>
+            <span>skew</span>
+          </div>
+          <div
+            className="data-list-window"
+            style={{ height: VIEWPORT }}
+            data-window-start={window.start}
+            data-window-end={window.end}
+            onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+          >
+            <div style={{ height: `${selected.length * ROW_HEIGHT}px`, position: 'relative' }}>
+              {selected.slice(window.start, window.end).map((episode, offset) => (
+                <div
+                  key={episode.index}
+                  className="data-row"
+                  data-episode-row={episode.index}
+                  style={{ position: 'absolute', top: `${(window.start + offset) * ROW_HEIGHT}px`, height: ROW_HEIGHT, left: 0, right: 0 }}
+                >
+                  <span className="data-row-index">{episode.index}</span>
+                  <span className="data-row-frames">{episode.length}</span>
+                  <span className="data-row-outcome">{episode.success === null ? 'unrecorded' : episode.success ? 'reached' : 'missed'}</span>
+                  <span className="data-row-skew">{episode.skewMs === null ? 'not measured' : `${episode.skewMs} ms`}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="data-audit" data-audit-rows={audit.length}>
+          <h2 className="data-heading">Audit</h2>
+          {audit.length === 0 ? (
+            <p className="data-none">no finding fired on this dataset: a clean audit is a hygiene result, not a sampling guarantee</p>
+          ) : (
+            <table className="data-audit-table">
+              <thead>
+                <tr>
+                  <th scope="col">code</th>
+                  <th scope="col">severity</th>
+                  <th scope="col">episode</th>
+                  <th scope="col">frame</th>
+                  <th scope="col">reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {audit.map((row, position) => (
+                  <tr key={`${row.code}-${row.episode ?? 'dataset'}-${position}`} data-audit-row={row.code}>
+                    <td>{row.code}</td>
+                    <td data-severity={row.severity}>{row.severity}</td>
+                    <td>{row.episode === null ? 'dataset' : row.episode}</td>
+                    <td>{row.frame === null ? '—' : row.frame}</td>
+                    <td>{row.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <h2 className="data-heading">Slice</h2>
+          <p className="data-slice" data-slice-count={slice.episodes.length}>
+            {slice.sentence}
+          </p>
+          <p className="data-none">a slice is an ordered list of ids, never a copy of the media</p>
+          <button type="button" className="data-action" data-slice-save="" disabled={slice.episodes.length === 0} onClick={() => onAction?.({ kind: 'save-slice', episodes: slice.episodes })}>
+            Save this slice
+          </button>
+        </div>
+      </div>
+
+      <div className="data-stats" data-stats={source.stats.length}>
+        {source.stats.map((feature) => {
+          const drawn = histogram(feature.feature, feature.values, feature.unit);
+          return (
+            <figure key={feature.feature} className="data-histogram" data-histogram={feature.feature} data-unit={feature.unit}>
+              <figcaption>
+                {drawn.sentence}
+                <span className="data-unit">{` (${feature.unit})`}</span>
+              </figcaption>
+              <div className="data-bars">
+                {drawn.bins.map((bin, index) => (
+                  <span key={index} className="data-bar" style={{ height: `${drawn.largest === 0 ? 0 : Math.round((bin.count / drawn.largest) * 100)}%` }} data-bar-count={bin.count} />
+                ))}
+              </div>
+            </figure>
+          );
+        })}
+      </div>
+
+      {importReading === null ? null : (
+        <div className="data-import" data-import-format={importReading.format}>
+          <h2 className="data-heading">Import</h2>
+          <p className="data-import-sentence">{importReading.sentence}</p>
+          {importReading.refusal === null ? (
+            <table className="data-mapping">
+              <thead>
+                <tr>
+                  <th scope="col">from</th>
+                  <th scope="col">to</th>
+                </tr>
+              </thead>
+              <tbody>
+                {importReading.fields.map((field) => (
+                  <tr key={field.from}>
+                    <td>{field.from}</td>
+                    <td>{field.to}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="data-refusal" role="alert">
+              {importReading.refusal}
+            </p>
+          )}
+        </div>
+      )}
+
+      {excluded.length === 0 ? null : (
+        <p className="data-none" data-excluded={excluded.length}>
+          {`${excluded.length} episode${excluded.length === 1 ? '' : 's'} excluded from every slice and export; the files are untouched`}
+        </p>
+      )}
+
+      {findings.length === 0 ? null : <ExcludeControl findings={findings} onExclude={(episode) => setExcluded([...excluded, episode])} />}
+    </section>
+  );
+}
+
+/** An exclusion is offered on an episode a finding names, and it never touches the file. */
+function ExcludeControl({ findings, onExclude }: { readonly findings: readonly DataFinding[]; readonly onExclude: (episode: number) => void }): JSX.Element {
+  const episodes = [...new Set(findings.map((finding) => finding.episode).filter((episode): episode is number => episode !== null))];
+  return (
+    <div className="data-exclude" data-exclude-options={episodes.length}>
+      {episodes.map((episode) => (
+        <button key={episode} type="button" className="data-filter" data-exclude-episode={episode} onClick={() => onExclude(episode)}>
+          {`Exclude episode ${episode}`}
+        </button>
+      ))}
+    </div>
+  );
+}

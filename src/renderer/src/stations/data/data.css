@@ -1,0 +1,227 @@
+/* The Data station: a list, an audit, a slice and the statistics behind them. */
+.data-station {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.data-identity,
+.data-none,
+.data-slice,
+.data-error-sentence,
+.data-way-sentence,
+.data-import-sentence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.data-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.data-filter,
+.data-action {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  padding: var(--space-4) var(--space-8);
+  cursor: pointer;
+}
+
+.data-filter[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.data-action[disabled] {
+  color: var(--mute);
+  cursor: not-allowed;
+}
+
+.data-filter-number {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.data-filter-number input {
+  width: 72px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--well);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  padding: var(--space-2) var(--space-4);
+}
+
+.data-columns {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(360px, 1fr);
+  gap: var(--space-16);
+  align-items: start;
+}
+
+.data-list-head,
+.data-row {
+  display: grid;
+  grid-template-columns: 72px 72px 96px 1fr;
+  gap: var(--space-8);
+  align-items: center;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-family: var(--font-mono);
+}
+
+.data-list-head {
+  color: var(--mute);
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: var(--space-4);
+}
+
+.data-list-window {
+  overflow-y: auto;
+  position: relative;
+}
+
+.data-row {
+  color: var(--body);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.data-row-index {
+  color: var(--ink);
+}
+
+.data-heading {
+  margin: var(--space-12) 0 var(--space-4);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.data-audit-table,
+.data-mapping {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.data-audit-table th,
+.data-audit-table td,
+.data-mapping th,
+.data-mapping td {
+  text-align: left;
+  padding: var(--space-4) var(--space-8) var(--space-4) 0;
+  border-bottom: 1px solid var(--hairline-soft);
+  vertical-align: top;
+}
+
+.data-audit-table th,
+.data-mapping th {
+  color: var(--mute);
+  font-weight: normal;
+}
+
+.data-severity[data-severity='error'],
+.data-audit-table td[data-severity='error'] {
+  color: var(--fail);
+}
+
+.data-audit-table td[data-severity='warning'] {
+  color: var(--warn);
+}
+
+.data-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-12);
+}
+
+.data-histogram {
+  margin: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: var(--space-8);
+}
+
+.data-histogram figcaption {
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--body);
+}
+
+.data-unit {
+  color: var(--accent);
+}
+
+.data-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  height: 48px;
+  margin-top: var(--space-8);
+}
+
+.data-bar {
+  flex: 1;
+  min-height: 1px;
+  background: var(--accent);
+  border-radius: var(--radius-xs);
+}
+
+.data-empty,
+.data-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.data-ways {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.data-way {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: var(--space-8);
+  align-items: baseline;
+}
+
+.data-error-file {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  color: var(--fail);
+}
+
+.data-error-actions,
+.data-exclude {
+  display: flex;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.data-refusal {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--fail);
+}
