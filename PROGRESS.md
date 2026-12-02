@@ -1,3 +1,90 @@
+# Overnight run — 2 December 2026 (the Kep run)
+
+This section is the run that followed deepAI's; deepAI's own log is below it and is unchanged.
+
+**Window.** 2026-12-02T04:00Z → in progress. Owner asleep, five lanes on his Mac, no cloud
+machine, $0 charged.
+
+**The state of the plan at the last count:** 537 steps, **418 done, 15 blocked with a reason, 104
+open**. Every number below is either read out of a command in this repository or is written "not
+measured".
+
+## What is proven right now, on this tree
+
+- **The gate, as one command.** `pnpm gate` exits 0: **2,685 tests passed, 11 skipped, 2,696
+  total across 341 files**, with `typecheck`, `tokens:check` and `pages:check` ahead of it and
+  `claims-guard` and `launch-docs` after it. Log: `~/.capy/work/kepo/gate6.log`.
+- **The application builds.** `pnpm build` exits 0 and writes `out/renderer/index.html`.
+- **The screenshot harness runs.** `pnpm capture` exits 0 and writes `shell-1280x800.png` and
+  `shell-2560x1440.png`. It had been recorded as broken since the previous run on three IPC
+  channels; the handlers had never been missing — the harness was booting a bare Electron main with
+  no registrars mounted. Its probe now reports the selectors it could not find instead of throwing:
+  on this build that is `#station-title`, `.inspector` and `.row`.
+- **Conformance.** `pnpm conformance` passes every B10 assertion, four sources, 644 MB cached, and
+  `docs/robots.json` regenerates from the same run.
+- **The robots.** `pnpm robots:verify` passes both domains with the negatives failing as designed:
+  stretch base travel 2.456 m against a 1 m threshold, crazyflie height drift 0.088 against 0.05
+  with no contact.
+- **The lie corpus.** `pnpm lies:bench` catches **14 of 14** crafted lies with **zero false
+  positives**. `docs/lies.json` regenerated.
+- **The sealed A/B.** `pnpm ab:bench` finds the honest pair eligible and refuses **8 of 8**
+  impostors — seeds, engine, rig, predicate, same policy, and insufficient trials among them.
+  `docs/ab.json` regenerated.
+
+## What the five lanes built
+
+| chunk | steps | what shipped |
+|---|---|---|
+| K5 physics lie checks, the surface | 22 of 24 | the panel's groups, filters, `F8`, 3D overlays and per-project filter persistence; a runtime finding placed on the run's own frame; the demo lie at `fixtures/lies/demo-degrees`; Check demonstrated on Panda/G1/Stretch/Crazyflie |
+| K6 sealed A/B, the engine | 28 of 28 | the claim carries its suite, engine, rig and per-episode vector; an ineligible comparison writes nothing; a friction edit flips a sealed result to `STALE_EMBODIMENT`; `reproduceBundle()` rebuilds the interval and p from `claim.json` in an empty folder |
+| K7 sealed A/B, the surface | 20 of 22 | the Evaluate station and its 13 tests; the demo pair at `fixtures/ab-demo` (+20.0 pp [−4.8, +41.7], McNemar p = 0.0313, the rigged twin refused `SEEDS_DIFFERENT`); the walkthrough at both widths, which found a real defect — the comparison field took an absolute path the project reader refused |
+| K9 failure attribution | 26 of 28 | the snapshot at `t_div − 1 s` checked against the logged hash, `attributeFailure` as a typed tool, `proposeFix`, the bounded smoke test and the chain that stops at the first failure |
+| K10 remote training | 22 of 26 | the revision, statistics, session and cost on the trainer; resume and the remote-fit gate. Four steps are `[blocked]` on the Kaggle quota |
+| K11 datasets | 24 of 25 | the RLDS rungs, the dataset checks and the Data station end to end |
+| K12 agent edits | 23 of 27 | four proposal kinds with four validators, one writer, the accept gate that validates and smokes before the sealed comparison, the physical diff, and undo back to byte-identical text |
+| K13 deployment, simulated | 25 of 26 | ONNX export with 1.8e-08 parity over 20 observations at a 1e-4 tolerance, the deploy gate, and the watchdog: latched on 100 of 100 with p50 50.7 ms and a 2.0 ms worst overshoot |
+| K14 UI foundation | 26 of 28 | shell metrics, the command palette on Cmd/Ctrl-K, layout presets, the right dock, contrast and type scale |
+| K15 settings and every state | 21 of 26 | the settings sheet live against the store, first launch, loading with a real cancel, and the state table |
+| K17 polish, motion and accessibility | 11 of 24 | the motion and rail-collapse work, and eleven measurement steps marked blocked rather than guessed |
+
+Nine stations now exist, Data among them, with one digit each on the keyboard.
+
+## What is blocked, and why — not one of these is a shrug
+
+- **The Kaggle weekly quota.** 30.328 of 30 GPU hours spent, 0 left, reset 2026-12-05T00:00Z. Every
+  real remote fit is `[blocked]` with that sentence. `~/.kepler/attempts.db` was never reset to get
+  past it.
+- **Apple signing.** $99 and the owner's account, not a technical problem.
+- **A person who has not seen the app, and a stranger.** K5.23, K7.21 and K20.18's "a person
+  follows it" need a human being. An agent writing "the walkthrough was clear" would be a lie.
+- **Three installs on fresh accounts and a crash drill on the packaged build.** K20.6 and K20.9 need
+  machines this run does not have.
+- **PyBullet** does not install on this laptop; K8's second engine is the labelled MuJoCo
+  solver-variant, never described as two engines.
+
+## What is not measured, and is written as not measured
+
+First paint, renderer RSS, interaction frames, the episode-list DOM count, and every screenshot
+that two states render identically. The shell lane's capture produced byte-identical PNGs for two
+different states while its probe showed them differing, so the probe is the evidence in this
+repository and the picture is decoration. `docs/perf-budget.md` says so in the rows themselves.
+
+## How the work was merged
+
+Five lanes forked from `backup/main`, each on its own worktree, each on disjoint files. They never
+pushed; every commit came back here and was cherry-picked onto `main` after a gate run. Files that
+two lanes would both want — `App.tsx`, `src/shared/bridge.ts`, the preload, `package.json`,
+`ipc.ts`, `ipc/registry.ts` — were mine alone, and a lane that needed one reported the diff instead
+of making it. That is why the merges conflicted in one place only, a table two lanes both added a
+row to.
+
+## The honest shape of the night
+
+The plan was written for 21 nights of one lane each. Five lanes in one evening do not do the same
+work: they take the chunks that were next, in parallel, and they cut the surface thin. What is
+finished is finished and tested; what is open is open and named; and the parts that would have
+required a person, a paid account, or a machine that does not exist are marked instead of faked.
+
 # deepAI overnight progress
 Start commit: 2a9ca9ec (main; inherited tip 1cb1b0d2) · Started: 2026-12-01T06:40:12Z
 Baseline: typecheck ok · default full suite exits 1 on two known environment/load failures; 236 files / 2,192 tests pass with Electron enabled and the preflight excluded · seeded SO-101 99.0% [96.4, 99.7] over 200 held-out episodes (198/200), seed 7
