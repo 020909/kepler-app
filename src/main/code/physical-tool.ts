@@ -9,12 +9,27 @@
  * The finding is part of the answer rather than a log line: a proposal nobody can trace back to the
  * lie it was supposed to fix is a change with no question behind it.
  */
-import { tool, stringArg, type AgentTool } from '../operation/tools.ts';
+import { tool, ToolRefusal, stringArg, type AgentTool } from '../operation/tools.ts';
 import { physicalDiff, type PhysicalDiff } from './physical-diff.ts';
 import type { CodeProposeRequest, CodeProposeResult } from '../../shared/code.ts';
 
 export const PROPOSE_PHYSICAL_FIX = 'kepler:code:propose-physical';
 export const PHYSICAL_FIX_SURFACE = 'the proposal slot and the lie list';
+
+/**
+ * The writer this tool proposes through, as the call context can reach it.
+ *
+ * The registry that builds the tool list is built before any project is open, so a writer bound to
+ * one root cannot be handed to it. What can be handed over is the host that owns a session per root,
+ * which is the same `host.session(root)` the code surface's own tools use — so the tool asks the
+ * context for its folder and gets the session that folder already has.
+ */
+export interface CodeWriter {
+  session(root: string): { propose(request: CodeProposeRequest): Promise<CodeProposeResult> };
+}
+
+/** The sentence a proposal against no folder gets, the same one every code tool gives. */
+const NO_ROOT = 'this run was opened with no folder, and a physical fix is proposed inside one; open a folder and ask again';
 
 /** The finding a proposal answers, by its own words and the line it was read from. */
 export interface PhysicalFinding {
@@ -69,7 +84,7 @@ export async function proposePhysicalFix(
 }
 
 /** The tool, declared once, with the channel the same proposal is written from. */
-export function physicalProposalTools(propose: (request: CodeProposeRequest) => Promise<CodeProposeResult>): readonly AgentTool[] {
+export function physicalProposalTools(writer: CodeWriter): readonly AgentTool[] {
   return [
     tool({
       name: 'proposePhysicalFix',
@@ -84,16 +99,27 @@ export function physicalProposalTools(propose: (request: CodeProposeRequest) => 
         finding: { type: 'string', description: 'the sentence of the finding this proposal answers' },
       },
       required: ['file', 'content', 'before', 'finding'],
-      call: async (args) =>
-        proposePhysicalFix(
+      call: async (args, context) => {
+        /**
+         * The folder comes from the run, not from the factory.
+         *
+         * Refused here rather than inside the host: a session lookup against an empty root fails with
+         * a message about a folder nobody opened, in front of a person, which is the failure this
+         * sentence prevents.
+         */
+        const root = context.root;
+        if (root === null || root.trim() === '') throw new ToolRefusal(NO_ROOT);
+        const file = stringArg(args, 'file');
+        return proposePhysicalFix(
           {
-            file: stringArg(args, 'file'),
+            file,
             content: stringArg(args, 'content'),
             before: stringArg(args, 'before'),
-            finding: { code: 'agent-proposal', sentence: stringArg(args, 'finding'), file: stringArg(args, 'file'), line: null },
+            finding: { code: 'agent-proposal', sentence: stringArg(args, 'finding'), file, line: null },
           },
-          propose,
-        ),
+          (request) => writer.session(root).propose(request),
+        );
+      },
       unexpected: (detail) => `cannot propose this fix (${detail}). A proposal needs the file's path, its text after the fix and the text it has now`,
     }),
   ];

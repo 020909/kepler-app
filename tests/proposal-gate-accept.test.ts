@@ -176,9 +176,32 @@ describe('proposing a physical fix', () => {
   });
 
   it('declares one tool on its own channel', () => {
-    const tools = physicalProposalTools(async () => ({ ok: false, code: 'not-a-file', sentence: 'no' }));
+    const tools = physicalProposalTools({ session: () => ({ propose: async () => ({ ok: false, code: 'not-a-file' as const, sentence: 'no' }) }) });
     expect(tools).toHaveLength(1);
     expect(tools[0]?.spec.name).toBe('proposePhysicalFix');
     expect(tools[0]?.spec.channel).toBe(PROPOSE_PHYSICAL_FIX);
+  });
+
+  /**
+   * The root comes from the run's own context, and a run with no folder is refused before any session
+   * is looked up: a map lookup on an empty root is the failure that reaches a person as a stack trace.
+   */
+  it('takes the folder from the call context and proposes through that folder\'s session', async () => {
+    const seen: string[] = [];
+    const tools = physicalProposalTools({
+      session: (root) => ({
+        propose: async (request) => {
+          seen.push(`${root}|${request.file}`);
+          return { ok: true as const, proposal: { id: 'p', runId: 'r', file: request.file, kind: 'modify' as const, before: MODEL, after: request.content ?? MODEL, diff: '', additions: 1, deletions: 1, state: 'pending' as const, reason: null, at: '2026-12-01T00:00:00.000Z' } };
+        },
+      }),
+    });
+    const tool0 = tools[0]!;
+    const answer = await tool0.call({ file: 'models/arm.xml', content: FIXED, before: MODEL, finding: 'j1 range' }, { root: '/tmp/kepler-open-folder', signal: new AbortController().signal });
+    expect(seen).toEqual(['/tmp/kepler-open-folder|models/arm.xml']);
+    expect((answer as { proposal: { ok: boolean } }).proposal.ok).toBe(true);
+
+    await expect(tool0.call({ file: 'models/arm.xml', content: FIXED, before: MODEL, finding: 'j1 range' }, { root: null, signal: new AbortController().signal })).rejects.toThrow(/opened with no folder/);
+    expect(seen).toHaveLength(1);
   });
 });
