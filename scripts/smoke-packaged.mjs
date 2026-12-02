@@ -466,9 +466,9 @@ try {
    */
   const agentNow = () =>
     evaluate(`(() => {
-      // The app renders one pane per state with `data-agent-pane`; the older `data-agent-state` was
-      // a name this script invented and the component never had, which is why four checks read null
-      // on a build where the agent pane was on screen the whole time.
+      // The pane the app renders carries data-agent-pane. The older data-agent-state was a name
+      // this script invented and the component never had, which is why four checks read null on a
+      // build where the agent pane was on the screen the whole time.
       const pane = document.querySelector('[data-agent-pane]');
       return {
         state: pane?.getAttribute('data-agent-pane') ?? null,
