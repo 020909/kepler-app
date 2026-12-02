@@ -180,24 +180,16 @@ async function snapshot(bundlePath) {
     cpu[role] += process.cpu;
   }
   const total = Object.values(roles).reduce((sum, value) => sum + value, 0);
+  cpu.total = Object.values(cpu).reduce((sum, value) => sum + value, 0);
   return { at: Date.now(), count, roles, cpu, total };
 }
 
-const mb = (bytes) => Math.round(bytes / 1024 / 1024);
-
-const OPENER = `(() => {
-  const base = location.href.split('#')[0];
-  const stamp = Date.now();
-  const query = 'dataset=' + encodeURIComponent(${JSON.stringify(DEMO)}) +
-    '&fossils=' + encodeURIComponent(${JSON.stringify(DEMO)}) +
-    '&project=' + encodeURIComponent(${JSON.stringify(DEMO)});
-  location.replace(base + '#' + query);
-  return stamp;
-})()`;
+/** `ps` reports RSS in kibibytes, so a megabyte is 1024 of them. */
+const mb = (kibibytes) => Math.round(kibibytes / 1024);
 
 /** Which station is on screen, and whether the demo project read as data rather than as nothing. */
 const PROBE_PROJECT = `(() => ({
-  station: document.querySelector('.rail-station[aria-current="page"]')?.getAttribute('data-station') ?? null,
+  station: document.querySelector('.rail-station[aria-current="true"], .rail-station[aria-current="page"]')?.getAttribute('data-station') ?? null,
   dataState: document.querySelector('[data-data-state]')?.getAttribute('data-data-state') ?? null,
   stations: document.querySelectorAll('section.station').length,
   rail: document.querySelectorAll('.rail-station[data-station]').length,
@@ -208,13 +200,12 @@ const clickStation = (station) => `(async () => {
     .find((node) => node.getAttribute('data-station') === ${JSON.stringify(station)});
   if (rail === undefined) return false;
   rail.click();
-  const deadline = performance.now() + 6000;
+  /** The rail marks the current station with aria-current true; page is never set. */
+  const deadline = performance.now() + 3000;
   while (performance.now() < deadline) {
-    if (document.querySelector('section.station') !== null) {
-      const current = document.querySelector('.rail-station[aria-current="page"]')?.getAttribute('data-station');
-      if (current === ${JSON.stringify(station)}) return true;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 15));
+    const current = document.querySelector('.rail-station[aria-current="true"]')?.getAttribute('data-station');
+    if (current === ${JSON.stringify(station)}) return true;
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
   return false;
 })()`;
@@ -226,18 +217,70 @@ const clickStation = (station) => `(async () => {
  */
 const HIDDEN_LINE = /kepler-window: hidden (true|false) · visible (true|false)/;
 
-function requireHidden(printed, label) {
-  const match = HIDDEN_LINE.exec(printed);
-  if (match === null) {
-    throw new Error(`${label}: no "kepler-window" line; the window never reported whether it was hidden. Output:\n${printed.slice(-600)}`);
-  }
-  if (match[2] !== 'false') {
-    throw new Error(`${label}: the window reported visible ${match[2]}; refusing to measure a window on the owner's screen`);
-  }
+function hiddenMatches(printed) {
+  return [...printed.matchAll(/kepler-window: hidden (true|false) · visible (true|false)/g)].map((match) => match[2]);
 }
 
+/**
+ * Waits for the application's own word on the document that is now loaded. It is written when a
+ * document finishes loading, so a check made straight after a navigation can arrive first; this
+ * asks again rather than failing on a race.
+ */
+async function requireHidden(printed, label, expected) {
+  const until = Date.now() + 25_000;
+  while (Date.now() < until) {
+    const seen = hiddenMatches(printed);
+    const visibleTrue = seen.find((value) => value !== 'false');
+    if (visibleTrue !== undefined) {
+      throw new Error(`${label}: the window reported visible ${visibleTrue}; refusing to measure a window on the owner's screen`);
+    }
+    if (seen.length >= expected) return;
+    await sleep(200);
+  }
+  throw new Error(`${label}: no "kepler-window" line for the document that just loaded. Output:\n${printed.slice(-600)}`);
+}
+
+/** A client on the page target, once the shell has rendered something. */
+async function attachTo() {
+  let page = null;
+  const until = Date.now() + 90_000;
+  while (Date.now() < until && page === null) {
+    const targets = await fetch(`http://127.0.0.1:${PORT}/json/list`)
+      .then((answer) => answer.json())
+      .catch(() => []);
+    page = targets.find((target) => target.type === 'page' && target.webSocketDebuggerUrl !== undefined) ?? null;
+    if (page === null) await sleep(100);
+  }
+  if (page === null) throw new Error(`no debugging port. Output:\n${printed.slice(-800)}`);
+  const client = await Cdp.attach(page.webSocketDebuggerUrl);
+  const mountedUntil = Date.now() + 60_000;
+  while (Date.now() < mountedUntil) {
+    const mounted = await client.evaluate('(document.querySelector("#root")?.childElementCount ?? 0) > 0').catch(() => false);
+    if (mounted === true) break;
+    await sleep(100);
+  }
+  return client;
+}
+
+/** Asks the Data station whether the demo project really opened, and says so rather than assuming. */
+async function openProject(client) {
+  const until = Date.now() + 40_000;
+  let state = null;
+  while (Date.now() < until) {
+    await client.evaluate(clickStation('data')).catch(() => false);
+    state = await client.evaluate(`document.querySelector('[data-data-state]')?.getAttribute('data-data-state') ?? null`).catch(() => null);
+    if (state === 'ready') return true;
+    await sleep(400);
+  }
+  say('the Data station reads', String(state));
+  return false;
+}
+
+let child = null;
+let client = null;
+
 async function connect(profile) {
-  const child = spawn(
+  child = spawn(
     path.join(APP, 'Contents/MacOS/Kepler'),
     [
       `--remote-debugging-port=${PORT}`,
@@ -263,40 +306,41 @@ async function connect(profile) {
   child.stderr.on('data', (chunk) => {
     printed += String(chunk);
   });
-  let page = null;
-  const until = Date.now() + 90_000;
-  while (Date.now() < until && page === null) {
-    const targets = await fetch(`http://127.0.0.1:${PORT}/json/list`)
-      .then((answer) => answer.json())
-      .catch(() => []);
-    page = targets.find((target) => target.type === 'page' && target.webSocketDebuggerUrl !== undefined) ?? null;
-    if (page === null) await sleep(100);
-  }
-  if (page === null) throw new Error(`no debugging port. Output:\n${printed.slice(-800)}`);
-  const client = await Cdp.attach(page.webSocketDebuggerUrl);
+  client = await attachTo();
 
-  const mountedUntil = Date.now() + 60_000;
-  while (Date.now() < mountedUntil) {
-    const mounted = await client.evaluate('(document.querySelector("#root")?.childElementCount ?? 0) > 0').catch(() => false);
-    if (mounted === true) break;
-    await sleep(100);
-  }
   await client.send('Page.enable');
   await client.send('Page.startScreencast', { format: 'jpeg', quality: 40, everyNthFrame: 1, maxWidth: 1440, maxHeight: 900 });
   /** The first document has loaded by now, so the application has said whether it stayed hidden. */
-  requireHidden(printed, 'launch');
+  await requireHidden(printed, 'launch', 1);
 
-  /** The hash the application reads, applied as a document load so its mount effect sees it. */
-  await client.evaluate(OPENER).catch(() => null);
-  const reloadUntil = Date.now() + 30_000;
-  let opened = null;
-  while (Date.now() < reloadUntil) {
-    opened = await client.evaluate(PROBE_PROJECT).catch(() => null);
-    if (opened !== null && opened.rail > 0 && opened.station !== null) break;
-    await sleep(200);
+  /**
+   * The demo project, loaded from scratch. The hash is only read by a mount effect, so it has to
+   * arrive with a document load; a fragment-only change would leave the shell empty and the whole
+   * measurement would describe the wrong window. `about:blank` in between is what forces the load.
+   */
+  const base = await client.evaluate('location.href.split("#")[0]');
+  const query = ['dataset', 'fossils', 'project'].map((key) => `${key}=${encodeURIComponent(DEMO)}`).join('&');
+  await client.send('Page.navigate', { url: 'about:blank' });
+  await sleep(600);
+  await client.send('Page.navigate', { url: `${base}#${query}` });
+  client.close();
+  await sleep(2500);
+  client = await attachTo();
+  await requireHidden(printed, 'the project document', 2);
+
+  if (!(await openProject(client))) {
+    throw new Error('the demo project did not open: the Data station never read ready');
   }
-  say('opened', JSON.stringify(opened), 'after', JSON.stringify(await client.evaluate(PROBE_PROJECT).catch(() => null)));
-  return { child, client };
+  /**
+   * The screencast goes on the client that the session keeps. A hidden window does not repaint on
+   * its own, so a held screencast is what makes the compositor produce the frames counted beside
+   * each sample — without it the frame column is a zero that proves nothing.
+   */
+  await client.send('Page.enable');
+  await client
+    .send('Page.startScreencast', { format: 'jpeg', quality: 30, everyNthFrame: 1, maxWidth: 1280, maxHeight: 800 })
+    .catch((error) => say('screencast refused', String(error)));
+  return;
 }
 
 async function session() {
@@ -316,10 +360,8 @@ async function session() {
       'Chromium backgrounding and occlusion throttling disabled for this launch, which is what a visible unoccluded window would have had',
     ],
   };
-  let client = null;
-  let child = null;
   try {
-    ({ client, child } = await connect(profile));
+    await connect(profile);
     const bundle = path.join(APP, 'Contents/MacOS/');
     const secondUntil = Date.now() + 20_000;
     while (Date.now() < secondUntil) {
@@ -341,29 +383,26 @@ async function session() {
 
     const startedAt = Date.now();
     const windowSeconds = MINUTES * 60;
-    let intervalMs = INTERVAL * 1000;
+    const intervalMs = INTERVAL * 1000;
     let previous = await snapshot(bundle);
     let previousFrames = client.frames;
     let previousAt = startedAt;
     let walk = 0;
     const samples = [];
     const loads = [];
-    let intervals = 0;
-    let intervalsSum = 0;
-    let lastTick = Date.now();
+    const header = 'timestamp,elapsed_s,load1,cores,procs,rss_total_mb,main_mb,renderer_mb,gpu_mb,utility_mb,python_mb,other_mb,cpu_total_pct,main_cpu,renderer_cpu,gpu_cpu,utility_cpu,python_cpu,other_cpu,frames_total,frames_delta,station';
+    const line = (row) => [
+      row.at, row.elapsed, row.load, os.cpus().length, row.procs, row.total, row.main, row.renderer,
+      row.gpu, row.utility, row.python, row.other, row.cpuTotal, row.mainCpu, row.rendererCpu,
+      row.gpuCpu, row.utilityCpu, row.pythonCpu, row.otherCpu, row.frames, row.frameDelta,
+      JSON.stringify(row.station),
+    ].join(',');
 
     while (true) {
       const elapsed = Math.round((Date.now() - startedAt) / 1000);
       if (elapsed >= windowSeconds) break;
       await sleep(intervalMs);
       const now = Date.now();
-      const gap = now - lastTick;
-      lastTick = now;
-      if (samples.length > 2) {
-        intervals += 1;
-        intervalsSum += gap;
-        intervalMs = Math.round(intervalsSum / intervals);
-      }
       const load = os.loadavg()[0];
       loads.push(load);
       const snap = await snapshot(bundle);
@@ -397,33 +436,7 @@ async function session() {
         station: target,
       };
       samples.push(row);
-      writeFileSync(
-        CSV,
-        [
-          row.at,
-          row.elapsed,
-          row.load,
-          os.cpus().length,
-          row.procs,
-          row.total,
-          row.main,
-          row.renderer,
-          row.gpu,
-          row.utility,
-          row.python,
-          row.other,
-          row.cpuTotal,
-          row.mainCpu,
-          row.rendererCpu,
-          row.gpuCpu,
-          row.utilityCpu,
-          row.pythonCpu,
-          row.otherCpu,
-          row.frames,
-          row.frameDelta,
-          JSON.stringify(row.station),
-        ].join(',') + '\n',
-      );
+      writeFileSync(CSV, [header, ...samples.map(line)].join('\n') + '\n');
       previous = snap;
       previousFrames = frames;
       previousAt = now;
@@ -498,10 +511,8 @@ async function leak() {
       'the 5 % ceiling is judged against the retained series, because memory the collector gives back was never a leak',
     ],
   };
-  let client = null;
-  let child = null;
   try {
-    ({ client, child } = await connect(profile));
+    await connect(profile);
     const bundle = path.join(APP, 'Contents/MacOS/');
     const readyUntil = Date.now() + 25_000;
     while (Date.now() < readyUntil) {

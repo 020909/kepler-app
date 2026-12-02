@@ -257,15 +257,28 @@ const median = (values) => {
   return Math.round(sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]);
 };
 
-async function series(count, label, profile) {
-  const runs = [];
+/**
+ * Cold and warm, interleaved, because a laptop's load drifts: two series run back to back measure
+ * the hour as much as the profile. Each cold launch gets a profile directory of its own that did
+ * not exist before it, which is what "cold" means — reusing one directory would make every launch
+ * after the first a warm one wearing a cold label.
+ */
+async function interleaved(count, warmProfile, coldRoot) {
+  const cold = [];
+  const warm = [];
   for (let index = 0; index < count; index += 1) {
-    const run = await launch(profile, `${label}-${index + 1}`);
-    runs.push(run);
-    say(label, index + 1, JSON.stringify(run));
-    await sleep(800);
+    const profile = path.join(coldRoot, `cold-${index + 1}`);
+    const coldRun = await launch(profile, `cold-${index + 1}`);
+    coldRun.load = Math.round(os.loadavg()[0] * 100) / 100;
+    cold.push(coldRun);
+    say('cold', index + 1, JSON.stringify(coldRun));
+    const warmRun = await launch(warmProfile, `warm-${index + 1}`);
+    warmRun.load = Math.round(os.loadavg()[0] * 100) / 100;
+    warm.push(warmRun);
+    say('warm', index + 1, JSON.stringify(warmRun));
+    await sleep(600);
   }
-  return runs;
+  return { cold, warm };
 }
 
 async function main() {
@@ -283,31 +296,39 @@ async function main() {
     runs: [],
   };
   try {
-    say('cold series on a profile that did not exist');
-    report.cold = await series(COLD, 'cold', path.join(coldProfile, 'profile'));
-    say('warm series on the profile the first warm launch leaves behind');
-    report.warm = await series(WARM, 'warm', path.join(warmProfile, 'profile'));
+    /** One launch nobody measures, so the first warm run is not the profile still being written. */
+    say('warming the profile the warm series shares');
+    await launch(path.join(warmProfile, 'profile'), 'warmup');
+    say('cold and warm, interleaved');
+    const both = await interleaved(Math.min(COLD, WARM), path.join(warmProfile, 'profile'), coldProfile);
+    report.cold = both.cold;
+    report.warm = both.warm;
     report.runs = [...report.cold, ...report.warm];
     report.coldMedian = {
       samples: report.cold.length,
       firstPaintMs: median(report.cold.map((run) => run.launchToFirstPaintMs)),
       firstContentfulPaintMs: median(report.cold.map((run) => run.launchToFirstContentfulPaintMs)),
       firstInteractionMs: median(report.cold.map((run) => run.firstInteractionMs)),
+      busiestLoad: Math.max(...report.cold.map((run) => run.load)),
     };
     report.warmMedian = {
       samples: report.warm.length,
       firstPaintMs: median(report.warm.map((run) => run.launchToFirstPaintMs)),
       firstContentfulPaintMs: median(report.warm.map((run) => run.launchToFirstContentfulPaintMs)),
       firstInteractionMs: median(report.warm.map((run) => run.firstInteractionMs)),
+      busiestLoad: Math.max(...report.warm.map((run) => run.load)),
     };
+    report.cores = os.cpus().length;
+    report.judged = report.coldMedian.busiestLoad <= report.cores && report.warmMedian.busiestLoad <= report.cores;
     writeFileSync(
       CSV,
       [
-        'series,index,launch_to_first_paint_ms,launch_to_first_contentful_paint_ms,document_to_first_paint_ms,dom_content_loaded_ms,first_interaction_ms,interaction_error',
+        'series,index,load,launch_to_first_paint_ms,launch_to_first_contentful_paint_ms,document_to_first_paint_ms,dom_content_loaded_ms,first_interaction_ms,interaction_error',
         ...report.runs.map((run) =>
           [
             run.label.split('-')[0],
             run.label.split('-')[1],
+            run.load ?? '',
             run.launchToFirstPaintMs,
             run.launchToFirstContentfulPaintMs,
             run.documentToFirstPaintMs,
@@ -323,8 +344,16 @@ async function main() {
     say('warm median', JSON.stringify(report.warmMedian));
     say('csv', CSV);
   } finally {
-    rmSync(coldProfile, { recursive: true, force: true });
-    rmSync(warmProfile, { recursive: true, force: true });
+    /**
+     * The last launch is still writing its profile when the run is over, so a removal can lose the
+     * race and throw on a directory that is momentarily not empty. The numbers are already written
+     * by then; a failed cleanup is not a failed measurement.
+     */
+    for (const directory of [coldProfile, warmProfile]) {
+      try {
+        rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      } catch {}
+    }
   }
 }
 
