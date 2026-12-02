@@ -2,19 +2,19 @@
 
 This section is the run that followed deepAI's; deepAI's own log is below it and is unchanged.
 
-**Window.** 2026-12-02T04:00Z → in progress. Owner asleep, five lanes on his Mac, no cloud
+**Window.** 2026-12-02T04:00Z → in progress. Nine lanes on his Mac across the night, no cloud
 machine, $0 charged.
 
-**The state of the plan at the last count:** 537 steps, **481 done, 25 blocked with a reason, 31
+**The state of the plan at the last count:** 537 steps, **489 done, 25 blocked with a reason, 23
 open**. Every number below is either read out of a command in this repository or is written "not
 measured".
 
 ## What is proven right now, on this tree
 
-- **The gate, as one command, with nothing excluded.** `pnpm gate` exits 0: **2,810 tests passed,
-  11 skipped, 2,821 total across 375 files**, with `typecheck`, `tokens:check` and `pages:check`
+- **The gate, as one command, with nothing excluded.** `pnpm gate` exits 0: **2,836 tests passed,
+  11 skipped, 2,847 total across 380 files**, with `typecheck`, `tokens:check` and `pages:check`
   ahead of it and `claims-guard` and `launch-docs` after it. The two files the previous run had to
-  exclude are inside that count. Log: `~/.capy/work/kepo/gate12.log`.
+  exclude are inside that count. Log: `~/.capy/work/kepo/gate14.log`, head `65e41d3f4`.
 - **The application builds.** `pnpm build` exits 0 and writes `out/renderer/index.html`.
 - **The screenshot harness runs.** `pnpm capture` exits 0 and writes `shell-1280x800.png` and
   `shell-2560x1440.png`. It had been recorded as broken since the previous run on three IPC
