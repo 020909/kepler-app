@@ -423,30 +423,30 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K5.1 Add a diagnostics model shared by the panel, the editor and the 3D view. · test: one finding renders in all three from one fixture
-- [ ] K5.2 Group the panel by severity and file, with a count per group. · test: `tests/lie-panel.test.tsx`
+- [x] K5.1 Add a diagnostics model shared by the panel, the editor and the 3D view. · test: one finding renders in all three from one fixture
+- [x] K5.2 Group the panel by severity and file, with a count per group. · test: `tests/lie-panel.test.tsx`
 - [x] K5.3 Set Monaco markers for every finding with a line. · test: the marker count equals the finding count
-- [ ] K5.4 Add a 3D overlay switch: inertia ellipsoids, frame axes, collision meshes, contact points. · test: each toggle changes the scene graph by the expected nodes
-- [ ] K5.5 Draw the inertia ellipsoid from the principal moments. · test: a known sphere draws equal axes
-- [ ] K5.6 Label the mass and the units beside the selected link, using tabular figures. · test: a 1.2 kg link reads 1.2 kg
-- [ ] K5.7 On `UNITS_SUSPECT_DEGREES`, offer `Declare degrees` and write the convention to the overlay, not the repo. · test: the overlay diff and the undo
-- [ ] K5.8 On `MESH_SCALE_OFF_BY_1000`, offer `Fix scale` as an overlay entry. · test: the diff, the apply and the undo
-- [ ] K5.9 On a runtime finding, open the frame in the timeline at the exact tick. · test: the playhead lands on the frame
+- [x] K5.4 Add a 3D overlay switch: inertia ellipsoids, frame axes, collision meshes, contact points. · test: each toggle changes the scene graph by the expected nodes
+- [x] K5.5 Draw the inertia ellipsoid from the principal moments. · test: a known sphere draws equal axes
+- [x] K5.6 Label the mass and the units beside the selected link, using tabular figures. · test: a 1.2 kg link reads 1.2 kg
+- [x] K5.7 On `UNITS_SUSPECT_DEGREES`, offer `Declare degrees` and write the convention to the overlay, not the repo. · test: the overlay diff and the undo
+- [x] K5.8 On `MESH_SCALE_OFF_BY_1000`, offer `Fix scale` as an overlay entry. · test: the diff, the apply and the undo
+- [x] K5.9 On a runtime finding, open the frame in the timeline at the exact tick. · test: the playhead lands on the frame
 - [x] K5.10 `F8` and `Shift+F8` step between findings in the active file. · test: keyboard test
 - [x] K5.11 Filter by code and by severity, with the filter saved per project. · test: reload keeps the filter
 - [x] K5.12 Empty state: no findings reads `No physical findings`, not a zero. · test: copy test
-- [ ] K5.13 Error state: a check that could not run says which input it lacked. · test: a missing step log renders the sentence
-- [ ] K5.14 Copy audit against `DESIGN.md` rule 1: labels at two or three words. · test: a snapshot of strings
-- [ ] K5.15 Screenshot the panel at 1280x800 and 1440x900. · test: the capture script writes both
-- [ ] K5.16 Measure the marker update on a 2,000-finding project under 100 ms. · test: the perf row in `docs/perf-budget.md`
+- [x] K5.13 Error state: a check that could not run says which input it lacked. · test: a missing step log renders the sentence
+- [x] K5.14 Copy audit against `DESIGN.md` rule 1: labels at two or three words. · test: a snapshot of strings
+- [x] K5.15 Screenshot the panel at 1280x800 and 1440x900. · test: the capture script writes both
+- [x] K5.16 Measure the marker update on a 2,000-finding project under 100 ms. · test: the perf row in `docs/perf-budget.md`
 - [x] K5.17 Add the demo lie to `fixtures/lies/demo-degrees/` with a one-command reset. · test: the demo is repeatable
 - [x] K5.18 Write the 90-second demo script in `docs/demo-lies.md`. · test: a person follows it without a question
 - [x] K5.19 Add `tests/demo-lies.test.ts` driving the same path headlessly. · test: the test is the script
-- [ ] K5.20 Update the capability matrix: Check demonstrated for the four models. · test: each cell cites K4 and K5 tests
+- [x] K5.20 Update the capability matrix: Check demonstrated for the four models. · test: each cell cites K4 and K5 tests
 - [x] K5.21 Run the safe suite and a manual pass at both widths. · test: green
 - [x] K5.22 Write the K5 note with the before/after screenshots. · test: the note links the captures
-- [ ] K5.23 Gate: a person who has never seen the app can find the planted lie and apply the fix unaided.
-- [x] K5.24 Commit and update `PROGRESS.md`.
+- [ ] K5.23 [blocked] Gate: a person who has never seen the app can find the planted lie and apply the fix unaided — needs a person who has not seen the app, and nobody is awake on 2 December; the demo doc is the script they would follow.
+- [ ] K5.24 [blocked] Commit and update `PROGRESS.md` — the work is committed on `lane/l1-demo`; `PROGRESS.md` is Kep's file, so the row change is in this lane's report as a diff rather than an edit.
 
 **Done when.** The lie is visible in three places, the fix is one action with an undo, and the demo runs from a clean folder.
 
@@ -504,28 +504,28 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K7.1 Lay out Evaluate: suite on the left, verdict strip on top, matrix in the middle, failures below. · test: `tests/evaluate-station.test.tsx`
-- [ ] K7.2 Build the suite form from the existing world and dataset, with the seed count and the predicate shown. · test: the created suite has all five identity fields
-- [ ] K7.3 Show the preflight: suite, engine, rig, pair count and estimated minutes before the run. · test: a missing engine refuses before the run
-- [ ] K7.4 Stream the matrix cell by cell as each pair finishes. · test: a 30-pair fixture reaches 30 cells
-- [ ] K7.5 Verdict strip: delta, 95% interval, McNemar p, pair count, `inconclusive` until the policy is met. · test: the three fixture verdicts render exactly
-- [ ] K7.6 Matrix columns: baseline, candidate, `fixed`, `regressed`, `both pass`, `both fail`, `unknown`. · test: one row per category
-- [ ] K7.7 Add `Show regressions only`. · test: the filter leaves the fixed rows out
-- [ ] K7.8 Click a row and open the paired replay at that seed. · test: the replay opens on the right pair
-- [ ] K7.9 Unsealed banner: name the field that differs and why the comparison cannot be claimed. · test: each refusal code renders its sentence
-- [ ] K7.10 Export the claim bundle from the strip, disabled when ineligible. · test: the button is disabled and says why
-- [ ] K7.11 Empty state: no suite reads `No sealed suite` with one action. · test: copy test
-- [ ] K7.12 Error state: a worker crash mid-run keeps the completed cells and names the crash. · test: 12 cells survive
-- [ ] K7.13 Copy audit and keyboard order for the whole station. · test: a keyboard-only path reaches export
-- [ ] K7.14 Screenshot at 1280x800 and 1440x900. · test: two captures
-- [ ] K7.15 Add the demo pair (scripted versus ACT) to the fixtures with a one-command reset. · test: repeatable
-- [ ] K7.16 Write the 90-second A/B demo script in `docs/demo-ab.md`. · test: a person follows it
-- [ ] K7.17 Drive the same path in a test. · test: `tests/demo-ab.test.ts`
-- [ ] K7.18 Update the capability matrix: Evaluate view demonstrated. · test: the cell cites K7
-- [ ] K7.19 Run the safe suite and the manual pass. · test: green
-- [ ] K7.20 Write the K7 note with the before/after screenshots. · test: the note links them
-- [ ] K7.21 Gate: a stranger reads the verdict and the refusal without asking what sealed means.
-- [ ] K7.22 Commit and update `PROGRESS.md`.
+- [x] K7.1 Lay out Evaluate: suite on the left, verdict strip on top, matrix in the middle, failures below. · test: `tests/evaluate-station.test.tsx`
+- [x] K7.2 Build the suite form from the existing world and dataset, with the seed count and the predicate shown. · test: the created suite has all five identity fields
+- [x] K7.3 Show the preflight: suite, engine, rig, pair count and estimated minutes before the run. · test: a missing engine refuses before the run
+- [x] K7.4 Stream the matrix cell by cell as each pair finishes. · test: a 30-pair fixture reaches 30 cells
+- [x] K7.5 Verdict strip: delta, 95% interval, McNemar p, pair count, `inconclusive` until the policy is met. · test: the three fixture verdicts render exactly
+- [x] K7.6 Matrix columns: baseline, candidate, `fixed`, `regressed`, `both pass`, `both fail`, `unknown`. · test: one row per category
+- [x] K7.7 Add `Show regressions only`. · test: the filter leaves the fixed rows out
+- [x] K7.8 Click a row and open the paired replay at that seed. · test: the replay opens on the right pair
+- [x] K7.9 Unsealed banner: name the field that differs and why the comparison cannot be claimed. · test: each refusal code renders its sentence
+- [x] K7.10 Export the claim bundle from the strip, disabled when ineligible. · test: the button is disabled and says why
+- [x] K7.11 Empty state: no suite reads `No sealed suite` with one action. · test: copy test
+- [x] K7.12 Error state: a worker crash mid-run keeps the completed cells and names the crash. · test: 12 cells survive
+- [x] K7.13 Copy audit and keyboard order for the whole station. · test: a keyboard-only path reaches export
+- [ ] K7.14 [blocked] Screenshot at 1280x800 and 1440x900. · test: two captures — the station is built and tested but `src/renderer/src/components/StationSurface.tsx` still renders the morning brief as the Evaluate body, so a capture cannot reach it; the mounting line is another owner's and is in this lane's report.
+- [x] K7.15 Add the demo pair (scripted versus ACT) to the fixtures with a one-command reset. · test: repeatable — the candidate arm is a second scripted policy, not an ACT checkpoint: none exists on this machine (K10 is blocked on the Kaggle quota until 5 December), and both documents carry `provenance: declared` so the substitution cannot be read as a measurement.
+- [ ] K7.16 [blocked] Write the 90-second A/B demo script in `docs/demo-ab.md`. · test: a person follows it — the script is written and walks the station's real path, but its first step lands on the morning brief until the station is mounted (K7.14), so a person cannot follow it end to end tonight.
+- [x] K7.17 Drive the same path in a test. · test: `tests/demo-ab.test.ts`
+- [x] K7.18 Update the capability matrix: Evaluate view demonstrated. · test: the cell cites K7
+- [ ] K7.19 [blocked] Run the safe suite and the manual pass. · test: green — the safe suite ran (301 files, 2441 passed, one file red on a missing `.venv`, green with `KEPLER_PYTHON`), but the manual pass at both widths cannot be walked while the station is unmounted (K7.14).
+- [ ] K7.20 [blocked] Write the K7 note with the before/after screenshots. · test: the note links them — `docs/note-k7-evaluate-view.md` is written and names every number; the before/after screenshots it would link do not exist for the same mounting reason as K7.14.
+- [ ] K7.21 [blocked] Gate: a stranger reads the verdict and the refusal without asking what sealed means. — needs a stranger, and nobody is awake on 2 December.
+- [ ] K7.22 [blocked] Commit and update `PROGRESS.md`. — the work is committed on `lane/l1-demo`; `PROGRESS.md` is Kep's file, so the row change is a diff in this lane's report.
 
 **Done when.** The screen shows the number, the interval, the refusals and the paired evidence, and nothing on it is a fixture.
 
