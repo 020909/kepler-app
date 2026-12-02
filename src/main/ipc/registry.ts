@@ -44,6 +44,7 @@ import { registerExpectationIpc } from '../expectation/register.ts';
 import type { CodeHost } from '../code/host.ts';
 import { registerAgentIpc } from '../code/register.ts';
 import { codeTools } from '../code/tools.ts';
+import { attributionTools } from '../attribution/tool.ts';
 import {
   registerAdoptionIpc,
   registerModelAgentIpc,
@@ -361,7 +362,20 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * and `toolClass` on each tool is what says which half it is. The channels mounted here are the
      * ones those tools call, so a tool cannot exist without the surface a person can press.
      */
-    { name: 'agent', register: (ipcMain) => registerAgentIpc(ipcMain, deps.code), tools: codeTools(deps.code) },
+    /**
+     * The agent's catalogue. Attribution is a tool here rather than a channel of its own: it answers
+     * inside this process, calls the same function a button would, and names the channel that button
+     * will use. The renderer half is still open — the attribution panel has content and no station —
+     * so mounting a handler the preload never invokes would be an API nobody can reach, which is what
+     * `tests/channels.test.ts` exists to refuse. `proposePhysicalFix` is not mounted for a different
+     * reason: its writer is bound to one project's root, and this registry is built before a project
+     * is open, so the binding belongs to the code surface's per-root host and not to a global list.
+     */
+    {
+      name: 'agent',
+      register: (ipcMain) => registerAgentIpc(ipcMain, deps.code),
+      tools: [...codeTools(deps.code), ...attributionTools()],
+    },
   ];
 
   /**
