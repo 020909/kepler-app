@@ -120,8 +120,39 @@ const STATION_SCENES = Object.fromEntries(
   ),
 );
 
+/**
+ * The kit, from the gallery route.
+ *
+ * K21.14 asks for the gallery captured with a probe that lists every component drawn. Six frames:
+ * the two themes at each of the two sizes the product has to hold up in, and one lower half per
+ * theme — 20 primitives and their states do not fit in 900 pixels, and a frame that claimed to be the
+ * whole page would be a frame that lies. The probe reads the gallery's own manifest out of the DOM
+ * and fails the run when a component or a state the inventory names is not in the frame.
+ */
+const GALLERY_SCENES = Object.fromEntries(
+  [
+    ['gallery-1440x900-dark', 1440, 900, 'dark', null],
+    ['gallery-1440x900-light', 1440, 900, 'light', null],
+    ['gallery-1440x900-dark-lower', 1440, 900, 'dark', 'table'],
+    ['gallery-1440x900-light-lower', 1440, 900, 'light', 'table'],
+    ['gallery-1280x800-dark', 1280, 800, 'dark', null],
+    ['gallery-1280x800-light', 1280, 800, 'light', null],
+  ].map(([label, width, height, theme, anchor]) => [
+    label,
+    {
+      size: [width, height],
+      params: anchor === null ? { gallery: theme } : { gallery: theme, anchor },
+      rows: '[data-kit-specimen]',
+      expect: { galleryTheme: theme, galleryMissing: '0', galleryComponents: '20' },
+      settle: 1200,
+      loadSettle: 1400,
+    },
+  ]),
+);
+
 const SCENES = {
   ...STATION_SCENES,
+  ...GALLERY_SCENES,
   /**
    * The shell at 200%, which is the width question the zoom asks. The shell at 1280 and 1440 is
    * `station-loop-1280x800` and `station-loop-1440x900`: Home is the station the window opens on, so
@@ -377,7 +408,48 @@ function readProbe(selector, headingSelector, panelSelector, subjectSelector, gl
     };
     const state = document.querySelector('[data-surface-state]');
     const active = document.querySelector('.rail-station[aria-current="true"]');
+    /**
+     * The gallery's own account of itself. A picture of a gallery that skipped a state looks
+     * complete, so the frame is checked against the inventory the page publishes: the pairs the
+     * registry asks for that are not in the DOM are the ones this run refuses to call drawn.
+     */
+    const gallery = (() => {
+      const root = document.querySelector('[data-gallery-theme]');
+      if (root === null) return null;
+      const raw = document.getElementById('gallery-manifest')?.getAttribute('data-gallery-manifest') ?? null;
+      let manifest = null;
+      try {
+        manifest = raw === null ? null : JSON.parse(raw);
+      } catch {
+        manifest = null;
+      }
+      const drawn = [...document.querySelectorAll('[data-kit-specimen]')].map(
+        (node) => node.getAttribute('data-kit-component') + ':' + node.getAttribute('data-kit-state'),
+      );
+      const asked =
+        manifest === null
+          ? []
+          : manifest.components.flatMap((component) =>
+              component.states.map((name) => component.name + ':' + name),
+            );
+      return {
+        theme: root.getAttribute('data-gallery-theme'),
+        components: manifest === null ? null : manifest.components.length,
+        sections: document.querySelectorAll('[data-gallery-section]').length,
+        specimens: drawn.length,
+        missing: asked.filter((one) => !drawn.includes(one)),
+        extra: [...new Set(drawn)].filter((one) => !asked.includes(one)),
+        islands: [...document.querySelectorAll('[data-gallery-island]')].map((node) => node.getAttribute('data-theme')),
+        scrolled: Math.round(window.scrollY),
+      };
+    })();
     return {
+      gallery,
+      galleryTheme: gallery === null ? null : gallery.theme,
+      galleryComponents: gallery === null ? null : gallery.components,
+      gallerySections: gallery === null ? null : gallery.sections,
+      gallerySpecimens: gallery === null ? null : gallery.specimens,
+      galleryMissing: gallery === null ? null : gallery.missing.length,
       title: document.title,
       station: (active === null ? null : active.getAttribute('data-station')) ?? attr('[data-station-body]', 'data-station-body') ?? text('#station-title'),
       surfaceState: state === null ? null : state.getAttribute('data-surface-state'),
@@ -865,6 +937,14 @@ async function capture(name) {
       `loop result: ${String(probe.loopResult)} — ${String(probe.loopAnswer)}`,
       `attempt: ${String(probe.attempt)} — ${String(probe.attemptLine)} — word ${String(probe.attemptWord)} ${String(probe.attemptExit)}`,
       `subject: ${String(probe.subjectCount)} × ${String(probe.subjectText)}`,
+      `gallery theme: ${probe.gallery === null ? 'none' : String(probe.gallery.theme)}`,
+      `gallery components: ${probe.gallery === null ? 'none' : String(probe.gallery.components)}`,
+      `gallery sections: ${probe.gallery === null ? 'none' : String(probe.gallery.sections)}`,
+      `gallery specimens: ${probe.gallery === null ? 'none' : String(probe.gallery.specimens)}`,
+      `gallery missing: ${probe.gallery === null ? 'none' : probe.gallery.missing.join(', ') || 'none'}`,
+      `gallery extra: ${probe.gallery === null ? 'none' : probe.gallery.extra.join(', ') || 'none'}`,
+      `gallery islands: ${probe.gallery === null ? 'none' : probe.gallery.islands.join(' + ')}`,
+      `gallery scrolled: ${probe.gallery === null ? 'none' : String(probe.gallery.scrolled)}`,
       `horizontal overflow: ${probe.overflowX}px`,
       '',
     ];
