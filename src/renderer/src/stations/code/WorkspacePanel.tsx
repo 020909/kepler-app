@@ -12,6 +12,25 @@ import { RuntimeLiePanel } from '@renderer/stations/spatial/RuntimeLiePanel';
 import * as THREE from 'three';
 import './workspace.css';
 
+/** The three filters, and the key one project's choice is remembered under. */
+type SeverityFilter = 'all' | 'error' | 'warning';
+
+function filterKey(root: string): string {
+  return `kepler.workspace.filter.${root}`;
+}
+
+/** One project's filter, or `all` when nothing was chosen. A stored value that is not a filter is ignored. */
+function readFilter(root: string | null): SeverityFilter {
+  if (root === null || typeof localStorage === 'undefined') return 'all';
+  const stored = localStorage.getItem(filterKey(root));
+  return stored === 'error' || stored === 'warning' ? stored : 'all';
+}
+
+function writeFilter(root: string | null, filter: SeverityFilter): void {
+  if (root === null || typeof localStorage === 'undefined') return;
+  localStorage.setItem(filterKey(root), filter);
+}
+
 interface FoundRow {
   readonly key: string;
   readonly label: string;
@@ -157,7 +176,7 @@ export function WorkspacePanel(): JSX.Element | null {
   const [state, setState] = useState<'idle' | 'scanning' | 'ready' | 'unavailable' | 'error'>('idle');
   const [sentence, setSentence] = useState<string | null>(null);
   const [probe, setProbe] = useState<LiveProbeStatusView | null>(null);
-  const [filter, setFilter] = useState<'all' | 'error' | 'warning'>('all');
+  const [filter, setFilter] = useState<SeverityFilter>(() => readFilter(root));
   const [active, setActive] = useState(-1);
   const [overlayUndo, setOverlayUndo] = useState<OverlaySnapshot | null>(null);
   const [pendingFix, setPendingFix] = useState<{ readonly diagnosticId: string; readonly fix: import('../../../../shared/overlay.ts').OverlayFix; readonly diff: import('../../../../shared/overlay.ts').OverlayDiff } | null>(null);
@@ -187,6 +206,7 @@ export function WorkspacePanel(): JSX.Element | null {
   }, [root]);
 
   useEffect(() => {
+    setFilter(readFilter(root));
     if (root === null) {
       setView(null);
       setState('idle');
@@ -328,15 +348,18 @@ export function WorkspacePanel(): JSX.Element | null {
 
       {diagnostics.length === 0 ? null : (
         <div className="workspace-filters" role="group" aria-label="Finding severity">
-          <button type="button" className="workspace-action" data-workspace-filter="all" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setActive(-1); }}>
-            All {diagnostics.length}
-          </button>
-          <button type="button" className="workspace-action" data-workspace-filter="error" aria-pressed={filter === 'error'} onClick={() => { setFilter('error'); setActive(-1); }}>
-            Errors {errors}
-          </button>
-          <button type="button" className="workspace-action" data-workspace-filter="warning" aria-pressed={filter === 'warning'} onClick={() => { setFilter('warning'); setActive(-1); }}>
-            Warnings {warnings}
-          </button>
+          {(['all', 'error', 'warning'] as const).map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              className="workspace-action"
+              data-workspace-filter={choice}
+              aria-pressed={filter === choice}
+              onClick={() => { setFilter(choice); writeFilter(root, choice); setActive(-1); }}
+            >
+              {choice === 'all' ? 'All' : choice === 'error' ? 'Errors' : 'Warnings'} {choice === 'all' ? diagnostics.length : choice === 'error' ? errors : warnings}
+            </button>
+          ))}
         </div>
       )}
 

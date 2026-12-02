@@ -114,6 +114,7 @@ describe('the physics lie panel', () => {
       undoOverlayFix: vi.fn(async () => undefined),
     };
     useWorkbench.setState({ root: '/lab', tree: null, tabs: [], active: 'project/robot.urdf', reveal: null });
+    localStorage.clear();
     useWorkspaceDiagnostics.setState({ diagnostics: [], embodiments: [] });
     container = document.createElement('div');
     document.body.append(container);
@@ -170,6 +171,32 @@ describe('the physics lie panel', () => {
     const css = readFileSync(path.resolve(import.meta.dirname, '../src/renderer/src/stations/code/workspace.css'), 'utf8');
     const rule = css.slice(css.indexOf('.workspace-physical-mass {'));
     expect(rule.slice(0, rule.indexOf('}'))).toContain('font-variant-numeric: tabular-nums');
+  });
+
+  it('remembers the severity filter per project across a remount and clears it for another project', async () => {
+    await render();
+    const warn = container.querySelector('[data-workspace-filter="warning"]') as HTMLButtonElement;
+    await act(async () => { warn.click(); });
+    expect(warn.getAttribute('aria-pressed')).toBe('true');
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render();
+    expect(container.querySelector('[data-workspace-filter="warning"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('kepler.workspace.filter./lab')).toBe('warning');
+
+    act(() => root.unmount());
+    useWorkbench.setState({ root: '/other', tree: null, tabs: [], active: null, reveal: null });
+    root = createRoot(container);
+    await render();
+    expect(container.querySelector('[data-workspace-filter="all"]')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('reads an empty list as No physical findings rather than a zero', async () => {
+    await render(viewOf([]));
+    expect(container.querySelector('[data-workspace-findings-empty]')?.textContent).toBe('No physical findings');
+    expect(container.querySelector('[data-workspace-diagnostics]')).toBeNull();
+    expect(container.querySelector('[data-workspace-filter="all"]')).toBeNull();
   });
 
   it('keeps every label on the panel at three words or fewer', async () => {
