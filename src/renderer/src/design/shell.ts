@@ -64,7 +64,7 @@ export const STATIONS: readonly Station[] = [
     id: 'replay',
     title: 'Replay',
     statement: 'One episode at either tempo, and the difference between playback and reconstruction.',
-    action: 'Open an episode',
+    action: 'Put two evaluations on one axis',
     arrivesAt: 'step 4 of 18',
   },
   {

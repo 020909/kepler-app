@@ -421,7 +421,7 @@
 
 .teleprompter-goal {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--type-title);
   line-height: 1.45;
   color: var(--ink);
 }

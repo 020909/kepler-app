@@ -46,7 +46,7 @@ export function SettingsSheet(props: { readonly probes?: SettingsProbe }): JSX.E
   const [scope, setScope] = useState<'all' | 'user' | 'project'>('all');
   const [revealed, setRevealed] = useState<string | null>(null);
   const [invalid, setInvalid] = useState<Readonly<Record<string, string>>>({});
-  const [check, setCheck] = useState<{ readonly code?: string; readonly sentence: string } | null>(null);
+  const [check, setCheck] = useState<{ readonly code?: string | undefined; readonly sentence: string } | null>(null);
   const [checking, setChecking] = useState(false);
 
   useEffect(() => {

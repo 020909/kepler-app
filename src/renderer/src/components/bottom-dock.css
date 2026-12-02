@@ -1,8 +1,8 @@
 .bottom-dock { border-top: 1px solid var(--hairline); background: var(--surface); }
 .dock-tabs { display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px; }
-.dock-tab, .dock-toggle { height: 22px; padding: 0 8px; border: 0; background: transparent; color: var(--mute); font-size: 12px; cursor: pointer; }
+.dock-tab, .dock-toggle { height: 22px; padding: 0 8px; border: 0; background: transparent; color: var(--mute); font-size: var(--type-micro); cursor: pointer; }
 .dock-tab[aria-pressed='true'] { color: var(--ink); background: var(--elevated); border-radius: 5px; }
 .dock-toggle { margin-left: auto; }
 .dock-body { border-top: 1px solid var(--hairline); padding: 10px 14px; min-height: 80px; }
-.dock-empty { margin: 0; color: var(--mute); font-size: 13px; }
-.dock-list { margin: 0; padding-left: 16px; color: var(--body); font-size: 12px; }
+.dock-empty { margin: 0; color: var(--mute); font-size: var(--type-caption); }
+.dock-list { margin: 0; padding-left: 16px; color: var(--body); font-size: var(--type-micro); }

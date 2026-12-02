@@ -1,4 +1,4 @@
-.error-state { padding: 18px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--elevated); }
+.error-state { padding: 18px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--elevated); }
 .error-code { margin: 0 0 4px; font-size: 11px; letter-spacing: 0.04em; color: var(--warn); }
-.error-sentence { margin: 0 0 10px; font-size: 13px; color: var(--body); }
-.error-action { height: 26px; padding: 0 10px; border: 1px solid var(--hairline); border-radius: 6px; background: var(--surface); color: var(--body); font-size: 12px; cursor: pointer; }
+.error-sentence { margin: 0 0 10px; font-size: var(--type-caption); color: var(--body); }
+.error-action { height: 26px; padding: 0 10px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--body); font-size: var(--type-micro); cursor: pointer; }

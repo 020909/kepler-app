@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { WorkspacePanel } from '@renderer/stations/code/WorkspacePanel';
+import { ProjectSurface } from './ProjectSurface';
 import { BuiltinModelsPanel } from '@renderer/stations/code/BuiltinModelsPanel';
 import { EmptyState } from '@renderer/components/EmptyState';
 import { useWorkbench } from '@renderer/state/workbench';
@@ -17,6 +18,7 @@ export function ProjectStation(): JSX.Element {
         <EmptyState title="No project" line="Open a folder to see what it is, what it can run and what the checks found." actionLabel="Open a folder" onAction={() => void openRoot(useKeplerStore.getState())} />
       ) : (
         <>
+          <ProjectSurface />
           <WorkspacePanel />
           <BuiltinModelsPanel />
         </>

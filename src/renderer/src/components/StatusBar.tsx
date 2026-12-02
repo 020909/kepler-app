@@ -30,7 +30,7 @@ export function StatusBar(): JSX.Element {
     <footer className="status-bar" data-status-bar>
       <span className="status-item" data-status-worker title="the local supervisor starts one MuJoCo 3.4.0 worker on demand">Local worker · MuJoCo 3.4.0</span>
       <span className="status-item" data-status-storage title="the project is read from disk; nothing is uploaded unless you start a remote job">Workspace on disk</span>
-      <span className="status-item" data-status-jobs title={attempts === null ? 'the attempt book did not answer' : `${attempts} attempt(s) in the book, newest first`}>{jobs}</span>
+      <span className="status-item" data-status-jobs aria-live="polite" title={attempts === null ? 'the attempt book did not answer' : `${attempts} attempt(s) in the book, newest first`}>{jobs}</span>
       <span className="status-safety" data-status-safety title="no command reaches hardware in this beta">Simulation only</span>
     </footer>
   );

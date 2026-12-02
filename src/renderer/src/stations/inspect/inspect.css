@@ -1,0 +1,126 @@
+/* Inspect: viewport and camera grid above, six tracks and one transport below. */
+.inspect-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr);
+  grid-template-rows: auto auto auto;
+  gap: var(--space-12);
+  min-height: 0;
+}
+
+.inspect-viewport {
+  position: relative;
+  min-height: 240px;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--well);
+}
+
+.inspect-pane-label {
+  margin: 0;
+  padding: var(--space-6) var(--space-8);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.inspect-pose {
+  margin: 0;
+  padding: 0 var(--space-8);
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+}
+
+.inspect-cameras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.inspect-camera {
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  min-height: 96px;
+}
+
+.inspect-camera-frame {
+  margin: 0;
+  padding: 0 var(--space-8);
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+.inspect-tracks {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.inspect-track-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  height: 22px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  cursor: pointer;
+}
+
+.inspect-track-toggle[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+}
+
+.inspect-track-unit {
+  color: var(--stone);
+}
+
+.inspect-timeline {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.inspect-timeline-bar {
+  position: relative;
+  height: 18px;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--well);
+}
+
+.inspect-timeline-bar::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: var(--cursor, 0%);
+  width: 1px;
+  background: var(--accent);
+}
+
+.inspect-gap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, var(--warn) 0 2px, transparent 2px 5px);
+}
+
+.inspect-gap[data-inspect-gap='missing-frame'] {
+  background: var(--fail);
+  opacity: 0.55;
+}
+
+.inspect-scrub {
+  width: 100%;
+  accent-color: var(--accent);
+}

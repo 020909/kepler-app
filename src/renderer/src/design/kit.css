@@ -62,7 +62,7 @@
   height: 28px;
   padding: 0 var(--space-12);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--mute);
   font-size: var(--type-caption);
@@ -344,7 +344,7 @@ select {
   border-radius: var(--radius-md);
   background: var(--well);
   color: var(--body);
-  font-size: 12px;
+  font-size: var(--type-micro);
   line-height: 19px;
 }
 

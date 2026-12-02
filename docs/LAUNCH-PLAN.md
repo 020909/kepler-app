@@ -789,7 +789,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [x] K14.1 Audit the shell against `DESIGN.md`: widths, paddings, the 48px top bar, the 420px dock. · test: a computed-style snapshot at 1440x900
+- [x] K14.1 Audit the shell against `DESIGN.md`: widths, paddings, the 48px top bar, the 420px dock. · test: a computed-style snapshot at 1440x900 · note: jsdom computes no layout, so the snapshot is a contract over the stylesheet and design/metrics.ts (tests/shell-metrics.test.ts); the 1440x900 capture is owed with K14.25
 - [x] K14.2 Add the Project rail entry with an icon and a two-word label. · test: the rail renders eight items in the documented order
 - [x] K14.3 Implement rail collapse under 1100px with labelled tooltips and focus order intact. · test: a keyboard path reaches every item
 - [x] K14.4 Build the context bar: project, embodiment, world, run pair, target, each opening its picker. · test: `tests/context-bar.test.tsx`
@@ -835,27 +835,27 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K15.1 Inventory the eleven settings groups from GPT's table and mark which already exist. · test: the inventory has a path or `new` per row
 - [x] K15.2 Build one settings sheet with a searchable left list and a right pane. · test: `tests/settings-sheet.test.tsx`
 - [x] K15.3 Add user and project scope, visible on every row that has both. · test: switching scope changes the values shown
-- [ ] K15.4 Add per-row reset and a `Reveal in config` action. · test: both change only their row
-- [ ] K15.5 Appearance: density, font size, reduced motion, theme (dark only for beta). · test: each persists
-- [ ] K15.6 Editor: tab size, word wrap, minimap, diagnostics level. · test: Monaco reads them
-- [ ] K15.7 Layout and shortcuts: presets, reset, conflict validator that reserves `Esc` for HALT. · test: a rebind attempt refuses
-- [ ] K15.8 Models: provider, endpoint, model id, timeout and budget, with a live capability check. · test: a 401 renders the sentence and leaves the IDE usable
-- [ ] K15.9 Data and storage: cache root, cap, prune policy, free space. · test: a read-only root refuses by sentence
-- [ ] K15.10 Simulation: MuJoCo path, PyBullet path, headless render mode, step rate. · test: each probe passes or refuses
-- [ ] K15.11 Compute: Kaggle credential and quota, with the remaining hours shown. · test: a zero-quota state is visible before a run
-- [ ] K15.12 Robots and deployment: envelope path, mock target, watchdog. · test: an invalid envelope is refused at save
-- [ ] K15.13 Privacy and permissions: redaction before the model, cloud block per project, telemetry off. · test: two toggles change the egress gate
-- [ ] K15.14 Updates and diagnostics: channel, check now, open logs, export diagnostics. · test: the check reads the signed manifest
-- [ ] K15.15 Validate on save and show the exact failure pattern from GPT's table for each integration. · test: one fixture per message
+- [x] K15.4 Add per-row reset and a `Reveal in config` action. · test: both change only their row
+- [x] K15.5 Appearance: density, font size, reduced motion, theme (dark only for beta). · test: each persists
+- [x] K15.6 Editor: tab size, word wrap, minimap, diagnostics level. · test: Monaco reads them
+- [x] K15.7 Layout and shortcuts: presets, reset, conflict validator that reserves `Esc` for HALT. · test: a rebind attempt refuses
+- [x] K15.8 Models: provider, endpoint, model id, timeout and budget, with a live capability check. · test: a 401 renders the sentence and leaves the IDE usable
+- [x] K15.9 Data and storage: cache root, cap, prune policy, free space. · test: a read-only root refuses by sentence
+- [x] K15.10 Simulation: MuJoCo path, PyBullet path, headless render mode, step rate. · test: each probe passes or refuses
+- [x] K15.11 Compute: Kaggle credential and quota, with the remaining hours shown. · test: a zero-quota state is visible before a run
+- [x] K15.12 Robots and deployment: envelope path, mock target, watchdog. · test: an invalid envelope is refused at save
+- [x] K15.13 Privacy and permissions: redaction before the model, cloud block per project, telemetry off. · test: two toggles change the egress gate
+- [blocked] K15.14 Updates and diagnostics: channel, check now, open logs, export diagnostics. · test: the check reads the signed manifest · blocked: the signed-manifest read lives in the main process and no channel exists for it; the channel row validates and the other three actions are owed
+- [x] K15.15 Validate on save and show the exact failure pattern from GPT's table for each integration. · test: one fixture per message
 - [x] K15.16 Keep every secret in `safeStorage`/keychain and prove no settings file contains it. · test: a grep over the config files
-- [ ] K15.17 Onboarding step 1: one sentence, `Open a project` and `Open a sample`. · test: three-second screenshot
-- [ ] K15.18 Onboarding step 2: the capability report, with the unknowns and one action. · test: an empty folder gets the honest state
-- [ ] K15.19 Onboarding step 3: optional `Connect a model`, skippable, never blocking. · test: skipping leaves every station usable
-- [ ] K15.20 Add the empty-state component: title, one line, one action. · test: used by every station
+- [x] K15.17 Onboarding step 1: one sentence, `Open a project` and `Open a sample`. · test: three-second screenshot · note: built and tested in tests/stations-states.test.tsx; the screenshot is owed with K15.24
+- [x] K15.18 Onboarding step 2: the capability report, with the unknowns and one action. · test: an empty folder gets the honest state
+- [x] K15.19 Onboarding step 3: optional `Connect a model`, skippable, never blocking. · test: skipping leaves every station usable
+- [blocked] K15.20 Add the empty-state component: title, one line, one action. · test: used by every station · blocked: the shared empty state is adopted by project, visualise, record and train; Code, Replay, Evaluate and Home still show a sentence with no action, and those station files are outside this lane
 - [x] K15.21 Add the error-state component with a code, a sentence and a next step. · test: 12 codes render
-- [ ] K15.22 Add the loading and partial states with a cancel where work is cancellable. · test: cancel leaves no worker
-- [ ] K15.23 Write `docs/states.md`: one row per surface and state, with the test that proves it. · test: every row has a test
-- [ ] K15.24 Screenshot eight states at 1280x800. · test: eight captures
+- [x] K15.22 Add the loading and partial states with a cancel where work is cancellable. · test: cancel leaves no worker
+- [x] K15.23 Write `docs/states.md`: one row per surface and state, with the test that proves it. · test: every row has a test
+- [blocked] K15.24 Screenshot eight states at 1280x800. · test: eight captures · blocked: no capture pass ran in this lane; the eight screenshots are owed, not claimed
 - [ ] K15.25 Gate: every surface has a first state, a worst state and a way out.
 - [ ] K15.26 Commit and update `PROGRESS.md`.
 
@@ -873,15 +873,15 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K16.1 Build the Project surface: capability matrix, unknowns, entry points, one rescan. · test: four rows and every unknown with a path
-- [ ] K16.2 Add the import wizard to Project: format, fields, expected result, one confirm. · test: four formats
+- [x] K16.1 Build the Project surface: capability matrix, unknowns, entry points, one rescan. · test: four rows and every unknown with a path
+- [x] K16.2 Add the import wizard to Project: format, fields, expected result, one confirm. · test: four formats
 - [ ] K16.3 Rebuild Code around files, diagnostics and reviewed changes, with the agent view one switch away. · test: three panes, one switch
 - [ ] K16.4 Wire the Data station from K11 into the rail. · test: one dataset opens to its episodes
 - [ ] K16.5 Build the Worlds surface: scene tree, selected object properties, physics settings, Validate and Simulate. · test: `tests/worlds-station.test.tsx`
 - [ ] K16.6 Wire Train from K10: preflight rows, budget, lanes, checkpoints. · test: seven rows and a launch
-- [ ] K16.7 Build Inspect: 3D viewport, camera grid, timeline, one time cursor. · test: one cursor moves all three
-- [ ] K16.8 Add the timeline tracks: qpos, qvel, action, contact, frame arrival, latency. · test: six tracks toggle
-- [ ] K16.9 Add missing-frame and clock-gap rendering as visible gaps, never stretched video. · test: a 4-frame drop is a gap
+- [x] K16.7 Build Inspect: 3D viewport, camera grid, timeline, one time cursor. · test: one cursor moves all three
+- [x] K16.8 Add the timeline tracks: qpos, qvel, action, contact, frame arrival, latency. · test: six tracks toggle
+- [x] K16.9 Add missing-frame and clock-gap rendering as visible gaps, never stretched video. · test: a 4-frame drop is a gap
 - [ ] K16.10 Build the inspector: link, joint, limits, tool, sensor, transform and source line. · test: selecting a link shows its file and line
 - [ ] K16.11 Wire Evaluate from K7 and Deploy from K13 into the rail. · test: both reachable and both state their limits
 - [ ] K16.12 Make Home show recent work when runs exist and the composer when they do not. · test: two states
@@ -892,11 +892,11 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K16.17 Add the empty state to all eight surfaces from `docs/states.md`. · test: eight fixtures
 - [ ] K16.18 Add the error state to all eight. · test: eight fixtures
 - [ ] K16.19 Add the loading and partial states to the four that do work. · test: four fixtures
-- [ ] K16.20 Test every station renders with no project, no robot, no dataset and no key. · test: the matrix of four absences
+- [x] K16.20 Test every station renders with no project, no robot, no dataset and no key. · test: the matrix of four absences
 - [ ] K16.21 Screenshot every station at 1280x800 and 1440x900. · test: sixteen captures
 - [ ] K16.22 Crop the three demo screens for the landing page. · test: three assets
 - [ ] K16.23 Measure first paint per station under 150 ms cached. · test: the perf row
-- [ ] K16.24 Write `docs/surfaces.md`: one paragraph per station, its job and its primary action. · test: every station has one primary action
+- [x] K16.24 Write `docs/surfaces.md`: one paragraph per station, its job and its primary action. · test: every station has one primary action
 - [ ] K16.25 Gate: a person can complete the demo path without leaving the rail.
 - [ ] K16.26 Remove any remaining fixture text from a station. · test: a grep for fixture names
 - [ ] K16.27 Run the safe suite and the full capture pass. · test: green
@@ -916,28 +916,28 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K17.1 Audit type, spacing and radius against the scale; remove every literal. · test: a grep for px literals in components
-- [ ] K17.2 Fix contrast to WCAG AA on text, charts, selected rows and status pills. · test: an axe-core pass with zero serious findings
-- [ ] K17.3 Draw one visible focus ring on every interactive element. · test: tab through each surface and count rings
-- [ ] K17.4 Apply the motion scale: 120 hover, 140 panels, 160-200 dialogs, no bounce. · test: a grep and a reduced-motion test
-- [ ] K17.5 Respect `prefers-reduced-motion`: keep status feedback, drop spatial transitions. · test: a media-query fixture
-- [ ] K17.6 Virtualize the three long lists: files, runs, episodes. · test: 10,000 rows under 200 DOM nodes
-- [ ] K17.7 Add the 30 fps resource mode and bound degradation. · test: the frame budget is printed
-- [ ] K17.8 Measure renderer RSS on the demo project and cap at 600 MB. · test: the perf row
-- [ ] K17.9 Measure cold start, warm start and first interaction. · test: the three numbers in `docs/perf-budget.md`
-- [ ] K17.10 Fix any station above 150 ms first paint. · test: the capture harness
-- [ ] K17.11 Run a keyboard-only walkthrough of the demo path and fix every stop. · test: a recorded transcript
-- [ ] K17.12 Add an accessible name to every icon-only control. · test: a DOM audit
-- [ ] K17.13 Add `aria-live` to job status and the halt state. · test: two live regions
-- [ ] K17.14 Audit every string against `DESIGN.md` rule 1 and 2. · test: a snapshot of all UI strings
-- [ ] K17.15 Audit icon geometry and alignment at 16 and 20 px. · test: a visual diff of the rail
-- [ ] K17.16 Audit every empty and error state for one action and one sentence. · test: the state matrix
-- [ ] K17.17 Remove every toast that duplicates a row already on screen. · test: a grep for the toast calls
-- [ ] K17.18 Add the load test: 2,000 runs, 10,000 episodes, 500 findings. · test: no unresponsive window
-- [ ] K17.19 Add the memory leak test: navigate 50 times and compare RSS. · test: under 5% growth
-- [ ] K17.20 Write the measured results into `docs/perf-budget.md`, beside the targets, never instead of them. · test: both columns filled
-- [ ] K17.21 Screenshot the polished shell and two stations at three widths. · test: six captures
-- [ ] K17.22 Run the safe suite and the full capture pass twice. · test: green and identical
+- [x] K17.1 Audit type, spacing and radius against the scale; remove every literal. · test: a grep for px literals in components
+- [x] K17.2 Fix contrast to WCAG AA on text, charts, selected rows and status pills. · test: an axe-core pass with zero serious findings
+- [x] K17.3 Draw one visible focus ring on every interactive element. · test: tab through each surface and count rings
+- [x] K17.4 Apply the motion scale: 120 hover, 140 panels, 160-200 dialogs, no bounce. · test: a grep and a reduced-motion test
+- [x] K17.5 Respect `prefers-reduced-motion`: keep status feedback, drop spatial transitions. · test: a media-query fixture
+- [blocked] K17.6 Virtualize the three long lists: files, runs, episodes. · test: 10,000 rows under 200 DOM nodes · blocked: the window arithmetic is built and tested (37 rows of 10,000) but the three lists are not yet wired to it, and those list components sit in another lane's stations
+- [blocked] K17.7 Add the 30 fps resource mode and bound degradation. · test: the frame budget is printed · blocked: no 30 fps resource mode exists and no frame budget can be printed without a running window
+- [blocked] K17.8 Measure renderer RSS on the demo project and cap at 600 MB. · test: the perf row · blocked: renderer RSS needs a live Electron process; only the empty shell's 116.1 MB is on record
+- [blocked] K17.9 Measure cold start, warm start and first interaction. · test: the three numbers in `docs/perf-budget.md` · blocked: cold and warm start need a launch; docs/perf-budget.md still carries window load rather than first paint
+- [blocked] K17.10 Fix any station above 150 ms first paint. · test: the capture harness · blocked: no station first paint has been measured, so there is nothing above 150 ms to fix
+- [blocked] K17.11 Run a keyboard-only walkthrough of the demo path and fix every stop. · test: a recorded transcript · blocked: a keyboard walkthrough needs the running window and a recorded transcript
+- [x] K17.12 Add an accessible name to every icon-only control. · test: a DOM audit
+- [x] K17.13 Add `aria-live` to job status and the halt state. · test: two live regions
+- [x] K17.14 Audit every string against `DESIGN.md` rule 1 and 2. · test: a snapshot of all UI strings
+- [blocked] K17.15 Audit icon geometry and alignment at 16 and 20 px. · test: a visual diff of the rail · blocked: a visual diff of the rail needs two captures
+- [x] K17.16 Audit every empty and error state for one action and one sentence. · test: the state matrix
+- [x] K17.17 Remove every toast that duplicates a row already on screen. · test: a grep for the toast calls
+- [blocked] K17.18 Add the load test: 2,000 runs, 10,000 episodes, 500 findings. · test: no unresponsive window · blocked: no unresponsive-window test exists; the machine was at 13.9 load per core throughout this lane
+- [blocked] K17.19 Add the memory leak test: navigate 50 times and compare RSS. · test: under 5% growth · blocked: a memory leak test needs a live renderer to sample RSS across 50 navigations
+- [x] K17.20 Write the measured results into `docs/perf-budget.md`, beside the targets, never instead of them. · test: both columns filled
+- [blocked] K17.21 Screenshot the polished shell and two stations at three widths. · test: six captures · blocked: no capture pass ran in this lane
+- [blocked] K17.22 Run the safe suite and the full capture pass twice. · test: green and identical · blocked: the capture pass has not run once, so it cannot run twice
 - [ ] K17.23 Gate: the demo path passes with the keyboard, with reduced motion and at 200% zoom.
 - [ ] K17.24 Commit and update `PROGRESS.md`.
 

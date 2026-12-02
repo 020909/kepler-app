@@ -6,7 +6,7 @@
   padding: 0 14px;
   border-bottom: 1px solid var(--hairline);
   background: var(--surface);
-  font-size: 12px;
+  font-size: var(--type-micro);
   color: var(--mute);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -57,7 +57,8 @@
 .context-fact .context-item::after {
   content: '\25BE';
   color: var(--stone);
-  font-size: 9px;
+  font-size: var(--type-micro);
+  line-height: 1;
   line-height: 1;
 }
 

@@ -63,7 +63,6 @@
 
 .runbar-input:focus,
 .runbar-settings:focus {
-  outline: none;
   border-color: var(--accent);
 }
 

@@ -136,9 +136,14 @@ describe('the plan is whole', () => {
   it('keeps all 21 chunks and 537 step lines', async () => {
     const raw = await load('docs/LAUNCH-PLAN.md');
     const chunks = raw.match(/^### K\d+\./gm) ?? [];
-    const steps = raw.match(/^- \[[ x]\] K\d+\.\d+/gm) ?? [];
+    const steps = raw.match(/^- \[(?:[ x]|blocked)\] K\d+\.\d+/gm) ?? [];
     expect(chunks).toHaveLength(21);
     expect(steps).toHaveLength(537);
+    // A blocked step is a step that exists and is named as blocked, with the reason beside it. The
+    // count above is the thing that catches a lost step; this catches a blocked one with no reason.
+    const blocked = raw.split('\n').filter((line) => line.startsWith('- [blocked] '));
+    expect(blocked.length).toBeLessThan(40);
+    for (const line of blocked) expect(line, line.slice(0, 40)).toContain('blocked:');
     // K0 and K1 are closed; a restored-from-history edit must not reopen them.
     expect(raw.match(/^- \[ \] K[01]\./gm) ?? []).toHaveLength(0);
   });
