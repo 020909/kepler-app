@@ -3,7 +3,7 @@ image: docs/captures/cross-sim-1280x800.png
 pixels: 1280x800
 sha256: e22bdf3b4dc16c366ac3abaf6ead569c07d85a951d83ff78f58714d5caf42ad7
 frame: 771 distinct colours, 58.8% dominant
-taken: 2026-12-02T21:11:09.370Z
+taken: 2026-12-02T21:45:39.766Z
 
 title: Kepler
 station: replay

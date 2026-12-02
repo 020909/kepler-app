@@ -1,9 +1,9 @@
 scene: state-done-1280x800
 image: docs/captures/state-done-1280x800.png
 pixels: 1280x800
-sha256: fced95db9bd26f42d561cddfe2aa1fc0b77860e4b917d81fbbaf18d7baae2229
-frame: 656 distinct colours, 47.4% dominant
-taken: 2026-12-02T21:20:24.186Z
+sha256: 459fe37c9d0111369d0e8f875e1e5ab447c70ec884c07b9a2154b1f7b01e8eb8
+frame: 661 distinct colours, 47.4% dominant
+taken: 2026-12-02T21:47:22.772Z
 
 title: Kepler
 station: train
@@ -53,6 +53,6 @@ loop phase: null — word null
 loop progress: null
 loop steps: 0 (0 running)
 loop result: null — null
-attempt: started — attempt echo-mx6mqpe8 · exited · exit 0 — word exited exit 0
-subject: 1 × attempt echo-mx6mqpe8 · exited · exit 0
+attempt: started — attempt echo-mx6npeb3 · exited · exit 0 — word exited exit 0
+subject: 1 × attempt echo-mx6npeb3 · exited · exit 0
 horizontal overflow: 0px

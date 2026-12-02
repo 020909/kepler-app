@@ -3,7 +3,7 @@ image: docs/captures/station-visualise-1440x900.png
 pixels: 1440x900
 sha256: ad9d1da99c36e0b45968f6bb0bc2cfcaceb311cd4880cd3b55ef3eaf9dd5e096
 frame: 346 distinct colours, 69.9% dominant
-taken: 2026-12-02T21:09:40.546Z
+taken: 2026-12-02T21:44:42.704Z
 
 title: Kepler
 station: visualise

@@ -3,7 +3,7 @@ image: docs/captures/station-record-1440x900.png
 pixels: 1440x900
 sha256: 9051251037badef650e3b17cd2a566256004fc2eb83334c682bf3ba30bb49ed1
 frame: 407 distinct colours, 71.9% dominant
-taken: 2026-12-02T21:08:53.221Z
+taken: 2026-12-02T21:44:09.029Z
 
 title: Kepler
 station: record

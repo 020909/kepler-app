@@ -3,7 +3,7 @@ image: docs/captures/deploy-refused-1280x800.png
 pixels: 1280x800
 sha256: 88c08f84455adc0c8f09a2052da79c4d9556cf109a712ede198526a3261f75db
 frame: 543 distinct colours, 57.9% dominant
-taken: 2026-12-02T21:10:58.103Z
+taken: 2026-12-02T21:45:28.866Z
 
 title: Kepler
 station: train

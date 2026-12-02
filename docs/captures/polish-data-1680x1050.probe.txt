@@ -3,7 +3,7 @@ image: docs/captures/polish-data-1680x1050.png
 pixels: 1680x1050
 sha256: 43f54b1d41d3b752befcf3b9ea1e6749ffb7f74dfb9fdfde6681c5e8f3513d18
 frame: 380 distinct colours, 74.6% dominant
-taken: 2026-12-02T21:12:19.367Z
+taken: 2026-12-02T21:46:36.305Z
 
 title: Kepler
 station: data

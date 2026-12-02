@@ -1,9 +1,9 @@
 scene: state-partial-1280x800
 image: docs/captures/state-partial-1280x800.png
 pixels: 1280x800
-sha256: 1bd1f67204ef8effaa7b58384e51fdb92abafbc058815f1e553ddc47b00eee2a
-frame: 810 distinct colours, 46% dominant
-taken: 2026-12-02T21:20:05.376Z
+sha256: 7f5e0780a600cd947576a1d460a02f8c57b447bd550267ba2ef4f5fa75e24160
+frame: 806 distinct colours, 46% dominant
+taken: 2026-12-02T21:47:04.228Z
 
 title: Kepler
 station: loop

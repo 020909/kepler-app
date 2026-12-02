@@ -897,6 +897,12 @@ async function capture(name) {
         station: probe.station,
         state: scene.expect?.loopPhase ?? probe.surfaceState ?? probe.dataState ?? probe.loopPhase ?? probe.attempt ?? 'none',
         subject: `${probe.subjectCount}×${String(probe.subjectText ?? '').slice(0, 40)}`,
+        /**
+         * The page's own text length, so `--compare` can say the frame *reads* the same and not only
+         * that it hashes the same: a raster that draws the same words a few pixels apart is the same
+         * frame for every purpose a row can be ticked on, and this is what proves the words.
+         */
+        chars: probe.textLength,
       },
     };
   } finally {
@@ -925,6 +931,7 @@ function manifestLine(result) {
     one.sha256.slice(0, 16),
     String(one.station),
     String(one.state),
+    `${one.chars}ch`,
     String(one.subject),
   ].join(' | ');
 }

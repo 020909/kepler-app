@@ -1,9 +1,9 @@
 scene: station-loop-1280x800
 image: docs/captures/station-loop-1280x800.png
 pixels: 1280x800
-sha256: 2b6cc2fcfeda2b9c8759216ea3200ceb99c9f5de34e8ffbcc038c81a3f2164a8
-frame: 507 distinct colours, 64.5% dominant
-taken: 2026-12-02T21:08:19.786Z
+sha256: cfe022f308c26e260cab08b2f68203a028a5d87580e4c74f9c9729d6026dd582
+frame: 506 distinct colours, 64.5% dominant
+taken: 2026-12-02T21:43:35.799Z
 
 title: Kepler
 station: loop

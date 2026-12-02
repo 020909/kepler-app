@@ -3,7 +3,7 @@ image: docs/captures/state-error-1280x800.png
 pixels: 1280x800
 sha256: c8fdbd0789acaf87fcdc5f0b0b5d8d5140baddddcea5752cb6a5083f91a3bfa1
 frame: 647 distinct colours, 46.9% dominant
-taken: 2026-12-02T21:20:11.244Z
+taken: 2026-12-02T21:47:09.973Z
 
 title: Kepler
 station: data

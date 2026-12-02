@@ -3,7 +3,7 @@ image: docs/captures/station-code-1280x800.png
 pixels: 1280x800
 sha256: 00eb8939a454824cbf5c93a823eb6ef2360b49b49b1fdca4e94e9275d92c31b0
 frame: 418 distinct colours, 54.2% dominant
-taken: 2026-12-02T21:08:39.230Z
+taken: 2026-12-02T21:43:54.889Z
 
 title: Kepler
 station: code

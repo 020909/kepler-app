@@ -3,7 +3,7 @@ image: docs/captures/state-permission-1280x800.png
 pixels: 1280x800
 sha256: 21e07db73032e00eaa52f642151cde2e2ac740f95d4990b7b9d240e7e0fd32b1
 frame: 410 distinct colours, 24.4% dominant
-taken: 2026-12-02T21:20:17.249Z
+taken: 2026-12-02T21:47:15.933Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 1
 dataset id: null
 error file: null
 error sentence: 
-text length: 894
+text length: 906
 adopt: null
 deploy-state: null
 deploy source: null
