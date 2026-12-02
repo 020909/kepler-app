@@ -696,3 +696,16 @@
     animation: none;
   }
 }
+
+/* Home's empty state carries the mark at 48, centred over the question. It is the one place Home is
+   a brand rather than a form, and it holds the accent the logo is allowed and nothing else. */
+.loop-empty-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.loop-empty-mark {
+  color: var(--accent);
+  margin-bottom: var(--space-12);
+}

@@ -6,6 +6,7 @@ import { openRoot, useKeplerStore } from '@renderer/state/store';
 import { useReports, type PipKind } from '@renderer/state/reports';
 import { useSelection } from '@renderer/state/selection';
 import { StationGlyph } from './Glyphs';
+import { KeplerMark } from './KeplerMark';
 
 /**
  * The rail: the loop first, then the six stations it composes. Labels are not decoration —
@@ -78,7 +79,7 @@ export function Rail(): JSX.Element {
   return (
     <nav className="rail" aria-label="Stations">
       <div className="rail-head">
-        <span className="rail-logo" aria-hidden="true" />
+        <KeplerMark size={20} small title="" className="rail-logo" />
         <span className="rail-brand">
           <span className="rail-wordmark">Kepler</span>
           {folder === null ? null : (

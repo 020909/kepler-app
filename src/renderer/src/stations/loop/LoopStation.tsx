@@ -9,6 +9,7 @@ import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, whatOf, UNSIGNE
 import { SceneSketch } from './SceneSketch';
 import { RecentWork } from './RecentWork';
 import { EmptyState } from '@renderer/components/EmptyState';
+import { KeplerMark } from '../../components/KeplerMark';
 import './loop.css';
 
 const STATION = stationById('loop');
@@ -342,12 +343,16 @@ export function LoopStation(): JSX.Element {
             appears beside recent work, which is why it is gated on the record as well as the phase.
           */}
           {iterations.length === 0 && EXAMPLES[0] !== undefined ? (
-            <EmptyState
-              title="Nothing has run yet"
-              line="A run walks nine steps and writes a claim a stranger can check without Kepler."
-              actionLabel="Use the first example"
-              onAction={() => fill(EXAMPLES[0]!.sentence)}
-            />
+            <div className="loop-empty-frame" data-loop-empty-frame>
+              {/* The mark at 48, over the empty state: the one place Home is a brand and not a form. */}
+              <KeplerMark size={48} title="" className="loop-empty-mark" />
+              <EmptyState
+                title="Nothing has run yet"
+                line="A run walks nine steps and writes a claim a stranger can check without Kepler."
+                actionLabel="Use the first example"
+                onAction={() => fill(EXAMPLES[0]!.sentence)}
+              />
+            </div>
           ) : null}
           <RecentWork
             iterations={iterations}

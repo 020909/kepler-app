@@ -16,18 +16,21 @@ import { MARK_PATH, MARK_SMALL_PATH, MARK_VIEWBOX } from './kit/mark';
 export function KeplerMark(props: {
   readonly size: number;
   readonly small?: boolean;
+  /** The accessible name. Empty means the mark is decoration beside a wordmark that already says it. */
   readonly title?: string;
   readonly className?: string;
 }): JSX.Element {
   const label = props.title ?? 'Kepler';
+  const decorative = label === '';
   return (
     <svg
       className={props.className}
       width={props.size}
       height={props.size}
       viewBox={`0 0 ${MARK_VIEWBOX} ${MARK_VIEWBOX}`}
-      role="img"
-      aria-label={label}
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : label}
+      aria-hidden={decorative ? true : undefined}
       data-kepler-mark
       data-mark-size={props.size}
       data-mark-variant={props.small === true ? 'small' : 'canonical'}
