@@ -728,7 +728,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K12.20 Write `docs/agent-edits.md`: the pipeline, the refusals and the undo contract. · test: every claim cites a test
 - [x] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12
 - [x] K12.22 Run the safe suite twice. · test: green
-- [ ] K12.23 Screenshot the physical diff at 1280x800. · test: one capture · [blocked] no physical-diff component exists in `src/renderer/src/stations/` and renderer station files are outside this lane; the physical diff itself is `src/main/code/physical-diff.ts` with `tests/physical-diff.test.ts`
+- [ ] K12.23 Screenshot the physical diff at 1280x800. · test: one capture · [blocked] there is no renderer component that draws the physical diff — the content is `src/main/code/physical-diff.ts` and station files are outside this lane — so a capture would be a frame of a surface that does not exist; the harness works (`pnpm capture` exits 0) but a hidden window on this Mac does not repaint, so a PNG without a probe beside it is decoration, and no probe can read a diff nobody renders
 - [x] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row
 - [x] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown
 - [ ] K12.26 Gate: every agent edit is reviewable, testable, reversible and refused when it games the measurement.
