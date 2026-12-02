@@ -198,3 +198,16 @@
 .gal-manifest {
   display: none;
 }
+
+/* The logo's four sizes, each in a box exactly the size it claims, so the test can read the box
+   and a person can see the interlock close at 16 against the mark that survives it. */
+.gal-logo-pad {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
+.gal-logo-pad svg {
+  display: block;
+}

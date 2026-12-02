@@ -2,6 +2,7 @@ import { useEffect, type JSX } from 'react';
 import { Badge, Button, IconButton, StatusBar, Table, Tabs, TextField, TreeRow } from '../../components/kit';
 import { KIT_COMPONENTS } from '../../components/kit/registry';
 import { SPECIMENS } from './gallery-specimens';
+import { LOGO_SIZES, LogoSection } from './gallery-logo';
 import type { GalleryRoute } from './gallery-route';
 
 /**
@@ -34,6 +35,7 @@ const MANIFEST = {
   step: 'K21.14',
   theme: 'both',
   components: KIT_COMPONENTS.map((component) => ({ name: component.name, title: component.title, states: component.states })),
+  logos: LOGO_SIZES.map((specimen) => ({ size: specimen.size, small: specimen.small, variants: specimen.small ? ['small'] : ['canonical'] })),
 } as const;
 
 export function GalleryStation({ route }: GalleryStationProps): JSX.Element {
@@ -114,6 +116,8 @@ export function GalleryStation({ route }: GalleryStationProps): JSX.Element {
           </section>
         );
       })}
+
+      <LogoSection />
     </div>
   );
 }
