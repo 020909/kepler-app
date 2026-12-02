@@ -9,6 +9,7 @@ import {
   density,
   fonts,
   fontWeights,
+  frameRates,
   motion,
   radii,
   shell,
@@ -52,6 +53,38 @@ function motionBlock(): string {
   return Object.entries(motion)
     .map(([name, token]) => `  --motion-${name}: ${token.duration}ms;\n  --ease-${name}: ${token.easing};`)
     .join('\n');
+}
+
+/**
+ * The 30 fps resource mode, as the stylesheet's half of it.
+ *
+ * A frame at 30 fps is 33.3 ms, so every duration in the scale is rounded up onto that grid: a
+ * 120 ms hover becomes 133.3 ms, four frames instead of seven. The numbers are computed here rather
+ * than written in a stylesheet, because a duration with a frame rate is a token and a token has one
+ * owner. `--frame-ms` is the grid itself, and the renderer's own paint gate reads the same rate from
+ * the registry through `design/frame-budget.ts`.
+ */
+function frameBlock(): string {
+  const frameMs = 1000 / frameRates.power;
+  const rounded = Object.entries(motion)
+    .filter(([, token]) => token.duration > 0)
+    .map(([name, token]) => `  --motion-${name}: ${roundTo(frameMs, token.duration)}ms;`)
+    .join('\n');
+  return `:root[data-frame-cap='${frameRates.power}'] {
+  --frame-ms: ${Math.round(frameMs * 10) / 10}ms;
+  --frame-cap: ${frameRates.power};
+${rounded}
+}
+
+:root[data-frame-cap='${frameRates.full}'] {
+  --frame-ms: ${Math.round((1000 / frameRates.full) * 10) / 10}ms;
+  --frame-cap: ${frameRates.full};
+}`;
+}
+
+/** The shortest whole number of frames at `frameMs` that still holds `durationMs`. */
+function roundTo(frameMs: number, durationMs: number): number {
+  return Math.round(Math.ceil(durationMs / frameMs) * frameMs * 10) / 10;
 }
 
 /**
@@ -125,6 +158,8 @@ ${motionBlock()}
     --row-height: ${density.regular}px;
   }
 }
+
+${frameBlock()}
 `,
     tailwindThemeBlock(),
     '',

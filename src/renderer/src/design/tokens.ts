@@ -260,6 +260,19 @@ export const motion = {
   transport: { duration: 0, easing: 'none', role: 'Chart redraw, playhead, scrub, transport. Never tweened' },
 } as const;
 
+/**
+ * The two frame rates the product paints at.
+ *
+ * `power` is the 30 fps resource mode: the renderer's painting is gated to this grid and every
+ * duration in `motion` is rounded up onto it, because a transition that ends between two frames
+ * spends paint on a frame nobody sees. The registry holds the rate, not the milliseconds, so the
+ * emitted stylesheet and the status bar's reading come from one number.
+ */
+export const frameRates = {
+  full: 60,
+  power: 30,
+} as const;
+
 /** The shell's fixed regions, in pixels. Part 6.6, not the design document. */
 export const shell = {
   railWidth: 48,

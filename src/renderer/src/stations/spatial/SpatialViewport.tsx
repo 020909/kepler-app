@@ -24,6 +24,7 @@ import {
 import { SO101_SOURCE, scriptedPose } from './so101';
 import { segmentsFor, toolPoint } from './kinematics';
 import { createSpatialDraw, type SpatialDraw } from './render';
+import { currentFrameBudget, frameDue } from '@renderer/design/frame-budget';
 
 /** Ten seconds of the scripted reach when no episode is open: a clock, not an episode. */
 const SIM_SECONDS = 10;
@@ -202,10 +203,23 @@ export function SpatialViewport({
     let cancelled = false;
     let handle = 0;
     let chunk = chunkSource ?? CHUNK;
-    const tick = (): void => {
+    /**
+     * The stamp of the last frame this loop drew anything for. The loop keeps asking for frames so
+     * it wakes at the compositor's rate, and the budget decides which of them it draws: in the
+     * 30 fps resource mode every other frame arrives inside the budget and is dropped unread, which
+     * is the difference between promising 30 frames and painting 60 with a smaller chunk.
+     */
+    let drawnAt = 0;
+    const tick = (stamp?: number): void => {
       if (cancelled) {
         return;
       }
+      const now = typeof stamp === 'number' ? stamp : typeof performance === 'undefined' ? drawnAt : performance.now();
+      if (!frameDue(now, drawnAt, currentFrameBudget())) {
+        handle = requestAnimationFrame(tick);
+        return;
+      }
+      drawnAt = now;
       if (held.cast < held.rays) {
         const started = typeof performance === 'undefined' ? 0 : performance.now();
         held.step(chunk);

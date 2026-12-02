@@ -14,6 +14,7 @@ import {
   type SettingsState,
 } from '@renderer/design/settings-store';
 import { validateSetting } from '@renderer/design/settings-rules';
+import { SETTINGS_CHANGED } from '@renderer/state/appearance.ts';
 import { FeedbackPanel, type FeedbackProbe } from './FeedbackPanel.tsx';
 import { UpdatePanel, type UpdateProbe } from './UpdatePanel.tsx';
 import './settings-sheet.css';
@@ -114,6 +115,9 @@ export function SettingsSheet(props: { readonly probes?: SettingsProbe }): JSX.E
     const next = setValue(state, descriptor, value);
     setState(next);
     saveSettings(globalThis.localStorage, project, next);
+    // The window applies what was just stored. A row that only reached localStorage would be a
+    // choice a person made that nothing drew.
+    globalThis.dispatchEvent(new Event(SETTINGS_CHANGED));
   };
 
   const reset = (row: SettingRow): void => {
@@ -121,6 +125,7 @@ export function SettingsSheet(props: { readonly probes?: SettingsProbe }): JSX.E
     const next = resetValue(state, descriptor);
     setState(next);
     saveSettings(globalThis.localStorage, project, next);
+    globalThis.dispatchEvent(new Event(SETTINGS_CHANGED));
     setInvalid((current) => {
       const copy = { ...current };
       delete copy[row.key];

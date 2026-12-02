@@ -37,6 +37,7 @@ import { LayoutControls } from './components/LayoutControls';
 import { RightDock } from './components/RightDock';
 import { paletteIndex, PALETTE_KIND_STATIONS } from './design/palette';
 import { useWorkbench } from './state/workbench';
+import { useAppearance } from './state/appearance';
 
 /**
  * What each action invalidates, read from the registry when the surface loads it. Kept
@@ -129,6 +130,9 @@ async function recomputeLoop(facts: readonly FactId[]) {
 export function App(): JSX.Element {
   useDemoChannel();
   useKeymap();
+  // The appearance settings, written onto the document: the density and type the tokens name, and
+  // the 30 fps resource mode, which is one attribute the emitted stylesheet and the paint gate read.
+  useAppearance();
   // The first launch reads the machine before it shows the brief. A person sees what was
   // found, can remove any line and the inference with it, and only then the product opens.
   /**

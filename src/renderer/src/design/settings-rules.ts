@@ -10,6 +10,7 @@
  * settings have been read.
  */
 import type { SettingValue } from './settings-store.ts';
+import { frameBudgetOf } from './frame-budget.ts';
 
 export interface Validation {
   readonly ok: boolean;
@@ -171,4 +172,18 @@ export function appearanceVariables(values: Readonly<Record<string, SettingValue
     '--type-body': `${font}px`,
     '--appearance-motion': values['appearance.motion'] === true ? 'reduced' : 'full',
   };
+}
+
+/**
+ * Writes the appearance settings onto the document, which is where a value stops being a value.
+ *
+ * Two halves, both read from the stylesheet: the variables the tokens emit, and the `data-frame-cap`
+ * attribute the emitted frame block keys off. The attribute is the 30 fps resource mode's switch —
+ * setting it rounds every motion duration onto the 30 fps grid — and the number comes from the same
+ * `frameBudgetOf` the renderer's paint gate reads, so a stylesheet and a loop cannot disagree about
+ * which rate is in force.
+ */
+export function applyAppearance(target: HTMLElement, values: Readonly<Record<string, SettingValue>>): void {
+  for (const [name, value] of Object.entries(appearanceVariables(values))) target.style.setProperty(name, value);
+  target.setAttribute('data-frame-cap', String(frameBudgetOf(values).fps));
 }

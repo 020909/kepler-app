@@ -92,6 +92,20 @@
   }
 }
 
+:root[data-frame-cap='30'] {
+  --frame-ms: 33.3ms;
+  --frame-cap: 30;
+  --motion-hover: 133.3ms;
+  --motion-panel: 166.7ms;
+  --motion-row: 100ms;
+  --motion-verdict: 233.3ms;
+}
+
+:root[data-frame-cap='60'] {
+  --frame-ms: 16.7ms;
+  --frame-cap: 60;
+}
+
 @theme inline {
   --font-sans: 'Geist', 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', monospace;

@@ -63,6 +63,22 @@ export function isChanged(state: SettingsState, row: SettingDescriptor): boolean
   return effectiveValue(state, row) !== row.defaultValue;
 }
 
+/**
+ * Every row's effective value, in one map.
+ *
+ * A surface that draws from settings as a whole — the frame budget, the appearance variables —
+ * needs all of them at once, and asking row by row at the call site is how a setting comes to be
+ * honoured in one place and forgotten in another.
+ */
+export function effectiveValuesOf(
+  state: SettingsState,
+  rows: readonly SettingDescriptor[],
+): Readonly<Record<string, SettingValue>> {
+  const values: Record<string, SettingValue> = {};
+  for (const row of rows) values[row.key] = effectiveValue(state, row);
+  return values;
+}
+
 /** Sets one value at its own scope, returning a new state. */
 export function setValue(state: SettingsState, row: SettingDescriptor, value: SettingValue): SettingsState {
   const scope = row.scope === 'project' ? 'project' : 'user';
