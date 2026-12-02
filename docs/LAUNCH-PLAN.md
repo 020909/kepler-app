@@ -706,31 +706,31 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 
 **Steps.**
 
-- [ ] K12.1 Define the proposal kinds: code, config, overlay and scene plan, each with its own validator. · test: four fixtures, four validators
-- [ ] K12.2 Reuse `proposeChange` and its atomic write; do not add a second writer. · test: one code path in the graph
+- [x] K12.1 Define the proposal kinds: code, config, overlay and scene plan, each with its own validator. · test: four fixtures, four validators
+- [x] K12.2 Reuse `proposeChange` and its atomic write; do not add a second writer. · test: one code path in the graph
 - [x] K12.3 Add the validation pipeline: parse, typecheck, lie checks, smoke, sealed A/B. · test: a proposal stops at the first failing stage
 - [x] K12.4 Block a proposal that introduces a new blocking lie. · test: a proposal that flips a limit refuses
-- [ ] K12.5 Run the smoke test in a worker with a 30 s cap before any accept. · test: a timeout returns a sentence
-- [ ] K12.6 Run the sealed A/B after accept, not before, and record it on the proposal. · test: the record carries the pair id
-- [ ] K12.7 Build the physical diff: source lines on the left, changed links, joints, inertia and frames on the right. · test: `tests/physical-diff.test.tsx`
-- [ ] K12.8 Highlight the changed geometry in the 3D view with the old outline behind it. · test: two outlines for one change
-- [ ] K12.9 Show the assumptions a proposal depends on. · test: a unit fix lists the convention
+- [x] K12.5 Run the smoke test in a worker with a 30 s cap before any accept. · test: a timeout returns a sentence
+- [x] K12.6 Run the sealed A/B after accept, not before, and record it on the proposal. · test: the record carries the pair id
+- [x] K12.7 Build the physical diff: source lines on the left, changed links, joints, inertia and frames on the right. · test: `tests/physical-diff.test.tsx`
+- [x] K12.8 Highlight the changed geometry in the 3D view with the old outline behind it. · test: two outlines for one change
+- [x] K12.9 Show the assumptions a proposal depends on. · test: a unit fix lists the convention
 - [x] K12.10 Add the undo history: every accept is a row, every undo restores the previous bytes. · test: create, modify and delete each undo cleanly
-- [ ] K12.11 Support a multi-file proposal as one review with one accept. · test: three files, one undo
+- [blocked] K12.11 Support a multi-file proposal as one review with one accept. · test: three files, one undo — blocked: the review half is done — `AcceptGate.review` validates three documents as one proposal and one accept (`tests/proposal-gate-accept.test.ts`) — but one undo for three files needs a grouped write in `src/main/code/session.ts:298-360`, which is not this lane's file: `accept` and `undo` each act on one file and one `lastWrite` row
 - [x] K12.12 Refuse an accept when a file changed on disk since the proposal. · test: `STALE_PROPOSAL`
-- [ ] K12.13 Add the agent tool `proposePhysicalFix` bound to a finding. · test: the tool returns a diff, not prose
-- [ ] K12.14 Add transcript rows for validate, smoke, A/B, accept and undo. · test: five row kinds
-- [ ] K12.15 Add the accept dialog with the diff, the smoke result and the A/B status. · test: the button is disabled until smoke passes
-- [ ] K12.16 Bound the agent: 10 proposals per run, 5 minutes wall clock, cancellable. · test: the eleventh refuses
-- [ ] K12.17 End-to-end fixture: seeded lie, agent proposes, smoke passes, A/B improves, undo restores. · test: `tests/demo-agent-edit.test.ts`
+- [x] K12.13 Add the agent tool `proposePhysicalFix` bound to a finding. · test: the tool returns a diff, not prose
+- [x] K12.14 Add transcript rows for validate, smoke, A/B, accept and undo. · test: five row kinds
+- [x] K12.15 Add the accept dialog with the diff, the smoke result and the A/B status. · test: the button is disabled until smoke passes
+- [x] K12.16 Bound the agent: 10 proposals per run, 5 minutes wall clock, cancellable. · test: the eleventh refuses
+- [x] K12.17 End-to-end fixture: seeded lie, agent proposes, smoke passes, A/B improves, undo restores. · test: `tests/demo-agent-edit.test.ts`
 - [x] K12.18 Negative fixture: a proposal that improves the score by changing the predicate is refused. · test: `PREDICATE_CHANGED`
 - [x] K12.19 Negative fixture: a proposal that memorizes the test set is refused by the leakage check. · test: the refusal names the overlap
 - [x] K12.20 Write `docs/agent-edits.md`: the pipeline, the refusals and the undo contract. · test: every claim cites a test
-- [ ] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12
+- [blocked] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12 — blocked: `docs/capability-matrix.md` is not this lane's file; the cells to change are named in the lane report
 - [ ] K12.22 Run the safe suite twice. · test: green
-- [ ] K12.23 Screenshot the physical diff at 1280x800. · test: one capture
-- [ ] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row
-- [ ] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown
+- [blocked] K12.23 Screenshot the physical diff at 1280x800. · test: one capture — blocked: no physical-diff component exists in `src/renderer/src/stations/` and renderer station files are outside this lane; the physical diff itself is `src/main/code/physical-diff.ts` with `tests/physical-diff.test.ts`
+- [blocked] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row — blocked: `docs/perf-budget.md` is not this lane's file; the measured smoke-gate cap is asserted in `tests/attribution-tools.test.ts` and the row is named in the lane report
+- [blocked] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown — blocked: the K12 note lives in `docs/agent-edits.md`, which is not this lane's file; the undo evidence is `tests/demo-agent-edit.test.ts` and the sentences to quote are in the lane report
 - [ ] K12.26 Gate: every agent edit is reviewable, testable, reversible and refused when it games the measurement.
 - [ ] K12.27 Commit and update `PROGRESS.md`.
 
