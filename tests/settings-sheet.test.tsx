@@ -34,6 +34,23 @@ describe('the settings sheet', () => {
     expect(container.querySelector('[data-settings-row="editor.diagnostics"]')).not.toBeNull();
   });
 
+  it('opens Updates when the menu asks for it, and calls the unsubscribe it was given', async () => {
+    const stops: Array<() => void> = [];
+    let fire: (() => void) | null = null;
+    const onOpen = (listener: () => void): (() => void) => {
+      fire = listener;
+      const stop = () => { stops.push(stop); };
+      return stop;
+    };
+    await act(async () => root.render(<SettingsSheet probes={{ update: { onOpen } }} />));
+    expect(container.querySelector('[data-settings-update-heading]')).toBeNull();
+    await act(async () => fire?.());
+    expect(container.querySelector('[data-settings-update-heading]')?.textContent).toBe('Check for updates');
+    expect(container.querySelector('[data-settings-update-unavailable]')).not.toBeNull();
+    await act(async () => root.unmount());
+    expect(stops).toHaveLength(1);
+  });
+
   it('filters the rows by search and says when nothing matches', async () => {
     await act(async () => root.render(<SettingsSheet />));
     const search = container.querySelector('[data-settings-search]') as HTMLInputElement;

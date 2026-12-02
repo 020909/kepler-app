@@ -17,6 +17,12 @@ export interface UpdateProbe {
   readonly revealUpdate?: (update: { readonly version: string; readonly path: string }) => Promise<{ readonly ok: boolean; readonly sentence: string }>;
   /** A verified dmg already on this machine. Absent until a downloader lands. */
   readonly downloaded?: { readonly version: string; readonly path: string } | null;
+  /**
+   * The menu item's door: a subscription that fires when `Check for Updates…` is pressed, and returns
+   * its own unsubscribe. The sheet answers it by opening this group, so the menu and the row reach
+   * the same surface rather than two.
+   */
+  readonly onOpen?: (listener: () => void) => () => void;
 }
 
 export function UpdatePanel(props: { readonly probe?: UpdateProbe | undefined }): JSX.Element {

@@ -12,6 +12,8 @@ export interface FeedbackProbe {
   readonly prepare?: () => Promise<{ readonly preview: string; readonly mailto: string | null; readonly sentence: string }>;
   /** Where a mail URL is handed to the machine. Injected so a test does not open a mail client. */
   readonly open?: (mailto: string) => void;
+  /** The Help menu's door, on the same contract as the update probe's. */
+  readonly onOpen?: (listener: () => void) => () => void;
 }
 
 export function FeedbackPanel(props: { readonly probe?: FeedbackProbe | undefined }): JSX.Element {

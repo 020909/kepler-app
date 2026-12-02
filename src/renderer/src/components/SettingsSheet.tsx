@@ -59,6 +59,27 @@ export function SettingsSheet(props: { readonly probes?: SettingsProbe }): JSX.E
     setState(loadSettings(globalThis.localStorage, project));
   }, [project]);
 
+  /**
+   * The two menu items open this sheet on their own group. A menu item that did nothing visible, or
+   * that opened a second copy of a surface the sheet already has, would be two doors into one room.
+   */
+  const openOnRequest = (subscribe: ((listener: () => void) => () => void) | undefined): (() => void) | undefined =>
+    subscribe?.(() => {
+      setGroup('updates');
+      setQuery('');
+      setScope('all');
+    });
+  const updateOpen = props.probes?.update?.onOpen;
+  const feedbackOpen = props.probes?.feedback?.onOpen;
+  useEffect(() => {
+    const stops = [openOnRequest(updateOpen), openOnRequest(feedbackOpen)].filter((stop): stop is () => void => stop !== undefined);
+    return () => {
+      for (const stop of stops) stop();
+    };
+    // The two subscriptions are stable functions from the bridge; re-subscribing on every render is
+    // the listener leak this build has already paid for once.
+  }, [updateOpen, feedbackOpen]);
+
   const rows = useMemo(() => SETTINGS_GROUPS.flatMap((entry) => entry.rows), []);
   const descriptors = useMemo(() => descriptorMap(rows.map((row) => ({ key: row.key, scope: row.scope, defaultValue: row.defaultValue, kind: row.kind }))), [rows]);
 
