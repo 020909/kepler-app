@@ -1,0 +1,94 @@
+{
+  "measuredAt": "2026-12-02T05:30:09.665Z",
+  "loadAverage": [
+    9.01,
+    14.71,
+    18.58
+  ],
+  "cores": 8,
+  "model": "panda:500 steps per configuration, one process per run",
+  "steps": 500,
+  "rows": [
+    {
+      "model": "panda",
+      "config": "newton-euler",
+      "solver": "newton",
+      "integrator": "euler",
+      "iterations": 100,
+      "steps": 500,
+      "wallMs": 37,
+      "rate": 13514
+    },
+    {
+      "model": "panda",
+      "config": "cg-rk4",
+      "solver": "cg",
+      "integrator": "rk4",
+      "iterations": 20,
+      "steps": 500,
+      "wallMs": 116,
+      "rate": 4310
+    },
+    {
+      "model": "g1",
+      "config": "newton-euler",
+      "solver": "newton",
+      "integrator": "euler",
+      "iterations": 100,
+      "steps": 500,
+      "wallMs": 92,
+      "rate": 5435
+    },
+    {
+      "model": "g1",
+      "config": "cg-rk4",
+      "solver": "cg",
+      "integrator": "rk4",
+      "iterations": 20,
+      "steps": 500,
+      "wallMs": 297,
+      "rate": 1684
+    },
+    {
+      "model": "stretch",
+      "config": "newton-euler",
+      "solver": "newton",
+      "integrator": "euler",
+      "iterations": 100,
+      "steps": 500,
+      "wallMs": 183,
+      "rate": 2732
+    },
+    {
+      "model": "stretch",
+      "config": "cg-rk4",
+      "solver": "cg",
+      "integrator": "rk4",
+      "iterations": 20,
+      "steps": 500,
+      "wallMs": 275,
+      "rate": 1818
+    },
+    {
+      "model": "crazyflie",
+      "config": "newton-euler",
+      "solver": "newton",
+      "integrator": "euler",
+      "iterations": 100,
+      "steps": 500,
+      "wallMs": 7,
+      "rate": 71429
+    },
+    {
+      "model": "crazyflie",
+      "config": "cg-rk4",
+      "solver": "cg",
+      "integrator": "rk4",
+      "iterations": 20,
+      "steps": 500,
+      "wallMs": 31,
+      "rate": 16129
+    }
+  ],
+  "note": "Measured on the development laptop for docs/cross-sim.md. A step rate is a property of the machine as well as the solver, so the load average and core count travel with the numbers; nothing in the gate asserts against them."
+}
