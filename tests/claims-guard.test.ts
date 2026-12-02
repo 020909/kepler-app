@@ -105,3 +105,43 @@ describe('the copy does not make a claim the beta cannot keep', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+/**
+ * K8.15: the comparison is an *engine difference*, never a verification.
+ *
+ * The surface that could lie here is the one that compares two runs and prints a verdict, so the
+ * label is asserted on all three places it could be dropped: the module that builds the report, the
+ * panel that draws it, and the document that explains it. The literal `solver variant, not a second
+ * engine` is the label; a screen or a sentence that omits it is the claim this chunk must not make.
+ */
+describe('the cross-simulator comparison is labelled and never a verification', () => {
+  const SURFACES = ['src/main/sim/cross-sim.ts', 'src/renderer/src/stations/compare/CrossSimPanel.tsx', 'docs/cross-sim.md'] as const;
+
+  it('carries the label on the module, the panel and the document', async () => {
+    const shared = await readFile(path.join(ROOT, 'src/shared/simulator-cross-sim.ts'), 'utf8');
+    expect(shared.toLowerCase()).toContain('solver variant, not a second engine');
+    for (const surface of SURFACES) {
+      const source = await readFile(path.join(ROOT, surface), 'utf8');
+      // The module and the panel print the label through the one constant, so either the literal or
+      // the constant it comes from has to be in the file; a surface with neither cannot say it.
+      expect(source.toLowerCase()).toMatch(/solver variant, not a second engine|solver_variant_label/);
+      expect(source.toLowerCase()).not.toContain('physics verified');
+    }
+  });
+
+  it('never labels the comparison a second engine or a verification', async () => {
+    const module = await readFile(path.join(ROOT, 'src/main/sim/cross-sim.ts'), 'utf8');
+    expect(module).toContain("kind: 'solver-variant'");
+    expect(module).not.toMatch(/kind:\s*'second-engine'/);
+    const document = await readFile(path.join(ROOT, 'docs/cross-sim.md'), 'utf8');
+    expect(document).toMatch(/not\s+a\s+second\s+engine|not a second engine/i);
+    // The document has to say what the comparison cannot show, not only what it measured.
+    expect(document).toContain('What this does not prove');
+  });
+
+  it('reads the banned phrase list over the document like any other copy', async () => {
+    const phrases = await bannedPhrases();
+    const document = await readFile(path.join(ROOT, 'docs/cross-sim.md'), 'utf8');
+    expect(bannedIn(document, phrases)).toEqual([]);
+  });
+});

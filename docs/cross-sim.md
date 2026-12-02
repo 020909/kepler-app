@@ -2,8 +2,9 @@
 
 K8's intended second engine was PyBullet over URDF. **It cannot install on this machine**, so the
 comparison that ships is one MuJoCo model under two physics configurations — a *solver variant*, not
-a second engine. Everything below is written to that distinction, and every number in it is either
-measured by a named test or a named record, or it is not here.
+a second engine. The same sentence is the label on the screen, in the report and in this document:
+**solver variant, not a second engine**. Everything below is written to that distinction, and every
+number in it is either measured by a named test or a named record, or it is not here.
 
 ## The cut line, with the error
 
