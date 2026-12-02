@@ -61,6 +61,39 @@ with the compiler error in `docs/probes.md` and the row below says so.
 The label is `solver variant, not a second engine`, held on the module, the panel and the document by
 `tests/claims-guard.test.ts`, and the numbers behind the rows are in `docs/cross-sim.md`.
 
+## Attribute a failure (K9)
+
+**Demonstrated on a fabricated failed run against a fabricated baseline**, which is what the fixtures
+are: a step log of frames with state hashes, one divergence planted at a known instant. No policy run
+exists on this machine, so nothing here is a claim about a trained policy's failure.
+
+| Operation | Demonstrated on the Panda | Evidence |
+| --- | --- | --- |
+| Find the first divergence and name the joint, the frame and the threshold that decided it | yes | `tests/attribution-align.test.ts` — a planted 0.4 rad step at 4.12 s is named with its joint; a healthy pair reports none and a pair with no overlap refuses to pretend |
+| Rank causes by outcome-flip rate with a Wilson interval, and refuse to name one when none flips | yes | `tests/attribution-ranking.test.ts` — 6/6 outranks 1/6, a zero-flip set reads `coupled`, a one-trial set reads `insufficient` |
+| Restore the frame one second before the divergence and check the hash against the log | yes | `tests/attribution-restore.test.ts` — the restored hash matches, and a restore in another state is refused by name |
+| Answer as an agent tool with typed rows, and refuse by artifact name when a log is missing | yes | `tests/attribution-tools.test.ts` — the ranked rows come back as numbers with their interval, and a missing baseline names the file |
+| Turn the leading cause into a diff or an overlay entry, smoke it, and stop before the sealed comparison when smoke fails | yes | `tests/attribution-tools.test.ts` — a latency cause proposes `latency_ms 60 → 0`, a friction factor proposes an overlay entry, and a failed smoke leaves the sealed step uncalled |
+| Draw the panel: marker, ranked causes, three evidence links, both absences | yes, as content | `tests/attribution-panel.test.ts` — the marker names the joint, the frame and the threshold; frame, joint and source links; `No passing baseline to compare` with the reason; a missing log named. No station component exists yet |
+| Attribute a real failed policy episode | **not demonstrated** | no policy run exists on this machine; the fixtures are step logs written by a test |
+
+The numbers behind these rows are in `docs/attribution.json`, written by `pnpm attribute:bench`.
+
+## Agent edits (K12)
+
+**Demonstrated as a pipeline and a document**, on a seeded lie from the invariant registry. The accept
+and the undo are real: the file bytes are read back from disk before and after.
+
+| Operation | Demonstrated on the Panda | Evidence |
+| --- | --- | --- |
+| Show a patch to a model as a physical diff: joints, links, inertia and frames beside the source lines | yes | `tests/physical-diff.test.ts` — one mass and one limit named with their lines, an outline only for the link whose geometry moved, a comment reported as no physical change |
+| Four proposal kinds, each with its own validator | yes | `tests/proposal-gate-accept.test.ts` — code, config, overlay and scene accepted by their own validator and refused when offered as another |
+| Smoke before the accept, sealed comparison after it, pair recorded on the proposal | yes | `tests/proposal-gate-accept.test.ts` — nothing is smoked after a failed validation, the accept is disabled until smoke passes, and the pair is recorded only after an accept |
+| Bound the agent: ten proposals, five minutes, cancellable | yes | `tests/proposal-gate-accept.test.ts` — the eleventh refuses, a run past its clock refuses, a cancelled run takes none |
+| Accept three files as one change and undo them as one, byte for byte | yes | `tests/demo-agent-edit.test.ts` — one accept writes all three, one undo restores every file to its exact bytes, a stale file stops the whole accept, and a failed write puts back what it wrote |
+| Refuse a proposal that games the measurement | yes | `tests/proposal-gate.test.ts` — `PREDICATE_CHANGED`, `TEST_LEAK`, `STALE_PROPOSAL` and `NEW_BLOCKING_LIE`, each refused by its own code |
+| The accept dialog and the panel that draws the physical diff | **not demonstrated** | no renderer component exists; the content is `src/main/code/accept-gate.ts` and `src/main/code/physical-diff.ts` |
+
 ## Reproduce the demonstrations
 
 ```sh
@@ -79,6 +112,11 @@ KEPLER_MENAGERIE=.cache/conformance/mujoco-menagerie npx vitest run \
   tests/second-engine-urdf.test.ts tests/second-engine-urdf-load.test.ts \
   tests/cross-sim-replay.test.ts tests/cross-sim-model-loss.test.ts \
   tests/cross-sim-budget.test.ts tests/cross-sim-rate.test.ts tests/cross-sim-panel.test.tsx
+# The attribution and agent-edit rows: the divergence, the ranking, the restore, the tools, the panel,
+# the physical diff, the accept gate and the grouped undo.
+npx vitest run tests/attribution-align.test.ts tests/attribution-ranking.test.ts \
+  tests/attribution-restore.test.ts tests/attribution-tools.test.ts tests/attribution-panel.test.ts \
+  tests/physical-diff.test.ts tests/proposal-gate-accept.test.ts tests/demo-agent-edit.test.ts
 # The Check column's surface: the four models, the panel's three surfaces, a run's frame, the demo.
 KEPLER_MENAGERIE=.cache/conformance/mujoco-menagerie npx vitest run \
   tests/lie-panel-models.test.ts tests/lie-panel.test.tsx tests/lie-panel-runtime.test.tsx \

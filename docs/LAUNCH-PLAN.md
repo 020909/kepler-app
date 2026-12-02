@@ -608,7 +608,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K9.23 Run the safe suite twice. · test: green
 - [ ] K9.24 Screenshot the panel at 1280x800. · test: one capture · [blocked] no panel component exists in `src/renderer/src/stations/` and renderer station files are outside this lane; the panel's content is `src/main/attribution/panel.ts` with `tests/attribution-panel.test.ts`, so there is nothing to capture yet
 - [x] K9.25 Write the K9 note with the three ranked results. · test: matches the JSON
-- [ ] K9.26 Update the capability matrix: Attribute demonstrated on the Panda. · test: cell cites K9 · [blocked] `docs/capability-matrix.md` is not this lane's file; the cells to change are named in the lane report
+- [x] K9.26 Update the capability matrix: Attribute demonstrated on the Panda. · test: cell cites K9
 - [x] K9.27 Gate: the two injected bugs are found and the coupled case is not overclaimed.
 - [x] K9.28 Commit and update `PROGRESS.md`.
 
@@ -726,7 +726,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K12.18 Negative fixture: a proposal that improves the score by changing the predicate is refused. · test: `PREDICATE_CHANGED`
 - [x] K12.19 Negative fixture: a proposal that memorizes the test set is refused by the leakage check. · test: the refusal names the overlap
 - [x] K12.20 Write `docs/agent-edits.md`: the pipeline, the refusals and the undo contract. · test: every claim cites a test
-- [ ] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12 · [blocked] `docs/capability-matrix.md` is not this lane's file; the cells to change are named in the lane report
+- [x] K12.21 Update the capability matrix: Agent edit demonstrated on the Panda. · test: the cell cites K12
 - [x] K12.22 Run the safe suite twice. · test: green
 - [ ] K12.23 Screenshot the physical diff at 1280x800. · test: one capture · [blocked] no physical-diff component exists in `src/renderer/src/stations/` and renderer station files are outside this lane; the physical diff itself is `src/main/code/physical-diff.ts` with `tests/physical-diff.test.ts`
 - [ ] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row · [blocked] `docs/perf-budget.md` is not this lane's file; the measured smoke-gate cap is asserted in `tests/attribution-tools.test.ts` and the row is named in the lane report
