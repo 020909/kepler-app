@@ -15,7 +15,7 @@ sidecar/target/
 # Python scratch: a runner is a process, not a build product
 __pycache__/
 *.pyc
-.venv/
+.venv
 
 # The fossil index a folder read writes when nobody names one: a cache, never an input.
 kepler-fossils.db
