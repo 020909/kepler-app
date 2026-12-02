@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { STATIONS, type StationId } from '@renderer/design/shell';
+import { shortcutForStation } from '@renderer/design/shortcuts';
 import { availabilityOf, availabilityStateOf } from '@renderer/design/availability';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
 import { useReports, type PipKind } from '@renderer/state/reports';
@@ -41,6 +42,14 @@ export function Rail(): JSX.Element {
         className={candidate.id === 'loop' ? 'rail-station rail-station-primary' : 'rail-station'}
         aria-current={candidate.id === station}
         aria-label={candidate.title}
+        aria-keyshortcuts={
+          // The product's own spelling for an accelerator, the way the palette's button carries
+          // `Meta+K Control+K`: a bare digit is not what opens a station, and saying it was would
+          // be a shortcut that does nothing.
+          shortcutForStation(candidate.id) === undefined
+            ? undefined
+            : `Meta+${String(shortcutForStation(candidate.id))} Control+${String(shortcutForStation(candidate.id))}`
+        }
         aria-disabled={one.live ? undefined : true}
         data-station={candidate.id}
         data-live={one.live ? 'yes' : 'no'}

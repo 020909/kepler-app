@@ -53,6 +53,17 @@ export function conflictsOf(shortcuts: readonly Shortcut[] = SHORTCUTS): readonl
 export function stationForShortcut(key: string): StationId | null {
   return SHORTCUTS.find((shortcut) => shortcut.action === 'station' && shortcut.keys === key)?.station ?? null;
 }
+
+/**
+ * The key that opens a station, so the rail can say it out loud.
+ *
+ * A shortcut a person can only learn by being told is a shortcut half the people never find, so the
+ * rail button carries `aria-keyshortcuts` and a harness can read the digit the product actually
+ * binds instead of counting positions in a list of its own.
+ */
+export function shortcutForStation(station: StationId): string | undefined {
+  return SHORTCUTS.find((shortcut) => shortcut.action === 'station' && shortcut.station === station)?.keys;
+}
 /**
  * Keys the product will not give away, whatever a person asks for.
  *
