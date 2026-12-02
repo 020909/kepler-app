@@ -23,7 +23,7 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 | K12 | 27 | in progress (7 of 27) | [ ] | 3-4, 10, 12, 18-20: stage pipeline, new-lie refusal, undo reference, stale/predicate/leak refusals, docs; open smoke cap, A/B wiring, physical diff, accept dialog, bounds, gate |
 | K13 | 26 | in progress (16 of 26) | [ ] | 1-3, 6-12, 15-16, 18, 20, 22, 26: envelope, schema, supervisor with a latching watchdog, clamp, dry run, compatibility, arm gate; open ONNX, Deploy station, HALT, screenshots, gate |
 | K14 | 28 | in progress (7 of 28) | [ ] | 2 Project rail, 4 context bar, 10 dock, 11 status bar, 13 shortcut map, 17 boundary, 23 Commands hint with ⌘K; open palette results, layouts, focus, selection, deep links, tests |
-| K15 | 26 | in progress (5 of 26) | [ ] | 1 inventory, 2 sheet, 3 scope, 16 no-secret guard, 21 error state; EmptyState is only in Project, so 20 stays open; open reset/reveal, validation, onboarding, state taxonomy |
+| K15 | 26 | in progress (7 of 26) | [ ] | 1 inventory, 2 sheet, 3 scope, 14 diagnostics channels and bundle, 16 no-secret guard, 20 EmptyState on all nine stations, 21 error state; open reset/reveal, validation, onboarding, state taxonomy |
 | K16 | 28 | pending | [ ] | |
 | K17 | 24 | pending | [ ] | |
 | K18 | 26 | in progress (18 of 26) | [ ] | 1 link, 2 sha256, 5 packaged smoke, 6-10 crash handlers and packaged drill, 12 drill, 13-14 manifest, 16 hash, 18 channel, 19 docs, 20 download, 21 uninstall, 24 note, 26 commit; safe mode, update UI, fresh accounts, gate open |
@@ -37,6 +37,10 @@ One row per chunk. A chunk is done only when its gate row is checked and its not
 - The plan file is committed as `ecc617bd`; the working tree keeps the untracked research and notes from the A/B run.
 
 ## Log
+
+- 2026-12-02T17:35-05:00 K15.14 closed. `kepler:update:check` was already verifying the signed manifest; what was owed were the three actions beside it. `src/main/ipc/diagnostics.ts` (a `diagnostics` group in the registry) adds `kepler:update:channel` — `manual` for an unsigned build however the feed is configured, read from the same `KEPLER_SIGNED` the check reads — `kepler:diagnostics:open-logs` over `userData/logs`, and `kepler:diagnostics:export`, which writes one zip where the person chose. The log had never existed: `feedback/register.ts` read `userData/kepler.log` and nothing wrote it, so `src/main/log/index.ts` now tees the console into `userData/logs/kepler.log` and rotates at 2 MB. The zip writer is `src/main/diagnostics/zip.ts` (CRC-32, `deflateRawSync`, no dependency) and `tests/diagnostics-bundle.test.ts` verifies the bundle with `unzip -t` rather than with the writer: 10/10. `tests/settings-diagnostics.test.tsx` 5/5 presses the row and About.
+
+- 2026-12-02T17:34-05:00 K15.20 closed. Code, Replay and Evaluate drew their first states as this build's own prose and Home drew nothing under its composer; all four draw `EmptyState` now, and `StationSurface` has no fallback left, so a station id with no body is a compile error rather than a heading with a sentence and no control. Replay's refusal became the shared `ErrorState` carrying its own code. `tests/stations-states.test.tsx` walks all nine first states, requires a pressable control in each and fails on any "nothing here" block without one; `tests/stations-empty-actions.test.tsx` 4/4 presses the four actions and checks what moved. Two selectors followed the component in `tests/workbench.test.tsx` and the Evaluate step of `tests/stations-demo-path.test.tsx`.
 
 - 2026-12-01T17:08-05:00 Security/stability review of the recent work. Fixed: uncaught main exceptions now exit after the report (unhandled rejections do not), stacks and full PEM blocks are redacted, the updater refuses non-https URLs and redirects, and the dmg mount / drill profile are removed. The dmg predates these fixes and needs a rebuild before release. Full suite 2,417 passed, 4 skipped; release-check green.
 
