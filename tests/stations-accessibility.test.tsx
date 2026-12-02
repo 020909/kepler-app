@@ -134,7 +134,10 @@ describe('toasts', () => {
         if (statSync(resolve(process.cwd(), child)).isDirectory()) walk(child);
         else if (/\.(tsx?|css)$/.test(entry)) {
           const text = read(child);
-          if (/\b(toast|notify|snackbar)\s*\(/i.test(text)) offenders.push(child);
+          // The rule is about raising a toast for something already on screen, not about a toast
+          // primitive existing: the kit added `Toast` in `components/kit/surfaces.tsx` for K21.9, and
+          // a definition is not a call. A call site still fails this.
+          if (/(?<!function\s)\b(toast|notify|snackbar)\s*\(/i.test(text)) offenders.push(child);
         }
       }
     };
