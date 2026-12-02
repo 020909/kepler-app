@@ -12,8 +12,10 @@ describe('the shell shortcuts', () => {
 
   it('maps a digit to its station and an unknown key to nothing', () => {
     expect(stationForShortcut('1')).toBe('project');
-    expect(stationForShortcut('8')).toBe('loop');
-    expect(stationForShortcut('9')).toBeNull();
+    // Digits follow the rail, so the assertion follows the rail too: nine stations means the last
+    // one is `9`, and a digit a station does not have answers nothing rather than the wrong station.
+    expect(stationForShortcut('9')).toBe('loop');
+    expect(stationForShortcut('0')).toBeNull();
   });
 
   it('catches a duplicate when one is introduced', () => {

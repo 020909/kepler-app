@@ -5,7 +5,7 @@
  * is reserved for the halt and nothing else claims it; a binding that shadows another is refused
  * here before it reaches the window.
  */
-import type { StationId } from './shell.ts';
+import { STATION_IDS, stationById, type StationId } from './shell.ts';
 
 export interface Shortcut {
   readonly keys: string;
@@ -14,15 +14,23 @@ export interface Shortcut {
   readonly station?: StationId;
 }
 
+/**
+ * One digit per station, in the rail's order, derived rather than written out.
+ *
+ * This list used to be typed by hand and fell a station behind the moment Data joined the rail: the
+ * keymap went on claiming `7` opened Evaluate while `stationForDigit` was already sending `7` to
+ * Replay. A shortcut drawn from `STATION_IDS` cannot disagree with the rail, and the test that
+ * refuses a doubled key still catches a second source of truth if one appears.
+ */
+const STATION_SHORTCUTS: readonly Shortcut[] = STATION_IDS.map((station, index) => ({
+  keys: String(index + 1),
+  label: stationById(station).title,
+  action: 'station' as const,
+  station,
+}));
+
 export const SHORTCUTS: readonly Shortcut[] = [
-  { keys: '1', label: 'Project', action: 'station', station: 'project' },
-  { keys: '2', label: 'Code', action: 'station', station: 'code' },
-  { keys: '3', label: 'Record', action: 'station', station: 'record' },
-  { keys: '4', label: 'Train', action: 'station', station: 'train' },
-  { keys: '5', label: 'Visualise', action: 'station', station: 'visualise' },
-  { keys: '6', label: 'Replay', action: 'station', station: 'replay' },
-  { keys: '7', label: 'Evaluate', action: 'station', station: 'evaluate' },
-  { keys: '8', label: 'Loop', action: 'station', station: 'loop' },
+  ...STATION_SHORTCUTS,
   { keys: 'cmd+k', label: 'Command palette', action: 'palette' },
   { keys: 'cmd+j', label: 'Toggle dock', action: 'dock' },
   { keys: 'f8', label: 'Next finding', action: 'findings' },
