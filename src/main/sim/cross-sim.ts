@@ -61,6 +61,7 @@ interface Replay {
 }
 
 const DEFAULT_PER_ENGINE_MS = 60_000;
+const MAX_SERIES = 600;
 const DEFAULT_TOTAL_MS = 120_000;
 
 function checkBudget(signal: AbortSignal | undefined, deadline: number, what: string): void {
@@ -202,6 +203,7 @@ export async function compareSolvers(options: CrossSimOptions): Promise<CrossSim
       if (first === null && (sample.position > tolerance || sample.angle > angleTolerance)) first = sample;
     }
     const index = first === null ? -1 : samples.indexOf(first);
+    const stride = Math.max(1, Math.ceil(samples.length / MAX_SERIES));
     links.push({
       link,
       maxPositionError,
@@ -210,6 +212,16 @@ export async function compareSolvers(options: CrossSimOptions): Promise<CrossSim
       firstDivergenceFrame: index < 0 ? null : index,
       contactCountAtFirst: first?.leftContacts ?? null,
       contactCountAtFirstRight: first?.rightContacts ?? null,
+      // A plot needs the shape of the separation, not only its maximum, but a report that carries
+      // every sample of a long run is a report nothing can hold; the stride says what was dropped.
+      series: samples.filter((_, position) => position % stride === 0).map((sample) => ({
+        t: sample.t,
+        position: sample.position,
+        angle: sample.angle,
+        leftContacts: sample.leftContacts,
+        rightContacts: sample.rightContacts,
+      })),
+      seriesStride: stride,
     });
   }
 

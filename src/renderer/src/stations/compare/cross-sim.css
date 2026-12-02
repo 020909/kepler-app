@@ -1,0 +1,203 @@
+/* The cross-simulator panel: one model, two solver regimes, and where they part company. */
+
+.cross-sim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-12);
+  min-height: 0;
+}
+
+.cross-sim-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.cross-sim-title {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--ink);
+}
+
+.cross-sim-label {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+  text-transform: none;
+}
+
+.cross-sim-run {
+  font: inherit;
+  font-size: var(--type-micro);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  padding: var(--space-4) var(--space-8);
+  cursor: pointer;
+}
+
+.cross-sim-run:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+
+.cross-sim-empty,
+.cross-sim-sentence,
+.cross-sim-caption,
+.cross-sim-foot,
+.cross-sim-loss-sentence {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.cross-sim-sentence {
+  color: var(--ink);
+}
+
+.cross-sim-body {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: var(--space-12);
+  min-height: 0;
+}
+
+.cross-sim-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.cross-sim-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font: inherit;
+  font-size: var(--type-micro);
+  color: var(--mute);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  padding: var(--space-2) var(--space-8);
+  cursor: pointer;
+  text-align: left;
+}
+
+.cross-sim-link.is-active {
+  color: var(--ink);
+  border-color: var(--hairline);
+  background: var(--surface);
+}
+
+.cross-sim-link-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.cross-sim-plot {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cross-sim-plot svg {
+  width: 100%;
+  height: 160px;
+  background: var(--well);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+}
+
+.cross-sim-series {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.cross-sim-tolerance {
+  stroke: var(--hairline);
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.cross-sim-marker {
+  stroke: var(--warn);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.cross-sim-heatmap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 18px;
+}
+
+.cross-sim-node {
+  width: 20px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.cross-sim-engines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.cross-sim-engine,
+.cross-sim-loss {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cross-sim-engine-name {
+  margin: 0;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--ink);
+}
+
+.cross-sim-engine-rows {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-8);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}
+
+.cross-sim-engine-rows dt,
+.cross-sim-engine-rows dd {
+  margin: 0;
+}
+
+.cross-sim-engine-rows dd {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cross-sim-loss-rows {
+  margin: 0;
+  padding-left: var(--space-12);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  color: var(--mute);
+}

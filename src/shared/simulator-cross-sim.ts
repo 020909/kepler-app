@@ -19,6 +19,15 @@ export interface SolverConfig {
   readonly contactSolref?: readonly [number, number];
 }
 
+/** One point of one link's separation, at the time the worker reported it. */
+export interface DivergenceSample {
+  readonly t: number;
+  readonly position: number;
+  readonly angle: number;
+  readonly leftContacts: number;
+  readonly rightContacts: number;
+}
+
 /** Where one link's two trajectories part company, if they do. */
 export interface LinkDivergence {
   readonly link: string;
@@ -32,6 +41,10 @@ export interface LinkDivergence {
   /** Contacts in each run at the frame the link first diverged. */
   readonly contactCountAtFirst: number | null;
   readonly contactCountAtFirstRight: number | null;
+  /** The full separation series, subsampled to at most 600 points; the plot reads this. */
+  readonly series: readonly DivergenceSample[];
+  /** How many samples were dropped between two entries of `series`; 1 means none were. */
+  readonly seriesStride: number;
 }
 
 /** One engine-level difference: what the two configurations did to the whole model. */
