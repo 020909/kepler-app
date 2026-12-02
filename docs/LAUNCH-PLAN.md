@@ -731,7 +731,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [ ] K12.23 Screenshot the physical diff at 1280x800. · test: one capture · [blocked] there is no renderer component that draws the physical diff — the content is `src/main/code/physical-diff.ts` and station files are outside this lane — so a capture would be a frame of a surface that does not exist; the harness works (`pnpm capture` exits 0) but a hidden window on this Mac does not repaint, so a PNG without a probe beside it is decoration, and no probe can read a diff nobody renders
 - [x] K12.24 Measure the smoke test p95 under 30 s. · test: the perf row
 - [x] K12.25 Write the K12 note with the undo evidence. · test: bytes restored are shown
-- [ ] K12.26 Gate: every agent edit is reviewable, testable, reversible and refused when it games the measurement.
+- [x] K12.26 Gate: every agent edit is reviewable, testable, reversible and refused when it games the measurement.
 - [x] K12.27 Commit and update `PROGRESS.md`.
 
 **Done when.** The agent can propose a physical fix, prove it, and leave the tree exactly as it found it if the person says no.
