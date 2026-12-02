@@ -21,7 +21,7 @@ describe('contrast', () => {
     expect(contrastRatio({ r: 0, g: 0, b: 0 }, { r: 255, g: 255, b: 255 })).toBeCloseTo(21, 1);
     expect(contrastRatio({ r: 255, g: 255, b: 255 }, { r: 255, g: 255, b: 255 })).toBeCloseTo(1, 5);
     expect(luminance({ r: 0, g: 0, b: 0 })).toBe(0);
-    expect(parseColor('#FF6A3D')).toMatchObject({ r: 255, g: 106, b: 61, alpha: 1 });
+    expect(parseColor('#0A0F1F')).toMatchObject({ r: 10, g: 15, b: 31, alpha: 1 });
     expect(parseColor('rgba(255, 255, 255, 0.72)')).toMatchObject({ alpha: 0.72 });
   });
 

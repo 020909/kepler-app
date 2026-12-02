@@ -88,9 +88,31 @@ describe('colour', () => {
     expect(judgementMark).toEqual({ ringWidth: 4, shape: 'ring', token: 'judgement' });
   });
 
-  it('reserves one chrome accent for selection and nothing decorative', () => {
+  it('reserves one chrome emphasis, and it is the neutral primary', () => {
     expect(Object.keys(accentTokens)).toEqual(['accent', 'accent-pressed', 'accent-soft']);
-    expect(accentTokens.accent.value).toBe('#FF6A3D');
+    expect(accentTokens.accent.value).toBe('#EDEDED');
+    // A3: the chrome is grey. Any channel that is not equal to its neighbours is a tint.
+    for (const token of [accentTokens.accent, accentTokens['accent-pressed']]) {
+      const hex = token.value.slice(1);
+      expect(hex.slice(0, 2), token.value).toBe(hex.slice(2, 4));
+      expect(hex.slice(2, 4), token.value).toBe(hex.slice(4, 6));
+    }
+  });
+
+  it('wears no warm tint anywhere on the ladder, in the ramp or on the primary', () => {
+    const planes = [surfaceTokens, textTokens, accentTokens];
+    for (const group of planes) {
+      for (const [name, token] of Object.entries(group)) {
+        if (!token.value.startsWith('#')) continue;
+        const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(token.value.slice(at, at + 2), 16)) as [
+          number,
+          number,
+          number,
+        ];
+        const spread = Math.max(r, g, b) - Math.min(r, g, b);
+        expect(spread, `${name} is ${token.value}`).toBeLessThanOrEqual(1);
+      }
+    }
   });
 
   it('keeps the information ramp at 4.5 to 1 on every surface it is used on', () => {

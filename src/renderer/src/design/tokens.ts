@@ -26,30 +26,35 @@ export type ColorToken = {
   readonly human?: boolean;
 };
 
-/** The surface ladder. Depth is a lighter surface and a hairline, never a shadow. */
+/**
+ * The surface ladder. Depth is a lighter surface and a hairline, never a shadow.
+ *
+ * A3: pure neutral grey, no warm tint anywhere. Every step is one value up from the one
+ * below it, which is what keeps the ladder reading as depth rather than as five greys.
+ */
 export const surfaceTokens = {
   canvas: {
-    value: '#0F0E0D',
+    value: '#0A0A0A',
     role: 'Window and page background, the dominant surface',
   },
   well: {
-    value: '#0B0A09',
+    value: '#060606',
     role: 'A recess, not a rung: an inset strip or code well inside a card, darker than the surface it sits in',
   },
   surface: {
-    value: '#141312',
+    value: '#0F0F0F',
     role: 'Panels and rails, one notch above the canvas',
   },
   elevated: {
-    value: '#1B1A18',
+    value: '#161616',
     role: 'Raised fill: focused row, popover, input',
   },
   card: {
-    value: '#22211F',
+    value: '#1F1F1F',
     role: 'The top of the ladder: cards, keycaps, hovered rows',
   },
   hairline: {
-    value: '#2B2A27',
+    value: '#262626',
     role: 'The universal one pixel border, 1px, always',
   },
   'hairline-soft': {
@@ -62,30 +67,36 @@ export const surfaceTokens = {
   },
 } as const satisfies Record<string, ColorToken>;
 
-/** The text ramp, ink to stone. Nothing below stone is ever information. */
+/**
+ * The text ramp, ink to stone. Nothing below stone is ever information.
+ *
+ * `mute` moved from #737373 to #8C8C8C: A3's muted grey reads at 3.5:1 on `card`, which is
+ * below AA for a word, and the role says metadata a person reads. The neutral value is kept
+ * and only the level is raised, so the ramp still reads as one family of greys.
+ */
 export const textTokens = {
   ink: {
-    value: '#EDECEA',
+    value: '#EDEDED',
     role: 'Primary text and headings',
   },
   body: {
-    value: '#D2D0CC',
+    value: '#B5B5B5',
     role: 'Default body and row text',
   },
   charcoal: {
-    value: '#DEDCD8',
+    value: '#D4D4D4',
     role: 'Slightly brighter body where ink reads too soft',
   },
   mute: {
-    value: '#A29F99',
+    value: '#8C8C8C',
     role: 'Metadata, secondary captions, the floor for information',
   },
   ash: {
-    value: '#6E6B66',
+    value: '#5C5C5C',
     role: 'Disabled text only. Never information',
   },
   stone: {
-    value: '#4A4844',
+    value: '#4A4A4A',
     role: 'Least emphasis caption and disabled icon. Never information',
   },
   'on-dark': {
@@ -98,26 +109,30 @@ export const textTokens = {
   },
   void: {
     value: '#000000',
-    role: 'The scrim under an overlay, and the ink on a filled accent. Never a surface',
+    role: 'The scrim under an overlay. Never a surface, never a label',
   },
 } as const satisfies Record<string, ColorToken>;
 
 /**
- * The one chrome accent. Signal orange, flat, never glowing, marks what is active or selected, and it is
- * never a button fill and never body text.
+ * The neutral primary, which is what `accent` is now.
+ *
+ * Signal orange is retired. The one chrome emphasis is a neutral that sits at the top of the
+ * text ramp, so a screen has exactly one strong thing on it and that thing is not a colour.
+ * Focus and selection are the blue and live in their own group; a neutral here can never be
+ * mistaken for a focus ring.
  */
 export const accentTokens = {
   accent: {
-    value: '#FF6A3D',
-    role: 'Active rail icon, focus ring and selected state. Nothing else on chrome',
+    value: '#EDEDED',
+    role: 'The neutral primary: a filled primary action and the one strong chrome mark that is not selection',
   },
   'accent-pressed': {
-    value: '#E8592E',
-    role: 'Pressed state of a selected control',
+    value: '#FFFFFF',
+    role: 'Hovered and pressed fill of a control filled with the neutral primary',
   },
   'accent-soft': {
-    value: 'rgba(255, 106, 61, 0.12)',
-    role: 'Tint behind a selected row',
+    value: 'rgba(237, 237, 237, 0.10)',
+    role: 'A neutral wash behind a hovered row. Never selection',
   },
 } as const satisfies Record<string, ColorToken>;
 
