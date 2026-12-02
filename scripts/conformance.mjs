@@ -112,9 +112,39 @@ async function syncDataset(source) {
   return { id: source.id, pin: source.pin, license: source.license, directory: path.relative(ROOT, directory), files: source.files.map((file) => ({ path: file, present: true })) };
 }
 
+/**
+ * The four URDF descriptions K8 compares against their MJCF twins.
+ *
+ * They are fetched by `sim/fetch_urdf.py` rather than here, because a URDF mesh URI has to be
+ * flattened beside its model for MuJoCo's importer to find it, and that is Python's job in this
+ * repository. The script writes `docs/simulators-urdf.json`; this maps it into the same manifest
+ * shape the other three sources use, so one run of `pnpm conformance` records every pin and digest
+ * the cross-simulator comparison rests on.
+ */
+async function syncUrdf() {
+  const python = process.env['KEPLER_PYTHON'] ?? path.join(ROOT, '.venv', 'bin', 'python');
+  try {
+    await promisify(execFile)(python, [path.join(ROOT, 'sim', 'fetch_urdf.py')], { cwd: ROOT });
+  } catch (error) {
+    // A machine with no interpreter or no network is a machine that cannot cache the URDFs; the
+    // manifest records that as an absence rather than failing a conformance run that never
+    // claimed those four sources were local.
+    console.warn(`urdf: not cached (${error instanceof Error ? error.message.split('\n')[0] : String(error)})`);
+    return [];
+  }
+  const recorded = JSON.parse(await readFile(path.join(ROOT, 'docs', 'simulators-urdf.json'), 'utf8'));
+  return (recorded.sources ?? []).map((source) => ({
+    id: `urdf-${source.id}`,
+    pin: source.pin,
+    license: source.licence,
+    directory: path.dirname(source.installedPath),
+    files: [{ path: path.basename(source.installedPath), present: true, sha256: source.sha256, meshes: source.meshFiles }],
+  }));
+}
+
 async function main() {
   await mkdir(CACHE, { recursive: true });
-  const sources = [await syncRepository(MENAGERIE), await syncRepository(UR), await syncDataset(DATASET)];
+  const sources = [await syncRepository(MENAGERIE), await syncRepository(UR), await syncDataset(DATASET), ...(await syncUrdf())];
   const manifest = { version: 1, checkedAt: new Date().toISOString(), sources };
   await writeFile(path.join(CACHE, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   for (const source of sources) console.log(`${source.id} ${source.pin} ${source.license} ${source.directory}`);

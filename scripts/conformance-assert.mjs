@@ -88,7 +88,18 @@ async function assertMjcfCase(input) {
 
 async function main() {
   const manifest = JSON.parse(await readFile(path.join(CACHE, 'manifest.json'), 'utf8'));
-  assert.equal(manifest.sources.length, 3, 'manifest has three sources');
+  /**
+   * Three pinned sources and the four URDF descriptions K8 compares against them, when the
+   * interpreter that fetches those is present. A machine without it records the absence, and this
+   * assertion says which manifest it is looking at rather than quietly accepting either count.
+   */
+  const urdf = manifest.sources.filter((source) => String(source.id).startsWith('urdf-'));
+  assert.ok([3, 7].includes(manifest.sources.length), `manifest has ${manifest.sources.length} sources, not three or seven`);
+  if (manifest.sources.length === 7) assert.equal(urdf.length, 4, 'the four URDF descriptions are pinned beside the three sources');
+  for (const source of manifest.sources) {
+    assert.ok(typeof source.pin === 'string' && source.pin.length >= 7, `${source.id} carries no pin`);
+    assert.ok(typeof source.license === 'string' && source.license !== '', `${source.id} carries no licence`);
+  }
   const menagerie = path.join(CACHE, 'mujoco-menagerie');
   const arm = await assertMjcfCase({
     name: 'franka_emika_panda',
