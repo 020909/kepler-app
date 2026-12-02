@@ -899,7 +899,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K16.24 Write `docs/surfaces.md`: one paragraph per station, its job and its primary action. · test: every station has one primary action
 - [x] K16.25 Gate: a person can complete the demo path without leaving the rail.
 - [x] K16.26 Remove any remaining fixture text from a station. · test: a grep for fixture names
-- [blocked] K16.27 Run the safe suite and the full capture pass. · test: green · blocked: the capture half has not run, for the reason on K16.21; the suite half is green in this lane (see the gate line above)
+- [blocked] K16.27 Run the safe suite and the full capture pass. · test: green · blocked: the capture half has not run, for the reason on K16.21. The suite half is green in this lane: `pnpm gate` exits 0 and `pnpm test:safe` reports 349 files and 2,719 tests passed, 8 files and 27 tests skipped, with `KEPLER_PYTHON` naming the repo's `.venv` because a fresh worktree has none and `tests/physics-tool-link.test.ts` reads zero answer lines without it
 - [ ] K16.28 Commit and update `PROGRESS.md`.
 
 **Done when.** Each core feature has one surface, one primary action and one inspector, and the demo path never dead-ends.
