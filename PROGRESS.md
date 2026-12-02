@@ -5,15 +5,16 @@ This section is the run that followed deepAI's; deepAI's own log is below it and
 **Window.** 2026-12-02T04:00Z → in progress. Owner asleep, five lanes on his Mac, no cloud
 machine, $0 charged.
 
-**The state of the plan at the last count:** 537 steps, **418 done, 15 blocked with a reason, 104
+**The state of the plan at the last count:** 537 steps, **481 done, 25 blocked with a reason, 31
 open**. Every number below is either read out of a command in this repository or is written "not
 measured".
 
 ## What is proven right now, on this tree
 
-- **The gate, as one command.** `pnpm gate` exits 0: **2,685 tests passed, 11 skipped, 2,696
-  total across 341 files**, with `typecheck`, `tokens:check` and `pages:check` ahead of it and
-  `claims-guard` and `launch-docs` after it. Log: `~/.capy/work/kepo/gate6.log`.
+- **The gate, as one command, with nothing excluded.** `pnpm gate` exits 0: **2,810 tests passed,
+  11 skipped, 2,821 total across 375 files**, with `typecheck`, `tokens:check` and `pages:check`
+  ahead of it and `claims-guard` and `launch-docs` after it. The two files the previous run had to
+  exclude are inside that count. Log: `~/.capy/work/kepo/gate12.log`.
 - **The application builds.** `pnpm build` exits 0 and writes `out/renderer/index.html`.
 - **The screenshot harness runs.** `pnpm capture` exits 0 and writes `shell-1280x800.png` and
   `shell-2560x1440.png`. It had been recorded as broken since the previous run on three IPC
@@ -45,7 +46,11 @@ measured".
 | K13 deployment, simulated | 25 of 26 | ONNX export with 1.8e-08 parity over 20 observations at a 1e-4 tolerance, the deploy gate, and the watchdog: latched on 100 of 100 with p50 50.7 ms and a 2.0 ms worst overshoot |
 | K14 UI foundation | 26 of 28 | shell metrics, the command palette on Cmd/Ctrl-K, layout presets, the right dock, contrast and type scale |
 | K15 settings and every state | 21 of 26 | the settings sheet live against the store, first launch, loading with a real cancel, and the state table |
-| K17 polish, motion and accessibility | 11 of 24 | the motion and rail-collapse work, and eleven measurement steps marked blocked rather than guessed |
+| K16 stations | 23 of 28 | Code's three panes, Train's seven preflight rows, Home's two states, the Project report, Inspect, the state matrix held from both sides, and the files and runs lists virtualised |
+| K17 polish, motion and accessibility | 12 of 24 | the motion and rail-collapse work, the files and runs lists, and eleven measurement steps marked blocked rather than guessed |
+| K8 second engine | 21 of 27 | four URDF descriptions pinned and compared against their MJCF twins; a solver-variant replay that names the link and the millisecond of the first divergence. Six steps are `[blocked]` because PyBullet does not install: no cp311 wheel in 220 releases, and the sdist dies in its own zlib against the macOS 15.4 SDK |
+| K18 installer, crash, updates | 23 of 26 | the update check with its refusals, safe mode decided before the GPU process starts, the fatal marker, and a packaged crash drill that leaves a redacted report |
+| K19 docs and landing page | 20 of 24 | the simulation-only label beside every robot still, the adapter documentation, and a feedback mail whose payload is the preview |
 
 Nine stations now exist, Data among them, with one digit each on the keyboard.
 
