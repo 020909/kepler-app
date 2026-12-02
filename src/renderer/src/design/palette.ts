@@ -41,17 +41,17 @@ export interface PaletteItem {
   readonly id: string;
   readonly kind: PaletteKind;
   readonly label: string;
-  readonly detail?: string;
+  readonly detail?: string | undefined;
 }
 
 /** What a person can search over, as the shell reads it from the store and the folder. */
 export interface PaletteSources {
   readonly files: readonly string[];
-  readonly runs: readonly { readonly id: string; readonly detail?: string }[];
-  readonly datasets: readonly { readonly id: string; readonly detail?: string }[];
-  readonly embodiments: readonly { readonly id: string; readonly detail?: string }[];
-  readonly signals: readonly { readonly id: string; readonly detail?: string }[];
-  readonly actions: readonly { readonly id: string; readonly label: string; readonly detail?: string }[];
+  readonly runs: readonly { readonly id: string; readonly detail?: string | undefined }[];
+  readonly datasets: readonly { readonly id: string; readonly detail?: string | undefined }[];
+  readonly embodiments: readonly { readonly id: string; readonly detail?: string | undefined }[];
+  readonly signals: readonly { readonly id: string; readonly detail?: string | undefined }[];
+  readonly actions: readonly { readonly id: string; readonly label: string; readonly detail?: string | undefined }[];
 }
 
 const NOTHING = {
