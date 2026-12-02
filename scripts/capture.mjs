@@ -34,10 +34,24 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 function probeShell(webContents) {
   return webContents.executeJavaScript(`(() => {
-    const style = (selector, property) =>
-      getComputedStyle(document.querySelector(selector)).getPropertyValue(property);
+    /**
+     * A missing element is a reading, not a crash. The first text node names what the probe could
+     * not find, which is the difference between "the shell rendered nothing" and "the screenshot
+     * harness broke", and a thrown exception here used to hide that difference.
+     */
+    const missing = [];
+    const style = (selector, property) => {
+      const found = document.querySelector(selector);
+      if (found === null) missing.push(selector);
+      return found === null ? '' : getComputedStyle(found).getPropertyValue(property);
+    };
+    const text = (selector) => {
+      const found = document.querySelector(selector);
+      if (found === null) missing.push(selector);
+      return found === null ? null : found.textContent;
+    };
     return {
-      station: document.querySelector('#station-title').textContent,
+      station: text('#station-title'),
       stations: document.querySelectorAll('.rail-station[data-station]').length,
       rail: style('.rail', 'width'),
       strip: style('.strip', 'height'),
@@ -45,6 +59,7 @@ function probeShell(webContents) {
       rowHeight: style('.row', 'min-height'),
       font: style('body', 'font-family').split(',')[0],
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      missing: missing.join(' '),
     };
   })()`);
 }
@@ -98,6 +113,18 @@ async function captureAll() {
   console.log(JSON.stringify(written, null, 2));
   return written.length;
 }
+
+/**
+ * The application's own main process, imported here rather than inside `whenReady`.
+ *
+ * Without it this harness is an Electron shell with no registrars mounted, so the first thing the
+ * renderer does on load — ask for the experiment's cost, the attempts, the adoption scan — throws
+ * `No handler registered`, the page read fails, and the pass dies with no screenshot at all. Those
+ * three channels were never missing from the product; they were missing from here. It has to be a
+ * top-level import because the main module declares its privileged schemes at import time, and
+ * Electron refuses that once the app is ready.
+ */
+await import(path.resolve(import.meta.dirname, '../out/main/index.js'));
 
 app.disableHardwareAcceleration();
 
