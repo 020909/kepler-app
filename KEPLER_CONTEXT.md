@@ -3,7 +3,7 @@
 **Last updated:** 2 December 2026
 **Owner:** Aly Maknojiya, Kyros Labs
 **Repository:** github.com/020909/kepler-app (private)
-**Design:** read [`DESIGN.md`](DESIGN.md) before any UI change. It is the visual and copy standard for every screen.
+**Design:** read [`DESIGN.md`](DESIGN.md) before any UI change. It is the visual and copy standard for every screen. **The tokens are A3 as of 2 December 2026:** pure neutral greys with no warm tint, the orange retired, a neutral primary on `--accent`, a focus-and-selection blue on `--focus`, and two palettes — dark by default, light selectable from the system or from `appearance.theme` in Settings. `src/renderer/src/design/tokens.ts` is the only place a colour may be defined; `pnpm tokens:emit` regenerates `tokens.generated.css` and `pnpm tokens:check` proves they agree.
 
 ## Beta build track (1 December 2026)
 
@@ -17,7 +17,7 @@ K4 is 28 of 28: self-collision at the zero pose landed once `LinkShape.origin` c
 
 ## Next session: UI (historical, superseded by the beta plan)
 
-**Current direction:** Claude's design pass is `fc593647`; the agent-dock fix is `ece84acd`. Read `DESIGN.md` before editing anything in `src/renderer`. Warm near-black, one flat orange accent, 232px labeled sidebar, centred Home composer, 420px docked agent, one Settings sheet. The old blue 188px shell and the 2D scene plan are gone; do not revive them.
+**Current direction:** Claude's design pass is `fc593647`; the agent-dock fix is `ece84acd`. Read `DESIGN.md` before editing anything in `src/renderer`. Neutral grey, no warm tint and no coloured chrome, a 232px labeled sidebar, centred Home composer, 420px docked agent, one Settings sheet. The old blue 188px shell and the 2D scene plan are gone; do not revive them — and note the distinction, because since 2 December there is a blue in the chrome again: `--focus` at `#3B82F6`, for a focus ring, the active tab, the selected chip and the playhead, and nothing else. That is the old shell's blue; what is dead is the shell.
 
 **Status note (1 December, discovery pass):** items 1–4 below are done in `2a9ca9ec`; items 5–8 remain open. The discovery modules are described in the section after the prompt.
 
