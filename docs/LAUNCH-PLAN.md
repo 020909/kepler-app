@@ -565,7 +565,7 @@ Each chunk below is one overnight run. Steps are small enough to finish and test
 - [x] K8.22 Update the capability matrix: Cross-simulate demonstrated on the Panda, or not demonstrated with the reason. · test: the cell cites K8
 - [x] K8.23 Add the demo to the demo script with a one-command reset. · test: repeatable
 - [x] K8.24 Drive the panel in a test. · test: `tests/demo-cross-sim.test.ts`
-- [ ] K8.25 Run the safe suite twice. · test: green
+- [x] K8.25 Run the safe suite twice. · test: green — 349 files and 2,719 tests passed on each of two consecutive `pnpm test:safe` runs, and again inside `pnpm gate`
 - [x] K8.26 Write the K8 note with the divergence numbers or the exact blocker. · test: the numbers match the run
 - [blocked] K8.27 Gate: the same URDF disagrees in public at a named link and millisecond, and the report separates engine from model. · blocked: the gate needs two engines and only one installs; the solver-variant diff does name a link, a millisecond and the contact count there (`tests/cross-sim-replay.test.ts`) and the model-loss report separates file from engine (`tests/cross-sim-model-loss.test.ts`), but two solver regimes of one engine is not two engines. If it misses: stop, report, and continue at K9 on K6 alone.
 
