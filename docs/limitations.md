@@ -11,6 +11,10 @@ These are limits, not bugs to be discovered later.
 - **Deploy has no screen.** The Deploy station is built and tested but takes a deployment record
   nothing in the app produces yet, so it is not mounted; the gate, the envelope and the watchdog
   behind it all run.
+- **Two built surfaces have no door.** The Inspect station (`stations/inspect`) and the cross-sim
+  panel (`stations/compare/CrossSimPanel`) are built, tested and driven by their own tests, and no
+  station body renders either one yet. Their tests prove the component; nothing proves a person can
+  reach it, and this page is where that difference is written down instead of implied.
 - **A fixed lie does not clear.** The one-click fix writes the physical overlay and the preview
   shows the difference, but discovery does not read `.kepler/overlay.v1.yaml` back, so the finding
   stays on screen after the fix is applied.
