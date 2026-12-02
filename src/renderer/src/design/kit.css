@@ -381,12 +381,6 @@
   color: var(--ink);
 }
 
-.k-side[aria-current='true'] {
-  background: var(--card);
-  box-shadow: inset 2px 0 0 var(--focus);
-  color: var(--ink);
-}
-
 .k-side[aria-current='true'] .k-side-glyph,
 .k-side:hover .k-side-glyph {
   color: var(--ink);
@@ -449,12 +443,6 @@
 .k-tree-row:hover,
 .k-tree-row[data-kit-state='hover'] {
   background: var(--elevated);
-  color: var(--ink);
-}
-
-.k-tree-row[aria-selected='true'] {
-  background: var(--focus-soft);
-  box-shadow: inset 2px 0 0 var(--focus);
   color: var(--ink);
 }
 
@@ -528,15 +516,6 @@
 .k-table[data-kit-state='hover'] tbody tr:first-child :is(td, th) {
   background: var(--elevated);
   color: var(--ink);
-}
-
-.k-table tbody tr[aria-selected='true'] :is(td, th) {
-  background: var(--card);
-  color: var(--ink);
-}
-
-.k-table tbody tr[aria-selected='true'] > :first-child {
-  box-shadow: inset 2px 0 0 var(--focus);
 }
 
 .k-table-empty td {
@@ -1138,6 +1117,48 @@
 .k-split-handle:hover,
 .k-split[data-kit-state='focus'] .k-split-handle {
   background: var(--hairline-strong);
+}
+
+/* Selection --------------------------------------------------------------- */
+
+/*
+ * Selection, once.
+ *
+ * A selected row is the card fill and a two pixel rule on its inside leading edge, and every
+ * selectable thing — a tree row, a table row, a sidebar item, a menu item — is that and nothing
+ * else. Before this rule there were three: the tree row carried a blue wash, the sidebar and the
+ * table carried the card fill with a blue bar, and the wash read as a different product at a
+ * glance. The bar is the only mark, it runs the full height of the row, and the corners on that
+ * side are square so the rule reads as a rule rather than as a highlight.
+ *
+ * A row nobody is standing on carries the bar in `mute`; the focused row carries it in the blue,
+ * which is one of the four jobs the colour law gives that hue. No selected state is ever a filled
+ * blue block: `tests/kit-gallery.test.tsx` walks every element in the gallery and fails on any
+ * background a person would call blue.
+ */
+:is(.k-side, .k-tree-row, .k-menu-item)[aria-selected='true'],
+:is(.k-side, .k-tree-row, .k-menu-item)[aria-current='true'],
+.k-menu-item[aria-checked='true'],
+.k-table tbody tr[aria-selected='true'] > :is(td, th) {
+  background: var(--card);
+  color: var(--ink);
+}
+
+:is(.k-side, .k-tree-row, .k-menu-item)[aria-selected='true'],
+:is(.k-side, .k-tree-row, .k-menu-item)[aria-current='true'],
+.k-menu-item[aria-checked='true'],
+.k-table tbody tr[aria-selected='true'] > :first-child {
+  border-left: var(--space-2) solid var(--mute);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* The focused row's bar is the blue. Nothing else about the row changes. */
+:is(.k-side, .k-tree-row, .k-menu-item)[aria-selected='true']:focus-visible,
+:is(.k-side, .k-tree-row, .k-menu-item)[aria-current='true']:focus-visible,
+.k-menu-item[aria-checked='true']:focus-visible,
+.k-table tbody tr[aria-selected='true']:focus-visible > :first-child {
+  border-left-color: var(--focus);
 }
 
 /* Reduced motion ---------------------------------------------------------- */

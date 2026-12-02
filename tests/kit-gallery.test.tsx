@@ -1,0 +1,216 @@
+// @vitest-environment jsdom
+/**
+ * The gallery suite: the kit, measured rather than described.
+ *
+ * `tests/kit.test.tsx` proves the gallery draws every state of every component. This file proves
+ * what those states *are*, from the renderer's own cascade: a computed colour, a computed radius, a
+ * contrast ratio, a count of elements that break a rule. Each `describe` below is one numbered item
+ * of the owner's brief, and each one names the measurement its assertions rest on so the number in
+ * `docs/design/audit.md` and the test that holds it cannot drift apart.
+ *
+ * What jsdom can and cannot measure is stated in `tests/support/styles.ts`: computed styles and
+ * pseudo-class rules, yes; geometry, never. Anything that is a box measurement lives in the Electron
+ * pass and is recorded in the audit, not asserted here.
+ */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GalleryStation } from '../src/renderer/src/stations/gallery/GalleryStation.tsx';
+import { KIT_COMPONENTS } from '../src/renderer/src/components/kit/registry.ts';
+import {
+  colourOf,
+  computed,
+  contrastRatio,
+  installStyles,
+  isBlue,
+  lightnessStep,
+  over,
+  type Rgba,
+} from './support/styles.ts';
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let container: HTMLDivElement;
+let root: Root;
+let theme: 'dark' | 'light' = 'dark';
+
+installStyles();
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  theme = 'dark';
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  document.documentElement.removeAttribute('data-theme');
+});
+
+async function renderGallery(next: 'dark' | 'light' = 'dark'): Promise<void> {
+  theme = next;
+  await act(async () => {
+    root.render(<GalleryStation route={{ theme: next, anchor: null }} />);
+  });
+}
+
+const all = (selector: string): readonly HTMLElement[] => [...container.querySelectorAll<HTMLElement>(selector)];
+const one = (selector: string): HTMLElement | null => container.querySelector<HTMLElement>(selector);
+/** A node anywhere in the document, for the stylesheet the suite injects into `head`. */
+const inDocument = (selector: string): HTMLElement | null => document.querySelector<HTMLElement>(selector);
+
+/** A token's value as the document resolves it, so the suite reads the same values a person sees. */
+function token(name: string): Rgba {
+  return colourOf(computed(document.documentElement, name));
+}
+
+/** The colour the element paints its own ground with, composited over the canvas. */
+function ground(element: Element): Rgba {
+  return over(colourOf(computed(element, 'background-color')), token('--canvas'));
+}
+
+/** Every element in the gallery, the page itself included. */
+function everything(): readonly HTMLElement[] {
+  return [container, ...all('*')];
+}
+
+/**
+ * The four things the brief calls selectable, and the two nodes each one is.
+ *
+ * `node` is the thing a keyboard reaches; `ground` is the box that paints the fill and the bar. They
+ * are the same element except in the table, where the row is the tab stop and the first cell carries
+ * the rule — a `tr` cannot paint a leading border in a collapsed table.
+ */
+interface Selectable {
+  readonly name: string;
+  readonly node: HTMLElement;
+  readonly ground: HTMLElement;
+}
+
+function selectables(): readonly Selectable[] {
+  const found: Selectable[] = [];
+  for (const row of all('.gal-stage .k-tree-row[aria-selected="true"]')) {
+    found.push({ name: 'tree row', node: row, ground: row });
+  }
+  for (const item of all('.gal-stage .k-side[aria-current="true"]')) {
+    found.push({ name: 'sidebar item', node: item, ground: item });
+  }
+  for (const item of all('.gal-stage .k-menu-item[aria-checked="true"]')) {
+    found.push({ name: 'menu item', node: item, ground: item });
+  }
+  for (const row of all('.gal-stage .k-table tbody tr[aria-selected="true"]')) {
+    const first = row.firstElementChild;
+    if (first instanceof HTMLElement) found.push({ name: 'table row', node: row, ground: first });
+  }
+  return found;
+}
+
+describe('1. selection is one style everywhere', () => {
+  it('finds all four selectable primitives in the gallery, in both themes', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const names = selectables().map((one) => one.name);
+      expect([...new Set(names)].sort(), next).toEqual(['menu item', 'sidebar item', 'table row', 'tree row']);
+    }
+  });
+
+  it('fills every selected thing with the card rung and marks it with a two pixel leading bar', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const card = token('--card');
+      const mute = token('--mute');
+      for (const thing of selectables()) {
+        const fill = colourOf(computed(thing.ground, 'background-color'));
+        expect(fill, `${next} ${thing.name} fill`).toEqual({ ...card, alpha: 1 });
+        // The bar is a border on the leading edge: two pixels, the muted grey, square on that side.
+        expect(computed(thing.ground, 'border-left-width'), `${next} ${thing.name} bar width`).toBe('2px');
+        expect(colourOf(computed(thing.ground, 'border-left-color')), `${next} ${thing.name} bar colour`).toEqual({
+          ...mute,
+          alpha: 1,
+        });
+        expect(computed(thing.ground, 'border-top-left-radius'), `${next} ${thing.name} bar corner`).toBe('0px');
+        expect(computed(thing.ground, 'border-bottom-left-radius'), `${next} ${thing.name} bar corner`).toBe('0px');
+      }
+    }
+  });
+
+  it('turns the bar blue the moment the selected thing has focus, and not before', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const focus = token('--focus');
+      for (const thing of selectables()) {
+        expect(colourOf(computed(thing.ground, 'border-left-color')), `${next} ${thing.name} at rest`).not.toEqual({
+          ...focus,
+          alpha: 1,
+        });
+        act(() => thing.node.focus());
+        expect(document.activeElement, `${next} ${thing.name} focus`).toBe(thing.node);
+        expect(colourOf(computed(thing.ground, 'border-left-color')), `${next} ${thing.name} focused`).toEqual({
+          ...focus,
+          alpha: 1,
+        });
+        expect(computed(thing.ground, 'border-left-width'), `${next} ${thing.name} bar width`).toBe('2px');
+        act(() => thing.node.blur());
+      }
+    }
+  });
+
+  it('paints a blue background nowhere in the gallery, in either theme', async () => {
+    const offenders: string[] = [];
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const chromeBlue = token('--focus');
+      for (const element of everything()) {
+        const painted = colourOf(computed(element, 'background-color'));
+        if (painted.alpha === 0) continue;
+        const nearBlue =
+          Math.abs(painted.r - chromeBlue.r) <= 2 &&
+          Math.abs(painted.g - chromeBlue.g) <= 2 &&
+          Math.abs(painted.b - chromeBlue.b) <= 2;
+        if (!nearBlue) continue;
+        // A dot and a playhead are the two blue marks that are not a fill, and the brief allows both.
+        const mark = /-dot\b|scrub|timeline-bar/.test(element.className);
+        if (mark) continue;
+        const id = element === container ? 'the gallery root' : `${element.tagName.toLowerCase()}.${element.className}`;
+        offenders.push(`${next}: ${id} paints ${computed(element, 'background-color')}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps the selected fill readable: the row text passes AA on it, in both themes', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      for (const thing of selectables()) {
+        const ratio = contrastRatio(colourOf(computed(thing.ground, 'color')), token('--card'));
+        expect(ratio, `${next} ${thing.name} text on card`).toBeGreaterThanOrEqual(4.5);
+        const bar = lightnessStep(token('--mute'), token('--card'));
+        expect(bar, `${next} ${thing.name} bar off the fill`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('defines the selection once, and paints no selected state with the blue wash', async () => {
+    // One selector list owns the fill, and the blue is never a background: a row that is selected
+    // reads as a neutral with a rule on it, which is the one habit this item asks the kit to keep.
+    const sheet = inDocument('style[data-kit-suite="styles"]');
+    expect(sheet).not.toBeNull();
+    const css = (sheet?.textContent ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const fills: string[] = [];
+    const washes: string[] = [];
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selector = (rule[1] ?? '').replace(/\s+/g, ' ').trim();
+      const body = rule[2] ?? '';
+      // A tab is a tab: the rule below counts the four rows the brief names, not the view switcher.
+      const row = /\.k-(side|tree-row|menu-item|table)\b/.test(selector);
+      if (!row) continue;
+      if (!/aria-selected='true'|aria-current='true'|aria-checked='true'/.test(selector)) continue;
+      if (/background:\s*var\(--card\)/.test(body)) fills.push(selector);
+      if (/background:[^;]*var\(--focus-soft\)/.test(body)) washes.push(selector);
+    }
+    expect(washes).toEqual([]);
+    expect(fills).toHaveLength(1);
+  });
+});

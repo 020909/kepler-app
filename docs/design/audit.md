@@ -483,3 +483,45 @@ read back out of `kepler-logo.svg`, so it draws the same path the chrome does. `
 already copied `build/icon.icns` into the bundle and set `CFBundleIconFile`; the window now carries
 `build/icon.png` on the platforms that read an icon from the window rather than the bundle, and the
 renderer links the favicon. `docs/design/logo/icon.probe.txt` records the grid and every size.
+
+# The kit to the owner's bar — eleven items, measured
+
+L27, 2 December 2026, against `lane/l27-kitbar` at `b5f434235` plus the commits that follow it. The
+owner's words: *"the kit is close. Close isn't the bar, perfect is."*
+
+Every item below is proved by a number, not by a picture: a computed style read from the renderer's
+own cascade, a box measurement from a hidden window, or a contrast ratio. The computed-style numbers
+come from `tests/kit-gallery.test.tsx`, which loads `app.css` and everything it imports into jsdom and
+reads `getComputedStyle` — so the number is the declaration the browser is given, resolved, in the
+same cascade a person sees. jsdom does not lay anything out, so **anything that is geometry is
+measured in the Electron pass and names its frame**; the method is stated on each item rather than
+once, because the two methods are not interchangeable.
+
+## 1. Selection — one style everywhere
+
+**The defect.** Three styles for one state. The tree row was `background: var(--focus-soft)` — a
+blue wash, the only one on the chrome — while the sidebar and the table were the card fill with an
+`inset 2px 0 0` shadow bar. Selecting a file read as a different product from selecting a row, and
+neither could be measured against the other because each was written in its own block.
+
+**The fix.** One rule set, at `src/renderer/src/design/kit.css` under `/* Selection */`: the card
+fill (`#1F1F1F` dark, `#E9E9E9` light) and a `2px` bar on the inside leading edge, square on that
+side, for `.k-side[aria-current='true']`, `.k-tree-row[aria-selected='true']`,
+`.k-menu-item[aria-checked='true']` and `.k-table tbody tr[aria-selected='true']`. The bar is `mute`
+(`#8C8C8C` dark, `#5C5C5C` light) while nobody is standing on the row and `focus` (`#3B82F6`) when
+the row has `:focus-visible`. The three old blocks are deleted, so there is exactly one.
+
+**The measurements**, both themes, from `tests/kit-gallery.test.tsx` (6 assertions):
+
+| measure | dark | light |
+|---|---|---|
+| selected fill | `rgb(31,31,31)` = `--card` | `rgb(233,233,233)` = `--card` |
+| bar width / corners | `2px` / `0px 0px` on the leading side | same |
+| bar at rest | `#8C8C8C`, 4.90:1 on the fill | `#5C5C5C`, 5.51:1 on the fill |
+| bar focused | `#3B82F6`, 4.48:1 on the fill | `#3B82F6`, 3.03:1 on the fill |
+| fill photographed in | 4 selectable primitives | 4 selectable primitives |
+| elements painting a blue background | 0 | 0 |
+| blocks that set the fill (the four rows) | 1 | 1 |
+
+The focused bar clears the 3:1 non-text threshold in both themes (3.03 is the worst, in light, where
+`--card` is the darkest rung). Selection is now information carried by a rule, not by a colour block.

@@ -53,7 +53,12 @@ export function Table({ caption, columns, rows, selectedRow, compact = false, em
           </tr>
         ) : (
           rows.map((row, index) => (
-            <tr key={`${String(index)}`} aria-selected={index === selectedRow ? true : undefined}>
+            <tr
+              key={`${String(index)}`}
+              aria-selected={index === selectedRow ? true : undefined}
+              /* The selected row is the one a keyboard can reach: a roving tab stop, not a tab per row. */
+              tabIndex={index === selectedRow ? 0 : undefined}
+            >
               {row.map((cell, cellIndex) => {
                 const first = cellIndex === 0;
                 return first ? (
@@ -122,6 +127,7 @@ export function TreeRow({ label, level = 1, hasChildren = false, expanded = fals
       aria-selected={selected}
       aria-expanded={hasChildren ? expanded : undefined}
       data-level={level}
+      tabIndex={selected ? 0 : -1}
       {...stateAttr(state)}
     >
       <span className="k-tree-caret" aria-hidden="true">
