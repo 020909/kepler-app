@@ -1,23 +1,23 @@
 scene: focus-tree-row
 image: docs/design/screens/gallery/after/focus-tree-row.png
 pixels: 1440x900
-sha256: 53b862b38f8e2536d8b66ddb56517a961e27326e1fb014440ed656430b6938da
-frame: 227 distinct colours, 58.9% dominant
-taken: 2026-12-03T01:27:29.695Z
+sha256: 32799755c58491e69e0966d8307ab56ccc01505821cfc231a312e32cb5c230ab
+frame: 206 distinct colours, 50.2% dominant
+taken: 2026-12-03T01:37:15.130Z
 
 section: tree-row — Tree row
-focusable in section: 0
-focused: none
-selector resolves: null
-focused tag: none — 
-focus method: none
-focus-visible: null
-outline: none
-outline-offset: none
-ring drawn: no focus to draw one from
+focusable in section: 1
+focused: div#root > div.gal > section#gal-tree-row.gal-section:nth-of-type(8) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(4) > div.gal-stage > div.k-tree-row
+selector resolves: true
+focused tag: div — episode_000001.parquet3.8 MB
+focus method: keyboard · 67 Tab presses
+focus-visible: true
+outline: 2px solid rgb(59, 130, 246)
+outline-offset: 2px
+ring drawn: true
 document focused: true — a hidden window takes focus only because :focus needs it
-focused in view: null
-focused box: none
-scrolled to: 2181
+focused in view: true
+focused box: 243x32 at 879,129
+scrolled to: 2668
 sections in frame: sidebar-item, tree-row, table, panel
 this section in frame: true

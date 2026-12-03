@@ -1,23 +1,23 @@
 scene: focus-icon-button
 image: docs/design/screens/gallery/after/focus-icon-button.png
 pixels: 1440x900
-sha256: 1f7930e83d3f73ad3b9c4b3c2501f9494d42e00388a7addbdd4e6dd676ace3de
-frame: 208 distinct colours, 59.9% dominant
-taken: 2026-12-03T01:27:00.566Z
+sha256: bd0f0ff38dce2e1ed4f2dd3573e1e34832dce2e1e38830abf5e3fa8942776440
+frame: 210 distinct colours, 52.8% dominant
+taken: 2026-12-03T01:36:35.111Z
 
 section: icon-button — Icon button
-focusable in section: 5
+focusable in section: 6
 focused: div#root > div.gal > section#gal-icon-button.gal-section:nth-of-type(3) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(1) > div.gal-stage > button.k-icon-btn
 selector resolves: true
-focused tag: button — ⟳
-focus method: keyboard · 23 Tab presses
+focused tag: button — 
+focus method: keyboard · 31 Tab presses
 focus-visible: true
 outline: 2px solid rgb(59, 130, 246)
 outline-offset: 2px
 ring drawn: true
 document focused: true — a hidden window takes focus only because :focus needs it
 focused in view: true
-focused box: 28x28 at 37,132
-scrolled to: 941
-sections in frame: button, icon-button, input, select, tabs
+focused box: 28x28 at 37,131
+scrolled to: 955
+sections in frame: button, icon-button, input, select
 this section in frame: true

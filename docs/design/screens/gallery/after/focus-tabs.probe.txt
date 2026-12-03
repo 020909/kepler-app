@@ -1,23 +1,23 @@
 scene: focus-tabs
 image: docs/design/screens/gallery/after/focus-tabs.png
 pixels: 1440x900
-sha256: 119ac4c5e42cf5a8aa1323e61794c5622f2559bebb578ab608ca95f61a55e8c6
-frame: 235 distinct colours, 52.3% dominant
-taken: 2026-12-03T01:27:18.953Z
+sha256: 148ea7a819b58266b22294350bb63b8f2bcbaaa2f354a6dc1dbe6e85eba5dd9d
+frame: 197 distinct colours, 58.7% dominant
+taken: 2026-12-03T01:36:56.743Z
 
 section: tabs — Tabs
-focusable in section: 8
+focusable in section: 10
 focused: div#root > div.gal > section#gal-tabs.gal-section:nth-of-type(6) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(1) > div.gal-stage > div.k-tabs > button.k-tab:nth-of-type(1)
 selector resolves: true
 focused tag: button — Report
-focus method: keyboard · 37 Tab presses
+focus method: keyboard · 52 Tab presses
 focus-visible: true
 outline: 2px solid rgb(59, 130, 246)
 outline-offset: 2px
 ring drawn: true
 document focused: true — a hidden window takes focus only because :focus needs it
 focused in view: true
-focused box: 65x26 at 41,133
-scrolled to: 1789
-sections in frame: select, tabs, sidebar-item, tree-row, table
+focused box: 65x24 at 42,133
+scrolled to: 2046
+sections in frame: select, tabs, sidebar-item, tree-row
 this section in frame: true

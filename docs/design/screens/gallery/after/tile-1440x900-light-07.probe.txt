@@ -1,17 +1,17 @@
 scene: tile-1440x900-light-07
 image: docs/design/screens/gallery/after/tile-1440x900-light-07.png
 pixels: 1440x900
-sha256: 92c63811bfda2ab2c8252c54458e3913731e6751748a95852649dd752ec94d05
-frame: 233 distinct colours, 56.7% dominant
-taken: 2026-12-03T01:25:34.715Z
+sha256: 00ff8830fc0d92409527952170fcf97ffe7d5e2ffff5073b4ad1396ef3e78537
+frame: 293 distinct colours, 45.3% dominant
+taken: 2026-12-03T01:34:56.262Z
 
-tile: 7 of 8
-scroll: 5078 (asked 5078)
-covers: 5078–5978 of 6588 px
+tile: 7 of 9
+scroll: 4907 (asked 4907)
+covers: 4907–5807 of 7080 px
 header: static — a tiled pass does not paint the sticky banner over the content
-sections: badge, empty-state, skeleton, status-bar
+sections: dialog, toast, badge
 specimens whole in frame: 15
-specimens crossing this tile's edge: status-bar:busy, status-bar:default, status-bar:with-verdict
+specimens crossing this tile's edge: badge:count, badge:dot, badge:soft
 horizontal overflow: 0px
 
-whole: badge:neutral, badge:info, badge:pass, badge:warn, badge:fail, badge:soft, badge:dot, badge:count, empty-state:default, empty-state:with-action, empty-state:compact, skeleton:text, skeleton:block, skeleton:circle, skeleton:paragraph
+whole: dialog:default, dialog:confirm, dialog:danger, dialog:busy, toast:info, toast:pass, toast:warn, toast:fail, toast:with-action, toast:dismissed, badge:neutral, badge:info, badge:pass, badge:warn, badge:fail

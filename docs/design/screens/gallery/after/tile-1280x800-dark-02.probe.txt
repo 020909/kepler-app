@@ -1,17 +1,17 @@
 scene: tile-1280x800-dark-02
 image: docs/design/screens/gallery/after/tile-1280x800-dark-02.png
 pixels: 1280x800
-sha256: 3a92f1c20c9e578b427fc5193683fbfae64bbb529d05362dbed05d091fc5c596
-frame: 220 distinct colours, 54.4% dominant
-taken: 2026-12-03T01:25:48.397Z
+sha256: e3ae2d417554b1e0d3658cdb80aea38356730a013ad63c6adf9e8a6f0feeef85
+frame: 254 distinct colours, 50.9% dominant
+taken: 2026-12-03T01:35:13.783Z
 
-tile: 2 of 9
-scroll: 706 (asked 706)
-covers: 706–1506 of 6605 px
+tile: 2 of 10
+scroll: 710 (asked 710)
+covers: 710–1510 of 7072 px
 header: static — a tiled pass does not paint the sticky banner over the content
 sections: button, icon-button, input
-specimens whole in frame: 17
-specimens crossing this tile's edge: input:disabled, input:with-hint
+specimens whole in frame: 22
+specimens crossing this tile's edge: input:disabled, input:focus, input:hover, input:invalid, input:pressed
 horizontal overflow: 0px
 
-whole: button:pressed, button:focus, button:disabled, button:busy, button:small, button:large, icon-button:default, icon-button:hover, icon-button:focus, icon-button:pressed, icon-button:disabled, icon-button:small, input:default, input:filled, input:placeholder, input:focus, input:invalid
+whole: button:danger, button:danger-hover, button:danger-pressed, button:hover, button:pressed, button:focus, button:disabled, button:busy, button:small, button:large, icon-button:default, icon-button:hover, icon-button:focus, icon-button:pressed, icon-button:disabled, icon-button:small, icon-button:large, input:default, input:filled, input:path, input:search, input:placeholder

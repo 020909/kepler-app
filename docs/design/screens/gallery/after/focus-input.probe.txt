@@ -1,23 +1,23 @@
 scene: focus-input
 image: docs/design/screens/gallery/after/focus-input.png
 pixels: 1440x900
-sha256: 1cae4d837b927746fc4312893961a076770ccf1928834176907681468d291979
-frame: 225 distinct colours, 53.4% dominant
-taken: 2026-12-03T01:27:06.082Z
+sha256: d6edf7bfb5d62960ed8331012409ac3003f6c4824a3662585063ce40074fa713
+frame: 220 distinct colours, 54.9% dominant
+taken: 2026-12-03T01:36:41.497Z
 
 section: input — Input
-focusable in section: 6
-focused: div#root > div.gal > section#gal-input.gal-section:nth-of-type(4) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(1) > div.gal-stage > label.k-field > input#_r_2_.k-input
+focusable in section: 10
+focused: div#root > div.gal > section#gal-input.gal-section:nth-of-type(4) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(1) > div.gal-stage > label.k-field > span.k-field-box:nth-of-type(2) > input#_r_2_.k-input
 selector resolves: true
 focused tag: input — 
-focus method: keyboard · 28 Tab presses
+focus method: keyboard · 37 Tab presses
 focus-visible: true
 outline: 2px solid rgb(59, 130, 246)
 outline-offset: 2px
 ring drawn: true
 document focused: true — a hidden window takes focus only because :focus needs it
 focused in view: true
-focused box: 243x32 at 37,147
-scrolled to: 1253
-sections in frame: icon-button, input, select, tabs, sidebar-item
+focused box: 243x32 at 37,146
+scrolled to: 1266
+sections in frame: icon-button, input, select, tabs
 this section in frame: true

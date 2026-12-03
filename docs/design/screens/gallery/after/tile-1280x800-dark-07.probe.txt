@@ -1,17 +1,17 @@
 scene: tile-1280x800-dark-07
 image: docs/design/screens/gallery/after/tile-1280x800-dark-07.png
 pixels: 1280x800
-sha256: 31a064524cdb2f97ecc7a6828e2b24b1397c6223913a7f059c4d224582966d63
-frame: 258 distinct colours, 46.9% dominant
-taken: 2026-12-03T01:26:06.722Z
+sha256: e0c7c663b654f5916e05b91fd7753f367ea4291056e51cd67a1e812938b0e4b9
+frame: 268 distinct colours, 47.9% dominant
+taken: 2026-12-03T01:35:32.341Z
 
-tile: 7 of 9
-scroll: 4370 (asked 4370)
-covers: 4370–5170 of 6605 px
+tile: 7 of 10
+scroll: 4589 (asked 4589)
+covers: 4589–5389 of 7072 px
 header: static — a tiled pass does not paint the sticky banner over the content
-sections: dialog, toast, badge
-specimens whole in frame: 10
-specimens crossing this tile's edge: badge:fail, badge:info, badge:neutral, badge:pass, badge:warn
+sections: menu, tooltip, dialog, toast
+specimens whole in frame: 7
+specimens crossing this tile's edge: toast:fail, toast:info, toast:pass, toast:warn, toast:with-action
 horizontal overflow: 0px
 
-whole: dialog:default, dialog:confirm, dialog:danger, dialog:busy, toast:info, toast:pass, toast:warn, toast:fail, toast:with-action, toast:dismissed
+whole: tooltip:above, tooltip:below, tooltip:wide, dialog:default, dialog:confirm, dialog:danger, dialog:busy

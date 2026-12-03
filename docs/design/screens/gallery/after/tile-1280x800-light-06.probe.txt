@@ -1,17 +1,17 @@
 scene: tile-1280x800-light-06
 image: docs/design/screens/gallery/after/tile-1280x800-light-06.png
 pixels: 1280x800
-sha256: b6fd31fb4938aaa4b4bbde203c1cf17422ef2b99d980ac0ffc9c430f3b9e8b91
-frame: 264 distinct colours, 50% dominant
-taken: 2026-12-03T01:26:38.263Z
+sha256: a7bc90def97df6ff2fd4a568a3f8da0b73bb84995831d2e59ef3b9dd2870cc3a
+frame: 220 distinct colours, 53.8% dominant
+taken: 2026-12-03T01:36:07.979Z
 
-tile: 6 of 9
-scroll: 3837 (asked 3837)
-covers: 3837–4637 of 6605 px
+tile: 6 of 10
+scroll: 3789 (asked 3789)
+covers: 3789–4589 of 7072 px
 header: static — a tiled pass does not paint the sticky banner over the content
-sections: menu, tooltip, dialog
-specimens whole in frame: 9
-specimens crossing this tile's edge: dialog:busy, dialog:confirm, dialog:danger, dialog:default
+sections: dock, toolbar, menu
+specimens whole in frame: 14
+specimens crossing this tile's edge: none
 horizontal overflow: 0px
 
-whole: menu:default, menu:hover, menu:checked, menu:disabled, menu:separator, menu:danger, tooltip:above, tooltip:below, tooltip:wide
+whole: dock:right, dock:bottom, toolbar:default, toolbar:with-separator, toolbar:disabled, menu:default, menu:hover, menu:pressed, menu:checked, menu:disabled, menu:separator, menu:danger, menu:closed, menu:header

@@ -1,17 +1,17 @@
 scene: tile-1440x900-light-05
 image: docs/design/screens/gallery/after/tile-1440x900-light-05.png
 pixels: 1440x900
-sha256: 20cfd7b7609f6bdf46eb8ff0c32f11e06857c65fdaa0e655112eccd765a04465
-frame: 200 distinct colours, 64.6% dominant
-taken: 2026-12-03T01:25:27.344Z
+sha256: 738214e4e6e2b91900a50d6ed3ebd54957033b14b0a5fcaf3c69c78a2007a8db
+frame: 204 distinct colours, 56.4% dominant
+taken: 2026-12-03T01:34:48.835Z
 
-tile: 5 of 8
-scroll: 3347 (asked 3347)
-covers: 3347–4247 of 6588 px
+tile: 5 of 9
+scroll: 3269 (asked 3269)
+covers: 3269–4169 of 7080 px
 header: static — a tiled pass does not paint the sticky banner over the content
-sections: dock, toolbar, menu, tooltip
-specimens whole in frame: 11
-specimens crossing this tile's edge: tooltip:above, tooltip:below, tooltip:wide
+sections: table, panel, dock, toolbar
+specimens whole in frame: 10
+specimens crossing this tile's edge: toolbar:default, toolbar:disabled, toolbar:with-separator
 horizontal overflow: 0px
 
-whole: dock:right, dock:bottom, toolbar:default, toolbar:with-separator, toolbar:disabled, menu:default, menu:hover, menu:checked, menu:disabled, menu:separator, menu:danger
+whole: table:empty, table:compact, table:row-actions, panel:default, panel:with-actions, panel:with-foot, panel:collapsed, panel:busy, dock:right, dock:bottom

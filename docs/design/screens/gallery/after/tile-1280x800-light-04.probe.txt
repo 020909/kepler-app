@@ -1,17 +1,17 @@
 scene: tile-1280x800-light-04
 image: docs/design/screens/gallery/after/tile-1280x800-light-04.png
 pixels: 1280x800
-sha256: 95c7afd2bb86baacdbce8f30a7cf25d208f897a0bf6567fc316a418861dea5bd
-frame: 244 distinct colours, 56.6% dominant
-taken: 2026-12-03T01:26:30.889Z
+sha256: e9f512397a9c5372cdc453c33d06fa3e009f158beeb85767825f252f6f6be570
+frame: 219 distinct colours, 64.8% dominant
+taken: 2026-12-03T01:36:00.629Z
 
-tile: 4 of 9
-scroll: 2258 (asked 2258)
-covers: 2258–3058 of 6605 px
+tile: 4 of 10
+scroll: 2228 (asked 2228)
+covers: 2228–3028 of 7072 px
 header: static — a tiled pass does not paint the sticky banner over the content
-sections: tree-row, table, panel
-specimens whole in frame: 12
-specimens crossing this tile's edge: panel:busy, panel:collapsed, panel:default, panel:with-actions, panel:with-foot
+sections: tabs, sidebar-item, tree-row, table
+specimens whole in frame: 14
+specimens crossing this tile's edge: none
 horizontal overflow: 0px
 
-whole: tree-row:default, tree-row:level-2, tree-row:expanded, tree-row:selected, tree-row:hover, tree-row:focus, table:default, table:sorted, table:selected, table:hover, table:empty, table:compact
+whole: tabs:disabled, sidebar-item:default, sidebar-item:hover, sidebar-item:pressed, sidebar-item:current, sidebar-item:focus, sidebar-item:disabled, tree-row:default, tree-row:level-2, tree-row:expanded, tree-row:selected, tree-row:hover, tree-row:pressed, tree-row:focus

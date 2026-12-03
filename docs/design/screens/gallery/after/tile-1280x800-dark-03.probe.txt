@@ -1,17 +1,17 @@
 scene: tile-1280x800-dark-03
 image: docs/design/screens/gallery/after/tile-1280x800-dark-03.png
 pixels: 1280x800
-sha256: b7a40f4abd8906d2b66abbca54433914d20edc2a23b4cd32c47af0a3155f0b2d
-frame: 224 distinct colours, 58.8% dominant
-taken: 2026-12-03T01:25:52.108Z
+sha256: d9f8709c3c6c9caaaa076c90fc43c3f912b5d8cfc286aaf0d2e051246427f46a
+frame: 255 distinct colours, 55.3% dominant
+taken: 2026-12-03T01:35:17.480Z
 
-tile: 3 of 9
-scroll: 1460 (asked 1460)
-covers: 1460–2260 of 6605 px
+tile: 3 of 10
+scroll: 1462 (asked 1462)
+covers: 1462–2262 of 7072 px
 header: static — a tiled pass does not paint the sticky banner over the content
-sections: input, select, tabs, sidebar-item, tree-row
-specimens whole in frame: 16
-specimens crossing this tile's edge: tree-row:default, tree-row:expanded, tree-row:hover, tree-row:level-2, tree-row:selected
+sections: input, select, tabs
+specimens whole in frame: 17
+specimens crossing this tile's edge: tabs:disabled
 horizontal overflow: 0px
 
-whole: input:disabled, input:with-hint, select:default, select:focus, select:invalid, select:disabled, tabs:segmented, tabs:strip, tabs:hover, tabs:focus, tabs:disabled, sidebar-item:default, sidebar-item:hover, sidebar-item:current, sidebar-item:focus, sidebar-item:disabled
+whole: input:hover, input:pressed, input:focus, input:invalid, input:disabled, input:with-hint, select:default, select:hover, select:pressed, select:focus, select:invalid, select:disabled, tabs:segmented, tabs:strip, tabs:hover, tabs:pressed, tabs:focus

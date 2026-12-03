@@ -1,17 +1,17 @@
 scene: tile-1440x900-light-04
 image: docs/design/screens/gallery/after/tile-1440x900-light-04.png
 pixels: 1440x900
-sha256: 9c94d4b4dc56337cf1a5b6d9e4a149b160707290a59aa3a9cfd312d4030544e6
-frame: 210 distinct colours, 48.9% dominant
-taken: 2026-12-03T01:25:23.658Z
+sha256: 52cedb5239b0ce566e409b74eaae4a6b9d9c8536e6cb68e1b2fd00c811177979
+frame: 222 distinct colours, 50% dominant
+taken: 2026-12-03T01:34:45.006Z
 
-tile: 4 of 8
-scroll: 2576 (asked 2576)
-covers: 2576–3476 of 6588 px
+tile: 4 of 9
+scroll: 2555 (asked 2555)
+covers: 2555–3455 of 7080 px
 header: static — a tiled pass does not paint the sticky banner over the content
-sections: table, panel, dock
-specimens whole in frame: 11
-specimens crossing this tile's edge: dock:bottom, dock:right
+sections: sidebar-item, tree-row, table
+specimens whole in frame: 13
+specimens crossing this tile's edge: table:compact, table:empty, table:row-actions
 horizontal overflow: 0px
 
-whole: table:default, table:sorted, table:selected, table:hover, table:empty, table:compact, panel:default, panel:with-actions, panel:with-foot, panel:collapsed, panel:busy
+whole: sidebar-item:disabled, tree-row:default, tree-row:level-2, tree-row:expanded, tree-row:selected, tree-row:hover, tree-row:pressed, tree-row:focus, table:default, table:sorted, table:selected, table:hover, table:pressed

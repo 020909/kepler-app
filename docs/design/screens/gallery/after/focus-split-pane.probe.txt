@@ -1,23 +1,23 @@
 scene: focus-split-pane
 image: docs/design/screens/gallery/after/focus-split-pane.png
 pixels: 1440x900
-sha256: b558cb88706db106883bbf55878e154c5783719cf6321eaf2a63543b7ead669b
-frame: 161 distinct colours, 68.3% dominant
-taken: 2026-12-03T01:28:42.001Z
+sha256: e9f52398c50f1806fb1d346c2bf08c31f713d822a1405bf0c6ddbbd5d22371af
+frame: 162 distinct colours, 68.3% dominant
+taken: 2026-12-03T01:38:58.192Z
 
 section: split-pane — Split pane
 focusable in section: 3
 focused: div#root > div.gal > section#gal-split-pane.gal-section:nth-of-type(21) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(1) > div.gal-stage > div.k-split > div.k-split-handle:nth-of-type(2)
 selector resolves: true
 focused tag: div — 
-focus method: keyboard · 76 Tab presses
+focus method: keyboard · 106 Tab presses
 focus-visible: true
 outline: 2px solid rgb(59, 130, 246)
 outline-offset: 2px
 ring drawn: true
 document focused: true — a hidden window takes focus only because :focus needs it
 focused in view: true
-focused box: 1x118 at 135,488
-scrolled to: 5688
+focused box: 1x118 at 135,489
+scrolled to: 6180
 sections in frame: skeleton, status-bar, split-pane, logo
 this section in frame: true

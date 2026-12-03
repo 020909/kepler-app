@@ -1,17 +1,17 @@
 scene: tile-1280x800-light-01
 image: docs/design/screens/gallery/after/tile-1280x800-light-01.png
 pixels: 1280x800
-sha256: 6d7e066b551c8d8bde3d785f27185407d932f1b41a1284eebadf669f67279ad1
-frame: 423 distinct colours, 45.6% dominant
-taken: 2026-12-03T01:26:19.865Z
+sha256: 555d1c81fc84c71a1012f1fced9e3aa4b9f4983c9a3b40d9b4027c16963d6007
+frame: 365 distinct colours, 46.8% dominant
+taken: 2026-12-03T01:35:49.502Z
 
-tile: 1 of 9
+tile: 1 of 10
 scroll: 0 (asked 0)
-covers: 0–800 of 6605 px
+covers: 0–800 of 7072 px
 header: static — a tiled pass does not paint the sticky banner over the content
 sections: button
 specimens whole in frame: 5
-specimens crossing this tile's edge: button:busy, button:disabled, button:focus, button:pressed, button:small
+specimens crossing this tile's edge: button:danger, button:danger-hover, button:danger-pressed, button:hover, button:pressed
 horizontal overflow: 0px
 
-whole: button:default, button:primary, button:ghost, button:danger, button:hover
+whole: button:default, button:primary, button:primary-hover, button:primary-pressed, button:ghost

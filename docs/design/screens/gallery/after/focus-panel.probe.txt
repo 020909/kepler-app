@@ -1,23 +1,23 @@
 scene: focus-panel
 image: docs/design/screens/gallery/after/focus-panel.png
 pixels: 1440x900
-sha256: 9725371dcf9911787536a428d7baede027a91a6c5c417353867422dce7a6afa5
-frame: 189 distinct colours, 59.7% dominant
-taken: 2026-12-03T01:27:39.944Z
+sha256: dda0fed24343c1022359cbef61a30d1302b5ceb860fb7ca44956234e05518c2a
+frame: 188 distinct colours, 59.3% dominant
+taken: 2026-12-03T01:37:33.768Z
 
 section: panel — Panel
 focusable in section: 1
 focused: div#root > div.gal > section#gal-panel.gal-section:nth-of-type(10) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(2) > div.gal-stage > section.k-panel > header.k-panel-head > div.k-panel-actions > button.k-btn
 selector resolves: true
 focused tag: button — Recompute
-focus method: keyboard · 49 Tab presses
+focus method: keyboard · 72 Tab presses
 focus-visible: true
 outline: 2px solid rgb(59, 130, 246)
 outline-offset: 2px
 ring drawn: true
 document focused: true — a hidden window takes focus only because :focus needs it
 focused in view: true
-focused box: 82x26 at 465,143
-scrolled to: 2972
+focused box: 82x24 at 465,139
+scrolled to: 3475
 sections in frame: table, panel, dock, toolbar, menu
 this section in frame: true

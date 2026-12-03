@@ -1,23 +1,23 @@
 scene: focus-table
 image: docs/design/screens/gallery/after/focus-table.png
 pixels: 1440x900
-sha256: 6a799ee023341453d88b62e6fffbc78d961badecfb1d9c8d63a649afddfd60f5
-frame: 185 distinct colours, 52% dominant
-taken: 2026-12-03T01:27:33.538Z
+sha256: 0abcf63df346a744beea81fbb54a6dc304c1f0ddeee0c5781151d7843d3ee417
+frame: 192 distinct colours, 48.1% dominant
+taken: 2026-12-03T01:37:24.274Z
 
 section: table — Table
-focusable in section: 0
-focused: none
-selector resolves: null
-focused tag: none — 
-focus method: none
-focus-visible: null
-outline: none
-outline-offset: none
-ring drawn: no focus to draw one from
+focusable in section: 4
+focused: div#root > div.gal > section#gal-table.gal-section:nth-of-type(9) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(3) > div.gal-stage > table.k-table > tbody > tr:nth-of-type(2)
+selector resolves: true
+focused tag: tr — pusht-1900pass
+focus method: keyboard · 68 Tab presses
+focus-visible: true
+outline: 2px solid rgb(59, 130, 246)
+outline-offset: 2px
+ring drawn: true
 document focused: true — a hidden window takes focus only because :focus needs it
-focused in view: null
-focused box: none
-scrolled to: 2493
+focused in view: true
+focused box: 242x32 at 600,202
+scrolled to: 2979
 sections in frame: tree-row, table, panel, dock
 this section in frame: true

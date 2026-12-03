@@ -1,23 +1,23 @@
 scene: focus-menu
 image: docs/design/screens/gallery/after/focus-menu.png
 pixels: 1440x900
-sha256: aae45f8a67f37640dfaf4d0a34af2cee5e0cc69e6eafb8e54c0a50f1a5ec36bc
-frame: 255 distinct colours, 53.9% dominant
-taken: 2026-12-03T01:27:56.117Z
+sha256: c8d8b39b2769181bddf199e1394de1f250d51c210b1253fcd5d95a62508983c1
+frame: 259 distinct colours, 47.3% dominant
+taken: 2026-12-03T01:37:56.206Z
 
 section: menu — Menu
-focusable in section: 11
+focusable in section: 18
 focused: div#root > div.gal > section#gal-menu.gal-section:nth-of-type(13) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(1) > div.gal-stage > div.k-menu > div:nth-of-type(1) > button.k-menu-item
 selector resolves: true
 focused tag: button — Open
-focus method: keyboard · 54 Tab presses
+focus method: keyboard · 77 Tab presses
 focus-visible: true
 outline: 2px solid rgb(59, 130, 246)
 outline-offset: 2px
 ring drawn: true
 document focused: true — a hidden window takes focus only because :focus needs it
 focused in view: true
-focused box: 210x28 at 42,126
-scrolled to: 3758
+focused box: 210x28 at 42,121
+scrolled to: 4247
 sections in frame: toolbar, menu, tooltip, dialog
 this section in frame: true

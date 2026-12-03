@@ -1,17 +1,17 @@
 scene: tile-1280x800-dark-05
 image: docs/design/screens/gallery/after/tile-1280x800-dark-05.png
 pixels: 1280x800
-sha256: 90940f0a34e500c0c1f9168d057ec4305b4740bbc4dae146ac2824e583bdeebc
-frame: 181 distinct colours, 57.2% dominant
-taken: 2026-12-03T01:25:59.434Z
+sha256: 3d8c957d82e88d14a7fefdb507498b91171c301cfedefa6c806b56d71c58e1c2
+frame: 195 distinct colours, 49.9% dominant
+taken: 2026-12-03T01:35:24.936Z
 
-tile: 5 of 9
-scroll: 3051 (asked 3051)
-covers: 3051–3851 of 6605 px
+tile: 5 of 10
+scroll: 3028 (asked 3028)
+covers: 3028–3828 of 7072 px
 header: static — a tiled pass does not paint the sticky banner over the content
-sections: panel, dock, toolbar, menu
-specimens whole in frame: 10
-specimens crossing this tile's edge: menu:checked, menu:default, menu:disabled, menu:hover, menu:separator
+sections: table, panel, dock
+specimens whole in frame: 13
+specimens crossing this tile's edge: dock:bottom, dock:right
 horizontal overflow: 0px
 
-whole: panel:default, panel:with-actions, panel:with-foot, panel:collapsed, panel:busy, dock:right, dock:bottom, toolbar:default, toolbar:with-separator, toolbar:disabled
+whole: table:default, table:sorted, table:selected, table:hover, table:pressed, table:empty, table:compact, table:row-actions, panel:default, panel:with-actions, panel:with-foot, panel:collapsed, panel:busy

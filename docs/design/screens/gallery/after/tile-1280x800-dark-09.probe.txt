@@ -1,17 +1,17 @@
 scene: tile-1280x800-dark-09
 image: docs/design/screens/gallery/after/tile-1280x800-dark-09.png
 pixels: 1280x800
-sha256: be8ea07cb3f3f80db7d99378de52445063898b1d9d72792a161de3d560ffc2c1
-frame: 170 distinct colours, 68.9% dominant
-taken: 2026-12-03T01:26:13.952Z
+sha256: caac1d8c70312b6993def876e1591de5f2fc3ab4800ea23f6eea2ef22783c9e6
+frame: 179 distinct colours, 62.3% dominant
+taken: 2026-12-03T01:35:39.763Z
 
-tile: 9 of 9
-scroll: 5805 (asked 5805)
-covers: 5805–6605 of 6605 px
+tile: 9 of 10
+scroll: 5925 (asked 5925)
+covers: 5925–6725 of 7072 px
 header: static — a tiled pass does not paint the sticky banner over the content
-sections: skeleton, status-bar, split-pane, logo
+sections: empty-state, skeleton, status-bar, split-pane
 specimens whole in frame: 10
-specimens crossing this tile's edge: skeleton:block, skeleton:circle, skeleton:paragraph, skeleton:text
+specimens crossing this tile's edge: split-pane:focus, split-pane:horizontal, split-pane:vertical
 horizontal overflow: 0px
 
-whole: status-bar:default, status-bar:with-verdict, status-bar:busy, split-pane:horizontal, split-pane:vertical, split-pane:focus, logo:16px, logo:20px, logo:24px, logo:32px
+whole: empty-state:default, empty-state:with-action, empty-state:compact, skeleton:text, skeleton:block, skeleton:circle, skeleton:paragraph, status-bar:default, status-bar:with-verdict, status-bar:busy

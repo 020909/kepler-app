@@ -1,9 +1,9 @@
 scene: focus-status-bar
 image: docs/design/screens/gallery/after/focus-status-bar.png
 pixels: 1440x900
-sha256: 1df779dbc6df43e8a33ee0647aa57cb2048c75a876c018df8bd14142b30dce1e
-frame: 161 distinct colours, 68.3% dominant
-taken: 2026-12-03T01:28:34.760Z
+sha256: 3bd2b623e26fbaf8201e0163b392b2b93e806e4cf2c2fbcfbc684766a3929032
+frame: 162 distinct colours, 68.3% dominant
+taken: 2026-12-03T01:38:47.524Z
 
 section: status-bar — Status bar
 focusable in section: 0
@@ -18,6 +18,6 @@ ring drawn: no focus to draw one from
 document focused: true — a hidden window takes focus only because :focus needs it
 focused in view: null
 focused box: none
-scrolled to: 5688
+scrolled to: 6180
 sections in frame: skeleton, status-bar, split-pane, logo
 this section in frame: true
