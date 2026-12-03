@@ -441,3 +441,85 @@
 .episode-sync-stream {
   color: var(--mute);
 }
+
+
+/*
+ * Visualise is a long page — the query, the facts, the scene, the table — so the station scrolls
+ * as one and nothing in it is squeezed to fit the window: the table keeps its own height and the
+ * key strip sits under it rather than on top of it.
+ */
+.station.episode-station {
+  overflow-y: auto;
+}
+
+.station.episode-station > * {
+  flex: none;
+}
+
+/* The dataset's facts on one quiet line; the full path is in the folder's own tooltip elsewhere. */
+.episode-station .episode-facts {
+  overflow: hidden;
+  color: var(--mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.episode-strip {
+  position: static;
+}
+
+.spatial-synthetic.clamp-1 {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* The episode list beside the cameras needs room for its columns: 40 % of the split, never under 420 px. */
+.episode-station .station-split {
+  grid-template-columns: minmax(0, 58%) minmax(0, 1fr);
+}
+
+/* The table keeps the width its eight columns need and scrolls sideways when the pane is narrower. */
+.episode-station .station-pane.is-list {
+  overflow-x: auto;
+}
+
+.episode-station .station-pane.is-list > * {
+  min-width: 760px;
+}
+
+/* The facts stay on one line and give way at the end rather than wrapping. */
+.episode-station .episode-facts {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.episode-station .episode-fact-wrap {
+  flex: none;
+}
+
+/* The sync footing is a badge in the sans, its verdict tint behind it, not a line of amber code. */
+.episode-sync-badge {
+  padding: 1px var(--space-8);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-family: var(--font-sans);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-500);
+}
+
+.episode-sync[data-sync-basis='assumed'] .episode-sync-badge {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+
+.episode-sync-stream {
+  font-family: var(--font-sans);
+}
+
+/* The page scrolls, so the table needs its own bounded height: its virtual window stays a window. */
+.episode-station .episode-table {
+  height: 480px;
+  flex: none;
+}

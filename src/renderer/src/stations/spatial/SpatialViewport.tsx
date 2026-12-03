@@ -328,7 +328,10 @@ export function SpatialViewport({
           <p className="spatial-caption">{caption}</p>
         </div>
         <div className="spatial-words">
-          <p className="spatial-synthetic">
+          <p
+            className="spatial-synthetic clamp-1"
+            title={`Synthetic sweep, not a measurement: ${instrument.beams} \u00d7 ${instrument.azimuth} rays cast in this window against the ${SO101_SOURCE.robot} published as ${SO101_SOURCE.model}, at a scripted pose. No lidar, no rig and no recorded joint states exist on this machine.`}
+          >
             <span className="spatial-mark">synthetic</span>
             {` sweep, not a measurement: ${instrument.beams} \u00d7 ${instrument.azimuth} rays cast in this window against the ${SO101_SOURCE.robot} published as ${SO101_SOURCE.model}, at a scripted pose. No lidar, no rig and no recorded joint states exist on this machine.`}
           </p>

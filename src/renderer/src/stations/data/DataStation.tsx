@@ -154,8 +154,8 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
         <h1 className="station-title" id="data-title">
           Data
         </h1>
-        <p className="data-identity" data-dataset-id={source.dataset.id}>
-          {source.dataset.id} · {source.dataset.format} · {source.dataset.episodes} episodes · {source.dataset.fps === null ? 'no fps' : `${source.dataset.fps} fps`} · {source.dataset.robot ?? 'robot unnamed'} ·{' '}
+        <p className="data-identity" data-dataset-id={source.dataset.id} title={source.dataset.id}>
+          {source.dataset.id.split('/').filter(Boolean).pop() ?? source.dataset.id} · {source.dataset.format} · {source.dataset.episodes} episodes · {source.dataset.fps === null ? 'no fps' : `${source.dataset.fps} fps`} · {source.dataset.robot ?? 'robot unnamed'} ·{' '}
           {source.dataset.licence ?? 'licence unnamed'}
         </p>
       </header>

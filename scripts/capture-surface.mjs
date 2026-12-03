@@ -239,6 +239,14 @@ const SCENES = {
     rows: '[data-workbench]',
     settle: 2500,
   },
+  /** visualise with the real PushT dataset (206 episodes) from the conformance cache. */
+  'pusht-visualise-1440x900': { size: [1440, 900], station: 'visualise', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
+  /** data with the real PushT dataset (206 episodes) from the conformance cache. */
+  'pusht-data-1440x900': { size: [1440, 900], station: 'data', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
+  /** evaluate with the real PushT dataset (206 episodes) from the conformance cache. */
+  'pusht-evaluate-1440x900': { size: [1440, 900], station: 'evaluate', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
+  /** replay with the real PushT dataset (206 episodes) from the conformance cache. */
+  'pusht-replay-1440x900': { size: [1440, 900], station: 'replay', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
   /** Code with a real project open: the tree, a file in the editor, and the bindings beside it. */
   'code-project-1280x800': {
     size: [1280, 800],

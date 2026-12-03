@@ -581,11 +581,11 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           )}
           <footer className="station-strip episode-strip">
             <span className="episode-strip-key mono">J</span>
-            <span className="episode-strip-what">next episode in the order on screen</span>
+            <span className="episode-strip-what" title="the next episode in the order on screen">Next</span>
             <span className="episode-strip-key mono">K</span>
-            <span className="episode-strip-what">previous</span>
+            <span className="episode-strip-what">Previous</span>
             <span className="episode-strip-key mono">Esc</span>
-            <span className="episode-strip-what">clears the selection</span>
+            <span className="episode-strip-what">Clear</span>
             <span className="episode-strip-tail">
               {row === null
                 ? 'nothing selected'

@@ -77,7 +77,8 @@
   font-size: var(--type-micro);
 }
 
-.data-columns {
+/* Scoped to the drawer: the Data station has its own `.data-columns`, and a bare class here set it to three. */
+[data-data-diff] .data-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-12);
@@ -100,7 +101,7 @@
   color: var(--mute);
 }
 
-.data-list {
+[data-data-diff] .data-list {
   margin: 0;
   padding: 0;
   list-style: none;
