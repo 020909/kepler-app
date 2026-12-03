@@ -61,9 +61,16 @@ export function EditorPane(): JSX.Element {
     void import('@renderer/editor/monaco').then((module) => {
       if (cancelled || host.current === null) return;
       library.current = module;
+      // The editor follows the shell's theme; a module without the helper (a test double) gets dark.
+      let theme = 'kepler';
+      try {
+        theme = module.editorTheme();
+      } catch {
+        theme = 'kepler';
+      }
       instance = module.monaco.editor.create(host.current, {
         value: '',
-        theme: 'kepler',
+        theme,
         fontSize: module.EDITOR_FONT_SIZE,
         fontFamily: module.EDITOR_FONT_FAMILY,
         fontLigatures: true,

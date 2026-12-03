@@ -92,7 +92,9 @@ export function CommandPalette(props: {
             options and groups, and a paragraph inside one is a list that claims to be a list. */}
         {results.length === 0 ? (
           <p className="palette-empty" data-palette-empty role="status">
-            Nothing in this project matches “{query.trim()}”.
+            {query.trim() === ''
+              ? 'Nothing is indexed yet. Open a folder and its runs, files and datasets appear here.'
+              : `Nothing in this project matches “${query.trim()}”.`}
           </p>
         ) : null}
         <div className="palette-results" id="palette-results" role="listbox" aria-label="Results">

@@ -81,11 +81,12 @@
   color: var(--ink);
 }
 
-/* A refusal shows before the choice, not after it. */
+/* What an action needs shows before the choice, not after it — in the muted grey: an unmet
+   precondition is a fact about the folder, not a failure, and red is kept for verdicts. */
 .actions-entry-refusal {
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  color: var(--fail);
+  color: var(--mute);
 }
 
 .actions-preview {

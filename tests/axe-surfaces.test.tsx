@@ -224,7 +224,7 @@ describe('axe over every surface the shell mounts', () => {
   it('the command palette, open over the shell', async () => {
     await render();
     await open(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', metaKey: true, shiftKey: true, bubbles: true }));
     });
     await audit('command palette', '[data-command-palette]');
   });
@@ -263,7 +263,7 @@ describe('axe over every surface the shell mounts', () => {
     await open(() => useKeplerStore.getState().setStation('data'));
     await audit('station: data, folder open', '.station, [data-data]');
     await open(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', metaKey: true, shiftKey: true, bubbles: true }));
     });
     expect(container.querySelectorAll('[role="option"]').length).toBeGreaterThan(0);
     await audit('command palette with rows', '[role="option"]');

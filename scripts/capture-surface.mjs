@@ -224,9 +224,21 @@ const SCENES = {
     settle: 3000,
   },
   /** The command palette, opened by its key, over Home. */
-  'palette-1280x800': { size: [1280, 800], station: 'loop', keys: ['Meta+K'], rows: '.rail-station[data-station]', settle: 1500 },
+  'palette-1280x800': { size: [1280, 800], station: 'loop', params: { fossils: path.resolve('fixtures/demo') }, keys: ['Meta+Shift+P'], rows: '.rail-station[data-station]', settle: 2000 },
+  /** The actions over the open folder, on ⌘K. */
+  'actions-1280x800': { size: [1280, 800], station: 'loop', params: { fossils: path.resolve('fixtures/demo') }, keys: ['Meta+K'], rows: '.rail-station[data-station]', settle: 2000 },
   /** Settings, opened from the rail. */
   'settings-1280x800': { size: [1280, 800], station: 'loop', clicks: ['[data-rail-settings]'], rows: '.rail-station[data-station]', settle: 1500 },
+  'light-loop-1280x800': { size: [1280, 800], station: 'loop', theme: 'light', rows: '.rail-station[data-station]', settle: 1800 },
+  'light-data-1280x800': { size: [1280, 800], station: 'data', theme: 'light', rows: '.rail-station[data-station]', settle: 1800 },
+  'light-code-1280x800': {
+    size: [1280, 800],
+    station: 'code',
+    theme: 'light',
+    params: { project: path.resolve('fixtures/demo'), file: path.resolve('fixtures/demo/source/train_diffusion_unet_image_workspace.py') },
+    rows: '[data-workbench]',
+    settle: 2500,
+  },
   /** Code with a real project open: the tree, a file in the editor, and the bindings beside it. */
   'code-project-1280x800': {
     size: [1280, 800],
@@ -809,6 +821,11 @@ async function capture(name) {
      * without a second harness. It is off unless somebody sets it.
      */
     if (extraCss !== null) await webContents.insertCSS(extraCss);
+    /** A scene may photograph the light theme: the same attribute Settings writes on the root. */
+    if (scene.theme !== undefined) {
+      await webContents.executeJavaScript(`document.documentElement.setAttribute('data-theme', ${JSON.stringify(scene.theme)}); true`);
+      await sleep(SETTLE_MS);
+    }
     if (scene.station !== undefined) {
       await click(webContents, `[data-station="${scene.station}"]`);
       await sleep(SETTLE_MS);
@@ -816,6 +833,14 @@ async function capture(name) {
     if (scene.trainView !== undefined) {
       await click(webContents, `[data-train-view="${scene.trainView}"]`);
       await sleep(SETTLE_MS);
+    }
+    /** Keys a scene presses, as "Meta+K": dispatched on the window the way the shell listens for them. */
+    for (const chord of scene.keys ?? []) {
+      const parts = chord.split('+');
+      const key = parts.pop();
+      const init = { key: key.length === 1 ? key.toLowerCase() : key, metaKey: parts.includes('Meta'), ctrlKey: parts.includes('Control'), shiftKey: parts.includes('Shift'), bubbles: true };
+      await webContents.executeJavaScript(`window.dispatchEvent(new KeyboardEvent('keydown', ${JSON.stringify(init)})); true`);
+      await sleep(SETTLE_MS / 3);
     }
     /** The presses a scene makes before the frame, in the order a person makes them. */
     for (const selector of scene.clicks ?? []) {

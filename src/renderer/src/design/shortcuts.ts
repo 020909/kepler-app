@@ -31,7 +31,7 @@ const STATION_SHORTCUTS: readonly Shortcut[] = STATION_IDS.map((station, index) 
 
 export const SHORTCUTS: readonly Shortcut[] = [
   ...STATION_SHORTCUTS,
-  { keys: 'cmd+k', label: 'Command palette', action: 'palette' },
+  { keys: 'cmd+shift+p', label: 'Command palette', action: 'palette' },
   { keys: 'cmd+j', label: 'Toggle dock', action: 'dock' },
   { keys: 'f8', label: 'Next finding', action: 'findings' },
   { keys: 'escape', label: 'Halt the mock target', action: 'halt' },

@@ -214,7 +214,8 @@ export function App(): JSX.Element {
   }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      // ⌘⇧P, as Cursor binds it: ⌘K is the actions over the open folder, and later inline edit.
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'p') {
         event.preventDefault();
         setPaletteOpen((open) => !open);
       }

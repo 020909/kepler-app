@@ -225,7 +225,7 @@ export function ActionSurface({
               <span className="actions-label">{row.label}</span>
               {row.refusal === null ? null : (
                 <span className="actions-entry-refusal" data-refusal-code={row.refusal.code}>
-                  {row.refusal.sentence}
+                  {`Needs ${row.refusal.sentence}`}
                 </span>
               )}
             </li>

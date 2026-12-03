@@ -124,10 +124,11 @@ describe('the settings model', () => {
     const reserved = rebind(SHORTCUTS, 'Escape', 'palette');
     expect(reserved.ok).toBe(false);
     if (!reserved.ok) expect(reserved.refusal).toContain('reserved');
-    const taken = rebind(SHORTCUTS, 'cmd+k', 'dock');
+    // The palette moved to ⌘⇧P with the A3 redesign, as Cursor binds it.
+    const taken = rebind(SHORTCUTS, 'cmd+shift+p', 'dock');
     expect(taken.ok).toBe(false);
     if (!taken.ok) expect(taken.refusal).toContain('already means');
-    const fine = rebind(SHORTCUTS, 'cmd+shift+p', 'palette', 'Palette (second)');
+    const fine = rebind(SHORTCUTS, 'cmd+alt+p', 'palette', 'Palette (second)');
     expect(fine.ok).toBe(true);
   });
 });

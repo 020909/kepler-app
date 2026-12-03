@@ -156,8 +156,9 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     if (letter === 'j' && event.shiftKey !== true) {
       return { kind: 'operation' };
     }
-    // Shift P is the consent surface: the bytes that would leave, and the decision about them.
-    if (letter === 'p' && event.shiftKey === true) {
+    // Shift E is the consent surface: the bytes that would leave (egress), and the decision about
+    // them. It was Shift P until the palette took ⌘⇧P, as Cursor binds it.
+    if (letter === 'e' && event.shiftKey === true) {
       return { kind: 'consent' };
     }
     const station = stationForDigit(event.key);
