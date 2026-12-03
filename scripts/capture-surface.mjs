@@ -247,6 +247,15 @@ const SCENES = {
   'pusht-evaluate-1440x900': { size: [1440, 900], station: 'evaluate', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
   /** replay with the real PushT dataset (206 episodes) from the conformance cache. */
   'pusht-replay-1440x900': { size: [1440, 900], station: 'replay', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
+  /** Evaluate with the honest A/B fixture loaded as the project's comparison.json. */
+  'ab-evaluate-1440x900': {
+    size: [1440, 900],
+    station: 'evaluate',
+    params: { project: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/ab-project') },
+    clicks: ['[data-empty-action]'],
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
   /** Code with a real project open: the tree, a file in the editor, and the bindings beside it. */
   'code-project-1280x800': {
     size: [1280, 800],

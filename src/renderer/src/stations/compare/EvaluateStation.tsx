@@ -301,8 +301,8 @@ export function EvaluateStation(): JSX.Element {
                           {row.scene}
                         </button>
                       </td>
-                      <td>{row.baseline === null ? 'not run' : row.baseline ? 'pass' : 'fail'}</td>
-                      <td>{row.candidate === null ? 'not run' : row.candidate ? 'pass' : 'fail'}</td>
+                      <td data-outcome={row.baseline === null ? 'none' : row.baseline ? 'pass' : 'fail'}>{row.baseline === null ? 'not run' : row.baseline ? 'pass' : 'fail'}</td>
+                      <td data-outcome={row.candidate === null ? 'none' : row.candidate ? 'pass' : 'fail'}>{row.candidate === null ? 'not run' : row.candidate ? 'pass' : 'fail'}</td>
                       <td>{row.category}</td>
                     </tr>
                   ))}

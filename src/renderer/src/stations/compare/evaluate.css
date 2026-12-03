@@ -308,3 +308,102 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+
+/*
+ * The verdict as a metric row, after Vercel's and Linear's stat headers: the difference large on
+ * the left, then the interval, the test and the pairs as quiet facts, the status as a badge on the
+ * right, and the one sentence under them. The card edge takes the verdict tint only when it is not
+ * a plain report.
+ */
+.evaluate-verdict {
+  grid-template-columns: auto auto auto auto 1fr;
+  align-items: center;
+  gap: var(--space-8) var(--space-24);
+  padding: var(--space-16) var(--space-24);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.evaluate-delta {
+  font-size: var(--type-stat);
+  line-height: var(--leading-stat);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.01em;
+}
+
+.evaluate-status {
+  justify-self: end;
+  padding: 1px var(--space-8);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--body);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-500);
+}
+
+.evaluate-status::first-letter {
+  text-transform: uppercase;
+}
+
+.evaluate-verdict .evaluate-sentence {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+/* The matrix in the same card table as Data's episode list; pass and fail as a verdict dot. */
+.evaluate-matrix {
+  overflow: hidden;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.evaluate-matrix th {
+  height: 32px;
+  color: var(--mute);
+  font-size: var(--type-label);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.evaluate-matrix :is(th, td) {
+  padding-left: var(--space-16);
+}
+
+.evaluate-matrix tbody tr:hover > td {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.evaluate-matrix td[data-outcome] {
+  color: var(--body);
+}
+
+.evaluate-matrix td[data-outcome]::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-8);
+  border-radius: var(--radius-full);
+  background: var(--mute);
+  vertical-align: middle;
+}
+
+.evaluate-matrix td[data-outcome='pass']::before {
+  background: var(--pass);
+}
+
+.evaluate-matrix td[data-outcome='fail']::before {
+  background: var(--fail);
+}
+
+.evaluate-scene {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
