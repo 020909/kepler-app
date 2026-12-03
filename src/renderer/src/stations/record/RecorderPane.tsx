@@ -114,9 +114,18 @@ export function RecorderPane({ api }: { readonly api?: RefObject<RecorderApi | n
       <p className="recorder-line" data-recorder-line>
         {view === null ? 'No session open' : view.line}
       </p>
-      <p className="recorder-totals" data-recorder-totals>
-        {view === null ? 'Press S to open a session, then S again to start a take' : view.totals}
-      </p>
+      {view === null ? (
+        <p className="recorder-totals recorder-howto" data-recorder-totals title="Press S to open a session, then S again to start a take">
+          <kbd className="recorder-kbd">S</kbd>
+          <span>Open</span>
+          <kbd className="recorder-kbd">S</kbd>
+          <span>Take</span>
+        </p>
+      ) : (
+        <p className="recorder-totals" data-recorder-totals>
+          {view.totals}
+        </p>
+      )}
       {takes.length === 0 ? null : (
         <p className="recorder-discards" data-recorder-discards>
           {discarded}
@@ -132,7 +141,7 @@ export function RecorderPane({ api }: { readonly api?: RefObject<RecorderApi | n
         <button type="button" className="recorder-key" onClick={() => void run('discard')} disabled={busy || !recording}>
           <span className="recorder-key-cap">D</span> Discard
         </button>
-        <label className="recorder-reason">
+        <label className="recorder-reason" data-session={view === null ? 'closed' : 'open'}>
           Why
           <select
             value={reason}

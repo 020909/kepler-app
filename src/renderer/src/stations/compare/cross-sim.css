@@ -26,18 +26,18 @@
 }
 
 .cross-sim-label {
-  margin: 0;
+  display: flex;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--mute);
   text-transform: none;
 }
 
+/* The second engine's absence as an info chip: the words on hover and for a screen reader. */
 .cross-sim-coming-soon {
-  margin: var(--space-2) 0 0;
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--mute);
+  cursor: default;
 }
 
 .cross-sim-run {
