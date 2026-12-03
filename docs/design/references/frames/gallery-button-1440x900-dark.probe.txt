@@ -1,0 +1,29 @@
+scene: gallery-button-1440x900-dark
+image: /Users/alymaknojiya/.capy/work/l29/gallery/gallery-button-1440x900-dark.png
+pixels: 1440x900
+sha256: 4a6028d0411ae0fec29f8767fdcf6a99b85753408e2d25eb502c594ace4c7e6b
+frame: 575 distinct colours, 61.6% dominant
+taken: 2026-12-03T00:23:16.668Z
+
+anchor: button
+device pixel ratio: 1
+window: 1440x900
+gallery theme: dark
+section top: 96
+section title: Button
+section statement: One action. The primary is the neutral fill, the secondary is a hairline, the ghost is chrome only on hover.
+visible states: default, primary, ghost, danger, hover, pressed, focus, disabled, busy, small, large
+text length: 7042
+
+specimen rectangles (CSS px, page coordinates as drawn in the frame):
+  default      x=   24 y= 172 w= 269 h= 104
+  primary      x=  305 y= 172 w= 269 h= 104
+  ghost        x=  586 y= 172 w= 269 h= 104
+  danger       x=  866 y= 172 w= 269 h= 104
+  hover        x= 1147 y= 172 w= 269 h= 104
+  pressed      x=   24 y= 288 w= 269 h= 104
+  focus        x=  305 y= 288 w= 269 h= 104
+  disabled     x=  586 y= 288 w= 269 h= 104
+  busy         x=  866 y= 288 w= 269 h= 104
+  small        x= 1147 y= 288 w= 269 h= 104
+  large        x=   24 y= 404 w= 269 h= 104

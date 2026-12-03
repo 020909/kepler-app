@@ -1,0 +1,25 @@
+scene: gallery-input-1440x900-dark
+image: /Users/alymaknojiya/.capy/work/l29/gallery/gallery-input-1440x900-dark.png
+pixels: 1440x900
+sha256: b36eb5ecfb644fac1619063af5faca653f9becf56875573351c9c19eb1c0dcb3
+frame: 700 distinct colours, 61.4% dominant
+taken: 2026-12-03T00:22:57.113Z
+
+anchor: input
+device pixel ratio: 1
+window: 1440x900
+gallery theme: dark
+section top: 96
+section title: Button
+section statement: A field is one step taller than a row. Focus is the blue ring, invalid is the failure colour at the border.
+visible states: default, filled, placeholder, focus, invalid, disabled, with-hint
+text length: 7042
+
+specimen rectangles (CSS px, page coordinates as drawn in the frame):
+  default      x=   24 y= 172 w= 269 h= 118
+  filled       x=  305 y= 172 w= 269 h= 118
+  placeholder  x=  586 y= 172 w= 269 h= 118
+  focus        x=  866 y= 172 w= 269 h= 118
+  invalid      x= 1147 y= 172 w= 269 h= 118
+  disabled     x=   24 y= 302 w= 269 h= 118
+  with-hint    x=  305 y= 302 w= 269 h= 118

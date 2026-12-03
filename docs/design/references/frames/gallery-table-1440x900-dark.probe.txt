@@ -1,0 +1,24 @@
+scene: gallery-table-1440x900-dark
+image: /Users/alymaknojiya/.capy/work/l29/gallery/gallery-table-1440x900-dark.png
+pixels: 1440x900
+sha256: 736a4bb266bc1441429a61cd3d8c03e60942803e316fbb0138e23184bdc46638
+frame: 229 distinct colours, 53.7% dominant
+taken: 2026-12-03T00:23:26.366Z
+
+anchor: table
+device pixel ratio: 1
+window: 1440x900
+gallery theme: dark
+section top: 96
+section title: Button
+section statement: The dense reading. Numbers are mono, the header is micro, the selected row is the card fill.
+visible states: default, sorted, selected, hover, empty, compact
+text length: 7042
+
+specimen rectangles (CSS px, page coordinates as drawn in the frame):
+  default      x=   24 y= 172 w= 269 h= 197
+  sorted       x=  305 y= 172 w= 269 h= 197
+  selected     x=  586 y= 172 w= 269 h= 197
+  hover        x=  866 y= 172 w= 269 h= 197
+  empty        x= 1147 y= 172 w= 269 h= 197
+  compact      x=   24 y= 380 w= 269 h= 179

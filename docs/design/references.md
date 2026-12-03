@@ -10,6 +10,11 @@ and for several of them it says nothing about type scales or motion — the axis
 than filled with an impression. That is deliberate: an invented "8 px grid" is worse than a blank,
 because the blank gets checked and the invention gets built.
 
+**One section is not written that way**, and it says so where it starts: "Four primitives beside
+Vercel's, at the same zoom", at the end of this page, measures pixels — on our side from a rendered
+gallery frame and on Vercel's from their published screenshots. It is the only part of this document
+where a number is a measurement rather than a reading.
+
 ## Cursor
 
 Sources read: `https://docs.cursor.com/en/get-started/concepts` and `https://cursor.com/changelog`
@@ -158,3 +163,158 @@ The four ideas worth acting on first, in order of how much of Kepler's cheapness
    applicable to Replay's row counts and Review's changed-line counts.
 4. **A type token that carries its leading, and a size that appears twice for two roles** (Vercel) —
    the cheapest fix in this document, because it is a change to the registry rather than the shell.
+
+## Four primitives beside Vercel's, at the same zoom
+
+L29, 2 December 2026. Everything above is what five products *say* about themselves. This section is
+four of our primitives photographed beside four screenshots of a shipping product at the same pixel
+density, with one honest line each on where ours is still the worse of the two. Vercel because it is
+the one of the five that publishes its own screenshots of its own dashboard, not a marketing
+illustration of it.
+
+### How these were made, and what they do not prove
+
+**Ours** are cut from 1440×900 dark gallery frames at 1×, held in
+[`references/frames/`](references/frames) with the probe beside each: the frame's sha256, its text
+length, and the rectangle of every specimen drawn in it, so each crop's position is a number in a
+file rather than a claim in a caption.
+
+Only one of the four already existed: the Table frame is byte-identical to
+`screens/gallery/gallery-1440x900-dark-lower.png` (`sha256 736a4bb2…`), which is how I know the kit
+drawn in all four is the kit on `main` and not somebody's mid-flight build. The other three were
+captured for this section, each anchored to its own section — Button, Input and Menu had no frame at
+their own scroll position, and the gallery is taller than a window — using
+`scripts/capture-surface.mjs`'s own method: an offscreen window, painting held until the scene
+settles, the first frame after `startPainting`.
+
+**Vercel's** are their own docs screenshots, listed with their URLs at the end. Each is a 2× capture
+and each docs page states the CSS box the image is displayed in, so the density is arithmetic rather
+than a guess: the env-var image is 1886 px wide for a 943 px box, the filter menu 1146 for 573, the
+resources table 2400 for 1200. Every vendor crop was scaled by **0.5** with a Lanczos filter. That is
+the whole point of the exercise: a 26 px glyph in their file is a 13 px glyph here, on the same page as
+a 13 px glyph of ours.
+
+**What a still cannot show:** their hover, pressed, focus and disabled, their motion, and their light
+theme. Every vendor claim below is about one resting state as rendered. Where our own source says
+something a frame cannot — a pressed colour, a missing prop — it is cited as a declaration and
+labelled as one.
+
+**Not compared: Linear.** Its docs set a 1440 px display box on every image regardless of the file's
+own size (a 1032 px file and a 2450 px file both get `width="1440"`), so their page cannot tell a 1×
+capture from a 2×, and a halving I cannot prove is worse than no comparison at all. Raycast publishes
+no product screenshots. Both remain in the sections above, as readings.
+
+### Button
+
+| ours — the `primary` specimen, 1× | Vercel — Save, on the create-environment-variable form, 1× (halved from 2×) |
+|---|---|
+| ![our primary button](references/button-ours.png) | ![Vercel's Save button](references/button-vercel.png) |
+
+Both fills are `rgb(237,237,237)` and both are 32 px tall — that is our `--accent` `#EDEDED` on our
+cell fill `#0F0F0F`, and theirs on their page's `rgb(0,0,0)`, a black we never go below: our darkest
+surface is `--void`, used for scrims, and the window's own floor is `--canvas` `#0A0A0A`.
+
+**Where ours is worse:** their label's ink measures 14 px in that 32 px of height where ours measures
+12 px (our `--type-caption` 13 px at `--weight-500`), and their 4-character label leaves ~11.75 px of
+padding a side against our ~14 px — so at an identical height and an identical fill, theirs is the
+more compact and louder of the two and ours the quieter and airier one. On the axis where we are
+ahead, once: every state this button has is declared twice in `design/kit.css`, against the live
+pseudo-class and against `data-kit-state`, which is why the gallery can photograph a hover that *is*
+the hover rather than an imitation of one.
+
+The comparison a still cannot make, and our source settles it against us anyway:
+`.k-btn[data-variant='primary']:active` sets `background: var(--accent)`, which is the rest colour, so
+after a hover the button *darkens back to rest* under the finger instead of pressing. That is ours to
+fix; their pressed state is not in this picture and is not claimed.
+
+### Input
+
+| ours — the `focus` specimen, 1× | Vercel — the environment-variable search field, 1× (halved from 2×) |
+|---|---|
+| ![our focused text field](references/input-ours.png) | ![Vercel's search field](references/input-vercel.png) |
+
+Theirs is 40 px tall to our 32 px, and inside that taller box it fits a magnifier whose ink starts
+16 px from the edge and a placeholder whose ink starts 46 px in; ours puts a 13 px value 9 px in —
+`padding: 0 var(--space-8)` behind a 1 px border — and has no slot for a glyph at all.
+
+**Where ours is worse:** `TextField` takes `label`, `value`, `placeholder`, `hint`, `error` and
+`disabled` — that is the whole prop list in `components/kit/controls.tsx` — and hardcodes
+`type="text"`, so neither a leading icon nor `type="search"` can be expressed by the kit; a search
+field in Kepler has to be built beside it. Ours is ahead on one axis, and it is the one that costs a
+line: the name of the field sits in a 12 px uppercase label above it whether or not the field is
+empty, where their field leans on a placeholder that disappears on the first keystroke.
+
+### Table
+
+| ours — the `default` specimen, 1× | Vercel — the deployment resources table, 1× (halved from 2×) |
+|---|---|
+| ![our table](references/table-ours.png) | ![Vercel's resources table](references/table-vercel.png) |
+
+Ours: a 12 px uppercase header 28 px tall, then rows at `--row-height` 30 px, numbers in the mono
+face right-aligned to a shared edge (all three values end at x=162 in the crop), and a caption above
+the header. Theirs: rows at 42 px pitch, a segmented filter — All / Page / PPR / API — inside the
+table's own header band, sizes right-aligned, and a `…` at the end of every row that opens that row's
+menu.
+
+**Where ours is worse:** density is the only thing we win, and it is the less useful half of what a
+table does. Their header band scopes the table without leaving it, and every row carries its own
+menu; ours has neither, because a column here can only be a `title`, a `numeric` flag and a `sort`
+state (`components/kit/data.tsx`), so a per-row action has to be a column of buttons that the caller
+invents — and a filter has to live outside the primitive entirely. Their crop holds two rows and one
+header because a floating context menu in that same screenshot covers the third; that is their
+picture, not our crop.
+
+### Menu
+
+| ours — the `checked` specimen, 1× | Vercel — the status filter on the deployments list, 1× (halved from 2×) |
+|---|---|
+| ![our menu](references/menu-ours.png) | ![Vercel's status filter menu](references/menu-vercel.png) |
+
+Ours is a 220 px panel with 4 px of padding, 28 px items, a 12 px check column, a hint slot at the
+right, a 1 px separator and two tones — `--fail` for a destructive item and `--stone` for a disabled
+one. Theirs is a panel whose first row is not an item at all: `Status`, and `4/5` at the right of it,
+saying how many of the five values are on, above five rows at 36 px pitch each led by a status dot.
+
+**Where ours is worse:** there is nowhere in a `Menu` for that header — it is a list and nothing above
+it (`components/kit/surfaces.tsx`) — so the sentence "this list is showing four of five" has to be
+drawn by whoever opens the menu, and their 36 px rows are 8 px looser than our 28, which is what
+leaves room for a dot and a title on the same line without crowding. Where we are ahead, once: our
+panel is a real elevation — `--elevated` `#161616` on `--surface` `#0F0F0F` with a `--hairline` edge —
+where their card and the page behind it are both `rgb(0,0,0)` in this dark capture, so whatever
+separates theirs is a shadow the frame cannot show, and ours is separated by fill and line whether a
+shadow renders or not.
+
+### The sources
+
+Every vendor pixel above comes from one of these. They are Vercel's screenshots of Vercel's product,
+retrieved 2 December 2026, used here for an internal comparison with the URL kept beside them; nothing
+in this section is a claim about their code, only about their pixels.
+
+| primitive | docs page | image | displayed CSS box | native px | scale | crop taken (native px) |
+|---|---|---|---|---|---|---|
+| button | `https://vercel.com/docs/environment-variables/managing-environment-variables` | `docs-assets/static/docs/concepts/projects/environment-variables/env-var-section-dark.png` | 943×562 | 1886×1124 | 0.5 | 145×92 at (1694, 988) |
+| input | `https://vercel.com/docs/environment-variables/managing-environment-variables` | `docs-assets/static/docs/concepts/projects/environment-variables/variable-example-dark.png` | 848×165 | 1696×330 | 0.5 | 817×91 at (21, 26) |
+| table | `https://vercel.com/docs/deployments/overview` | `docs-assets/static/docs/concepts/deployments/deployment-resources-page-dark.png` | 1200×628 | 2400×1256 | 0.5 | 2300×230 at (40, 430) |
+| menu | `https://vercel.com/docs/deployments/managing-deployments` | `docs-assets/static/docs/concepts/deployments/filtering-deployments/filter-status-dark.png` | 573×330 | 1146×660 | 0.5 | 396×512 at (730, 96) |
+
+The image paths are relative to `https://7nyt0uhk7sse4zvn.public.blob.vercel-storage.com/`; the
+displayed box is the `width`/`height` their docs page sets on the `<img>` (button image:
+`width="943" height="562"`; table: `width="1200" height="628"`). Their own alt text is worth keeping
+with them, because it is them naming the surface: "The 'Add New' section of the Environment Variables
+page", "An example of an Environment Variable with the search and filter input", "Example of a
+deployment resources page with a search applied", "The Deployments tab with the status filter
+dropdown open."
+
+### What this comparison wants changed, in order
+
+Not done here — `components/kit/` belongs to another lane this week — so these are lines, not edits:
+
+1. **`--accent` on `:active` for a primary button.** The pressed state is the rest state. Either press
+   goes darker than rest or the hover does not lighten; one of the two values is wrong today.
+2. **A `TextField` that can be a search field.** A leading-icon slot and a `type` that is not
+   hardcoded `text`. Without them the one field a nine-station window needs most is the one the kit
+   cannot draw.
+3. **A row action and a scope band in `Table`.** `columns` cannot express "this row has a menu", and
+   nothing in the primitive can hold the filter that decides which rows exist.
+4. **A header slot in `Menu`.** The count that says what a filter list is currently doing belongs to
+   the list, not to every call site that would otherwise draw it.
