@@ -1,0 +1,176 @@
+/* The working tree's diff: T3 Code's file cards, Cursor's low-alpha line tints. */
+.diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.diff-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.diff-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-title);
+  font-weight: var(--weight-600);
+}
+
+.diff-total {
+  display: inline-flex;
+  gap: var(--space-4);
+  margin: 0;
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-add {
+  color: var(--pass);
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-del {
+  color: var(--fail);
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-mode {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.diff-mode-button {
+  height: 22px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  cursor: pointer;
+}
+
+.diff-mode-button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.diff-empty {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.diff-file {
+  overflow: hidden;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.diff-file-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 32px;
+  padding: 0 var(--space-12);
+  font-size: var(--type-caption);
+  cursor: pointer;
+  list-style: none;
+}
+
+.diff-file-head::-webkit-details-marker {
+  display: none;
+}
+
+.diff-file-head:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.diff-file[open] > .diff-file-head {
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.diff-file-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.diff-file-folder {
+  color: var(--mute);
+}
+
+.diff-file-status {
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+.diff-hunk-head {
+  margin: 0;
+  padding: var(--space-2) var(--space-12);
+  background: var(--well);
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+.diff-line {
+  display: grid;
+  grid-template-columns: 40px 40px 16px minmax(0, 1fr);
+  min-height: 20px;
+  font-size: var(--type-micro);
+  line-height: 20px;
+}
+
+.diff-split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.diff-split-row > .diff-line {
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+
+.diff-split-row > .diff-line + .diff-line {
+  border-left: var(--border) solid var(--hairline);
+}
+
+.diff-line[data-kind='added'] {
+  background: color-mix(in srgb, var(--pass) 12%, transparent);
+}
+
+.diff-line[data-kind='removed'] {
+  background: color-mix(in srgb, var(--fail) 12%, transparent);
+}
+
+.diff-line[data-kind='blank'] {
+  background: var(--well);
+}
+
+.diff-gutter {
+  padding-right: var(--space-8);
+  color: var(--mute);
+  text-align: right;
+  user-select: none;
+}
+
+.diff-marker {
+  color: var(--mute);
+  user-select: none;
+}
+
+.diff-text {
+  overflow: hidden;
+  color: var(--body);
+  white-space: pre;
+  text-overflow: ellipsis;
+}

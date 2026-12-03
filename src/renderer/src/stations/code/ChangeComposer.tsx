@@ -140,7 +140,7 @@ export function ChangeComposer({
 
       <div className="compose-fields">
         <label className="compose-field">
-          <span className="compose-label">the file</span>
+          <span className="compose-label">File</span>
           <input
             className="compose-input mono"
             data-compose-field="file"
@@ -151,7 +151,7 @@ export function ChangeComposer({
           />
         </label>
         <label className="compose-field compose-narrow">
-          <span className="compose-label">the effect, in points</span>
+          <span className="compose-label">Effect, points</span>
           <input
             className="compose-input mono"
             data-compose-field="effect"
@@ -161,7 +161,7 @@ export function ChangeComposer({
           />
         </label>
         <label className="compose-field">
-          <span className="compose-label">the launch overrides</span>
+          <span className="compose-label">Launch overrides</span>
           <input
             className="compose-input mono"
             data-compose-field="cli"
@@ -172,7 +172,7 @@ export function ChangeComposer({
           />
         </label>
         <label className="compose-field">
-          <span className="compose-label">who wrote it</span>
+          <span className="compose-label">Author</span>
           <select
             className="compose-input"
             data-compose-field="author"
@@ -185,7 +185,7 @@ export function ChangeComposer({
         </label>
         {draft.author === 'model' ? (
           <label className="compose-field">
-            <span className="compose-label">what it read</span>
+            <span className="compose-label">Read</span>
             <input
               className="compose-input mono"
               data-compose-field="reference"
@@ -199,7 +199,7 @@ export function ChangeComposer({
       </div>
 
       <label className="compose-field">
-        <span className="compose-label">the file as the edit would leave it</span>
+        <span className="compose-label">Edited file</span>
         <textarea
           className="compose-after mono"
           data-compose-field="after"

@@ -1,3 +1,5 @@
+import { useWorkbench } from '@renderer/state/workbench';
+import { DiffView } from './DiffView';
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { GitPullRequestDraft } from 'lucide-react';
 import type { ComposedChange } from '../../../../shared/change';
@@ -55,6 +57,7 @@ export function CodeStation(): JSX.Element {
   // the hash the same way a change does.
   const [bill, setBill] = useState<ReturnType<typeof billFromHash>>(null);
   // The folder the window has open: a config is read from inside it and the bill is priced over it.
+  const projectRoot = useWorkbench((state) => state.root);
   const root = useKeplerStore((state) =>
     state.fossils.status === 'ready' ? state.fossils.root : state.dataset.status === 'ready' ? state.dataset.index.root : null,
   );
@@ -316,6 +319,8 @@ export function CodeStation(): JSX.Element {
         </div>
       ) : (
         <div className="code-change" data-code-view-body="change">
+          {/* What git sees in the working tree, before anything this panel composes. */}
+          <DiffView root={projectRoot} />
           {/* The way in: a change composed from a real file, priced from the folder's history. */}
           <ChangeComposer
             root={root}

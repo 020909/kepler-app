@@ -66,11 +66,11 @@ export function PhysicalDiffPanel({ request }: { readonly request: PhysicalReque
     <section className="physical" aria-label="Physical diff" data-physical={state}>
       <header className="physical-head">
         <h3 className="physical-title">Physical diff</h3>
-        <p className="physical-sub">what the change does to the robot, beside what it does to the text</p>
+        <p className="physical-sub k-visually-hidden">what the change does to the robot, beside what it does to the text</p>
       </header>
 
       {request === null ? (
-        <p className="physical-note" data-physical-empty>
+        <p className="physical-note clamp-1" data-physical-empty title={NO_CHANGE}>
           {NO_CHANGE}
         </p>
       ) : result === null ? (

@@ -348,6 +348,14 @@ const SCENES = {
     rows: '[data-workbench]',
     settle: 2500,
   },
+  'code-change-1440x900': {
+    size: [1440, 900],
+    station: 'code',
+    params: { project: path.resolve('fixtures/demo') },
+    clicks: ['[data-code-view="change"]'],
+    rows: '[data-code-view-body]',
+    settle: 3000,
+  },
   'shell-200pct': { size: [1280, 800], zoom: 2, station: 'loop', rows: '.rail-station[data-station]', expect: { station: 'loop' } },
   /**
    * The Data station reading a folder on disk. The repository's only dataset metadata is
