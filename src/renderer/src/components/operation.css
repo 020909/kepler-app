@@ -605,3 +605,17 @@
     color: var(--mute);
   }
 }
+
+/* The agent's send is Home's: a round button with an arrow; Stop appears only while a run works. */
+.operation-form .operation-primary.operation-send {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+
+.operation-form .operation-stop:disabled {
+  display: none;
+}

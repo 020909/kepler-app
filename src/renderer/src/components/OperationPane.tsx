@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { ArrowUp } from 'lucide-react';
 import type { TranscriptEntry } from '../../../shared/code';
 import {
   callOf,
@@ -439,8 +440,16 @@ export function OperationPane(): JSX.Element | null {
             spellCheck={false}
             placeholder={catalogue?.scripted === true ? 'Add a key to chat' : 'Ask the agent…'}
           />
-          <button type="submit" className="operation-primary" disabled={running || draft.trim() === '' || catalogue?.scripted === true} data-operation-action="run">
-            Run
+          <button
+            type="submit"
+            className="operation-primary operation-send"
+            aria-label="Run"
+            title="Run"
+            disabled={running || draft.trim() === '' || catalogue?.scripted === true}
+            data-operation-action="run"
+          >
+            <ArrowUp size={16} strokeWidth={2} aria-hidden="true" />
+            <span className="vh">Run</span>
           </button>
           <button type="button" className="operation-stop" onClick={stop} disabled={!running} data-operation-action="stop">
             Stop
