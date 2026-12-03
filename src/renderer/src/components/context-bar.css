@@ -1,12 +1,9 @@
 .context-bar {
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 30px;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--hairline);
-  background: var(--surface);
-  font-size: var(--type-micro);
+  gap: var(--space-4);
+  min-width: 0;
+  font-size: var(--type-caption);
   color: var(--mute);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -54,13 +51,6 @@
   color: var(--ink);
 }
 
-.context-fact .context-item::after {
-  content: '\25BE';
-  color: var(--mute);
-  font-size: var(--type-micro);
-  line-height: 1;
-  line-height: 1;
-}
 
 .context-menu {
   position: absolute;
@@ -112,4 +102,12 @@
   color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
+}
+
+/* A breadcrumb, not a chip row: one slash between facts, in the hairline's grey. */
+.context-bar > .context-fact + .context-fact::before {
+  content: '/';
+  align-self: center;
+  margin: 0 var(--space-4);
+  color: var(--mute);
 }

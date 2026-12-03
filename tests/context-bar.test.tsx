@@ -27,13 +27,17 @@ describe('the context bar', () => {
     useWorkbench.setState({ root: null });
   });
 
-  it('renders the project, station, iteration, dataset, target and the simulation label', async () => {
+  it('renders a breadcrumb of the facts that are set, and none of the debug chips (K21.24)', async () => {
     await act(async () => root.render(<ContextBar />));
     expect(container.querySelector('[data-context-project]')?.textContent).toBe('kepler-arm');
-    expect(container.querySelector('[data-context-station]')?.textContent).toBe('code');
-    expect(container.querySelector('[data-context-iteration]')?.textContent).toBe('no iteration');
-    expect(container.querySelector('[data-context-dataset]')?.textContent).toBe('no dataset');
     expect(container.querySelector('[data-context-target]')?.textContent).toContain('MuJoCo 3.4.0');
-    expect(container.querySelector('[data-context-safety]')?.textContent).toBe('Simulation only');
+    // The chip row is gone: no station, iteration or dataset chip, and no placeholder for an
+    // unset world or run pair that has nothing to choose from.
+    for (const selector of ['[data-context-station]', '[data-context-iteration]', '[data-context-dataset]', '[data-context-world]', '[data-context-run-pair]']) {
+      expect(container.querySelector(selector), selector).toBeNull();
+    }
+    expect(container.textContent).not.toMatch(/no world|no run pair|no iteration|no dataset/);
+    // "Simulation only" is said once, by the status bar, not twice.
+    expect(container.querySelector('[data-context-safety]')).toBeNull();
   });
 });

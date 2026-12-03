@@ -1,0 +1,3 @@
+station-loop-1440x900 | 1440x900 | 169c | 72.5% | c56670e94b2a6656 | loop | needs-you | 644ch | 2×pick up the wide cup
+station-loop-1280x800 | 1280x800 | 188c | 70.2% | 177f2903aec058af | loop | needs-you | 644ch | 2×pick up the wide cup
+station-code-1440x900 | 1440x900 | 151c | 59.3% | 7305c4748e650cee | code | none | 425ch | 3×Workbench

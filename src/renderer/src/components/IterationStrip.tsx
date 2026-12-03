@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { TEMPOS, TEMPO_LABELS } from '@renderer/design/shell';
 import { visibleWindow } from '@renderer/design/virtual-list';
 import { useKeplerStore } from '@renderer/state/store';
@@ -17,7 +17,7 @@ import { changedSince, iterationLine } from '../../../shared/iteration';
  * With no fossils read the strip says there are no iterations rather than showing an empty
  * band, because a blank strip reads as a product with nothing in it.
  */
-export function IterationStrip(): JSX.Element {
+export function IterationStrip({ context }: { readonly context?: ReactNode } = {}): JSX.Element {
   const tempo = useKeplerStore((state) => state.tempo);
   const setTempo = useKeplerStore((state) => state.setTempo);
   const fossils = useKeplerStore((state) => state.fossils);
@@ -66,6 +66,12 @@ export function IterationStrip(): JSX.Element {
         if (node !== null && node.clientWidth > 0 && node.clientWidth !== stripWidth) setStripWidth(node.clientWidth);
       }}
     >
+      {context === undefined ? null : (
+        <>
+          {context}
+          <span className="strip-divider" aria-hidden="true" />
+        </>
+      )}
       {iterations.length === 0 ? null : (
         <div className="tempo" role="group" aria-label="Tempo">
           {TEMPOS.map((candidate) => (
@@ -126,7 +132,6 @@ export function IterationStrip(): JSX.Element {
         </svg>
         <span>Commands</span>
         <kbd className="strip-key" data-strip-command-key>⌘K</kbd>
-        <kbd>⌘K</kbd>
       </button>
     </div>
   );

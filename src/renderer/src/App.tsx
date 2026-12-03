@@ -33,10 +33,8 @@ import { ConsentPanel } from './components/ConsentPanel';
 import { CrashNotice } from './components/CrashNotice';
 import { SafeModeNotice } from './components/SafeModeNotice';
 import { CommandPalette } from './components/CommandPalette';
-import { LayoutControls } from './components/LayoutControls';
 import { RightDock } from './components/RightDock';
 import { paletteIndex, PALETTE_KIND_STATIONS } from './design/palette';
-import { useWorkbench } from './state/workbench';
 import { useAppearance } from './state/appearance';
 
 /**
@@ -189,7 +187,6 @@ export function App(): JSX.Element {
    */
   const inspectorLive = useKeplerStore((state) => state.dataset.status !== 'idle' || state.selection !== null);
   const agentOpen = useKeplerStore((state) => state.operationOpen);
-  const root = useWorkbench((state) => state.root);
   /**
    * The palette, on the keystroke people already use for one.
    *
@@ -238,9 +235,8 @@ export function App(): JSX.Element {
     <div className={`shell${inspectorLive ? '' : ' shell-focus'}${agentOpen ? ' shell-agent' : ''}`}>
       <Rail />
       <div className="column">
-        <IterationStrip />
-        <ContextBar />
-        <LayoutControls project={root ?? 'none'} focus={null} />
+        {/* One bar: where you are, then the commands. The context reads as a breadcrumb inside it. */}
+        <IterationStrip context={<ContextBar />} />
         <PanelBoundary name="Station">
           <StationSurface />
         </PanelBoundary>

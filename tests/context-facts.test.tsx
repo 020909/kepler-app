@@ -45,7 +45,6 @@ describe('the context bar', () => {
     expect(pickers).toEqual(['project', 'embodiment', 'world', 'runPair', 'target']);
     expect(text('[data-context-project]')).toBe('kepler-arm');
     expect(text('[data-context-world]')).toBe('no world');
-    expect(container.querySelector('[data-context-safety]')?.textContent).toBe('Simulation only');
   });
 
   it('chooses a world and an embodiment, and restores both when the project is reopened', async () => {
@@ -93,13 +92,15 @@ describe('the context bar', () => {
     await act(async () => (container.querySelector('[data-context-picker="target"]') as HTMLButtonElement).click());
     const remote = container.querySelector('[data-context-option="remote"]') as HTMLButtonElement;
     expect(remote.disabled).toBe(false);
-    expect(text('[data-context-safety]')).toBe('Simulation only');
     expect(targetOf({ local: true, remote: true, hardware: true })).toBe('hardware');
   });
 
   it('says why an empty picker is empty rather than showing a blank menu', async () => {
     await act(async () => root.render(<ContextBar />));
-    await act(async () => (container.querySelector('[data-context-picker="runPair"]') as HTMLButtonElement).click());
-    expect(text('[data-context-empty="runPair"]')).toContain('No two evaluations here are one seed range');
+    // An unset fact with nothing to choose is not drawn at all (K21.24), so the run pair has no
+    // picker; the project picker always is, and with no recent folder it says why it is empty.
+    expect(container.querySelector('[data-context-picker="runPair"]')).toBeNull();
+    await act(async () => (container.querySelector('[data-context-picker="project"]') as HTMLButtonElement).click());
+    expect(text('[data-context-empty="project"]')).toContain('No folder has been opened');
   });
 });

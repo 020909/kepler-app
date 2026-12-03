@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { useKeplerStore } from '@renderer/state/store';
 import { useWorkbench } from '@renderer/state/workbench';
-import { useSelection } from '@renderer/state/selection';
 import { listEmbodiments } from '../../../shared/embodiment/registry.ts';
 import {
   contextFor,
@@ -31,9 +29,6 @@ export function ContextBar(props: {
   readonly targets?: TargetAvailability;
 }): JSX.Element {
   const root = useWorkbench((state) => state.root);
-  const station = useKeplerStore((state) => state.station);
-  const dataset = useKeplerStore((state) => state.dataset);
-  const { selected } = useSelection();
 
   const project = root === null ? null : (root.split('/').filter(Boolean).at(-1) ?? root);
   const targets = props.targets ?? { local: true, remote: false, hardware: false };
@@ -175,13 +170,10 @@ export function ContextBar(props: {
     <div className="context-bar" data-context-bar>
       {fact('project', factText('project', shown), root ?? 'No folder is open')}
       {fact('embodiment', factText('embodiment', shown))}
-      {fact('world', factText('world', shown))}
-      {fact('runPair', factText('runPair', shown))}
-      <span className="context-item" data-context-station title="the station the canvas is showing">{station}</span>
-      <span className="context-item" data-context-iteration title="the iteration every station is a view of">{selected === null ? 'no iteration' : selected.id}</span>
-      <span className="context-item" data-context-dataset title="the dataset the folder holds">{dataset.status === 'idle' ? 'no dataset' : `dataset ${dataset.status}`}</span>
+      {/* An unset fact with nothing to choose is a placeholder, not context: it is not drawn. */}
+      {shown.world === null && options('world').length === 0 ? null : fact('world', factText('world', shown))}
+      {shown.runPair === null && options('runPair').length === 0 ? null : fact('runPair', factText('runPair', shown))}
       {fact('target', `${TARGET_LABELS[target]} · MuJoCo 3.4.0`, TARGET_TITLES[target])}
-      <span className="context-sim" data-context-safety title="no command reaches hardware in this beta">Simulation only</span>
     </div>
   );
 }
