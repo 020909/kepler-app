@@ -91,7 +91,7 @@ export function DiscriminateBuilder(): JSX.Element {
     <section className="query-builder" data-query-builder={ready ? 'ready' : 'draft'} aria-label="The discriminating query">
       <div className="query-fields">
         <label className="query-field">
-          <span className="query-label">the measured column</span>
+          <span className="query-label k-visually-hidden">the measured column</span>
           <select
             className="query-input"
             data-query-field="column"
@@ -109,7 +109,7 @@ export function DiscriminateBuilder(): JSX.Element {
           </select>
         </label>
         <label className="query-field query-narrow">
-          <span className="query-label">is</span>
+          <span className="query-label k-visually-hidden">is</span>
           <select
             className="query-input"
             data-query-field="comparator"
@@ -127,11 +127,13 @@ export function DiscriminateBuilder(): JSX.Element {
           </select>
         </label>
         <label className="query-field query-narrow">
-          <span className="query-label">than</span>
+          <span className="query-label k-visually-hidden">than</span>
           <input
             className="query-input mono"
             data-query-field="value"
             value={draft.value}
+            placeholder="value"
+            aria-label="Threshold"
             onChange={(event) => {
               setDraft({ ...draft, value: event.target.value });
               setRefusal(null);
@@ -140,7 +142,7 @@ export function DiscriminateBuilder(): JSX.Element {
           />
         </label>
         <label className="query-field">
-          <span className="query-label">the outcome</span>
+          <span className="query-label k-visually-hidden">the outcome</span>
           <select
             className="query-input mono"
             data-query-field="evaluation"
@@ -159,16 +161,15 @@ export function DiscriminateBuilder(): JSX.Element {
             ))}
           </select>
         </label>
-      </div>
-
-      <div className="query-acts">
-        <button type="button" className="query-ask" data-query-ask onClick={ask} data-asking={asking ? 'yes' : 'no'}>
+        <div className="query-acts">
+          <button type="button" className="query-ask" data-query-ask onClick={ask} data-asking={asking ? 'yes' : 'no'}>
           {asking ? 'Scoring…' : 'Score filter'}
         </button>
-        <span className="query-line" data-query-line>
-          {`${queryLine(draft)}${score === null ? '' : ` · ${score.measured} of ${score.episodes} episodes measured`}`}
-        </span>
+        </div>
       </div>
+      <span className="query-line clamp-1" data-query-line>
+        {`${queryLine(draft)}${score === null ? '' : ` · ${score.measured} of ${score.episodes} episodes measured`}`}
+      </span>
 
       {refusal === null ? null : (
         <p className="query-refusal mono" data-query-refusal>
@@ -176,7 +177,7 @@ export function DiscriminateBuilder(): JSX.Element {
         </p>
       )}
 
-      <DiscriminateBar corpus={rows} condition={condition} />
+      {rows === null ? null : <DiscriminateBar corpus={rows} condition={condition} />}
     </section>
   );
 }

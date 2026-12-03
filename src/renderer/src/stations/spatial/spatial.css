@@ -78,44 +78,29 @@
   left: var(--space-8);
   bottom: var(--space-8);
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-4);
-  max-width: min(62ch, 58%);
-  pointer-events: none;
+  max-width: 70%;
 }
 
-.spatial-synthetic {
+/* Three facts about the frame read as three quiet chips (shadcn Badge shape, the kit's .k-badge):
+   the word on the chip, the sentence on hover and for a screen reader. */
+.spatial-words .k-badge {
   margin: 0;
-  padding: var(--space-4) var(--space-8);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-xs);
-  background: var(--card);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
-  color: var(--body);
+  cursor: default;
 }
 
 .spatial-mark {
-  color: var(--warn);
-  font-weight: var(--weight-500);
+  color: inherit;
 }
 
 .spatial-budget {
-  margin: 0;
-  align-self: flex-start;
-  padding: var(--space-2) var(--space-8);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-xs);
-  background: var(--card);
-  font-size: var(--type-micro);
-  line-height: var(--leading-micro);
   color: var(--mute);
 }
 
-/* A machine with no WebGL is a fact about the machine, not a failure of the
-   data, so it is stated in the same object the budget is stated in. */
 .spatial-nodraw {
-  color: var(--warn);
+  color: var(--mute);
 }
 
 /* The playhead ------------------------------------------------------------- */
