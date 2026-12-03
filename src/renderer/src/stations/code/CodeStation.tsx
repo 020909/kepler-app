@@ -238,11 +238,18 @@ export function CodeStation(): JSX.Element {
 
   return (
     <section className="station code" aria-labelledby="station-title" data-station-body="code">
+      {/* One bar, as in Cursor and T3 Code: the station's name and its views on a line, so the
+          workbench below takes the screen. The scope is the title's hover. */}
+      <div className="code-bar">
       <div className="station-head">
-        <h1 className="station-title" id="station-title">
+        <h1
+          className="station-title"
+          id="station-title"
+          title={`The change composed for ${scopeLine(selection.selected)}`}
+        >
           {STATION.title}
         </h1>
-        <p className="station-scope" data-code-iteration={selection.selected?.id ?? 'none'}>
+        <p className="station-scope k-visually-hidden" data-code-iteration={selection.selected?.id ?? 'none'}>
           {`the change composed for ${scopeLine(selection.selected)}`}
         </p>
       </div>
@@ -279,6 +286,7 @@ export function CodeStation(): JSX.Element {
         >
           Agent
         </button>
+      </div>
       </div>
 
       {view === 'agent' ? (

@@ -143,12 +143,25 @@
   gap: var(--space-8);
 }
 
-.query-label {
-  color: var(--mute);
-  font-size: var(--type-label);
-  font-weight: var(--weight-500);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+/* One row, as in Linear's and T3 Code's filter bars: the fields carry their names for a screen
+   reader and on hover, the action sits at the end of the same row. */
+.query-builder .query-fields {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.query-builder .query-field {
+  flex: 1 1 0;
+}
+
+.query-builder .query-narrow {
+  flex: 0 0 72px;
+  width: 72px;
+}
+
+.query-builder .query-acts {
+  flex: 0 0 auto;
 }
 
 .query-builder .query-input {
@@ -178,6 +191,7 @@
 }
 
 .query-line {
+  min-width: 0;
   color: var(--mute);
   font-family: var(--font-mono);
   font-size: var(--type-micro);

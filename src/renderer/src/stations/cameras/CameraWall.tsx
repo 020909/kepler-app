@@ -167,6 +167,7 @@ function WallTile({
   }, [onFirstFrame, playhead, startOffset, stream.fps, stream.fromSeconds]);
 
   const classified = offsetMs === null ? null : classifyOffset(offsetMs, stream.fps);
+  const [footage, setFootage] = useState<'waiting' | 'ready' | 'missing'>('waiting');
 
   return (
     <figure
@@ -185,6 +186,8 @@ function WallTile({
         muted
         playsInline
         preload="auto"
+        onError={() => setFootage('missing')}
+        onLoadedData={() => setFootage('ready')}
         onLoadedMetadata={(event) => {
           // Held at the wall's start position until every tile is ready, so the
           // cameras begin on one frame instead of on whichever element finished
@@ -193,6 +196,11 @@ function WallTile({
           onReady();
         }}
       />
+      {footage === 'ready' ? null : (
+        <span className="wall-empty" data-footage={footage} title={footage === 'missing' ? `No video file at ${stream.src}` : 'Loading video'}>
+          {footage === 'missing' ? 'No video' : 'Loading video'}
+        </span>
+      )}
       <figcaption className="wall-badge">
         {onOpen === undefined ? (
           <span className="wall-name">{stream.name}</span>

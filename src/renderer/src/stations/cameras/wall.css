@@ -162,3 +162,15 @@
   min-height: 0;
   min-width: 0;
 }
+
+/* A tile with no picture says so in the middle of the frame, in the empty-state voice. */
+.wall-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  pointer-events: auto;
+}

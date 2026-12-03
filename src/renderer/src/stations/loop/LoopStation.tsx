@@ -383,7 +383,7 @@ export function LoopStation(): JSX.Element {
         )}
         <article className="loop-reply" aria-label="Kepler's reply">
           <p className="loop-reply-from">Kepler</p>
-      {answer === null || result !== null ? null : (
+      {answer === null || result !== null || phase !== 'refused' ? null : (
         <p className="loop-answer" data-loop-answer={phase} data-loop-refusal={phase === 'refused' ? 'yes' : 'no'}>
           {answer}
         </p>

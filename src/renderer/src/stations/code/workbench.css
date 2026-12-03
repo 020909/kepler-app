@@ -748,3 +748,36 @@
 .wb-empty {
   color: var(--mute);
 }
+
+/* The station's name and its three views on one 40px bar (Cursor, T3 Code's thread header). */
+.code-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  flex: none;
+  height: 40px;
+  border-bottom: var(--border) solid var(--hairline);
+}
+
+.code-bar > .station-head {
+  margin: 0;
+  padding: 0;
+}
+
+.code-bar .station-title {
+  margin: 0;
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-600);
+}
+
+.code-bar > [role='tablist'].code-views {
+  align-self: center;
+  height: auto;
+}
+
+/* The workbench fills the panel the way an editor does: a thin margin, not a page's. */
+.station.code {
+  gap: var(--space-8);
+  padding: 0 var(--space-16) var(--space-12);
+}

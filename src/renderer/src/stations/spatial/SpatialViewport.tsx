@@ -329,16 +329,25 @@ export function SpatialViewport({
         </div>
         <div className="spatial-words">
           <p
-            className="spatial-synthetic clamp-1"
+            className="spatial-synthetic k-badge"
+            data-tone="warn"
+            data-variant="dot"
             title={`Synthetic sweep, not a measurement: ${instrument.beams} \u00d7 ${instrument.azimuth} rays cast in this window against the ${SO101_SOURCE.robot} published as ${SO101_SOURCE.model}, at a scripted pose. No lidar, no rig and no recorded joint states exist on this machine.`}
           >
-            <span className="spatial-mark">synthetic</span>
-            {` sweep, not a measurement: ${instrument.beams} \u00d7 ${instrument.azimuth} rays cast in this window against the ${SO101_SOURCE.robot} published as ${SO101_SOURCE.model}, at a scripted pose. No lidar, no rig and no recorded joint states exist on this machine.`}
+            <span className="k-badge-dot" aria-hidden="true" />
+            <span className="spatial-mark">Synthetic</span>
+            <span className="k-visually-hidden">
+              {` synthetic sweep, not a measurement: ${instrument.beams} \u00d7 ${instrument.azimuth} rays cast in this window against the ${SO101_SOURCE.robot} published as ${SO101_SOURCE.model}, at a scripted pose. No lidar, no rig and no recorded joint states exist on this machine.`}
+            </span>
           </p>
-          <p className="spatial-budget mono">{budget}</p>
+          <p className="spatial-budget k-badge mono" title={budget}>{budget}</p>
           {drawing === 'none' ? (
-            <p className="spatial-budget spatial-nodraw">
-              no WebGL on this machine: the sweep is counted and not drawn
+            <p
+              className="spatial-budget spatial-nodraw k-badge"
+              title="No WebGL on this machine: the sweep is counted and not drawn."
+            >
+              no WebGL
+              <span className="k-visually-hidden">: the sweep is counted and not drawn</span>
             </p>
           ) : null}
         </div>

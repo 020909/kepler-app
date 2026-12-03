@@ -157,6 +157,7 @@ export function BindingsPanel(): JSX.Element {
         </span>
       </div>
 
+      {active === null || !isConfig(active) ? null : (
       <div className="wb-overrides-row">
         <input
           className="wb-overrides mono"
@@ -168,6 +169,7 @@ export function BindingsPanel(): JSX.Element {
           onChange={(event) => setOverrides(event.target.value)}
         />
       </div>
+      )}
 
       {renaming === null ? null : (
         <div className="wb-rename" data-rename-bar={renaming.symbol}>

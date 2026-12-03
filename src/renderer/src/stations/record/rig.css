@@ -779,3 +779,35 @@
 .recorder-reason select:hover {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
+
+/* The how-to as keycaps, after shadcn's Kbd: the key, then the word it does. */
+.recorder-howto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.recorder-howto > span + .recorder-kbd {
+  margin-left: var(--space-8);
+}
+
+.recorder-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-4);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--elevated);
+  color: var(--body);
+  font-family: var(--font-sans);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-500);
+}
+
+/* The reason only matters once there is a take to discard. */
+.recorder-reason[data-session='closed'] {
+  display: none;
+}

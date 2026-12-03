@@ -51,11 +51,19 @@ export function CrossSimPanel({ report, modelLoss, onRun, running = false }: Cro
       <header className="cross-sim-head">
         <div>
           <h3 className="cross-sim-title">Cross-simulator comparison</h3>
-          <p className="cross-sim-label clamp-1" title={`${SOLVER_VARIANT_LABEL} · ${SECOND_ENGINE_COMING_SOON}`}>
-            {SOLVER_VARIANT_LABEL}
-            {' · '}
-            <span className="cross-sim-coming-soon" data-cross-sim-coming-soon>
-              {SECOND_ENGINE_COMING_SOON}
+          <p className="cross-sim-label">
+            <span className="k-badge" title={SOLVER_VARIANT_LABEL}>
+              Solver variant
+              <span className="k-visually-hidden">{`: ${SOLVER_VARIANT_LABEL}`}</span>
+            </span>
+            <span
+              className="cross-sim-coming-soon k-badge"
+              data-tone="info"
+              data-cross-sim-coming-soon
+              title={SECOND_ENGINE_COMING_SOON}
+            >
+              Second engine soon
+              <span className="k-visually-hidden">{`: ${SECOND_ENGINE_COMING_SOON}`}</span>
             </span>
           </p>
         </div>
