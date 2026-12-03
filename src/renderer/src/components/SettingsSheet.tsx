@@ -300,7 +300,7 @@ export function SettingsSheet(props: { readonly probes?: SettingsProbe }): JSX.E
 }
 
 /** The enumerated options a key allows. A key with no list is a free text field elsewhere. */
-function optionsFor(key: string): readonly string[] {
+export function optionsFor(key: string): readonly string[] {
   switch (key) {
     case 'appearance.density':
       return ['comfortable', 'compact'];

@@ -4,7 +4,8 @@ import { UpdatePanel } from './UpdatePanel';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
 import { useEffect, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
-import { Cpu, Info, Plug, RefreshCw } from 'lucide-react';
+import { Code2, Cpu, Info, Palette, Plug, RefreshCw, Shield } from 'lucide-react';
+import { RegistrySection } from './RegistrySection';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { SettingsRow, SettingsSection } from './ui/settings-layout';
@@ -162,11 +163,12 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
     ...(bridge?.exportDiagnostics === undefined ? {} : { exportBundle: () => bridge.exportDiagnostics() }),
   };
 
-  const sections = [
-    { id: 'settings-model', label: 'Models', Glyph: Cpu },
-    { id: 'settings-kaggle', label: 'Integrations', Glyph: Plug },
-    { id: 'settings-updates', label: 'Updates', Glyph: RefreshCw },
-    { id: 'settings-about', label: 'About', Glyph: Info },
+  // Grouped as T3 Code groups its settings nav: a heading over the sections it holds.
+  const groups = [
+    { heading: 'General', items: [{ id: 'settings-appearance', label: 'Appearance', Glyph: Palette }, { id: 'settings-editor', label: 'Editor', Glyph: Code2 }] },
+    { heading: 'Agent', items: [{ id: 'settings-model', label: 'Models', Glyph: Cpu }] },
+    { heading: 'Connections', items: [{ id: 'settings-kaggle', label: 'Integrations', Glyph: Plug }] },
+    { heading: 'App', items: [{ id: 'settings-privacy', label: 'Privacy', Glyph: Shield }, { id: 'settings-updates', label: 'Updates', Glyph: RefreshCw }, { id: 'settings-about', label: 'About', Glyph: Info }] },
   ] as const;
 
   return (
@@ -175,16 +177,21 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
         {/* The section list, after T3 Code's settings sidebar: one row per section, and a press scrolls to it. */}
         <nav className="cred-nav" aria-label="Settings sections">
           <p className="cred-nav-title">Settings</p>
-          {sections.map(({ id, label, Glyph }) => (
-            <button
-              key={id}
-              type="button"
-              className="cred-nav-item"
-              onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            >
-              <Glyph size={15} strokeWidth={1.6} />
-              {label}
-            </button>
+          {groups.map((group) => (
+            <div key={group.heading} className="cred-nav-group">
+              <p className="cred-nav-heading">{group.heading}</p>
+              {group.items.map(({ id, label, Glyph }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="cred-nav-item"
+                  onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                >
+                  <Glyph size={15} strokeWidth={1.6} />
+                  {label}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 
@@ -192,6 +199,9 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
           <button type="button" className="cred-x" aria-label="Close settings" onClick={onClose}>
             <Icon name="close" />
           </button>
+
+          <RegistrySection groupId="appearance" id="settings-appearance" />
+          <RegistrySection groupId="editor" id="settings-editor" />
 
           <SettingsSection id="settings-model" title="Model">
             <SettingsRow title="Provider and model" description="Where the agent's answers come from.">
@@ -246,6 +256,8 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
               {sentence === null ? null : <p className="cred-sentence">{sentence}</p>}
             </SettingsRow>
           </SettingsSection>
+
+          <RegistrySection groupId="privacy" id="settings-privacy" />
 
           <SettingsSection id="settings-updates" title="Updates">
             <SettingsRow title="Version">

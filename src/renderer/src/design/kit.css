@@ -2029,6 +2029,21 @@ select {
   font-weight: var(--weight-600);
 }
 
+.cred-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: var(--space-12);
+}
+
+.cred-nav-heading {
+  margin: 0 0 var(--space-4);
+  padding: 0 var(--space-8);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-500);
+}
+
 .cred-nav-item {
   display: flex;
   align-items: center;
