@@ -985,6 +985,11 @@ async function capture(name) {
     await sleep(SETTLE_MS);
 
     const probe = await webContents.executeJavaScript(readProbe(scene.rows, scene.heading, scene.panel, scene.subject, scene.glyphs));
+    if (process.env.KEPLER_BUTTON_AUDIT !== undefined) {
+      /** Audit only: every visible button's computed shape, so one button system can be checked. */
+      const audit = await webContents.executeJavaScript(`JSON.stringify([...document.querySelectorAll('button, [role=button], a.k-btn')].filter((b) => b.getClientRects().length > 0).map((b) => { const c = getComputedStyle(b); const r = b.getBoundingClientRect(); return { cls: String(b.className).slice(0, 60), text: (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 24), h: Math.round(r.height), radius: c.borderRadius, bg: c.backgroundColor, border: c.borderTopWidth + ' ' + c.borderTopColor, color: c.color, font: c.fontSize + ' ' + c.fontWeight, pad: c.paddingLeft }; }))`);
+      await writeFile(path.join(outputDir, `${name}.buttons.json`), audit);
+    }
     const png = frame;
     const image = nativeImage.createFromBuffer(png);
     const stats = frameStats(image);

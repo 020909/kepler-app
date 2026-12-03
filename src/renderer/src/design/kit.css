@@ -2236,3 +2236,114 @@ select {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+/* One button system --------------------------------------------------------
+ *
+ * Every action button in a station draws as one of the kit's three buttons, whatever class its
+ * station gave it: secondary (the kit default), primary (the white fill) and danger (red text).
+ * The station classes stay for their tests and layout; only the shape, fill, type and motion come
+ * from here, so a 28 px button with an 8 px radius looks the same on Record, Train, Evaluate,
+ * Project, Data, Code and Settings. `:root:root` lifts these over a station's own two-class rule
+ * without an `!important`. Rows, tabs and chips are not buttons in this sense and keep their own
+ * shapes.
+ */
+:root:root :is(
+    .rig-reset, .recorder-key, .expectation-check-button, .fit-button, .project-entry-button,
+    .project-rescan-button, .evaluate-action, .data-action, .workspace-action, .launch-start,
+    .cred-export, .cross-sim-run, .bm-run, .agent-button, .intake-button, .takes-add-button,
+    .operation-secondary, .onboarding-secondary, .consent-secondary, .empty-secondary,
+    .claim-filing-button, .sweep-promote-button, .settings-scope-button, .launch-cancel, .runbar-cancel, .shelf-act, .fit-confirm, .empty-action,
+    .rig-connect, .runbar-start, .import-confirm-button, .onboarding-primary,
+    .worlds-action-primary, .deploy-halt-button, .launch-confirm
+  ) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  height: 28px;
+  min-height: 0;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--control-rest);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-hover) var(--ease-hover),
+    border-color var(--motion-hover) var(--ease-hover),
+    color var(--motion-hover) var(--ease-hover);
+}
+
+/* Buttons that sit inside a row are the small size, so the row's height decides, not the button. */
+:root:root :is(.bm-run, .workspace-action, .cross-sim-run, .data-action, .evaluate-action) {
+  height: 24px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-micro);
+}
+
+:root:root :is(
+    .rig-reset, .recorder-key, .expectation-check-button, .fit-button, .project-entry-button,
+    .project-rescan-button, .evaluate-action, .data-action, .workspace-action, .launch-start,
+    .cred-export, .cross-sim-run, .bm-run, .agent-button, .intake-button, .takes-add-button,
+    .operation-secondary, .onboarding-secondary, .consent-secondary, .empty-secondary,
+    .claim-filing-button, .sweep-promote-button, .settings-scope-button, .launch-cancel, .runbar-cancel, .shelf-act, .fit-confirm
+  ):hover:not(:disabled) {
+  background: var(--control-hover);
+  border-color: var(--control-border-hover);
+}
+
+/* Primary: the one white fill a surface carries. */
+:root:root :is(
+    .empty-action, .rig-connect, .runbar-start, .import-confirm-button, .onboarding-primary,
+    .worlds-action-primary, .agent-button.primary, .fit-button.is-primary, .launch-confirm
+  ) {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:root:root :is(
+    .empty-action, .rig-connect, .runbar-start, .import-confirm-button, .onboarding-primary,
+    .worlds-action-primary, .agent-button.primary, .fit-button.is-primary, .launch-confirm
+  ):hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+/* Danger: red words and a red edge, never a red fill (see `.k-btn[data-variant='danger']`). */
+:root:root .deploy-halt-button {
+  border-color: var(--fail);
+  background: var(--elevated);
+  color: var(--fail);
+}
+
+/* Every button presses in the same way and goes quiet the same way when it cannot act. */
+:root:root :is(
+    .rig-reset, .recorder-key, .expectation-check-button, .fit-button, .project-entry-button,
+    .project-rescan-button, .evaluate-action, .data-action, .workspace-action, .launch-start,
+    .cred-export, .cross-sim-run, .bm-run, .agent-button, .intake-button, .takes-add-button,
+    .operation-secondary, .onboarding-secondary, .consent-secondary, .empty-secondary,
+    .claim-filing-button, .sweep-promote-button, .settings-scope-button, .launch-cancel, .runbar-cancel, .shelf-act, .fit-confirm, .empty-action,
+    .rig-connect, .runbar-start, .import-confirm-button, .onboarding-primary,
+    .worlds-action-primary, .deploy-halt-button, .launch-confirm
+  ):active:not(:disabled) {
+  scale: 0.97;
+}
+
+:root:root :is(
+    .rig-reset, .recorder-key, .expectation-check-button, .fit-button, .project-entry-button,
+    .project-rescan-button, .evaluate-action, .data-action, .workspace-action, .launch-start,
+    .cred-export, .cross-sim-run, .bm-run, .agent-button, .intake-button, .takes-add-button,
+    .operation-secondary, .onboarding-secondary, .consent-secondary, .empty-secondary,
+    .claim-filing-button, .sweep-promote-button, .settings-scope-button, .launch-cancel, .runbar-cancel, .shelf-act, .fit-confirm, .empty-action,
+    .rig-connect, .runbar-start, .import-confirm-button, .onboarding-primary,
+    .worlds-action-primary, .deploy-halt-button, .launch-confirm
+  ):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
