@@ -103,6 +103,8 @@ export function LoopStation(): JSX.Element {
   const setIteration = useKeplerStore((state) => state.setIteration);
 
   const [sentence, setSentence] = useState('');
+  /** The work log is open while the run works and folds once it is done, unless a person chose. */
+  const [workOpen, setWorkOpen] = useState<boolean | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const field = useRef<HTMLInputElement | null>(null);
 
@@ -173,7 +175,8 @@ export function LoopStation(): JSX.Element {
     }
     const store = useLoopRun.getState();
     store.begin(text);
-    setSentence(text);
+    // The sentence moves into the thread as the person's message; the field is free for the next one.
+    setSentence('');
 
     let preflight;
     try {
@@ -232,6 +235,8 @@ export function LoopStation(): JSX.Element {
 
   const idle = result === null && rows.length === 0 && (phase === 'idle' || phase === undefined);
   const busy = phase === 'running' || phase === 'checking';
+  const workedMs = rows.reduce((total, row) => total + (row.ms ?? 0), 0);
+  const workShown = workOpen ?? busy;
 
   return (
     <section
@@ -268,7 +273,7 @@ export function LoopStation(): JSX.Element {
             data-loop-sentence
             aria-label="what should the arm do"
             value={sentence}
-            placeholder={PLACEHOLDER}
+            placeholder={idle ? PLACEHOLDER : 'Describe another task'}
             spellCheck={false}
             autoComplete="off"
             onChange={(event) => setSentence(event.target.value)}
@@ -296,7 +301,7 @@ export function LoopStation(): JSX.Element {
                     >
                       <span className="loop-mode-name">{option.name}</span>
                       <span className="loop-mode-cost" data-loop-cost={option.id}>
-                        {refused ? 'unavailable' : cost === undefined ? '' : clock(cost.expectedMs)}
+                        {refused || cost === undefined ? '' : clock(cost.expectedMs)}
                       </span>
                     </button>
                   );
@@ -352,6 +357,15 @@ export function LoopStation(): JSX.Element {
         </>
       ) : null}
 
+      {idle ? null : (
+      <div className="loop-thread" data-loop-thread>
+        {asked === null ? null : (
+          <p className="loop-you" data-loop-you>
+            {asked}
+          </p>
+        )}
+        <article className="loop-reply" aria-label="Kepler's reply">
+          <p className="loop-reply-from">Kepler</p>
       {answer === null || result !== null ? null : (
         <p className="loop-answer" data-loop-answer={phase} data-loop-refusal={phase === 'refused' ? 'yes' : 'no'}>
           {answer}
@@ -363,15 +377,22 @@ export function LoopStation(): JSX.Element {
         </p>
       )}
 
-      {idle ? null : (
         <div className="loop-body">
-          <div className="loop-steps-column">
-            <p className="loop-column-head">
-              Steps
+          <details
+            className="loop-steps-column loop-work"
+            open={workShown}
+            onToggle={(event) => {
+              const next = (event.currentTarget as HTMLDetailsElement).open;
+              if (next !== workShown) setWorkOpen(next);
+            }}
+          >
+            <summary className="loop-column-head">
+              {busy ? <span className="loop-work-shimmer">Working</span> : <span>Worked for {clock(workedMs)}</span>}
               <span className="loop-column-count" data-loop-progress>
                 {ranCount}/{view.length}
               </span>
-            </p>
+              <span className="loop-work-unit">steps</span>
+            </summary>
             <ol className="loop-steps" data-loop-steps>
               {view.map((row) => (
                 <li key={row.step} className="loop-step" data-loop-step={row.step} data-state={row.state}>
@@ -396,12 +417,12 @@ export function LoopStation(): JSX.Element {
                 </li>
               ))}
             </ol>
-          </div>
+          </details>
 
           <div className="loop-result-column">
             {result === null ? (
               <div className="loop-absent" data-loop-result="none">
-                <SceneSketch sentence={sentence === '' ? PLACEHOLDER : sentence} example={sentence === ''} />
+                <SceneSketch sentence={asked ?? (sentence === '' ? PLACEHOLDER : sentence)} example={asked === null && sentence === ''} />
               </div>
             ) : (
               <section className="loop-result" data-loop-result="present" aria-label="the result">
@@ -558,6 +579,8 @@ export function LoopStation(): JSX.Element {
             )}
           </div>
         </div>
+        </article>
+      </div>
       )}
 
       {asked === null || trial === null ? null : (

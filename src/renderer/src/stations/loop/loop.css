@@ -491,8 +491,8 @@
 }
 
 .loop-absent {
-  border: var(--border) solid var(--hairline);
-  border-radius: 12px;
+  border: var(--border) solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: var(--radius-lg);
   background: var(--surface);
   overflow: hidden;
 }
@@ -501,8 +501,8 @@
 .loop-failures,
 .loop-claim {
   padding: var(--space-24);
-  border: var(--border) solid var(--hairline);
-  border-radius: 12px;
+  border: var(--border) solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -750,4 +750,176 @@
 .loop-empty-mark {
   color: var(--accent);
   margin-bottom: var(--space-24);
+}
+
+
+/* ---------------------------------------------------------------------------
+ * A run is a thread, after T3 Code and OpenWork.
+ *
+ * The person's sentence is their message, on the right. Kepler's reply sits under it: the answer as
+ * prose, the nine steps folded into one "Worked for" line that opens on a press (open while the run
+ * works), then the plan, the result, the failures and the claim as cards in the reply. The composer
+ * is pinned to the floor of the station so a follow-up is always one line away.
+ * ------------------------------------------------------------------------ */
+
+.loop-station:not(.is-idle) {
+  gap: 0;
+  padding: 0;
+}
+
+.loop-thread {
+  order: 1;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-24);
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: var(--space-32) var(--space-24) var(--space-24);
+}
+
+.loop-you {
+  align-self: flex-end;
+  max-width: 80%;
+  margin: 0;
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+}
+
+.loop-reply {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.loop-reply-from {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-weight: var(--weight-500);
+}
+
+.loop-thread .loop-answer {
+  max-width: none;
+  color: var(--body);
+  font-size: var(--type-title);
+  line-height: var(--leading-body);
+}
+
+.loop-thread .loop-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.loop-thread .loop-result-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+/* The work log: one line until it is opened. */
+.loop-work > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  list-style: none;
+  cursor: pointer;
+  transition: color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-work > summary::-webkit-details-marker {
+  display: none;
+}
+
+.loop-work > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-left: var(--space-4);
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--motion-hover) var(--ease-hover);
+}
+
+.loop-work[open] > summary::after {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.loop-work > summary:hover {
+  color: var(--ink);
+}
+
+.loop-work .loop-column-count {
+  color: inherit;
+  font-family: var(--font-sans);
+}
+
+.loop-work-unit {
+  color: inherit;
+}
+
+.loop-work .loop-steps {
+  margin-top: var(--space-12);
+  padding-left: var(--space-4);
+}
+
+/* "Working" shimmers while the run works: a light passing over the word, nothing else moves. */
+.loop-work-shimmer {
+  background: linear-gradient(90deg, var(--mute) 0%, var(--mute) 40%, var(--ink) 50%, var(--mute) 60%, var(--mute) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: loop-shimmer 1.6s linear infinite;
+}
+
+@keyframes loop-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loop-work-shimmer {
+    animation: none;
+    color: var(--mute);
+  }
+}
+
+/* The composer, pinned to the floor of the thread. */
+.loop-station:not(.is-idle) .loop-ask {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  order: 2;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-24) var(--space-16);
+  background: linear-gradient(to bottom, transparent, var(--canvas) var(--space-16));
+}
+
+.loop-station:not(.is-idle) .loop-input {
+  padding: var(--space-12) var(--space-16) var(--space-4);
+}
+
+.loop-station:not(.is-idle) .loop-foot {
+  order: 1;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 0 var(--space-24) var(--space-8);
+  text-align: right;
 }

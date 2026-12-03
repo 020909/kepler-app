@@ -1,3 +1,2 @@
-station-loop-1440x900 | 1440x900 | 166c | 68% | c7d95e6eaca9f51b | loop | needs-you | 617ch | 2×pick up the wide cup
-station-loop-1280x800 | 1280x800 | 180c | 64.5% | e1ca6cfb1f90c157 | loop | needs-you | 606ch | 2×pick up the wide cup
-state-partial-1280x800 | 1280x800 | 264c | 42.4% | 63776a73ed882da5 | loop | running | 1286ch | 9×parsedone0.0 spick-and-place · table (un
+station-loop-1440x900 | 1440x900 | 165c | 68% | 10d342993c2dacc6 | loop | needs-you | 605ch | 2×pick up the wide cup
+state-partial-1280x800 | 1280x800 | 221c | 64.9% | 787f54717f90344c | loop | running | 1335ch | 9×parsedone0.0 spick-and-place · table (un
