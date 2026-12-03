@@ -93,11 +93,11 @@ export function BuiltinModelsPanel(): JSX.Element | null {
             <li key={model.id} className="bm-model" data-builtin-model={model.id}>
               <div className="bm-row">
                 <span className="bm-name">{model.label}</span>
-                <span className="bm-meta">
+                <span className="bm-meta" title={`${model.kind} · ${model.links} links · ${model.joints} joints · ${model.channels} actions`}>
                   {model.kind} · {model.links} links · {model.joints} joints · {model.channels} actions
                 </span>
               </div>
-              <div className="bm-caps">
+              <div className="bm-caps" title={model.capabilities.join(' · ')}>
                 {model.capabilities.join(' · ')}
               </div>
               {canSimulate ? (

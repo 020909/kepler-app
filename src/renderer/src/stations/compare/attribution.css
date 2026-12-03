@@ -124,3 +124,13 @@
   line-height: var(--leading-title);
   font-weight: var(--weight-600);
 }
+
+/* An empty panel's headline and its note say the same words; the note keeps them, once. */
+.attribution[data-attribution='empty'] .attribution-sub {
+  display: none;
+}
+
+/* "two evaluations of …" heads a pair; with no pair the empty state below says why, so it waits. */
+.station.compare:not([data-compare='paired']) .station-scope {
+  display: none;
+}

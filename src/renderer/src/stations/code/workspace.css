@@ -202,3 +202,8 @@
   font-size: var(--type-micro);
   font-variant-numeric: tabular-nums;
 }
+
+/* No probe attached is the ordinary case, not news: the line appears once a probe reports. */
+.workspace-note[data-workspace-probe='none'] {
+  display: none;
+}
