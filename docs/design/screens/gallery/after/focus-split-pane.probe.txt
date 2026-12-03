@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-split-pane.png
 pixels: 1440x900
 sha256: e9f52398c50f1806fb1d346c2bf08c31f713d822a1405bf0c6ddbbd5d22371af
 frame: 162 distinct colours, 68.3% dominant
-taken: 2026-12-03T01:38:58.192Z
+taken: 2026-12-03T01:58:40.265Z
 
 section: split-pane — Split pane
 focusable in section: 3

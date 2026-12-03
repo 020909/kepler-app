@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-panel.png
 pixels: 1440x900
 sha256: dda0fed24343c1022359cbef61a30d1302b5ceb860fb7ca44956234e05518c2a
 frame: 188 distinct colours, 59.3% dominant
-taken: 2026-12-03T01:37:33.768Z
+taken: 2026-12-03T01:57:21.447Z
 
 section: panel — Panel
 focusable in section: 1

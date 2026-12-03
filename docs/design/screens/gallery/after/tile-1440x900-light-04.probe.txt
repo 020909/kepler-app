@@ -1,9 +1,9 @@
 scene: tile-1440x900-light-04
 image: docs/design/screens/gallery/after/tile-1440x900-light-04.png
 pixels: 1440x900
-sha256: 52cedb5239b0ce566e409b74eaae4a6b9d9c8536e6cb68e1b2fd00c811177979
-frame: 222 distinct colours, 50% dominant
-taken: 2026-12-03T01:34:45.006Z
+sha256: aa5eb0c17fd71fd7ed6b2ff3b91e3b83a03930600c84f8fb9adf14e1a10b27b2
+frame: 221 distinct colours, 50% dominant
+taken: 2026-12-03T01:54:42.638Z
 
 tile: 4 of 9
 scroll: 2555 (asked 2555)

@@ -1,9 +1,9 @@
 scene: tile-1440x900-dark-01
 image: docs/design/screens/gallery/after/tile-1440x900-dark-01.png
 pixels: 1440x900
-sha256: 1afe23e194cb3cb7f0c1e683ecfa08ace6129837d4008d9f1796ac77cc1acd96
-frame: 303 distinct colours, 44.2% dominant
-taken: 2026-12-03T01:33:58.166Z
+sha256: f89fad163fedfcb2f2474c3e4aeb6d649ff51144763a933ba8e13f58e4ed89cb
+frame: 296 distinct colours, 44.2% dominant
+taken: 2026-12-03T01:53:56.772Z
 
 tile: 1 of 9
 scroll: 0 (asked 0)

@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-logo.png
 pixels: 1440x900
 sha256: 3bd2b623e26fbaf8201e0163b392b2b93e806e4cf2c2fbcfbc684766a3929032
 frame: 162 distinct colours, 68.3% dominant
-taken: 2026-12-03T01:39:02.140Z
+taken: 2026-12-03T01:58:44.096Z
 
 section: logo — Logo
 focusable in section: 0

@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-skeleton.png
 pixels: 1440x900
 sha256: 42e11b9a04db1331954ca6559011776874b5762fc5458f9eeec0eb18b1fbce9b
 frame: 162 distinct colours, 68.2% dominant
-taken: 2026-12-03T01:38:43.527Z
+taken: 2026-12-03T01:58:27.126Z
 
 section: skeleton — Skeleton
 focusable in section: 0

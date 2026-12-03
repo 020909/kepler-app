@@ -1,9 +1,9 @@
 scene: tile-1280x800-dark-04
 image: docs/design/screens/gallery/after/tile-1280x800-dark-04.png
 pixels: 1280x800
-sha256: 250129e0e079ac9b4e44339e2f12b6c0bf3cb58199572bc36d519ef65ec51dd1
-frame: 199 distinct colours, 64.8% dominant
-taken: 2026-12-03T01:35:21.228Z
+sha256: f75cbf42dd24d1e70f079244aaa788da26a6e57e22fa4a729cb425fe4b12802b
+frame: 206 distinct colours, 64.8% dominant
+taken: 2026-12-03T01:55:17.628Z
 
 tile: 4 of 10
 scroll: 2228 (asked 2228)

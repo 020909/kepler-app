@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-input.png
 pixels: 1440x900
 sha256: d6edf7bfb5d62960ed8331012409ac3003f6c4824a3662585063ce40074fa713
 frame: 220 distinct colours, 54.9% dominant
-taken: 2026-12-03T01:36:41.497Z
+taken: 2026-12-03T01:56:35.323Z
 
 section: input — Input
 focusable in section: 10

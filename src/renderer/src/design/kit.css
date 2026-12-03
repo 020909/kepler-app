@@ -142,12 +142,12 @@
 
 .k-btn[data-variant='danger']:hover:not(:disabled),
 .k-btn[data-variant='danger'][data-kit-state='hover'] {
-  background: color-mix(in srgb, var(--fail) 8%, var(--surface));
+  background: color-mix(in srgb, var(--fail) 14%, var(--surface));
 }
 
 .k-btn[data-variant='danger']:active:not(:disabled),
 .k-btn[data-variant='danger'][data-kit-state='pressed'] {
-  background: color-mix(in srgb, var(--fail) 12%, var(--surface));
+  background: color-mix(in srgb, var(--fail) 18%, var(--surface));
 }
 
 .k-btn:disabled,
@@ -507,7 +507,10 @@
 }
 
 .k-tree-caret {
-  width: 12px;
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 16px;
   color: var(--mute);
   font-size: var(--type-micro);
   text-align: center;
@@ -1356,6 +1359,10 @@
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
+
+/* The bar is the blue while the list it sits in holds the keyboard, like Cursor's explorer. */
+:is(.k-tree, .k-sidebar, .k-menu, .k-table):focus-within :is(.k-side, .k-tree-row, .k-menu-item)[aria-selected='true'],
+:is(.k-tree, .k-sidebar, .k-menu, .k-table):focus-within tr[aria-selected='true'] > :first-child,
 
 /* The focused row's bar is the blue. Nothing else about the row changes. */
 :is(.k-side, .k-tree-row, .k-menu-item)[aria-selected='true']:focus-visible,

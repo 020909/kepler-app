@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/tile-1280x800-light-05.png
 pixels: 1280x800
 sha256: 50dd444546948e21e0cec0d0625b3cd6e9fa161c68621043919418f820c8d4d1
 frame: 215 distinct colours, 50% dominant
-taken: 2026-12-03T01:36:04.315Z
+taken: 2026-12-03T01:55:59.908Z
 
 tile: 5 of 10
 scroll: 3028 (asked 3028)

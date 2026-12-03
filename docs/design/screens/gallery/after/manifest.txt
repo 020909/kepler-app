@@ -1,55 +1,55 @@
-tile-1440x900-dark-01 | 1440x900 | 303c | 44.2% | 1afe23e194cb3cb7 | gallery | tile@0 of 7080 | 1ch | 10/5
+tile-1440x900-dark-01 | 1440x900 | 296c | 44.2% | f89fad163fedfcb2 | gallery | tile@0 of 7080 | 1ch | 10/5
 tile-1440x900-dark-02 | 1440x900 | 208c | 46.2% | 0925f0c067cf1b94 | gallery | tile@842 of 7080 | 3ch | 23/0
 tile-1440x900-dark-03 | 1440x900 | 191c | 60% | 482cbac71aeb18cd | gallery | tile@1742 of 7080 | 4ch | 17/1
-tile-1440x900-dark-04 | 1440x900 | 202c | 50% | d3156e9815ce7e12 | gallery | tile@2555 of 7080 | 3ch | 13/3
+tile-1440x900-dark-04 | 1440x900 | 191c | 50% | 54ee5f6a313e12cc | gallery | tile@2555 of 7080 | 3ch | 13/3
 tile-1440x900-dark-05 | 1440x900 | 184c | 56.5% | ec689a4b6107f1c4 | gallery | tile@3269 of 7080 | 4ch | 10/3
 tile-1440x900-dark-06 | 1440x900 | 237c | 50% | 2b7bf2be68893968 | gallery | tile@4134 of 7080 | 4ch | 15/4
 tile-1440x900-dark-07 | 1440x900 | 284c | 45.4% | 3e9a43adf4534039 | gallery | tile@4907 of 7080 | 3ch | 15/3
 tile-1440x900-dark-08 | 1440x900 | 169c | 63.3% | f568edd384d7e676 | gallery | tile@5738 of 7080 | 5ch | 13/3
 tile-1440x900-dark-09 | 1440x900 | 162c | 68.3% | 3bd2b623e26fbaf8 | gallery | tile@6180 of 7080 | 4ch | 14/0
-tile-1440x900-light-01 | 1440x900 | 302c | 44% | 19d39057bdbb6bb9 | gallery | tile@0 of 7080 | 1ch | 10/5
+tile-1440x900-light-01 | 1440x900 | 302c | 44% | 15b229bd388b0ed0 | gallery | tile@0 of 7080 | 1ch | 10/5
 tile-1440x900-light-02 | 1440x900 | 220c | 48.1% | 74ca6712183e3e21 | gallery | tile@842 of 7080 | 3ch | 23/0
 tile-1440x900-light-03 | 1440x900 | 210c | 60% | 8ae228870cfbac06 | gallery | tile@1742 of 7080 | 4ch | 17/1
-tile-1440x900-light-04 | 1440x900 | 222c | 50% | 52cedb5239b0ce56 | gallery | tile@2555 of 7080 | 3ch | 13/3
+tile-1440x900-light-04 | 1440x900 | 221c | 50% | aa5eb0c17fd71fd7 | gallery | tile@2555 of 7080 | 3ch | 13/3
 tile-1440x900-light-05 | 1440x900 | 204c | 56.4% | 738214e4e6e2b919 | gallery | tile@3269 of 7080 | 4ch | 10/3
 tile-1440x900-light-06 | 1440x900 | 248c | 50% | 128ec76acab11304 | gallery | tile@4134 of 7080 | 4ch | 15/4
 tile-1440x900-light-07 | 1440x900 | 293c | 45.3% | 00ff8830fc0d9240 | gallery | tile@4907 of 7080 | 3ch | 15/3
 tile-1440x900-light-08 | 1440x900 | 188c | 63.2% | c6d0bf0dd6e12458 | gallery | tile@5738 of 7080 | 5ch | 13/3
 tile-1440x900-light-09 | 1440x900 | 181c | 68.3% | 79631d700b0111a4 | gallery | tile@6180 of 7080 | 4ch | 14/0
-tile-1280x800-dark-01 | 1280x800 | 362c | 47.3% | a8f33550b32d14b7 | gallery | tile@0 of 7072 | 1ch | 5/5
-tile-1280x800-dark-02 | 1280x800 | 254c | 50.9% | e3ae2d417554b1e0 | gallery | tile@710 of 7072 | 3ch | 22/5
+tile-1280x800-dark-01 | 1280x800 | 370c | 47.3% | f0033d1dd084ed43 | gallery | tile@0 of 7072 | 1ch | 5/5
+tile-1280x800-dark-02 | 1280x800 | 255c | 50.9% | a06e0005731d3610 | gallery | tile@710 of 7072 | 3ch | 22/5
 tile-1280x800-dark-03 | 1280x800 | 255c | 55.3% | d9f8709c3c6c9caa | gallery | tile@1462 of 7072 | 3ch | 17/1
-tile-1280x800-dark-04 | 1280x800 | 199c | 64.8% | 250129e0e079ac9b | gallery | tile@2228 of 7072 | 4ch | 14/0
+tile-1280x800-dark-04 | 1280x800 | 206c | 64.8% | f75cbf42dd24d1e7 | gallery | tile@2228 of 7072 | 4ch | 14/0
 tile-1280x800-dark-05 | 1280x800 | 195c | 49.9% | 3d8c957d82e88d14 | gallery | tile@3028 of 7072 | 3ch | 13/2
 tile-1280x800-dark-06 | 1280x800 | 204c | 53.8% | 2a0655193b5dcd28 | gallery | tile@3789 of 7072 | 3ch | 14/0
 tile-1280x800-dark-07 | 1280x800 | 268c | 47.9% | e0c7c663b654f591 | gallery | tile@4589 of 7072 | 4ch | 7/5
 tile-1280x800-dark-08 | 1280x800 | 247c | 52.4% | af506f24eb9fc0d9 | gallery | tile@5287 of 7072 | 3ch | 14/3
 tile-1280x800-dark-09 | 1280x800 | 179c | 62.3% | caac1d8c70312b69 | gallery | tile@5925 of 7072 | 4ch | 10/3
 tile-1280x800-dark-10 | 1280x800 | 171c | 68.7% | 4e39d3af2a79ef3a | gallery | tile@6272 of 7072 | 4ch | 10/4
-tile-1280x800-light-01 | 1280x800 | 365c | 46.8% | 555d1c81fc84c71a | gallery | tile@0 of 7072 | 1ch | 5/5
-tile-1280x800-light-02 | 1280x800 | 276c | 54.3% | 538482808c3f1848 | gallery | tile@710 of 7072 | 3ch | 22/5
+tile-1280x800-light-01 | 1280x800 | 369c | 46.9% | 00763393162c841b | gallery | tile@0 of 7072 | 1ch | 5/5
+tile-1280x800-light-02 | 1280x800 | 279c | 54.3% | 9482416288c95256 | gallery | tile@710 of 7072 | 3ch | 22/5
 tile-1280x800-light-03 | 1280x800 | 266c | 55.3% | 7639f4c53db19195 | gallery | tile@1462 of 7072 | 3ch | 17/1
-tile-1280x800-light-04 | 1280x800 | 219c | 64.8% | e9f512397a9c5372 | gallery | tile@2228 of 7072 | 4ch | 14/0
+tile-1280x800-light-04 | 1280x800 | 224c | 64.8% | 782da9ba15640905 | gallery | tile@2228 of 7072 | 4ch | 14/0
 tile-1280x800-light-05 | 1280x800 | 215c | 50% | 50dd444546948e21 | gallery | tile@3028 of 7072 | 3ch | 13/2
 tile-1280x800-light-06 | 1280x800 | 220c | 53.8% | a7bc90def97df6ff | gallery | tile@3789 of 7072 | 3ch | 14/0
 tile-1280x800-light-07 | 1280x800 | 280c | 47.9% | e0a602c18b338f06 | gallery | tile@4589 of 7072 | 4ch | 7/5
 tile-1280x800-light-08 | 1280x800 | 266c | 52.3% | 6f4c5b535e818e0c | gallery | tile@5287 of 7072 | 3ch | 14/3
 tile-1280x800-light-09 | 1280x800 | 192c | 62.3% | 35243aa691673a49 | gallery | tile@5925 of 7072 | 4ch | 10/3
 tile-1280x800-light-10 | 1280x800 | 190c | 68.6% | 0cb57f738e8569e2 | gallery | tile@6272 of 7072 | 4ch | 10/4
-focus-button | 1440x900 | 219c | 48.7% | 5888bf3459894b40 | gallery | focus:button | 9ch | keyboard:ring
+focus-button | 1440x900 | 213c | 48.7% | 0719578c15fd79ac | gallery | focus:button | 9ch | keyboard:ring
 focus-icon-button | 1440x900 | 210c | 52.8% | bd0f0ff38dce2e1e | gallery | focus:icon-button | 0ch | keyboard:ring
 focus-input | 1440x900 | 220c | 54.9% | d6edf7bfb5d62960 | gallery | focus:input | 0ch | keyboard:ring
 focus-select | 1440x900 | 191c | 60.2% | 96ef940a7337612e | gallery | focus:select | 14ch | keyboard:ring
-focus-tabs | 1440x900 | 197c | 58.7% | 148ea7a819b58266 | gallery | focus:tabs | 6ch | keyboard:ring
-focus-sidebar-item | 1440x900 | 210c | 50.4% | 0119d5c97677370e | gallery | focus:sidebar-item | 8ch | keyboard:ring
-focus-tree-row | 1440x900 | 206c | 50.2% | 32799755c58491e6 | gallery | focus:tree-row | 28ch | keyboard:ring
+focus-tabs | 1440x900 | 182c | 58.7% | 7d6a29f7c196ab85 | gallery | focus:tabs | 6ch | keyboard:ring
+focus-sidebar-item | 1440x900 | 198c | 50.4% | 6d6c26e81074ebf8 | gallery | focus:sidebar-item | 8ch | keyboard:ring
+focus-tree-row | 1440x900 | 196c | 50.2% | 83eef2f896c1c937 | gallery | focus:tree-row | 28ch | keyboard:ring
 focus-table | 1440x900 | 192c | 48.1% | 0abcf63df346a744 | gallery | focus:table | 14ch | keyboard:ring
 focus-panel | 1440x900 | 188c | 59.3% | dda0fed24343c102 | gallery | focus:panel | 9ch | keyboard:ring
 focus-dock | 1440x900 | 187c | 58.5% | 8d5e0b2b9c35e595 | gallery | focus:dock | 0ch | none:no ring
 focus-toolbar | 1440x900 | 205c | 56.4% | 0a5e802d0a608773 | gallery | focus:toolbar | 4ch | keyboard:ring
 focus-menu | 1440x900 | 259c | 47.3% | c8d8b39b2769181b | gallery | focus:menu | 4ch | keyboard:ring
-focus-tooltip | 1440x900 | 250c | 53.1% | 0b76de9bc70b9f15 | gallery | focus:tooltip | 3ch | keyboard:ring
-focus-dialog | 1440x900 | 279c | 49% | d7d0943477a96025 | gallery | focus:dialog | 6ch | keyboard:ring
+focus-tooltip | 1440x900 | 250c | 53.1% | a9b044b1e541b348 | gallery | focus:tooltip | 3ch | keyboard:ring
+focus-dialog | 1440x900 | 279c | 49% | 575798c07c0bce27 | gallery | focus:dialog | 6ch | keyboard:ring
 focus-toast | 1440x900 | 231c | 55.9% | 03ed1fc6beff8925 | gallery | focus:toast | 4ch | keyboard:ring
 focus-badge | 1440x900 | 200c | 59.1% | 9279530fab4fa68f | gallery | focus:badge | 0ch | none:no ring
 focus-empty-state | 1440x900 | 179c | 65.6% | cfa8f5c12d31df38 | gallery | focus:empty-state | 13ch | keyboard:ring

@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-dock.png
 pixels: 1440x900
 sha256: 8d5e0b2b9c35e5956bd059dd6dd14faa067e1a24148479599ab6f100937af756
 frame: 187 distinct colours, 58.5% dominant
-taken: 2026-12-03T01:37:37.695Z
+taken: 2026-12-03T01:57:25.344Z
 
 section: dock — Dock
 focusable in section: 0

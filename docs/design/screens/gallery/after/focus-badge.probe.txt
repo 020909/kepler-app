@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-badge.png
 pixels: 1440x900
 sha256: 9279530fab4fa68f11710c4d7b4c49f5448dac88613483d3277705150cf079e1
 frame: 200 distinct colours, 59.1% dominant
-taken: 2026-12-03T01:38:29.236Z
+taken: 2026-12-03T01:58:13.946Z
 
 section: badge — Badge
 focusable in section: 0

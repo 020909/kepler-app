@@ -1,9 +1,9 @@
 scene: focus-tooltip
 image: docs/design/screens/gallery/after/focus-tooltip.png
 pixels: 1440x900
-sha256: 0b76de9bc70b9f15844b4352f11bb470237cb61ff1d830e7ae6273b2d6ed2383
+sha256: a9b044b1e541b348e58894558f61baf947e4f116f0134058c0f7ad62aea33eb5
 frame: 250 distinct colours, 53.1% dominant
-taken: 2026-12-03T01:38:06.575Z
+taken: 2026-12-03T01:57:51.185Z
 
 section: tooltip — Tooltip
 focusable in section: 3

@@ -138,8 +138,8 @@ export const accentTokens = {
     role: 'Hovered fill of a control filled with the neutral primary: 90 % of the way from the primary to the surface beneath it',
   },
   'accent-pressed': {
-    value: '#FFFFFF',
-    role: 'The pressed fill of a control filled with the neutral primary, one step past the hover rung: 100 % of the way to white, because the dark theme has nothing further',
+    value: '#D4D4D4',
+    role: 'The pressed fill of a control filled with the neutral primary, one step past the hover rung in the same direction, so a press always reads as the button going in',
   },
   'accent-soft': {
     value: 'rgba(237, 237, 237, 0.10)',

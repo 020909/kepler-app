@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/tile-1280x800-dark-07.png
 pixels: 1280x800
 sha256: e0c7c663b654f5916e05b91fd7753f367ea4291056e51cd67a1e812938b0e4b9
 frame: 268 distinct colours, 47.9% dominant
-taken: 2026-12-03T01:35:32.341Z
+taken: 2026-12-03T01:55:28.485Z
 
 tile: 7 of 10
 scroll: 4589 (asked 4589)

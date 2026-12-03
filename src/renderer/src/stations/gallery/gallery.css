@@ -28,10 +28,10 @@
 
 .gal-head-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-  max-width: 860px;
 }
 
 /*
@@ -61,6 +61,7 @@
 
 .gal-statement {
   margin: 0;
+  max-width: 72ch;
   color: var(--mute);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);

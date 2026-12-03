@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/tile-1440x900-dark-02.png
 pixels: 1440x900
 sha256: 0925f0c067cf1b94e0dfff58cd171ef4d99f409ed30ac985e2dec7252a188f64
 frame: 208 distinct colours, 46.2% dominant
-taken: 2026-12-03T01:34:01.868Z
+taken: 2026-12-03T01:54:00.376Z
 
 tile: 2 of 9
 scroll: 842 (asked 842)

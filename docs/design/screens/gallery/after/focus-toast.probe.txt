@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-toast.png
 pixels: 1440x900
 sha256: 03ed1fc6beff89257c18d4f5e2ed16f84555cdaef390257366f8033b81b14438
 frame: 231 distinct colours, 55.9% dominant
-taken: 2026-12-03T01:38:25.296Z
+taken: 2026-12-03T01:58:10.112Z
 
 section: toast — Toast
 focusable in section: 1

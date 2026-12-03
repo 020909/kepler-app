@@ -953,15 +953,15 @@ describe('10. the danger button', () => {
     }
   });
 
-  it('washes 8 per cent of the hue on hover and one step further on press', async () => {
+  it('washes 14 per cent of the hue on hover and 18 on press, so each step is visible', async () => {
     const measured: string[] = [];
     for (const next of ['dark', 'light'] as const) {
       await renderGallery(next);
       const fail = token('--fail');
       const surface = token('--surface');
       for (const [state, share] of [
-        ['danger-hover', 0.08],
-        ['danger-pressed', 0.12],
+        ['danger-hover', 0.14],
+        ['danger-pressed', 0.18],
       ] as const) {
         const painted = colourOf(computed(danger(state), 'background-color'));
         const expected = {

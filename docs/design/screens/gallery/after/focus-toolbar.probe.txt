@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-toolbar.png
 pixels: 1440x900
 sha256: 0a5e802d0a6087730b0eda72391afaba2e687c455fecc8ea20b3506032bb45d5
 frame: 205 distinct colours, 56.4% dominant
-taken: 2026-12-03T01:37:46.961Z
+taken: 2026-12-03T01:57:33.945Z
 
 section: toolbar — Toolbar
 focusable in section: 4

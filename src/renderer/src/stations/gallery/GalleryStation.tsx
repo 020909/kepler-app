@@ -153,10 +153,10 @@ function ThemeIsland({ theme }: { readonly theme: 'dark' | 'light' }): JSX.Eleme
         <Badge tone="info" variant="dot">live</Badge>
       </div>
       <div className="gal-island-row">
-        <TextField label="Root" value="/lab/lerobot/pusht" />
+        <TextField label="Root" value="/lab/lerobot/pusht" mono="path" />
         <Tabs label="Views" items={[{ label: 'Report' }, { label: 'Scene' }]} selectedIndex={0} />
       </div>
-      <TreeRow label="episode_000001.parquet" level={3} selected meta="3.8 MB" />
+      <TreeRow label="episode_000001.parquet" level={3} selected meta="3.8 MB" mono="path" />
       <Table
         caption="Two rows, to show the ladder in both themes"
         columns={[{ title: 'Episode' }, { title: 'Frames', numeric: true }]}

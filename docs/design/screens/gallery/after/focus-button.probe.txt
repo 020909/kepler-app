@@ -1,9 +1,9 @@
 scene: focus-button
 image: docs/design/screens/gallery/after/focus-button.png
 pixels: 1440x900
-sha256: 5888bf3459894b406385964b9e006aa50a1e8af2faa0842e8f0156622ec8b399
-frame: 219 distinct colours, 48.7% dominant
-taken: 2026-12-03T01:36:29.759Z
+sha256: 0719578c15fd79ac3f2d86706a554cbb09f3779e01ca9b7502c69de743d2298d
+frame: 213 distinct colours, 48.7% dominant
+taken: 2026-12-03T01:56:24.634Z
 
 section: button — Button
 focusable in section: 14

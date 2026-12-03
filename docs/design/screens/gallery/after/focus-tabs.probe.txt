@@ -1,9 +1,9 @@
 scene: focus-tabs
 image: docs/design/screens/gallery/after/focus-tabs.png
 pixels: 1440x900
-sha256: 148ea7a819b58266b22294350bb63b8f2bcbaaa2f354a6dc1dbe6e85eba5dd9d
-frame: 197 distinct colours, 58.7% dominant
-taken: 2026-12-03T01:36:56.743Z
+sha256: 7d6a29f7c196ab85324ce457dd78510074b876287759857e330d49c550b9ff53
+frame: 182 distinct colours, 58.7% dominant
+taken: 2026-12-03T01:56:49.223Z
 
 section: tabs — Tabs
 focusable in section: 10

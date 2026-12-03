@@ -3,7 +3,7 @@ image: docs/design/screens/gallery/after/focus-empty-state.png
 pixels: 1440x900
 sha256: cfa8f5c12d31df380afd14044d6f7d1593bdf702fa325ebcb28c71863606df07
 frame: 179 distinct colours, 65.6% dominant
-taken: 2026-12-03T01:38:39.610Z
+taken: 2026-12-03T01:58:23.292Z
 
 section: empty-state — Empty state
 focusable in section: 1

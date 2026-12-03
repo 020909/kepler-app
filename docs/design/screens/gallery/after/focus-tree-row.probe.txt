@@ -1,9 +1,9 @@
 scene: focus-tree-row
 image: docs/design/screens/gallery/after/focus-tree-row.png
 pixels: 1440x900
-sha256: 32799755c58491e69e0966d8307ab56ccc01505821cfc231a312e32cb5c230ab
-frame: 206 distinct colours, 50.2% dominant
-taken: 2026-12-03T01:37:15.130Z
+sha256: 83eef2f896c1c9374f526ea1d1ce45d429487129068147ae072f1e804839cc2c
+frame: 196 distinct colours, 50.2% dominant
+taken: 2026-12-03T01:57:04.915Z
 
 section: tree-row — Tree row
 focusable in section: 1
