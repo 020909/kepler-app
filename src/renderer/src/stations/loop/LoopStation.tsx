@@ -5,7 +5,7 @@ import { refusalSentence } from '../../../../shared/refusal.ts';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { useKeplerStore } from '@renderer/state/store';
 import { useSelection } from '@renderer/state/selection';
-import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, whatOf, UNSIGNED, type RowState } from './loop';
+import { claimState, elapsedLabel, honestyOf, pct, rowsOf, stateWord, stepClock, whatOf, UNSIGNED, type RowState } from './loop';
 import { SceneSketch } from './SceneSketch';
 import { RecentWork } from './RecentWork';
 import { KeplerMark } from '../../components/KeplerMark';
@@ -68,12 +68,6 @@ const MODES = [
  * Seconds up to two minutes, because the trade this line exists to show is 19 s against 82 s and
  * `1.4 min` hides the ratio a person is deciding on.
  */
-function clock(ms: number | null): string {
-  if (ms === null) return 'cost unknown';
-  if (ms < 120_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${(ms / 60_000).toFixed(1)} min`;
-}
-
 /**
  * The loop's surface: one sentence in, nine steps watched, a claim out.
  *
@@ -301,7 +295,7 @@ export function LoopStation(): JSX.Element {
                     >
                       <span className="loop-mode-name">{option.name}</span>
                       <span className="loop-mode-cost" data-loop-cost={option.id}>
-                        {refused || cost === undefined ? '' : clock(cost.expectedMs)}
+                        {refused || cost === undefined || cost.expectedMs === null ? '' : `~${elapsedLabel(cost.expectedMs)}`}
                       </span>
                     </button>
                   );
@@ -387,7 +381,7 @@ export function LoopStation(): JSX.Element {
             }}
           >
             <summary className="loop-column-head">
-              {busy ? <span className="loop-work-shimmer">Working</span> : <span>Worked for {clock(workedMs)}</span>}
+              {busy ? <span className="loop-work-shimmer">Working</span> : <span>Worked for {elapsedLabel(workedMs)}</span>}
               <span className="loop-column-count" data-loop-progress>
                 {ranCount}/{view.length}
               </span>
@@ -409,7 +403,7 @@ export function LoopStation(): JSX.Element {
                         </span>
                       )}
                       <span className="loop-step-clock" data-loop-ms={row.ms === null ? 'none' : String(row.ms)}>
-                        {row.ms === null ? (row.state === 'running' ? seconds(elapsed) : '') : clock(row.ms)}
+                        {row.ms === null ? (row.state === 'running' ? elapsedLabel(elapsed) : '') : stepClock(row.ms)}
                       </span>
                     </p>
                     {row.sentence === null ? null : <p className="loop-step-sentence" data-loop-row-sentence title={row.sentence}>{row.sentence}</p>}
@@ -585,7 +579,7 @@ export function LoopStation(): JSX.Element {
 
       {asked === null || trial === null ? null : (
         <p className="loop-foot" data-loop-asked>
-          Last run {seconds(trial.wallClock.ms)} · {asked}
+          Last run {elapsedLabel(trial.wallClock.ms)} · {asked}
         </p>
       )}
     </section>

@@ -1,2 +1,23 @@
-.status-bar { display: flex; gap: 18px; align-items: center; height: 24px; padding: 0 14px; border-top: 1px solid var(--hairline); background: var(--surface); font-size: var(--type-label); color: var(--mute); }
-.status-safety { margin-left: auto; color: var(--accent); font-weight: 500; }
+/* The status half of the floor bar: quiet facts, then the simulation-only line at the far right. */
+.status-bar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-16);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+  white-space: nowrap;
+}
+
+.status-bar .status-item:first-child {
+  margin-left: auto;
+}
+
+.status-safety {
+  padding-left: var(--space-8);
+  color: var(--body);
+  font-weight: var(--weight-500);
+}

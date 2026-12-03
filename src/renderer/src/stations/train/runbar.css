@@ -141,3 +141,23 @@
 .runbar-attempt {
   color: var(--body);
 }
+
+/* The same rule for the run bar: no command typed yet is a hint in grey, not a failure in red. */
+.runbar:not(:has(:is(input, textarea):not(:placeholder-shown))) .runbar-refusal {
+  color: var(--mute);
+}
+
+/* The framework is a fact about the command, not a warning: grey, like every other fact. */
+.runbar-framework[data-runbar-framework='shell'] {
+  color: var(--mute);
+}
+
+.runbar-start {
+  height: 28px;
+  font-family: var(--font-sans);
+  font-weight: var(--weight-500);
+}
+
+.runbar-start::first-letter {
+  text-transform: uppercase;
+}

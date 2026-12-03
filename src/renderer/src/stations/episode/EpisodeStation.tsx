@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { Database, ListVideo } from 'lucide-react';
 import type { BudgetReport } from '../../../../shared/governor';
 import { stationById } from '@renderer/design/shell';
 import { rowsOf, selectedRow, type DatasetState } from '@renderer/state/episodes';
@@ -180,7 +181,7 @@ function Unreadable(): JSX.Element | null {
 
 function Nothing(): JSX.Element {
   return (
-    <EmptyState
+    <EmptyState icon={Database}
       title="No dataset open"
       line="Kepler lists every episode in a LeRobot v3 folder with its task, its length and the revision it was read from."
       actionLabel="Open a folder"
@@ -191,7 +192,7 @@ function Nothing(): JSX.Element {
 
 function EmptyDataset(): JSX.Element {
   return (
-    <EmptyState
+    <EmptyState icon={ListVideo}
       title="No episodes"
       line="This dataset read cleanly and holds no episodes: an episodes metadata file with no rows is a collection that never wrote a take."
       actionLabel="Choose another folder"

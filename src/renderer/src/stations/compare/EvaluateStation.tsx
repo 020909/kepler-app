@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
+import { FlaskConical, Scale } from 'lucide-react';
 import { useWorkbench } from '@renderer/state/workbench';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { EmptyState } from '@renderer/components/EmptyState';
@@ -144,7 +145,7 @@ export function EvaluateStation(): JSX.Element {
         </header>
         {/* A station with no folder still says what it is for, in the shared shape: a title, one
             line and the one thing to do first. */}
-        <EmptyState
+        <EmptyState icon={FlaskConical}
           title="No project open"
           line="Open a project to read the sealed comparisons it holds."
           actionLabel="Open a folder"
@@ -208,7 +209,7 @@ export function EvaluateStation(): JSX.Element {
 
         <div className="evaluate-main">
           {state === 'idle' ? (
-            <EmptyState
+            <EmptyState icon={Scale}
               title="No comparison loaded"
               line="Load the comparison this folder holds, or create a sealed suite from its dataset."
               actionLabel="Load the named file"

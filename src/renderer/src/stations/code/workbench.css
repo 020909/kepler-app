@@ -56,14 +56,18 @@
   flex: 1;
   min-height: 0;
   border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--surface);
 }
 
 .workbench-empty {
-  display: grid;
-  place-items: center;
+  display: flex;
+  grid-template-columns: none;
+  align-items: flex-start;
+  justify-content: center;
+  border: 0;
+  background: transparent;
 }
 
 .wb-standing {
@@ -119,11 +123,11 @@
 .wb-tree-head,
 .wb-bindings-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-8);
-  height: 28px;
-  padding: 0 var(--space-8);
+  height: 36px;
+  padding: 0 var(--space-12);
   flex: none;
   border-bottom: var(--border) solid var(--hairline);
   font-size: var(--type-micro);
@@ -157,21 +161,23 @@
   align-items: center;
   gap: var(--space-4);
   width: 100%;
-  height: 22px;
+  height: 24px;
   padding-right: var(--space-8);
   text-align: left;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
   color: var(--body);
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
 }
 
 .wb-entry:hover {
-  background: var(--card);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
 }
 
 .wb-entry[aria-current='true'] {
-  background: var(--card);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   color: var(--ink);
   border-left: var(--space-2) solid var(--mute);
   border-top-left-radius: 0;
@@ -183,11 +189,13 @@
 }
 
 .wb-entry[data-kind='dir'] {
-  color: var(--mute);
+  color: var(--body);
 }
 
 .wb-entry-mark {
-  width: 10px;
+  display: inline-flex;
+  justify-content: center;
+  width: 16px;
   flex: none;
   color: var(--mute);
 }
@@ -703,4 +711,31 @@
 
 .corpus-session-iteration {
   color: var(--ink);
+}
+
+
+/* The right column scrolls as one: bindings first, then the workspace, the models and the words. */
+.wb-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: var(--border) solid var(--hairline);
+  background: var(--surface);
+}
+
+.wb-side > .wb-bindings {
+  flex: none;
+  border-left: 0;
+}
+
+.wb-side > :not(.wb-bindings) {
+  border-top: var(--border) solid var(--hairline);
+}
+
+.wb-main > .wb-editor,
+.wb-main > [data-editor] {
+  flex: 1;
+  min-height: 0;
 }

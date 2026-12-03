@@ -237,3 +237,12 @@
   line-height: var(--leading-caption);
   color: var(--mute);
 }
+
+/*
+ * A refusal before anyone has typed is a hint, not a verdict: it reads in the muted grey until a
+ * field holds something, and only then takes the failure colour. Red at rest would be the most
+ * saturated thing on a page nobody has touched yet.
+ */
+.expectation[data-touched='no'] .expectation-refusal {
+  color: var(--mute);
+}

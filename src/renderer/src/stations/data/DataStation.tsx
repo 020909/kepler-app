@@ -1,4 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
+import { Database, FolderOpen, Import, Sparkles, type LucideIcon } from 'lucide-react';
 import './data.css';
 import {
   NO_FILTER,
@@ -51,6 +52,9 @@ export interface DataStationProps {
   readonly importFiles?: readonly string[] | null;
 }
 
+/** One glyph per way in, so the three cards read at a glance. */
+const WAY_ICONS: Readonly<Record<string, LucideIcon>> = { 'open-folder': FolderOpen, import: Import, generate: Sparkles };
+
 export function DataStation({ source, onAction, importFiles = null }: DataStationProps): JSX.Element {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [scrollTop, setScrollTop] = useState(0);
@@ -71,16 +75,26 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
           </h1>
         </header>
         <div className="data-empty">
-          <p className="standing-label">{copy.headline}</p>
+          <span className="empty-icon" aria-hidden="true">
+            <Database size={20} strokeWidth={1.5} />
+          </span>
+          <p className="standing-label data-empty-title">{copy.headline}</p>
+          <p className="data-empty-line">Pick a way in. Every field is checked before anything is written.</p>
           <ul className="data-ways">
-            {copy.ways.map((way) => (
-              <li key={way.action} className="data-way">
-                <button type="button" className="data-action" data-way={way.action} onClick={() => onAction?.({ kind: way.action as DataAction['kind'] })}>
-                  {way.label}
-                </button>
-                <span className="data-way-sentence">{way.sentence}</span>
-              </li>
-            ))}
+            {copy.ways.map((way) => {
+              const Glyph = WAY_ICONS[way.action] ?? FolderOpen;
+              return (
+                <li key={way.action} className="data-way">
+                  <button type="button" className="data-way-card" data-way={way.action} onClick={() => onAction?.({ kind: way.action as DataAction['kind'] })}>
+                    <span className="data-way-icon" aria-hidden="true">
+                      <Glyph size={16} strokeWidth={1.5} />
+                    </span>
+                    <span className="data-way-label">{way.label}</span>
+                    <span className="data-way-sentence">{way.sentence}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>

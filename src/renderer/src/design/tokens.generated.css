@@ -15,7 +15,7 @@
   --surface: #0F0F0F;
   --elevated: #161616;
   --card: #1F1F1F;
-  --hairline: #262626;
+  --hairline: #1C1C1C;
   --hairline-soft: rgba(255, 255, 255, 0.08);
   --hairline-strong: rgba(255, 255, 255, 0.16);
   --ink: #EDEDED;
@@ -111,7 +111,7 @@
       --surface: #FAFAFA;
       --elevated: #F1F1F1;
       --card: #E9E9E9;
-      --hairline: #E2E2E2;
+      --hairline: #EBEBEB;
       --hairline-soft: rgba(0, 0, 0, 0.08);
       --hairline-strong: rgba(0, 0, 0, 0.16);
       --ink: #0A0A0A;
@@ -151,7 +151,7 @@
     --surface: #FAFAFA;
     --elevated: #F1F1F1;
     --card: #E9E9E9;
-    --hairline: #E2E2E2;
+    --hairline: #EBEBEB;
     --hairline-soft: rgba(0, 0, 0, 0.08);
     --hairline-strong: rgba(0, 0, 0, 0.16);
     --ink: #0A0A0A;
@@ -198,7 +198,7 @@
     --surface: #0F0F0F;
     --elevated: #161616;
     --card: #1F1F1F;
-    --hairline: #262626;
+    --hairline: #1C1C1C;
     --hairline-soft: rgba(255, 255, 255, 0.08);
     --hairline-strong: rgba(255, 255, 255, 0.16);
     --ink: #EDEDED;
@@ -236,7 +236,7 @@
     --surface: #FAFAFA;
     --elevated: #F1F1F1;
     --card: #E9E9E9;
-    --hairline: #E2E2E2;
+    --hairline: #EBEBEB;
     --hairline-soft: rgba(0, 0, 0, 0.08);
     --hairline-strong: rgba(0, 0, 0, 0.16);
     --ink: #0A0A0A;

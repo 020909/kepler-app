@@ -1,4 +1,5 @@
 import { useEffect, type JSX } from 'react';
+import { FolderCode } from 'lucide-react';
 import { useWorkbench } from '@renderer/state/workbench';
 import { chooseFolder } from '@renderer/state/open-folder';
 import { FileTree } from './FileTree';
@@ -93,7 +94,7 @@ export function Workbench(): JSX.Element {
     return (
       <div className="workbench workbench-empty" data-workbench="empty">
         {/* The station's first state is the shared empty state, not a block of its own prose. */}
-        <EmptyState
+        <EmptyState icon={FolderCode}
           title="Open a project"
           line="Browse your policy code and see every config value in one place."
           actionLabel="Open folder"
@@ -115,11 +116,14 @@ export function Workbench(): JSX.Element {
         <div className="wb-main">
           <TabStrip />
           <EditorPane />
+        </div>
+        {/* The right column, as Cursor's: what the open file binds, then the project around it. */}
+        <aside className="wb-side" aria-label="Project">
+          <BindingsPanel />
           <WorkspacePanel />
           <BuiltinModelsPanel />
           <VocabularyPanel />
-        </div>
-        <BindingsPanel />
+        </aside>
       </div>
       <TerminalDrawer />
     </div>

@@ -225,3 +225,95 @@
   line-height: var(--leading-micro);
   color: var(--fail);
 }
+
+
+/* The empty Data station: a centred tile, one headline, then the three ways in as cards. */
+.data-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  padding: var(--space-32) 0;
+  text-align: center;
+}
+
+.data-empty-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-section);
+  line-height: var(--leading-section);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.01em;
+}
+
+.data-empty-line {
+  margin: var(--space-4) 0 var(--space-24);
+  color: var(--mute);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+.data-empty .data-ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12);
+  width: 100%;
+}
+
+.data-empty .data-way {
+  display: block;
+}
+
+.data-way-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-16);
+  border: var(--border) solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-hover) var(--ease-hover),
+    border-color var(--motion-hover) var(--ease-hover);
+}
+
+.data-way-card:hover {
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.data-way-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.data-way-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: var(--space-8);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--body);
+}
+
+.data-way-label {
+  color: var(--ink);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-500);
+}
+
+.data-way-card .data-way-sentence {
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}

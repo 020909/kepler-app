@@ -93,11 +93,16 @@ export function ExpectationBox({
   const named = new Set(entry.episodes);
 
   return (
-    <section className="expectation" data-expectation={answer.refusal === null ? 'ready' : 'refused'} aria-label="The expectation">
+    <section
+      className="expectation"
+      data-expectation={answer.refusal === null ? 'ready' : 'refused'}
+      data-touched={change !== '' || expected !== '' || tolerance !== '' || episodes !== '' ? 'yes' : 'no'}
+      aria-label="The expectation"
+    >
       <label className="expectation-line" htmlFor="expectation-change">
         <span className="expectation-label">what you changed</span>
         <input
-          className="expectation-input mono"
+          className="expectation-input"
           id="expectation-change"
           type="text"
           value={change}

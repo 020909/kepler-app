@@ -57,8 +57,8 @@ export const surfaceTokens = {
     role: 'The top of the ladder: cards, keycaps, hovered rows',
   },
   hairline: {
-    value: '#262626',
-    role: 'The universal one pixel border, 1px, always',
+    value: '#1C1C1C',
+    role: 'The universal one pixel border, 1px, always: about 7 % white over the canvas, as T3 Code and Vercel draw it, so a frame reads as an edge and never as a box',
   },
   'hairline-soft': {
     value: 'rgba(255, 255, 255, 0.08)',
@@ -279,7 +279,7 @@ export const lightValues = {
   surface: '#FAFAFA',
   elevated: '#F1F1F1',
   card: '#E9E9E9',
-  hairline: '#E2E2E2',
+  hairline: '#EBEBEB',
   'hairline-soft': 'rgba(0, 0, 0, 0.08)',
   'hairline-strong': 'rgba(0, 0, 0, 0.16)',
   ink: '#0A0A0A',

@@ -1,5 +1,7 @@
 import { useState, type JSX } from 'react';
 import { useWorkspaceDiagnostics } from '@renderer/state/workspace-diagnostics';
+import { ChevronDown } from 'lucide-react';
+import { StatusBar } from './StatusBar';
 import './bottom-dock.css';
 
 type DockTab = 'timeline' | 'jobs' | 'diagnostics' | 'logs';
@@ -21,23 +23,6 @@ export function BottomDock(): JSX.Element {
   ];
   return (
     <section className="bottom-dock" data-bottom-dock={open ? 'open' : 'closed'}>
-      <div className="dock-tabs">
-        {tabs.map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            className="dock-tab"
-            data-dock-tab={entry.id}
-            aria-pressed={open && tab === entry.id}
-            onClick={() => { setTab(entry.id); setOpen(true); }}
-          >
-            {entry.label}
-          </button>
-        ))}
-        <button type="button" className="dock-toggle" data-dock-toggle onClick={() => setOpen((value) => !value)}>
-          {open ? 'Hide' : 'Show'}
-        </button>
-      </div>
       {open ? (
         <div className="dock-body" data-dock-body={tab}>
           {tab === 'timeline' ? <p className="dock-empty">Open a run to see its timeline</p> : null}
@@ -50,6 +35,32 @@ export function BottomDock(): JSX.Element {
           {tab === 'logs' ? <p className="dock-empty">Logs appear when a worker runs</p> : null}
         </div>
       ) : null}
+      {/* One bar on the window's floor, as Cursor draws it: the panel tabs on the left, the status on the right. */}
+      <div className="dock-bar">
+        <div className="dock-tabs">
+          {tabs.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              className="dock-tab"
+              data-dock-tab={entry.id}
+              aria-pressed={open && tab === entry.id}
+              onClick={() => {
+                if (open && tab === entry.id) setOpen(false);
+                else { setTab(entry.id); setOpen(true); }
+              }}
+            >
+              {entry.label}
+            </button>
+          ))}
+          {open ? (
+            <button type="button" className="dock-toggle" data-dock-toggle aria-label="Hide the panel" title="Hide the panel" onClick={() => setOpen(false)}>
+              <ChevronDown size={14} strokeWidth={1.75} />
+            </button>
+          ) : null}
+        </div>
+        <StatusBar />
+      </div>
     </section>
   );
 }

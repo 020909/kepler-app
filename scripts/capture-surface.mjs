@@ -167,6 +167,21 @@ const SCENES = {
    * `station-loop-1280x800` and `station-loop-1440x900`: Home is the station the window opens on, so
    * a separate scene for the same view would be one picture under two names.
    */
+  /** Code with a real project open: the tree, a file in the editor, and the bindings beside it. */
+  'code-project-1280x800': {
+    size: [1280, 800],
+    station: 'code',
+    params: { project: path.resolve('fixtures/demo'), file: path.resolve('fixtures/demo/source/train_diffusion_unet_image_workspace.py') },
+    rows: '[data-workbench]',
+    settle: 2500,
+  },
+  'code-project-1440x900': {
+    size: [1440, 900],
+    station: 'code',
+    params: { project: path.resolve('fixtures/demo'), file: path.resolve('fixtures/demo/source/train_diffusion_unet_image_workspace.py') },
+    rows: '[data-workbench]',
+    settle: 2500,
+  },
   'shell-200pct': { size: [1280, 800], zoom: 2, station: 'loop', rows: '.rail-station[data-station]', expect: { station: 'loop' } },
   /**
    * The Data station reading a folder on disk. The repository's only dataset metadata is

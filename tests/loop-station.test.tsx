@@ -225,8 +225,8 @@ describe('the loop, in the window', () => {
     expect(physics?.getAttribute('data-loop-mode-state')).toBe('off');
     expect(container.querySelector('[data-loop-mode]')?.getAttribute('data-loop-mode')).toBe('kinematic');
     // The trade is on screen before anybody presses run: 19 s against 82 s, measured here.
-    expect(container.querySelector('[data-loop-cost="kinematic"]')?.textContent).toBe('19.2 s');
-    expect(container.querySelector('[data-loop-cost="physics"]')?.textContent).toBe('82.5 s');
+    expect(container.querySelector('[data-loop-cost="kinematic"]')?.textContent).toBe('~19s');
+    expect(container.querySelector('[data-loop-cost="physics"]')?.textContent).toBe('~1m 22s');
     // And the one line that says what the difference is.
     expect(container.querySelector('[data-loop-mode-note]')?.textContent).toContain('kinematic carries the cup');
   });
@@ -301,7 +301,7 @@ describe('the loop, in the window', () => {
     expect(progress).toHaveLength(1);
     expect(states().slice(0, 2)).toEqual(['ran', 'ran']);
     expect(states()[2]).toBe('running');
-    expect(container.querySelector('[data-loop-step="scene"] [data-loop-ms]')?.textContent).toMatch(/\d+\.\d s/);
+    expect(container.querySelector('[data-loop-step="scene"] [data-loop-ms]')?.textContent).toMatch(/^\d+s$/);
 
     for (const step of STEPS_OF_RUN.slice(2)) {
       act(() => progress[0]?.(step));

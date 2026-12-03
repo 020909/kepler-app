@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { GitPullRequestDraft } from 'lucide-react';
 import type { ComposedChange } from '../../../../shared/change';
 import type { Bill } from '../../../../shared/bill';
 import { useKeplerStore } from '@renderer/state/store';
@@ -323,7 +324,7 @@ export function CodeStation(): JSX.Element {
           <BillStrip bill={bill} />
 
           {outcome === null && change === null ? (
-            <EmptyState
+            <EmptyState icon={GitPullRequestDraft}
               title="Nothing proposed yet"
               line="A repair card appears where a diagnostic has a value to change. Nothing has been opened, so nothing has been proposed."
               actionLabel="Open a folder"

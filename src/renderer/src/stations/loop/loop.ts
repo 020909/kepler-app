@@ -85,6 +85,25 @@ export function seconds(ms: number): string {
 }
 
 /**
+ * A duration the way T3 Code and OpenWork print one: whole seconds, then minutes and seconds, then
+ * hours and minutes — "12s", "1m 05s", "2h 03m". No tenths: a tenth of a second is noise on a line
+ * a person reads, and the exact figure is still in the row's `data-loop-ms`.
+ */
+export function elapsedLabel(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  if (total < 60) return `${total}s`;
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) return `${minutes}m ${String(total % 60).padStart(2, '0')}s`;
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+}
+
+/** A finished step under a second prints no time at all: the row says it ran, and that is enough. */
+export function stepClock(ms: number | null): string {
+  if (ms === null || ms < 1000) return '';
+  return elapsedLabel(ms);
+}
+
+/**
  * One honesty label, in the loop's own words.
  *
  * These are not the surface's opinion of the result: each one copies a field the run wrote about

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { ChartNoAxesColumn, GitCompareArrows, History } from 'lucide-react';
 import type { FossilEvaluation } from '../../../../shared/fossil';
 import type { PairingReport } from '../../../../shared/pairing';
 import { stationById } from '@renderer/design/shell';
@@ -432,14 +433,14 @@ export function CompareStation(): JSX.Element {
         action a person is offered here is the same shape it is on every other station.
       */}
       {fossils.status !== 'ready' ? (
-        <EmptyState
+        <EmptyState icon={History}
           title="Nothing read yet"
           line="Open a folder with two evaluations of the same seeds to compare them."
           actionLabel="Open a folder"
           onAction={() => void openFolderFlow()}
         />
       ) : pair === null ? (
-        <EmptyState
+        <EmptyState icon={GitCompareArrows}
           title="No pair to compare"
           line="No two evaluations in this folder share a starting seed, so no pair of them is one prefix of the other."
           actionLabel="Choose another folder"
@@ -455,7 +456,7 @@ export function CompareStation(): JSX.Element {
           />
         </div>
       ) : bars.axis === null ? (
-        <EmptyState
+        <EmptyState icon={ChartNoAxesColumn}
           title="No interval to draw"
           line="Neither evaluation has rollouts to compute an interval from."
           actionLabel="Choose another folder"

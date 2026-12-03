@@ -1,4 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
+import { ChevronDown, ChevronRight, File as FileIcon } from 'lucide-react';
 import { visibleWindow } from '@renderer/design/virtual-list';
 import { useWorkbench, visibleFiles, folderName } from '@renderer/state/workbench';
 import { chooseFolder } from '@renderer/state/open-folder';
@@ -25,7 +26,7 @@ export function FileTree(): JSX.Element {
    * means by a row.
    */
   const [scroll, setScroll] = useState({ offset: 0, height: 420 });
-  const ROW = 22;
+  const ROW = 24;
 
   const shown = useMemo(
     () => (tree === null ? [] : visibleFiles(tree.files, collapsed)),
@@ -46,7 +47,7 @@ export function FileTree(): JSX.Element {
     <div className="wb-tree">
       <div className="wb-tree-head">
         <span className="wb-tree-title">Files</span>
-        <span className="wb-tree-root mono" title={root ?? ''}>
+        <span className="wb-tree-root" title={root ?? ''}>
           {root === null ? '' : folderName(root)}
         </span>
       </div>
@@ -97,7 +98,11 @@ export function FileTree(): JSX.Element {
               onClick={() => (isFolder ? toggle(file.path) : void openFile(file.path))}
             >
               <span className="wb-entry-mark" aria-hidden="true">
-                {isFolder ? (isCollapsed ? '▸' : '▾') : ''}
+                {isFolder ? (
+                  isCollapsed ? <ChevronRight size={14} strokeWidth={1.75} /> : <ChevronDown size={14} strokeWidth={1.75} />
+                ) : (
+                  <FileIcon size={14} strokeWidth={1.5} />
+                )}
               </span>
               <span className="wb-entry-name">{file.name}</span>
             </button>

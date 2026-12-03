@@ -1,4 +1,5 @@
 import { useState, type JSX } from 'react';
+import { FolderOpen } from 'lucide-react';
 import { SO101_EMBODIMENT } from '../../../../shared/embodiment/so101.ts';
 import { WorldsSurface } from '@renderer/stations/worlds/WorldsSurface';
 import { WorkspacePanel } from '@renderer/stations/code/WorkspacePanel';
@@ -52,7 +53,7 @@ export function ProjectStation(): JSX.Element {
         )}
       </div>
       {root === null ? (
-        <EmptyState title="No project" line="Open a folder to see what it is, what it can run and what the checks found." actionLabel="Open a folder" onAction={() => void openFolderFlow()} />
+        <EmptyState icon={FolderOpen} title="No project" line="Open a folder to see what it is, what it can run and what the checks found." actionLabel="Open a folder" onAction={() => void openFolderFlow()} />
       ) : view === 'scene' ? (
         <div data-project-body="scene">
           <WorldsSurface

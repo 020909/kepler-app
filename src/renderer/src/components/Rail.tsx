@@ -7,6 +7,7 @@ import { useReports, type PipKind } from '@renderer/state/reports';
 import { useSelection } from '@renderer/state/selection';
 import { StationGlyph } from './Glyphs';
 import { KeplerMark } from './KeplerMark';
+import { rateLine } from '../../../shared/iteration';
 
 /**
  * The rail: the loop first, then the six stations it composes. Labels are not decoration —
@@ -18,7 +19,8 @@ export function Rail(): JSX.Element {
   const fossils = useKeplerStore((state) => state.fossils);
   const dataset = useKeplerStore((state) => state.dataset);
   const verdicts = useKeplerStore((state) => state.verdicts);
-  const { selected } = useSelection();
+  const { selected, iterations } = useSelection();
+  const setIteration = useKeplerStore((state) => state.setIteration);
   const pips = useReports((state) => state.pips);
   const [raised, setRaised] = useState<StationId | null>(null);
 
@@ -108,6 +110,30 @@ export function Rail(): JSX.Element {
       {primary === undefined ? null : <div className="rail-stations">{renderStation(primary)}</div>}
       <p className="rail-group">Workbench</p>
       <div className="rail-stations">{rest.map(renderStation)}</div>
+      {iterations.length === 0 ? null : (
+        <>
+          <p className="rail-group">Recent runs</p>
+          <div className="rail-runs" data-rail-runs={Math.min(iterations.length, 6)}>
+            {iterations.slice(0, 6).map((iteration) => (
+              <button
+                key={iteration.id}
+                type="button"
+                className="rail-run"
+                data-rail-run={iteration.id}
+                aria-current={selected?.id === iteration.id}
+                title={iteration.policy ?? iteration.id}
+                onClick={() => {
+                  setIteration(iteration.id);
+                  setStation('evaluate');
+                }}
+              >
+                <span className="rail-run-id">{iteration.id}</span>
+                <span className="rail-run-rate">{rateLine(iteration.rate)}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {shown === null || shown.reason === null ? null : (
         <p className="rail-reason" role="status" data-rail-reason={raised ?? 'none'}>
           {shown.reason}

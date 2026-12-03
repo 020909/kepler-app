@@ -10,7 +10,6 @@ import { SweepPanel } from './components/SweepPanel';
 import { IterationStrip } from './components/IterationStrip';
 import { ContextBar } from './components/ContextBar';
 import { BottomDock } from './components/BottomDock';
-import { StatusBar } from './components/StatusBar';
 import { PanelBoundary } from './components/PanelBoundary';
 import { Rail } from './components/Rail';
 import { StationSurface } from './components/StationSurface';
@@ -241,7 +240,6 @@ export function App(): JSX.Element {
           <StationSurface />
         </PanelBoundary>
         <BottomDock />
-        <StatusBar />
       </div>
       {/*
         The inspector and the agent share the right-hand column. The agent is not a layer over the

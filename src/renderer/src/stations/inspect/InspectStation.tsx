@@ -1,4 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
+import { ScanSearch } from 'lucide-react';
 import { EmptyState } from '@renderer/components/EmptyState';
 import { clockGaps, DEFAULT_TRACKS, frameAt, missingFrames, setTime, TRACKS, useTime, type Span, type TrackId } from './timeline';
 import { attachRange, attachedRange, type AttachedRange } from './attachment';
@@ -43,7 +44,7 @@ export function InspectStation(props: { readonly episode?: InspectEpisode | null
         <div className="station-head">
           <h1 className="station-title">Inspect</h1>
         </div>
-        <EmptyState
+        <EmptyState icon={ScanSearch}
           title="No episode to inspect"
           line="Inspect needs a recorded episode: frames, joint positions and the clock they arrived on."
           actionLabel="Open a dataset"
