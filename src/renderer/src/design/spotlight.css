@@ -50,3 +50,63 @@
     transform: none;
   }
 }
+
+/*
+ * Arrival motion, as Cursor and T3 Code move: a station fades up 4 px when it opens, a dialog
+ * settles from 98 % scale, a menu rises — short, ease-out, transform and opacity only, and none of
+ * it for a person who asked for reduced motion.
+ */
+@keyframes kepler-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-menu-rise));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kepler-settle {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.station {
+  animation: kepler-rise var(--motion-verdict) var(--ease-verdict) both;
+}
+
+.cred,
+.palette,
+[data-actions-phase] {
+  animation: kepler-settle var(--motion-panel) var(--ease-panel) both;
+}
+
+.cred-scrim {
+  animation: kepler-fade var(--motion-panel) var(--ease-panel) both;
+}
+
+@keyframes kepler-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .station,
+  .cred,
+  .palette,
+  [data-actions-phase],
+  .cred-scrim {
+    animation: none;
+  }
+}
