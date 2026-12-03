@@ -895,3 +895,38 @@ size in the product outside the seven.
 **What a stylesheet scan cannot see, said plainly.** jsdom does not lay out, so the baseline is
 proved as the declaration that produces it — one flex row, `align-items: baseline` — and the frame in
 the capture pass is where the two lines are photographed sitting on it.
+
+## 10. The danger button — red text and a red border, never a red fill
+
+**The defect.** The destructive action was labelled in the failure hue and outlined in **grey**: the
+text said `#FF6161`, the 1 px border said `--hairline-strong`, and hover moved the ground from
+`--elevated` to `--card` — a step a person cannot see on a card, and one that reads as the button
+going *away* rather than as an action arming itself. Nothing distinguished a destructive button from a
+quiet one at a glance except the colour of its label, so the thing you must not press by accident had
+the weakest border on the surface.
+
+**The fix.** Red text **and** a red border at rest, on the elevated ground, with no wash of its own;
+**8 % of `--fail` over `--surface` on hover** and one rung further, 12 %, on press, which is the same
+ladder item 2 gives every other control. The **focus ring stays blue** — 2 px of `--focus` at a 2 px
+offset — because a ring says where the keyboard is and nothing about what the control does, and a red
+ring on a red button is the one pair the blue exists to avoid.
+
+**The measurements**, both themes, from `tests/kit-gallery.test.tsx` (3 tests over three specimens —
+`danger`, `danger-hover`, `danger-pressed`, which the gallery draws now that it has to prove this):
+
+| measure | dark | light |
+|---|---|---|
+| text colour at rest | `--fail` `#FF6161` | `--fail` `#B32020` |
+| border colour at rest | `--fail` `#FF6161` | `#B32020` |
+| border width | 1 px | 1 px |
+| ground at rest | `--elevated` `#1F1F1F`, no red in it | `--elevated` `#F1F1F1` |
+| hover ground | `color(srgb 0.134 0.0845 0.0845)` = 8 % `--fail` over `--surface` | `color(srgb 0.958 0.912 0.912)` |
+| pressed ground | `color(srgb 0.1718 0.0974 0.0974)` = 12 % | `color(srgb 0.9470 0.8778 0.8778)` |
+| delta against the computed mix | ≤ 1 of 255 on r, g and b | same |
+| text on the hover wash | **5.97:1** | **5.62:1** |
+| text on the pressed wash | **5.66:1** | **5.24:1** |
+| focus ring | `2px solid --focus #3B82F6` | same |
+
+The worst pair is 5.24:1 against AA's 4.5, and it is the light theme's pressed state — the darkest the
+wash ever gets under the lightest failure hue. Red here is chrome in exactly this one place, which is
+why the wash is capped at 8 % at rest-of-interaction and why the button never becomes a block of it.

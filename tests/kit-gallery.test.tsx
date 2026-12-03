@@ -866,3 +866,66 @@ describe('9. the type scale', () => {
     }
   });
 });
+
+describe('10. the danger button', () => {
+  function danger(state: string): HTMLElement {
+    const figure = one(`.gal-specimen[data-kit-component='button'][data-kit-state='${state}']`);
+    const button = figure?.querySelector<HTMLElement>('.k-btn');
+    if (button === null || button === undefined) throw new Error(`no danger button in ${state}`);
+    return button;
+  }
+
+  it('stays red text and a red border at rest, with no wash of its own', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const fail = token('--fail');
+      const button = danger('danger');
+      expect(colourOf(computed(button, 'color')), `${next} danger text`).toEqual({ ...fail, alpha: 1 });
+      expect(colourOf(computed(button, 'border-top-color')), `${next} danger border`).toEqual({ ...fail, alpha: 1 });
+      expect(computed(button, 'border-top-width'), `${next} border width`).toBe('1px');
+      expect(colourOf(computed(button, 'background-color')), `${next} danger ground at rest`).toEqual({
+        ...token('--elevated'),
+        alpha: 1,
+      });
+    }
+  });
+
+  it('washes 8 per cent of the hue on hover and one step further on press', async () => {
+    const measured: string[] = [];
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const fail = token('--fail');
+      const surface = token('--surface');
+      for (const [state, share] of [
+        ['danger-hover', 0.08],
+        ['danger-pressed', 0.12],
+      ] as const) {
+        const painted = colourOf(computed(danger(state), 'background-color'));
+        const expected = {
+          r: Math.round(fail.r * share + surface.r * (1 - share)),
+          g: Math.round(fail.g * share + surface.g * (1 - share)),
+          b: Math.round(fail.b * share + surface.b * (1 - share)),
+        };
+        for (const channel of ['r', 'g', 'b'] as const) {
+          expect(Math.abs(painted[channel] - expected[channel]), `${next} ${state} ${channel}`).toBeLessThanOrEqual(1);
+        }
+        const ratio = contrastRatio(colourOf(computed(danger(state), 'color')), { ...painted, alpha: 1 });
+        expect(ratio, `${next} ${state} red on ${(share * 100).toFixed(0)}% wash: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        measured.push(`${next} ${state} ${ratio.toFixed(2)}`);
+      }
+    }
+    expect(measured).toHaveLength(4);
+  });
+
+  it('keeps the blue ring on focus, because a ring says where the keyboard is', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const button = danger('danger');
+      act(() => button.focus());
+      expect(document.activeElement, `${next} danger focus`).toBe(button);
+      expect(colourOf(computed(button, 'outline-color')), `${next} danger ring`).toEqual({ ...token('--focus'), alpha: 1 });
+      expect(`${computed(button, 'outline-width')} ${computed(button, 'outline-style')}`).toBe('2px solid');
+      act(() => button.blur());
+    }
+  });
+});

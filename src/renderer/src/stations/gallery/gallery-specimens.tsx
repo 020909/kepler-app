@@ -60,6 +60,8 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     { state: 'primary', node: <Button variant="primary">Open a folder</Button> },
     { state: 'ghost', node: <Button variant="ghost">Skip for now</Button> },
     { state: 'danger', node: <Button variant="danger">Remove the take</Button> },
+    { state: 'danger-hover', node: <Button variant="danger" state="hover">Remove the take</Button> },
+    { state: 'danger-pressed', node: <Button variant="danger" state="pressed">Remove the take</Button> },
     { state: 'hover', node: <Button state="hover">Recompute</Button> },
     { state: 'pressed', node: <Button state="pressed">Recompute</Button> },
     { state: 'focus', node: <Button state="focus">Recompute</Button> },

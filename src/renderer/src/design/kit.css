@@ -126,18 +126,26 @@
 
 /*
  * A destructive action is named in the failure colour because the consequence it announces is the
- * one the failure hue already means on this surface. It is text and a border, never a fill: a red
- * button is the loudest thing a window can draw, and it is reserved for a verdict.
+ * one the failure hue already means on this surface. It is red **text and a red border**, never a
+ * red fill: a filled red button is the loudest thing a window can draw and it is reserved for a
+ * verdict, so the wash underneath never passes 8 % of the hue and the action still reads as a
+ * button rather than as an alarm. The focus ring is the blue, not the red, because a ring says
+ * where the keyboard is and nothing about what the control does.
  */
 .k-btn[data-variant='danger'] {
-  border-color: var(--hairline-strong);
+  border-color: var(--fail);
   background: var(--elevated);
   color: var(--fail);
 }
 
 .k-btn[data-variant='danger']:hover:not(:disabled),
 .k-btn[data-variant='danger'][data-kit-state='hover'] {
-  background: var(--card);
+  background: color-mix(in srgb, var(--fail) 8%, var(--surface));
+}
+
+.k-btn[data-variant='danger']:active:not(:disabled),
+.k-btn[data-variant='danger'][data-kit-state='pressed'] {
+  background: color-mix(in srgb, var(--fail) 12%, var(--surface));
 }
 
 .k-btn:disabled,
