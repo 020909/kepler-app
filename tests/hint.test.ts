@@ -60,3 +60,22 @@ describe('hover hint', () => {
     expect(box().dataset.open).toBeUndefined();
   });
 });
+
+describe('hover hint over a line cut short', () => {
+  it('shows the whole text of an ellipsised line that has no title', () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '';
+    const uninstall = installHint();
+    const p = document.createElement('p');
+    p.textContent = 'a long sentence that the ellipsis cut short';
+    p.style.textOverflow = 'ellipsis';
+    Object.defineProperty(p, 'scrollWidth', { value: 400 });
+    Object.defineProperty(p, 'clientWidth', { value: 100 });
+    document.body.appendChild(p);
+    p.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' } as PointerEventInit));
+    vi.advanceTimersByTime(500);
+    expect((document.querySelector('.k-hint') as HTMLElement).textContent).toBe('a long sentence that the ellipsis cut short');
+    uninstall();
+    vi.useRealTimers();
+  });
+});

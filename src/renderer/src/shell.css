@@ -1008,11 +1008,11 @@ samp,
  * An unmeasured value is a quiet dash, as Linear and Cursor draw an empty field; the words
  * "not measured" stay in the accessible name and in the tooltip, not as a column of grey text.
  */
-:is(.inspector, .data-row) .unmeasured {
+:is(.inspector, .data-row, .episode-row) .unmeasured {
   font-size: 0;
 }
 
-:is(.inspector, .data-row) .unmeasured::after {
+:is(.inspector, .data-row, .episode-row) .unmeasured::after {
   content: '—';
   color: var(--mute);
   font-size: var(--type-caption);

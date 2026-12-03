@@ -2347,3 +2347,20 @@ select {
   opacity: 0.5;
   cursor: default;
 }
+
+/*
+ * Long explanatory lines are one line, cut with an ellipsis; the window's hover label (`hint.ts`)
+ * shows the whole sentence for any line it finds cut short. The words stay in the document.
+ */
+:is(.shelf-absence, .lanes-line, .wb-vocabulary-sentence, .episode-arrival, .cred-sentence,
+    .fit-refusal, .discriminate-absent, .import-expected-line, .import-warning, .project-row-sentence) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* The second explanation under an absent filter repeats the first; the first is enough. */
+.discriminate-absent-note {
+  display: none;
+}

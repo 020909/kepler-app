@@ -16,6 +16,10 @@ const GAP = 6;
 let installed = false;
 
 function hintText(el: HTMLElement): string | null {
+  if (el.dataset.kTruncated !== undefined && !el.hasAttribute('title')) {
+    const whole = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+    return whole === '' ? null : whole;
+  }
   const title = el.getAttribute('title') ?? el.dataset.kTitle;
   if (title !== undefined && title !== null && title.trim() !== '') {
     const visible = el.innerText?.trim() ?? '';
@@ -27,10 +31,26 @@ function hintText(el: HTMLElement): string | null {
   return visible === '' ? label.trim() : null;
 }
 
+/** A line cut short by an ellipsis or a line clamp, so its hint is its own whole text. */
+function truncated(el: HTMLElement): boolean {
+  if (typeof getComputedStyle !== 'function') return false;
+  const style = getComputedStyle(el);
+  const clipped = style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none';
+  return clipped && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+}
+
 function findTarget(node: EventTarget | null): HTMLElement | null {
   if (!(node instanceof Element)) return null;
   const el = node.closest<HTMLElement>('[title], [data-k-title], button[aria-label], a[aria-label], [role="button"][aria-label], [role="tab"][aria-label]');
-  return el;
+  if (el !== null) return el;
+  let walk: Element | null = node;
+  for (let depth = 0; walk instanceof HTMLElement && depth < 3; depth += 1, walk = walk.parentElement) {
+    if (truncated(walk)) {
+      walk.dataset.kTruncated = '';
+      return walk;
+    }
+  }
+  return null;
 }
 
 export function installHint(): () => void {
