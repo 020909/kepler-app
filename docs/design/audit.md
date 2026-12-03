@@ -850,3 +850,48 @@ because a 2 px offset puts the ring outside the control:
 The light column is the one that binds: 3.52:1 clears the 3:1 a focus indicator owes by 0.52, and it
 is the same blue DESIGN.md records at 4.48:1 on the darkest surface rung, the difference being the
 tab's own stone fill behind the ring rather than the canvas.
+
+## 9. The type scale — seven steps, and every size on the screen reads one
+
+**The defect.** The registry shipped nine sizes — 12, 13, 14, 15, 17, 24, 30, 44, 64 — and four of
+them lived inside a 3 px band, so a field label could legally be 12, 13, 14 or 15 and every screen
+picked a different one. The band is why the product carried thirteen to nineteen type styles per
+station: there was always another step available and therefore never a reason to reuse one. On top of
+that, **45 declarations wrote a size as a literal and 19 read it through `--text-*`**, a second name
+for the same value, so a change to the registry could not reach a third of the text.
+
+**The fix.** The ladder is the owner's seven — **11 / 12 / 13 / 14 / 16 / 20 / 24** — with the body
+at **13**. `15` folds into `14`, `17` into `16`, `24` stays, and the three display steps are gone:
+`verdict` (44) and `display` (64) were retired and their three uses read the `stat` step (24). Every
+size at **20 and above** is weight 600 and tracked in by **-0.01em**; two headings were weight 500 and
+three carried their own tracking (-0.02em, -0.03em and -0.045em), all of which is now one rule. Every
+literal went to a token and every `--text-*` read to its `--type-*` name, and the header's right meta
+moved inside the paragraph's row so the two share a baseline instead of being aligned to the bottom
+of a flex column.
+
+**The measurements**, from `tests/type-scale.test.ts` (4 tests over all 76 stylesheets the renderer
+ships) and `tests/kit-gallery.test.tsx` (3 tests over the rendered gallery, both themes):
+
+| measure | before | after |
+|---|---|---|
+| registry steps | 9 (`11 12 13 14 15 17 24 30 44 64` once `label` landed) | **7** (`11 12 13 14 16 20 24`) |
+| step ratios | `1.083 1.077 1.071 1.133 1.412 1.25 1.467 1.455` | `1.09 1.08 1.08 1.14 1.25 1.20` |
+| body size | 14 px on a 21 px line | **13 px on a 20 px line** |
+| `font-size` declarations written as a number | 45 | **0** |
+| `var(--text-*)` reads | 19 | **0** |
+| `font-size` declarations reading a token | 792 of 837 | **792 of 792** |
+| distinct sizes drawn in the gallery, both themes | 6 | 6, every one a step |
+| headings at 20 / 24 with weight 500 | 2 | **0** |
+| headings at 20 / 24 with tracking other than -0.01em | 3 | **0** |
+| page title, both themes | — | `20px / 28px / 600 / -0.2px` |
+| header meta vs statement | meta aligned to the column's bottom | `flex`, `align-items: baseline`; meta **12** beside statement **13** |
+
+**The exemption, named.** `11` is the floor and it belongs to the `label` step, which is the only
+uppercase in the product. A **keycap** (`.rail-kbd`, `.strip-search kbd`) is a mark rather than a
+sentence and reads the same 11 px step rather than getting a size of its own, because a keycap at 12
+in a 24 px control is the string that starts clipping. That is the whole exemption list: there is no
+size in the product outside the seven.
+
+**What a stylesheet scan cannot see, said plainly.** jsdom does not lay out, so the baseline is
+proved as the declaration that produces it — one flex row, `align-items: baseline` — and the frame in
+the capture pass is where the two lines are photographed sitting on it.

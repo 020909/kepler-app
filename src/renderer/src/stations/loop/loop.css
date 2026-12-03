@@ -29,9 +29,9 @@
 
 .loop-station.is-idle .station-title {
   font-size: var(--type-stat);
-  line-height: 40px;
+  line-height: var(--leading-stat);
   font-weight: var(--weight-600);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   text-align: center;
 }
 
@@ -482,10 +482,10 @@
 
 .loop-rate {
   color: var(--ink);
-  font-size: var(--type-display);
-  line-height: var(--leading-display);
+  font-size: var(--type-stat);
+  line-height: var(--leading-stat);
   font-weight: var(--weight-600);
-  letter-spacing: -0.045em;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 

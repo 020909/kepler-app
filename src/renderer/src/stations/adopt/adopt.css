@@ -51,7 +51,7 @@
   font-size: var(--type-stat);
   line-height: var(--leading-stat);
   font-weight: var(--weight-600);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 
 .adopt-intro {
@@ -294,6 +294,8 @@
   .adopt-title {
     font-size: var(--type-stat);
     line-height: var(--leading-stat);
+    font-weight: var(--weight-600);
+    letter-spacing: -0.01em;
   }
 }
 

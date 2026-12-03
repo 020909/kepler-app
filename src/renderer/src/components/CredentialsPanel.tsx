@@ -1,4 +1,5 @@
 import { ModelRow } from './ModelRow';
+import { Icon } from './kit/icons';
 import { UpdatePanel } from './UpdatePanel';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
 import { useEffect, useState, type JSX } from 'react';
@@ -163,7 +164,7 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
         <header className="cred-top">
           <h2 className="cred-top-title">Settings</h2>
           <button type="button" className="cred-x" aria-label="Close settings" onClick={onClose}>
-            ×
+            <Icon name="close" />
           </button>
         </header>
 

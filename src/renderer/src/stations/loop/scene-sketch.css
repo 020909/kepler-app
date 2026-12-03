@@ -20,7 +20,7 @@
   padding: var(--space-8) var(--space-12);
   border-bottom: var(--border) solid var(--hairline);
   color: var(--mute);
-  font-size: 10px;
+  font-size: var(--type-micro);
   line-height: 14px;
 }
 
@@ -32,7 +32,7 @@
   padding: 6px var(--space-12);
   border-top: var(--border) solid var(--hairline);
   color: var(--mute);
-  font-size: 10px;
+  font-size: var(--type-micro);
   line-height: 14px;
 }
 

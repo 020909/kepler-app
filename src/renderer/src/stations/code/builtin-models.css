@@ -13,20 +13,20 @@
 
 .bm-title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-caption);
   font-weight: 500;
   color: var(--ink);
 }
 
 .bm-count {
-  font-size: 12px;
+  font-size: var(--type-micro);
   color: var(--mute);
   font-variant-numeric: tabular-nums;
 }
 
 .bm-empty {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-caption);
   color: var(--mute);
 }
 
@@ -49,19 +49,19 @@
 }
 
 .bm-name {
-  font-size: 13px;
+  font-size: var(--type-caption);
   color: var(--body);
 }
 
 .bm-meta {
-  font-size: 12px;
+  font-size: var(--type-micro);
   color: var(--mute);
   font-variant-numeric: tabular-nums;
 }
 
 .bm-more {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--type-micro);
   color: var(--mute);
 }
 
@@ -110,7 +110,7 @@
   border: 1px solid var(--hairline);
   background: var(--elevated);
   color: var(--body);
-  font-size: 12px;
+  font-size: var(--type-micro);
   cursor: pointer;
 }
 
@@ -120,7 +120,7 @@
 }
 
 .bm-result {
-  font-size: 12px;
+  font-size: var(--type-micro);
   color: var(--mute);
   font-variant-numeric: tabular-nums;
 }
@@ -130,6 +130,6 @@
 }
 .bm-caps {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--type-micro);
   color: var(--mute);
 }

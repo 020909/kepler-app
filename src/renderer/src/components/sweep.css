@@ -404,7 +404,7 @@
 .sweep-axis-name,
 .sweep-axis-range {
   fill: var(--mute);
-  font-size: 9px;
+  font-size: var(--type-micro);
 }
 
 .sweep-axis-range {

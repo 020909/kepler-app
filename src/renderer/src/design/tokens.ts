@@ -367,18 +367,16 @@ export const typeScale = {
   label: {
     size: 11,
     line: 16,
-    role: 'Every section label and table header: the only uppercase in the product, at 0.04em, weight 500, muted',
+    role: 'Every section label and table header, and the keycap: the only uppercase in the product, at 0.04em, weight 500, muted',
     from: 'product',
   },
-  micro: { size: 12, line: 16, role: 'Axis labels and units', from: 'product' },
-  caption: { size: 13, line: 18, role: 'Secondary text, lane labels, the event log', from: 'caption-sm' },
-  body: { size: 14, line: 21, role: 'Default interface, rows, inputs, every ledger row', from: 'caption-md' },
-  title: { size: 15, line: 22, role: 'Panel headers, the inspector object name', from: 'body-sm' },
-  section: { size: 17, line: 24, role: 'Page headings, minus 0.01em', from: 'body-md' },
-  page: { size: 24, line: 30, role: 'Station titles', from: 'heading-md' },
-  stat: { size: 30, line: 36, role: 'A rate, a count, the number a decision rests on', from: 'product' },
-  verdict: { size: 44, line: 48, role: 'One per screen', from: 'product' },
-  display: { size: 64, line: 64, role: 'The number a decision rests on, once per surface', from: 'product' },
+  micro: { size: 12, line: 16, role: 'Axis labels, units, and every piece of mono metadata', from: 'product' },
+  caption: { size: 13, line: 18, role: 'Secondary text, lane labels, the event log: the dense reading of the body step', from: 'caption-sm' },
+  body: { size: 13, line: 20, role: 'Default interface, rows, inputs, every ledger row', from: 'caption-md' },
+  title: { size: 14, line: 20, role: 'Panel headers, the inspector object name', from: 'body-sm' },
+  section: { size: 16, line: 24, role: 'Page and dialog headings, minus 0.01em', from: 'body-md' },
+  page: { size: 20, line: 28, role: 'Station titles and the page title: weight 600, minus 0.01em', from: 'heading-md' },
+  stat: { size: 24, line: 32, role: 'A rate, a count, the number a decision rests on: weight 600, minus 0.01em', from: 'product' },
 } as const satisfies Record<string, TypeToken>;
 
 export const fontWeights = [400, 500, 600] as const;

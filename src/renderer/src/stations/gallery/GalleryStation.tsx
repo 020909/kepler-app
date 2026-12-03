@@ -66,17 +66,19 @@ export function GalleryStation({ route }: GalleryStationProps): JSX.Element {
       <header className="gal-head" data-gallery-head>
         <div className="gal-head-text">
           <h1 className="gal-title">The kit</h1>
-          <p className="gal-statement">
-            Every primitive K25 builds a screen from, in every state it has. A specimen is the real component; the
-            pseudo-class states are declared beside the live selector, so the still frame is the state rather than an
-            imitation of it.
-          </p>
+          <div className="gal-subhead">
+            <p className="gal-statement">
+              Every primitive K25 builds a screen from, in every state it has. A specimen is the real component; the
+              pseudo-class states are declared beside the live selector, so the still frame is the state rather than an
+              imitation of it.
+            </p>
+            <p className="gal-meta">
+              <span data-gallery-theme-label>{route.theme}</span>
+              {' · '}
+              {KIT_COMPONENTS.length} primitives · {stateCount} states · dev route
+            </p>
+          </div>
         </div>
-        <p className="gal-meta">
-          <span data-gallery-theme-label>{route.theme}</span>
-          {' · '}
-          {KIT_COMPONENTS.length} primitives · {stateCount} states · dev route
-        </p>
       </header>
 
       {/* The inventory, in the page. The probe reads this and checks the frame against it. */}

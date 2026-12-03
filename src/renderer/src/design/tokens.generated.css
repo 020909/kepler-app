@@ -50,20 +50,16 @@
   --leading-micro: 16px;
   --type-caption: 13px;
   --leading-caption: 18px;
-  --type-body: 14px;
-  --leading-body: 21px;
-  --type-title: 15px;
-  --leading-title: 22px;
-  --type-section: 17px;
+  --type-body: 13px;
+  --leading-body: 20px;
+  --type-title: 14px;
+  --leading-title: 20px;
+  --type-section: 16px;
   --leading-section: 24px;
-  --type-page: 24px;
-  --leading-page: 30px;
-  --type-stat: 30px;
-  --leading-stat: 36px;
-  --type-verdict: 44px;
-  --leading-verdict: 48px;
-  --type-display: 64px;
-  --leading-display: 64px;
+  --type-page: 20px;
+  --leading-page: 28px;
+  --type-stat: 24px;
+  --leading-stat: 32px;
   --space-2: 2px;
   --space-4: 4px;
   --space-8: 8px;
@@ -306,8 +302,4 @@
   --text-page--line-height: var(--leading-page);
   --text-stat: var(--type-stat);
   --text-stat--line-height: var(--leading-stat);
-  --text-verdict: var(--type-verdict);
-  --text-verdict--line-height: var(--leading-verdict);
-  --text-display: var(--type-display);
-  --text-display--line-height: var(--leading-display);
 }

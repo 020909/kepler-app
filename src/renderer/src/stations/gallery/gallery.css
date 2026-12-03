@@ -30,7 +30,24 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 720px;
+  min-width: 0;
+  max-width: 860px;
+}
+
+/*
+ * The meta sits on the statement's baseline rather than on the heading's.
+ *
+ * Two boxes in a flex row with `align-items: baseline` share the first line's baseline, so the one
+ * line of meta at the right lines up with the first line of the paragraph at the left whatever the
+ * two line heights are. This is the one alignment in the header that cannot be reached by padding,
+ * and it is why the meta is inside this row rather than a sibling of the heading block.
+ */
+.gal-subhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-width: 0;
 }
 
 .gal-title {
@@ -39,7 +56,7 @@
   font-size: var(--type-page);
   line-height: var(--leading-page);
   font-weight: var(--weight-600);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .gal-statement {

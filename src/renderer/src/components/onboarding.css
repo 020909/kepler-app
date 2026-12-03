@@ -36,7 +36,7 @@
   color: var(--ink);
   font-size: var(--type-page);
   line-height: var(--leading-page);
-  font-weight: var(--weight-500);
+  font-weight: var(--weight-600);
   letter-spacing: -0.01em;
 }
 

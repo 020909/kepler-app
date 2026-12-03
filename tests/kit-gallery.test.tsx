@@ -815,3 +815,54 @@ describe('8. one focus ring, and it reaches every control', () => {
     expect(offenders, 'a control that removes its outline has no ring to replace it').toEqual([]);
   });
 });
+
+describe('9. the type scale', () => {
+  const STEPS = [11, 12, 13, 14, 16, 20, 24];
+
+  it('draws every size in the gallery on one of the seven steps, both themes', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const drawn = new Map<string, number>();
+      for (const element of all('.gal *')) {
+        if (!(element instanceof HTMLElement)) continue;
+        if ((element.textContent ?? '').trim() === '') continue;
+        const size = Number.parseFloat(computed(element, 'font-size'));
+        drawn.set(`${size}px`, (drawn.get(`${size}px`) ?? 0) + 1);
+        expect(STEPS, `${next} ${element.tagName.toLowerCase()} ${element.className} at ${size}px`).toContain(size);
+      }
+      expect(drawn.size, `${next} distinct sizes drawn: ${[...drawn.keys()].sort().join(' ')}`).toBeLessThanOrEqual(STEPS.length);
+    }
+  });
+
+  it('sets the page title at 20 on 28 with weight 600 and minus 0.01em', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const title = one('.gal-title');
+      expect(title, `${next} the page title`).not.toBeNull();
+      expect([
+        computed(title as Element, 'font-size'),
+        computed(title as Element, 'line-height'),
+        computed(title as Element, 'font-weight'),
+        computed(title as Element, 'letter-spacing'),
+      ].join('/')).toBe('20px/28px/600/-0.2px');
+    }
+  });
+
+  it('sits the right meta on the statement baseline rather than on the heading', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const row = one('.gal-subhead');
+      const statement = one('.gal-subhead .gal-statement');
+      const meta = one('.gal-subhead .gal-meta');
+      expect(row, `${next} the baseline row`).not.toBeNull();
+      expect(statement, `${next} the statement`).not.toBeNull();
+      expect(meta, `${next} the meta`).not.toBeNull();
+      expect(computed(row as Element, 'display'), `${next} row display`).toBe('flex');
+      expect(computed(row as Element, 'align-items'), `${next} row alignment`).toBe('baseline');
+      const metaSize = Number.parseFloat(computed(meta as Element, 'font-size'));
+      const statementSize = Number.parseFloat(computed(statement as Element, 'font-size'));
+      expect(metaSize, `${next} meta at ${metaSize}px beside a ${statementSize}px statement`).toBe(12);
+      expect(statementSize).toBe(13);
+    }
+  });
+});

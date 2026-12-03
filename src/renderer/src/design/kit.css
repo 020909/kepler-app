@@ -1286,7 +1286,7 @@
   font-size: var(--type-page);
   line-height: var(--leading-page);
   font-weight: var(--weight-600);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 /* The scope line only speaks when an iteration is selected. */
@@ -1848,7 +1848,6 @@ select {
   height: 28px;
   border-radius: var(--radius-sm);
   color: var(--mute);
-  font-size: 18px;
   cursor: pointer;
 }
 
