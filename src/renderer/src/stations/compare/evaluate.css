@@ -432,3 +432,16 @@
 .evaluate-preflight[data-evaluate-preflight='refused'] .evaluate-preflight-line {
   border-color: color-mix(in srgb, var(--warn) 40%, transparent);
 }
+
+/* A matrix is read for its changes: rows that agree go quiet, so "fixed" and "regressed" stand out. */
+tr:is([data-evaluate-category='both pass'], [data-evaluate-category='both fail']) td:last-child {
+  color: var(--mute);
+}
+
+tr[data-evaluate-row] {
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+tr[data-evaluate-row]:hover {
+  background: var(--elevated);
+}

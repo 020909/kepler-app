@@ -1049,3 +1049,12 @@ samp,
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/*
+ * A station drawing its empty state has nothing for the scope line to describe: "the episodes of
+ * #2/1" over "No dataset open" says two things at once. The scope waits until the station has
+ * what it names.
+ */
+.station:has(> [data-empty-state], > * > [data-empty-state]) > .station-head > .station-scope {
+  display: none;
+}
