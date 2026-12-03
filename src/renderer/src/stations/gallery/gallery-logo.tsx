@@ -25,9 +25,11 @@ export function LogoSection(): JSX.Element {
   return (
     <section className="gal-section" id="gal-logo" data-gallery-section="logo">
       <div className="gal-section-head">
-        <span className="gal-index">21</span>
+        <span className="gal-index" data-mono="number">
+          21
+        </span>
         <h2 className="gal-section-title">Logo</h2>
-        <span className="gal-count" data-gallery-count="logo">
+        <span className="gal-count" data-gallery-count="logo" data-mono="number">
           {LOGO_SIZES.length} sizes
         </span>
       </div>
