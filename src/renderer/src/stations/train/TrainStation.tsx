@@ -339,7 +339,10 @@ export function TrainStation(): JSX.Element {
 
       {/* A fit and everything in flight are one surface: a person chooses a target, presses
           submit, and the row that appears in the same panel is the job. */}
-      <FitPanel />
+      <details className="train-more" data-train-fit-disclosure>
+        <summary className="train-more-summary">Fit on a service</summary>
+        <FitPanel />
+      </details>
       {/* The shelf sits under the fit because it is the same question one step later: what did the
           run leave on disk, and which of those can be picked up again. */}
       {resumed === null ? null : (

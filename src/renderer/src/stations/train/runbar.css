@@ -166,3 +166,51 @@
 .runbar-start::first-letter {
   text-transform: uppercase;
 }
+
+/* Fit on a service is one click away rather than a form on the first screen (progressive
+   disclosure, as Cursor keeps background agents behind their own control). */
+.train-more {
+  grid-column: 1 / -1;
+}
+
+.train-more-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 28px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-sm);
+  color: var(--body);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  cursor: pointer;
+  list-style: none;
+}
+
+.train-more-summary::-webkit-details-marker {
+  display: none;
+}
+
+.train-more-summary::before {
+  content: '›';
+  display: inline-block;
+  color: var(--mute);
+  transition: transform var(--motion-hover) var(--ease-hover);
+}
+
+.train-more[open] > .train-more-summary::before {
+  transform: rotate(90deg);
+}
+
+.train-more-summary:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.train-more[open] > .fit {
+  margin-top: var(--space-8);
+}
+
+/* The preview only appears once there is a command to preview. */
+.runbar-command[data-composed='no'] {
+  display: none;
+}

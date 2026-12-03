@@ -118,7 +118,7 @@ export function RunBar(): JSX.Element {
       </header>
 
       <label className="runbar-field">
-        <span className="runbar-label">the command</span>
+        <span className="runbar-label k-visually-hidden">the command</span>
         <input
           className="runbar-input mono"
           name="runbar-command"
@@ -134,7 +134,7 @@ export function RunBar(): JSX.Element {
       </label>
 
       <label className="runbar-field">
-        <span className="runbar-label">settings, one per line</span>
+        <span className="runbar-label k-visually-hidden">settings, one per line</span>
         <textarea
           className="runbar-settings mono"
           name="runbar-settings"
@@ -150,8 +150,8 @@ export function RunBar(): JSX.Element {
         />
       </label>
 
-      <div className="runbar-command">
-        <p className="runbar-label">the command that will run</p>
+      <div className="runbar-command" data-composed={composedLine === null ? 'no' : 'yes'}>
+        <p className="runbar-label k-visually-hidden">the command that will run</p>
         <pre className="runbar-argv mono" data-runbar-argv>
           {composedLine ?? 'Nothing to run yet'}
         </pre>
