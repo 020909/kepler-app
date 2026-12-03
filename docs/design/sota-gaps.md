@@ -11,7 +11,7 @@ into, no prompt sent, no setting changed. Kepler's frames come from `scripts/cap
 | Cursor agents window (now branded "Grok Build Agents") | empty home with a draft, sidebar of repos → agents, finished run, work log open, error card, files-changed card, review diff pane, sidebar collapsed, settings, Agents settings | **typing / running**: starting a run spends money; the composer is click-only for this session |
 | Devin agents view (`Agents view` in the top-left switch; the IDE view is the other one) | home composer, session list, row hover action, sidebar collapsed, settings, keyboard shortcuts | **a session thread**: the listed sessions are claude-acp sessions and need the folder trusted, which is a security setting and was declined; **running**: costs money |
 | Antigravity (app) | home, finished thread with artifacts and subagents panel, missing-folder error card, review list, settings | **running**: costs money |
-| Antigravity IDE | nothing | the window stayed blank (two tries, ~30 s each) |
+| Antigravity IDE | empty window with the Agent side panel (composer, history, model picker, "AI may make mistakes" foot) | history opened nothing with no folder; no folder was opened, since that would change its recent list |
 | JetBrains Air | the "version expired" dialog only | the build is past its 60-day life and quits on Close; updating it would change the app |
 
 ## 1. Sidebar: what lives there
@@ -75,11 +75,12 @@ can touch files. Kepler: consent sheet (⌘⇧E) and the agent's per-call rows. 
 | All stations | the run's status is always visible in the sidebar | Tasks list is in the sidebar on every page, so a running or failed task shows from Code, Data, Train… |
 | All stations | ← → history between pages | sidebar ← → and ⌘[ ⌘] |
 | Data / Train / Code empty | one line, one action (K28) | unchanged |
-| Settings | search field | not done |
+| Project | rows carry their own action on hover; no second nav | capability rows open their station on hover; the duplicate station-button row is gone; import folded behind one button |
+| Settings | search field | search over every row and section, ⌘F |
 
 ## Not done, honestly
 
 - Stop a run: needs main-process cancel (Capy).
 - Real running frames from Cursor/Devin/Antigravity: would spend money.
-- Antigravity IDE and Air: not captured (above).
-- Settings search and a shortcuts page.
+- Air: not captured (expired build). Antigravity IDE: empty state only.
+- A shortcuts page (Devin has one).
