@@ -10,7 +10,7 @@ what changed, how it was checked, and the commit.
 3. ~~Inspector unknown rows~~ (done)
 4. ~~Visualise filter builder~~ (done)
 5. Project: put Rescan on the jump-chip row (its parent stacks vertically).
-6. Agent pane: Run / Stop as Home's round send (its test pins the text "Run"; keep the text in the accessible name).
+6. ~~Agent pane round send~~ (done)
 7. Tooltips: T3 Tooltip on the collapsed rail's icons and every icon-only button.
 8. Replay with a real pair (no fixture yet: two evaluations with a shared seed prefix).
 9. One button system: retire the legacy station buttons for T3 `Button` variants.
@@ -25,3 +25,5 @@ what changed, how it was checked, and the commit.
 - 08:53 — Evaluate preflight as chips; light Evaluate and Settings checked (both clean). Gate green. Commit on backup/main.
 - 08:59 — Train lower panels: shelf absence said once and quietly, lanes legend only with lanes, fit hint grey. New demo-train-lower scene. Gate green. Commit on backup/main.
 - 09:04 — Train run folder shortened (full path on hover); Project import caveat muted. Gate green. Commits on backup/main.
+- 09:08 — Agent pane: round arrow send like Home, Stop hidden until a run works. Gate green. Commit on backup/main.
+- 09:12 — Agent pane keyless card: one short line under its title (the constant's full wording on hover). Gate 3022 passed. Commit on backup/main.

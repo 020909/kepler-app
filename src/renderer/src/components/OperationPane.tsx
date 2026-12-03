@@ -323,8 +323,8 @@ export function OperationPane(): JSX.Element | null {
         {catalogue?.scripted === true ? (
           <div className="operation-keyless" role="status" data-operation-model="scripted" data-operation-model-sentence={catalogue.sentence}>
             <p className="operation-keyless-title">Cloud models are coming soon</p>
-            <p className="operation-keyless-text" data-operation-coming-soon>
-              {CLOUD_MODELS_COMING_SOON}. This run is a script until a model answers.
+            <p className="operation-keyless-text" data-operation-coming-soon title={CLOUD_MODELS_COMING_SOON}>
+              This beta ships no cloud key. Runs stay scripted until a local model answers.
             </p>
           </div>
         ) : catalogue === null ? null : (
