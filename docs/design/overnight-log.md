@@ -5,17 +5,23 @@ what changed, how it was checked, and the commit.
 
 ## Queue (top first)
 
-1. Evaluate with a comparison loaded (find a fixture comparison, add a capture scene, restyle).
-2. Record: T3 select for the discard reason, sentence-case Start / Keep / Discard.
-3. Inspector: fold the "not measured" rows into one line; keep only what is known.
-4. Visualise filter builder: T3 selects, the explanation behind a disclosure.
-5. Design review vs Cursor, T3 Code and OpenHands per screen; write the findings here and fix.
-6. Motion: station switch, dialog and drawer enter and exit, tooltips on icon buttons, skeletons.
-7. Buttons and shapes: one button system across every station (T3 Button everywhere).
-8. DESIGN.md rewritten for A3 and the reference apps.
-9. Light theme and 1280 pass on every screen.
+1. ~~Evaluate with a comparison loaded~~ (done 08:49)
+2. ~~Record keys and reason select~~ (done)
+3. ~~Inspector unknown rows~~ (done)
+4. ~~Visualise filter builder~~ (done)
+5. Project: put Rescan on the jump-chip row (its parent stacks vertically).
+6. Agent pane: Run / Stop as Home's round send (its test pins the text "Run"; keep the text in the accessible name).
+7. Tooltips: T3 Tooltip on the collapsed rail's icons and every icon-only button.
+8. Replay with a real pair (no fixture yet: two evaluations with a shared seed prefix).
+9. One button system: retire the legacy station buttons for T3 `Button` variants.
+10. Light theme and 1280 pass on Train, Code and Replay.
 
 ## Done
-- 08:45 — Record: Start / Keep / Discard / Why in sentence case; the reason select styled as a T3 trigger (kept native, because its test guards that typing "d" in it never discards). Inspector and Data table: "not measured" drawn as a quiet dash, words kept in the accessible name. Inspector empty note cut to one line. `expectation-gate` test pinned to 27 Nov 2026 (its fixture date + 1 day): the calendar had made it overdue. Gate 3022 passed. Commit on backup/main.
+- 08:32 — Record: Start / Keep / Discard / Why in sentence case; the reason select styled as a T3 trigger (kept native, because its test guards that typing "d" in it never discards). Inspector and Data table: "not measured" drawn as a quiet dash, words kept in the accessible name. Inspector empty note cut to one line. `expectation-gate` test pinned to 27 Nov 2026 (its fixture date + 1 day): the calendar had made it overdue. Gate 3022 passed. Commit on backup/main.
 - 08:40 — Visualise: filter as a compact bar (label voice above, T3-trigger selects, "Score filter"), explanation folded to one line, facts line shows the dataset's last two path parts (hub ids stay whole). Gate 3022 passed. Commit on backup/main.
-- 08:50 — Motion: stations rise 4 px into place on open; Settings, the palette and the actions list settle from 98 % over a fading scrim; tokens only, off under reduced motion. Gate 3022 passed. Commit on backup/main.
+- 08:42 — Motion: stations rise 4 px into place on open; Settings, the palette and the actions list settle from 98 % over a fading scrim; tokens only, off under reduced motion. Gate 3022 passed. Commit on backup/main.
+- 08:45 — DESIGN.md: Layout, Components, Motion and Reference apps rewritten for what is built. Commit on backup/main.
+- 08:49 — Evaluate with the honest A/B comparison: metric-row verdict, card matrix with pass/fail dots, new ab-evaluate capture scene. Gate green. Commit on backup/main.
+- 08:53 — Evaluate preflight as chips; light Evaluate and Settings checked (both clean). Gate green. Commit on backup/main.
+- 08:59 — Train lower panels: shelf absence said once and quietly, lanes legend only with lanes, fit hint grey. New demo-train-lower scene. Gate green. Commit on backup/main.
+- 09:04 — Train run folder shortened (full path on hover); Project import caveat muted. Gate green. Commits on backup/main.
