@@ -27,9 +27,29 @@ export interface TableProps {
   readonly compact?: boolean;
   readonly emptyLabel?: string;
   readonly state?: string;
+  /**
+   * The per-row mark: a menu, a button or nothing. It draws a trailing cell in every row and a
+   * matching header cell, because a row that can act on itself needs somewhere inside the row to say
+   * so — a column of buttons the caller invents in `rows` is a column the reader cannot tell apart
+   * from data, and a menu that lives outside the row belongs to the table rather than to the row.
+   */
+  readonly rowAction?: (row: readonly string[], index: number) => ReactNode;
+  /** What the trailing column is, for a screen reader: `Row actions` by default. */
+  readonly rowActionLabel?: string;
 }
 
-export function Table({ caption, columns, rows, selectedRow, compact = false, emptyLabel, state }: TableProps): JSX.Element {
+export function Table({
+  caption,
+  columns,
+  rows,
+  selectedRow,
+  compact = false,
+  emptyLabel,
+  state,
+  rowAction,
+  rowActionLabel = 'Row actions',
+}: TableProps): JSX.Element {
+  const trailing = rowAction === undefined ? 0 : 1;
   return (
     <table className="k-table" data-density={compact ? 'compact' : 'regular'} {...stateAttr(state)}>
       <caption className="k-table-caption">{caption}</caption>
@@ -45,12 +65,17 @@ export function Table({ caption, columns, rows, selectedRow, compact = false, em
               {column.title}
             </th>
           ))}
+          {rowAction === undefined ? null : (
+            <th scope="col" className="k-table-action">
+              <span className="k-visually-hidden">{rowActionLabel}</span>
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>
         {rows.length === 0 ? (
           <tr className="k-table-empty">
-            <td colSpan={columns.length}>{emptyLabel ?? 'Nothing to read yet.'}</td>
+            <td colSpan={columns.length + trailing}>{emptyLabel ?? 'Nothing to read yet.'}</td>
           </tr>
         ) : (
           rows.map((row, index) => (
@@ -81,6 +106,7 @@ export function Table({ caption, columns, rows, selectedRow, compact = false, em
                   </td>
                 );
               })}
+              {rowAction === undefined ? null : <td className="k-table-action">{rowAction(row, index)}</td>}
             </tr>
           ))
         )}

@@ -89,11 +89,30 @@ export interface MenuProps {
   readonly label: string;
   readonly items: readonly MenuItem[];
   readonly state?: string;
+  /**
+   * The line above the first item: what the list is showing, not what one row does. `Status` at the
+   * left and `4/5` at the right is the same sentence as "four of five are on", and it belongs in the
+   * menu rather than in whoever opened it — a count drawn outside the panel is a count nobody reads
+   * beside the thing it counts. It is not a menuitem: it takes no focus and cannot be chosen.
+   */
+  readonly header?: string;
+  /** The count at the header's right. Mono, because it lines up under the numbers it counts. */
+  readonly headerMeta?: string;
 }
 
-export function Menu({ label, items, state }: MenuProps): JSX.Element {
+export function Menu({ label, items, state, header, headerMeta }: MenuProps): JSX.Element {
   return (
     <div className="k-menu" role="menu" aria-label={label} {...stateAttr(state)}>
+      {header === undefined ? null : (
+        <div className="k-menu-head">
+          <span className="k-menu-head-label">{header}</span>
+          {headerMeta === undefined ? null : (
+            <span className="k-menu-head-meta" data-mono="number">
+              {headerMeta}
+            </span>
+          )}
+        </div>
+      )}
       {items.map((item) => (
         <div key={item.label}>
           {item.separatorBefore === true ? <div className="k-menu-sep" role="separator" /> : null}

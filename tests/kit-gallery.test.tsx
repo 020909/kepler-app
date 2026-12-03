@@ -459,7 +459,7 @@ describe('4. one label style', () => {
 });
 
 describe('5. icons', () => {
-  const NAMES = ['refresh', 'close', 'settings', 'folder', 'file', 'caret-right', 'caret-down', 'check'];
+  const NAMES = ['refresh', 'close', 'settings', 'folder', 'file', 'search', 'caret-right', 'caret-down', 'check'];
 
   it('draws every icon at one stroke on the 16 / 20 grid, in both themes', async () => {
     let counted = 0;
@@ -902,6 +902,32 @@ describe('9. the type scale', () => {
       expect(statementSize).toBe(13);
     }
   });
+
+  /**
+   * The comparison lane measured their button's label at 14 px of ink in a 32 px button against
+   * ours at 12 (our `--type-caption` 13 px at `--weight-500`). The scale's next step up is 14, so
+   * the label takes it: a control's label is not body text, and 13 on a 28 px button read as a
+   * caption printed on it. The small size stays on 12, where a 24 px box has no room for 14.
+   */
+  it('sets the button label at the 14 px step, and the small one at 12', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const sizes = new Map<string, string>();
+      for (const button of all('.gal-stage .k-btn')) {
+        const label = (button.textContent ?? '').trim();
+        if (label === '') continue;
+        sizes.set(label, computed(button, 'font-size'));
+      }
+      expect(sizes.get('Recompute'), `${next} default label`).toBe('14px');
+      expect(sizes.get('Start the run'), `${next} large label`).toBe('14px');
+      expect(sizes.get('Pin'), `${next} small label`).toBe('12px');
+      // 13 is body text and the caption; no control's label sits on it, in either theme.
+      expect(
+        [...sizes.values()],
+        `${next} control labels: ${[...sizes.entries()].map(([label, size]) => `${label} ${size}`).join(', ')}`,
+      ).not.toContain('13px');
+    }
+  });
 });
 
 describe('10. the danger button', () => {
@@ -1072,5 +1098,113 @@ describe('11. the motion scale', () => {
     }
     expect(rule, 'reduced motion removes the animation').toContain('animation: none');
     expect(rule, 'reduced motion removes the transition').toContain('transition: none');
+  });
+});
+
+describe('3. a field says what it is', () => {
+  it('leaves every field that says nothing at type text', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const fields = all('.gal-stage .k-input');
+      expect(fields.length, `${next} fields`).toBeGreaterThan(4);
+      for (const field of fields) {
+        if (field.getAttribute('type') === 'search') continue;
+        expect(field.getAttribute('type'), `${next} ${field.className} type`).toBe('text');
+      }
+    }
+  });
+
+  it('lets a search field be a search field, with one mark in front of the value', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const fields = all('.gal-stage .k-input[type=\'search\']');
+      expect(fields, `${next} search field`).toHaveLength(1);
+      const field = fields[0] as HTMLElement;
+      const box = field.parentElement;
+      expect(box?.className, `${next} the field box`).toBe('k-field-box');
+      const icons = box?.querySelectorAll('svg[data-icon=\'search\']') ?? [];
+      expect(icons, `${next} the magnifier`).toHaveLength(1);
+      const icon = icons[0] as Element;
+      expect(icon.getAttribute('aria-hidden'), `${next} the mark is decoration`).toBe('true');
+      expect(icon.getAttribute('width'), `${next} glyph size`).toBe('16');
+      expect(computed(icon.parentElement as Element, 'position'), `${next} the mark is placed`).toBe('absolute');
+      // The value starts past the mark: 8 px of padding for the glyph, a 16 px glyph, and the value.
+      expect(computed(field, 'padding-left'), `${next} value starts past the mark`).toBe('24px');
+      // A search value is a word, not a code: it stays sans.
+      expect(computed(field, 'font-family'), `${next} search is not mono`).toBe(computed(document.body, 'font-family'));
+    }
+  });
+});
+
+describe('7. a row that can act, and a menu that can say what it is showing', () => {
+  it('draws one trailing cell per row when the table is given a row action, and none when it is not', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const withActions = one('.gal-stage .k-table:has(.k-table-action)');
+      expect(withActions, `${next} the table with row actions`).not.toBeNull();
+      const headerCells = withActions?.querySelectorAll('thead th') ?? [];
+      const bodyRows = withActions?.querySelectorAll('tbody tr') ?? [];
+      expect(bodyRows.length, `${next} rows`).toBe(3);
+      const rows = [...bodyRows];
+      for (const row of rows) {
+        const cells = [...row.children];
+        expect(cells[cells.length - 1]?.className, `${next} the trailing cell is last`).toBe('k-table-action');
+        const button = row.querySelector<HTMLElement>('.k-table-action .k-icon-btn');
+        expect(button, `${next} every row carries its own action`).not.toBeNull();
+        act(() => (button as HTMLElement).focus());
+        expect(document.activeElement, `${next} the row action is reachable`).toBe(button);
+        act(() => (button as HTMLElement).blur());
+      }
+      // The header carries the same column, named for a reader and hidden from the eye.
+      expect(headerCells.length, `${next} header cells`).toBe(4);
+      const named = (headerCells[3] as Element).querySelector('.k-visually-hidden');
+      expect(named?.textContent, `${next} the column's name`).toBe('Row actions');
+      expect(computed(named as Element, 'position'), `${next} the name is out of the layout`).toBe('absolute');
+
+      // A table with no row action draws no trailing cell: the slot changes nothing for the caller
+      // that does not ask for it.
+      const plain = all('.gal-stage .k-table').find((table) => table.querySelector('.k-table-action') === null);
+      expect(plain, `${next} a table with no row action`).not.toBeUndefined();
+      expect(plain?.querySelectorAll('thead th').length, `${next} plain header cells`).toBe(3);
+    }
+  });
+
+  it('gives a menu a header that is not an item, above the first row and out of the focus order', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const menu = one('.gal-stage .k-menu:has(.k-menu-head)');
+      expect(menu, `${next} the menu with a header`).not.toBeNull();
+      const head = menu?.querySelector('.k-menu-head');
+      const first = menu?.querySelector('.k-menu-item');
+      expect(head, `${next} the header row`).not.toBeNull();
+      // Above the first item, and not a menuitem. The items are wrapped one div each, so the
+      // header's sibling is the wrapper: the order is read from the document, not from a sibling.
+      expect(menu?.firstElementChild, `${next} the header is the menu's first child`).toBe(head);
+      expect(
+        ((head as Node).compareDocumentPosition(first as Node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+        `${next} the header sits above the first item`,
+      ).toBe(true);
+      expect(head?.getAttribute('role'), `${next} the header is not a menuitem`).toBeNull();
+      expect((head as HTMLElement).tabIndex, `${next} the header is not focusable`).toBe(-1);
+      expect(computed(head as Element, 'height'), `${next} header height`).toBe('24px');
+
+      const label = one('.gal-stage .k-menu-head-label');
+      const meta = one('.gal-stage .k-menu-head-meta');
+      expect(label?.textContent, `${next} the header names the list`).toBe('Status');
+      expect(meta?.textContent, `${next} the header counts it`).toBe('4/5');
+      expect(computed(label as Element, 'font-size'), `${next} header label size`).toBe('11px');
+      expect(computed(label as Element, 'font-weight'), `${next} header label weight`).toBe('500');
+      expect(computed(label as Element, 'letter-spacing'), `${next} header label tracking`).toBe('0.44px');
+      expect(computed(label as Element, 'text-transform'), `${next} header label case`).toBe('uppercase');
+      // The count is a number, so it is mono and its figures line up.
+      expect(meta?.getAttribute('data-mono'), `${next} the count is a number`).toBe('number');
+      expect(computed(meta as Element, 'font-family'), `${next} count face`).toContain('Geist Mono');
+      expect(computed(meta as Element, 'font-variant-numeric'), `${next} count figures`).toBe('tabular-nums');
+      expect(computed(head as Element, 'justify-content'), `${next} the count is at the right`).toBe('space-between');
+
+      // A menu with no header draws no header row.
+      const plain = all('.gal-stage .k-menu').find((candidate) => candidate.querySelector('.k-menu-head') === null);
+      expect(plain, `${next} a menu with no header`).not.toBeUndefined();
+    }
   });
 });

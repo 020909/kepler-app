@@ -11,7 +11,7 @@ import type { JSX } from 'react';
  *
  * Two limits, and they are the rules this file exists to keep:
  *
- * - **Only the icons the kit draws are here.** Eight paths, not a package: a dependency would ship
+ * - **Only the icons the kit draws are here.** Nine paths, not a package: a dependency would ship
  *   a thousand icons and a resolver for one tree, and every one of them would be a name nobody
  *   reviewed. A new icon is added as a path, at the same viewBox, and the gallery suite walks every
  *   rendered icon against this list rather than trusting a name.
@@ -25,6 +25,7 @@ export const ICON_NAMES = [
   'settings',
   'folder',
   'file',
+  'search',
   'caret-right',
   'caret-down',
   'check',
@@ -68,6 +69,12 @@ const PATHS: Readonly<Record<IconName, JSX.Element>> = {
       <path d="M10 9H8" />
       <path d="M16 13H8" />
       <path d="M16 17H8" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
     </>
   ),
   'caret-right': <path d="m9 18 6-6-6-6" />,

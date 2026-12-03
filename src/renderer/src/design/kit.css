@@ -56,8 +56,10 @@
   background: var(--control-rest);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  /* The button's label is the step above the body: a control that is pressed has to read louder
+   * than the row it sits in, and 13 px on a 28 px button read as a caption printed on it. */
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
   font-weight: var(--weight-500);
   white-space: nowrap;
   cursor: pointer;
@@ -76,7 +78,7 @@
 .k-btn[data-size='lg'] {
   height: 32px;
   padding: 0 var(--space-16);
-  font-size: var(--type-body);
+  font-size: var(--type-title);
 }
 
 .k-btn:hover:not(:disabled),
@@ -234,6 +236,39 @@
   font-weight: var(--weight-500);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+/*
+ * A field's box, and the leading mark inside it.
+ *
+ * The mark is absolutely placed at the field's own 8 px padding and the value starts at 24 px, so an
+ * icon never pushes the text and a field with no icon draws exactly the box it drew before. `translate`
+ * centres the glyph vertically without a height of its own, and `pointer-events: none` keeps a click
+ * on the magnifier landing in the input behind it.
+ */
+.k-field-box {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.k-field-box > .k-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.k-field-icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-8);
+  display: inline-flex;
+  color: var(--body);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.k-input[data-lead='true'] {
+  padding-left: var(--space-24);
 }
 
 .k-input,
@@ -801,6 +836,61 @@
 .k-menu-hint {
   color: var(--mute);
   font-size: var(--type-micro);
+}
+
+/*
+ * The header band: the line a menu carries above its first item, saying what the list is showing
+ * rather than what one row does. It is not an item — no focus, no hover, no choice — and the count
+ * at its right is mono with tabular figures so it lines up under the numbers it counts.
+ */
+.k-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  height: 24px;
+  padding: 0 var(--space-8);
+  border-bottom: var(--border) solid var(--hairline);
+  margin-bottom: var(--space-4);
+}
+
+.k-menu-head-label {
+  color: var(--mute);
+  font-family: var(--font-sans);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.k-menu-head-meta {
+  color: var(--ink);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+/* The trailing cell a row action draws in: a mark, right-aligned, and nothing a reader reads. */
+.k-table th.k-table-action,
+.k-table td.k-table-action {
+  width: 32px;
+  padding: 0 var(--space-4);
+  text-align: right;
+}
+
+/*
+ * A label a screen reader reads and nobody sees. It is a mark rather than a box: no margin, no
+ * padding, and clipped to a pixel so it never joins the layout it is standing in.
+ */
+.k-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .k-menu-item:hover:not(:disabled),

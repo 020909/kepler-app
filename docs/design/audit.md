@@ -635,6 +635,41 @@ and `--focus-soft` is deleted from the registry because nothing in the renderer 
 (`pnpm tokens:check` emits 46 colour tokens, and the three stylesheets that read `var(--focus` all sit
 on a focus or selected selector). The blue is now a ring, a bar, text, a dot or a playhead, and there
 is no fifth form anywhere in the tree.
+### A field says what it is, found by the comparison lane (3 December)
+
+**The defect.** `TextField` took `label`, `value`, `placeholder`, `hint`, `error`, `disabled`, `mono`,
+`state` and `onChange`, and hardcoded `type="text"` with no slot for a mark at its left. A search field
+therefore could not be a search field: the browser draws its own clear button, keeps its own history
+and raises its own keyboard off the `type` attribute, and none of that reaches a field that says
+`text`. A magnifier had to be drawn beside the primitive by whoever wanted one, which is the same
+failure as a raw colour — the kit could not express it, so every caller invented it.
+
+**The fix.** Two props, both additive: `type?: 'text' | 'search' | 'email' | 'url' | 'password'`,
+defaulting to `text` so every caller that says nothing keeps the input it had, and `icon?: IconName`,
+a leading mark drawn at the field's own 8 px padding with the value starting at 24. The mark is
+`aria-hidden` and `pointer-events: none`, so a click on the magnifier lands in the input behind it and
+a screen reader reads the field once. The ninth Lucide path — `search` — is added at the same viewBox
+and the same 1.5 px stroke; the licence row in `docs/licenses.md` already covers the set.
+
+**The measurements**, both themes, from `tests/kit-gallery.test.tsx` (2 tests) and the input specimen
+list:
+
+| measure | dark | light |
+|---|---|---|
+| inputs in the gallery / of them search | 11 / **1** | 11 / 1 |
+| `type` attribute on the other ten | `text`, unchanged | same |
+| the search field's `type` | **`search`** | same |
+| the mark | one `svg[data-icon='search']`, **16 px**, `aria-hidden="true"` | same |
+| the mark's placement | `position: absolute`, `left: 8px`, `translate: 0 -50%` | same |
+| the mark's ink | `--body` `#B5B5B5` | `--body` `#3F3F3F` |
+| the value's left padding with a mark | **24 px** (8 + 16), on the 4 px grid | same |
+| the field box | `display: flex`, no height of its own | same |
+| the search value's face | sans, not mono — a search term is a word | same |
+
+**The limit of the method, named.** jsdom does not lay out, so the mark sitting centred in the field
+and the value starting past it are proved as the declarations that produce them — `absolute`, `left:
+8px`, `translate: 0 -50%`, `padding-left: 24px` — and the capture pass is where the pixels are.
+
 
 ## 4. One label style
 
@@ -824,6 +859,46 @@ fill and passing for two runs on nothing, and the light contrast column above wo
 of the dark one. The query is now scoped to `.gal-stage`, the specimens drawn in the page's own theme,
 and the four fills above differ between the themes by 199 of 255 on r. A test that reads the wrong
 node is worse than no test: it prints green.
+### The two slots that were missing, found by the comparison lane (3 December)
+
+**The defect.** Two primitives could not express what their Vercel counterpart draws inside itself.
+`Table`'s `columns` is a `title`, a `numeric` flag and a `sort` state, so a per-row action had to be a
+column of buttons the caller invented — a column a reader cannot tell apart from data — and `Menu` is
+a list with nothing above it, so the sentence "this list is showing four of five" had to be drawn by
+whoever opened the menu, outside the panel and away from the thing it counts.
+
+**The fix.** Both are slots, and both are additive:
+
+- **`Table`** takes `rowAction?: (row, index) => ReactNode` and `rowActionLabel?: string`. It draws a
+  trailing cell in every row, a matching header cell whose name is a `.k-visually-hidden` string
+  (`Row actions` by default, so the column has a name a screen reader reads and nobody sees), and the
+  empty row's `colSpan` counts it. A table with no `rowAction` draws exactly what it drew before.
+- **`Menu`** takes `header?: string` and `headerMeta?: string`: the label at the left in the one
+  uppercase style, the count at the right in mono with tabular figures, above the first item and
+  outside it. The head is a `div` with no `role`, no `tabIndex` and no hover — it is not a menuitem,
+  it takes no focus and it cannot be chosen.
+
+**The measurements**, both themes, from `tests/kit-gallery.test.tsx` (2 tests):
+
+| measure | dark | light |
+|---|---|---|
+| table rows / trailing action cells | 3 / **3**, one per row, last child | same |
+| that table's header cells | **4** (three columns and the named action column) | same |
+| the action column's width / padding | **32 px** / `0 4px`, right-aligned | same |
+| the action column's name | `.k-visually-hidden`, `Row actions`, `position: absolute` | same |
+| each row's action | an `IconButton` at 16 px that takes focus | same |
+| a table with no `rowAction` | **3 header cells, no trailing cell** | same |
+| menu header height | **24 px**, above the first item, `firstElementChild` | same |
+| header label | `11 px`, weight **500**, letter-spacing **0.44px**, uppercase, `--mute` `#8C8C8C` | `#5C5C5C` |
+| header count | Geist Mono, `tabular-nums`, right-aligned by `justify-content: space-between` | same |
+| the header's role / focus | **no `role`, `tabIndex -1`**, not a menuitem | same |
+| a menu with no header | draws **no** header row | same |
+
+**Owed, not implied.** The **filter band** — Vercel's All / Page / PPR / API inside the table's own
+header band — is **not built**. It waits for K25, because a band is a control row with its own
+selection law and its own state ladder, and a slot with nothing behind it would be the placeholder
+this kit already has a rule against. The comparison's line about it stays true until then.
+
 
 ## 8. One focus ring, and it reaches every control
 
@@ -923,6 +998,28 @@ size in the product outside the seven.
 **What a stylesheet scan cannot see, said plainly.** jsdom does not lay out, so the baseline is
 proved as the declaration that produces it — one flex row, `align-items: baseline` — and the frame in
 the capture pass is where the two lines are photographed sitting on it.
+### The button's label, measured against theirs (3 December)
+
+The comparison lane measured their button's label at **14 px of ink** in a 32 px button where ours
+measured **12**, from our `--type-caption` 13 px at `--weight-500`. The label now takes the **14 px
+step** — `title`, the next step up, and no longer the caption — at the default and large sizes, and
+stays at `--type-micro` 12 on the small one, where a 24 px box has no room for 14.
+
+| measure | before | after |
+|---|---|---|
+| `.k-btn` label, default and large, both themes | `--type-caption` **13 px** / 18 | **`--type-title` 14 px / 20** |
+| `.k-btn[data-size='sm']` label | `--type-micro` 12 px | 12 px, unchanged |
+| controls whose label sits on 13 px | all of them | **none**, both themes |
+| side padding, default | `12 px` | 12 px — the nearest 4 px step to their ~11.75 |
+
+**It narrows the gap; it does not close it, and the line stays true.** Their 14 px is *ink* measured
+off a 2× screenshot halved, and ink at that size runs about 0.92 of the type size, so ours at 14 px
+declared measures roughly 12.9 of the same ink — about a pixel short. The step that would close it is
+15, which this scale does not have and which the owner's seven steps forbid adding; 16 is the next
+legal size and is a heading step, too loud for a 32 px button in a dense tool. So the reference's
+honest line stays: **theirs is still the louder label**, and the reason is a scale with seven steps
+rather than a label somebody forgot.
+
 
 ## 10. The danger button — red text and a red border, never a red fill
 

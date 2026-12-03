@@ -81,6 +81,8 @@ export function IconButton({ label, icon, state, disabled = false, size = 'md', 
   );
 }
 
+export type FieldType = 'text' | 'search' | 'email' | 'url' | 'password';
+
 export interface TextFieldProps {
   readonly label: string;
   readonly value?: string;
@@ -91,10 +93,30 @@ export interface TextFieldProps {
   readonly state?: string;
   /** `path` for a folder or a file, `number` for a field that holds a count or a rate. */
   readonly mono?: 'path' | 'number';
+  /**
+   * The input's own type. Defaults to `text`, so every caller that says nothing keeps what it had —
+   * and it exists because a search field that cannot say `search` is not a search field: the
+   * browser's own clear button, its history and its mobile keyboard all read this attribute.
+   */
+  readonly type?: FieldType;
+  /** A leading mark, drawn at the field's own 8 px padding: a magnifier on search, a folder on a path. */
+  readonly icon?: IconName;
   readonly onChange?: (value: string) => void;
 }
 
-export function TextField({ label, value, placeholder, hint, error, disabled = false, state, mono, onChange }: TextFieldProps): JSX.Element {
+export function TextField({
+  label,
+  value,
+  placeholder,
+  hint,
+  error,
+  disabled = false,
+  state,
+  mono,
+  type = 'text',
+  icon,
+  onChange,
+}: TextFieldProps): JSX.Element {
   // A field's id comes from React rather than from its label: two fields with the same name on one
   // page is normal, and they are not the same field.
   const id = useId();
@@ -102,19 +124,27 @@ export function TextField({ label, value, placeholder, hint, error, disabled = f
   return (
     <label className="k-field" htmlFor={id}>
       <span className="k-field-label">{label}</span>
-      <input
-        id={id}
-        className="k-input"
-        type="text"
-        value={value ?? ''}
-        placeholder={placeholder ?? ''}
-        disabled={disabled}
-        onChange={(event) => onChange?.(event.target.value)}
-        {...(mono === undefined ? {} : { 'data-mono': mono })}
-        {...(error === undefined ? {} : { 'aria-invalid': true as const })}
-        {...(described === undefined ? {} : { 'aria-describedby': described })}
-        {...stateAttr(state)}
-      />
+      <span className="k-field-box">
+        {icon === undefined ? null : (
+          <span className="k-field-icon" aria-hidden="true">
+            <Icon name={icon} />
+          </span>
+        )}
+        <input
+          id={id}
+          className="k-input"
+          type={type}
+          value={value ?? ''}
+          placeholder={placeholder ?? ''}
+          disabled={disabled}
+          onChange={(event) => onChange?.(event.target.value)}
+          {...(mono === undefined ? {} : { 'data-mono': mono })}
+          {...(icon === undefined ? {} : { 'data-lead': true as const })}
+          {...(error === undefined ? {} : { 'aria-invalid': true as const })}
+          {...(described === undefined ? {} : { 'aria-describedby': described })}
+          {...stateAttr(state)}
+        />
+      </span>
       {error === undefined ? null : (
         <span className="k-field-error" id={`${id}-error`}>
           {error}

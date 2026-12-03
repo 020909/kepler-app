@@ -85,6 +85,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     { state: 'default', node: <TextField label="Episode range" /> },
     { state: 'filled', node: <TextField label="Episode range" value="0–120" mono="number" /> },
     { state: 'path', node: <TextField label="Root" value="/lab/lerobot/pusht" mono="path" /> },
+    { state: 'search', node: <TextField label="Datasets" type="search" icon="search" placeholder="Search datasets" hint="By id or by the thing it is about" /> },
     { state: 'placeholder', node: <TextField label="Root" placeholder="/lab/lerobot/pusht" /> },
     { state: 'hover', node: <TextField label="Episode range" value="0–120" state="hover" /> },
     { state: 'pressed', node: <TextField label="Episode range" value="0–120" state="pressed" /> },
@@ -158,6 +159,17 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     { state: 'pressed', node: <Table caption="Episodes" columns={COLUMNS} rows={ROWS.map((row) => [...row])} state="pressed" /> },
     { state: 'empty', node: <Table caption="Episodes" columns={COLUMNS} rows={[]} emptyLabel="No episode in this folder has been read yet." /> },
     { state: 'compact', node: <Table caption="Episodes" columns={COLUMNS} rows={ROWS.map((row) => [...row])} compact /> },
+    {
+      state: 'row-actions',
+      node: (
+        <Table
+          caption="Episodes, each with its own menu"
+          columns={COLUMNS}
+          rows={ROWS.map((row) => [...row])}
+          rowAction={() => <IconButton label="Actions for this episode" icon="caret-down" size="sm" />}
+        />
+      ),
+    },
   ],
   panel: [
     { state: 'default', node: <Panel title="Run">The checks read the folder and found three episodes.</Panel> },
@@ -242,6 +254,17 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     { state: 'separator', node: <Menu label="Row actions" items={[{ label: 'Open' }, { label: 'Pin', separatorBefore: true }]} /> },
     { state: 'danger', node: <Menu label="Row actions" items={[{ label: 'Open' }, { label: 'Delete the episode', tone: 'danger' }]} /> },
     { state: 'closed', node: <Menu label="Row actions" state="closed" items={[{ label: 'Open' }, { label: 'Duplicate' }]} /> },
+    {
+      state: 'header',
+      node: (
+        <Menu
+          label="Status filter"
+          header="Status"
+          headerMeta="4/5"
+          items={[{ label: 'Ready', checked: true }, { label: 'Fitting', checked: true }, { label: 'Failed' }]}
+        />
+      ),
+    },
   ],
   tooltip: [
     {
