@@ -53,7 +53,8 @@ function DatasetFacts({
   // fabricated one. A recording names no generator, and its facts line is exactly what it was.
   const generated = dataset.index.info.generated;
   const facts: readonly { text: string; mono?: boolean; unknown?: boolean; generated?: boolean }[] = [
-    { text: dataset.index.root, mono: true },
+    // The last two parts of the path — a hub id (org/name) whole, a local folder without its long prefix.
+    { text: dataset.index.root.split('/').filter(Boolean).slice(-2).join('/') },
     { text: revision === null ? 'revision not recorded' : `rev ${revision}`, mono: true },
     { text: `${info.codebaseVersion} \u00b7 ${info.robotType} \u00b7 ${info.fps} fps` },
     { text: `${info.videoKeys.length} cameras \u00b7 ${formatCount(info.totalEpisodes)} episodes` },

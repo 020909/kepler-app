@@ -163,7 +163,7 @@ export function DiscriminateBuilder(): JSX.Element {
 
       <div className="query-acts">
         <button type="button" className="query-ask" data-query-ask onClick={ask} data-asking={asking ? 'yes' : 'no'}>
-          {asking ? 'scoring…' : 'score this filter'}
+          {asking ? 'Scoring…' : 'Score filter'}
         </button>
         <span className="query-line" data-query-line>
           {`${queryLine(draft)}${score === null ? '' : ` · ${score.measured} of ${score.episodes} episodes measured`}`}

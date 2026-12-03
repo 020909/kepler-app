@@ -131,3 +131,61 @@
   line-height: var(--leading-micro);
   color: var(--mute);
 }
+
+/*
+ * The filter as one compact bar, after Linear's and T3 Code's filter rows: the four fields on a
+ * line with their labels above in the label voice, the selects as T3 triggers, the action beside
+ * the plain-language line. The score's explanation folds to its first line; the rest is on hover.
+ */
+.query-builder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.query-label {
+  color: var(--mute);
+  font-size: var(--type-label);
+  font-weight: var(--weight-500);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.query-builder .query-input {
+  height: 30px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+}
+
+.query-builder .query-input:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.query-ask {
+  height: 28px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  cursor: pointer;
+}
+
+.query-line {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+.discriminate-absent-note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
