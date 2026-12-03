@@ -519,8 +519,8 @@ export function CompareStation(): JSX.Element {
               </>
             )
           ) : (
-            <p className="compare-prompt mono">
-              {`P \u00b7 whether these two can be told apart \u00b7 , and . move the playhead`}
+            <p className="compare-prompt" aria-label="P: whether these two can be told apart. Comma and period move the playhead.">
+              <kbd>P</kbd> Tell apart <kbd>,</kbd> <kbd>.</kbd> Playhead
             </p>
           )}
         </>

@@ -36,6 +36,8 @@
  *   npx electron scripts/capture-surface.mjs --tiles --exact  # the negative control: plain steps
  */
 import { app, BrowserWindow, nativeImage } from 'electron';
+/** Deck-quality frames: KEPLER_CAPTURE_SCALE=2 draws every scene at twice the pixels, same layout. */
+const CAPTURE_SCALE = Number(process.env.KEPLER_CAPTURE_SCALE ?? '1') || 1;
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -229,6 +231,14 @@ const SCENES = {
     station: 'train',
     params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
     hover: '.runbar-cwd [title], .runbar-cwd[title]',
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  /** Replay with a pair: a capture-only copy of the demo with a second evaluation on the same seeds. */
+  'pair-replay-1440x900': {
+    size: [1440, 900],
+    station: 'replay',
+    params: { project: path.join(os.homedir(), 'Desktop/kepler-refs/replay-pair'), fossils: path.join(os.homedir(), 'Desktop/kepler-refs/replay-pair') },
     rows: '.rail-station[data-station]',
     settle: 3000,
   },
@@ -821,12 +831,12 @@ async function capture(name) {
   const [width, height] = scene.size;
 
   const window = new BrowserWindow({
-    width,
-    height,
+    width: width * CAPTURE_SCALE,
+    height: height * CAPTURE_SCALE,
     useContentSize: true,
     show: false,
     backgroundColor: '#07080A',
-    webPreferences: { offscreen: true, backgroundThrottling: false, preload, sandbox: false, contextIsolation: true, nodeIntegration: false },
+    webPreferences: { offscreen: true, backgroundThrottling: false, preload, sandbox: false, contextIsolation: true, nodeIntegration: false, zoomFactor: CAPTURE_SCALE },
   });
   const webContents = window.webContents;
   webContents.setFrameRate(30);
@@ -1016,6 +1026,7 @@ async function capture(name) {
         `sha=${sha(png).slice(0, 12)}, station=${String(probe.station)}, rows=${probe.rows}, text=${probe.textLength}, paints=${paints}`,
     );
     log(`\n${preview(png)}\n`);
+    if (CAPTURE_SCALE !== 1) await writeFile(path.join(outputDir, `${name}@${CAPTURE_SCALE}x.png`), png);
 
     /**
      * A frame that is one colour is the failure this harness exists for: it is what a stale or

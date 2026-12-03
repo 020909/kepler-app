@@ -1032,3 +1032,19 @@
 .loop-work .loop-step {
   padding-bottom: var(--space-8);
 }
+
+/* The examples fill the composer's width, however many there are, so the row ends where it does. */
+.loop-try-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.loop-try-cards > .loop-chip.loop-card {
+  width: auto;
+  min-width: 0;
+}
+
+/* The promise under the question is one line at this width, not a paragraph. */
+.loop-lede {
+  max-width: 68ch;
+}

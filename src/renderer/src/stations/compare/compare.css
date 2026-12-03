@@ -254,3 +254,86 @@
   cursor: pointer;
   text-align: left;
 }
+
+/*
+ * The interval as a filled span on a quiet rule, the way a forest plot draws it: the track is a
+ * hairline through the middle of the row rather than a box, the span a soft ink fill with rounded
+ * ends, and its two ends the solid ticks. A span too narrow to trust keeps the dashed edge and no
+ * fill, so "few episodes" still reads from across the room.
+ */
+.compare-track {
+  background: none;
+  border: 0;
+}
+
+.compare-track::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.compare-bar {
+  height: 10px;
+  border: 0;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+.compare-row:hover .compare-bar {
+  background: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.compare-bar.is-narrow {
+  border: 1px dashed var(--mute);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.compare-handle {
+  width: 2px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+}
+
+.compare-label {
+  color: var(--body);
+}
+
+.compare-number {
+  color: var(--ink);
+  font-weight: var(--weight-500);
+}
+
+.compare-prompt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.compare-prompt kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-4);
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+  background: var(--elevated);
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+.compare-prompt kbd + :not(kbd) {
+  margin-right: var(--space-8);
+}
+
+/* The axis is drawn over the track's column only, so 60 on the axis is 60 on every bar. */
+.compare-axis {
+  margin-left: calc(120px + var(--space-16));
+  margin-right: calc(64px + var(--space-16));
+}
