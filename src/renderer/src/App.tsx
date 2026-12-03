@@ -1,3 +1,4 @@
+import { toggleSidebar, useSidebarHidden } from '@renderer/state/sidebar';
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { Inspector } from './components/Inspector';
 import { CorpusDrawer } from './components/CorpusDrawer';
@@ -229,6 +230,20 @@ export function App(): JSX.Element {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  // ⌘B shows and hides the sidebar, as in Cursor and VS Code. Caught before the station keys so the
+  // bare B (bisect) is untouched and the accelerator never reaches it.
+  const sidebarHidden = useSidebarHidden();
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        toggleSidebar();
+      }
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, []);
 
   // The first launch is the whole window; a docked agent behind it is a mode nobody can see.
   useEffect(() => {
@@ -238,8 +253,8 @@ export function App(): JSX.Element {
   }, [adopting]);
 
   return (
-    <div className={`shell${inspectorLive ? '' : ' shell-focus'}${agentOpen ? ' shell-agent' : ''}`}>
-      <Rail />
+    <div className={`shell${inspectorLive ? '' : ' shell-focus'}${agentOpen ? ' shell-agent' : ''}${sidebarHidden ? ' shell-railless' : ''}`}>
+      {sidebarHidden ? null : <Rail />}
       <div className="column">
         {/* One bar: where you are, then the commands. The context reads as a breadcrumb inside it. */}
         <IterationStrip context={<ContextBar />} />

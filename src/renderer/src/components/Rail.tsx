@@ -1,3 +1,4 @@
+import { SidebarToggle } from './SidebarToggle';
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { STATIONS, type StationId } from '@renderer/design/shell';
 import { shortcutForStation } from '@renderer/design/shortcuts';
@@ -108,6 +109,7 @@ export function Rail(): JSX.Element {
             </span>
           )}
         </span>
+        <SidebarToggle className="rail-toggle" />
       </div>
       <button
         type="button"

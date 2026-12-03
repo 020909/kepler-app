@@ -35,16 +35,16 @@ export function StatusBar(): JSX.Element {
   const jobs = attempts === null ? 'Job count unavailable' : attempts === 0 ? 'No jobs' : `${attempts} job${attempts === 1 ? '' : 's'}`;
   return (
     <footer className="status-bar" data-status-bar>
-      <span className="status-item" data-status-worker title="the local supervisor starts one MuJoCo 3.4.0 worker on demand">Local worker · MuJoCo 3.4.0</span>
-      <span className="status-item" data-status-storage title="the project is read from disk; nothing is uploaded unless you start a remote job">Workspace on disk</span>
+      <span className="status-item" data-status-worker title="the local supervisor starts one MuJoCo 3.4.0 worker on demand">MuJoCo 3.4.0</span>
+      <span className="status-item" data-status-storage title="Workspace on disk: the project is read from disk; nothing is uploaded unless you start a remote job">Local</span>
       <span className="status-item" data-status-jobs aria-live="polite" title={attempts === null ? 'the attempt book did not answer' : `${attempts} attempt(s) in the book, newest first`}>{jobs}</span>
       <span
         className="status-item"
         data-status-frame
         data-frame-fps={budget.fps}
-        title="the animation and painting budget this window is held to, from Appearance settings"
+        title={`${frameBudgetReading(budget)}: the animation and painting budget this window is held to, from Appearance settings`}
       >
-        {frameBudgetReading(budget)}
+        {`${budget.fps} fps`}
       </span>
       <span className="status-safety" data-status-safety title="no command reaches hardware in this beta">Simulation only</span>
     </footer>

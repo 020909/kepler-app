@@ -60,9 +60,9 @@ export function ImportWizard(props: {
       </div>
 
       <div className="import-expected" data-import-expected>
-        <p className="import-expected-label">What this will establish</p>
-        <p className="import-expected-line">{chosen.expected}</p>
-        <p className="import-warning" data-import-warning>{chosen.warning}</p>
+        <p className="import-expected-label k-visually-hidden">What this will establish</p>
+        <p className="import-expected-line clamp-1" title={`${chosen.expected} ${chosen.warning}`}>{chosen.expected}</p>
+        <p className="import-warning k-visually-hidden" data-import-warning>{chosen.warning}</p>
       </div>
 
       <div className="import-confirm">

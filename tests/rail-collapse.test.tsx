@@ -75,10 +75,14 @@ describe('the rail', () => {
               ? 'agent'
             : element.hasAttribute('data-rail-settings')
               ? 'settings'
-              : 'new'),
+              : element.hasAttribute('data-sidebar-toggle')
+                ? 'sidebar'
+                : 'new'),
     );
     // The getting-started checklist (A3, after OpenHands) sits between the stations and the foot.
+    // The ⌘B toggle sits in the head beside the brand, as in Cursor, so it is the first stop.
     expect(names).toEqual([
+      'sidebar',
       'new',
       'loop',
       ...STATION_IDS.filter((id) => id !== 'loop'),

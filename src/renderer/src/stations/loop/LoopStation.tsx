@@ -249,10 +249,14 @@ export function LoopStation(): JSX.Element {
             <KeplerMark size={48} title="" className="loop-empty-mark" />
           </div>
         ) : null}
-        <h1 className="station-title" id="loop-title">
+        <h1
+          className="station-title"
+          id="loop-title"
+          title={idle ? 'Describe a task. Kepler plans it, runs it in simulation, and writes a claim anyone can check.' : undefined}
+        >
           {idle ? 'What should the robot learn?' : STATION.title}
         </h1>
-        {idle ? <p className="loop-lede">Describe a task. Kepler plans it, runs it in simulation, and writes a claim anyone can check.</p> : null}
+        {idle ? <p className="loop-lede k-visually-hidden">Describe a task. Kepler plans it, runs it in simulation, and writes a claim anyone can check.</p> : null}
         {idle || state === null ? null : (
           <span className="surface-state" data-loop-state-word={state}>
             {SURFACE_STATES[state].word}

@@ -1,3 +1,5 @@
+import { SidebarToggle } from './SidebarToggle';
+import { useSidebarHidden } from '@renderer/state/sidebar';
 import { useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { TEMPOS, TEMPO_LABELS } from '@renderer/design/shell';
 import { visibleWindow } from '@renderer/design/virtual-list';
@@ -57,6 +59,7 @@ export function IterationStrip({ context }: { readonly context?: ReactNode } = {
     selected === null ? null : (iterations[iterations.findIndex((entry) => entry.id === selected.id) + 1] ?? null);
   const change = selected === null || previous === null ? null : changedSince(selected, previous);
 
+  const sidebarHidden = useSidebarHidden();
   return (
     <div
       className="strip"
@@ -66,6 +69,7 @@ export function IterationStrip({ context }: { readonly context?: ReactNode } = {
         if (node !== null && node.clientWidth > 0 && node.clientWidth !== stripWidth) setStripWidth(node.clientWidth);
       }}
     >
+      {sidebarHidden ? <SidebarToggle className="strip-toggle" /> : null}
       {context === undefined ? null : (
         <>
           {context}

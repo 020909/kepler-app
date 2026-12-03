@@ -1427,18 +1427,28 @@
 }
 
 .station-head {
-  gap: 2px;
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-width: 0;
 }
 
+/* A panel header, not a page title (Cursor, Devin): the name at the section step, and the scope
+   beside it on the same line, cut short with the full sentence on hover. */
 .station-title {
-  font-size: var(--type-page);
-  line-height: var(--leading-page);
+  flex: none;
+  font-size: var(--type-section);
+  line-height: var(--leading-section);
   font-weight: var(--weight-600);
   letter-spacing: -0.01em;
 }
 
 /* The scope line only speaks when an iteration is selected. */
 .station-scope {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--mute);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
