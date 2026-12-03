@@ -244,7 +244,7 @@
  * saturated thing on a page nobody has touched yet.
  */
 .expectation[data-touched='no'] .expectation-refusal {
-  color: var(--mute);
+  display: none;
 }
 
 /* What changed is a sentence, not code: sans, like every other prose field. */

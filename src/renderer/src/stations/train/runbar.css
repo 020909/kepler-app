@@ -144,7 +144,12 @@
 
 /* The same rule for the run bar: no command typed yet is a hint in grey, not a failure in red. */
 .runbar:not(:has(:is(input, textarea):not(:placeholder-shown))) .runbar-refusal {
-  color: var(--mute);
+  display: none;
+}
+
+/* "Not run yet" beside a Run that cannot run yet says what the disabled button already says. */
+.runbar-attempt[data-runbar-attempt='none'] {
+  display: none;
 }
 
 /* The framework is a fact about the command, not a warning: grey, like every other fact. */

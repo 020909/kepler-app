@@ -108,6 +108,7 @@ export function IterationStrip({ context }: { readonly context?: ReactNode } = {
                 }
                 aria-pressed={iteration.id === (selected?.id ?? iterations[0]?.id)}
                 data-iteration={iteration.id}
+                title={iterationLine(iteration)}
                 data-rate={iteration.rate === null ? 'none' : iteration.rate.value}
                 onClick={() => setIteration(iteration.id)}
               >

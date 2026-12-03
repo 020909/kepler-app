@@ -478,6 +478,9 @@ samp,
 }
 
 .strip-iteration {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 3px var(--space-4);
   border-radius: var(--radius-xs);
   color: var(--mute);
@@ -862,8 +865,8 @@ samp,
 }
 
 .strip-search {
-  flex: 0 0 auto;
-  min-width: 220px;
+  flex: 0 1 280px;
+  min-width: 180px;
 }
 
 .tempo-word {
@@ -1013,4 +1016,36 @@ samp,
   content: '—';
   color: var(--mute);
   font-size: var(--type-caption);
+}
+
+/*
+ * Train before any attempt: the run card is the tall one, so it takes the right column for two rows
+ * and the empty attempt sits under the expectation in the left, instead of a gap there and a full
+ * row below. The price sentence and the gate's absence line have nothing to stand beside until an
+ * attempt exists, so they wait with it (still in the document for a screen reader and the tests).
+ */
+@media (min-width: 1181px) {
+  .station.train [data-train-view-body='fit']:has(.launch-absent) {
+    grid-template-rows: auto 1fr;
+  }
+
+  .station.train [data-train-view-body='fit']:has(.launch-absent) > .runbar {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .station.train [data-train-view-body='fit']:has(.launch-absent) > .train-launch {
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.station.train .train-launch:has(.launch-absent) > .train-beside {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
