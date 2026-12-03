@@ -25,6 +25,9 @@ import { registerGitIpc } from './git.ts';
 import { registerMcpIpc } from './mcp.ts';
 import { McpRegistry } from '../mcp/registry.ts';
 import { mcpCallTool } from '../mcp/tools.ts';
+import { registerSkillsIpc, skillTools } from './skills.ts';
+import { SkillLibrary } from '../skills/index.ts';
+import { SKILL_READ } from '../skills/channel.ts';
 import { registerDiagnosticsIpc } from './diagnostics.ts';
 import type { EnvProgress } from '../../shared/environment.ts';
 import type { RemoteView } from '../../shared/remote.ts';
@@ -226,6 +229,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
    * a server's process exists only after a call that needs it.
    */
   const mcp = new McpRegistry({ profile: deps.userData });
+  /**
+   * The skills this profile can see: the person's folder and the three built-ins. The project's own
+   * `.kepler/skills` is read per call against the folder a run names, because a project opens and
+   * closes while the application runs.
+   */
+  const skills = new SkillLibrary({ user: path.join(deps.home, '.kepler', 'skills') });
   const groups: IpcRegistrar[] = [
     {
       name: 'dataset',
@@ -477,6 +486,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * processes per server and disagree about what is approved.
      */
     { name: 'mcp', register: (ipcMain) => registerMcpIpc(ipcMain, mcp) },
+    /**
+     * Skills: two reads and one agent tool. The tool is listed with the group that registers its
+     * channel, so the catalogue and the settings list read the same library and cannot disagree
+     * about which skills exist.
+     */
+    { name: 'skills', register: (ipcMain) => registerSkillsIpc(ipcMain, skills), tools: skillTools(skills, SKILL_READ) },
   ];
 
   /**

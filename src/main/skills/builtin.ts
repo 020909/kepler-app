@@ -1,0 +1,68 @@
+/**
+ * The three procedures this build ships with, as SKILL.md text.
+ *
+ * They are strings rather than files on disk for one reason: a built-in has to exist in a packaged
+ * application with no resource folder to lose, and a test that reads the same string the application
+ * loads cannot disagree with the shipped copy. Each one is written in the documented format and read
+ * by the same parser a person's skill goes through, so the format's own test is these three.
+ *
+ * Every tool a step names is a real channel in this build; `tests/skills.test.ts` builds the
+ * application's catalogue and refuses a built-in that names a tool nobody declared.
+ */
+import type { SkillSource } from '../../shared/skills.ts';
+
+export interface BuiltinSkill {
+  readonly id: string;
+  readonly text: string;
+}
+
+export const BUILTIN_SKILLS: readonly BuiltinSkill[] = [
+  {
+    id: 'audit-urdf',
+    text: `---
+name: audit-urdf
+title: Audit a new URDF
+description: Check a robot's description file before anything is run with it.
+tools: list_files, read_file, run_command
+---
+
+1. List the folder for every \`.urdf\` and \`.xacro\` file, so the audit names the file it read.
+2. Read the file and note its links, its joints, every \`<limit>\` and every \`<inertial>\`; a missing limit is a failure, not a warning.
+3. Run \`pnpm robots:verify <path>\` and read its verdict; the command refuses a file it cannot parse rather than guessing.
+4. Report one line per finding with the file and the element it came from; a clean file is one line saying so.
+`,
+  },
+  {
+    id: 'set-up-ab',
+    text: `---
+name: set-up-ab
+title: Set up an A/B
+description: Compare two configurations on the same dataset and read the verdict.
+tools: open_dataset, read_outcomes, run_experiment, read_verdicts
+---
+
+1. Open the dataset both sides will run on and note its episode count; two runs over different data are not a comparison.
+2. Read the outcomes already recorded, so the comparison starts from what happened rather than from what was hoped.
+3. Run the experiment with the two configurations and the same seed; the tool refuses a pair that shares no seed prefix.
+4. Read the verdicts and quote the interval beside each rate; a rate with no interval is not evidence.
+`,
+  },
+  {
+    id: 'preflight-hardware',
+    text: `---
+name: preflight-hardware
+title: Preflight hardware
+description: The checks before a real robot is armed, in the order that matters.
+tools: rehearse_launch, read_checkpoints, run_command
+---
+
+1. Rehearse the launch against the recorded run and read the refusal if there is one; a rehearsal that was skipped is not a pass.
+2. Read the checkpoints to confirm the rig's state is the one the run expects.
+3. Run the envelope check and confirm the watchdog is set; a heartbeat that stops must stop motion.
+4. Only then arm the robot, and say which of the three checks each failure belonged to.
+`,
+  },
+];
+
+/** The source every built-in carries, so a row can say where it came from. */
+export const BUILTIN_SOURCE: SkillSource = 'builtin';

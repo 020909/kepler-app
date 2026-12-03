@@ -1,0 +1,57 @@
+/**
+ * The skills channels and the agent's `run_skill` tool, from one library.
+ *
+ * The channels are two reads; the tool is the third door and it calls the same `read`, so a skill the
+ * settings list cannot find is a skill the agent cannot run and the two say the same sentence. No
+ * channel writes: a skill is a file a person edits in their editor, and a settings form that rewrote
+ * one would be a second, quieter way to change a procedure.
+ */
+import type { IpcMain } from 'electron';
+import type { SkillResult, SkillView } from '../../shared/skills.ts';
+import { tool, ToolRefusal, type AgentTool } from '../operation/tools.ts';
+import type { SkillLibrary, SkillList } from '../skills/index.ts';
+import { SKILL_READ } from '../skills/channel.ts';
+
+export const SKILLS_LIST = 'kepler:skills:list';
+
+/** The list a settings section renders: the skills, the empty sentence, and the broken folders. */
+export function registerSkillsIpc(ipcMain: IpcMain, library: SkillLibrary): void {
+  ipcMain.handle(SKILLS_LIST, (_event, request: { root?: string }): Promise<SkillList> => {
+    const root = typeof request?.root === 'string' && request.root.trim() !== '' ? request.root : null;
+    return library.list(root);
+  });
+  ipcMain.handle(SKILL_READ, (_event, request: { id?: string; root?: string }): Promise<SkillResult<SkillView>> => {
+    const root = typeof request?.root === 'string' && request.root.trim() !== '' ? request.root : null;
+    return library.read(String(request?.id ?? ''), root);
+  });
+}
+
+/** The agent's door: one tool that returns a skill's steps and the tools those steps name. */
+export function skillTools(library: SkillLibrary, channel: string): readonly AgentTool[] {
+  return [
+    tool({
+      name: 'run_skill',
+      description:
+        'Load a saved procedure by name and get its numbered steps and the tools they use. Follow the steps in order; each tool call you make is recorded, so the procedure is visible in the transcript.',
+      channel,
+      surface: 'the Skills list in Settings, and the agent pane',
+      properties: {
+        name: { type: 'string', description: 'The skill id, for example audit-urdf. Use exactly the id the list names.' },
+      },
+      required: ['name'],
+      call: async (args, context) => {
+        const id = String(args['name'] ?? '').trim();
+        const found = await library.read(id, context.root);
+        if (!found.ok) throw new ToolRefusal(found.refusal.sentence);
+        return {
+          id: found.value.id,
+          title: found.value.title,
+          description: found.value.description,
+          steps: found.value.steps.map((one) => `${one.index}. ${one.text}`),
+          tools: found.value.tools,
+        };
+      },
+      unexpected: (detail) => `the skill could not be read: ${detail}`,
+    }),
+  ];
+}

@@ -12,6 +12,7 @@ isolation, not compliance.
 | Runtime | React and React DOM | MIT | `package.json` |
 | Runtime | Monaco Editor | MIT | `package.json` |
 | Runtime | `yaml` | ISC | `package.json` |
+| Runtime | `@modelcontextprotocol/sdk` 1.32.2, pinned exactly | MIT | `package.json`; `node_modules/@modelcontextprotocol/sdk/package.json` read on 3 December 2026 |
 | Runtime | `hyparquet` | MIT | `package.json` |
 | Interface font | Geist and Geist Mono | SIL Open Font License 1.1 | `src/renderer/src/design/tokens.ts` |
 | Icons | Lucide, nine paths vendored (refresh, close, settings, folder, file, caret-right, caret-down, check, play) | ISC, Copyright (c) 2026 Lucide Icons and Contributors | `src/renderer/src/components/kit/icons.tsx`; the licence text read at `https://raw.githubusercontent.com/lucide-icons/lucide/main/LICENSE` on 2 December 2026 |

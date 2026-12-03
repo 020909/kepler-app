@@ -71,6 +71,8 @@ import type { GitBranches, GitCloneEvent, GitDiff, GitResult, GitStatus } from '
 import type { GitCommitView } from '../main/git/index.ts';
 import type { McpCallView, McpResult, McpServerView, McpServerWrite, McpToolView } from './mcp.ts';
 import type { McpListView } from '../main/ipc/mcp.ts';
+import type { SkillResult, SkillView } from './skills.ts';
+import type { SkillList } from '../main/skills/index.ts';
 import type { BisectReport } from './bisect.ts';
 import type { LaneReport } from './lanes.ts';
 import type { ArtefactPairRequest, DivergenceReport } from './events.ts';
@@ -778,6 +780,13 @@ export interface KeplerBridge {
   mcpApprove(request: { readonly id: string; readonly tool: string; readonly approved?: boolean }): Promise<McpResult<readonly string[]>>;
   mcpTools(request?: { readonly id?: string }): Promise<McpResult<readonly McpToolView[]> | { readonly tools: readonly McpToolView[]; readonly refusals: readonly string[] }>;
   mcpCall(request: { readonly id: string; readonly tool: string; readonly arguments?: Record<string, unknown> }): Promise<McpResult<McpCallView>>;
+
+  /**
+   * Skills: the list a settings section renders and one skill's steps. The reads take the project
+   * root because a project's `.kepler/skills` outranks the person's folder and the built-ins.
+   */
+  skillsList(request?: { readonly root?: string }): Promise<SkillList>;
+  skillRead(request: { readonly id: string; readonly root?: string }): Promise<SkillResult<SkillView>>;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it

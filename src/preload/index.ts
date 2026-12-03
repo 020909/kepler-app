@@ -77,6 +77,8 @@ import type { GitBranches, GitCloneEvent, GitDiff, GitResult, GitStatus } from '
 import type { GitCommitView } from '../main/git/index.ts';
 import type { McpCallView, McpResult, McpServerView, McpServerWrite, McpToolView } from '../shared/mcp.ts';
 import type { McpListView } from '../main/ipc/mcp.ts';
+import type { SkillResult, SkillView } from '../shared/skills.ts';
+import type { SkillList } from '../main/skills/index.ts';
 import type { DiagnosticsExportView, LogsFolderView, UpdateChannelView } from '../shared/diagnostics.ts';
 import type { OperationCatalogueView, OperationRun } from '../shared/operation.ts';
 import type { TranscriptEntry } from '../shared/code.ts';
@@ -929,6 +931,16 @@ const bridge: KeplerBridge = {
   /** Call one approved tool; the same check the agent's mcp_call runs. */
   mcpCall(request: { id: string; tool: string; arguments?: Record<string, unknown> }): Promise<McpResult<McpCallView>> {
     return ipcRenderer.invoke('kepler:mcp:call', request) as Promise<McpResult<McpCallView>>;
+  },
+
+  /** The skills a project can see, with a problem named for every folder that would not load. */
+  skillsList(request?: { root?: string }): Promise<SkillList> {
+    return ipcRenderer.invoke('kepler:skills:list', request ?? {}) as Promise<SkillList>;
+  },
+
+  /** One skill's steps, from the nearest root that has it. */
+  skillRead(request: { id: string; root?: string }): Promise<SkillResult<SkillView>> {
+    return ipcRenderer.invoke('kepler:skills:read', request) as Promise<SkillResult<SkillView>>;
   },
 
   /** The ladder's steps, so a card shows the rung it is on rather than a spinner. */
