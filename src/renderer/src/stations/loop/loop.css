@@ -1037,6 +1037,14 @@
 .loop-try-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-content: start;
+  flex: none;
+  width: 100%;
+}
+
+/* A wrapping column sizes the grid as if it were one card wide (two rows tall); it does not wrap. */
+.loop-station.is-idle .loop-try {
+  flex-wrap: nowrap;
 }
 
 .loop-try-cards > .loop-chip.loop-card {

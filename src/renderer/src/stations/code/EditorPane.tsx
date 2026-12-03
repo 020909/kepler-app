@@ -273,7 +273,7 @@ export function EditorPane(): JSX.Element {
   return (
     <div className="wb-editor" ref={host} data-editor={active === null ? 'empty' : 'open'}>
       {active === null ? (
-        <p className="wb-empty">No file is open. A config opened from the tree composes its values here.</p>
+        <p className="wb-empty">Open a file from the tree</p>
       ) : null}
     </div>
   );

@@ -739,3 +739,12 @@
   flex: 1;
   min-height: 0;
 }
+
+/* The empty editor's line is centred in the editor, not in whatever box happens to contain it. */
+.wb-editor[data-editor='empty'] {
+  position: relative;
+}
+
+.wb-empty {
+  color: var(--mute);
+}

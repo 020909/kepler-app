@@ -1058,3 +1058,8 @@ samp,
 .station:has(> [data-empty-state], > * > [data-empty-state]) > .station-head > .station-scope {
   display: none;
 }
+
+/* The breadcrumb is where you are, so it keeps its words; the run chips give way first. */
+.strip > .context-bar {
+  flex: none;
+}

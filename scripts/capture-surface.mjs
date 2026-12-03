@@ -242,6 +242,38 @@ const SCENES = {
     rows: '.rail-station[data-station]',
     settle: 3000,
   },
+  'light-demo-train-1280x800': {
+    size: [1280, 800],
+    station: 'train',
+    theme: 'light',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  'light-demo-code-1280x800': {
+    size: [1280, 800],
+    station: 'code',
+    theme: 'light',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  'light-demo-replay-1280x800': {
+    size: [1280, 800],
+    station: 'replay',
+    theme: 'light',
+    params: { project: path.join(os.homedir(), 'Desktop/kepler-refs/replay-pair'), fossils: path.join(os.homedir(), 'Desktop/kepler-refs/replay-pair') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  'light-demo-loop-1280x800': {
+    size: [1280, 800],
+    station: 'loop',
+    theme: 'light',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
   /** The command palette, opened by its key, over Home. */
   'palette-1280x800': { size: [1280, 800], station: 'loop', params: { fossils: path.resolve('fixtures/demo') }, keys: ['Meta+Shift+P'], rows: '.rail-station[data-station]', settle: 2000 },
   /** The actions over the open folder, on ⌘K. */
@@ -1013,6 +1045,10 @@ async function capture(name) {
     await sleep(SETTLE_MS);
 
     const probe = await webContents.executeJavaScript(readProbe(scene.rows, scene.heading, scene.panel, scene.subject, scene.glyphs));
+    if (process.env.KEPLER_PROBE_JS !== undefined) {
+      /** Debugging only: evaluate one expression in the page and print what it returns. */
+      log(`${name} probe-js: ${JSON.stringify(await webContents.executeJavaScript(process.env.KEPLER_PROBE_JS))}`);
+    }
     if (process.env.KEPLER_BUTTON_AUDIT !== undefined) {
       /** Audit only: every visible button's computed shape, so one button system can be checked. */
       const audit = await webContents.executeJavaScript(`JSON.stringify([...document.querySelectorAll('button, [role=button], a.k-btn')].filter((b) => b.getClientRects().length > 0).map((b) => { const c = getComputedStyle(b); const r = b.getBoundingClientRect(); return { cls: String(b.className).slice(0, 60), text: (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 24), h: Math.round(r.height), radius: c.borderRadius, bg: c.backgroundColor, border: c.borderTopWidth + ' ' + c.borderTopColor, color: c.color, font: c.fontSize + ' ' + c.fontWeight, pad: c.paddingLeft }; }))`);
