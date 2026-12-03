@@ -21,6 +21,7 @@ import type { IpcMain } from 'electron';
 import { registerUpdateIpc } from '../update/register.ts';
 import { registerFeedbackIpc } from '../feedback/register.ts';
 import { registerCrashIpc, type CrashNotice } from './crash.ts';
+import { registerGitIpc } from './git.ts';
 import { registerDiagnosticsIpc } from './diagnostics.ts';
 import type { EnvProgress } from '../../shared/environment.ts';
 import type { RemoteView } from '../../shared/remote.ts';
@@ -452,6 +453,14 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
       register: (ipcMain) => registerAgentIpc(ipcMain, deps.code),
       tools: [...codeTools(deps.code), ...attributionTools(), ...physicalProposalTools(deps.code)],
     },
+    /**
+     * Git: the bar's nine channels and its clone event.
+     *
+     * No tools are mounted here. A commit is a person's act, and an agent tool that could make one
+     * would need an approval this catalogue has no way to show; what the agent gets from git is the
+     * diff it already reads through the code pane.
+     */
+    { name: 'git', register: (ipcMain) => registerGitIpc(ipcMain) },
   ];
 
   /**

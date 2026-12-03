@@ -67,6 +67,8 @@ import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { ShelfReport } from './shelf.ts';
 import type { HubDatasetInfo, HubFetchReport, HubPart, HubSearch } from './hub.ts';
+import type { GitBranches, GitCloneEvent, GitDiff, GitResult, GitStatus } from './git.ts';
+import type { GitCommitView } from '../main/git/index.ts';
 import type { BisectReport } from './bisect.ts';
 import type { LaneReport } from './lanes.ts';
 import type { ArtefactPairRequest, DivergenceReport } from './events.ts';
@@ -740,6 +742,25 @@ export interface KeplerBridge {
   }): Promise<{ readonly report: HubFetchReport; readonly sentence: string }>;
   /** Refuses a folder whose fetch record says `partial`, rather than opening part of a corpus. */
   hubOpen(request: { readonly folder: string }): Promise<unknown>;
+
+  /**
+   * Git: the bar's seven reads and acts, the clone's start and cancel, and the event a running
+   * clone reports on.
+   *
+   * Every act answers with `GitResult`: a refusal is a sentence in a value, never an electron
+   * error, because the bar prints it under the button that was pressed.
+   */
+  gitStatus(request: { readonly root: string }): Promise<GitStatus>;
+  gitStage(request: { readonly root: string; readonly paths: readonly string[] }): Promise<GitResult<GitStatus>>;
+  gitUnstage(request: { readonly root: string; readonly paths: readonly string[] }): Promise<GitResult<GitStatus>>;
+  gitCommit(request: { readonly root: string; readonly message: string }): Promise<GitResult<GitCommitView>>;
+  gitBranches(request: { readonly root: string }): Promise<GitResult<GitBranches>>;
+  gitCheckout(request: { readonly root: string; readonly branch: string }): Promise<GitResult<GitStatus>>;
+  gitDiff(request: { readonly root: string; readonly staged?: boolean; readonly paths?: readonly string[] }): Promise<GitResult<GitDiff>>;
+  /** Starts a clone and returns its id at once; the phases arrive on `onGitClone`. */
+  gitClone(request: { readonly url: string; readonly folder: string }): Promise<{ readonly id: string }>;
+  gitCloneCancel(request: { readonly id: string }): Promise<{ readonly cancelled: boolean }>;
+  onGitClone(listener: (event: GitCloneEvent) => void): () => void;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it

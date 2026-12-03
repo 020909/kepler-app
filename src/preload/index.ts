@@ -73,6 +73,8 @@ import type {
   ProviderKind,
 } from '../shared/agent.ts';
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
+import type { GitBranches, GitCloneEvent, GitDiff, GitResult, GitStatus } from '../shared/git.ts';
+import type { GitCommitView } from '../main/git/index.ts';
 import type { DiagnosticsExportView, LogsFolderView, UpdateChannelView } from '../shared/diagnostics.ts';
 import type { OperationCatalogueView, OperationRun } from '../shared/operation.ts';
 import type { TranscriptEntry } from '../shared/code.ts';
@@ -836,6 +838,60 @@ const bridge: KeplerBridge = {
   /** Open a fetched dataset, or the sentence saying why it cannot be opened. */
   hubOpen(request: { folder: string }): Promise<unknown> {
     return ipcRenderer.invoke('kepler:hub:open', request) as Promise<unknown>;
+  },
+
+  /** Git: the bar's reads and acts, and the clone's start, cancel and phases. */
+  gitStatus(request: { root: string }): Promise<GitStatus> {
+    return ipcRenderer.invoke('kepler:git:status', request) as Promise<GitStatus>;
+  },
+
+  /** Stage paths, answered with the status they produced or the sentence that refused. */
+  gitStage(request: { root: string; paths: readonly string[] }): Promise<GitResult<GitStatus>> {
+    return ipcRenderer.invoke('kepler:git:stage', request) as Promise<GitResult<GitStatus>>;
+  },
+
+  /** Unstage paths, leaving the working tree alone. */
+  gitUnstage(request: { root: string; paths: readonly string[] }): Promise<GitResult<GitStatus>> {
+    return ipcRenderer.invoke('kepler:git:unstage', request) as Promise<GitResult<GitStatus>>;
+  },
+
+  /** Commit what is staged. */
+  gitCommit(request: { root: string; message: string }): Promise<GitResult<GitCommitView>> {
+    return ipcRenderer.invoke('kepler:git:commit', request) as Promise<GitResult<GitCommitView>>;
+  },
+
+  /** Every local and remote branch, with the current one named. */
+  gitBranches(request: { root: string }): Promise<GitResult<GitBranches>> {
+    return ipcRenderer.invoke('kepler:git:branches', request) as Promise<GitResult<GitBranches>>;
+  },
+
+  /** Switch branches; a dirty tree is refused with the paths named. */
+  gitCheckout(request: { root: string; branch: string }): Promise<GitResult<GitStatus>> {
+    return ipcRenderer.invoke('kepler:git:checkout', request) as Promise<GitResult<GitStatus>>;
+  },
+
+  /** The working tree's diff, or the index's when `staged` is true. */
+  gitDiff(request: { root: string; staged?: boolean; paths?: readonly string[] }): Promise<GitResult<GitDiff>> {
+    return ipcRenderer.invoke('kepler:git:diff', request) as Promise<GitResult<GitDiff>>;
+  },
+
+  /** Start a clone; the phases arrive on `onGitClone` and the id is what cancel takes. */
+  gitClone(request: { url: string; folder: string }): Promise<{ id: string }> {
+    return ipcRenderer.invoke('kepler:git:clone', request) as Promise<{ id: string }>;
+  },
+
+  /** Stop a clone and remove the folder it had started. */
+  gitCloneCancel(request: { id: string }): Promise<{ cancelled: boolean }> {
+    return ipcRenderer.invoke('kepler:git:clone-cancel', request) as Promise<{ cancelled: boolean }>;
+  },
+
+  /** The clone's phases, then its final event with the folder and branch or the refusal. */
+  onGitClone(listener: (event: GitCloneEvent) => void): () => void {
+    const handler = (_event: unknown, progress: GitCloneEvent): void => listener(progress);
+    ipcRenderer.on('kepler:git:clone-progress', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:git:clone-progress', handler);
+    };
   },
 
   /** The ladder's steps, so a card shows the rung it is on rather than a spinner. */
