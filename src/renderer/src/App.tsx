@@ -36,6 +36,7 @@ import { RightDock } from './components/RightDock';
 import { paletteIndex, PALETTE_KIND_STATIONS } from './design/palette';
 import { useAppearance } from './state/appearance';
 import { installSpotlight } from './design/spotlight';
+import { installHint } from './design/hint';
 
 /**
  * What each action invalidates, read from the registry when the surface loads it. Kept
@@ -133,6 +134,8 @@ export function App(): JSX.Element {
   useAppearance();
   // The cursor spotlight on cards, after Magic UI's Magic Card: one listener for the window.
   useEffect(() => installSpotlight(), []);
+  // One hover label for every `title` and icon-only control, after T3 Code's tooltip.
+  useEffect(() => installHint(), []);
   // The first launch reads the machine before it shows the brief. A person sees what was
   // found, can remove any line and the inference with it, and only then the product opens.
   /**

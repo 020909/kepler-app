@@ -53,6 +53,7 @@
 @import './design/state.css';
 @import './shell.css';
 @import './design/spotlight.css';
+@import './design/hint.css';
 @import './components/proposal-card.css';
 @import './components/corpus.css';
 @import './components/review.css';

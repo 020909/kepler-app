@@ -1,0 +1,32 @@
+/* The window's one hover label (see `hint.ts`). A small card on the elevated step with a hairline,
+ * the ink at the micro size, fading in on the hover motion and placed by a transform so it never
+ * moves the layout under it. */
+.k-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  max-width: 360px;
+  padding: var(--space-4) var(--space-8);
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--type-micro);
+  line-height: var(--leading-caption);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-hover) var(--ease-hover);
+}
+
+.k-hint[data-open] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-hint {
+    transition: none;
+  }
+}

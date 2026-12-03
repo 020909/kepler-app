@@ -223,6 +223,15 @@ const SCENES = {
     rows: '.rail-station[data-station]',
     settle: 3000,
   },
+  /** The hover hint over Train's shortened run folder. */
+  'hint-train-1280x800': {
+    size: [1280, 800],
+    station: 'train',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    hover: '.runbar-cwd [title], .runbar-cwd[title]',
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
   /** The command palette, opened by its key, over Home. */
   'palette-1280x800': { size: [1280, 800], station: 'loop', params: { fossils: path.resolve('fixtures/demo') }, keys: ['Meta+Shift+P'], rows: '.rail-station[data-station]', settle: 2000 },
   /** The actions over the open folder, on ⌘K. */
@@ -889,6 +898,15 @@ async function capture(name) {
     for (const selector of scene.clicks ?? []) {
       await click(webContents, selector);
       await sleep(SETTLE_MS / 3);
+    }
+    /** A scene may rest the pointer on one element, to photograph its hover state and hint. */
+    if (scene.hover !== undefined) {
+      const at = await webContents.executeJavaScript(`(() => { const el = document.querySelector(${JSON.stringify(scene.hover)}); if (el === null) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; })()`);
+      if (at === null) throw new Error(`scene ${name}: nothing to hover at ${scene.hover}`);
+      webContents.sendInputEvent({ type: 'mouseMove', x: at[0] - 40, y: at[1] });
+      await sleep(80);
+      webContents.sendInputEvent({ type: 'mouseMove', x: at[0], y: at[1] });
+      await sleep(900);
     }
     /**
      * A scene whose content arrives over the bridge waits for it by selector rather than by clock: a
