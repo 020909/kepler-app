@@ -1019,3 +1019,16 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
 }
+
+/* One line per step, as T3 Code's work log: the step's sentence clipped to a line, whole on hover. */
+.loop-work .loop-step-sentence {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  margin-top: 0;
+}
+
+.loop-work .loop-step {
+  padding-bottom: var(--space-8);
+}

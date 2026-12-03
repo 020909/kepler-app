@@ -69,9 +69,25 @@ describe('the rail', () => {
     const names = focusablesIn(nav).map(
       (element) =>
         element.getAttribute('data-station') ??
-        (element.hasAttribute('data-rail-agent') ? 'agent' : element.hasAttribute('data-rail-settings') ? 'settings' : 'new'),
+        (element.hasAttribute('data-rail-start-item')
+          ? `start:${element.getAttribute('data-rail-start-item') ?? ''}`
+          : element.hasAttribute('data-rail-agent')
+              ? 'agent'
+            : element.hasAttribute('data-rail-settings')
+              ? 'settings'
+              : 'new'),
     );
-    expect(names).toEqual(['new', 'loop', ...STATION_IDS.filter((id) => id !== 'loop'), 'agent', 'settings']);
+    // The getting-started checklist (A3, after OpenHands) sits between the stations and the foot.
+    expect(names).toEqual([
+      'new',
+      'loop',
+      ...STATION_IDS.filter((id) => id !== 'loop'),
+      'start:folder',
+      'start:task',
+      'start:dataset',
+      'agent',
+      'settings',
+    ]);
     // Every stop is the first stop of nothing: a traveller reaches each one without a mouse.
     expect(new Set(names).size).toBe(names.length);
   });

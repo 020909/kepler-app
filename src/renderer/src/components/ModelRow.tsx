@@ -117,6 +117,61 @@ export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element
       <p className="model-row-sentence" data-model-sentence>
         {status === null ? 'reading this machine’s model settings' : status.sentence}
       </p>
+      {/*
+        The providers as a list, after OpenWork's AI Providers page (MIT): a tile, the name with a
+        status dot, the id, and one action. The status comes from this machine's own agent status;
+        a hosted provider this beta cannot reach says so and offers nothing to press.
+      */}
+      {open ? (
+        <ul className="provider-list" data-provider-list>
+          {PROVIDER_KINDS.map((one) => {
+            const active = status?.provider?.kind === one;
+            const tone = isCloudProvider(one)
+              ? 'off'
+              : active && status?.state === 'ready'
+                ? 'pass'
+                : active && (status?.state === 'no-key' || status?.state === 'unreachable')
+                  ? 'warn'
+                  : 'off';
+            const word = isCloudProvider(one)
+              ? 'Coming soon'
+              : !active
+                ? 'Not set up'
+                : status?.state === 'ready'
+                  ? 'Ready to use'
+                  : status?.state === 'no-key'
+                    ? 'Needs a key'
+                    : status?.state === 'unreachable'
+                      ? 'Not reachable'
+                      : 'Not set up';
+            return (
+              <li key={one} className="provider-row" data-provider={one} data-provider-tone={tone}>
+                <span className="provider-tile" aria-hidden="true">
+                  {PROVIDER_LABELS[one].slice(0, 1)}
+                </span>
+                <span className="provider-text">
+                  <span className="provider-name">
+                    {PROVIDER_LABELS[one]}
+                    <span className="provider-status">
+                      <span className="provider-dot" />
+                      {word}
+                    </span>
+                  </span>
+                  <span className="provider-id" data-mono="code">
+                    {one}
+                    {active && status?.provider?.model ? ` · ${status.provider.model}` : ''}
+                  </span>
+                </span>
+                {isCloudProvider(one) ? null : (
+                  <Button variant="ghost" size="sm" type="button" data-provider-use={one} onClick={() => choose(one)}>
+                    {active ? 'Edit' : 'Use'}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
       <form
         className="model-row-form"
         onSubmit={(event) => {

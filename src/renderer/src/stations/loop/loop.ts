@@ -97,10 +97,12 @@ export function elapsedLabel(ms: number): string {
   return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
 }
 
-/** A finished step under a second prints no time at all: the row says it ran, and that is enough. */
-export function stepClock(ms: number | null): string {
-  if (ms === null || ms < 1000) return '';
-  return elapsedLabel(ms);
+/**
+ * A finished step prints no time, as T3 Code's work log does: the turn carries one total ("Worked
+ * for 12s") and each step is one line. The exact figure stays on the row's `data-loop-ms`.
+ */
+export function stepClock(_ms: number | null): string {
+  return '';
 }
 
 /**

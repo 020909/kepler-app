@@ -377,6 +377,11 @@ samp,
     --rail-width: 56px;
   }
 
+  /* A collapsed rail has no room for the checklist; it returns when the rail does. */
+  .rail-start {
+    display: none;
+  }
+
   .rail {
     align-items: center;
     padding: var(--space-12) 0;
@@ -884,4 +889,113 @@ samp,
   .strip-divider {
     display: none;
   }
+}
+
+/*
+ * The frame, after OpenWork's desktop app (MIT): the rail sits on the window's frame, and the work
+ * area is one inset panel with rounded corners and a hairline edge on top of it. The frame is the
+ * surface rung, the panel the canvas, so the panel reads as the thing being worked on.
+ */
+.shell {
+  background: var(--surface);
+}
+
+.rail {
+  border-right: 0;
+}
+
+.shell > .column {
+  margin: var(--space-8) var(--space-8) var(--space-8) 0;
+  overflow: hidden;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+}
+
+.shell > .column-right {
+  margin: var(--space-8) var(--space-8) var(--space-8) 0;
+  overflow: hidden;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+/* Getting started, after OpenHands' sidebar checklist: a quiet card above the foot. */
+.rail-start {
+  margin: auto 0 var(--space-8);
+  padding: var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+}
+
+.rail-start + .rail-foot {
+  margin-top: 0;
+}
+
+.rail-start-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-600);
+  list-style: none;
+  cursor: pointer;
+}
+
+.rail-start-head::-webkit-details-marker {
+  display: none;
+}
+
+.rail-start-count {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-500);
+}
+
+.rail-start-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rail-start-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  color: var(--body);
+  font-size: var(--type-caption);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.rail-start-item:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+.rail-start-item[data-done='yes'] {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+
+.rail-start-mark {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: var(--border) solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: var(--radius-full);
+  color: var(--canvas);
+}
+
+.rail-start-item[data-done='yes'] .rail-start-mark {
+  border-color: var(--ink);
+  background: var(--ink);
 }

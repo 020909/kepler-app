@@ -109,3 +109,95 @@
   font-size: var(--type-micro);
   line-height: 13px;
 }
+
+/* The provider list, after OpenWork's AI Providers page: one card, one row per provider. */
+.provider-list {
+  margin: var(--space-8) 0 var(--space-12);
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.provider-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12);
+}
+
+.provider-row + .provider-row {
+  border-top: var(--border) solid var(--hairline);
+}
+
+.provider-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+  font-weight: var(--weight-600);
+}
+
+.provider-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.provider-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+}
+
+.provider-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-400);
+}
+
+.provider-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--ash);
+}
+
+.provider-row[data-provider-tone='pass'] .provider-status {
+  color: var(--pass);
+}
+
+.provider-row[data-provider-tone='pass'] .provider-dot {
+  background: var(--pass);
+}
+
+.provider-row[data-provider-tone='warn'] .provider-status {
+  color: var(--warn);
+}
+
+.provider-row[data-provider-tone='warn'] .provider-dot {
+  background: var(--warn);
+}
+
+.provider-id {
+  overflow: hidden;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

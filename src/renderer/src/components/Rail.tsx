@@ -8,6 +8,9 @@ import { useSelection } from '@renderer/state/selection';
 import { StationGlyph } from './Glyphs';
 import { KeplerMark } from './KeplerMark';
 import { rateLine } from '../../../shared/iteration';
+import { Check } from 'lucide-react';
+import { openFolderFlow } from '@renderer/state/open-folder';
+import { useWorkbench } from '@renderer/state/workbench';
 
 /**
  * The rail: the loop first, then the six stations it composes. Labels are not decoration —
@@ -78,6 +81,21 @@ export function Rail(): JSX.Element {
   const agentOpen = useKeplerStore((state) => state.operationOpen);
   const setOperationOpen = useKeplerStore((state) => state.setOperationOpen);
 
+  const workbenchRoot = useWorkbench((state) => state.root);
+  const steps = [
+    { id: 'folder', label: 'Open a folder', done: root !== null || workbenchRoot !== null, act: () => void openFolderFlow() },
+    {
+      id: 'task',
+      label: 'Run a first task',
+      done: iterations.length > 0,
+      act: () => {
+        setStation('loop');
+        window.setTimeout(() => document.querySelector<HTMLInputElement>('.loop-input')?.focus(), 0);
+      },
+    },
+    { id: 'dataset', label: 'Open a dataset', done: dataset.status !== 'idle', act: () => setStation('data') },
+  ];
+
   return (
     <nav className="rail" aria-label="Stations">
       <div className="rail-head">
@@ -138,6 +156,40 @@ export function Rail(): JSX.Element {
         <p className="rail-reason" role="status" data-rail-reason={raised ?? 'none'}>
           {shown.reason}
         </p>
+      )}
+      {/*
+        Getting started, after OpenHands' sidebar checklist: three things a first session does, each
+        ticked from the state this window already holds, never from a flag of its own. It folds away
+        once all three are done.
+      */}
+      {steps.every((step) => step.done) ? null : (
+        <details className="rail-start" data-rail-start={steps.filter((step) => step.done).length} open>
+          <summary className="rail-start-head">
+            <span>Getting started</span>
+            <span className="rail-start-count">
+              {steps.filter((step) => step.done).length} of {steps.length}
+            </span>
+          </summary>
+          <ul className="rail-start-list">
+            {steps.map((step) => (
+              <li key={step.id}>
+                <button
+                  type="button"
+                  className="rail-start-item"
+                  data-rail-start-item={step.id}
+                  data-done={step.done ? 'yes' : 'no'}
+                  aria-label={`${step.label}${step.done ? ', done' : ''}`}
+                  onClick={step.act}
+                >
+                  <span className="rail-start-mark" aria-hidden="true">
+                    {step.done ? <Check size={12} strokeWidth={2.25} /> : null}
+                  </span>
+                  {step.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <div className="rail-foot">
         <button

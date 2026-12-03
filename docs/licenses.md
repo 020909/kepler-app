@@ -22,6 +22,9 @@ isolation, not compliance.
 | UI dependencies | `@base-ui/react`, `class-variance-authority`, `tailwind-merge`, the libraries T3 Code's components are built on | MIT | `package.json` |
 | UI recipe | Magic UI's Magic Card cursor spotlight, re-implemented without `motion` in A3 neutrals | MIT, Magic UI — magicui.design/r/magic-card, read 2 December 2026 | `src/renderer/src/design/spotlight.ts`, `spotlight.css` |
 | UI recipe | OpenHands' home launcher (launcher chips under the composer, a 220 px recommended rail of cards) | MIT, Copyright (c) 2025 OpenHands contributors — `OpenHands/openhands`, read 2 December 2026 | `src/renderer/src/stations/loop/` |
+| UI recipe | OpenHands' sidebar getting-started checklist | MIT, Copyright (c) 2025 OpenHands contributors | `src/renderer/src/components/Rail.tsx`, `shell.css` |
+| UI recipe | OpenWork's inset content panel and AI Providers list (status dot, one action per row) | MIT, Copyright (c) 2026 Different AI — `different-ai/openwork`, outside `/ee`, read 2 December 2026 | `src/renderer/src/shell.css`, `src/renderer/src/components/ModelRow.tsx` |
+| UI recipe | T3 Code's work log: one line per step, no per-step time, one total for the turn | MIT, Copyright (c) 2026 T3 Tools Inc. (code only; T3's name, logo and trade dress are not used, per its TRADEMARK.md) | `src/renderer/src/stations/loop/` |
 | Robot model | SO-101 URDF and meshes (TheRobotStudio / Hugging Face) | Apache-2.0 | `fixtures/so101/LICENSE` |
 | Simulator | MuJoCo 3.4.0 (the `darwin-x64` pin in `src/shared/environment.ts`; 4.x has no Intel macOS wheel, per `docs/probes.md`) | Apache-2.0 | Python dependency, not vendored in `src/` |
 | Training stack | LeRobot | Apache-2.0 | Python dependency, not vendored in `src/` |
