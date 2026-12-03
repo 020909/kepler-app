@@ -1,4 +1,18 @@
-demo-loop-1280x800 | 1280x800 | 209c | 60.4% | e307aa9ffe509d2f | loop | needs-you | 867ch | null×
-state-partial-1280x800 | 1280x800 | 269c | 59.8% | 54bc632054463b9c | loop | running | 1069ch | 3×parsedonepick-and-place · table (under w
-state-error-1280x800 | 1280x800 | 194c | 46.9% | f346f6df36b0dd00 | data | error | 635ch | 1×Data/Users/alymaknojiya/Desktop/kepler-a
-code-change-1440x900 | 1440x900 | 402c | 54.1% | 1c52519e2abe196a | code | none | 37310ch | null×
+first-launch-1280x800 | 1280x800 | 201c | 95.5% | e35e329aaf27025e | loop | needs-you | 1816ch | null×
+demo-loop-1280x800 | 1280x800 | 209c | 60.4% | 4102c815ff58028d | loop | needs-you | 867ch | null×
+state-loading-1280x800 | 1280x800 | 205c | 54.2% | 5ca7b14117d624f5 | train | started | 910ch | 1×attempt sleep-mx86cpeb · running
+state-partial-1280x800 | 1280x800 | 268c | 59.8% | a2809bc4956729e1 | loop | running | 1067ch | 3×parsedonepick-and-place · table (under w
+state-done-1280x800 | 1280x800 | 202c | 54.2% | 0b3258ae8554c47c | train | started | 925ch | 1×attempt echo-mx86daca · exited · exit 0
+state-error-1280x800 | 1280x800 | 200c | 46.9% | 0b9a728dba6b56ae | data | error | 773ch | 1×Data/Users/alymaknojiya/Desktop/kepler-a
+state-permission-1280x800 | 1280x800 | 200c | 26.1% | d6bbd74dc84795cf | loop | needs-you | 2456ch | 1×No model connected. Add a key to chat.
+code-change-1440x900 | 1440x900 | 452c | 51.5% | 69cb54e23a5ef4e5 | code | none | 18649ch | null×
+demo-project-1280x800 | 1280x800 | 230c | 53.4% | 05a247cf78e96c90 | project | none | 1795ch | null×
+demo-record-1280x800 | 1280x800 | 198c | 55.1% | d0d827d13e2a8825 | record | none | 2049ch | null×
+demo-train-1280x800 | 1280x800 | 210c | 47.8% | 2ce6a89be0feba40 | train | composing | 1200ch | null×
+demo-evaluate-1280x800 | 1280x800 | 203c | 73.4% | 731f257ce353aba7 | evaluate | none | 624ch | null×
+demo-replay-1280x800 | 1280x800 | 228c | 57.1% | 21f68db80828a138 | replay | none | 1231ch | null×
+demo-visualise-1280x800 | 1280x800 | 195c | 76.6% | 0ae0a475f8ae2560 | visualise | none | 581ch | null×
+pusht-data-1440x900 | 1440x900 | 188c | 44.2% | a18c88d5562e3610 | data | ready | 2331ch | null×
+deploy-1280x800 | 1280x800 | 256c | 73.7% | 32803b71bdc869ba | train | none | 1276ch | null×
+settings-1280x800 | 1280x800 | 196c | 28.7% | 28e71aba74c37ac5 | loop | needs-you | 2456ch | null×
+palette-1280x800 | 1280x800 | 122c | 55.8% | 023eafb5c2894a56 | loop | needs-you | 994ch | null×

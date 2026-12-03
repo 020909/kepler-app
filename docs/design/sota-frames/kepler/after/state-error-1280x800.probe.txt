@@ -1,9 +1,9 @@
 scene: state-error-1280x800
 image: docs/design/sota-frames/kepler/after/state-error-1280x800.png
 pixels: 1280x800
-sha256: f346f6df36b0dd0097ff95b56becd6ad2bf80ab9f57b9a30ec2f6363f75858a2
-frame: 194 distinct colours, 46.9% dominant
-taken: 2026-12-03T22:57:53.495Z
+sha256: 0b9a728dba6b56aed6d046bee9932d280adbb7c44daf6b3bd1a1fee12f83e856
+frame: 200 distinct colours, 46.9% dominant
+taken: 2026-12-03T23:17:42.103Z
 
 title: Kepler
 station: data
@@ -14,7 +14,7 @@ rows: 0
 dataset id: null
 error file: /Users/alymaknojiya/Desktop/kepler-app/fixtures/vocabulary/data/pusht_vocab
 error sentence: Kepler cannot read this dataset: there is no episode metadata under meta/episodes
-text length: 635
+text length: 773
 adopt: null
 deploy-state: null
 deploy source: null

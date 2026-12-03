@@ -1,9 +1,9 @@
 scene: code-change-1440x900
 image: docs/design/sota-frames/kepler/after/code-change-1440x900.png
 pixels: 1440x900
-sha256: 1c52519e2abe196a0b1ebd418f1dac5d8fcf20956464c4dbfcc57d23ed9c3721
-frame: 402 distinct colours, 54.1% dominant
-taken: 2026-12-03T22:58:00.107Z
+sha256: 69cb54e23a5ef4e5c4aca5b13f283e1150829f82e93c31c69cdb36f6d415cbe9
+frame: 452 distinct colours, 51.5% dominant
+taken: 2026-12-03T23:17:54.127Z
 
 title: Kepler
 station: code
@@ -14,7 +14,7 @@ rows: 1
 dataset id: null
 error file: null
 error sentence: 
-text length: 37310
+text length: 18649
 adopt: null
 deploy-state: null
 deploy source: null

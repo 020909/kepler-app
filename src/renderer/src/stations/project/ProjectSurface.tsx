@@ -66,6 +66,17 @@ export function ProjectSurface(props: {
             <span className="project-row-state" data-project-state-word={row.state}>{stateWord(row.state)}</span>
             <span className="project-row-sentence">{row.sentence}</span>
             <span className="project-row-source" data-project-source={row.source}>{row.source}</span>
+            {ROW_STATION[row.label] === undefined ? null : (
+              <button
+                type="button"
+                className="project-row-open"
+                data-project-entry={ROW_STATION[row.label]}
+                title={`Open ${stationTitle(ROW_STATION[row.label] as StationId)}`}
+                onClick={() => setStation(ROW_STATION[row.label] as StationId)}
+              >
+                Open {stationTitle(ROW_STATION[row.label] as StationId)}
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -82,14 +93,6 @@ export function ProjectSurface(props: {
       )}
 
       <div className="project-jump-row">
-      <div className="project-entry" role="group" aria-label="Entry points">
-        {STATIONS.filter((station): station is (typeof STATIONS)[number] & { id: StationId } => station.id !== 'project').slice(0, 6).map((station) => (
-          <button key={station.id} type="button" className="project-entry-button" data-project-entry={station.id} onClick={() => setStation(station.id)}>
-            {station.title}
-          </button>
-        ))}
-      </div>
-
       <div className="project-rescan">
         <button
           type="button"
@@ -116,9 +119,25 @@ export function ProjectSurface(props: {
       </div>
       </div>
 
-      <ImportWizard onImport={props.onImport} />
+      {/* Import is a thing a person asks for, not a form waiting on the page: folded until opened. */}
+      <details className="project-import" data-project-import>
+        <summary className="project-import-summary">Import a robot or dataset</summary>
+        <ImportWizard onImport={props.onImport} />
+      </details>
     </section>
   );
+}
+
+/** Where each capability is worked on: the row's hover action, after Cursor's row actions. */
+const ROW_STATION: Readonly<Record<string, StationId>> = {
+  Robot: 'code',
+  Dataset: 'data',
+  Runs: 'evaluate',
+  'Physics checks': 'visualise',
+};
+
+function stationTitle(id: StationId): string {
+  return STATIONS.find((station) => station.id === id)?.title ?? id;
 }
 
 export function stateWord(state: CapabilityState): string {

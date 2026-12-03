@@ -135,27 +135,8 @@
   font-size: var(--type-caption);
 }
 
-.project-entry {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
 
-.project-entry-button {
-  height: 28px;
-  padding: 0 var(--space-8);
-  border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-md);
-  background: var(--elevated);
-  color: var(--body);
-  font-size: var(--type-caption);
-  cursor: pointer;
-}
 
-.project-entry-button:hover {
-  border-color: var(--hairline-strong);
-  color: var(--ink);
-}
 
 .project-jump-row {
   display: flex;
@@ -309,4 +290,64 @@
 /* What an import will not do is a caveat, not a verdict: the muted grey, never amber. */
 .import-warning {
   color: var(--mute);
+}
+
+/* K29: each capability row opens the station that works on it, on hover (Cursor's row actions). */
+.project-row {
+  position: relative;
+}
+
+.project-row-open {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-12);
+  height: 24px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--body);
+  font-size: var(--type-micro);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.project-row:hover .project-row-open,
+.project-row-open:focus-visible {
+  opacity: 1;
+}
+
+.project-row-open:hover {
+  color: var(--ink);
+}
+
+.project-jump-row {
+  justify-content: flex-end;
+}
+
+.project-import {
+  margin: var(--space-16) 0;
+}
+
+.project-import-summary {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  color: var(--body);
+  font-size: var(--type-caption);
+  list-style: none;
+  cursor: pointer;
+}
+
+.project-import-summary::-webkit-details-marker {
+  display: none;
+}
+
+.project-import[open] .project-import-summary {
+  margin-bottom: var(--space-12);
+  color: var(--ink);
 }

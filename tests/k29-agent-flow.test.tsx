@@ -168,3 +168,48 @@ describe('back and forward', () => {
     expect(useStationHistory.getState().forward).toEqual(['data']);
   });
 });
+
+describe('settings search', () => {
+  it('hides rows and sections the query does not name, and says when nothing matches', async () => {
+    const { CredentialsPanel } = await import('../src/renderer/src/components/CredentialsPanel.tsx');
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    const search = container.querySelector('[data-settings-search]') as HTMLInputElement;
+    const typeIn = (text: string): void =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, text);
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+
+    typeIn('kaggle');
+    const visible = [...container.querySelectorAll<HTMLElement>('.cred-body > section')].filter((section) => !section.hidden);
+    expect(visible.map((section) => section.getAttribute('aria-label'))).toContain('Kaggle');
+    expect(visible.some((section) => section.getAttribute('aria-label') === 'Model')).toBe(false);
+
+    typeIn('zzzz-nothing');
+    expect(container.querySelector('[data-settings-none]')?.textContent).toContain('zzzz-nothing');
+
+    typeIn('');
+    expect([...container.querySelectorAll<HTMLElement>('.cred-body > section')].every((section) => !section.hidden)).toBe(true);
+    act(() => root.unmount());
+    container.remove();
+  });
+});
+
+describe('project rows', () => {
+  it('opens the station that works on a capability from the row itself, and folds the import form', async () => {
+    const { ProjectSurface } = await import('../src/renderer/src/stations/project/ProjectSurface.tsx');
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<ProjectSurface />));
+    expect(container.querySelector('[data-project-capability="Dataset"] [data-project-entry="data"]')).not.toBeNull();
+    expect((container.querySelector('[data-project-import]') as HTMLDetailsElement).open).toBe(false);
+    await act(async () => (container.querySelector('[data-project-entry="data"]') as HTMLButtonElement).click());
+    expect(useKeplerStore.getState().station).toBe('data');
+    act(() => root.unmount());
+    container.remove();
+  });
+});

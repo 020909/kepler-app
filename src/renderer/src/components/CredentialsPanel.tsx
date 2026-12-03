@@ -2,9 +2,9 @@ import { ModelRow } from './ModelRow';
 import { Icon } from './kit/icons';
 import { UpdatePanel } from './UpdatePanel';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
-import { BookOpen, Code2, Cpu, Info, Palette, Plug, RefreshCw, Server, Shield } from 'lucide-react';
+import { BookOpen, Code2, Cpu, Info, Palette, Plug, RefreshCw, Search, Server, Shield } from 'lucide-react';
 import { RegistrySection } from './RegistrySection';
 import { McpSection, SkillsSection } from './ToolsSettings';
 import { Button } from './ui/button';
@@ -164,6 +164,48 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
     ...(bridge?.exportDiagnostics === undefined ? {} : { exportBundle: () => bridge.exportDiagnostics() }),
   };
 
+  const [query, setQuery] = useState('');
+  const [matches, setMatches] = useState<number | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  /** ⌘F puts the cursor in the search, as Devin binds it. */
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  /**
+   * Hide every row whose words do not hold the query, and every section left with none. Read from
+   * the rendered rows, so a row added to any section is searchable without a list kept by hand.
+   */
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (body === null) return;
+    const needle = query.trim().toLowerCase();
+    let count = 0;
+    for (const section of body.querySelectorAll<HTMLElement>(':scope > section')) {
+      const title = (section.getAttribute('aria-label') ?? '').toLowerCase();
+      const rows = [...section.querySelectorAll<HTMLElement>('[data-slot="settings-row"]')];
+      let shown = 0;
+      for (const row of rows) {
+        const hit = needle === '' || title.includes(needle) || (row.textContent ?? '').toLowerCase().includes(needle);
+        row.hidden = !hit;
+        if (hit) shown += 1;
+      }
+      const sectionHit = needle === '' || shown > 0 || (rows.length === 0 && (section.textContent ?? '').toLowerCase().includes(needle));
+      section.hidden = !sectionHit;
+      if (sectionHit) count += Math.max(shown, 1);
+    }
+    setMatches(needle === '' ? null : count);
+  }, [query]);
+
   // Grouped as T3 Code groups its settings nav: a heading over the sections it holds.
   const groups = [
     { heading: 'General', items: [{ id: 'settings-appearance', label: 'Appearance', Glyph: Palette }, { id: 'settings-editor', label: 'Editor', Glyph: Code2 }] },
@@ -178,6 +220,21 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
         {/* The section list, after T3 Code's settings sidebar: one row per section, and a press scrolls to it. */}
         <nav className="cred-nav" aria-label="Settings sections">
           <p className="cred-nav-title">Settings</p>
+          {/* After Cursor's and Devin's settings: a search over every row, ⌘F to reach it. */}
+          <label className="cred-search">
+            <Search size={13} strokeWidth={1.75} aria-hidden="true" />
+            <input
+              ref={searchRef}
+              className="cred-search-input"
+              data-settings-search
+              type="search"
+              placeholder="Search settings"
+              aria-label="Search settings"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <kbd className="cred-search-kbd" aria-hidden="true">⌘F</kbd>
+          </label>
           {groups.map((group) => (
             <div key={group.heading} className="cred-nav-group">
               <p className="cred-nav-heading">{group.heading}</p>
@@ -196,7 +253,8 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
           ))}
         </nav>
 
-        <div className="cred-body">
+        <div className="cred-body" ref={bodyRef} data-settings-query={query.trim() === '' ? 'none' : 'some'}>
+          {matches === 0 ? <p className="cred-search-none" data-settings-none>No setting matches “{query.trim()}”</p> : null}
           <button type="button" className="cred-x" aria-label="Close settings" onClick={onClose}>
             <Icon name="close" />
           </button>

@@ -1,9 +1,9 @@
 scene: demo-loop-1280x800
 image: docs/design/sota-frames/kepler/after/demo-loop-1280x800.png
 pixels: 1280x800
-sha256: e307aa9ffe509d2f9d8cd6cf34f4816ba9a5eb7e0afb9ff741fa79e6c3360db0
+sha256: 4102c815ff58028d5dd80bb57b5618a73656d2fae1c2584e486d5e9e2a3e02a4
 frame: 209 distinct colours, 60.4% dominant
-taken: 2026-12-03T22:53:44.049Z
+taken: 2026-12-03T23:17:02.316Z
 
 title: Kepler
 station: loop

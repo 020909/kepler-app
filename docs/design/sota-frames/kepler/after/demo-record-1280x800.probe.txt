@@ -1,0 +1,66 @@
+scene: demo-record-1280x800
+image: docs/design/sota-frames/kepler/after/demo-record-1280x800.png
+pixels: 1280x800
+sha256: d0d827d13e2a8825dcab7e5053dbb05803ddc5801f9b9f2ce8d81d0e596613fd
+frame: 198 distinct colours, 55.1% dominant
+taken: 2026-12-03T23:18:05.523Z
+
+title: Kepler
+station: record
+surface-state: null
+heading: Code
+subheading: null
+rows: 9
+dataset id: null
+error file: null
+error sentence: 
+text length: 2049
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Code
+canvas: 1038x1018 at 233,57
+data state: null
+workbench: open
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: null × null
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
+horizontal overflow: 0px

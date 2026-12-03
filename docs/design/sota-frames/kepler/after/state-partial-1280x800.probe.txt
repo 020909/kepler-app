@@ -1,9 +1,9 @@
 scene: state-partial-1280x800
 image: docs/design/sota-frames/kepler/after/state-partial-1280x800.png
 pixels: 1280x800
-sha256: 54bc632054463b9cb049f3ed842badd37670dba3ed97d8d086fc6b3c84b3f9cd
-frame: 269 distinct colours, 59.8% dominant
-taken: 2026-12-03T22:54:05.396Z
+sha256: a2809bc4956729e18f8f4caef25e1dd1aef20a53a504aac50eddf71fef85cfc5
+frame: 268 distinct colours, 59.8% dominant
+taken: 2026-12-03T23:17:19.304Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 2
 dataset id: null
 error file: null
 error sentence: 
-text length: 1069
+text length: 1067
 adopt: null
 deploy-state: null
 deploy source: null
