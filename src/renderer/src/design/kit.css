@@ -27,7 +27,7 @@
  * them. Declared as one rule over every control rather than repeated, because the day a control is
  * added and forgotten is the day a keyboard user cannot see where they are.
  */
-:is(.k-btn, .k-icon-btn, .k-input, .k-select, .k-tab, .k-side, .k-tree-row, .k-menu-item, .k-split-handle):focus-visible,
+:is(.k-btn, .k-icon-btn, .k-input, .k-select, .k-tab, .k-side, .k-tree-row, .k-menu-item, .k-split-handle, .k-table tbody tr, .loop-input):focus-visible,
 :is(.k-btn, .k-icon-btn, .k-input, .k-select, .k-tab, .k-side, .k-tree-row, .k-menu-item, .k-split-handle)[data-kit-state='focus'] {
   outline: 2px solid var(--focus);
   outline-offset: 2px;

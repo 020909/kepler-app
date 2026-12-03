@@ -12,8 +12,8 @@
  * pseudo-class rules, yes; geometry, never. Anything that is a box measurement lives in the Electron
  * pass and is recorded in the audit, not asserted here.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -715,5 +715,103 @@ describe('7. the verdict chips', () => {
         }
       }
     }
+  });
+});
+
+describe('8. one focus ring, and it reaches every control', () => {
+  /** The elements a keyboard reaches, and nothing that merely contains one. */
+  const REACHES = ['button', 'a[href]', 'input', 'select', 'textarea', '[tabindex]'] as const;
+
+  interface Reachable {
+    readonly node: HTMLElement;
+    readonly name: string;
+    readonly refused: boolean;
+  }
+
+  /**
+   * Every focusable thing the gallery's stages draw, with a name for each one.
+   *
+   * The name is the tag, the class and the first of its text, because the owner asked for a line per
+   * element rather than a count of offenders: a test that says "no offenders" is a test you cannot
+   * check, and the day it starts reading the wrong node it keeps saying it.
+   */
+  function reachable(): readonly Reachable[] {
+    const found: Reachable[] = [];
+    for (const node of all('.gal-stage *')) {
+      if (!(node instanceof HTMLElement)) continue;
+      if (!REACHES.some((selector) => node.matches(selector))) continue;
+      const label = (node.textContent ?? '').trim().replace(/\s+/g, ' ');
+      found.push({
+        node,
+        name: `<${node.tagName.toLowerCase()} class="${node.className}"> ${label === '' ? '(no text)' : `"${label.slice(0, 24)}"`}`,
+        refused: node.hasAttribute('disabled') || node.getAttribute('aria-disabled') === 'true',
+      });
+    }
+    return found;
+  }
+
+  it('reaches every control the gallery draws, and prints one line for each', async () => {
+    const lines: string[] = [];
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const things = reachable();
+      for (const thing of things) {
+        act(() => thing.node.focus());
+        const took = document.activeElement === thing.node;
+        lines.push(`${next} ${thing.name} ${thing.refused ? `disabled · focus refused ${String(!took)}` : `took focus ${String(took)}`}`);
+        if (thing.refused) {
+          expect(took, `${next} ${thing.name} is disabled and must not take focus`).toBe(false);
+        } else {
+          expect(took, `${next} ${thing.name} must take focus`).toBe(true);
+          act(() => thing.node.blur());
+        }
+      }
+      expect(things.length, `${next} focusable controls found`).toBeGreaterThan(60);
+    }
+    console.log(`8. focus, one line per element (${lines.length}):\n${lines.join('\n')}`);
+  });
+
+  it('gives each one 2 px of --focus at a 2 px offset, and the ring clears 3:1 on its own ground', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const focus = token('--focus');
+      for (const thing of reachable()) {
+        if (thing.refused) continue;
+        act(() => thing.node.focus());
+        const ink = {
+          width: computed(thing.node, 'outline-width'),
+          style: computed(thing.node, 'outline-style'),
+          colour: colourOf(computed(thing.node, 'outline-color')),
+          offset: computed(thing.node, 'outline-offset'),
+        };
+        expect(`${ink.width} ${ink.style} ${ink.offset}`, `${next} ${thing.name} ring`).toBe('2px solid 2px');
+        expect(ink.colour, `${next} ${thing.name} ring colour`).toEqual({ ...focus, alpha: 1 });
+        /**
+         * The ring is drawn at a 2 px offset, so it lands on the surface behind the control rather
+         * than on the control's own fill. The parent's ground is what a person sees the ring against,
+         * and the standard it owes is 3:1 there.
+         */
+        const behind = ground(thing.node.parentElement ?? thing.node);
+        const ratio = contrastRatio(ink.colour, behind);
+        expect(ratio, `${next} ${thing.name} ring on its ground: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+        act(() => thing.node.blur());
+      }
+    }
+  });
+
+  it('leaves no focus outline removed anywhere in the renderer', () => {
+    const offenders: string[] = [];
+    const walk = (folder: string): void => {
+      for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        const path = join(folder, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (entry.name.endsWith('.css')) {
+          const text = readFileSync(path, 'utf8');
+          for (const match of text.matchAll(/outline:\s*(?:none|0)\b[^;]*;/g)) offenders.push(`${relative(process.cwd(), path)} ${match[0]}`);
+        }
+      }
+    };
+    walk(join(process.cwd(), 'src/renderer/src'));
+    expect(offenders, 'a control that removes its outline has no ring to replace it').toEqual([]);
   });
 });

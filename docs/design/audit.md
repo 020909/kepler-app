@@ -796,3 +796,57 @@ fill and passing for two runs on nothing, and the light contrast column above wo
 of the dark one. The query is now scoped to `.gal-stage`, the specimens drawn in the page's own theme,
 and the four fills above differ between the themes by 199 of 255 on r. A test that reads the wrong
 node is worse than no test: it prints green.
+
+## 8. One focus ring, and it reaches every control
+
+**The defect.** Two controls did not carry the kit's ring. The **table row** is a real tab stop — a
+selected row gets `tabIndex={0}` — and it matched no rule in the focus list, so what it drew was the
+1 px default outline, at a 1 px offset, thinner than every other control and the only ring in the
+product that a keyboard user had to squint at. The **runner's sentence field** (`.loop-input`, the one
+control a person types a command into) declared `outline: 0` and replaced it with nothing but a
+hairline colour change on its wrapper: a two-pixel-deep border moving from `--hairline` to
+`--hairline-strong`. That is a shape change a person cannot see, and it was invisible to every test
+because the gallery does not draw that station.
+
+**The fix.** Both joined the one rule — `.k-table tbody tr` and `.loop-input` in the `:is(…)` list
+that already carried `.k-btn`, `.k-icon-btn`, `.k-input`, `.k-select`, `.k-tab`, `.k-side`,
+`.k-tree-row`, `.k-menu-item` and `.k-split-handle` — and the `outline: 0` is gone from `loop.css`.
+A stylesheet walk now reads every CSS file the renderer ships and fails on any `outline: none` or
+`outline: 0` at all, so the next control that wants to opt out has to say so in front of a test rather
+than in a rule nobody reads.
+
+**The measurements**, from `tests/kit-gallery.test.tsx`. The test prints **one line per element** —
+tag, class, its first text, whether it took focus, and the ring it got — rather than a count of
+offenders, because a test that says "no offenders" cannot be checked and reads the wrong node just as
+happily as the right one. The run below is 192 lines over both themes; the head of the table:
+
+| control | count, both themes | took focus | ring |
+|---|---|---|---|
+| `button.k-btn` | 52 | yes (44 enabled) | `2px solid #3B82F6`, offset 2 px |
+| `button.k-menu-item` | 26 | yes | same |
+| `button.k-tab` | 20 | yes | same |
+| `input.k-input` | 18 | yes (16 enabled) | same |
+| `div.k-tree-row` | 14 | yes | same |
+| `button.k-icon-btn` | 12 | yes (10 enabled) | same |
+| `select.k-select` | 10 | yes (8 enabled) | same |
+| `button.k-side` | 10 | yes (8 enabled) | same |
+| `div.k-split-handle` | 6 | yes | same |
+| `tr.k-table` (selected row) | 2 | yes | same — **was 1 px at a 1 px offset** |
+| **total** | **192 lines** | **170 enabled, all took focus** | **one shape** |
+| disabled controls | 22 | correctly refused | none — a disabled control is not a tab stop |
+
+Ring contrast, read against the surface **behind** the ring rather than the control's own fill,
+because a 2 px offset puts the ring outside the control:
+
+| measure | dark | light |
+|---|---|---|
+| ring width / style / offset, every enabled control | `2px solid 2px` | same |
+| ring colour, every enabled control | `--focus` `#3B82F6` | same |
+| worst ring on its ground | **5.21:1** (a `k-btn` on the raised rung) | **3.52:1** (a `k-tab` on the stone rung) |
+| best ring on its ground | **5.38:1** (the split handle) | **5.38:1** |
+| rings below 3:1 | none | none |
+| stylesheets that remove an outline | none, across every `.css` under `src/renderer/src` | same |
+
+The light column is the one that binds: 3.52:1 clears the 3:1 a focus indicator owes by 0.52, and it
+is the same blue DESIGN.md records at 4.48:1 on the darkest surface rung, the difference being the
+tab's own stone fill behind the ring rather than the canvas.
