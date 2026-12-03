@@ -41,3 +41,11 @@ State: about 88 % of the makeover done. Last commit `016dc8079` on `backup/main`
 6. **Final check against the references:** capture each surface next to its reference (T3, OpenHands, OpenWork) and fix what's missing.
    - Cursor needs screen-recording permission for the Claude app (System Settings → Privacy → Screen Recording).
    - Figma needs the owner to authorise it via `/mcp`.
+
+## K27 (3 December 2026)
+Done: items 1–5 (Visualise, Code, Record, Replay, Home). Gate green, 3026 tests.
+Not done: item 6. Re-run on 3 Dec: OpenHands `dev:mock` now stops at "Manage backends" (the MSW worker
+also fails to register in the in-app browser); T3 Code `vp run dev` stays on its splash after pairing.
+No reference frame was taken, so no side-by-side exists yet. Next: give OpenHands a mock backend entry
+and check T3's websocket in its server log, then capture Home, thread and Settings against Kepler.
+Also open: Visualise still has the long arrival line and the amber "sync assumed" chip.
