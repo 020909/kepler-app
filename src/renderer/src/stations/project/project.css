@@ -297,3 +297,8 @@
 .import-done {
   color: var(--body);
 }
+
+/* What an import will not do is a caveat, not a verdict: the muted grey, never amber. */
+.import-warning {
+  color: var(--mute);
+}

@@ -274,6 +274,14 @@ const SCENES = {
     rows: '.rail-station[data-station]',
     settle: 3000,
   },
+  'demo-project-lower-1440x900': {
+    size: [1440, 900],
+    station: 'project',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    scrollTo: '.project-rescan',
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
   /** Code with a real project open: the tree, a file in the editor, and the bindings beside it. */
   'code-project-1280x800': {
     size: [1280, 800],
