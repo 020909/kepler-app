@@ -434,6 +434,7 @@ export const motion = {
   },
   transport: { duration: 0, easing: 'none', role: 'Chart redraw, playhead, scrub, transport. Never tweened' },
   shimmer: { duration: 1600, easing: 'linear', role: 'The light passing over "Working" while a run or the agent works; off for reduced motion' },
+  beam: { duration: 2400, easing: 'linear', role: 'The beam travelling round the composer while a run checks or runs, after Magic UI Border Beam; off for reduced motion' },
 } as const;
 
 /**

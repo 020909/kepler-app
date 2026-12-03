@@ -1056,3 +1056,47 @@
 .loop-lede {
   max-width: 68ch;
 }
+
+/*
+ * The working beam, after Magic UI's Border Beam (MIT, magicui.design/r/border-beam): while a run
+ * checks or runs, a short light travels round the composer's edge. Magic UI moves a gradient square
+ * along an offset path with `motion`; here one masked ring turns a conic gradient with a registered
+ * angle, so it costs no script and stops with the phase. Neutral ink, never a hue; off under
+ * reduced motion.
+ */
+@property --loop-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.loop-command {
+  position: relative;
+}
+
+.loop-station:is([data-loop-phase='checking'], [data-loop-phase='running']) .loop-command::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--border));
+  padding: var(--border);
+  border-radius: inherit;
+  background: conic-gradient(from var(--loop-beam-angle), transparent 0deg, transparent 280deg, var(--ink) 340deg, transparent 360deg);
+  mask:
+    linear-gradient(var(--ink) 0 0) content-box exclude,
+    linear-gradient(var(--ink) 0 0);
+  pointer-events: none;
+  animation: loop-beam var(--motion-beam) var(--ease-beam) infinite;
+}
+
+@keyframes loop-beam {
+  to {
+    --loop-beam-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loop-station .loop-command::after {
+    animation: none;
+    display: none;
+  }
+}
