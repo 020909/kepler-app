@@ -32,3 +32,13 @@ what changed, how it was checked, and the commit.
 ## Final summary (09:20 EST)
 The hour's loop is stopped. Pushed to backup/main: Record keys, Inspector and Data dashes, the Visualise filter bar, open and settle motion, the DESIGN.md rewrite, Evaluate (verdict, card matrix, preflight chips), Train's lower panels and run folder, the Project caveat and Rescan row, and the Agent pane's round send and one-line keyless card. Every commit passed the full gate (3022 tests).
 Still queued: 7 tooltips on the collapsed rail and icon-only buttons; 8 Replay with a real pair (needs a fixture); 9 one button system; 10 a light-theme and 1280 pass on Train, Code and Replay.
+
+## K26, 3 December 2026 (owner awake, one-shot pass)
+- One button system across every station (28 px / 8 px radius, one hover, one press; small size in rows; disabled primary drops its fill). Measured: 503 buttons in 54 shapes before; the action buttons now share three.
+- One hover label for the window (titles, icon-only controls, any line cut short).
+- Train before its first attempt: no gap, no untouched refusals. Top bar keeps the breadcrumb whole at 1280.
+- Code: model rows, centred empty editor, idle probe line hidden.
+- Replay with a real pair (capture-only synthetic copy of the demo in `~/Desktop/kepler-refs/replay-pair`): filled interval spans, axis aligned to the bars, keycap hints.
+- Home: examples fill the row, one-line promise, the working beam.
+- Evaluate matrix quiets agreeing rows. Data and Inspector lose their explainers and the hard-coded build-step block.
+- Light theme checked on Train, Code, Replay and Home.

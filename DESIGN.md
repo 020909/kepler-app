@@ -82,7 +82,10 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 - **Cards**: `--surface` on the canvas, a hairline edge, `--radius-lg`. Option cards (Data's ways in, Home's examples) add an icon tile and lift their edge on hover.
 - **Selection**: a neutral fill with a 2 px bar; the bar is blue while its list holds the keyboard.
 - **Tabs**: a quiet segmented strip; the selected tab is 10 % ink with a top highlight.
-- **Unknown values**: a quiet dash, the words kept in the accessible name.
+- **Buttons**: one system, three kinds. Secondary (the kit default: `--control-rest`, a control border), primary (the one white fill a surface carries) and danger (red words and edge, never a red fill). 28 px tall with an 8 px radius; 24 px with a 6 px radius inside a row. A disabled primary drops its fill. Station buttons keep their own class names for tests and layout; their shape comes from the block at the end of `design/kit.css`. The capture harness audits it: `KEPLER_BUTTON_AUDIT=1` writes every visible button's computed shape beside each frame.
+- **Hover label** (`design/hint.ts`, after T3 Code's tooltip): one card for the whole window. Any `title`, any icon-only control's `aria-label`, and any line cut short by an ellipsis shows here after 450 ms, and the next one within 400 ms opens at once. The browser's grey box never opens.
+- **Long lines**: an explanation is one line with an ellipsis; the hover label holds the whole sentence. A scope line ("the episodes of #2/1") waits while its station draws an empty state.
+- **Unknown values**: a quiet dash, the words kept in the accessible name (inspector, Data rows, the episode table).
 - **Durations**: whole seconds — 12s, 1m 05s, 2h 03m. A finished step prints none.
 
 ## Motion and effects
@@ -90,6 +93,7 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 - **Hover and press**: 120 ms colour transitions; a press scales the control to 97 % (T3 Code).
 - **Spotlight** (`design/spotlight.ts`, after Magic UI's Magic Card): one window listener paints a soft neutral light that follows the pointer across cards and lifts their edge.
 - **Arrival**: a station rises 4 px into place; dialogs settle from 98 % over a fading scrim; "Working" shimmers (`--motion-shimmer`).
+- **Working beam** (after Magic UI's Border Beam, CSS only): while a run checks or runs, a short neutral light travels round Home's composer (`--motion-beam`).
 - Everything is a motion token, transform and opacity only, and none of it runs under reduced motion.
 
 ## Reference apps

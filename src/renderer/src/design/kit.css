@@ -2364,3 +2364,14 @@ select {
 .discriminate-absent-note {
   display: none;
 }
+
+/* A primary that cannot act yet drops its fill rather than greying it: a muddy white reads as broken. */
+:root:root :is(
+    .empty-action, .rig-connect, .runbar-start, .import-confirm-button, .onboarding-primary,
+    .worlds-action-primary, .agent-button.primary, .fit-button.is-primary, .launch-confirm
+  ):disabled {
+  border-color: var(--control-border);
+  background: var(--control-rest);
+  color: var(--mute);
+  opacity: 1;
+}
