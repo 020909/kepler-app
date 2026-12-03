@@ -17,7 +17,10 @@ export const KIT_COMPONENTS = [
     name: 'button',
     title: 'Button',
     statement: 'One action. The primary is the neutral fill, the secondary is a hairline, the ghost is chrome only on hover.',
-    states: ['default', 'primary', 'ghost', 'danger', 'hover', 'pressed', 'focus', 'disabled', 'busy', 'small', 'large'],
+    states: [
+      'default', 'primary', 'primary-hover', 'primary-pressed', 'ghost', 'danger', 'danger-hover',
+      'danger-pressed', 'hover', 'pressed', 'focus', 'disabled', 'busy', 'small', 'large',
+    ],
   },
   {
     name: 'icon-button',
@@ -29,7 +32,7 @@ export const KIT_COMPONENTS = [
     name: 'input',
     title: 'Input',
     statement: 'A field is one step taller than a row. Focus is the blue ring, invalid is the failure colour at the border.',
-    states: ['default', 'filled', 'path', 'placeholder', 'focus', 'invalid', 'disabled', 'with-hint', 'hover', 'pressed'],
+    states: ['default', 'filled', 'path', 'search', 'placeholder', 'focus', 'invalid', 'disabled', 'with-hint', 'hover', 'pressed'],
   },
   {
     name: 'select',
@@ -59,7 +62,7 @@ export const KIT_COMPONENTS = [
     name: 'table',
     title: 'Table',
     statement: 'The dense reading. Numbers are mono, the header is micro, the selected row is the card fill.',
-    states: ['default', 'sorted', 'selected', 'hover', 'pressed', 'empty', 'compact'],
+    states: ['default', 'sorted', 'selected', 'hover', 'pressed', 'empty', 'compact', 'row-actions'],
   },
   {
     name: 'panel',
@@ -83,7 +86,7 @@ export const KIT_COMPONENTS = [
     name: 'menu',
     title: 'Menu',
     statement: 'A list of choices with a checked, a disabled and a destructive item, and a rule between groups.',
-    states: ['default', 'hover', 'pressed', 'checked', 'disabled', 'separator', 'danger'],
+    states: ['default', 'hover', 'pressed', 'checked', 'disabled', 'separator', 'danger', 'closed', 'header'],
   },
   {
     name: 'tooltip',
