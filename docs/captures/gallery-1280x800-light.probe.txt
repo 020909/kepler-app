@@ -1,0 +1,66 @@
+scene: gallery-1280x800-light
+image: docs/captures/gallery-1280x800-light.png
+pixels: 1280x800
+sha256: fd107cc9cddb1d41d25f9af122817b68d8842fcb0c80ce47c62f52bc78d109d9
+frame: 365 distinct colours, 46.9% dominant
+taken: 2026-12-03T00:40:34.809Z
+
+title: Kepler
+station: null
+surface-state: null
+heading: The kit
+subheading: Button
+rows: 123
+dataset id: null
+error file: null
+error sentence: 
+text length: 7704
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: null
+canvas: null
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: null × null
+gallery theme: light
+gallery components: 20
+gallery sections: 21
+gallery specimens: 123
+gallery missing: none
+gallery extra: button:primary-hover, button:primary-pressed, button:danger-hover, button:danger-pressed, input:search, table:row-actions, menu:closed, menu:header, logo:16px, logo:20px, logo:24px, logo:32px
+gallery islands: dark + light
+gallery scrolled: 0
+horizontal overflow: 0px

@@ -194,6 +194,17 @@ resources table 2400 for 1200. Every vendor crop was scaled by **0.5** with a La
 the whole point of the exercise: a 26 px glyph in their file is a 13 px glyph here, on the same page as
 a 13 px glyph of ours.
 
+**The four "ours" crops are of the build before L27, and that is owed a re-cut.** They were cut
+from `b5f434235` on 2 December; the kit that ships now has a button label at 14 px rather than 13, a
+`TextField` that can be a search field with a leading mark, a table row that carries its own menu, and
+a menu header band — four changes inside the same four primitives this section photographs. The
+pictures therefore show a kit that is no longer `main`, and the numbers beside them that a still
+carries are the old ones. Re-cutting them needs a section capture mode this repository does not carry
+(the lane that made these used a script it did not commit), so the re-cut is named here as owed rather
+than replaced with a picture from a build I cannot point at. What did change in the record is written
+where it belongs: `docs/design/audit.md`, item 9's note on the button's label, and item 3's and 7's
+notes on the field, the row action and the menu header.
+
 **What a still cannot show:** their hover, pressed, focus and disabled, their motion, and their light
 theme. Every vendor claim below is about one resting state as rendered. Where our own source says
 something a frame cannot — a pressed colour, a missing prop — it is cited as a declaration and

@@ -1,0 +1,6 @@
+gallery-1440x900-dark | 1440x900 | 303c | 44.2% | 930737bfdbcf4916 | null | none | 7703ch | null×
+gallery-1440x900-light | 1440x900 | 302c | 44% | 582c1868f8b1032e | null | none | 7704ch | null×
+gallery-1280x800-dark | 1280x800 | 362c | 47.3% | 35de8fdf14438df3 | null | none | 7703ch | null×
+gallery-1280x800-light | 1280x800 | 365c | 46.9% | fd107cc9cddb1d41 | null | none | 7704ch | null×
+gallery-1440x900-dark-lower | 1440x900 | 191c | 46.5% | ee5a30978726bc07 | null | none | 7703ch | null×
+gallery-1440x900-light-lower | 1440x900 | 212c | 46.6% | deb4b370b63ea9e8 | null | none | 7704ch | null×
