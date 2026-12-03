@@ -811,3 +811,8 @@
 .recorder-reason[data-session='closed'] {
   display: none;
 }
+
+/* With no robot there is nothing to check: the nine checks appear once one is connected. */
+.rig-board[data-connected='no'] > .rig-cells {
+  display: none;
+}

@@ -27,7 +27,13 @@ export function EmptyState(props: {
         </span>
       )}
       <p className="empty-title">{props.title}</p>
-      <p className="empty-line">{props.line}</p>
+      {/* One sentence on screen; the rest is on hover and read aloud, so nothing is lost. */}
+      <p className="empty-line" title={props.line === firstSentence(props.line) ? undefined : props.line}>
+        {firstSentence(props.line)}
+        {props.line === firstSentence(props.line) ? null : (
+          <span className="k-visually-hidden">{props.line.slice(firstSentence(props.line).length)}</span>
+        )}
+      </p>
       <div className="empty-actions">
         <button type="button" className="empty-action" data-empty-action onClick={props.onAction}>
           {props.actionLabel}
@@ -40,4 +46,10 @@ export function EmptyState(props: {
       </div>
     </div>
   );
+}
+
+/** The line up to and including its first full stop, or the whole line when it has one sentence. */
+function firstSentence(line: string): string {
+  const stop = line.search(/[.!?](\s|$)/);
+  return stop === -1 ? line : line.slice(0, stop + 1);
 }
