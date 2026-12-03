@@ -9,6 +9,24 @@ machine, $0 charged.
 open**. Every number below is either read out of a command in this repository or is written "not
 measured".
 
+## Owned by Claude — design, and not this lane
+
+The owner gave the whole redesign to Claude, and Claude is still working on it. The following are
+**owned by Claude**, are not to be built, touched or "fixed" by the features lane, and a row that is
+one of them is marked here rather than done:
+
+- **K21** (design system): tokens, components, the component gallery, `tokens:check` rules, `DESIGN.md`,
+  `docs/design/*`.
+- **K25** (applying the design): every layout, state, screenshot, capture and before/after frame.
+- **K26** (labels and the visual side of the final pass): every "coming soon" label and all on-screen
+  copy, plus any accessibility or performance finding whose fix is a change on screen.
+- Every screen in `CAPY-UI-REQUESTS.md`: git bar, diff view, MCP and Skills sections, checkpoint list,
+  plan-mode toggle, composer, @-mention popover, context strip, timeline, plot panel.
+
+When a launch-plan step, or an accessibility or performance finding, needs a change to anything on
+screen, it is written in `CAPY-UI-REQUESTS.md` with what is wrong, where, and why — and the lane moves
+on. Any launch-plan row about screens, states, captures or screenshots is Claude's, not this lane's.
+
 ## What is proven right now, on this tree
 
 - **The gate, as one command, with nothing excluded.** `pnpm gate` exits 0: **2,908 tests passed,
