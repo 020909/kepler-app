@@ -155,7 +155,10 @@ export function RunBar(): JSX.Element {
         <pre className="runbar-argv mono" data-runbar-argv>
           {composedLine ?? 'Nothing to run yet'}
         </pre>
-        <p className="runbar-cwd mono" data-runbar-cwd>{`in ${cwd}`}</p>
+        {/* A long folder is shortened to its last two parts; the whole path is on hover. */}
+        <p className="runbar-cwd mono" data-runbar-cwd title={cwd}>
+          {`in ${cwd.split('/').filter(Boolean).length > 2 ? `…/${cwd.split('/').filter(Boolean).slice(-2).join('/')}` : cwd}`}
+        </p>
       </div>
 
       {[...parsed.refusals, ...(composed.refusal === null ? [] : [composed.refusal]), ...(refusal === null ? [] : [refusal])].map(
