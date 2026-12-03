@@ -50,35 +50,51 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 ## Layout
 
 ```
-┌──────────────┬───────────────────────────────────────────┬────────────┐
-│ Sidebar 232  │ Top bar 48: runs · ⌘K search               │ Agent 420  │
-│ logo+folder  ├───────────────────────────────────────────┤ (⌘J, docks │
-│ New task     │                                           │  on the    │
-│ Home         │  Station                                  │  right)    │
-│ Workbench    │                                           │            │
-│  Code …      │                                           │            │
-│ ──────────── │                                           │            │
-│ Agent  ⌘J    │                                           │            │
-│ Settings     │                                           │            │
-└──────────────┴───────────────────────────────────────────┴────────────┘
+┌──────────────┬────────────────────────────────────────────────┐
+│ Sidebar 232  │ ╭ work panel (inset 8, radius 12) ───────────╮ │
+│ on the frame │ │ Top bar 48: project / robot / target · ⌘K  │ │
+│ logo+folder  │ ├────────────────────────────────────────────┤ │
+│ New task     │ │                                            │ │
+│ Home         │ │  Station                                   │ │
+│ Workbench    │ │                                            │ │
+│ Recent runs  │ ├────────────────────────────────────────────┤ │
+│ Getting      │ │ Timeline Jobs Diagnostics Logs · status    │ │
+│  started     │ ╰────────────────────────────────────────────╯ │
+│ Agent ⌘J     │                         (Agent docks right)    │
+│ Settings     │                                                │
+└──────────────┴────────────────────────────────────────────────┘
 ```
 
-- **Sidebar** (`components/Rail.tsx`): the logo and open folder, a New task button, Home, the Workbench group, then Agent and Settings pinned at the bottom. Below 1100px it collapses to icons.
-- **Top bar** (`components/IterationStrip.tsx`): the run picker on the left and the ⌘K search on the right. Nothing else.
-- **Home** (`stations/loop`): idle, it shows one centred question ("What should the robot learn?"), one composer with the Kinematic/Physics switch and a neutral send button, plus suggestion chips. Once a run starts, it shows a timeline on the left and result cards on the right. Method details and the claim file sit behind disclosures.
-- **Agent** (`components/OperationPane.tsx`): a docked chat panel. With no model key, it shows "Connect a model to start" and the model form, and sending is disabled.
-- **Settings** (`components/CredentialsPanel.tsx`, opened by `kepler:open-settings`): one sheet with sections for Model and Kaggle.
+- **Frame** (`shell.css`, after OpenWork): the sidebar sits on the `--surface` frame; the work area is one inset panel on `--canvas` with a hairline edge and a 12 px radius.
+- **Sidebar** (`components/Rail.tsx`): logo and folder, New task, Home, the Workbench stations, **Recent runs** (after T3 Code's thread list), the **Getting started** checklist (after OpenHands; ticked from real state, gone once done), then Agent and Settings. Below 1100 px it collapses to icons and the checklist hides.
+- **Top bar** (`components/IterationStrip.tsx` + `ContextBar.tsx`): the context as a breadcrumb (project / robot / target; an unset fact with nothing to pick is not drawn), the runs, and one ⌘K Commands field. The palette is ⌘⇧P, consent ⌘⇧E.
+- **Floor bar** (`components/BottomDock.tsx`): the panel tabs on the left, the status on the right, one 28 px bar. The panel opens above it.
+- **Home** (`stations/loop`, after OpenHands' launcher): the mark, the question, one line; the composer (one soft card, mode pills, round send); launcher chips (Open folder, Open dataset); a rail of example cards; recent runs. A run is a **thread** (after T3 Code): the person's sentence as a bubble, Kepler's reply, a folded **Working / Worked for 12s** log with one line per step and no per-step time, then the plan and result as cards, the composer pinned to the floor.
+- **Code** (`stations/code`): an editor layout — a Cursor-style tree (sans names, chevrons, file icons), Monaco full height (follows the theme), and the right column for bindings, workspace and models.
+- **Agent** (`components/OperationPane.tsx`): the same composer as Home and a segmented pane switch; calls as one-line rows with a verdict dot.
+- **Settings** (`components/CredentialsPanel.tsx`, after T3 Code and OpenWork): a sheet with a grouped section list (General, Agent, Connections, App); the settings registry rendered as grouped rows with a switch, select or field on the right; Models as OpenWork's provider list (status dot, one action per row).
 
-## Components (kit.css)
+## Components
 
-- **Page header**: `.station-head` > `.station-title` (24px/600). An optional `.station-scope` line appears only when an iteration is selected.
-- **Card**: surface background, hairline border, 12px radius, 16 to 24px padding.
-- **Primary button**: ink fill with dark text, 32px tall, 8px radius. Use it for one action per panel. There is no coloured button anywhere: the send button in the composer is the neutral primary.
-- **Secondary button**: `--elevated` fill with a strong hairline border.
-- **Tabs**: a segmented strip (`[role=tablist]`), with the selected tab raised on `--card`.
-- **Empty state**: centred, a title at 15px/500 in ink, one line at 14px in mute, one button. Use `.standing` > `.standing-label` + `.standing-reason`.
-- **Status pill**: full radius, 13px/500, verdict colour at 12% alpha behind verdict-coloured text.
-- **Disclosure**: `<details className="loop-more">` with a `›` marker that rotates. Use it for anything a person only sometimes needs.
+- **Primitives** (`components/ui/`, copied from T3 Code, MIT, notice in `NOTICE.md`): `Button`, `Select`, `Menu`, `Tooltip`, `Switch`, `Input`, `Textarea`, `Badge`, `Kbd`, `Popover`, `Toggle`. They read Kepler's tokens through the `@theme inline` bridge in `app.css`. New UI uses these first.
+- **Settings layout** (`components/ui/settings-layout.tsx`): `SettingsSection` (a title over one grouped card) and `SettingsRow` (name and one line left, control right).
+- **Empty state** (`components/EmptyState.tsx`): centred; a 40 px icon tile (Lucide), a 16/600 title, one line, a white primary action and an optional quiet secondary.
+- **Cards**: `--surface` on the canvas, a hairline edge, `--radius-lg`. Option cards (Data's ways in, Home's examples) add an icon tile and lift their edge on hover.
+- **Selection**: a neutral fill with a 2 px bar; the bar is blue while its list holds the keyboard.
+- **Tabs**: a quiet segmented strip; the selected tab is 10 % ink with a top highlight.
+- **Unknown values**: a quiet dash, the words kept in the accessible name.
+- **Durations**: whole seconds — 12s, 1m 05s, 2h 03m. A finished step prints none.
+
+## Motion and effects
+
+- **Hover and press**: 120 ms colour transitions; a press scales the control to 97 % (T3 Code).
+- **Spotlight** (`design/spotlight.ts`, after Magic UI's Magic Card): one window listener paints a soft neutral light that follows the pointer across cards and lifts their edge.
+- **Arrival**: a station rises 4 px into place; dialogs settle from 98 % over a fading scrim; "Working" shimmers (`--motion-shimmer`).
+- Everything is a motion token, transform and opacity only, and none of it runs under reduced motion.
+
+## Reference apps
+
+`docs/design/reference-comparison.md` records the apps run from source (T3 Code, OpenHands, OpenWork) and which surface each one is the model for. Take components and patterns; never their names, logos or trade dress.
 
 ## Copy examples
 
@@ -94,4 +110,4 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 
 1. `pnpm tokens:check` and `pnpm typecheck`.
 2. `npx vitest run`. When you change wording, update the tests that check it.
-3. Look at it: run the renderer, take a screenshot at 1440×900 and check it against the five rules above.
+3. Look at it: `npx electron-vite build`, then `npx electron scripts/capture-surface.mjs <dir> <scene>` and read the frame — dark and light, 1440 and 1280 — against the rules above.
