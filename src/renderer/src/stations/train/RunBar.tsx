@@ -173,10 +173,10 @@ export function RunBar(): JSX.Element {
               {'confirm: this creates an attempt and starts the command above'}
             </p>
             <button type="button" className="runbar-start mono" data-runbar-confirm-start onClick={start}>
-              confirm and run
+              Confirm and run
             </button>
             <button type="button" className="runbar-cancel mono" onClick={() => setStep('idle')}>
-              back
+              Back
             </button>
           </>
         ) : (
@@ -187,7 +187,7 @@ export function RunBar(): JSX.Element {
             data-runbar-start
             onClick={() => setStep('confirm')}
           >
-            run
+            Run
           </button>
         )}
         <p className="runbar-attempt mono" data-runbar-attempt={started?.id ?? 'none'}>

@@ -95,6 +95,8 @@
   --motion-menu-rise: 4px;
   --motion-transport: 0ms;
   --ease-transport: none;
+  --motion-shimmer: 1600ms;
+  --ease-shimmer: linear;
   --row-height: 28px;
   --field-height: 32px;
 }
@@ -281,6 +283,7 @@
   --motion-row: 100ms;
   --motion-verdict: 233.3ms;
   --motion-menu: 166.7ms;
+  --motion-shimmer: 1600ms;
 }
 
 :root[data-frame-cap='60'] {

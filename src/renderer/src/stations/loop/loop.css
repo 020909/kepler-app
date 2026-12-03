@@ -881,7 +881,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: loop-shimmer 1.6s linear infinite;
+  animation: loop-shimmer var(--motion-shimmer) var(--ease-shimmer) infinite;
 }
 
 @keyframes loop-shimmer {

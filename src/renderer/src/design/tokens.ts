@@ -433,6 +433,7 @@ export const motion = {
     role: 'A menu or a tooltip arriving: 150 ms fade and a 4 px rise. Leaving, a 100 ms fade and no rise',
   },
   transport: { duration: 0, easing: 'none', role: 'Chart redraw, playhead, scrub, transport. Never tweened' },
+  shimmer: { duration: 1600, easing: 'linear', role: 'The light passing over "Working" while a run or the agent works; off for reduced motion' },
 } as const;
 
 /**

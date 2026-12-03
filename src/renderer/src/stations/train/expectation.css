@@ -246,3 +246,8 @@
 .expectation[data-touched='no'] .expectation-refusal {
   color: var(--mute);
 }
+
+/* What changed is a sentence, not code: sans, like every other prose field. */
+.expectation-input {
+  font-family: var(--font-sans);
+}

@@ -57,12 +57,33 @@
   font-weight: var(--weight-500);
 }
 
+/* The state as a quiet badge: sentence case, a tint of its verdict colour, never shouted. */
 .project-row-state {
-  font-size: var(--type-label);
-  line-height: var(--leading-label);
+  justify-self: start;
+  align-self: start;
+  padding: 1px var(--space-8);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
   font-weight: var(--weight-500);
-  letter-spacing: 0.04em;
+}
+
+.project-row-state::first-letter {
   text-transform: uppercase;
+}
+
+.project-row[data-project-state='measured'] .project-row-state {
+  background: color-mix(in srgb, var(--pass) 12%, transparent);
+}
+
+.project-row[data-project-state='refused'] .project-row-state {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+
+/* Each row already names the file that would settle it, so the summary box would only repeat it. */
+.project-unknowns {
+  display: none;
 }
 
 .project-row[data-project-state='measured'] .project-row-state {
