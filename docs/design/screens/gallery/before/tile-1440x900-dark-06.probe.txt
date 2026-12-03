@@ -1,0 +1,17 @@
+scene: tile-1440x900-dark-06
+image: docs/design/screens/gallery/before/tile-1440x900-dark-06.png
+pixels: 1440x900
+sha256: 6bf8783d3b3c895b23563942e438ecc396f63f28f55f82a3d68e507537a1d68b
+frame: 252 distinct colours, 51.1% dominant
+taken: 2026-12-03T01:20:44.505Z
+
+tile: 6 of 8
+scroll: 4178 (asked 4178)
+covers: 4178–5078 of 6588 px
+header: static — a tiled pass does not paint the sticky banner over the content
+sections: tooltip, dialog, toast, badge
+specimens whole in frame: 13
+specimens crossing this tile's edge: none
+horizontal overflow: 0px
+
+whole: tooltip:above, tooltip:below, tooltip:wide, dialog:default, dialog:confirm, dialog:danger, dialog:busy, toast:info, toast:pass, toast:warn, toast:fail, toast:with-action, toast:dismissed

@@ -1,0 +1,23 @@
+scene: focus-logo
+image: docs/design/screens/gallery/after/focus-logo.png
+pixels: 1440x900
+sha256: 1df779dbc6df43e8a33ee0647aa57cb2048c75a876c018df8bd14142b30dce1e
+frame: 161 distinct colours, 68.3% dominant
+taken: 2026-12-03T01:28:45.965Z
+
+section: logo — Logo
+focusable in section: 0
+focused: none
+selector resolves: null
+focused tag: none — 
+focus method: none
+focus-visible: null
+outline: none
+outline-offset: none
+ring drawn: no focus to draw one from
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: null
+focused box: none
+scrolled to: 5688
+sections in frame: skeleton, status-bar, split-pane, logo
+this section in frame: true

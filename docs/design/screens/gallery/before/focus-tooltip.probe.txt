@@ -1,0 +1,23 @@
+scene: focus-tooltip
+image: docs/design/screens/gallery/before/focus-tooltip.png
+pixels: 1440x900
+sha256: 439ec674920962ef10c7c3b0e9ec043ff57c6411ad157b1f1c6fb9f7133c24d8
+frame: 255 distinct colours, 51.6% dominant
+taken: 2026-12-03T01:23:47.996Z
+
+section: tooltip — Tooltip
+focusable in section: 3
+focused: div#root > div.gal > section#gal-tooltip.gal-section:nth-of-type(14) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(1) > div.gal-stage > span.k-tip-anchor > button.k-btn
+selector resolves: true
+focused tag: button — Fit
+focus method: keyboard · 65 Tab presses
+focus-visible: true
+outline: 2px solid rgb(59, 130, 246)
+outline-offset: 2px
+ring drawn: true
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: true
+focused box: 32x26 at 37,133
+scrolled to: 4095
+sections in frame: menu, tooltip, dialog, toast
+this section in frame: true

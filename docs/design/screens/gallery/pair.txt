@@ -1,0 +1,67 @@
+# Before and after, one filename apart
+
+Every scene in `before/` and `after/`, taken by `scripts/capture-surface.mjs --tag before` and
+`--tag after`. Each line carries both frames, both PNG hashes, how many pixels differ between them
+and the box those pixels fall in. It is a measurement and not a verdict: a difference may be the
+fix the frame was taken to show, or a font that landed a pixel to the left, and nothing here can
+tell which.
+
+Scenes in both: 55. Byte-identical: 55. Differing: 0.
+
+| scene | before sha256 | after sha256 | pixels changed | bounding box (x,y w×h) |
+| --- | --- | --- | --- | --- |
+tile-1440x900-dark-01 | 68a260a2c85d58b7 | 68a260a2c85d58b7 | 0 | none
+tile-1440x900-dark-02 | 888668dd5d587501 | 888668dd5d587501 | 0 | none
+tile-1440x900-dark-03 | a347a13ee829e30e | a347a13ee829e30e | 0 | none
+tile-1440x900-dark-04 | 9591ebf6e72a487a | 9591ebf6e72a487a | 0 | none
+tile-1440x900-dark-05 | 843fe5016eb548a3 | 843fe5016eb548a3 | 0 | none
+tile-1440x900-dark-06 | 6bf8783d3b3c895b | 6bf8783d3b3c895b | 0 | none
+tile-1440x900-dark-07 | 33e5cfbdf3a4c8fc | 33e5cfbdf3a4c8fc | 0 | none
+tile-1440x900-dark-08 | 1df779dbc6df43e8 | 1df779dbc6df43e8 | 0 | none
+tile-1440x900-light-01 | c23ce3ebe3e94e94 | c23ce3ebe3e94e94 | 0 | none
+tile-1440x900-light-02 | eb4898b6fa35c4bd | eb4898b6fa35c4bd | 0 | none
+tile-1440x900-light-03 | d829937bf40af863 | d829937bf40af863 | 0 | none
+tile-1440x900-light-04 | 9c94d4b4dc56337c | 9c94d4b4dc56337c | 0 | none
+tile-1440x900-light-05 | 20cfd7b7609f6bdf | 20cfd7b7609f6bdf | 0 | none
+tile-1440x900-light-06 | ed338c0dda53c8de | ed338c0dda53c8de | 0 | none
+tile-1440x900-light-07 | 92c63811bfda2ab2 | 92c63811bfda2ab2 | 0 | none
+tile-1440x900-light-08 | ec6674592b1c27dc | ec6674592b1c27dc | 0 | none
+tile-1280x800-dark-01 | 6394472c87cd224a | 6394472c87cd224a | 0 | none
+tile-1280x800-dark-02 | 3a92f1c20c9e578b | 3a92f1c20c9e578b | 0 | none
+tile-1280x800-dark-03 | b7a40f4abd8906d2 | b7a40f4abd8906d2 | 0 | none
+tile-1280x800-dark-04 | 6bfc6e304794ab99 | 6bfc6e304794ab99 | 0 | none
+tile-1280x800-dark-05 | 90940f0a34e500c0 | 90940f0a34e500c0 | 0 | none
+tile-1280x800-dark-06 | 9466623190238bb7 | 9466623190238bb7 | 0 | none
+tile-1280x800-dark-07 | 31a064524cdb2f97 | 31a064524cdb2f97 | 0 | none
+tile-1280x800-dark-08 | 3bb2bebe4fe49b82 | 3bb2bebe4fe49b82 | 0 | none
+tile-1280x800-dark-09 | be8ea07cb3f3f80d | be8ea07cb3f3f80d | 0 | none
+tile-1280x800-light-01 | 6d7e066b551c8d8b | 6d7e066b551c8d8b | 0 | none
+tile-1280x800-light-02 | 6a459054c1f52896 | 6a459054c1f52896 | 0 | none
+tile-1280x800-light-03 | 1e57ab7b0b520814 | 1e57ab7b0b520814 | 0 | none
+tile-1280x800-light-04 | 95c7afd2bb86baac | 95c7afd2bb86baac | 0 | none
+tile-1280x800-light-05 | 42c159cbb4b0a8d7 | 42c159cbb4b0a8d7 | 0 | none
+tile-1280x800-light-06 | b6fd31fb4938aaa4 | b6fd31fb4938aaa4 | 0 | none
+tile-1280x800-light-07 | 94214e2bb732d7cf | 94214e2bb732d7cf | 0 | none
+tile-1280x800-light-08 | 4859705b2ad887d0 | 4859705b2ad887d0 | 0 | none
+tile-1280x800-light-09 | 98048011ab3e2067 | 98048011ab3e2067 | 0 | none
+focus-button | 1ba23f8c13174111 | 1ba23f8c13174111 | 0 | none
+focus-icon-button | 1f7930e83d3f73ad | 1f7930e83d3f73ad | 0 | none
+focus-input | 1cae4d837b927746 | 1cae4d837b927746 | 0 | none
+focus-select | 5032ad13a01fbed1 | 5032ad13a01fbed1 | 0 | none
+focus-tabs | 119ac4c5e42cf5a8 | 119ac4c5e42cf5a8 | 0 | none
+focus-sidebar-item | 05c44c7edac3a836 | 05c44c7edac3a836 | 0 | none
+focus-tree-row | 53b862b38f8e2536 | 53b862b38f8e2536 | 0 | none
+focus-table | 6a799ee023341453 | 6a799ee023341453 | 0 | none
+focus-panel | 9725371dcf991178 | 9725371dcf991178 | 0 | none
+focus-dock | ecb1b29a82fc7aaf | ecb1b29a82fc7aaf | 0 | none
+focus-toolbar | b34327720da53614 | b34327720da53614 | 0 | none
+focus-menu | aae45f8a67f37640 | aae45f8a67f37640 | 0 | none
+focus-tooltip | 439ec674920962ef | 439ec674920962ef | 0 | none
+focus-dialog | 0f47fb0c9a732fdf | 0f47fb0c9a732fdf | 0 | none
+focus-toast | c232a27a65784b49 | c232a27a65784b49 | 0 | none
+focus-badge | 4107930ef8a20689 | 4107930ef8a20689 | 0 | none
+focus-empty-state | 8e77153a2e056f0a | 8e77153a2e056f0a | 0 | none
+focus-skeleton | bfbe4ad07e187fa0 | bfbe4ad07e187fa0 | 0 | none
+focus-status-bar | 1df779dbc6df43e8 | 1df779dbc6df43e8 | 0 | none
+focus-split-pane | b558cb88706db106 | b558cb88706db106 | 0 | none
+focus-logo | 1df779dbc6df43e8 | 1df779dbc6df43e8 | 0 | none

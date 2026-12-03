@@ -1,0 +1,23 @@
+scene: focus-skeleton
+image: docs/design/screens/gallery/before/focus-skeleton.png
+pixels: 1440x900
+sha256: bfbe4ad07e187fa0b7eecb6a0eb51860854d23fef0b5d0562c256892a9bbca74
+frame: 161 distinct colours, 68.2% dominant
+taken: 2026-12-03T01:24:18.518Z
+
+section: skeleton — Skeleton
+focusable in section: 0
+focused: none
+selector resolves: null
+focused tag: none — 
+focus method: none
+focus-visible: null
+outline: none
+outline-offset: none
+ring drawn: no focus to draw one from
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: null
+focused box: none
+scrolled to: 5660
+sections in frame: empty-state, skeleton, status-bar, split-pane, logo
+this section in frame: true

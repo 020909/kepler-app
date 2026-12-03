@@ -1,0 +1,17 @@
+scene: tile-1440x900-dark-04
+image: docs/design/screens/gallery/after/tile-1440x900-dark-04.png
+pixels: 1440x900
+sha256: 9591ebf6e72a487a3832336f34c42f6e3f7d51499eb9071150c1eb9e3717ee6f
+frame: 186 distinct colours, 48.9% dominant
+taken: 2026-12-03T01:24:52.038Z
+
+tile: 4 of 8
+scroll: 2576 (asked 2576)
+covers: 2576–3476 of 6588 px
+header: static — a tiled pass does not paint the sticky banner over the content
+sections: table, panel, dock
+specimens whole in frame: 11
+specimens crossing this tile's edge: dock:bottom, dock:right
+horizontal overflow: 0px
+
+whole: table:default, table:sorted, table:selected, table:hover, table:empty, table:compact, panel:default, panel:with-actions, panel:with-foot, panel:collapsed, panel:busy

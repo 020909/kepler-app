@@ -1,0 +1,17 @@
+scene: tile-1440x900-dark-01
+image: docs/design/screens/gallery/before/tile-1440x900-dark-01.png
+pixels: 1440x900
+sha256: 68a260a2c85d58b720737eee055dc65800a752bcae1dfdde9617a905bc614c77
+frame: 361 distinct colours, 48.5% dominant
+taken: 2026-12-03T01:20:26.265Z
+
+tile: 1 of 8
+scroll: 0 (asked 0)
+covers: 0–900 of 6588 px
+header: static — a tiled pass does not paint the sticky banner over the content
+sections: button
+specimens whole in frame: 10
+specimens crossing this tile's edge: button:large
+horizontal overflow: 0px
+
+whole: button:default, button:primary, button:ghost, button:danger, button:hover, button:pressed, button:focus, button:disabled, button:busy, button:small

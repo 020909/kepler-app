@@ -1,0 +1,23 @@
+scene: focus-empty-state
+image: docs/design/screens/gallery/after/focus-empty-state.png
+pixels: 1440x900
+sha256: 8e77153a2e056f0a81f6c1c89f5995a0710b95b4856a976859a572d0c9bb50ea
+frame: 174 distinct colours, 65.3% dominant
+taken: 2026-12-03T01:28:26.988Z
+
+section: empty-state — Empty state
+focusable in section: 1
+focused: div#root > div.gal > section#gal-empty-state.gal-section:nth-of-type(18) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(2) > div.gal-stage > div.k-empty > div.k-empty-action > button.k-btn
+selector resolves: true
+focused tag: button — Open a folder
+focus method: keyboard · 75 Tab presses
+focus-visible: true
+outline: 2px solid rgb(59, 130, 246)
+outline-offset: 2px
+ring drawn: true
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: true
+focused box: 108x32 at 385,229
+scrolled to: 5346
+sections in frame: badge, empty-state, skeleton, status-bar, split-pane
+this section in frame: true

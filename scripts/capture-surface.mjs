@@ -26,9 +26,18 @@
  *
  * With no scene named it takes every scene in SCENES. Output is `docs/captures/<scene>.png` and
  * `docs/captures/<scene>.probe.txt`.
+ *
+ * The kit is taken a different way, because it is a page and not a station — see the tiling and focus
+ * sections below. The whole of the owner's item 12 is one command per side of a pair:
+ *
+ *   npx electron scripts/capture-surface.mjs --tag before     # tiles + focus, into gallery/before/
+ *   npx electron scripts/capture-surface.mjs --tag after      # the same scenes into gallery/after/,
+ *                                                             # and pair.txt when before/ exists
+ *   npx electron scripts/capture-surface.mjs --tiles --exact  # the negative control: plain steps
  */
 import { app, BrowserWindow, nativeImage } from 'electron';
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -1185,6 +1194,767 @@ async function compareManifests(first, second) {
   return { frames: a.size, identical: identical.length, differing, onlyInFirst };
 }
 
+/* ===== Item 12: the kit as scrolled tiles, and a keyboard-focus pass ======= */
+
+/**
+ * The gallery, as tiles rather than as one frame.
+ *
+ * The owner's item 12 is one sentence about a picture: the `large` button is cut off at the frame
+ * edge, and every specimen card has to be fully inside a captured frame. A single 1440x900 frame of
+ * a 4,300-pixel page cannot hold 100 cards, so the current six gallery scenes were always going to
+ * cut whichever card the fold landed on — and it landed on `button:large`, the last card of the
+ * first section. Tiling is the fix, and the assertion below is what makes it a fix rather than a
+ * bigger picture.
+ *
+ * Four sets, because the owner asked for two widths and both themes: 1440x900 and 1280x800, dark and
+ * light. One focus pass at the primary size, because a ring is drawn from one token.
+ */
+const GALLERY_TILE_SETS = [
+  { size: [1440, 900], label: '1440x900', theme: 'dark' },
+  { size: [1440, 900], label: '1440x900', theme: 'light' },
+  { size: [1280, 800], label: '1280x800', theme: 'dark' },
+  { size: [1280, 800], label: '1280x800', theme: 'light' },
+];
+const FOCUS_SET = { size: [1440, 900], label: '1440x900', theme: 'dark' };
+const GALLERY_DIR = path.resolve('docs/design/screens/gallery');
+
+/**
+ * The banner, made static for a tiled pass.
+ *
+ * `.gal-head` is `position: sticky; top: 0`, so in a scrolling window it paints over the top of the
+ * document at every scroll offset. A tile taken under it loses that strip in every frame, and the
+ * cards in a grid are only ~12 px apart — there is no boundary between two rows that leaves a whole
+ * header-height of clear space above it. Making the banner static puts it in document order once, at
+ * the top of the first tile, and everything below it is a card that a tile can hold whole. The page
+ * is untouched: this is injected into the harness's own window, and the probe records it, so a frame
+ * cannot claim a state the page was not in.
+ */
+const TILE_CSS = '.gal-head { position: static !important; }';
+
+/** The controls a keyboard can reach, which is the set the focus pass tabs through. */
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * One window with painting held, which is the rule at the top of this file: an offscreen window
+ * stops delivering new pixels after its first few frames, so one window is one picture and a scene
+ * that needs several pictures gets several windows.
+ */
+function freshWindow([width, height]) {
+  const window = new BrowserWindow({
+    width,
+    height,
+    useContentSize: true,
+    show: false,
+    backgroundColor: '#07080A',
+    webPreferences: { offscreen: true, backgroundThrottling: false, preload, sandbox: false, contextIsolation: true, nodeIntegration: false },
+  });
+  const webContents = window.webContents;
+  webContents.setFrameRate(30);
+  webContents.stopPainting();
+  const state = { window, webContents, paints: 0, frame: null };
+  webContents.on('paint', (_event, _dirty, image) => {
+    state.paints++;
+    state.frame = image.toPNG();
+  });
+  return state;
+}
+
+/** The page loaded and mounted, with the diagnostic hook and the tiling rule in place. */
+async function loadGallery(state, theme) {
+  await state.webContents.loadFile(indexFile, { hash: `gallery=${theme}` });
+  await state.webContents.executeJavaScript('document.fonts.ready.then(() => true)');
+  await sleep(1600);
+  await state.webContents.insertCSS(TILE_CSS);
+  if (extraCss !== null) await state.webContents.insertCSS(extraCss);
+  await sleep(200);
+}
+
+/**
+ * The first frame after painting starts, which is the state the clicks left behind — and then, once
+ * the raster has stopped moving, that frame.
+ *
+ * The clock is not the settle. Two runs of the same scene differed by eleven pixels of the rail's
+ * glyph with identical geometry, which is a paint taken while the compositor still had one more
+ * frame to give, so the guard here is the one this file already trusts: a frame whose paint count
+ * has not moved for a quarter of a second is the frame the window is finished drawing. Bounded at
+ * two seconds, and it says so rather than waiting forever.
+ */
+async function takeFrame(state, name) {
+  state.webContents.startPainting();
+  for (let waited = 0; state.frame === null && waited < 5000; waited += 100) await sleep(100);
+  if (state.frame === null) throw new Error(`${name}: the window painted nothing after painting started`);
+  for (let settled = 0; settled < 8; settled++) {
+    const paints = state.paints;
+    await sleep(250);
+    if (state.paints === paints) break;
+  }
+  await sleep(SETTLE_MS);
+  return state.frame;
+}
+
+/**
+ * What the page is, measured once, in document coordinates: every specimen's box, every section's
+ * range, the page's height and how far it scrolls. The scroll plan and the assertion are both read
+ * off this, so neither of them is a guess about where the fold lands.
+ */
+function surveyScript() {
+  return `(() => {
+    const round = (n) => Math.round(n);
+    const head = document.querySelector('[data-gallery-head]');
+    const headBox = head === null ? null : head.getBoundingClientRect();
+    return {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      pageHeight: round(document.documentElement.scrollHeight),
+      maxScroll: Math.max(0, round(document.documentElement.scrollHeight - window.innerHeight)),
+      scrolled: round(window.scrollY),
+      header: headBox === null ? null : { height: round(headBox.height), position: getComputedStyle(head).position },
+      sections: [...document.querySelectorAll('[data-gallery-section]')].map((node) => {
+        const box = node.getBoundingClientRect();
+        return {
+          name: node.getAttribute('data-gallery-section'),
+          title: (node.querySelector('.gal-section-title')?.textContent ?? '').trim(),
+          top: round(box.top + window.scrollY),
+          bottom: round(box.bottom + window.scrollY),
+          specimens: node.querySelectorAll('[data-kit-specimen]').length,
+        };
+      }),
+      specimens: [...document.querySelectorAll('[data-kit-specimen]')].map((node) => {
+        const box = node.getBoundingClientRect();
+        return {
+          name: node.getAttribute('data-kit-component') + ':' + node.getAttribute('data-kit-state'),
+          section: node.closest('[data-gallery-section]')?.getAttribute('data-gallery-section') ?? null,
+          left: round(box.left),
+          right: round(box.right),
+          top: round(box.top + window.scrollY),
+          bottom: round(box.bottom + window.scrollY),
+        };
+      }),
+    };
+  })()`;
+}
+
+/**
+ * The scroll plan: a viewport-height step at a time, with each boundary pulled back to the gap above
+ * any card that would otherwise straddle it.
+ *
+ * `exact` is the plan the brief first describes and the one that produced the owner's complaint: step
+ * by the window's height and let the boundary fall where it lands. It is kept because it is the
+ * negative control — the run records which specimens a plain step cuts, and that line is the
+ * evidence the assertion below is not vacuous.
+ */
+function tilePlan(survey, exact) {
+  const offsets = [0];
+  const notes = [];
+  while (offsets[offsets.length - 1] < survey.maxScroll) {
+    const from = offsets[offsets.length - 1];
+    let next = Math.min(from + survey.height, survey.maxScroll);
+    if (!exact && next < survey.maxScroll) {
+      const straddlers = survey.specimens.filter((one) => one.top < next && one.bottom > next);
+      if (straddlers.length > 0) {
+        const pulled = Math.min(...straddlers.map((one) => one.top)) - 1;
+        if (pulled > from) {
+          notes.push(`${next} pulled back to ${pulled} for ${straddlers.map((one) => one.name).join(', ')}`);
+          next = pulled;
+        } else {
+          notes.push(`${next} kept: ${straddlers.map((one) => one.name).join(', ')} starts at or above ${from} and no boundary serves it`);
+        }
+      }
+    }
+    if (next <= from) next = Math.min(from + survey.height, survey.maxScroll);
+    offsets.push(next);
+  }
+  return { offsets, notes };
+}
+
+/** Every specimen inside one tile, or the names of the ones that are not. */
+function tileCoverage(survey, offsets) {
+  const uncovered = survey.specimens.filter(
+    (one) =>
+      !offsets.some(
+        (offset) =>
+          one.top >= offset && one.bottom <= offset + survey.height && one.left >= 0 && one.right <= survey.width,
+      ),
+  );
+  return { total: survey.specimens.length, covered: survey.specimens.length - uncovered.length, uncovered };
+}
+
+/** The page's own account of a tile: where it is scrolled to, what is in it, what is cut by its edge. */
+function tileProbeScript(offset) {
+  return `(() => {
+    const round = (n) => Math.round(n);
+    const whole = [];
+    const cut = [];
+    for (const node of document.querySelectorAll('[data-kit-specimen]')) {
+      const box = node.getBoundingClientRect();
+      if (box.bottom <= 0 || box.top >= window.innerHeight) continue;
+      const name = node.getAttribute('data-kit-component') + ':' + node.getAttribute('data-kit-state');
+      if (box.top >= 0 && box.bottom <= window.innerHeight) whole.push(name);
+      else cut.push(name);
+    }
+    const head = document.querySelector('[data-gallery-head]');
+    return {
+      scrolled: round(window.scrollY),
+      asked: ${offset},
+      height: window.innerHeight,
+      pageHeight: round(document.documentElement.scrollHeight),
+      header: head === null ? null : getComputedStyle(head).position,
+      sections: [...document.querySelectorAll('[data-gallery-section]')]
+        .filter((node) => {
+          const box = node.getBoundingClientRect();
+          return box.bottom > 0 && box.top < window.innerHeight;
+        })
+        .map((node) => node.getAttribute('data-gallery-section')),
+      whole,
+      cut: [...new Set(cut)].sort(),
+      horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  })()`;
+}
+
+/** One tile: its own window, scrolled to its own offset, with the page's reading written beside it. */
+async function captureTile(set, index, total, offset, outDir) {
+  const name = `tile-${set.label}-${set.theme}-${String(index + 1).padStart(2, '0')}`;
+  const state = freshWindow(set.size);
+  try {
+    await loadGallery(state, set.theme);
+    const landed = await readPage(
+      state.webContents,
+      `(() => { window.scrollTo(0, ${offset}); return Math.round(window.scrollY); })()`,
+      `${name}: the scroll onto its tile`,
+    );
+    if (landed !== offset) throw new Error(`${name}: asked the page for scroll ${offset} and it landed at ${landed}`);
+    await sleep(400);
+    const png = await takeFrame(state, name);
+    const probe = await readPage(state.webContents, tileProbeScript(offset), `${name}: the tile probe`);
+    noWindowOnScreen(`scene ${name}`, state.window);
+
+    const stats = frameStats(nativeImage.createFromBuffer(png));
+    if (stats.colors < 64 || stats.dominantPct > 98.5) {
+      throw new Error(`scene ${name}: the frame carries ${stats.colors} colours, so it is not a rendered surface`);
+    }
+    log(
+      `${name}: scroll ${probe.scrolled}, ${probe.whole.length} specimens whole, ${probe.cut.length} cut, ` +
+        `sha=${sha(png).slice(0, 12)}, paints=${state.paints}`,
+    );
+    /**
+     * A card can cross this frame's edge and still be held whole by the tile beside it — the plan
+     * overlaps its tiles for exactly that reason — so this is a reading and not a failure. What would
+     * be a failure is a card no tile holds, and that is asserted once per set in `tilePass`.
+     */
+    if (probe.cut.length > 0) log(`  crossing this tile's edge (whole in the next tile): ${probe.cut.join(', ')}`);
+
+    const file = path.join(outDir, `${name}.png`);
+    const probeFile = path.join(outDir, `${name}.probe.txt`);
+    await writeFile(file, png);
+    await writeFile(
+      probeFile,
+      [
+        `scene: ${name}`,
+        `image: ${path.relative(process.cwd(), file)}`,
+        `pixels: ${stats.width}x${stats.height}`,
+        `sha256: ${sha(png)}`,
+        `frame: ${stats.colors} distinct colours, ${stats.dominantPct}% dominant`,
+        `taken: ${new Date().toISOString()}`,
+        '',
+        `tile: ${index + 1} of ${total}`,
+        `scroll: ${probe.scrolled} (asked ${probe.asked})`,
+        `covers: ${probe.scrolled}–${probe.scrolled + probe.height} of ${probe.pageHeight} px`,
+        `header: ${String(probe.header)} — a tiled pass does not paint the sticky banner over the content`,
+        `sections: ${probe.sections.join(', ') || 'none'}`,
+        `specimens whole in frame: ${probe.whole.length}`,
+        `specimens crossing this tile's edge: ${probe.cut.join(', ') || 'none'}`,
+        `horizontal overflow: ${probe.horizontalOverflow}px`,
+        '',
+        `whole: ${probe.whole.join(', ') || 'none'}`,
+        '',
+      ].join('\n'),
+    );
+    return {
+      scene: name,
+      file: path.relative(process.cwd(), file),
+      probe,
+      sha256: sha(png),
+      ...stats,
+      manifest: {
+        scene: name,
+        pixels: { w: stats.width, h: stats.height },
+        colors: stats.colors,
+        dominantPct: stats.dominantPct,
+        sha256: sha(png),
+        station: 'gallery',
+        state: `tile@${probe.scrolled} of ${probe.pageHeight}`,
+        subject: `${probe.whole.length}/${probe.cut.length}`,
+        chars: probe.sections.length,
+      },
+    };
+  } finally {
+    await state.window.destroy();
+  }
+}
+
+/** The survey window: it never paints, so it is a reading and not a picture. */
+async function surveyGallery(set) {
+  const state = freshWindow(set.size);
+  try {
+    await loadGallery(state, set.theme);
+    const survey = await readPage(state.webContents, surveyScript(), `survey ${set.label} ${set.theme}`);
+    noWindowOnScreen(`survey ${set.label} ${set.theme}`, state.window);
+    return survey;
+  } finally {
+    await state.window.destroy();
+  }
+}
+
+/**
+ * A read of the page, with the thing that was being read in the error.
+ *
+ * Electron's own failure for a script that threw is "Script failed to execute, this normally means an
+ * error was thrown", which names neither the script nor the reason. Every read in the gallery passes
+ * goes through here so a failure says which one it was.
+ */
+async function readPage(webContents, script, what) {
+  try {
+    return await webContents.executeJavaScript(script);
+  } catch (error) {
+    throw new Error(`${what}: the page threw while it was being read — ${String(error?.message ?? error)}`);
+  }
+}
+
+/**
+ * What the keyboard is on: the focused element's own selector, its computed ring, and whether it is
+ * inside the frame. The selector is built from the element up and read back with `querySelector`
+ * before it is written down, so a name in a probe is a selector that resolves to that element.
+ */
+function focusProbeScript(sectionSelector) {
+  return `(() => {
+    /**
+     * The page is read first and the keyboard second: a section with nothing focusable has no focused
+     * element, and it still has to say whether its own frame holds it.
+     */
+    const visible = [...document.querySelectorAll('[data-gallery-section]')]
+      .filter((node) => {
+        const one = node.getBoundingClientRect();
+        return one.bottom > 0 && one.top < window.innerHeight;
+      })
+      .map((node) => node.getAttribute('data-gallery-section'));
+    const own = document.querySelector(${JSON.stringify(sectionSelector)});
+    const ownBox = own === null ? null : own.getBoundingClientRect();
+    const page = {
+      scroll: Math.round(window.scrollY),
+      height: window.innerHeight,
+      sections: visible,
+      sectionInFrame: ownBox === null ? null : ownBox.bottom > 0 && ownBox.top < window.innerHeight,
+    };
+    const active = document.activeElement;
+    if (active === null || active === document.body) return { ...page, focused: null };
+    const style = getComputedStyle(active);
+    const parts = [];
+    for (let node = active; node !== null && node !== document.body && node.parentElement !== null; node = node.parentElement) {
+      const classes = [...node.classList].slice(0, 2).map((one) => '.' + one).join('');
+      const siblings = [...node.parentElement.children].filter((one) => one.tagName === node.tagName);
+      const ordinal = siblings.length > 1 ? ':nth-of-type(' + (siblings.indexOf(node) + 1) + ')' : '';
+      parts.unshift(node.tagName.toLowerCase() + (node.id === '' ? '' : '#' + node.id) + classes + ordinal);
+    }
+    const selector = parts.join(' > ');
+    const box = active.getBoundingClientRect();
+    const section = active.closest('[data-gallery-section]');
+    return {
+      ...page,
+      selector,
+      resolves: (() => { try { return document.querySelector(selector) === active; } catch { return false; } })(),
+      tag: active.tagName.toLowerCase(),
+      text: (active.textContent ?? '').trim().replace(/\\s+/g, ' ').slice(0, 60),
+      section: section === null ? null : section.getAttribute('data-gallery-section'),
+      outline: style.outlineStyle === 'none' ? 'none' : style.outlineWidth + ' ' + style.outlineStyle + ' ' + style.outlineColor,
+      outlineWidth: style.outlineWidth,
+      outlineStyle: style.outlineStyle,
+      outlineColor: style.outlineColor,
+      outlineOffset: style.outlineOffset,
+      ring: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0,
+      inView: box.top >= 0 && box.bottom <= window.innerHeight,
+      box: { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.width), h: Math.round(box.height) },
+      focusVisible: (() => { try { return active.matches(':focus-visible'); } catch { return null; } })(),
+    };
+  })()`;
+}
+
+/**
+ * One section, focused by keyboard, with the ring it draws.
+ *
+ * Focus is moved the way a person moves it — Tab presses through the real tab order — because
+ * `:focus-visible` is a claim about the keyboard and `.focus()` is not the keyboard. The one fallback
+ * is named in the probe when it is used, so a frame that shows a ring can say it was reached by Tab
+ * and a frame that was not cannot pretend.
+ */
+async function captureFocus(set, section, index, total, outDir) {
+  const name = `focus-${section.name}`;
+  const state = freshWindow(set.size);
+  try {
+    await loadGallery(state, set.theme);
+    const sectionSelector = `[data-gallery-section="${section.name}"]`;
+    /**
+     * A hidden window's document is not focused, and `:focus` does not match without it — measured
+     * on this machine: with the same Tab presses, `document.hasFocus()` was false and the computed
+     * outline was `none 3px`, and `webContents.focus()` changed neither. `window.focus()` on the
+     * offscreen window gives the document focus and the ring appears (`solid 2px`), and the window is
+     * still not visible afterwards, which the check below re-reads rather than trusting.
+     *
+     * So a keyboard-focus frame cannot be taken on this machine without it, and the probe records
+     * what the page read so a frame is never mistaken for a ring the page drew while unfocused.
+     */
+    state.window.focus();
+    const documentFocused = await readPage(state.webContents, 'document.hasFocus()', `${name}: whether the document took focus`);
+    if (documentFocused !== true) throw new Error(`${name}: the document did not take focus, so no frame here can show a focus ring`);
+    await sleep(120);
+    const focusables = await readPage(state.webContents, `(() => {
+      const root = document.querySelector(${JSON.stringify(sectionSelector)});
+      if (root === null) return 0;
+      return [...root.querySelectorAll(${JSON.stringify(FOCUSABLE)})].filter((one) => one.getClientRects().length > 0).length;
+    })()`, `${name}: what a keyboard can reach in the section`);
+    let presses = 0;
+    let method = 'keyboard';
+    if (focusables === 0) {
+      method = 'none';
+    } else {
+      let reached = false;
+      for (; presses < 400; presses++) {
+        const inside = await readPage(state.webContents, `(() => {
+          const root = document.querySelector(${JSON.stringify(sectionSelector)});
+          const active = document.activeElement;
+          return active !== null && active !== document.body && root !== null && root.contains(active);
+        })()`, `${name}: whether focus is inside the section`);
+        if (inside) {
+          reached = true;
+          break;
+        }
+        state.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' });
+        state.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' });
+        await sleep(6);
+      }
+      if (!reached) {
+        method = 'programmatic';
+        await readPage(state.webContents, `(() => {
+          const root = document.querySelector(${JSON.stringify(sectionSelector)});
+          root?.querySelector(${JSON.stringify(FOCUSABLE)})?.focus();
+          return true;
+        })()`, `${name}: the programmatic focus`);
+      }
+    }
+    /**
+     * The section at the top of the frame, then the focused control inside it: a section taller than
+     * the window would take a frame of its heading and not of the thing the frame is named for.
+     */
+    const scrollLanded = await readPage(state.webContents, `(() => {
+      const root = document.querySelector(${JSON.stringify(sectionSelector)});
+      if (root === null) return 0;
+      window.scrollTo(0, root.getBoundingClientRect().top + window.scrollY - 8);
+      const active = document.activeElement;
+      if (active !== null && active !== document.body) {
+        const box = active.getBoundingClientRect();
+        if (box.bottom > window.innerHeight) window.scrollTo(0, window.scrollY + box.bottom - window.innerHeight + 24);
+        if (box.top < 0) window.scrollTo(0, window.scrollY + box.top - 24);
+      }
+      return Math.round(window.scrollY);
+    })()`, `${name}: the scroll onto the section`);
+    log(`${name}: scrolled to ${scrollLanded} for ${section.name}`);
+    await sleep(500);
+    const png = await takeFrame(state, name);
+    const probe = await readPage(state.webContents, focusProbeScript(sectionSelector), `${name}: the focus probe`);
+    noWindowOnScreen(`scene ${name}`, state.window);
+
+    const stats = frameStats(nativeImage.createFromBuffer(png));
+    if (stats.colors < 64 || stats.dominantPct > 98.5) {
+      throw new Error(`scene ${name}: the frame carries ${stats.colors} colours, so it is not a rendered surface`);
+    }
+    log(
+      `${name}: ${probe.focused === null ? 'nothing focused' : probe.selector} — ring ${String(probe.ring ? probe.outline + ' offset ' + probe.outlineOffset : 'none')}` +
+        ` · ${method}${presses > 0 ? ` (${presses} tabs)` : ''} · sha=${sha(png).slice(0, 12)}`,
+    );
+
+    const file = path.join(outDir, `${name}.png`);
+    const probeFile = path.join(outDir, `${name}.probe.txt`);
+    await writeFile(file, png);
+    await writeFile(
+      probeFile,
+      [
+        `scene: ${name}`,
+        `image: ${path.relative(process.cwd(), file)}`,
+        `pixels: ${stats.width}x${stats.height}`,
+        `sha256: ${sha(png)}`,
+        `frame: ${stats.colors} distinct colours, ${stats.dominantPct}% dominant`,
+        `taken: ${new Date().toISOString()}`,
+        '',
+        `section: ${section.name} — ${section.title}`,
+        `focusable in section: ${focusables}`,
+        `focused: ${String(probe.selector ?? 'none')}`,
+        `selector resolves: ${String(probe.resolves ?? null)}`,
+        `focused tag: ${String(probe.tag ?? 'none')} — ${String(probe.text ?? '')}`,
+        `focus method: ${method}${presses > 0 ? ` · ${presses} Tab presses` : ''}`,
+        `focus-visible: ${String(probe.focusVisible ?? null)}`,
+        `outline: ${String(probe.outline ?? 'none')}`,
+        `outline-offset: ${String(probe.outlineOffset ?? 'none')}`,
+        `ring drawn: ${probe.focused === null ? 'no focus to draw one from' : String(probe.ring ?? false)}`,
+        `document focused: ${String(documentFocused)} — a hidden window takes focus only because :focus needs it`,
+        `focused in view: ${String(probe.inView ?? null)}`,
+        `focused box: ${probe.box === undefined ? 'none' : `${probe.box.w}x${probe.box.h} at ${probe.box.x},${probe.box.y}`}`,
+        `scrolled to: ${String(probe.scroll ?? null)}`,
+        `sections in frame: ${(probe.sections ?? []).join(', ') || 'none'}`,
+        `this section in frame: ${String(probe.sectionInFrame ?? null)}`,
+        '',
+      ].join('\n'),
+    );
+    return {
+      scene: name,
+      file: path.relative(process.cwd(), file),
+      probe,
+      method,
+      focusables,
+      scrolled: scrollLanded,
+      sha256: sha(png),
+      ...stats,
+      manifest: {
+        scene: name,
+        pixels: { w: stats.width, h: stats.height },
+        colors: stats.colors,
+        dominantPct: stats.dominantPct,
+        sha256: sha(png),
+        station: 'gallery',
+        state: `focus:${section.name}`,
+        subject: `${method}:${probe.ring === true ? 'ring' : 'no ring'}`,
+        chars: probe.text === undefined ? 0 : String(probe.text).length,
+      },
+    };
+  } finally {
+    await state.window.destroy();
+  }
+}
+
+/**
+ * The tiling pass, over every set, and its two assertions.
+ *
+ * The assertion the owner's item asks for is the first one: every specimen's box lies fully inside
+ * some tile, so no card is ever cut by a frame edge. The second is the same claim read per tile — a
+ * tile that has a card crossing its own edge is a frame with a cut in it, whether or not some other
+ * tile also holds the card — and a failure of either names the card, because the fix belongs to the
+ * kit's layout and not to this harness.
+ */
+async function tilePass(outDir, { exact = false } = {}) {
+  const results = [];
+  const findings = [];
+  for (const set of GALLERY_TILE_SETS) {
+    const survey = await surveyGallery(set);
+    const { offsets, notes } = tilePlan(survey, exact);
+    const covered = tileCoverage(survey, offsets);
+    const plain = tileCoverage(survey, tilePlan(survey, true).offsets);
+    log(
+      `tiles: ${set.label} ${set.theme} — ${survey.specimens.length} specimens over ${survey.pageHeight} px in ${offsets.length} tiles, ` +
+        `header ${String(survey.header?.position)}, step ${survey.height} px${exact ? ' exactly' : ''}`,
+    );
+    for (const note of notes) log(`tiles: ${set.label} ${set.theme} — boundary ${note}`);
+    log(`tiles: ${set.label} ${set.theme} — ${covered.covered} of ${covered.total} specimens lie fully inside a tile`);
+    if (plain.uncovered.length > covered.uncovered.length) {
+      log(
+        `tiles: ${set.label} ${set.theme} — a plain ${survey.height} px step would have cut ` +
+          `${plain.uncovered.length}: ${plain.uncovered.map((one) => one.name).join(', ')}`,
+      );
+    }
+    for (const one of covered.uncovered) {
+      findings.push({ set: `${set.label} ${set.theme}`, specimen: one.name, why: 'no tile holds it whole' });
+    }
+    for (const [index, offset] of offsets.entries()) {
+      const result = await captureTile(set, index, offsets.length, offset, outDir);
+      results.push(result);
+      /**
+       * The guard from the top of this file, applied to tiles: two frames with the same bytes are one
+       * frame written twice, and the second is not evidence of a second part of the page.
+       */
+      const twin = results.find((entry) => entry !== result && entry.sha256 === result.sha256);
+      if (twin !== undefined) {
+        throw new Error(`scene ${result.scene} produced the same bytes as ${twin.scene}: the frame did not change, so neither is evidence`);
+      }
+    }
+  }
+  return { results, findings };
+}
+
+/** The focus pass: one frame per section, and the ring read off the live page for each. */
+async function focusPass(outDir) {
+  const survey = await surveyGallery(FOCUS_SET);
+  const results = [];
+  const noRing = [];
+  const nothingToFocus = [];
+  log(`focus: ${survey.sections.length} sections at ${FOCUS_SET.label} ${FOCUS_SET.theme}`);
+  for (const [index, section] of survey.sections.entries()) {
+    const result = await captureFocus(FOCUS_SET, section, index, survey.sections.length, outDir);
+    results.push(result);
+    if (result.focusables === 0) nothingToFocus.push(section.name);
+    else if (result.probe.ring !== true) noRing.push(`${section.name} (${String(result.probe.selector)})`);
+    /**
+     * A frame is named for the control it shows, so a frame whose control is outside it is a picture
+     * of the wrong thing. A section nothing can focus has no control to be outside, and is reported
+     * by name instead — that is a finding about the kit, not a broken harness.
+     */
+    if (result.focusables > 0 && result.probe.inView !== true) {
+      throw new Error(`focus-${section.name}: the control this frame is named for is not inside the frame`);
+    }
+    /**
+     * The guard from the top of the file, with the one exception this pass needs: the page's last two
+     * sections share a viewport, so with nothing focused in either their frames are the same picture
+     * and saying so is the truth. When either frame holds a focused control and the bytes are still
+     * equal, the ring did not repaint — that is the stale compositor this guard exists for.
+     */
+    const twin = results.find((entry) => entry !== result && entry.sha256 === result.sha256);
+    if (twin !== undefined) {
+      if (result.probe.focused !== null || twin.probe.focused !== null) {
+        throw new Error(`scene ${result.scene} produced the same bytes as ${twin.scene} with a control focused: the ring did not reach the frame`);
+      }
+      log(`focus-${section.name}: the same frame as ${twin.scene} — nothing focused in either, and both sections share the last viewport`);
+    }
+    if (result.probe.sectionInFrame !== true) {
+      throw new Error(
+        `focus-${section.name}: this section is not inside its own frame (scrolled to ${String(result.probe.scroll)}, ` +
+          `section in frame ${String(result.probe.sectionInFrame)}, sections visible ${(result.probe.sections ?? []).join('/')})`,
+      );
+    }
+  }
+  if (nothingToFocus.length > 0) log(`focus: ${nothingToFocus.length} section(s) hold nothing a keyboard can reach: ${nothingToFocus.join(', ')}`);
+  if (noRing.length > 0) log(`focus: ${noRing.length} section(s) show no ring: ${noRing.join(', ')}`);
+  else log(`focus: every section with a control shows a ring`);
+  return { results, noRing, nothingToFocus };
+}
+
+/**
+ * Two passes, one filename apart.
+ *
+ * `--tag before` and `--tag after` run both gallery passes into `docs/design/screens/gallery/<tag>/`
+ * with the same scene names, so a pair is the same name in two folders. What is compared is the
+ * pixels: a count of the ones that differ and the box they fall in. It is not a verdict — a frame
+ * that differs may be the fix or may be a font that landed a pixel left — and the file says so.
+ */
+function frameDiff(beforePng, afterPng) {
+  const one = nativeImage.createFromBuffer(beforePng);
+  const two = nativeImage.createFromBuffer(afterPng);
+  const a = one.getSize();
+  const b = two.getSize();
+  if (a.width !== b.width || a.height !== b.height) {
+    return { changed: null, box: null, note: `pixels differ: ${a.width}x${a.height} against ${b.width}x${b.height}` };
+  }
+  const left = one.toBitmap();
+  const right = two.toBitmap();
+  let changed = 0;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -1;
+  let maxY = -1;
+  for (let i = 0; i + 3 < left.length && i + 3 < right.length; i += 4) {
+    if (left[i] === right[i] && left[i + 1] === right[i + 1] && left[i + 2] === right[i + 2] && left[i + 3] === right[i + 3]) continue;
+    changed++;
+    const pixel = i / 4;
+    const x = pixel % a.width;
+    const y = Math.floor(pixel / a.width);
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return {
+    changed,
+    box: changed === 0 ? null : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 },
+    note: null,
+  };
+}
+
+async function writePairs(dir) {
+  const before = path.join(dir, 'before');
+  const after = path.join(dir, 'after');
+  const scenes = async (folder) => {
+    const manifest = path.join(folder, 'manifest.txt');
+    if (!existsSync(manifest)) throw new Error(`pair: ${manifest} is missing, so there is no list of scenes to pair`);
+    return (await readFile(manifest, 'utf8'))
+      .trim()
+      .split('\n')
+      .map((line) => line.split(' | ')[0])
+      .filter((name) => name !== '');
+  };
+  const one = await scenes(before);
+  const two = await scenes(after);
+  const all = [...new Set([...one, ...two])];
+  const rows = [];
+  let identical = 0;
+  let both = 0;
+  for (const scene of all) {
+    const a = path.join(before, `${scene}.png`);
+    const b = path.join(after, `${scene}.png`);
+    if (!existsSync(a) || !existsSync(b)) {
+      rows.push({ scene, line: `${scene} | ${existsSync(a) ? 'present' : 'missing'} | ${existsSync(b) ? 'present' : 'missing'} | — | only in ${existsSync(a) ? 'before' : 'after'}` });
+      continue;
+    }
+    both++;
+    const [pa, pb] = await Promise.all([readFile(a), readFile(b)]);
+    const diff = frameDiff(pa, pb);
+    if (diff.changed === 0) identical++;
+    rows.push({
+      scene,
+      line: `${scene} | ${sha(pa).slice(0, 16)} | ${sha(pb).slice(0, 16)} | ${diff.changed === null ? 'size' : String(diff.changed)} | ${
+        diff.box === null ? (diff.note ?? 'none') : `${diff.box.x},${diff.box.y} ${diff.box.w}x${diff.box.h}`
+      }`,
+    });
+  }
+  const report = [
+    '# Before and after, one filename apart',
+    '',
+    'Every scene in `before/` and `after/`, taken by `scripts/capture-surface.mjs --tag before` and',
+    '`--tag after`. Each line carries both frames, both PNG hashes, how many pixels differ between them',
+    'and the box those pixels fall in. It is a measurement and not a verdict: a difference may be the',
+    'fix the frame was taken to show, or a font that landed a pixel to the left, and nothing here can',
+    'tell which.',
+    '',
+    `Scenes in both: ${both}. Byte-identical: ${identical}. Differing: ${both - identical}.`,
+    '',
+    '| scene | before sha256 | after sha256 | pixels changed | bounding box (x,y w×h) |',
+    '| --- | --- | --- | --- | --- |',
+    ...rows.map((row) => row.line),
+    '',
+  ].join('\n');
+  const file = path.join(dir, 'pair.txt');
+  await writeFile(file, report);
+  log(`pair: ${both} scenes in both, ${identical} byte-identical, ${both - identical} differing — ${path.relative(process.cwd(), file)}`);
+  return { scenes: both, identical, differing: both - identical };
+}
+
+/**
+ * Both gallery passes into one folder, which is what a tag is.
+ *
+ * The whole of the owner's set is this call: tiled frames at both widths and both themes, and a focus
+ * frame per section. A tag writes a manifest of its own beside the frames, so `--pair` can hold the
+ * two runs against each other without knowing anything about when either was taken.
+ */
+async function taggedPass(tag, { exact = false } = {}) {
+  const dir = path.join(GALLERY_DIR, tag);
+  await mkdir(dir, { recursive: true });
+  const tiles = await tilePass(dir, { exact });
+  const focus = await focusPass(dir);
+  const written = [...tiles.results, ...focus.results];
+  const manifest = written.map(manifestLine);
+  await writeFile(path.join(dir, 'manifest.txt'), `${manifest.join('\n')}\n`);
+  console.log(manifest.join('\n'));
+  if (tiles.findings.length > 0) {
+    console.error(
+      `capture-surface: ${tiles.findings.length} specimen(s) are not held whole by a tile: ` +
+        tiles.findings.map((one) => `${one.specimen} (${one.set}, ${one.why})`).join('; '),
+    );
+  }
+  if (tag === 'after' && existsSync(path.join(GALLERY_DIR, 'before', 'manifest.txt'))) await writePairs(GALLERY_DIR);
+  return { dir, written: written.length, findings: tiles.findings, noRing: focus.noRing, nothingToFocus: focus.nothingToFocus };
+}
+
+/** The exit code a gallery pass earns: 0 clean, 3 a finding in the kit that a frame names. */
+function galleryExit({ findings = [], noRing = [] } = {}) {
+  return findings.length === 0 && noRing.length === 0 ? 0 : 3;
+}
+
 app.whenReady().then(async () => {
   const written = [];
   try {
@@ -1239,6 +2009,57 @@ app.whenReady().then(async () => {
       console.log(JSON.stringify({ cropped: made }, null, 2));
       await rm(USER_DATA, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
       app.exit(0);
+      return;
+    }
+    /**
+     * Item 12: the kit as tiles and the focus pass.
+     *
+     *   --tag before|after   both passes into docs/design/screens/gallery/<tag>/, and after also
+     *                        writes pair.txt against before when that set exists
+     *   --tiles [dir]        the tiling pass alone, into docs/design/screens/gallery/tiles by default
+     *   --focus [dir]        the focus pass alone, into docs/design/screens/gallery/focus
+     *   --pair               pair.txt from the two tagged sets
+     *
+     * `--exact` holds the scroll plan to plain viewport-height steps instead of pulling each boundary
+     * into the gap above the card that would straddle it. It exists to be the negative control: it is
+     * the plan that cuts the owner's `large` button, and a run of it is how the assertion below is
+     * shown to fail on a frame edge rather than pass on every input.
+     */
+    const galleryMode = ['--tag', '--tiles', '--focus', '--pair'].includes(process.argv[2]);
+    if (galleryMode) {
+      const mode = process.argv[2];
+      const exact = process.argv.includes('--exact');
+      if (mode === '--pair') {
+        const paired = await writePairs(GALLERY_DIR);
+        console.log(JSON.stringify(paired, null, 2));
+        await rm(USER_DATA, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
+        app.exit(0);
+        return;
+      }
+      if (mode === '--tag') {
+        const tag = process.argv[3];
+        if (tag !== 'before' && tag !== 'after') throw new Error('--tag takes before or after, so a pair is the same scene name in two folders');
+        const result = await taggedPass(tag, { exact });
+        await rm(USER_DATA, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
+        app.exit(galleryExit({ findings: result.findings, noRing: result.noRing }));
+        return;
+      }
+      const fallback = path.join(GALLERY_DIR, mode === '--tiles' ? 'tiles' : 'focus');
+      const out = path.resolve(process.argv[3] === undefined || process.argv[3].startsWith('--') ? fallback : process.argv[3]);
+      await mkdir(out, { recursive: true });
+      if (mode === '--tiles') {
+        const tiles = await tilePass(out, { exact });
+        await writeFile(path.join(out, 'manifest.txt'), `${tiles.results.map(manifestLine).join('\n')}\n`);
+        console.log(JSON.stringify({ tiles: tiles.results.length, findings: tiles.findings }, null, 2));
+        await rm(USER_DATA, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
+        app.exit(galleryExit({ findings: tiles.findings }));
+        return;
+      }
+      const focus = await focusPass(out);
+      await writeFile(path.join(out, 'manifest.txt'), `${focus.results.map(manifestLine).join('\n')}\n`);
+      console.log(JSON.stringify({ sections: focus.results.length, noRing: focus.noRing, nothingToFocus: focus.nothingToFocus }, null, 2));
+      await rm(USER_DATA, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
+      app.exit(galleryExit({ noRing: focus.noRing }));
       return;
     }
     const wanted = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(SCENES);

@@ -1,0 +1,23 @@
+scene: focus-tree-row
+image: docs/design/screens/gallery/before/focus-tree-row.png
+pixels: 1440x900
+sha256: 53b862b38f8e2536d8b66ddb56517a961e27326e1fb014440ed656430b6938da
+frame: 227 distinct colours, 58.9% dominant
+taken: 2026-12-03T01:23:13.480Z
+
+section: tree-row — Tree row
+focusable in section: 0
+focused: none
+selector resolves: null
+focused tag: none — 
+focus method: none
+focus-visible: null
+outline: none
+outline-offset: none
+ring drawn: no focus to draw one from
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: null
+focused box: none
+scrolled to: 2181
+sections in frame: sidebar-item, tree-row, table, panel
+this section in frame: true

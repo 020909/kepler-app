@@ -1,0 +1,23 @@
+scene: focus-dock
+image: docs/design/screens/gallery/after/focus-dock.png
+pixels: 1440x900
+sha256: ecb1b29a82fc7aafacfd69ba61f6d6e11b4243211dc93f362e2512bd691dff0c
+frame: 178 distinct colours, 68.5% dominant
+taken: 2026-12-03T01:27:43.784Z
+
+section: dock — Dock
+focusable in section: 0
+focused: none
+selector resolves: null
+focused tag: none — 
+focus method: none
+focus-visible: null
+outline: none
+outline-offset: none
+ring drawn: no focus to draw one from
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: null
+focused box: none
+scrolled to: 3264
+sections in frame: panel, dock, toolbar, menu, tooltip
+this section in frame: true

@@ -1,0 +1,17 @@
+scene: tile-1440x900-dark-08
+image: docs/design/screens/gallery/before/tile-1440x900-dark-08.png
+pixels: 1440x900
+sha256: 1df779dbc6df43e8a33ee0647aa57cb2048c75a876c018df8bd14142b30dce1e
+frame: 161 distinct colours, 68.3% dominant
+taken: 2026-12-03T01:20:51.779Z
+
+tile: 8 of 8
+scroll: 5688 (asked 5688)
+covers: 5688–6588 of 6588 px
+header: static — a tiled pass does not paint the sticky banner over the content
+sections: skeleton, status-bar, split-pane, logo
+specimens whole in frame: 14
+specimens crossing this tile's edge: none
+horizontal overflow: 0px
+
+whole: skeleton:text, skeleton:block, skeleton:circle, skeleton:paragraph, status-bar:default, status-bar:with-verdict, status-bar:busy, split-pane:horizontal, split-pane:vertical, split-pane:focus, logo:16px, logo:20px, logo:24px, logo:32px

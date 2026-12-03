@@ -1,0 +1,23 @@
+scene: focus-table
+image: docs/design/screens/gallery/after/focus-table.png
+pixels: 1440x900
+sha256: 6a799ee023341453d88b62e6fffbc78d961badecfb1d9c8d63a649afddfd60f5
+frame: 185 distinct colours, 52% dominant
+taken: 2026-12-03T01:27:33.538Z
+
+section: table — Table
+focusable in section: 0
+focused: none
+selector resolves: null
+focused tag: none — 
+focus method: none
+focus-visible: null
+outline: none
+outline-offset: none
+ring drawn: no focus to draw one from
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: null
+focused box: none
+scrolled to: 2493
+sections in frame: tree-row, table, panel, dock
+this section in frame: true

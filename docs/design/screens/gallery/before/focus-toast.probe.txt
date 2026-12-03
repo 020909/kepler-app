@@ -1,0 +1,23 @@
+scene: focus-toast
+image: docs/design/screens/gallery/before/focus-toast.png
+pixels: 1440x900
+sha256: c232a27a65784b49c113db1bd93dfe008f8bf5c9d77fbae44ceaab3d4200f9a8
+frame: 250 distinct colours, 56.2% dominant
+taken: 2026-12-03T01:24:03.006Z
+
+section: toast — Toast
+focusable in section: 1
+focused: div#root > div.gal > section#gal-toast.gal-section:nth-of-type(16) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(5) > div.gal-stage > div.k-toast > div.k-toast-action:nth-of-type(2) > button.k-btn
+selector resolves: true
+focused tag: button — Open
+focus method: keyboard · 74 Tab presses
+focus-visible: true
+outline: 2px solid rgb(59, 130, 246)
+outline-offset: 2px
+ring drawn: true
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: true
+focused box: 48x26 at 1342,140
+scrolled to: 4708
+sections in frame: dialog, toast, badge, empty-state
+this section in frame: true

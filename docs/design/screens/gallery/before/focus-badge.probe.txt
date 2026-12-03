@@ -1,0 +1,23 @@
+scene: focus-badge
+image: docs/design/screens/gallery/before/focus-badge.png
+pixels: 1440x900
+sha256: 4107930ef8a20689416ed35f4535c73c5a44fd55a93af70a3fd243a407f4f276
+frame: 219 distinct colours, 58.5% dominant
+taken: 2026-12-03T01:24:06.866Z
+
+section: badge — Badge
+focusable in section: 0
+focused: none
+selector resolves: null
+focused tag: none — 
+focus method: none
+focus-visible: null
+outline: none
+outline-offset: none
+ring drawn: no focus to draw one from
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: null
+focused box: none
+scrolled to: 5034
+sections in frame: toast, badge, empty-state, skeleton, status-bar
+this section in frame: true

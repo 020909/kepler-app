@@ -1,0 +1,17 @@
+scene: tile-1280x800-light-06
+image: docs/design/screens/gallery/before/tile-1280x800-light-06.png
+pixels: 1280x800
+sha256: b6fd31fb4938aaa4b4bbde203c1cf17422ef2b99d980ac0ffc9c430f3b9e8b91
+frame: 264 distinct colours, 50% dominant
+taken: 2026-12-03T01:22:23.040Z
+
+tile: 6 of 9
+scroll: 3837 (asked 3837)
+covers: 3837–4637 of 6605 px
+header: static — a tiled pass does not paint the sticky banner over the content
+sections: menu, tooltip, dialog
+specimens whole in frame: 9
+specimens crossing this tile's edge: dialog:busy, dialog:confirm, dialog:danger, dialog:default
+horizontal overflow: 0px
+
+whole: menu:default, menu:hover, menu:checked, menu:disabled, menu:separator, menu:danger, tooltip:above, tooltip:below, tooltip:wide

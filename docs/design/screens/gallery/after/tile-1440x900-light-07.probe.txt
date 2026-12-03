@@ -1,0 +1,17 @@
+scene: tile-1440x900-light-07
+image: docs/design/screens/gallery/after/tile-1440x900-light-07.png
+pixels: 1440x900
+sha256: 92c63811bfda2ab2c8252c54458e3913731e6751748a95852649dd752ec94d05
+frame: 233 distinct colours, 56.7% dominant
+taken: 2026-12-03T01:25:34.715Z
+
+tile: 7 of 8
+scroll: 5078 (asked 5078)
+covers: 5078–5978 of 6588 px
+header: static — a tiled pass does not paint the sticky banner over the content
+sections: badge, empty-state, skeleton, status-bar
+specimens whole in frame: 15
+specimens crossing this tile's edge: status-bar:busy, status-bar:default, status-bar:with-verdict
+horizontal overflow: 0px
+
+whole: badge:neutral, badge:info, badge:pass, badge:warn, badge:fail, badge:soft, badge:dot, badge:count, empty-state:default, empty-state:with-action, empty-state:compact, skeleton:text, skeleton:block, skeleton:circle, skeleton:paragraph

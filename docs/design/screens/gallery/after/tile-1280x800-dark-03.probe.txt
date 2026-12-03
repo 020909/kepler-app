@@ -1,0 +1,17 @@
+scene: tile-1280x800-dark-03
+image: docs/design/screens/gallery/after/tile-1280x800-dark-03.png
+pixels: 1280x800
+sha256: b7a40f4abd8906d2b66abbca54433914d20edc2a23b4cd32c47af0a3155f0b2d
+frame: 224 distinct colours, 58.8% dominant
+taken: 2026-12-03T01:25:52.108Z
+
+tile: 3 of 9
+scroll: 1460 (asked 1460)
+covers: 1460–2260 of 6605 px
+header: static — a tiled pass does not paint the sticky banner over the content
+sections: input, select, tabs, sidebar-item, tree-row
+specimens whole in frame: 16
+specimens crossing this tile's edge: tree-row:default, tree-row:expanded, tree-row:hover, tree-row:level-2, tree-row:selected
+horizontal overflow: 0px
+
+whole: input:disabled, input:with-hint, select:default, select:focus, select:invalid, select:disabled, tabs:segmented, tabs:strip, tabs:hover, tabs:focus, tabs:disabled, sidebar-item:default, sidebar-item:hover, sidebar-item:current, sidebar-item:focus, sidebar-item:disabled

@@ -1,0 +1,17 @@
+scene: tile-1280x800-light-09
+image: docs/design/screens/gallery/before/tile-1280x800-light-09.png
+pixels: 1280x800
+sha256: 98048011ab3e206721f19455e5a04828efe9bc4bf44e07e044e788b4ced97a13
+frame: 191 distinct colours, 68.8% dominant
+taken: 2026-12-03T01:22:34.062Z
+
+tile: 9 of 9
+scroll: 5805 (asked 5805)
+covers: 5805–6605 of 6605 px
+header: static — a tiled pass does not paint the sticky banner over the content
+sections: skeleton, status-bar, split-pane, logo
+specimens whole in frame: 10
+specimens crossing this tile's edge: skeleton:block, skeleton:circle, skeleton:paragraph, skeleton:text
+horizontal overflow: 0px
+
+whole: status-bar:default, status-bar:with-verdict, status-bar:busy, split-pane:horizontal, split-pane:vertical, split-pane:focus, logo:16px, logo:20px, logo:24px, logo:32px

@@ -1,0 +1,23 @@
+scene: focus-button
+image: docs/design/screens/gallery/after/focus-button.png
+pixels: 1440x900
+sha256: 1ba23f8c131741114be527482594139ccac75256201429d11d1a7c17ed502f13
+frame: 214 distinct colours, 54% dominant
+taken: 2026-12-03T01:26:55.895Z
+
+section: button — Button
+focusable in section: 10
+focused: div#root > div.gal > section#gal-button.gal-section:nth-of-type(2) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(1) > div.gal-stage > button.k-btn
+selector resolves: true
+focused tag: button — Recompute
+focus method: keyboard · 13 Tab presses
+focus-visible: true
+outline: 2px solid rgb(59, 130, 246)
+outline-offset: 2px
+ring drawn: true
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: true
+focused box: 96x32 at 37,130
+scrolled to: 513
+sections in frame: button, icon-button, input
+this section in frame: true

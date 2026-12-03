@@ -1,0 +1,23 @@
+scene: focus-sidebar-item
+image: docs/design/screens/gallery/before/focus-sidebar-item.png
+pixels: 1440x900
+sha256: 05c44c7edac3a8365d41228b592fd54fd7d671edb5b43e7374fdb9441cd9f158
+frame: 241 distinct colours, 52.5% dominant
+taken: 2026-12-03T01:23:09.616Z
+
+section: sidebar-item — Sidebar item
+focusable in section: 4
+focused: div#root > div.gal > section#gal-sidebar-item.gal-section:nth-of-type(7) > div.gal-grid:nth-of-type(2) > figure.gal-specimen:nth-of-type(1) > div.gal-stage > button.k-side
+selector resolves: true
+focused tag: button — Sessions
+focus method: keyboard · 45 Tab presses
+focus-visible: true
+outline: 2px solid rgb(59, 130, 246)
+outline-offset: 2px
+ring drawn: true
+document focused: true — a hidden window takes focus only because :focus needs it
+focused in view: true
+focused box: 243x32 at 37,130
+scrolled to: 1985
+sections in frame: tabs, sidebar-item, tree-row, table
+this section in frame: true

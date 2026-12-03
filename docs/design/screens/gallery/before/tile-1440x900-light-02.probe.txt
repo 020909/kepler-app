@@ -1,0 +1,17 @@
+scene: tile-1440x900-light-02
+image: docs/design/screens/gallery/before/tile-1440x900-light-02.png
+pixels: 1440x900
+sha256: eb4898b6fa35c4bdbe86125f9c4425a70eb49c4d9de18d5fb5c975ef3049b719
+frame: 195 distinct colours, 62% dominant
+taken: 2026-12-03T01:21:01.521Z
+
+tile: 2 of 8
+scroll: 828 (asked 828)
+covers: 828–1728 of 6588 px
+header: static — a tiled pass does not paint the sticky banner over the content
+sections: button, icon-button, input, select
+specimens whole in frame: 14
+specimens crossing this tile's edge: select:default, select:disabled, select:focus, select:invalid
+horizontal overflow: 0px
+
+whole: button:large, icon-button:default, icon-button:hover, icon-button:focus, icon-button:pressed, icon-button:disabled, icon-button:small, input:default, input:filled, input:placeholder, input:focus, input:invalid, input:disabled, input:with-hint
