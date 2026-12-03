@@ -49,7 +49,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
-  height: 32px;
+  height: 28px;
   padding: 0 var(--space-12);
   border: var(--border) solid var(--control-border);
   border-radius: var(--radius-md);
@@ -68,13 +68,13 @@
 }
 
 .k-btn[data-size='sm'] {
-  height: 26px;
+  height: 24px;
   padding: 0 var(--space-8);
   font-size: var(--type-micro);
 }
 
 .k-btn[data-size='lg'] {
-  height: 40px;
+  height: 32px;
   padding: 0 var(--space-16);
   font-size: var(--type-body);
 }
@@ -305,11 +305,11 @@
 .k-tabs {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-4);
 }
 
 .k-tab {
-  height: 26px;
+  height: 28px;
   padding: 0 var(--space-8);
   border: 0;
   border-bottom: 2px solid transparent;
@@ -326,15 +326,15 @@
 }
 
 .k-tabs[data-variant='segmented'] {
-  gap: 2px;
-  padding: 3px;
+  gap: var(--space-4);
+  padding: var(--space-4);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
 
 .k-tabs[data-variant='segmented'] .k-tab {
-  height: 26px;
+  height: 24px;
   padding: 0 var(--space-12);
   border-bottom: 0;
   border-radius: var(--radius-sm);
@@ -513,7 +513,7 @@
 }
 
 .k-table th {
-  height: 28px;
+  height: calc(var(--row-height) - var(--space-4));
   padding: 0 var(--space-8);
   border-bottom: var(--border) solid var(--hairline);
   color: var(--mute);
@@ -557,7 +557,7 @@
 }
 
 .k-table[data-density='compact'] :is(td, tbody th) {
-  height: 26px;
+  height: var(--row-height);
 }
 
 .k-table tbody tr:hover :is(td, th),
@@ -591,7 +591,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  min-height: 40px;
+  min-height: var(--strip-height);
   padding: 0 var(--space-12) 0 var(--space-16);
   border-bottom: var(--border) solid var(--hairline);
 }
@@ -660,7 +660,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  min-height: 36px;
+  min-height: var(--strip-height);
   padding: 0 var(--space-12);
   border-bottom: var(--border) solid var(--hairline);
 }
@@ -675,7 +675,7 @@
   width: 24px;
   height: 2px;
   margin-left: auto;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-xs);
   background: var(--hairline-strong);
 }
 
@@ -695,7 +695,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  min-height: 36px;
+  min-height: var(--strip-height);
   padding: 0 var(--space-8);
   border: var(--border) solid var(--hairline);
   border-radius: var(--radius-md);
@@ -844,7 +844,7 @@
 .k-dialog {
   width: min(420px, 100%);
   border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -897,7 +897,7 @@
   flex: none;
   width: 6px;
   height: 6px;
-  margin-top: 6px;
+  margin-top: var(--space-4);
   border-radius: var(--radius-full);
   background: var(--stone);
 }
@@ -932,7 +932,7 @@
 }
 
 .k-toast-body {
-  margin: 2px 0 0;
+  margin: var(--space-4) 0 0;
   color: var(--mute);
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
@@ -952,9 +952,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  height: 20px;
+  height: var(--row-height);
   padding: 0 var(--space-8);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-xs);
   background: var(--accent-soft);
   color: var(--body);
   font-family: var(--font-sans);
@@ -965,13 +965,13 @@
 }
 
 .k-badge[data-variant='count'] {
-  min-width: 20px;
-  padding: 0 6px;
+  min-width: var(--row-height);
+  padding: 0 var(--space-4);
   justify-content: center;
 }
 
 .k-badge[data-variant='dot'] {
-  padding-left: 6px;
+  padding-left: var(--space-4);
   background: none;
   color: var(--body);
 }

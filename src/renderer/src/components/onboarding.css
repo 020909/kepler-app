@@ -6,7 +6,7 @@
   width: min(560px, 92vw);
   padding: var(--space-32);
   border: var(--border) solid var(--hairline);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 

@@ -513,3 +513,119 @@ describe('5. icons', () => {
     expect(text).toMatch(/components\/kit\/icons\.tsx/);
   });
 });
+
+describe('6. the geometry scale', () => {
+  const RADII = [0, 4, 6, 8, 12];
+  /** A control's height is one of three steps. A dot and a skeleton are marks, and are not here. */
+  const CONTROL_HEIGHTS = [24, 28, 32];
+  const CONTROLS = [
+    '.k-btn',
+    '.k-icon-btn',
+    '.k-input',
+    '.k-select',
+    '.k-tab',
+    '.k-side',
+    '.k-tree-row',
+    '.k-menu-item',
+    '.k-badge',
+    '.k-table th',
+    '.k-table tbody td',
+  ].join(', ');
+
+  /** Every element the kit draws in the gallery: inside a specimen's stage, the page excluded. */
+  function drawn(): readonly HTMLElement[] {
+    return [...container.querySelectorAll<HTMLElement>('.gal-stage, .gal-stage *')];
+  }
+
+  const fours = (value: string): boolean => {
+    if (value === '' || value === 'auto' || value === 'normal') return true;
+    const parts = value.split(' ');
+    return parts.every((part) => {
+      const number = Number.parseFloat(part);
+      if (Number.isNaN(number)) return false;
+      return Math.abs(number / 4 - Math.round(number / 4)) < 1e-6;
+    });
+  };
+
+  const cornerOf = (value: string): readonly number[] => {
+    // `4px 4px 0 0` and `50%` both arrive here; 50% only appears on a circle and is read as full.
+    return value.split('/')[0]!.trim().split(/\s+/).map((part) => (part === '50%' ? 9999 : Number.parseFloat(part)));
+  };
+
+  it('draws every corner on 4, 6, 8 or 12, and a full corner only on a square', async () => {
+    const offenders: string[] = [];
+    let read = 0;
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      for (const element of drawn()) {
+        const radius = computed(element, 'border-radius');
+        if (radius === '0px') continue;
+        read++;
+        const corners = cornerOf(radius);
+        const [width, height] = [Number.parseFloat(computed(element, 'width')), Number.parseFloat(computed(element, 'height'))];
+        for (const corner of corners) {
+          if (RADII.includes(corner)) continue;
+          if (corner === 9999 && Math.abs(width - height) < 0.5 && width <= 24) continue;
+          const where = `${next} ${element.tagName.toLowerCase()}.${element.className}`;
+          offenders.push(`${where}: ${radius} on a ${String(width)}x${String(height)} box`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+    expect(read, 'the scan found corners to read').toBeGreaterThan(10);
+  });
+
+  it('puts every padding, margin and gap on the 4 px grid', async () => {
+    const offenders: string[] = [];
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      for (const element of drawn()) {
+        const where = `${next} ${element.tagName.toLowerCase()}.${element.className}`;
+        for (const property of ['padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'row-gap', 'column-gap']) {
+          const value = computed(element, property);
+          if (fours(value)) continue;
+          offenders.push(`${where}: ${property} ${value}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('gives every control a height of 24, 28 or 32', async () => {
+    const heights = new Map<string, number>();
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      for (const element of container.querySelectorAll<HTMLElement>(CONTROLS)) {
+        const value = Number.parseFloat(computed(element, 'height'));
+        if (Number.isNaN(value)) continue;
+        const where = `${next} ${element.tagName.toLowerCase()}.${element.className}`;
+        expect(CONTROL_HEIGHTS, `${where} ${String(value)}px`).toContain(value);
+        heights.set(`${element.className}:${String(value)}`, value);
+      }
+    }
+    // Both row rungs are drawn: a dense row at 28 and a control at 32 would both be present at the
+    // gallery's own width, and jsdom cannot evaluate the min-width query that picks 32 on a 1440
+    // window, so the number the registry emits is read there rather than claimed here.
+    expect(heights.size).toBeGreaterThan(6);
+    expect(Number.parseInt(computed(document.documentElement, '--row-height'))).toBe(28);
+    expect(Number.parseInt(computed(document.documentElement, '--strip-height'))).toBe(32);
+  });
+
+  it('holds the icon button to the button, the same three heights', async () => {
+    await renderGallery('dark');
+    for (const size of ['sm', 'md', 'lg']) {
+      const button = one(`.k-btn[data-size='${size}']`);
+      const icon = one(`.k-icon-btn[data-size='${size}']`);
+      expect(button, `button ${size}`).not.toBeNull();
+      expect(icon, `icon button ${size}`).not.toBeNull();
+      expect(computed(button as Element, 'height'), size).toBe(computed(icon as Element, 'height'));
+    }
+  });
+
+  it('states four radii in the registry and reads no fifth', async () => {
+    const sheet = inDocument('style[data-kit-suite="styles"]');
+    const css = (sheet?.textContent ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const declared = [...css.matchAll(/--radius-([a-z]+):\s*(\d+)px/g)].map((match) => `${match[1] ?? ''}=${match[2] ?? ''}`);
+    expect(declared.sort()).toEqual(['full=9999', 'lg=12', 'md=8', 'sm=6', 'xs=4']);
+  });
+});

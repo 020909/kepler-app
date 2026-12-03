@@ -386,12 +386,20 @@ export const fontWeights = [400, 500, 600] as const;
 /** Eight pixel base, with the document's tight steps for inline gaps. */
 export const spaceScale = [2, 4, 8, 12, 16, 24, 32] as const;
 
+/**
+ * Four corner radii, and nothing else.
+ *
+ * 4 for a chip, a keycap and a small control; 6 for a button, an input and a menu item; 8 for a
+ * menu, a tooltip and a toast; 12 for a card and a dialog. `full` is not a fifth radius: it is the
+ * circle, and the gallery suite refuses it on anything that is not square, so a 9999 px corner
+ * cannot become a way to draw a pill. The old `lg: 10` and `xl: 16` were two steps nobody chose —
+ * a card and a dialog differed by 6 px for no reason a reader could name.
+ */
 export const radii = {
   xs: 4,
   sm: 6,
   md: 8,
-  lg: 10,
-  xl: 16,
+  lg: 12,
   full: 9999,
 } as const;
 
@@ -403,9 +411,9 @@ export const radii = {
  * as the thing to type into. A field is a different object from a row and it is one step taller.
  */
 export const density = {
-  compact: 30,
+  compact: 28,
   regular: 32,
-  field: 40,
+  field: 32,
   compactBelow: 1440,
 } as const;
 

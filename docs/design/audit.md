@@ -685,3 +685,54 @@ The equal-height half of the brief — an icon button the same height as the but
 lands with item 6, which moves the button's own three heights to 24 / 28 / 32; until then the two
 ladders disagree at the small step (26 against 24) and the test that holds the equality is written
 there, not here.
+
+## 6. Geometry — four radii, the 4 px grid, three heights
+
+**The defect.** The scale was nominal. Radii were 4 / 6 / 8 / 10 / 16 / 9999, so a card and a dialog
+differed by 6 px for no reason and a badge at 20 px sat on its own size. Spacing wrote 2, 3, 6, 10,
+14, 18, 36, 40, 64 and 72 px by hand across the sheets — the context bar's `0 14px`, the segmented
+tabs' `padding: 3px`, the toast dot's `margin-top: 6px`, the Home station's `72px` bottom padding.
+Control heights were 26 / 32 / 36 / 40, so a small button (26) and a small icon button (22) did not
+line up, and a table's dense row was 26 while its header was 28. Rows were 30.
+
+**The fix.** Four radii in the registry — `xs 4`, `sm 6`, `md 8`, `lg 12`, plus `full 9999` which is
+the circle rather than a fifth step. Heights 24 / 28 / 32: the button's three sizes are 24 / 28 / 32,
+the icon button's are the same three (the equality the brief asked for), the field is 32, the tab 28
+and 24 inside a segmented strip that is 32 with its 4 px padding, the toolbar and dock head the 32 px
+strip, the panel head 32. Rows are `--row-height` — 32 default, 28 under 1440 — and the table's dense
+density reads that token instead of writing 26. Every margin, padding and gap inside the kit is a
+multiple of 4 (the toast's 6 px and 2 px became 4, the badge-dot's 6 px padding became 4).
+
+**The measurements**, both themes, from `tests/kit-gallery.test.tsx` (5 assertions over 709 elements
+inside the specimens' stages):
+
+| measure | dark | light |
+|---|---|---|
+| elements scanned | 709 | 709 |
+| distinct corner radii | 0, 4, 6, 8, 12, and `9999` on a square mark | same |
+| distinct margin / padding / gap | 4, 8, 12, 16, 24, 32 | same |
+| off-grid spacing values | **none** | **none** |
+| control heights | 24, 28, 32 | 24, 28, 32 |
+| button vs icon button, sm / md / lg | 24 = 24, 28 = 28, 32 = 32 | same |
+| registry radii | `xs=4 sm=6 md=8 lg=12 full=9999`, no `xl` | same |
+
+**The exemptions, named rather than hidden.** The Captain's rule is that an exemption list is the
+finding, so here it is, and each one is a decision:
+
+- **`--space-2` stays in the spacing scale and is never spacing.** It is read in exactly two places,
+  both a width: the selection bar and the state rule. The scan reads margin, padding, row-gap and
+  column-gap only, and found no 2 px among them. A 2 px *rule* is not a 2 px *gap*.
+- **`9999px` is allowed only on a square box at most 24 px.** That covers the dots (5, 6, 10 px), the
+  spinner and the skeleton's circle. The dock grip was 24×2 with a full radius — a rounded rule — and
+  moved to 4, which is the same correction as the rest of the item.
+- **Heights 24 / 28 / 32 are the rule for controls, and the scan names the controls it reads:**
+  button, icon button, input, select, tab, sidebar item, tree row, menu item, badge, table header and
+  table cell. A skeleton's 64 px block is the shape of what is loading, not a control's height; a 5 px
+  status dot is a mark. Widening the height rule to every element would have forced those onto a
+  three-step ladder they do not belong on.
+- **The gallery's own page is outside the scan.** The specimen frames and the section grid are the
+  page the kit is looked at on, not the kit; item 6 is about what the primitives draw.
+- **The default 32 px row is not measurable in jsdom.** `--row-height` is 28 at the document and 32
+  under `@media (min-width: 1440px)`, and jsdom does not evaluate a width query, so the suite reads
+  28 — the dense rung — and asserts the registry's `density.regular` is 32 rather than claiming a
+  rendering it cannot see. The 1440 frame in the capture pass is where the 32 is photographed.
