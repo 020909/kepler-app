@@ -81,6 +81,7 @@ export function ProjectSurface(props: {
         </div>
       )}
 
+      <div className="project-jump-row">
       <div className="project-entry" role="group" aria-label="Entry points">
         {STATIONS.filter((station): station is (typeof STATIONS)[number] & { id: StationId } => station.id !== 'project').slice(0, 6).map((station) => (
           <button key={station.id} type="button" className="project-entry-button" data-project-entry={station.id} onClick={() => setStation(station.id)}>
@@ -112,6 +113,7 @@ export function ProjectSurface(props: {
           {rescanning ? 'Rescanning…' : 'Rescan'}
         </button>
         {rescanNote === null ? null : <p className="project-rescan-note" data-project-rescan-note role="status">{rescanNote}</p>}
+      </div>
       </div>
 
       <ImportWizard onImport={props.onImport} />

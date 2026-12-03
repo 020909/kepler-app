@@ -9,7 +9,7 @@ what changed, how it was checked, and the commit.
 2. ~~Record keys and reason select~~ (done)
 3. ~~Inspector unknown rows~~ (done)
 4. ~~Visualise filter builder~~ (done)
-5. Project: put Rescan on the jump-chip row (its parent stacks vertically).
+5. ~~Project Rescan on the jump-chip row~~ (done)
 6. ~~Agent pane round send~~ (done)
 7. Tooltips: T3 Tooltip on the collapsed rail's icons and every icon-only button.
 8. Replay with a real pair (no fixture yet: two evaluations with a shared seed prefix).
@@ -27,3 +27,4 @@ what changed, how it was checked, and the commit.
 - 09:04 — Train run folder shortened (full path on hover); Project import caveat muted. Gate green. Commits on backup/main.
 - 09:08 — Agent pane: round arrow send like Home, Stop hidden until a run works. Gate green. Commit on backup/main.
 - 09:12 — Agent pane keyless card: one short line under its title (the constant's full wording on hover). Gate 3022 passed. Commit on backup/main.
+- 09:19 — Project: Rescan on the station-chip row, right-aligned. Captured demo-project-lower. Gate green. Commit on backup/main.

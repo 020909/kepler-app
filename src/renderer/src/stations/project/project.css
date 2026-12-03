@@ -157,7 +157,15 @@
   color: var(--ink);
 }
 
+.project-jump-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
 .project-rescan {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: var(--space-8);
