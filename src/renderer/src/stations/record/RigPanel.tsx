@@ -180,7 +180,7 @@ export function RigBoard(): JSX.Element {
   const verdict = boardVerdict(cells);
 
   return (
-    <div className="rig-board" data-rig-panel={verdict.state}>
+    <div className="rig-board" data-rig-panel={verdict.state} data-connected={report === null ? 'no' : 'yes'}>
       <div className="rig-head">
         <button type="button" className="rig-connect" onClick={() => void connect()} disabled={busy} data-rig-connect>
           {busy ? 'Connecting' : report === null ? 'Connect robot' : 'Reconnect'}

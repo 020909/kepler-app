@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
+import { Database, FolderOpen, Hand, Package } from 'lucide-react';
+import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
@@ -37,8 +39,8 @@ const PLACEHOLDER = 'pick up the red cup and put it in the drawer';
  * for on a first launch.
  */
 const EXAMPLES = [
-  { id: 'wide', sentence: 'pick up the wide cup' },
-  { id: 'place', sentence: 'pick up the red cup and put it in the drawer' },
+  { id: 'wide', title: 'Grasp', sentence: 'pick up the wide cup', Glyph: Hand },
+  { id: 'place', title: 'Pick and place', sentence: 'pick up the red cup and put it in the drawer', Glyph: Package },
 ] as const;
 
 /**
@@ -322,20 +324,41 @@ export function LoopStation(): JSX.Element {
           </div>
         </div>
 
+        {/* After OpenHands' home launcher: the ways in as rounded chips under the composer. */}
+        {idle ? (
+          <div className="loop-launchers" data-loop-launchers>
+            <button type="button" className="loop-launcher" data-loop-launcher="folder" onClick={() => void openFolderFlow()}>
+              <FolderOpen size={14} strokeWidth={1.75} />
+              Open folder
+            </button>
+            <button type="button" className="loop-launcher" data-loop-launcher="dataset" onClick={() => setStation('data')}>
+              <Database size={14} strokeWidth={1.75} />
+              Open dataset
+            </button>
+          </div>
+        ) : null}
         {result === null ? (
-          <p className="loop-try" data-loop-try>
-            {EXAMPLES.map((example) => (
-              <button
-                key={example.id}
-                type="button"
-                className="loop-chip"
-                data-loop-chip={example.id}
-                onClick={() => fill(example.sentence)}
-              >
-                {example.sentence}
-              </button>
-            ))}
-          </p>
+          <section className="loop-try" data-loop-try aria-label="Examples">
+            <p className="loop-try-label">Start from an example</p>
+            <div className="loop-try-cards" role="list">
+              {EXAMPLES.map((example) => (
+                <button
+                  key={example.id}
+                  type="button"
+                  role="listitem"
+                  className="loop-chip loop-card"
+                  data-loop-chip={example.id}
+                  onClick={() => fill(example.sentence)}
+                >
+                  <span className="loop-card-icon" aria-hidden="true">
+                    <example.Glyph size={16} strokeWidth={1.6} />
+                  </span>
+                  <span className="loop-card-title">{example.title}</span>
+                  <span className="loop-card-line">{example.sentence}</span>
+                </button>
+              ))}
+            </div>
+          </section>
         ) : null}
       </form>
 

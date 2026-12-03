@@ -268,7 +268,7 @@ export function BindingsPanel(): JSX.Element {
               ? 'No config is open.'
               : isConfig(active)
                 ? 'Reading the file, and composing what the run would use.'
-                : 'This tab is not a config, so there is nothing to compose. Open a YAML or JSON file.'}
+                : 'Open a YAML or JSON config to see its values.'}
           </p>
         ) : null}
         {composed !== null && composed.entries.length === 0 ? (

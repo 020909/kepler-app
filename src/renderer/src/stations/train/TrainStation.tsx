@@ -298,7 +298,11 @@ export function TrainStation(): JSX.Element {
             Code station's real one, which is the one kind of fabrication this build cannot contain
             once somebody reads it as an estimate.
           */}
-          <p className="fit-bill mono" data-train-bill="unpriced">
+          <p
+            className="fit-bill clamp-1"
+            data-train-bill="unpriced"
+            title="The bill for knowing is priced from a change, not from a launch. Compose one in Code and its strip is priced over this folder's own attempts."
+          >
             the bill for knowing is priced from a change, not from a launch · compose one in Code and its strip is
             priced over this folder's own attempts
           </p>

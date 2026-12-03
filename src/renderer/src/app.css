@@ -5,8 +5,54 @@
 @import '@fontsource/geist-mono/500.css';
 @import 'tailwindcss';
 @import './design/tokens.generated.css';
+
+/*
+ * The bridge from T3 Code's component vocabulary (shadcn's names) to Kepler's tokens, so the
+ * components in components/ui read A3 without a single class changed. Every value is a token.
+ */
+/* Kepler is dark unless Settings or the root says light; T3's `dark:` classes follow the same rule. */
+@custom-variant dark (&:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *));
+
+:root {
+  --contrast-muted-foreground: var(--mute);
+  /* T3 Code's control radius: every button, input and select trigger shares it. */
+  --control-radius: var(--radius-md);
+}
+
+@theme inline {
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--elevated);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: color-mix(in srgb, var(--ink) 7%, transparent);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: color-mix(in srgb, var(--ink) 4%, transparent);
+  --color-muted-foreground: var(--mute);
+  --color-accent: color-mix(in srgb, var(--ink) 7%, transparent);
+  --color-accent-foreground: var(--ink);
+  --color-border: color-mix(in srgb, var(--ink) 9%, transparent);
+  --color-input: color-mix(in srgb, var(--ink) 12%, transparent);
+  --color-ring: var(--focus);
+  --color-destructive: var(--fail);
+  --color-destructive-foreground: var(--fail);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info);
+  --color-success: var(--pass);
+  --color-success-foreground: var(--pass);
+  --color-warning: var(--warn);
+  --color-warning-foreground: var(--warn);
+  --color-warning-surface: color-mix(in srgb, var(--warn) 10%, transparent);
+  --color-placeholder: var(--ash);
+  --color-icon-muted: var(--mute);
+  --color-secondary-label: var(--mute);
+}
 @import './design/state.css';
 @import './shell.css';
+@import './design/spotlight.css';
 @import './components/proposal-card.css';
 @import './components/corpus.css';
 @import './components/review.css';

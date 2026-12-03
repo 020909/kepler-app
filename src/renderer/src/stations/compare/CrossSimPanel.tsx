@@ -51,9 +51,12 @@ export function CrossSimPanel({ report, modelLoss, onRun, running = false }: Cro
       <header className="cross-sim-head">
         <div>
           <h3 className="cross-sim-title">Cross-simulator comparison</h3>
-          <p className="cross-sim-label">{SOLVER_VARIANT_LABEL}</p>
-          <p className="cross-sim-coming-soon" data-cross-sim-coming-soon>
-            {SECOND_ENGINE_COMING_SOON}
+          <p className="cross-sim-label clamp-1" title={`${SOLVER_VARIANT_LABEL} · ${SECOND_ENGINE_COMING_SOON}`}>
+            {SOLVER_VARIANT_LABEL}
+            {' · '}
+            <span className="cross-sim-coming-soon" data-cross-sim-coming-soon>
+              {SECOND_ENGINE_COMING_SOON}
+            </span>
           </p>
         </div>
         {onRun === undefined ? null : (
@@ -64,10 +67,7 @@ export function CrossSimPanel({ report, modelLoss, onRun, running = false }: Cro
       </header>
 
       {report === null ? (
-        <p className="cross-sim-empty">
-          No comparison yet. One model, two solver regimes, the same command stream: the report names the first link and the
-          millisecond the two runs stop agreeing.
-        </p>
+        <p className="cross-sim-empty">No comparison yet. Compare finds where two solver runs disagree.</p>
       ) : (
         <>
           <p className="cross-sim-sentence">{report.sentence}</p>

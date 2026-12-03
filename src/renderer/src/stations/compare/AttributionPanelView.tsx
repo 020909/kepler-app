@@ -81,7 +81,11 @@ export function AttributionPanel({ request }: { readonly request: AttributionReq
           {panel.error}
         </p>
       ) : panel.empty !== null ? (
-        <p className="attribution-note" data-attribution-empty>
+        <p
+          className="attribution-note clamp-1"
+          data-attribution-empty
+          title={`${panel.empty}${failed === null || baseline === null ? ` ${NOTHING_NAMED}` : ''}`}
+        >
           {panel.empty}
           {failed === null || baseline === null ? ` ${NOTHING_NAMED}` : ''}
         </p>

@@ -193,7 +193,8 @@ describe('the loop, on a machine with nothing open', () => {
     await settle();
 
     const chips = [...container.querySelectorAll('[data-loop-chip]')];
-    expect(chips.map((chip) => chip.textContent)).toEqual(['pick up the wide cup', 'pick up the red cup and put it in the drawer']);
+    // Each example is a card since the A3 Home: a title over the sentence it puts in the field.
+    expect(chips.map((chip) => chip.querySelector('.loop-card-line')?.textContent)).toEqual(['pick up the wide cup', 'pick up the red cup and put it in the drawer']);
     const run = container.querySelector('[data-loop-run]') as HTMLButtonElement;
     expect(run.disabled).toBe(true);
 

@@ -4,6 +4,10 @@ import { UpdatePanel } from './UpdatePanel';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
 import { useEffect, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
+import { Cpu, Info, Plug, RefreshCw } from 'lucide-react';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { SettingsRow, SettingsSection } from './ui/settings-layout';
 import './credentials.css';
 
 /**
@@ -158,87 +162,112 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
     ...(bridge?.exportDiagnostics === undefined ? {} : { exportBundle: () => bridge.exportDiagnostics() }),
   };
 
+  const sections = [
+    { id: 'settings-model', label: 'Models', Glyph: Cpu },
+    { id: 'settings-kaggle', label: 'Integrations', Glyph: Plug },
+    { id: 'settings-updates', label: 'Updates', Glyph: RefreshCw },
+    { id: 'settings-about', label: 'About', Glyph: Info },
+  ] as const;
+
   return (
     <div className="cred-scrim" onClick={onClose}>
       <div className="cred" role="dialog" aria-modal="true" aria-label="Settings" onClick={(event) => event.stopPropagation()}>
-        <header className="cred-top">
-          <h2 className="cred-top-title">Settings</h2>
+        {/* The section list, after T3 Code's settings sidebar: one row per section, and a press scrolls to it. */}
+        <nav className="cred-nav" aria-label="Settings sections">
+          <p className="cred-nav-title">Settings</p>
+          {sections.map(({ id, label, Glyph }) => (
+            <button
+              key={id}
+              type="button"
+              className="cred-nav-item"
+              onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              <Glyph size={15} strokeWidth={1.6} />
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="cred-body">
           <button type="button" className="cred-x" aria-label="Close settings" onClick={onClose}>
             <Icon name="close" />
           </button>
-        </header>
 
-        <section className="cred-section" aria-label="Model">
-          <h3 className="cred-section-title">Model</h3>
-          <ModelRow open />
-        </section>
+          <SettingsSection id="settings-model" title="Model">
+            <SettingsRow title="Provider and model" description="Where the agent's answers come from.">
+              <ModelRow open />
+            </SettingsRow>
+          </SettingsSection>
 
-        <header className="cred-head">
-          <h3 className="cred-title">Kaggle</h3>
-          <span className={`cred-state${status?.present === true ? ' cred-state-on' : ''}`}>{state}</span>
-        </header>
-
-
-
-        <form
-          className="cred-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            save();
-          }}
-        >
-          <label className="cred-field">
-            <span>Username</span>
-            <input
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="Username"
+          <SettingsSection id="settings-kaggle" title="Kaggle">
+            <SettingsRow
+              title="Account"
+              description="Fits run on Kaggle under this account."
+              status={
+                <span className={`cred-state${status?.present === true ? ' cred-state-on' : ''}`}>{state}</span>
+              }
+              control={
+                status?.present === true ? (
+                  <Button variant="outline" size="sm" type="button" disabled={busy} onClick={forget}>
+                    Forget
+                  </Button>
+                ) : undefined
+              }
             />
-          </label>
-          <label className="cred-field">
-            <span>API key</span>
-            <input
-              type="password"
-              value={key}
-              onChange={(event) => setKey(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="From kaggle.com/settings"
-            />
-          </label>
-          <div className="cred-actions">
-            <button type="submit" className="cred-save" disabled={busy || username.trim() === '' || key.trim() === ''}>
-              {status?.present === true ? 'Replace' : 'Save'}
-            </button>
-            {status?.present === true ? (
-              <button type="button" className="cred-forget" disabled={busy} onClick={forget}>
-                Forget
-              </button>
-            ) : null}
-            <button type="button" className="cred-close" onClick={onClose}>
+            <SettingsRow title={status?.present === true ? 'Replace the key' : 'Connect'}>
+              <form
+                className="cred-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  save();
+                }}
+              >
+                <Input
+                  aria-label="Username"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Username"
+                />
+                <Input
+                  aria-label="API key"
+                  type="password"
+                  value={key}
+                  onChange={(event) => setKey(event.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="API key"
+                />
+                <Button type="submit" size="sm" disabled={busy || username.trim() === '' || key.trim() === ''}>
+                  {status?.present === true ? 'Replace' : 'Save'}
+                </Button>
+              </form>
+              {sentence === null ? null : <p className="cred-sentence">{sentence}</p>}
+            </SettingsRow>
+          </SettingsSection>
+
+          <SettingsSection id="settings-updates" title="Updates">
+            <SettingsRow title="Version">
+              <UpdatePanel probe={update} />
+            </SettingsRow>
+            <SettingsRow title="Diagnostics">
+              <DiagnosticsPanel reading={channel} probe={diagnostics} />
+            </SettingsRow>
+          </SettingsSection>
+
+          <SettingsSection id="settings-about" title="About">
+            <SettingsRow title="This build">
+              <AboutBuild reading={channel} />
+            </SettingsRow>
+          </SettingsSection>
+
+          <div className="cred-foot">
+            <Button variant="ghost" size="sm" type="button" onClick={onClose}>
               Close
-            </button>
+            </Button>
           </div>
-        </form>
-
-
-
-        {sentence === null ? null : <p className="cred-sentence">{sentence}</p>}
-
-        {/* The second setting: whether a newer version exists, and what that build can do about it. */}
-        <section className="cred-section" aria-label="Updates">
-          <h3 className="cred-section-title">Updates</h3>
-          <UpdatePanel probe={update} />
-          <DiagnosticsPanel reading={channel} probe={diagnostics} />
-        </section>
-
-        {/* The third: the build this window is running, read from the same channel as the row above. */}
-        <section className="cred-section" aria-label="About">
-          <h3 className="cred-section-title">About</h3>
-          <AboutBuild reading={channel} />
-        </section>
+        </div>
       </div>
     </div>
   );

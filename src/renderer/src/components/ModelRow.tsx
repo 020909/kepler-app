@@ -1,4 +1,7 @@
 import { useEffect, useState, type JSX } from 'react';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from './ui/select';
 import type { AgentStatus, ProviderKind } from '../../../shared/agent';
 import { DEFAULT_BASE_URL, isCloudProvider, PRESET_MODEL, PROVIDER_KINDS, PROVIDER_LABELS } from '../../../shared/agent';
 import { CLOUD_MODELS_COMING_SOON, COMING_SOON } from '../../../shared/coming-soon';
@@ -121,14 +124,20 @@ export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element
           save();
         }}
       >
-        <select aria-label="Provider" value={kind} onChange={(event) => choose(event.target.value as ProviderKind)}>
-          {PROVIDER_KINDS.map((one) => (
-            <option key={one} value={one} disabled={isCloudProvider(one)}>
-              {isCloudProvider(one) ? `${PROVIDER_LABELS[one]} — ${COMING_SOON}` : PROVIDER_LABELS[one]}
-            </option>
-          ))}
-        </select>
-        <input
+        {/* T3 Code's select: a real dropdown, the coming-soon providers listed and disabled. */}
+        <Select value={kind} onValueChange={(next) => { if (typeof next === 'string') choose(next as ProviderKind); }}>
+          <SelectTrigger size="sm" aria-label="Provider" className="min-w-44">
+            <SelectValue>{PROVIDER_LABELS[kind]}</SelectValue>
+          </SelectTrigger>
+          <SelectPopup alignItemWithTrigger={false}>
+            {PROVIDER_KINDS.map((one) => (
+              <SelectItem key={one} value={one} disabled={isCloudProvider(one)}>
+                {isCloudProvider(one) ? `${PROVIDER_LABELS[one]} · ${COMING_SOON}` : PROVIDER_LABELS[one]}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+        <Input
           aria-label="Model"
           value={model}
           onChange={(event) => setModel(event.target.value)}
@@ -136,9 +145,9 @@ export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element
           spellCheck={false}
           autoComplete="off"
         />
-        <button type="submit" disabled={busy || model.trim() === '' || isCloudProvider(kind)} data-model-action="save">
+        <Button type="submit" size="sm" disabled={busy || model.trim() === '' || isCloudProvider(kind)} data-model-action="save">
           Save
-        </button>
+        </Button>
       </form>
       {isCloudProvider(kind) || (status?.provider != null && isCloudProvider(status.provider.kind)) ? (
         <p className="model-row-coming-soon" role="status" data-model-coming-soon>

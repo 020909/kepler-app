@@ -180,28 +180,42 @@ describe('the model picker offers no cloud model it cannot reach', () => {
     await act(async () => root.render(<ModelRow open />));
   }
 
+  // The picker is T3 Code's select (base-ui) since the A3 redesign: its options are the popup's
+  // rows, opened from the trigger the way a person opens them.
+  const openPicker = async (): Promise<HTMLElement[]> => {
+    const trigger = container.querySelector('[aria-label="Provider"]') as HTMLElement;
+    await act(async () => {
+      trigger.focus();
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    for (let tick = 0; tick < 5 && document.querySelectorAll('[role="option"]').length === 0; tick++) {
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    }
+    await act(async () => undefined);
+    return [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  };
+
   it('labels every hosted provider coming soon and disables it', async () => {
     await mount(UNCONFIGURED);
-    const options = [...container.querySelectorAll('option')];
+    const options = await openPicker();
     expect(options).toHaveLength(PROVIDER_KINDS.length);
     for (const kind of PROVIDER_KINDS) {
-      const option = options.find((candidate) => candidate.value === kind);
+      const option = options.find((candidate) => candidate.textContent?.includes(PROVIDER_LABELS[kind]));
       expect(option, `the picker has no option for ${kind}`).toBeDefined();
+      const disabled = option?.getAttribute('aria-disabled') === 'true' || option?.hasAttribute('data-disabled') === true;
       if (isCloudProvider(kind)) {
         expect(option?.textContent, `${kind} is offered without the label`).toContain(COMING_SOON);
-        expect(option?.textContent).toContain(PROVIDER_LABELS[kind]);
-        expect(option?.disabled, `${kind} can be chosen`).toBe(true);
+        expect(disabled, `${kind} can be chosen`).toBe(true);
       } else {
         expect(option?.textContent).not.toContain(COMING_SOON);
-        expect(option?.disabled, `${kind} is the provider this beta can reach`).toBe(false);
+        expect(disabled, `${kind} is the provider this beta can reach`).toBe(false);
       }
     }
   });
 
   it('opens on the provider this beta can reach', async () => {
     await mount(UNCONFIGURED);
-    const select = container.querySelector('select') as HTMLSelectElement;
-    expect(select.value).toBe('local');
+    expect(container.querySelector('[aria-label="Provider"]')?.textContent).toContain(PROVIDER_LABELS.local);
     expect(container.querySelector('[data-model-coming-soon]')).toBeNull();
   });
 

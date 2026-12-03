@@ -743,3 +743,23 @@
   font-size: var(--type-body);
   line-height: var(--leading-body);
 }
+
+
+/*
+ * Before a robot is connected every reading is the same two words, so they are not drawn: the
+ * nine checks read as a compact list of what connecting will measure, three to a row, in grey.
+ */
+.rig-board[data-connected='no'] .rig-cell-reading {
+  display: none;
+}
+
+.rig-board[data-connected='no'] .rig-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-16);
+}
+
+.rig-board[data-connected='no'] .rig-cell {
+  border: 0;
+  color: var(--mute);
+}

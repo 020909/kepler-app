@@ -1,0 +1,52 @@
+/*
+ * The spotlight's paint (see spotlight.ts). A radial light at the pointer, layered over the card's
+ * own fill, and the card's edge lifting a step while the pointer is on it. It fades in over the
+ * hover duration and is off entirely for a person who asked for reduced motion.
+ */
+/* Off the card until the pointer arrives; the listener's inline values win over these. */
+:root {
+  --spot-x: -400px;
+  --spot-y: -400px;
+}
+
+[data-spot] {
+  background-image: radial-gradient(
+    280px circle at var(--spot-x) var(--spot-y),
+    color-mix(in srgb, var(--ink) 6%, transparent),
+    transparent 72%
+  );
+}
+
+[data-spot='on'] {
+  border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-spot] {
+    background-image: none;
+  }
+}
+
+/*
+ * Press feedback, as T3 Code's buttons do it: a press scales the control to 97 % and lets go on
+ * release. Transform only, so nothing around it reflows; off for reduced motion.
+ */
+:is(.k-btn, .empty-action, .empty-secondary, .rail-new, .rail-station, .rail-run, .loop-run, .loop-chip, .loop-mode-button, .data-way-card, .dock-tab, .cred-nav-item, .operation-primary) {
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: var(--motion-hover);
+  transition-timing-function: var(--ease-hover);
+}
+
+:is(.k-btn, .empty-action, .empty-secondary, .rail-new, .rail-station, .rail-run, .loop-run, .loop-chip, .loop-mode-button, .dock-tab, .cred-nav-item, .operation-primary):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.data-way-card:active {
+  transform: scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.k-btn, .empty-action, .empty-secondary, .rail-new, .rail-station, .rail-run, .loop-run, .loop-chip, .loop-mode-button, .data-way-card, .dock-tab, .cred-nav-item, .operation-primary):active {
+    transform: none;
+  }
+}

@@ -21,6 +21,9 @@ import { chromeTokens, focusTokens, themeValues } from '../src/renderer/src/desi
 const LEGAL = [
   // A focus ring. The selector carries `:focus` or `:focus-visible` and nothing else does.
   /:focus(-visible|-within)?\b/,
+  // Tailwind's ring colour, bridged for T3 Code's components: every use of it in components/ui
+  // is gated on focus, which the test below reads from the components themselves.
+  /^@theme inline$/,
   // The active tab, in a tab strip or a view switcher.
   /\[aria-selected='true'\]/,
   // The selected chip, in a filter bar, a suite picker or a pressed toggle.
@@ -72,6 +75,21 @@ function blueUses(): readonly { selector: string; declaration: string; file: str
 }
 
 describe('the colour law', () => {
+  it('reaches the bridged ring colour from T3 Code\'s components only on focus', () => {
+    const folder = join(process.cwd(), 'src/renderer/src/components/ui');
+    const loose: string[] = [];
+    for (const name of readdirSync(folder).filter((file) => file.endsWith('.tsx'))) {
+      const text = readFileSync(join(folder, name), 'utf8');
+      for (const match of text.matchAll(/(\S*?)((?:ring|outline|border)-ring(?:\/\d+)?)(?=[\s"'])/g)) {
+        const prefix = match[1] ?? '';
+        // A colour-only `ring-ring/NN` paints nothing until a focus variant gives the ring a width.
+        const focusGated = /focus/.test(prefix) || (prefix === '' && /^ring-ring\/\d+$/.test(match[2] ?? '') && /focus-visible:ring-\[?\d/.test(text));
+        if (!focusGated) loose.push(`${name}: ${match[0].trim()}`);
+      }
+    }
+    expect(loose).toEqual([]);
+  });
+
   it('lets the blue reach only a focus ring, a tab, a chip or a playhead', () => {
     const offenders = blueUses()
       .filter((use) => !LEGAL.some((legal) => legal.test(use.selector)))

@@ -35,6 +35,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { RightDock } from './components/RightDock';
 import { paletteIndex, PALETTE_KIND_STATIONS } from './design/palette';
 import { useAppearance } from './state/appearance';
+import { installSpotlight } from './design/spotlight';
 
 /**
  * What each action invalidates, read from the registry when the surface loads it. Kept
@@ -130,6 +131,8 @@ export function App(): JSX.Element {
   // The appearance settings, written onto the document: the density and type the tokens name, and
   // the 30 fps resource mode, which is one attribute the emitted stylesheet and the paint gate read.
   useAppearance();
+  // The cursor spotlight on cards, after Magic UI's Magic Card: one listener for the window.
+  useEffect(() => installSpotlight(), []);
   // The first launch reads the machine before it shows the brief. A person sees what was
   // found, can remove any line and the inference with it, and only then the product opens.
   /**

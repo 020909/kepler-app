@@ -54,7 +54,7 @@
 }
 
 .model-row-form select,
-.model-row-form input {
+.model-row-form input:not([data-slot]) {
   flex: 1 1 8rem;
   min-width: 0;
   height: 26px;
@@ -68,12 +68,12 @@
 }
 
 .model-row-form select:focus,
-.model-row-form input:focus {
+.model-row-form input:not([data-slot]):focus {
   border-color: var(--hairline-strong);
   background: var(--elevated);
 }
 
-.model-row-form button {
+.model-row-form button:not([data-slot]) {
   flex: none;
   height: 26px;
   padding: 0 var(--space-8);
@@ -86,12 +86,12 @@
   cursor: pointer;
 }
 
-.model-row-form button:hover:enabled {
+.model-row-form button:not([data-slot]):hover:enabled {
   color: var(--ink);
   border-color: var(--hairline-strong);
 }
 
-.model-row-form button:disabled {
+.model-row-form button:not([data-slot]):disabled {
   color: var(--ash);
   cursor: default;
 }
