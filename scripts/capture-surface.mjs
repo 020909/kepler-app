@@ -167,6 +167,66 @@ const SCENES = {
    * `station-loop-1280x800` and `station-loop-1440x900`: Home is the station the window opens on, so
    * a separate scene for the same view would be one picture under two names.
    */
+  /** project with the demo project and its record open, for the K25 eye pass. */
+  'demo-project-1280x800': {
+    size: [1280, 800],
+    station: 'project',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  /** evaluate with the demo project and its record open, for the K25 eye pass. */
+  'demo-evaluate-1280x800': {
+    size: [1280, 800],
+    station: 'evaluate',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  /** replay with the demo project and its record open, for the K25 eye pass. */
+  'demo-replay-1280x800': {
+    size: [1280, 800],
+    station: 'replay',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  /** visualise with the demo project and its record open, for the K25 eye pass. */
+  'demo-visualise-1280x800': {
+    size: [1280, 800],
+    station: 'visualise',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  /** record with the demo project and its record open, for the K25 eye pass. */
+  'demo-record-1280x800': {
+    size: [1280, 800],
+    station: 'record',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  /** loop with the demo project and its record open, for the K25 eye pass. */
+  'demo-loop-1280x800': {
+    size: [1280, 800],
+    station: 'loop',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  /** train with the demo project and its record open, for the K25 eye pass. */
+  'demo-train-1280x800': {
+    size: [1280, 800],
+    station: 'train',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  /** The command palette, opened by its key, over Home. */
+  'palette-1280x800': { size: [1280, 800], station: 'loop', keys: ['Meta+K'], rows: '.rail-station[data-station]', settle: 1500 },
+  /** Settings, opened from the rail. */
+  'settings-1280x800': { size: [1280, 800], station: 'loop', clicks: ['[data-rail-settings]'], rows: '.rail-station[data-station]', settle: 1500 },
   /** Code with a real project open: the tree, a file in the editor, and the bindings beside it. */
   'code-project-1280x800': {
     size: [1280, 800],

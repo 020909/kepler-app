@@ -845,3 +845,40 @@ samp,
   height: 16px;
   background: var(--hairline);
 }
+
+
+/* With runs on record the bar holds the tempo and the iterations: they give way before the search does. */
+.strip-iterations {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, var(--ink) 85%, transparent);
+}
+
+.strip-search {
+  flex: 0 0 auto;
+  min-width: 220px;
+}
+
+.tempo-word {
+  font-size: var(--type-caption);
+}
+
+.strip-note,
+.context-bar .context-item {
+  white-space: nowrap;
+}
+
+.strip-note {
+  flex: none;
+}
+
+/* A narrow canvas (the agent docked) keeps the breadcrumb and the search, and drops the run note. */
+.strip {
+  container-type: inline-size;
+}
+
+@container (max-width: 720px) {
+  .strip-note,
+  .strip-divider {
+    display: none;
+  }
+}

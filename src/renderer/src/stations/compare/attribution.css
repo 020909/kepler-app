@@ -4,8 +4,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  border-top: 1px solid var(--hairline);
-  padding-top: var(--space-12);
+  padding: var(--space-16) var(--space-24) var(--space-24);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
 .attribution-head {
@@ -109,4 +111,16 @@
 
 .attribution-verdict[data-attribution-verdict='cause'] {
   color: var(--ink);
+}
+
+/* The body copy of a panel is a caption in the muted grey, held to a reading measure. */
+.attribution p {
+  max-width: 78ch;
+}
+
+.attribution .attribution-title {
+  color: var(--ink);
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-600);
 }

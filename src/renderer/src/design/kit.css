@@ -1926,12 +1926,20 @@ select {
   text-align: center;
 }
 
+/* The agent's composer is Home's: one soft card, the ink outline, a top highlight, focus lifts it. */
 .operation-form {
   margin: var(--space-12);
-  padding: var(--space-8);
-  border: var(--border) solid var(--hairline);
-  border-radius: 12px;
-  background: var(--canvas);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
+  border: var(--border) solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
+  transition: border-color var(--motion-hover) var(--ease-hover), background-color var(--motion-hover) var(--ease-hover);
+}
+
+.operation-form:focus-within {
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  background: var(--elevated);
 }
 
 .operation-prompt {
@@ -1945,15 +1953,38 @@ select {
 
 .operation-form .operation-primary {
   height: 30px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: var(--accent);
   color: var(--on-accent);
 }
 
 .operation-form .operation-primary:disabled {
-  background: var(--card);
-  color: var(--ash);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--mute);
   opacity: 1;
+}
+
+/* The three panes switch like every other view switch in the app: a quiet segmented strip. */
+.operation-tabs {
+  align-self: flex-start;
+  gap: 2px;
+  margin: var(--space-8) var(--space-12) 0;
+  padding: 2px;
+  border: var(--border) solid color-mix(in srgb, var(--ink) 7%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+.operation-tab {
+  height: 24px;
+  padding: 0 var(--space-12);
+  border: 0;
+  font-weight: var(--weight-500);
+}
+
+.operation-tab[aria-selected='true'] {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
 }
 
 .operation-user {
