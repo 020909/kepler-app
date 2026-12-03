@@ -779,6 +779,21 @@ inside the specimens' stages):
 | button vs icon button, sm / md / lg | 24 = 24, 28 = 28, 32 = 32 | same |
 | registry radii | `xs=4 sm=6 md=8 lg=12 full=9999`, no `xl` | same |
 
+**The frames, and what their probes carry.** The capture pass wrote six frames through the hidden
+offscreen harness (`kepler-window: hidden true · visible false · windows 0 · ipc-only true`), each
+with its probe beside it in `docs/captures/`: `gallery-1440x900-dark` (`303` colours, `44.2 %`
+dominant, `7703ch`), `gallery-1440x900-light` (`302`, `44 %`, `7704ch`), `gallery-1280x800-dark`
+(`362`, `47.3 %`, `7703ch`), `gallery-1280x800-light` (`365`, `46.9 %`, `7704ch`), and the two lower
+halves at `191` / `212` colours. The six hashes are distinct, so no two scenes handed back the same
+bytes — the failure a hidden window on this Mac produces when nothing repainted.
+
+**What those probes do not carry, said plainly.** They record the frame's colours, its dominant share,
+its text length and its heading, and they do **not** record a rectangle per specimen or a row's
+height, so the 32 px default row is *photographed* in `gallery-1440x900-dark` rather than *asserted*
+from it. A test that asserted a row height off a PNG would be reading a picture, which this build does
+not accept as evidence; the assertion lives in jsdom at the dense 28 and the registry holds 32, and
+the frame is the thing a person can look at.
+
 **The exemptions, named rather than hidden.** The Captain's rule is that an exemption list is the
 finding, so here it is, and each one is a decision:
 
