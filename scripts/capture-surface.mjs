@@ -256,6 +256,16 @@ const SCENES = {
     rows: '.rail-station[data-station]',
     settle: 3000,
   },
+  'light-ab-evaluate-1280x800': {
+    size: [1280, 800],
+    station: 'evaluate',
+    theme: 'light',
+    params: { project: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/ab-project') },
+    clicks: ['[data-empty-action]'],
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
+  'light-settings-1280x800': { size: [1280, 800], station: 'loop', theme: 'light', clicks: ['[data-rail-settings]'], rows: '.rail-station[data-station]', settle: 1500 },
   /** Code with a real project open: the tree, a file in the editor, and the bindings beside it. */
   'code-project-1280x800': {
     size: [1280, 800],

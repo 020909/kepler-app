@@ -407,3 +407,28 @@
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+
+/* Preflight as a row of chips — suite, engine, rig, pairs, minutes — not a grey well of code. */
+.evaluate-preflight {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.evaluate-preflight .evaluate-preflight-line {
+  padding: 2px var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--body);
+  font-family: var(--font-sans);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.evaluate-preflight[data-evaluate-preflight='refused'] .evaluate-preflight-line {
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+}
