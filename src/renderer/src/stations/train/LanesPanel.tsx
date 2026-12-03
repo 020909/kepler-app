@@ -130,9 +130,12 @@ export function LanesPanel({ attemptRoot, at }: { attemptRoot: string | null; at
           {`${laneText({ id: 'window', label: 'window', row: 'below', unit: '', samples: [{ t: window.from, value: window.from / 1000 }, { t: window.to, value: window.to / 1000 }] }, window.from, 1000)} s to ${(window.to / 1000).toFixed(1)} s`}
         </p>
       )}
-      <p className="lanes-foot mono" data-lanes-foot>
-        {`${DASH} is no sample within one and a half frame periods: nothing is drawn between two readings`}
-      </p>
+      {/* The legend explains the gaps in drawn lanes; with nothing drawn it explains nothing. */}
+      {report === null || report.absence !== null ? null : (
+        <p className="lanes-foot mono" data-lanes-foot title="no sample within one and a half frame periods: nothing is drawn between two readings">
+          {`${DASH} no sample`}
+        </p>
+      )}
     </section>
   );
 }

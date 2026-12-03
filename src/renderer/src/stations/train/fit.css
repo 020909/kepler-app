@@ -345,3 +345,10 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
 }
+
+
+/* What a fit still needs is a hint beside the form, not a warning: the muted grey, in the sans. */
+.fit .fit-refusal {
+  color: var(--mute);
+  font-family: var(--font-sans);
+}

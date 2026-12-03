@@ -266,6 +266,14 @@ const SCENES = {
     settle: 3000,
   },
   'light-settings-1280x800': { size: [1280, 800], station: 'loop', theme: 'light', clicks: ['[data-rail-settings]'], rows: '.rail-station[data-station]', settle: 1500 },
+  'demo-train-lower-1440x900': {
+    size: [1440, 900],
+    station: 'train',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    scrollTo: '.fit',
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
   /** Code with a real project open: the tree, a file in the editor, and the bindings beside it. */
   'code-project-1280x800': {
     size: [1280, 800],

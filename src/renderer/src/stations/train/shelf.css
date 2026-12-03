@@ -92,3 +92,11 @@
   line-height: var(--leading-micro);
   color: var(--ink);
 }
+
+/* An absent shelf is one quiet line under the budget, not a paragraph in the body size. */
+.shelf .shelf-absence {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}

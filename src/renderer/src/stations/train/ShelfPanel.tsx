@@ -114,9 +114,12 @@ export function ShelfPanel({
     <section className="shelf" aria-label="The checkpoint shelf" data-shelf={report === null ? 'reading' : report.cells.length === 0 ? 'empty' : 'listed'}>
       <div className="shelf-head">
         <p className="shelf-title">Checkpoints on disk</p>
-        <p className="shelf-line" data-shelf-line>
-          {sentence ?? (report === null ? 'reading the shelf' : shelfLine(report))}
-        </p>
+        {/* When the shelf is absent its paragraph below says so; the head does not say it twice. */}
+        {sentence === null && report !== null && report.absence !== null && shelfLine(report) === report.absence ? null : (
+          <p className="shelf-line" data-shelf-line>
+            {sentence ?? (report === null ? 'reading the shelf' : shelfLine(report))}
+          </p>
+        )}
       </div>
 
       {report === null ? null : (
