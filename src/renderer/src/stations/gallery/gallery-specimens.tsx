@@ -239,6 +239,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     { state: 'disabled', node: <Menu label="Row actions" items={[{ label: 'Open' }, { label: 'Export', disabled: true }]} /> },
     { state: 'separator', node: <Menu label="Row actions" items={[{ label: 'Open' }, { label: 'Pin', separatorBefore: true }]} /> },
     { state: 'danger', node: <Menu label="Row actions" items={[{ label: 'Open' }, { label: 'Delete the episode', tone: 'danger' }]} /> },
+    { state: 'closed', node: <Menu label="Row actions" state="closed" items={[{ label: 'Open' }, { label: 'Duplicate' }]} /> },
   ],
   tooltip: [
     {

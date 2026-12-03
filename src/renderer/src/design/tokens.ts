@@ -420,6 +420,13 @@ export const motion = {
   panel: { duration: 140, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', role: 'Panel split, open, close' },
   row: { duration: 90, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', role: 'List row enter, 12px rise, 20ms stagger capped at 5' },
   verdict: { duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', role: 'Verdict commit' },
+  menu: {
+    duration: 150,
+    out: 100,
+    rise: 4,
+    easing: 'cubic-bezier(0.2, 0, 0, 1)',
+    role: 'A menu or a tooltip arriving: 150 ms fade and a 4 px rise. Leaving, a 100 ms fade and no rise',
+  },
   transport: { duration: 0, easing: 'none', role: 'Chart redraw, playhead, scrub, transport. Never tweened' },
 } as const;
 

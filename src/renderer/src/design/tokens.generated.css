@@ -89,6 +89,10 @@
   --ease-row: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-verdict: 220ms;
   --ease-verdict: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-menu: 150ms;
+  --ease-menu: cubic-bezier(0.2, 0, 0, 1);
+  --motion-menu-out: 100ms;
+  --motion-menu-rise: 4px;
   --motion-transport: 0ms;
   --ease-transport: none;
   --row-height: 28px;
@@ -276,6 +280,7 @@
   --motion-panel: 166.7ms;
   --motion-row: 100ms;
   --motion-verdict: 233.3ms;
+  --motion-menu: 166.7ms;
 }
 
 :root[data-frame-cap='60'] {

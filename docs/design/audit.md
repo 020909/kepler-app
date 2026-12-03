@@ -930,3 +930,61 @@ ring on a red button is the one pair the blue exists to avoid.
 The worst pair is 5.24:1 against AA's 4.5, and it is the light theme's pressed state — the darkest the
 wash ever gets under the lightest failure hue. Red here is chrome in exactly this one place, which is
 why the wash is capped at 8 % at rest-of-interaction and why the button never becomes a block of it.
+
+## 11. Motion — 120 ms for a colour, 150 in and 100 out for a menu, and nothing that bounces
+
+**The defect.** Two of the three things the brief asks for did not exist. Hover and press moved at
+120 ms, and the registry carried five groups, but **a menu and a tooltip did not animate at all**: 0
+declarations named them, so both appeared at their final position on the frame the click landed, which
+is the one place in the product where a surface arrives under the pointer and a person needs to see
+that it arrived. The `prefers-reduced-motion` block named six selectors and set `transition: none` and
+nothing else, so an animation would have survived it; and the registry's `menu` group did not exist,
+so an enter/exit pair had nowhere to get its numbers from.
+
+**The fix.** Three changes, and every number is a token:
+
+- **Hover and press** stay at **120 ms** on `cubic-bezier(0.2, 0, 0, 1)`, which is an ease-out — a
+  fast start and a long settle, steeper than the CSS `ease-out` keyword and the curve the kit already
+  chose. Colour, background and border are the only properties it moves.
+- **A menu and a tooltip** get a registry group — `menu` **150 in, 100 out, 4 px rise**. The enter is
+  `@keyframes k-rise-in`, opacity 0 → 1 and `translate: 0 var(--motion-menu-rise)` → `0 0`; `translate`
+  is its own property rather than `transform` so the tooltip's `translateX(-50%)` centring survives the
+  rise. The exit is the same surface at `opacity: 0` with a **100 ms** transition on opacity alone and
+  no rise, so a dismissed menu does not slide back into the button that opened it.
+- **Reduced motion is instant, all of it.** The block now names ten selectors and sets both
+  `animation: none` and `transition: none`, so nothing arrives, fades or moves; the end state is the
+  whole of what a person who asked for no motion gets.
+
+**The measurements**, from `tests/kit-gallery.test.tsx` (5 tests) and the stylesheet walk inside
+`tests/type-scale.test.ts`, over the 76 stylesheets the renderer ships:
+
+| measure | before | after |
+|---|---|---|
+| registry motion groups | 5 (`hover 120`, `panel 140`, `row 90`, `verdict 220`, `transport 0`) | **6**, `menu { in 150, out 100, rise 4 }` |
+| `transition` declarations | 31 | 31, every one on a colour, a background, a border or opacity |
+| declarations that transition a layout property | 0 | **0** |
+| declarations that transition `all` | 0 | **0** |
+| computed hover duration on a `k-btn`, both themes | `0.12s` | `0.12s` × 3 properties (background, border, colour) |
+| computed hover curve | `cubic-bezier(0.2, 0, 0, 1)` | same, read off the document |
+| declarations animating a menu or a tooltip | **0** | `animation: k-rise-in 150ms` on `.k-menu` and `.k-tip` |
+| computed `animation-duration` / `animation-name`, a menu | — | `0.15s` / `k-rise-in` |
+| the rise | — | `4px`, from `--motion-menu-rise`, `translate` not `transform` |
+| a dismissed menu (`[data-kit-state='closed']`) | opacity 1, no exit | `opacity: 0`, `transition-property: opacity`, `0.1s`, `animation-name: none` |
+| enter under the 30 fps gate | — | **166.7 ms**, rounded up onto the 33.3 ms grid |
+| `prefers-reduced-motion` selectors named | 6 | **10** |
+| `prefers-reduced-motion` declares | `transition: none` | `animation: none` **and** `transition: none` |
+| cubic-bezier curves with a control point outside `0..1` | 0 | **0** (a curve that leaves the box is the only way to bounce) |
+| `spring` / `bounce` / `elastic` / `back` easings | 0 | **0** |
+
+**The exemption, named.** `.loop-spin` keeps rotating under reduced motion, and it is the only motion
+that survives the block. A spinner is **status feedback** rather than a transition: it says a fit is
+still running, and stopping it would remove the one mark that tells a person the app has not hung —
+the same reason the earlier design pass kept status feedback when it cut everything else. It is a
+rotation of a 10 px mark, it never moves a layout box, and it is not in the reduced-motion list on
+purpose rather than by oversight.
+
+**What jsdom cannot see, said plainly.** It does not run the animation clock, so `k-rise-in` is
+proved as the rule the browser is given — the keyframes' start and end, the duration on the element,
+and the exit's transition — never as a frame that moved. The capture pass photographs the end state;
+the 33.3 ms grid is proved from the emitted sheet (`--motion-menu: 166.7ms` under the gate), not from
+a rendering.

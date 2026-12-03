@@ -724,6 +724,39 @@
 
 /* Menu -------------------------------------------------------------------- */
 
+/*
+ * A menu and a tooltip are the two surfaces that arrive after a click and leave when the click is
+ * spent, so they are the two that carry a mark on the way in: 150 ms of fade with a four pixel rise,
+ * and 100 ms of fade with no rise on the way back. Nothing else in the kit moves.
+ *
+ * `translate` is its own property here rather than `transform`, because the tooltip centres itself
+ * with `translateX(-50%)` and a keyframe that rewrote `transform` would drop the centring for the
+ * length of the animation. The two properties compose, so the tip rises without sliding sideways.
+ */
+@keyframes k-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-menu-rise);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.k-menu,
+.k-tip {
+  animation: k-rise-in var(--motion-menu) var(--ease-menu) both;
+}
+
+/* Dismissed: the fade back out at 100 ms, and the surface stays where it was. */
+.k-menu[data-kit-state='closed'],
+.k-tip[data-kit-state='closed'] {
+  animation: none;
+  opacity: 0;
+  transition: opacity var(--motion-menu-out) linear;
+}
+
 .k-menu {
   display: flex;
   flex-direction: column;
@@ -1266,13 +1299,23 @@
  * K21.11 owns the token-level switch; until it lands this sheet refuses to animate a control for a
  * person who asked the system for stillness. A component may not opt out of a preference.
  */
+/*
+ * Reduced motion is instant, all of it: no transition and no animation on any surface the kit moves,
+ * and a dismissed menu or tooltip is gone rather than faded. This is not a shorter duration; a
+ * person who has asked the system for no motion gets the end state and only the end state.
+ */
 @media (prefers-reduced-motion: reduce) {
   .k-btn,
   .k-icon-btn,
   .k-input,
   .k-select,
   .k-tab,
-  .k-side {
+  .k-side,
+  .k-tree-row,
+  .k-menu,
+  .k-menu-item,
+  .k-tip {
+    animation: none;
     transition: none;
   }
 }

@@ -19,6 +19,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GalleryStation } from '../src/renderer/src/stations/gallery/GalleryStation.tsx';
 import { KIT_COMPONENTS } from '../src/renderer/src/components/kit/registry.ts';
+import { motion } from '../src/renderer/src/design/tokens.ts';
 import {
   colourOf,
   computed,
@@ -57,6 +58,16 @@ async function renderGallery(next: 'dark' | 'light' = 'dark'): Promise<void> {
   await act(async () => {
     root.render(<GalleryStation route={{ theme: next, anchor: null }} />);
   });
+}
+
+/** Every stylesheet under the renderer, for the scans that read rules rather than a rendering. */
+function stylesheets(folder: string = join(process.cwd(), 'src/renderer/src'), found: string[] = []): readonly string[] {
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) stylesheets(path, found);
+    else if (entry.name.endsWith('.css')) found.push(path);
+  }
+  return found;
 }
 
 const all = (selector: string): readonly HTMLElement[] => [...container.querySelectorAll<HTMLElement>(selector)];
@@ -927,5 +938,113 @@ describe('10. the danger button', () => {
       expect(`${computed(button, 'outline-width')} ${computed(button, 'outline-style')}`).toBe('2px solid');
       act(() => button.blur());
     }
+  });
+});
+
+describe('11. the motion scale', () => {
+  /** Every property a transition may name: colour, background, border, and a mark that composes. */
+  const MOVES = new Set([
+    'color',
+    'background',
+    'background-color',
+    'border-color',
+    'border-top-color',
+    'border-left-color',
+    'outline-color',
+    'opacity',
+    'translate',
+    'transform',
+    'box-shadow',
+    'fill',
+    'stroke',
+  ]);
+
+  it('moves hover and press in 120 ms and takes a menu or a tooltip 150 in, 100 out, 4 up', () => {
+    expect(motion.hover.duration).toBe(120);
+    expect(motion.menu.duration).toBe(150);
+    expect(motion.menu.out).toBe(100);
+    expect(motion.menu.rise).toBe(4);
+  });
+
+  it('reads those numbers off the document rather than out of the registry', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const button = one('.gal-stage .k-btn');
+      const menu = one('.gal-stage .k-menu');
+      expect(button, `${next} a button`).not.toBeNull();
+      expect(menu, `${next} a menu`).not.toBeNull();
+      // A button transitions three properties — background, border and colour — so the duration is
+      // a list of three, and every one of them is the hover step.
+      const durations = computed(button as Element, 'transition-duration').split(',').map((value) => value.trim());
+      expect(durations.length, `${next} hover transitions: ${durations.join(' ')}`).toBeGreaterThanOrEqual(2);
+      for (const duration of durations) expect(duration, `${next} hover duration`).toBe('0.12s');
+      const easings = [...computed(button as Element, 'transition-timing-function').matchAll(/cubic-bezier\([^)]*\)/g)].map(
+        (match) => match[0],
+      );
+      expect(easings.length, `${next} hover easings: ${easings.join(' ')}`).toBeGreaterThanOrEqual(2);
+      for (const easing of easings) expect(easing, `${next} hover easing`).toBe('cubic-bezier(0.2, 0, 0, 1)');
+      expect(easings[0], `${next} the registry's own curve`).toBe(motion.hover.easing);
+      expect(computed(menu as Element, 'animation-duration'), `${next} menu in`).toBe('0.15s');
+      expect(computed(menu as Element, 'animation-name'), `${next} menu keyframes`).toBe('k-rise-in');
+    }
+  });
+
+  it('fades a menu out in 100 ms with no rise, and only when it is dismissed', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const open = one('.gal-stage .k-menu:not([data-kit-state])');
+      const closed = one('.gal-stage .k-menu[data-kit-state=\'closed\']');
+      expect(open, `${next} an open menu`).not.toBeNull();
+      expect(closed, `${next} a dismissed menu`).not.toBeNull();
+      expect(computed(open as Element, 'opacity'), `${next} open menu`).toBe('1');
+      expect(computed(closed as Element, 'opacity'), `${next} dismissed menu`).toBe('0');
+      expect(computed(closed as Element, 'transition-duration'), `${next} menu out`).toBe('0.1s');
+      expect(computed(closed as Element, 'transition-property'), `${next} menu out property`).toBe('opacity');
+      expect(computed(closed as Element, 'animation-name'), `${next} no rise on the way out`).toBe('none');
+    }
+  });
+
+  it('never transitions a layout property, never transitions everything, and bounces nowhere', async () => {
+    const offenders: string[] = [];
+    for (const file of stylesheets()) {
+      const text = readFileSync(file, 'utf8');
+      const name = relative(process.cwd(), file);
+      for (const match of text.matchAll(/transition:\s*([^;]+);/g)) {
+        for (const part of (match[1] ?? '').split(',')) {
+          const property = part.trim().split(/\s+/)[0] ?? '';
+          if (property === 'none') continue;
+          if (property === 'all') offenders.push(`${name}: transitions everything`);
+          else if (!MOVES.has(property)) offenders.push(`${name}: transitions ${property}, which is layout`);
+        }
+      }
+      for (const match of text.matchAll(/(?:animation|transition)-timing-function:\s*([^;]+);/g)) {
+        const value = (match[1] ?? '').trim();
+        if (/spring|bounce|elastic|back/i.test(value)) offenders.push(`${name}: ${value} overshoots`);
+      }
+      for (const match of text.matchAll(/cubic-bezier\(([^)]+)\)/g)) {
+        const numbers = (match[1] ?? '').split(',').map((next) => Number.parseFloat(next.trim()));
+        const [x1, y1, x2, y2] = numbers;
+        if (numbers.length !== 4) offenders.push(`${name}: ${match[0]} is not four numbers`);
+        else if ((y1 as number) < 0 || (y1 as number) > 1 || (y2 as number) < 0 || (y2 as number) > 1) {
+          offenders.push(`${name}: ${match[0]} leaves the box and can only bounce`);
+        } else if ((x1 as number) < 0 || (x1 as number) > 1 || (x2 as number) < 0 || (x2 as number) > 1) {
+          offenders.push(`${name}: ${match[0]} has a control point off the time axis`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('makes all of it instant under prefers-reduced-motion', () => {
+    const css = readFileSync(join(process.cwd(), 'src/renderer/src/design/kit.css'), 'utf8');
+    const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    const opening = block.indexOf('{');
+    const closing = block.indexOf('\n}');
+    const rule = block.slice(opening, closing);
+    for (const selector of ['.k-btn', '.k-icon-btn', '.k-tree-row', '.k-menu', '.k-menu-item', '.k-tip']) {
+      expect(rule, `reduced motion names ${selector}`).toContain(selector);
+    }
+    expect(rule, 'reduced motion removes the animation').toContain('animation: none');
+    expect(rule, 'reduced motion removes the transition').toContain('transition: none');
   });
 });

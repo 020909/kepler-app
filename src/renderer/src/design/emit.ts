@@ -54,9 +54,23 @@ function spaceBlock(): string {
   return [steps, weight, radius, shellVars].join('\n');
 }
 
+/** A duration group with the two numbers a surface that also leaves needs. `out` and `rise` are optional. */
+interface MotionGroup {
+  readonly duration: number;
+  readonly easing: string;
+  readonly out?: number;
+  readonly rise?: number;
+}
+
 function motionBlock(): string {
-  return Object.entries(motion)
-    .map(([name, token]) => `  --motion-${name}: ${token.duration}ms;\n  --ease-${name}: ${token.easing};`)
+  const groups: Record<string, MotionGroup> = motion;
+  return Object.entries(groups)
+    .map(([name, token]) => {
+      const lines = [`  --motion-${name}: ${token.duration}ms;`, `  --ease-${name}: ${token.easing};`];
+      if (token.out !== undefined) lines.push(`  --motion-${name}-out: ${token.out}ms;`);
+      if (token.rise !== undefined) lines.push(`  --motion-${name}-rise: ${token.rise}px;`);
+      return lines.join('\n');
+    })
     .join('\n');
 }
 
@@ -71,7 +85,8 @@ function motionBlock(): string {
  */
 function frameBlock(): string {
   const frameMs = 1000 / frameRates.power;
-  const rounded = Object.entries(motion)
+  const groups: Record<string, MotionGroup> = motion;
+  const rounded = Object.entries(groups)
     .filter(([, token]) => token.duration > 0)
     .map(([name, token]) => `  --motion-${name}: ${roundTo(frameMs, token.duration)}ms;`)
     .join('\n');
