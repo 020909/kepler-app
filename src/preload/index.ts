@@ -75,6 +75,8 @@ import type {
 import type { AllocateRequest, BudgetReport } from '../shared/governor.ts';
 import type { GitBranches, GitCloneEvent, GitDiff, GitResult, GitStatus } from '../shared/git.ts';
 import type { GitCommitView } from '../main/git/index.ts';
+import type { McpCallView, McpResult, McpServerView, McpServerWrite, McpToolView } from '../shared/mcp.ts';
+import type { McpListView } from '../main/ipc/mcp.ts';
 import type { DiagnosticsExportView, LogsFolderView, UpdateChannelView } from '../shared/diagnostics.ts';
 import type { OperationCatalogueView, OperationRun } from '../shared/operation.ts';
 import type { TranscriptEntry } from '../shared/code.ts';
@@ -892,6 +894,41 @@ const bridge: KeplerBridge = {
     return () => {
       ipcRenderer.removeListener('kepler:git:clone-progress', handler);
     };
+  },
+
+  /** The MCP servers, the preset list, and the sentence the empty state prints. */
+  mcpList(): Promise<McpListView> {
+    return ipcRenderer.invoke('kepler:mcp:list') as Promise<McpListView>;
+  },
+
+  /** Add a server, or edit one whose id it carries. */
+  mcpSave(write: McpServerWrite): Promise<McpResult<McpServerView>> {
+    return ipcRenderer.invoke('kepler:mcp:save', write) as Promise<McpResult<McpServerView>>;
+  },
+
+  /** Remove a server, its approvals and its secret. */
+  mcpRemove(request: { id: string }): Promise<McpResult<{ removed: string }>> {
+    return ipcRenderer.invoke('kepler:mcp:remove', request) as Promise<McpResult<{ removed: string }>>;
+  },
+
+  /** Turn a server on or off. */
+  mcpEnable(request: { id: string; enabled: boolean }): Promise<McpResult<McpServerView>> {
+    return ipcRenderer.invoke('kepler:mcp:enable', request) as Promise<McpResult<McpServerView>>;
+  },
+
+  /** Approve or withdraw one tool on one server. */
+  mcpApprove(request: { id: string; tool: string; approved?: boolean }): Promise<McpResult<readonly string[]>> {
+    return ipcRenderer.invoke('kepler:mcp:approve', request) as Promise<McpResult<readonly string[]>>;
+  },
+
+  /** Every enabled server's tools, or one server's when an id is given. */
+  mcpTools(request?: { id?: string }): Promise<McpResult<readonly McpToolView[]> | { tools: readonly McpToolView[]; refusals: readonly string[] }> {
+    return ipcRenderer.invoke('kepler:mcp:tools', request ?? {}) as Promise<McpResult<readonly McpToolView[]> | { tools: readonly McpToolView[]; refusals: readonly string[] }>;
+  },
+
+  /** Call one approved tool; the same check the agent's mcp_call runs. */
+  mcpCall(request: { id: string; tool: string; arguments?: Record<string, unknown> }): Promise<McpResult<McpCallView>> {
+    return ipcRenderer.invoke('kepler:mcp:call', request) as Promise<McpResult<McpCallView>>;
   },
 
   /** The ladder's steps, so a card shows the rung it is on rather than a spinner. */

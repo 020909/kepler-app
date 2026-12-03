@@ -59,6 +59,12 @@ export interface OperationIpcOptions {
   readonly transcript: TranscriptStore;
   /** The catalogue, built from the registrars that mount the surfaces it can reach. */
   readonly tools: readonly AgentTool[];
+  /**
+   * Tools whose list changes while the application runs — an MCP server's approved tools, which a
+   * person ticks on and off — read when a catalogue is asked for and again when a run starts. A
+   * static array cannot hold them without a restart to notice a checkbox.
+   */
+  readonly dynamicTools?: () => Promise<readonly AgentTool[]>;
   readonly policy: ProjectPolicy;
   /**
    * What answers this run: a model through the gateway when one is configured, this build's script
@@ -72,6 +78,20 @@ export interface OperationIpcOptions {
   readonly limits?: { readonly iterations?: number; readonly callMs?: number; readonly generationMs?: number };
 }
 
+/**
+ * The tools a catalogue read or a run gets: the registrars' own, plus whatever the dynamic source
+ * says exists right now. A dynamic source that throws is treated as offering nothing, because a
+ * server discovery failure must not take the whole catalogue with it.
+ */
+async function toolsNow(options: OperationIpcOptions): Promise<readonly AgentTool[]> {
+  if (options.dynamicTools === undefined) return options.tools;
+  try {
+    return [...options.tools, ...(await options.dynamicTools())];
+  } catch {
+    return options.tools;
+  }
+}
+
 export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOptions): void {
   const running = new Map<string, StartedOperationRun>();
 
@@ -80,13 +100,14 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
      * Two tools under one name is a shadowed surface, so the catalogue refuses to answer at all
      * rather than presenting a list one of whose rows would never be reachable.
      */
-    const doubled = duplicateToolNames(options.tools);
+    const catalogueTools = await toolsNow(options);
+    const doubled = duplicateToolNames(catalogueTools);
     if (doubled.length > 0) {
       throw new Error(`the catalogue holds ${doubled.join(', ')} twice, so one of them could never be called`);
     }
     const model = options.model === undefined ? null : await options.model({ root: null });
     return catalogueView(
-      options.tools,
+      catalogueTools,
       model === null
         ? null
         : {
@@ -111,7 +132,7 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
       { prompt, root },
       {
         provider: model?.provider ?? null,
-        tools: options.tools,
+        tools: await toolsNow(options),
         transcript: options.transcript,
         policy: options.policy,
         ...(options.limits === undefined ? {} : { limits: options.limits }),

@@ -1,0 +1,142 @@
+/**
+ * MCP, as Kepler configures it and shows it.
+ *
+ * An MCP server is a program that offers tools over one of two transports: a child process speaking
+ * JSON lines on its stdio, or an HTTP endpoint speaking Streamable HTTP. Kepler stores the servers a
+ * person added, the tools they approved, and nothing else here — the client and the registry live in
+ * the main process, because a server is a process and a secret.
+ *
+ * Two rules are visible in these types. A secret never sits in the config file: `McpServerView` says
+ * only whether one is held, and the value lives in the keychain under the server's own service name.
+ * And an approval is per server and per tool, never per server wholesale, because a server that
+ * later grows a `delete_everything` should not inherit the trust given to `search_models`.
+ *
+ * The sentences are placeholder copy. `CAPY-UI-REQUESTS.md` records each one with the fact it
+ * states and asks the designer for the final wording; the tests hold the fact, never the phrasing.
+ */
+
+export type McpTransportKind = 'stdio' | 'http';
+
+/** What a server looks like to the settings list. Never carries a secret. */
+export interface McpServerView {
+  readonly id: string;
+  readonly name: string;
+  readonly transport: McpTransportKind;
+  readonly enabled: boolean;
+  /** The command for a stdio server, or the URL for an http one. Never a secret. */
+  readonly target: string;
+  /** The tool names a person approved, in the order they were approved. */
+  readonly approved: readonly string[];
+  /** Whether the keychain holds an environment or bearer secret for this server. */
+  readonly hasSecret: boolean;
+  /** The preset this server was added from, or null when it was typed in. */
+  readonly preset: string | null;
+}
+
+/** What a person writes when they add or edit a server. */
+export interface McpServerWrite {
+  readonly id?: string;
+  readonly name?: string;
+  readonly transport?: McpTransportKind;
+  readonly command?: string;
+  readonly args?: readonly string[];
+  /** Environment variable names for a stdio server. The values go to the keychain, never the file. */
+  readonly env?: readonly string[];
+  readonly url?: string;
+  /** Environment values and bearer tokens for this write only; they are stored as one keychain item. */
+  readonly secrets?: Readonly<Record<string, string>>;
+  readonly enabled?: boolean;
+  readonly preset?: string | null;
+}
+
+/** One tool a server offers, as the list shows it. */
+export interface McpToolView {
+  readonly serverId: string;
+  readonly serverName: string;
+  /** The name the server gave it. */
+  readonly name: string;
+  /** The stable id the agent sees: `mcp.<serverId>.<name>`. */
+  readonly id: string;
+  readonly title: string | null;
+  readonly description: string | null;
+  /** The tool's input schema, as the server reported it. Opaque to everything above the panel. */
+  readonly inputSchema: unknown;
+  readonly approved: boolean;
+}
+
+/** What a call returned, flattened to what a transcript can hold. */
+export interface McpCallView {
+  readonly serverId: string;
+  readonly tool: string;
+  readonly ok: boolean;
+  /** The text blocks the server returned, joined by newlines; a non-text block is named, not decoded. */
+  readonly text: string;
+  readonly isError: boolean;
+}
+
+/** Why a server call did not happen. One code, one sentence, and never a stack. */
+export type McpRefusalCode =
+  | 'unknown-server'
+  | 'not-enabled'
+  | 'no-command'
+  | 'no-url'
+  | 'spawn-failed'
+  | 'handshake'
+  | 'version'
+  | 'died'
+  | 'timeout'
+  | 'not-approved'
+  | 'no-tools'
+  | 'tool-failed'
+  | 'bad-request'
+  | 'duplicate-name';
+
+export interface McpRefusal {
+  readonly code: McpRefusalCode;
+  readonly sentence: string;
+}
+
+export type McpResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly refusal: McpRefusal };
+
+export function mcpRefused(code: McpRefusalCode, sentence: string): { readonly ok: false; readonly refusal: McpRefusal } {
+  return { ok: false, refusal: { code, sentence } };
+}
+
+export function mcpAccepted<T>(value: T): { readonly ok: true; readonly value: T } {
+  return { ok: true, value };
+}
+
+/**
+ * The first preset, one press to add.
+ *
+ * The endpoint is the Hub's own Streamable HTTP server, which is what `https://huggingface.co/mcp`
+ * answers to today: a POST carries JSON-RPC, and a GET is refused with the instruction to use POST.
+ * Its tools need a Hugging Face token, so the server is added disabled-with-no-secret until one is
+ * pasted into the server's row; without it every call is a sentence, not a spinner.
+ */
+export const MCP_PRESETS: readonly {
+  readonly id: string;
+  readonly name: string;
+  readonly transport: McpTransportKind;
+  readonly url: string;
+}[] = [{ id: 'hugging-face', name: 'Hugging Face', transport: 'http', url: 'https://huggingface.co/mcp' }];
+
+/** The stable id a tool is called by, in a transcript and in the agent's catalogue. */
+export function mcpToolId(serverId: string, tool: string): string {
+  return `mcp.${serverId}.${tool}`;
+}
+
+/** The one line the settings list prints for a server, or for one that has never answered. */
+export function serverSentence(server: McpServerView, toolCount: number | null): string {
+  if (!server.enabled) return `${server.name} · off`;
+  if (toolCount === null) return `${server.name} · ${server.transport} · not connected`;
+  return `${server.name} · ${server.transport} · ${toolCount} ${toolCount === 1 ? 'tool' : 'tools'} · ${server.approved.length} approved`;
+}
+
+/** What the empty list says: one sentence, and nothing else. */
+export const NO_SERVERS = 'no MCP servers yet; a server gives the agent tools that live outside this application.';
+
+/** The tool-count shape a server's row prints, so two servers cannot disagree about the grammar. */
+export function toolCountSentence(count: number): string {
+  return count === 0 ? 'no tools' : `${count} ${count === 1 ? 'tool' : 'tools'}`;
+}

@@ -69,6 +69,8 @@ import type { ShelfReport } from './shelf.ts';
 import type { HubDatasetInfo, HubFetchReport, HubPart, HubSearch } from './hub.ts';
 import type { GitBranches, GitCloneEvent, GitDiff, GitResult, GitStatus } from './git.ts';
 import type { GitCommitView } from '../main/git/index.ts';
+import type { McpCallView, McpResult, McpServerView, McpServerWrite, McpToolView } from './mcp.ts';
+import type { McpListView } from '../main/ipc/mcp.ts';
 import type { BisectReport } from './bisect.ts';
 import type { LaneReport } from './lanes.ts';
 import type { ArtefactPairRequest, DivergenceReport } from './events.ts';
@@ -761,6 +763,21 @@ export interface KeplerBridge {
   gitClone(request: { readonly url: string; readonly folder: string }): Promise<{ readonly id: string }>;
   gitCloneCancel(request: { readonly id: string }): Promise<{ readonly cancelled: boolean }>;
   onGitClone(listener: (event: GitCloneEvent) => void): () => void;
+
+  /**
+   * MCP: the servers this profile holds, the write that adds or edits one, and one call to a tool.
+   *
+   * `mcpTools` answers every enabled server's tools when no id is given, and one server's when one
+   * is — the section needs the first to count rows and the second to draw a row's list. `mcpCall`
+   * is the same function the agent's `mcp_call` tool runs, including the approval check.
+   */
+  mcpList(): Promise<McpListView>;
+  mcpSave(write: McpServerWrite): Promise<McpResult<McpServerView>>;
+  mcpRemove(request: { readonly id: string }): Promise<McpResult<{ readonly removed: string }>>;
+  mcpEnable(request: { readonly id: string; readonly enabled: boolean }): Promise<McpResult<McpServerView>>;
+  mcpApprove(request: { readonly id: string; readonly tool: string; readonly approved?: boolean }): Promise<McpResult<readonly string[]>>;
+  mcpTools(request?: { readonly id?: string }): Promise<McpResult<readonly McpToolView[]> | { readonly tools: readonly McpToolView[]; readonly refusals: readonly string[] }>;
+  mcpCall(request: { readonly id: string; readonly tool: string; readonly arguments?: Record<string, unknown> }): Promise<McpResult<McpCallView>>;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it

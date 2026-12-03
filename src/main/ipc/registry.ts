@@ -22,6 +22,9 @@ import { registerUpdateIpc } from '../update/register.ts';
 import { registerFeedbackIpc } from '../feedback/register.ts';
 import { registerCrashIpc, type CrashNotice } from './crash.ts';
 import { registerGitIpc } from './git.ts';
+import { registerMcpIpc } from './mcp.ts';
+import { McpRegistry } from '../mcp/registry.ts';
+import { mcpCallTool } from '../mcp/tools.ts';
 import { registerDiagnosticsIpc } from './diagnostics.ts';
 import type { EnvProgress } from '../../shared/environment.ts';
 import type { RemoteView } from '../../shared/remote.ts';
@@ -218,6 +221,11 @@ export interface IpcDeps {
 }
 
 export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
+  /**
+   * The MCP servers this profile holds. Constructing it reads one small file and starts nothing;
+   * a server's process exists only after a call that needs it.
+   */
+  const mcp = new McpRegistry({ profile: deps.userData });
   const groups: IpcRegistrar[] = [
     {
       name: 'dataset',
@@ -461,6 +469,14 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * diff it already reads through the code pane.
      */
     { name: 'git', register: (ipcMain) => registerGitIpc(ipcMain) },
+    /**
+     * MCP: the servers a person added and the tools they approved.
+     *
+     * The registry is created here rather than per channel so one set of connections serves the
+     * settings list, the buttons and the agent's `mcp_call` — two registries would open two child
+     * processes per server and disagree about what is approved.
+     */
+    { name: 'mcp', register: (ipcMain) => registerMcpIpc(ipcMain, mcp) },
   ];
 
   /**
@@ -478,7 +494,7 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
    * a promise rather than a fact.
    */
   const consent = deps.consent?.book ?? new ConsentBook(path.join(deps.userData, 'agent-consent.json'));
-  return [...groups, consentRegistrar(deps, tools, consent), operationRegistrar(deps, tools, consent)];
+  return [...groups, consentRegistrar(deps, tools, consent), operationRegistrar(deps, tools, consent, () => mcpCallTool(mcp).then((one) => [one]))];
 }
 
 /**
@@ -502,7 +518,7 @@ function consentRegistrar(deps: IpcDeps, tools: readonly AgentTool[], book: Cons
   };
 }
 
-function operationRegistrar(deps: IpcDeps, tools: readonly AgentTool[], consent: ConsentBook): IpcRegistrar {
+function operationRegistrar(deps: IpcDeps, tools: readonly AgentTool[], consent: ConsentBook, dynamicTools: () => Promise<readonly AgentTool[]>): IpcRegistrar {
   /**
    * The policy as the gate applies it: the project's declaration, raised by a live consent. The
    * grant never becomes a new default — withdrawing it puts this back to the declaration.
@@ -517,6 +533,7 @@ function operationRegistrar(deps: IpcDeps, tools: readonly AgentTool[], consent:
       registerOperationIpc(ipcMain, {
         transcript: deps.code.transcript,
         tools,
+        dynamicTools,
         policy,
         /**
          * The model is resolved with this run's ceiling, so the gateway classifies a request at the
