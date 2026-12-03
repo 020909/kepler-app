@@ -23,7 +23,7 @@ export const KIT_COMPONENTS = [
     name: 'icon-button',
     title: 'Icon button',
     statement: 'A glyph with a label nobody sees, so the label is required rather than optional.',
-    states: ['default', 'hover', 'focus', 'pressed', 'disabled', 'small'],
+    states: ['default', 'hover', 'focus', 'pressed', 'disabled', 'small', 'large'],
   },
   {
     name: 'input',

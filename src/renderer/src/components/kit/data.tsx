@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from 'react';
+import { Icon } from './icons';
 
 /**
  * The kit's data surfaces: a table, a tree, a place in a sidebar, and the frames that hold them.
@@ -146,7 +147,7 @@ export function TreeRow({ label, level = 1, hasChildren = false, expanded = fals
       {...stateAttr(state)}
     >
       <span className="k-tree-caret" aria-hidden="true">
-        {hasChildren ? (expanded ? '▾' : '▸') : ''}
+        {hasChildren ? <Icon name={expanded ? 'caret-down' : 'caret-right'} size={16} /> : <Icon name="file" size={16} />}
       </span>
       <span className="k-tree-label" data-mono={mono}>
         {label}

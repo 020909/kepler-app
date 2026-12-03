@@ -637,3 +637,51 @@ excluded on a stated ground: it makes a lowercase sentence read as a sentence, n
 
 The count is the point: a law that matched zero nodes would be green and meaningless, so the test
 requires more than twenty and measures every one it finds rather than a list of names.
+
+## 5. Icons — one set, one stroke, one grid
+
+**The defect.** The kit had no icon set. `⟳`, `✕`, `⚙`, `▾`, `▸` and `✓` were typed into the
+components as characters, so the same "close" was a dingbat in the icon button and a checkmark glyph
+in the menu; two of the five rendered at a different weight on the same row, and none of them was
+drawn on a grid. The file row's caret column was worse than inconsistent: `TreeRow` rendered an empty
+string in a 12 px column for every leaf, which is the phantom left indent — a gap with nothing in it,
+because the code assumed every row had a disclosure.
+
+**The fix.** Lucide, vendored as eight paths in `components/kit/icons.tsx` — `refresh`, `close`,
+`settings`, `folder`, `file`, `caret-right`, `caret-down`, `check` — at Lucide's own 24 unit box,
+`stroke-width: 1.5`, round cap and join, fill none, drawn at 16 or 20 only. **ISC, Copyright (c) 2026
+Lucide Icons and Contributors**, recorded in `docs/licenses.md`; the four paths that Lucide derives
+from Feather — `close`, `check`, `caret-right`, `caret-down` — carry **MIT, Copyright (c) 2013-present
+Cole Bemis**, recorded in the same table, because the set's licence is not one line. Nothing was
+installed: eight paths, not a package of a thousand.
+
+`IconButton` now takes `icon: IconName` and derives the glyph size, so a caller cannot pick a
+mismatched one. The three heights are the brief's: small 24, default 28, large 32 — 22 was the old
+small, and there was no large. The glyph is `--body` at rest and `--ink` under the pointer (it was
+`--mute` at rest, which is the token the registry keeps for metadata). A leaf tree row gets a real
+`file` icon in its disclosure column; a parent keeps its caret.
+
+**The measurements**, both themes, from `tests/kit-gallery.test.tsx` (6 assertions):
+
+| measure | dark | light |
+|---|---|---|
+| icons drawn in the gallery | 25 | 25 |
+| distinct names | 8 of 8 in the set | 8 of 8 |
+| stroke width, every icon | `1.5` | `1.5` |
+| viewBox, every icon | `0 0 24 24` | `0 0 24 24` |
+| drawn size, every icon | 16 or 20, square | 16 or 20, square |
+| `aria-hidden` | `true` on all 25 (each sits in a labelled control) | same |
+| icon button heights | 24 / 28 / 32 | 24 / 28 / 32 |
+| default glyph | 16 px | 16 px |
+| glyph colour, rest → hover | `--body` `#B5B5B5` → `--ink` `#EDEDED` | `#3F3F3F` → `#0A0A0A` |
+| leaf tree row | one `file` icon, caret column empty of text | same |
+| parent tree row | `caret-down` / `caret-right`, never `file` | same |
+
+A limit of the method, named: jsdom does not resolve an SVG's presentational attributes into a
+computed style, so the stroke and the box are read off the rendered element rather than off the
+cascade. They are still the attributes the browser is given — what jsdom cannot do is restate them.
+
+The equal-height half of the brief — an icon button the same height as the button of its size —
+lands with item 6, which moves the button's own three heights to 24 / 28 / 32; until then the two
+ladders disagree at the small step (26 against 24) and the test that holds the equality is written
+there, not here.

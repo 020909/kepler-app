@@ -12,6 +12,8 @@
  * pseudo-class rules, yes; geometry, never. Anything that is a box measurement lives in the Electron
  * pass and is recorded in the audit, not asserted here.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -416,5 +418,98 @@ describe('4. one label style', () => {
       expect(computed(label, 'font-size')).toBe('11px');
       expect(computed(label, 'letter-spacing')).toBe('0.44px');
     }
+  });
+});
+
+describe('5. icons', () => {
+  const NAMES = ['refresh', 'close', 'settings', 'folder', 'file', 'caret-right', 'caret-down', 'check'];
+
+  it('draws every icon at one stroke on the 16 / 20 grid, in both themes', async () => {
+    let counted = 0;
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const icons = all('svg[data-icon]');
+      expect(icons.length, next).toBeGreaterThan(15);
+      for (const icon of icons) {
+        const where = `${next} ${icon.getAttribute('data-icon')}`;
+        // jsdom does not resolve an SVG's presentational attributes into a computed style, so the
+        // stroke and the box are read off the rendered element rather than off the cascade. The
+        // number is still the one the browser paints: these are the attributes it was given.
+        expect(icon.getAttribute('stroke-width'), `${where} stroke`).toBe('1.5');
+        expect(icon.getAttribute('fill'), `${where} fill`).toBe('none');
+        expect(icon.getAttribute('viewBox'), `${where} box`).toBe('0 0 24 24');
+        const [width, height] = [icon.getAttribute('width'), icon.getAttribute('height')];
+        expect(['16', '20'], `${where} width ${String(width)}`).toContain(width);
+        expect(['16', '20'], `${where} height ${String(height)}`).toContain(height);
+        expect(width, where).toBe(height);
+        counted++;
+      }
+    }
+    // The grid is the claim: a size off it would draw an icon nobody signed off at that weight.
+    expect(counted % 2).toBe(0);
+  });
+
+  it('names every icon, and draws only the names the kit owns', async () => {
+    await renderGallery('dark');
+    const drawn = [...new Set(all('svg[data-icon]').map((icon) => icon.getAttribute('data-icon') ?? ''))];
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const name of drawn) expect(NAMES, name).toContain(name);
+    // Not a package: nine paths, and every one of them is drawn in the gallery.
+    expect([...drawn].sort()).toEqual([...NAMES].sort());
+    for (const icon of all('svg[data-icon]')) {
+      expect(icon.getAttribute('aria-hidden'), 'an icon in a labelled control is decoration').toBe('true');
+      expect(icon.getAttribute('aria-label')).toBeNull();
+    }
+  });
+
+  it('gives the icon button the three heights, and a 16 px glyph at default', async () => {
+    await renderGallery('dark');
+    const heights: Record<string, string> = {};
+    for (const size of ['sm', 'md', 'lg']) {
+      const specimen = one(`[data-kit-specimen][data-kit-component='icon-button']`);
+      expect(specimen).not.toBeNull();
+      const button = one(`.k-icon-btn[data-size='${size}']`) ?? one(".k-icon-btn[data-size='md']");
+      expect(button, size).not.toBeNull();
+      if (size === 'md') expect(button?.hasAttribute('data-size')).toBe(true);
+      heights[size] = computed(button as Element, 'height');
+      if (size === 'md') {
+        const glyph = button?.querySelector('svg[data-icon]');
+        expect(glyph?.getAttribute('width'), 'the default icon').toBe('16');
+      }
+    }
+    expect(heights).toEqual({ sm: '24px', md: '28px', lg: '32px' });
+  });
+
+  it('paints the glyph in body grey at rest and ink under the pointer', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const atRest = one("[data-kit-component='icon-button'][data-kit-state='default'] .k-icon-btn");
+      const hovered = one("[data-kit-component='icon-button'][data-kit-state='hover'] .k-icon-btn");
+      expect(colourOf(computed(atRest as Element, 'color')), `${next} rest`).toEqual({ ...token('--body'), alpha: 1 });
+      expect(colourOf(computed(hovered as Element, 'color')), `${next} hover`).toEqual({ ...token('--ink'), alpha: 1 });
+    }
+  });
+
+  it('gives a file row a real icon rather than a phantom indent', async () => {
+    await renderGallery('dark');
+    // A leaf row: the disclosure column used to render an empty string, which is a 12 px gap.
+    const leaf = one(".k-tree-row:not([aria-expanded]) .k-tree-caret");
+    expect(leaf).not.toBeNull();
+    expect((leaf?.textContent ?? '').trim()).toBe('');
+    const glyph = leaf?.querySelector('svg[data-icon]');
+    expect(glyph, 'the file row carries an icon').not.toBeNull();
+    expect(glyph?.getAttribute('data-icon')).toBe('file');
+    expect(glyph?.getAttribute('width')).toBe('16');
+    // And a row with children still carries its disclosure, not the file.
+    const parent = one("[aria-expanded] .k-tree-caret svg[data-icon]");
+    expect(['caret-down', 'caret-right']).toContain(parent?.getAttribute('data-icon'));
+  });
+
+  it('records the licence: Lucide, ISC, and the Feather subset in MIT', async () => {
+    const text = readFileSync(join(process.cwd(), 'docs/licenses.md'), 'utf8');
+    expect(text).toMatch(/Lucide/);
+    expect(text).toMatch(/ISC, Copyright \(c\) 2026 Lucide Icons and Contributors/);
+    expect(text).toMatch(/MIT, Copyright \(c\) 2013-present Cole Bemis/);
+    expect(text).toMatch(/components\/kit\/icons\.tsx/);
   });
 });

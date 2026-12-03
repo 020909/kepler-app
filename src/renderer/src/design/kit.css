@@ -152,6 +152,12 @@
 
 /* Icon button ------------------------------------------------------------- */
 
+/*
+ * An icon button is the height of the button of the same size, and the only thing inside it is a
+ * 16 px glyph on the two step grid. Before this rule the small icon button was 22 and the large one
+ * did not exist, so an icon beside a 26 px small button sat 4 px proud of it and the rail's own
+ * controls had no large step to reach for.
+ */
 .k-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -162,7 +168,7 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
-  color: var(--mute);
+  color: var(--body);
   font-size: var(--type-caption);
   cursor: pointer;
   transition:
@@ -171,8 +177,18 @@
 }
 
 .k-icon-btn[data-size='sm'] {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
+}
+
+.k-icon-btn[data-size='lg'] {
+  width: 32px;
+  height: 32px;
+}
+
+.k-icon-btn[data-size='lg'] .k-icon-btn-glyph,
+.k-icon-btn svg {
+  display: block;
 }
 
 .k-icon-btn:hover:not(:disabled),

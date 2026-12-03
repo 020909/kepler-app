@@ -23,6 +23,7 @@ import {
   TreeRow,
   type KitName,
 } from '../../components/kit';
+import { Icon } from '../../components/kit/icons';
 
 /**
  * Every state of every primitive, as the gallery draws it.
@@ -39,7 +40,7 @@ export interface Specimen {
   readonly node: JSX.Element;
 }
 
-const ONE = <span style={{ width: 14, height: 14, display: 'inline-block' }} />;
+const ONE = <Icon name="folder" />;
 
 const ROWS = [
   ['pusht-0', '1,200', 'pass'],
@@ -68,12 +69,13 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     { state: 'large', node: <Button size="lg" variant="primary">Start the run</Button> },
   ],
   'icon-button': [
-    { state: 'default', node: <IconButton label="Refresh">⟳</IconButton> },
-    { state: 'hover', node: <IconButton label="Refresh" state="hover">⟳</IconButton> },
-    { state: 'focus', node: <IconButton label="Refresh" state="focus">⟳</IconButton> },
-    { state: 'pressed', node: <IconButton label="Refresh" state="pressed">⟳</IconButton> },
-    { state: 'disabled', node: <IconButton label="Refresh" disabled>⟳</IconButton> },
-    { state: 'small', node: <IconButton label="Close" size="sm">✕</IconButton> },
+    { state: 'default', node: <IconButton label="Refresh" icon="refresh" /> },
+    { state: 'hover', node: <IconButton label="Refresh" icon="refresh" state="hover" /> },
+    { state: 'focus', node: <IconButton label="Refresh" icon="refresh" state="focus" /> },
+    { state: 'pressed', node: <IconButton label="Refresh" icon="refresh" state="pressed" /> },
+    { state: 'disabled', node: <IconButton label="Refresh" icon="refresh" disabled /> },
+    { state: 'small', node: <IconButton label="Close" icon="close" size="sm" /> },
+    { state: 'large', node: <IconButton label="Settings" icon="settings" size="lg" /> },
   ],
   input: [
     { state: 'default', node: <TextField label="Episode range" /> },

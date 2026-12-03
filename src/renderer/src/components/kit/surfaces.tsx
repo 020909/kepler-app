@@ -1,4 +1,5 @@
 import { useId, type JSX, type ReactNode } from 'react';
+import { Icon } from './icons';
 
 /**
  * The kit's surfaces: the regions, the overlays, and the one line that says what just happened.
@@ -107,7 +108,7 @@ export function Menu({ label, items, state }: MenuProps): JSX.Element {
             {...stateAttr(item.state)}
           >
             <span className="k-menu-check" aria-hidden="true">
-              {item.checked === true ? '✓' : ''}
+              {item.checked === true ? <Icon name="check" size={16} /> : null}
             </span>
             <span className="k-menu-label">{item.label}</span>
             {item.hint === undefined ? null : (

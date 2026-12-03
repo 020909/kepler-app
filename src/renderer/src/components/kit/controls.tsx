@@ -1,4 +1,5 @@
 import { useId, type JSX, type ReactNode } from 'react';
+import { Icon, type IconName } from './icons';
 
 /**
  * The kit's controls: the things a person presses, types into, and reads a fact from.
@@ -55,14 +56,15 @@ export function Button({
 export interface IconButtonProps {
   /** The name of the control. An icon button without one is a button nobody can name. */
   readonly label: string;
-  readonly children: ReactNode;
+  /** The glyph, named from the kit's set: a button cannot hold a character one lane typed. */
+  readonly icon: IconName;
   readonly state?: string;
   readonly disabled?: boolean;
-  readonly size?: 'sm' | 'md';
+  readonly size?: 'sm' | 'md' | 'lg';
   readonly onClick?: () => void;
 }
 
-export function IconButton({ label, children, state, disabled = false, size = 'md', onClick }: IconButtonProps): JSX.Element {
+export function IconButton({ label, icon, state, disabled = false, size = 'md', onClick }: IconButtonProps): JSX.Element {
   return (
     <button
       type="button"
@@ -74,7 +76,7 @@ export function IconButton({ label, children, state, disabled = false, size = 'm
       onClick={onClick}
       {...stateAttr(state)}
     >
-      {children}
+      <Icon name={icon} size={size === 'lg' ? 20 : 16} />
     </button>
   );
 }

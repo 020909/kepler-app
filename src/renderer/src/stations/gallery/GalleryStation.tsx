@@ -142,7 +142,7 @@ function ThemeIsland({ theme }: { readonly theme: 'dark' | 'light' }): JSX.Eleme
       <div className="gal-island-row">
         <Button variant="primary" size="sm">Open a folder</Button>
         <Button size="sm">Recompute</Button>
-        <IconButton label="Settings">⚙</IconButton>
+        <IconButton label="Settings" icon="settings" />
       </div>
       <div className="gal-island-row">
         <Badge tone="pass">pass</Badge>

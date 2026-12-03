@@ -14,6 +14,8 @@ isolation, not compliance.
 | Runtime | `yaml` | ISC | `package.json` |
 | Runtime | `hyparquet` | MIT | `package.json` |
 | Interface font | Geist and Geist Mono | SIL Open Font License 1.1 | `src/renderer/src/design/tokens.ts` |
+| Icons | Lucide, nine paths vendored (refresh, close, settings, folder, file, caret-right, caret-down, check, play) | ISC, Copyright (c) 2026 Lucide Icons and Contributors | `src/renderer/src/components/kit/icons.tsx`; the licence text read at `https://raw.githubusercontent.com/lucide-icons/lucide/main/LICENSE` on 2 December 2026 |
+| Icons | The four Lucide paths that come from Feather — `close` (`x`), `check`, `caret-right` (`chevron-right`), `caret-down` (`chevron-down`) | MIT, Copyright (c) 2013-present Cole Bemis | the same file, under the "Lucide icons derived from the Feather project" list in that LICENSE |
 | Robot model | SO-101 URDF and meshes (TheRobotStudio / Hugging Face) | Apache-2.0 | `fixtures/so101/LICENSE` |
 | Simulator | MuJoCo 3.4.0 (the `darwin-x64` pin in `src/shared/environment.ts`; 4.x has no Intel macOS wheel, per `docs/probes.md`) | Apache-2.0 | Python dependency, not vendored in `src/` |
 | Training stack | LeRobot | Apache-2.0 | Python dependency, not vendored in `src/` |
