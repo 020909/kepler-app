@@ -8,7 +8,6 @@ import { useSelection } from '@renderer/state/selection';
 import { claimState, honestyOf, pct, rowsOf, seconds, stateWord, whatOf, UNSIGNED, type RowState } from './loop';
 import { SceneSketch } from './SceneSketch';
 import { RecentWork } from './RecentWork';
-import { EmptyState } from '@renderer/components/EmptyState';
 import { KeplerMark } from '../../components/KeplerMark';
 import './loop.css';
 
@@ -242,10 +241,17 @@ export function LoopStation(): JSX.Element {
       data-loop-phase={phase}
       {...stateAttributes(state)}
     >
-      <div className="station-head loop-head">
+      <div className={idle ? 'station-head loop-head' : 'station-head loop-head vh'}>
+        {/* The mark at the top of an empty Home: the one place Home is a brand and not a form. */}
+        {idle && iterations.length === 0 ? (
+          <div className="loop-empty-frame" data-loop-empty-frame>
+            <KeplerMark size={48} title="" className="loop-empty-mark" />
+          </div>
+        ) : null}
         <h1 className="station-title" id="loop-title">
           {idle ? 'What should the robot learn?' : STATION.title}
         </h1>
+        {idle ? <p className="loop-lede">Describe a task. Kepler plans it, runs it in simulation, and writes a claim anyone can check.</p> : null}
         {idle || state === null ? null : (
           <span className="surface-state" data-loop-state-word={state}>
             {SURFACE_STATES[state].word}
@@ -336,24 +342,6 @@ export function LoopStation(): JSX.Element {
 
       {idle ? (
         <>
-          {/*
-            A machine that has never run the loop gets the shared empty state under the composer:
-            what a run leaves behind, and one press that puts a sentence in the field. It is not a
-            band about missing work — the record is empty, so nothing is missing — and it never
-            appears beside recent work, which is why it is gated on the record as well as the phase.
-          */}
-          {iterations.length === 0 && EXAMPLES[0] !== undefined ? (
-            <div className="loop-empty-frame" data-loop-empty-frame>
-              {/* The mark at 48, over the empty state: the one place Home is a brand and not a form. */}
-              <KeplerMark size={48} title="" className="loop-empty-mark" />
-              <EmptyState
-                title="Nothing has run yet"
-                line="A run walks nine steps and writes a claim a stranger can check without Kepler."
-                actionLabel="Use the first example"
-                onAction={() => fill(EXAMPLES[0]!.sentence)}
-              />
-            </div>
-          ) : null}
           <RecentWork
             iterations={iterations}
             onOpen={(one) => {

@@ -20,11 +20,24 @@
 .loop-station.is-idle {
   justify-content: center;
   align-items: center;
-  padding-bottom: 8vh;
+  gap: 0;
+  padding-bottom: 14vh;
 }
 
 .loop-station.is-idle .loop-head {
+  flex-direction: column;
   justify-content: center;
+  gap: 0;
+  margin-bottom: var(--space-32);
+  text-align: center;
+}
+
+.loop-lede {
+  max-width: 52ch;
+  margin: var(--space-8) 0 0;
+  color: var(--mute);
+  font-size: var(--type-title);
+  line-height: var(--leading-body);
 }
 
 .loop-station.is-idle .station-title {
@@ -33,6 +46,7 @@
   font-weight: var(--weight-600);
   letter-spacing: -0.01em;
   text-align: center;
+  text-wrap: balance;
 }
 
 .loop-station.is-idle .loop-ask {
@@ -45,17 +59,38 @@
   gap: var(--space-16);
 }
 
+/*
+ * The composer, after T3 Code's: one soft card, a 1 px outline at 8 % of the ink rather than a grey
+ * rule, and a 4 % highlight on its top edge so it reads as a raised surface without a drop shadow.
+ * Focus lifts the outline; nothing else moves.
+ */
 .loop-command {
   display: flex;
   flex-direction: column;
-  border: var(--border) solid var(--hairline);
-  border-radius: 14px;
+  border: var(--border) solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: var(--radius-lg);
   background: var(--surface);
-  transition: border-color var(--motion-hover) var(--ease-hover);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
+  transition: border-color var(--motion-hover) var(--ease-hover), background-color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-command:hover {
+  border-color: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .loop-command:focus-within {
-  border-color: var(--hairline-strong);
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  background: var(--elevated);
+}
+
+/* A keyboard user sees the ring on the card the field lives in, not a box inside the card. */
+.loop-command:has(.loop-input:focus-visible) {
+  border-color: var(--focus);
+}
+
+/* Transparent rather than removed: forced-colours mode still paints it, and the card carries the ring. */
+.loop-input:focus-visible {
+  outline: 2px solid transparent;
 }
 
 .loop-input {
@@ -71,8 +106,8 @@
 }
 
 .loop-station.is-idle .loop-input {
-  padding: 18px 18px var(--space-24);
-  font-size: var(--type-title);
+  padding: var(--space-16) var(--space-16) var(--space-32);
+  font-size: var(--type-section);
 }
 
 .loop-input::placeholder {
@@ -83,15 +118,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: var(--space-8);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
 }
 
 .loop-mode-pair {
   display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-md);
-  background: var(--canvas);
+  gap: var(--space-2);
 }
 
 .loop-mode-button {
@@ -116,8 +148,16 @@
   color: var(--ink);
 }
 
+.loop-mode-button {
+  border-radius: var(--radius-full);
+}
+
+.loop-mode-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
 .loop-mode-button.is-on {
-  background: var(--card);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
   color: var(--ink);
 }
 
@@ -142,7 +182,7 @@
   width: 32px;
   height: 32px;
   margin-left: auto;
-  border-radius: 9px;
+  border-radius: var(--radius-full);
   background: var(--accent);
   color: var(--on-accent);
   cursor: pointer;
@@ -154,8 +194,8 @@
 }
 
 .loop-run:disabled {
-  background: var(--card);
-  color: var(--ash);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--mute);
   cursor: default;
 }
 
@@ -183,10 +223,11 @@
 }
 
 .loop-chip {
-  height: 30px;
+  height: 28px;
   padding: 0 var(--space-12);
-  border: var(--border) solid var(--hairline);
+  border: 0;
   border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   color: var(--mute);
   font-size: var(--type-caption);
   cursor: pointer;
@@ -194,15 +235,14 @@
 }
 
 .loop-chip:hover {
-  border-color: var(--hairline-strong);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   color: var(--ink);
 }
 
 /* Recent work: the record's last few runs, one row each, under the composer. */
 .loop-recent {
   width: min(720px, 100%);
-  margin-top: var(--space-8);
+  margin-top: var(--space-32);
 }
 
 .loop-recent-label {
@@ -217,7 +257,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: var(--border) solid var(--hairline);
 }
 
 .loop-recent-row {
@@ -226,9 +265,9 @@
   gap: var(--space-16);
   align-items: center;
   width: 100%;
-  height: var(--row-height);
-  padding: 0 var(--space-8);
-  border-bottom: var(--border) solid var(--hairline);
+  height: 36px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-md);
   color: var(--body);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
@@ -238,7 +277,7 @@
 }
 
 .loop-recent-row:hover {
-  background: var(--elevated);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 .loop-recent-id {
@@ -280,9 +319,13 @@
 .loop-answer {
   margin: 0;
   max-width: 72ch;
-  color: var(--body);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.loop-station:not(.is-idle) .loop-try {
+  display: none;
 }
 
 .loop-answer[data-loop-refusal='yes'] {
@@ -706,5 +749,5 @@
 
 .loop-empty-mark {
   color: var(--accent);
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-24);
 }

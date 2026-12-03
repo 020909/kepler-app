@@ -77,7 +77,7 @@ describe('the motion scale', () => {
     const shell = readFileSync(join(ROOT, 'shell.css'), 'utf8');
     const rings = [...shell.matchAll(/:focus-visible\s*\{[^}]*outline:\s*([^;]+);/g)];
     expect(rings).toHaveLength(1);
-    expect(rings[0]?.[1]).toContain('var(--accent)');
+    expect(rings[0]?.[1], 'A3: the ring is the blue, not the retired accent').toContain('var(--focus)');
     // Nothing in this lane removes the ring without painting a replacement.
     const stripped = FILES.filter((file) => /outline:\s*none/.test(readFileSync(file, 'utf8')));
     expect(stripped.map((file) => file.slice(ROOT.length + 1))).toEqual([]);

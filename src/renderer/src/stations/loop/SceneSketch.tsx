@@ -24,8 +24,8 @@ function Plot({ object }: { object: SceneObject }): JSX.Element {
       y={top}
       width={w * SCALE}
       height={h * SCALE}
-      fill="#141518"
-      stroke="#3A3C40"
+      style={{ fill: 'var(--surface)' }}
+      stroke="currentColor" strokeOpacity="0.22"
       strokeWidth="1"
     />
   );
@@ -36,9 +36,9 @@ function Cup({ object }: { object: SceneObject }): JSX.Element {
   const r = Math.max(7, (object.radius ?? 0.022) * SCALE);
   return (
     <g>
-      <circle cx={cx} cy={cy} r={r + 5} fill="#E8B27A" opacity="0.1" />
-      <circle cx={cx} cy={cy} r={r} fill="#E8B27A" stroke="#F0C08B" strokeWidth="1" />
-      <circle cx={cx} cy={cy} r={r * 0.62} fill="#7A4A2A" opacity="0.5" />
+      <circle cx={cx} cy={cy} r={r + 5} style={{ fill: 'var(--ink)' }} opacity="0.08" />
+      <circle cx={cx} cy={cy} r={r} style={{ fill: 'var(--ink)' }} />
+      <circle cx={cx} cy={cy} r={r * 0.62} style={{ fill: 'var(--canvas)' }} opacity="0.35" />
       <line x1={cx + r + 5} y1={cy} x2={cx + r + 24} y2={cy} stroke="#7E8085" strokeWidth="1" />
       <text x={cx + r + 27} y={cy + 3} fill="#9A9CA0" fontFamily="monospace" fontSize="8" letterSpacing="0.08em">
         CUP
@@ -60,7 +60,7 @@ function Dimension({
 }): JSX.Element {
   const y = Math.min(from[1], to[1]) - 10 + offset;
   return (
-    <g stroke="#4C8DFF" strokeWidth="0.8" opacity="0.7">
+    <g style={{ stroke: 'var(--focus)' }} strokeWidth="0.8" opacity="0.7">
       <line x1={from[0]} y1={y} x2={to[0]} y2={y} />
       <line x1={from[0]} y1={y - 3} x2={from[0]} y2={y + 3} />
       <line x1={to[0]} y1={y - 3} x2={to[0]} y2={y + 3} />
@@ -97,8 +97,8 @@ function Drawing({ plan }: { plan: ScenePlan }): JSX.Element {
         })}
       </g>
 
-      <circle cx={base[0]} cy={base[1]} r={reach} fill="none" stroke="#4C8DFF" strokeWidth="1" strokeDasharray="3 5" opacity="0.42" />
-      <line x1={base[0]} y1={base[1]} x2={cup === undefined ? base[0] + reach : at(cup.at[0], cup.at[1])[0]} y2={cup === undefined ? base[1] : at(cup.at[0], cup.at[1])[1]} stroke="#4C8DFF" strokeWidth="1" strokeDasharray="2 4" opacity="0.6" />
+      <circle cx={base[0]} cy={base[1]} r={reach} fill="none" style={{ stroke: 'var(--focus)' }} strokeWidth="1" strokeDasharray="3 5" opacity="0.42" />
+      <line x1={base[0]} y1={base[1]} x2={cup === undefined ? base[0] + reach : at(cup.at[0], cup.at[1])[0]} y2={cup === undefined ? base[1] : at(cup.at[0], cup.at[1])[1]} style={{ stroke: 'var(--focus)' }} strokeWidth="1" strokeDasharray="2 4" opacity="0.6" />
 
       {table === undefined ? null : <Plot object={table} />}
       {drawer === undefined ? null : <Plot object={drawer} />}
@@ -115,10 +115,10 @@ function Drawing({ plan }: { plan: ScenePlan }): JSX.Element {
       )}
 
       <g>
-        <circle cx={base[0]} cy={base[1]} r="13" fill="#141518" stroke="#3A3C40" strokeWidth="1" />
-        <circle cx={base[0]} cy={base[1]} r="3" fill="#4C8DFF" />
-        <line x1={base[0] - 18} y1={base[1]} x2={base[0] + 18} y2={base[1]} stroke="#3A3C40" strokeWidth="0.8" />
-        <line x1={base[0]} y1={base[1] - 18} x2={base[0]} y2={base[1] + 18} stroke="#3A3C40" strokeWidth="0.8" />
+        <circle cx={base[0]} cy={base[1]} r="13" style={{ fill: 'var(--surface)' }} stroke="currentColor" strokeOpacity="0.22" strokeWidth="1" />
+        <circle cx={base[0]} cy={base[1]} r="3" fill="var(--focus)" />
+        <line x1={base[0] - 18} y1={base[1]} x2={base[0] + 18} y2={base[1]} stroke="currentColor" strokeOpacity="0.22" strokeWidth="0.8" />
+        <line x1={base[0]} y1={base[1] - 18} x2={base[0]} y2={base[1] + 18} stroke="currentColor" strokeOpacity="0.22" strokeWidth="0.8" />
       </g>
 
       {cup === undefined ? null : <Cup object={cup} />}
@@ -135,7 +135,7 @@ function Drawing({ plan }: { plan: ScenePlan }): JSX.Element {
         <path
           d={`M ${at(cup.at[0], cup.at[1])[0]} ${at(cup.at[0], cup.at[1])[1] - 18} Q ${(at(cup.at[0], cup.at[1])[0] + at(drawer.at[0], drawer.at[1])[0]) / 2} ${Math.min(at(cup.at[0], cup.at[1])[1], at(drawer.at[0], drawer.at[1])[1]) - 70} ${at(drawer.at[0], drawer.at[1])[0]} ${at(drawer.at[0], drawer.at[1])[1] - 18}`}
           fill="none"
-          stroke="#4C8DFF"
+          style={{ stroke: 'var(--focus)' }}
           strokeWidth="1"
           strokeDasharray="2 5"
           opacity="0.55"

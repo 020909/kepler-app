@@ -78,6 +78,17 @@ describe('home', () => {
     expect(container.querySelector('[data-recent-work]'), 'no empty band for a record that holds nothing').toBeNull();
   });
 
+  it('is its own empty state: the mark, the question, one line, and examples under the composer', async () => {
+    useKeplerStore.setState({ fossils: { status: 'idle' }, claims: [], runs: [] } as never);
+    await act(async () => root.render(<LoopStation />));
+    expect(container.querySelector('[data-loop-empty-frame] [data-kepler-mark]'), 'the mark over the question').not.toBeNull();
+    expect(container.querySelector('#loop-title')?.textContent).toBe('What should the robot learn?');
+    expect((container.querySelector('.loop-lede')?.textContent ?? '').length).toBeGreaterThan(20);
+    expect(container.querySelectorAll('[data-loop-chip]').length, 'examples are the one press').toBeGreaterThan(0);
+    // No second empty card under the composer: the hero already says what a run leaves behind.
+    expect(container.querySelector('[data-empty-state]')).toBeNull();
+  });
+
   it('shows what ran last when the record holds a run', async () => {
     useKeplerStore.setState({ fossils: { status: 'ready', index: RECORD }, claims: [], runs: [] } as never);
     await act(async () => root.render(<LoopStation />));

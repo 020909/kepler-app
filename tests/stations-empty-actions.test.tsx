@@ -82,8 +82,14 @@ describe('the shared empty state on the four stations that still drew their own'
     const openFolder = vi.fn(async () => '/lab');
     (window as unknown as { kepler: unknown }).kepler = { openFolder };
 
-    const button = await press('loop');
-    await act(async () => button.click());
+    // Home's empty state is its own hero: the question, one line, and the example chips under the
+    // composer. A chip is the one press; it fills the field and runs nothing.
+    useKeplerStore.setState({ station: 'loop' } as never);
+    await act(async () => root.render(<StationSurface />));
+    await settle();
+    const button = container.querySelector('[data-loop-chip]') as HTMLButtonElement | null;
+    expect(button, 'Home offers an example').not.toBeNull();
+    await act(async () => button!.click());
     await settle();
 
     const field = container.querySelector('[data-loop-sentence]') as HTMLInputElement;

@@ -142,7 +142,9 @@ describe('first launch', () => {
  * Home's composer is an action, so its empty state sits under the field and says what a run leaves
  * behind.
  */
-const SHARED: ReadonlySet<string> = new Set(['code', 'replay', 'evaluate', 'loop']);
+// Home left this set in the A3 redesign: its empty state is the hero over the composer — the
+// question, one line, and example chips that fill the field — asserted in stations-home.test.tsx.
+const SHARED: ReadonlySet<string> = new Set(['code', 'replay', 'evaluate']);
 
 describe('the nine surfaces with nothing open', () => {
   let container: HTMLDivElement;
