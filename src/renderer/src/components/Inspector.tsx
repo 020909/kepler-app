@@ -140,8 +140,8 @@ export function Inspector(): JSX.Element {
         {iteration === null ? (
           <p className="inspector-note">
             {iterations.length === 0
-              ? 'No iteration exists until a folder with evaluations is open.'
-              : 'No iteration is selected, so there is nothing here for a claim or a run to attach to.'}
+              ? 'No runs yet'
+              : 'No run selected'}
           </p>
         ) : (
           <>
@@ -198,16 +198,6 @@ export function Inspector(): JSX.Element {
             ) : null}
           </>
         )}
-      </section>
-
-      <section className="inspector-section">
-        <p className="inspector-heading">This build</p>
-        <div className="rows">
-          <Row name="Step">2 of 18</Row>
-          <Row name="Stage">
-            <span className="mono">episodes</span>
-          </Row>
-        </div>
       </section>
 
       <p className="inspector-foot mono">

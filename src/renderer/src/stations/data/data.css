@@ -419,3 +419,10 @@
 .data-error .data-ways {
   display: none;
 }
+
+/* The slice's one action sits at its own width, like every other button, not stretched to the card. */
+.data-audit .data-action {
+  align-self: flex-start;
+  justify-self: start;
+  width: auto;
+}

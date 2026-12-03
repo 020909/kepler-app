@@ -244,7 +244,7 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
         <div className="data-audit" data-audit-rows={audit.length}>
           <h2 className="data-heading">Audit</h2>
           {audit.length === 0 ? (
-            <p className="data-none">no finding fired on this dataset: a clean audit is a hygiene result, not a sampling guarantee</p>
+            <p className="data-none" title="No finding fired on this dataset. A clean audit is a hygiene result, not a sampling guarantee.">No findings</p>
           ) : (
             <table className="data-audit-table">
               <thead>
@@ -274,7 +274,6 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
           <p className="data-slice" data-slice-count={slice.episodes.length}>
             {slice.sentence}
           </p>
-          <p className="data-none">a slice is an ordered list of ids, never a copy of the media</p>
           <button type="button" className="data-action" data-slice-save="" disabled={slice.episodes.length === 0} onClick={() => onAction?.({ kind: 'save-slice', episodes: slice.episodes })}>
             Save this slice
           </button>
