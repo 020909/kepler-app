@@ -539,3 +539,69 @@
   color: var(--ink);
   white-space: pre-wrap;
 }
+
+/*
+ * The agent's work log, after T3 Code's: one line per call — a small mark for how it ended, the
+ * tool, and the first line of what came back — with the arguments one disclosure away. No per-call
+ * time on the line (the record keeps it in `data-operation-ms`), and no coloured rule down the side:
+ * the mark carries the verdict colour, and only the mark.
+ */
+.operation-call {
+  position: relative;
+  padding: var(--space-4) 0 var(--space-4) var(--space-16);
+  border-left: 0;
+}
+
+.operation-call::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: var(--space-2);
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--ash);
+}
+
+.operation-call[data-operation-outcome='observed']::before,
+.operation-call[data-operation-outcome='ran']::before {
+  background: var(--pass);
+}
+
+.operation-call[data-operation-outcome='blocked']::before,
+.operation-call[data-operation-outcome='refused']::before {
+  background: var(--warn);
+}
+
+.operation-call[data-operation-outcome='failed']::before,
+.operation-call[data-operation-outcome='timeout']::before {
+  background: var(--fail);
+}
+
+.operation-call .operation-ms {
+  display: none;
+}
+
+.operation-call .operation-observed {
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  -webkit-line-clamp: 1;
+}
+
+/* "Working" shimmers while the agent works, as Home's run does. */
+.operation-working {
+  background: linear-gradient(90deg, var(--mute) 0%, var(--mute) 40%, var(--ink) 50%, var(--mute) 60%, var(--mute) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: loop-shimmer 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .operation-working {
+    animation: none;
+    color: var(--mute);
+  }
+}

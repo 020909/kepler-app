@@ -357,7 +357,7 @@ export function OperationPane(): JSX.Element | null {
         {thought.trim() === '' ? null : (
           <details className="operation-thought" data-operation-thinking="true" open>
             <summary className="operation-thought-label">
-              Thinking · {thought.length} characters · this is the model's reasoning, not its answer
+              Thinking
             </summary>
             <p className="operation-thought-text">{thought.length > 1_200 ? `…${thought.slice(-1_200)}` : thought}</p>
           </details>
@@ -387,7 +387,7 @@ export function OperationPane(): JSX.Element | null {
                 <li key={entry.seq} className="operation-status" data-operation-row={entry.seq} data-operation-kind="thinking">
                   <details className="operation-thought" data-operation-thinking-row="true">
                     <summary className="operation-thought-label">
-                      Thinking · {entry.say.length} characters · the model's reasoning, not its answer
+                      Thought
                     </summary>
                     <pre className="operation-thought-text">{entry.say}</pre>
                   </details>
