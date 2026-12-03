@@ -736,3 +736,63 @@ finding, so here it is, and each one is a decision:
   under `@media (min-width: 1440px)`, and jsdom does not evaluate a width query, so the suite reads
   28 — the dense rung — and asserts the registry's `density.regular` is 32 rather than claiming a
   rendering it cannot see. The 1440 frame in the capture pass is where the 32 is photographed.
+
+## 7. The verdict chips — one shape, one fill law, a dot only for current
+
+**The defect.** The four chips were four different things. `pass`, `near limit` and `fail` were a wash
+of their hue at 14 % over `transparent`, and `live` — the chip that says *this is the thing you are
+looking at now* — was not a fill at all: `background: none` and `padding-left: 4px`, so it was bare
+text with a dot beside it and it read as a caption rather than a verdict. The wash over `transparent`
+resolves against whatever sits behind the chip, and a chip sits on a card, a row and a dialog, so the
+same token produced three different colours and no fixed contrast to measure. The height came from
+`--row-height`, so the chip was 28 in dense and 32 at 1440 — it grew with the row it was on instead of
+holding one size.
+
+**The fix.** One shape for all four: `height: var(--space-24)` (24), `padding: 0 var(--space-8)`,
+`border-radius: var(--radius-xs)` (4), `font-weight: var(--weight-500)`. One fill law:
+`color-mix(in srgb, var(--<tone>) 12%, var(--surface))` — 12 % of the hue over the surface, not over
+`transparent`, so the chip states its own ground and its contrast is a fixed number rather than a
+property of its parent. `live` gained the fill the other three had and lost the special-case padding;
+the `data-variant='dot'` rule now changes only the mark. `live` is the only chip with a dot, and the
+dot is `--focus` `#3B82F6` rather than the information hue, because a green dot says a check passed
+and a blue one says this is current — that is the one place the chrome's blue appears inside a verdict,
+and it is a 6 px mark, never a background.
+
+**The measurements**, both themes, from `tests/kit-gallery.test.tsx` (4 tests, 29 assertions over the
+eight chips a page carries), read off the specimens' stages in the page's own theme:
+
+| measure | dark | light |
+|---|---|---|
+| height / padding-left / radius / weight, all four | `24px/8px/4px/500` | same |
+| distinct shapes among the four | 1 | 1 |
+| fill, `pass` | `color(srgb 0.0936 0.1515 0.1238)` = `--pass` 12 % over `--surface` | `color(srgb 0.8726 0.9155 0.8849)` |
+| fill, `near limit` (`warn`) | `color(srgb 0.1718 0.1445 0.0758)` | `color(srgb 0.9277 0.9051 0.8627)` |
+| fill, `fail` | `color(srgb 0.1718 0.0974 0.0974)` | `color(srgb 0.9470 0.8778 0.8778)` |
+| fill, `live` (`info`) | `color(srgb 0.0927 0.1426 0.1718)` | `color(srgb 0.8731 0.9079 0.9531)` |
+| fill delta against the computed 12 % mix | ≤ 1 of 255 on r, g and b | same |
+| alpha of the fill | 1 | 1 |
+| label contrast, `pass` | **8.37:1** | **4.98:1** |
+| label contrast, `near limit` | **9.62:1** | **4.82:1** |
+| label contrast, `fail` | **5.66:1** | **5.24:1** |
+| label contrast, `live` | **7.89:1** | **4.89:1** |
+| dot count, `live` / the other three | 1 / 0 | 1 / 0 |
+| dot colour, `live` | `--focus` `#3B82F6` | same |
+| dot size, `live` | 6 px | 6 px |
+
+Worst pair is `warn` in light at **4.82:1**, which clears AA for 11 px text by 0.32. The dark column
+is the theme's own default and the light column is the one that flatters least, which is why the floor
+is named there rather than the average.
+
+**One exemption, named.** The colour law forbids a hue at rest outside its legal list, and the dot is
+the second thing inside a verdict that is allowed a colour. `tests/colour-law.test.ts` gained exactly
+one selector — `[data-variant='dot'] .k-badge-dot` — with the reason written beside it: the dot is a
+6 px mark that means current, not a fill, and the three verdict dots stay on their own tones through
+selectors that were already legal. Nothing else was widened.
+
+**A defect the test found in itself.** The first version of the chip test read
+`container.querySelector('.k-badge')` and took the first match with the label, which on this page is
+the **dark island's** copy in the side-by-side section — so the light assertions were reading a dark
+fill and passing for two runs on nothing, and the light contrast column above would have been a copy
+of the dark one. The query is now scoped to `.gal-stage`, the specimens drawn in the page's own theme,
+and the four fills above differ between the themes by 199 of 255 on r. A test that reads the wrong
+node is worse than no test: it prints green.

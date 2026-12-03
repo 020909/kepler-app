@@ -948,14 +948,27 @@
 
 /* Badge ------------------------------------------------------------------- */
 
+/*
+ * A verdict chip, and the one thing on this kit that is allowed a hue at rest.
+ *
+ * Four of them — `pass`, `near limit`, `fail` and `live` — share one height, one padding, one 4 px
+ * corner and one weight; the fill is the verdict's hue at 12 % over the surface rather than over
+ * whatever happens to be behind it, because a chip sits on a card, a row and a dialog and a wash over
+ * an unknown backdrop has no contrast to measure. The text is that same hue, and the measured pair
+ * clears AA on the wash in both themes: worst is `warn` in light at 4.82:1.
+ *
+ * `live` is the only chip with a dot, and the dot is the blue, because it means "this is current"
+ * rather than "this passed" — the one place the chrome's hue appears inside a verdict, and it is a
+ * mark rather than a background.
+ */
 .k-badge {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  height: var(--row-height);
+  height: var(--space-24);
   padding: 0 var(--space-8);
   border-radius: var(--radius-xs);
-  background: var(--accent-soft);
+  background: var(--card);
   color: var(--body);
   font-family: var(--font-sans);
   font-size: var(--type-micro);
@@ -965,14 +978,13 @@
 }
 
 .k-badge[data-variant='count'] {
-  min-width: var(--row-height);
+  min-width: var(--space-24);
   padding: 0 var(--space-4);
   justify-content: center;
 }
 
+/* A dot chip is a verdict chip with a mark in front of it, and nothing else about it changes. */
 .k-badge[data-variant='dot'] {
-  padding-left: var(--space-4);
-  background: none;
   color: var(--body);
 }
 
@@ -984,27 +996,31 @@
 }
 
 .k-badge[data-tone='info'] {
-  background: color-mix(in srgb, var(--info) 14%, transparent);
+  background: color-mix(in srgb, var(--info) 12%, var(--surface));
   color: var(--info);
 }
 
 .k-badge[data-tone='pass'] {
-  background: color-mix(in srgb, var(--pass) 14%, transparent);
+  background: color-mix(in srgb, var(--pass) 12%, var(--surface));
   color: var(--pass);
 }
 
 .k-badge[data-tone='warn'] {
-  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  background: color-mix(in srgb, var(--warn) 12%, var(--surface));
   color: var(--warn);
 }
 
 .k-badge[data-tone='fail'] {
-  background: color-mix(in srgb, var(--fail) 14%, transparent);
+  background: color-mix(in srgb, var(--fail) 12%, var(--surface));
   color: var(--fail);
 }
 
-.k-badge[data-tone='info'] .k-badge-dot {
-  background: var(--info);
+/*
+ * `live` is the chip that means current, so its dot is the blue and not the information hue: a
+ * green dot says a check passed, a blue one says this is the thing you are looking at now.
+ */
+.k-badge[data-tone='info'][data-variant='dot'] .k-badge-dot {
+  background: var(--focus);
 }
 
 .k-badge[data-tone='pass'] .k-badge-dot {

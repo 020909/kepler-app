@@ -27,6 +27,9 @@ const LEGAL = [
   /\[aria-pressed='true'\]/,
   /\.is-chosen\b/,
   /\.is-on\b/,
+  // The `live` chip's dot: the one mark inside a verdict that says "current" rather than "passed",
+  // named by item 7 of the owner's brief. The dot is 6 px and it is a mark, never a fill.
+  /\[data-variant='dot'\]\s+\.k-badge-dot/,
   // The current row, item or station.
   /\[aria-current='true'\]/,
   /\[data-selected='true'\]/,

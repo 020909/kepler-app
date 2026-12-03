@@ -324,7 +324,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
     { state: 'warn', node: <Badge tone="warn">near limit</Badge> },
     { state: 'fail', node: <Badge tone="fail">fail</Badge> },
     { state: 'soft', node: <Badge tone="neutral" variant="soft">fixture</Badge> },
-    { state: 'dot', node: <Badge tone="pass" variant="dot">live</Badge> },
+    { state: 'dot', node: <Badge tone="info" variant="dot">live</Badge> },
     { state: 'count', node: <Badge variant="count">12</Badge> },
   ],
   'empty-state': [

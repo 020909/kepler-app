@@ -629,3 +629,91 @@ describe('6. the geometry scale', () => {
     expect(declared.sort()).toEqual(['full=9999', 'lg=12', 'md=8', 'sm=6', 'xs=4']);
   });
 });
+
+describe('7. the verdict chips', () => {
+  /** The four chips the brief names, and the tone each one is. */
+  const CHIPS = [
+    ['pass', 'pass'],
+    ['near limit', 'warn'],
+    ['fail', 'fail'],
+    ['live', 'info'],
+  ] as const;
+
+  /**
+   * One chip, read from the specimens' stages inside the page's own theme.
+   *
+   * The side-by-side islands at the top of the gallery draw the same four chips in both themes at
+   * once, so a bare `.k-badge` query finds the dark island's copy whatever theme the page is in and
+   * a light assertion reads a dark fill. The stage is the page theme's copy, one per state.
+   */
+  function chip(label: string): HTMLElement {
+    const found = [...container.querySelectorAll<HTMLElement>('.gal-stage .k-badge')].find((badge) => (badge.textContent ?? '').trim() === label);
+    if (found === undefined) throw new Error(`no chip ${label}`);
+    return found;
+  }
+
+  it('gives the four one height, one padding, one corner and one weight', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const read = CHIPS.map(([label]) => {
+        const badge = chip(label);
+        return [computed(badge, 'height'), computed(badge, 'padding-left'), computed(badge, 'border-radius'), computed(badge, 'font-weight')].join('/');
+      });
+      expect(new Set(read).size, `${next}: ${read.join(' ')}`).toBe(1);
+      expect(read[0]).toBe('24px/8px/4px/500');
+    }
+  });
+
+  it('fills each chip at 12 per cent of its hue over the surface, both themes', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const surface = token('--surface');
+      for (const [label, tone] of CHIPS) {
+        const hue = token(`--${tone}`) as Rgba;
+        const expected = {
+          r: Math.round(hue.r * 0.12 + surface.r * 0.88),
+          g: Math.round(hue.g * 0.12 + surface.g * 0.88),
+          b: Math.round(hue.b * 0.12 + surface.b * 0.88),
+        };
+        const painted = colourOf(computed(chip(label), 'background-color'));
+        expect(Math.abs(painted.r - expected.r), `${next} ${label} r`).toBeLessThanOrEqual(1);
+        expect(Math.abs(painted.g - expected.g), `${next} ${label} g`).toBeLessThanOrEqual(1);
+        expect(Math.abs(painted.b - expected.b), `${next} ${label} b`).toBeLessThanOrEqual(1);
+        expect(painted.alpha, `${next} ${label} alpha`).toBe(1);
+      }
+    }
+  });
+
+  it('keeps every chip label at AA on its own fill, both themes', async () => {
+    const measured: string[] = [];
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      for (const [label] of CHIPS) {
+        const badge = chip(label);
+        const ratio = contrastRatio(colourOf(computed(badge, 'color')), colourOf(computed(badge, 'background-color')));
+        expect(ratio, `${next} ${label}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        measured.push(`${next} ${label} ${ratio.toFixed(2)}`);
+      }
+    }
+    expect(measured).toHaveLength(8);
+  });
+
+  it('gives only live a dot, and the dot means current rather than passed', async () => {
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      for (const [label] of CHIPS) {
+        const dots = chip(label).querySelectorAll('.k-badge-dot');
+        if (label === 'live') {
+          expect(dots, `${next} live`).toHaveLength(1);
+          expect(colourOf(computed(dots[0] as Element, 'background-color')), `${next} live dot`).toEqual({
+            ...token('--focus'),
+            alpha: 1,
+          });
+          expect(computed(dots[0] as Element, 'width'), `${next} live dot size`).toBe('6px');
+        } else {
+          expect(dots, `${next} ${label} has no dot`).toHaveLength(0);
+        }
+      }
+    }
+  });
+});
