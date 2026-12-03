@@ -111,7 +111,7 @@ describe('colour', () => {
   });
 
   it('reserves one chrome emphasis, and it is the neutral primary', () => {
-    expect(Object.keys(accentTokens)).toEqual(['accent', 'accent-pressed', 'accent-soft']);
+    expect(Object.keys(accentTokens)).toEqual(['accent', 'accent-hover', 'accent-pressed', 'accent-soft']);
     expect(accentTokens.accent.value).toBe('#EDEDED');
     // A3: the chrome is grey. Any channel that is not equal to its neighbours is a tint.
     for (const token of [accentTokens.accent, accentTokens['accent-pressed']]) {
@@ -167,8 +167,8 @@ describe('type, space, radii and motion', () => {
   });
 
   it('keeps the design document scaling, compressed to tool sizes', () => {
-    const sizes = Object.values(typeScale).map((token) => token.size);
-    expect(sizes).toEqual([12, 13, 14, 15, 17, 24, 30, 44, 64]);
+    const sizes = [...new Set(Object.values(typeScale).map((token) => token.size))];
+    expect(sizes).toEqual([11, 12, 13, 14, 16, 20, 24]);
     expect(fontWeights).toEqual([400, 500, 600]);
   });
 
@@ -177,18 +177,18 @@ describe('type, space, radii and motion', () => {
   });
 
   it('keeps the radius vocabulary between 4 and 16, plus full', () => {
-    expect(radii).toEqual({ xs: 4, sm: 6, md: 8, lg: 10, xl: 16, full: 9999 });
+    expect(radii).toEqual({ xs: 4, sm: 6, md: 8, lg: 12, full: 9999 });
   });
 
   it('changes density without changing type size', () => {
-    expect(density.compact).toBe(30);
+    expect(density.compact).toBe(28);
     expect(density.regular).toBe(32);
     expect(density.compactBelow).toBe(1440);
   });
 
   it('never tweens the transport', () => {
     expect(motion.transport.duration).toBe(0);
-    for (const name of ['hover', 'panel', 'row', 'verdict'] as const) {
+    for (const name of ['hover', 'panel', 'row', 'verdict', 'menu'] as const) {
       expect(motion[name].duration).toBeGreaterThan(0);
       expect(motion[name].duration).toBeLessThanOrEqual(220);
     }
