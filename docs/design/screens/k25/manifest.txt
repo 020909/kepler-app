@@ -1,0 +1,2 @@
+polish-shell-1280x800 | 1280x800 | 206c | 39.3% | 75ac858485b332cc | loop | needs-you | 1042ch | 1×AgentNo modelRecordCloseChatProposed dif
+settings-1280x800 | 1280x800 | 195c | 28.7% | 4dd4685f40b05769 | loop | needs-you | 2160ch | null×

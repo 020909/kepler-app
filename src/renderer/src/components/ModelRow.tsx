@@ -19,7 +19,7 @@ import './model-row.css';
  * The key is never shown, never returned, and never kept in this component after it is saved: the
  * field clears, and the sentence says where it went.
  */
-export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element {
+export function ModelRow({ open = false, providers = false }: { open?: boolean; providers?: boolean } = {}): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [status, setStatus] = useState<AgentStatus | null>(null);
   /**
@@ -122,7 +122,7 @@ export function ModelRow({ open = false }: { open?: boolean } = {}): JSX.Element
         status dot, the id, and one action. The status comes from this machine's own agent status;
         a hosted provider this beta cannot reach says so and offers nothing to press.
       */}
-      {open ? (
+      {providers ? (
         <ul className="provider-list" data-provider-list>
           {PROVIDER_KINDS.map((one) => {
             const active = status?.provider?.kind === one;

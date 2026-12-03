@@ -205,7 +205,7 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
 
           <SettingsSection id="settings-model" title="Model">
             <SettingsRow title="Provider and model" description="Where the agent's answers come from.">
-              <ModelRow open />
+              <ModelRow open providers />
             </SettingsRow>
           </SettingsSection>
 
