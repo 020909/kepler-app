@@ -1,24 +1,51 @@
 scene: gallery-table-1440x900-dark
-image: /Users/alymaknojiya/.capy/work/l29/gallery/gallery-table-1440x900-dark.png
+image: docs/design/references/frames/gallery-table-1440x900-dark.png
 pixels: 1440x900
-sha256: 736a4bb266bc1441429a61cd3d8c03e60942803e316fbb0138e23184bdc46638
-frame: 229 distinct colours, 53.7% dominant
-taken: 2026-12-03T00:23:26.366Z
+sha256: a4ef8028df426197d97f428a2a9faf63352cc6f912c3fb86057b83b41a4c2aa2
+frame: 228 distinct colours, 46.4% dominant
+taken: 2026-12-03T00:48:39.201Z
 
 anchor: table
-device pixel ratio: 1
-window: 1440x900
+section title: Table
 gallery theme: dark
-section top: 96
-section title: Button
-section statement: The dense reading. Numbers are mono, the header is micro, the selected row is the card fill.
-visible states: default, sorted, selected, hover, empty, compact
-text length: 7042
+specimens: 8
+text length: 790
+paints: 6
 
 specimen rectangles (CSS px, page coordinates as drawn in the frame):
-  default      x=   24 y= 172 w= 269 h= 197
-  sorted       x=  305 y= 172 w= 269 h= 197
-  selected     x=  586 y= 172 w= 269 h= 197
-  hover        x=  866 y= 172 w= 269 h= 197
-  empty        x= 1147 y= 172 w= 269 h= 197
-  compact      x=   24 y= 380 w= 269 h= 179
+  default          x=   24 y= 171 w= 269 h= 197
+  sorted           x=  305 y= 171 w= 269 h= 197
+  selected         x=  586 y= 171 w= 269 h= 197
+  hover            x=  866 y= 171 w= 269 h= 197
+  pressed          x= 1147 y= 171 w= 269 h= 197
+  empty            x=   24 y= 379 w= 269 h= 197
+  compact          x=  305 y= 379 w= 269 h= 197
+  row-actions      x=  586 y= 379 w= 269 h= 197
+
+measures: {
+  "row": {
+    "height": "32px",
+    "paddingLeft": "0px",
+    "fontSize": "13px",
+    "background": "rgba(0, 0, 0, 0)"
+  },
+  "header": {
+    "height": "28px",
+    "paddingLeft": "8px",
+    "fontSize": "11px",
+    "background": "rgba(0, 0, 0, 0)"
+  },
+  "cell": {
+    "height": "32px",
+    "paddingLeft": "8px",
+    "fontSize": "13px",
+    "background": "rgba(0, 0, 0, 0)"
+  },
+  "action": {
+    "width": "32px",
+    "paddingLeft": "4px",
+    "textAlign": "right",
+    "cells": 4
+  },
+  "rowHeightToken": "32px"
+}

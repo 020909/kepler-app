@@ -1,25 +1,50 @@
 scene: gallery-input-1440x900-dark
-image: /Users/alymaknojiya/.capy/work/l29/gallery/gallery-input-1440x900-dark.png
+image: docs/design/references/frames/gallery-input-1440x900-dark.png
 pixels: 1440x900
-sha256: b36eb5ecfb644fac1619063af5faca653f9becf56875573351c9c19eb1c0dcb3
-frame: 700 distinct colours, 61.4% dominant
-taken: 2026-12-03T00:22:57.113Z
+sha256: b35a70f42df5114c99d71165f95ca888f03ba612069762014a77467edf188715
+frame: 626 distinct colours, 58.7% dominant
+taken: 2026-12-03T00:48:33.548Z
 
 anchor: input
-device pixel ratio: 1
-window: 1440x900
+section title: Input
 gallery theme: dark
-section top: 96
-section title: Button
-section statement: A field is one step taller than a row. Focus is the blue ring, invalid is the failure colour at the border.
-visible states: default, filled, placeholder, focus, invalid, disabled, with-hint
-text length: 7042
+specimens: 11
+text length: 419
+paints: 5
 
 specimen rectangles (CSS px, page coordinates as drawn in the frame):
-  default      x=   24 y= 172 w= 269 h= 118
-  filled       x=  305 y= 172 w= 269 h= 118
-  placeholder  x=  586 y= 172 w= 269 h= 118
-  focus        x=  866 y= 172 w= 269 h= 118
-  invalid      x= 1147 y= 172 w= 269 h= 118
-  disabled     x=   24 y= 302 w= 269 h= 118
-  with-hint    x=  305 y= 302 w= 269 h= 118
+  default          x=   24 y= 171 w= 269 h= 118
+  filled           x=  305 y= 171 w= 269 h= 118
+  path             x=  586 y= 171 w= 269 h= 118
+  search           x=  866 y= 171 w= 269 h= 118
+  placeholder      x= 1147 y= 171 w= 269 h= 118
+  hover            x=   24 y= 301 w= 269 h= 118
+  pressed          x=  305 y= 301 w= 269 h= 118
+  focus            x=  586 y= 301 w= 269 h= 118
+  invalid          x=  866 y= 301 w= 269 h= 118
+  disabled         x= 1147 y= 301 w= 269 h= 118
+  with-hint        x=   24 y= 431 w= 269 h= 118
+
+measures: {
+  "focus": {
+    "height": "32px",
+    "paddingLeft": "8px",
+    "fontSize": "13px",
+    "background": "rgb(22, 22, 22)",
+    "borderColor": "rgb(59, 130, 246)",
+    "type": "text"
+  },
+  "search": {
+    "height": "32px",
+    "paddingLeft": "24px",
+    "fontSize": "13px",
+    "background": "rgb(22, 22, 22)",
+    "borderColor": "rgba(255, 255, 255, 0.12)",
+    "type": "search"
+  },
+  "searchIcon": {
+    "width": "16",
+    "strokeWidth": "1.5",
+    "left": "8px"
+  }
+}

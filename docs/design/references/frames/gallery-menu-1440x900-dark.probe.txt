@@ -1,24 +1,52 @@
 scene: gallery-menu-1440x900-dark
-image: /Users/alymaknojiya/.capy/work/l29/gallery/gallery-menu-1440x900-dark.png
+image: docs/design/references/frames/gallery-menu-1440x900-dark.png
 pixels: 1440x900
-sha256: c407cc9e00acb5688490f55f70e0bb644a82800047e9a312403641969197866d
-frame: 604 distinct colours, 60.3% dominant
-taken: 2026-12-03T00:23:07.893Z
+sha256: fee43f1634840a1ac7e8392492df725c7ada48021b88a1e2abe6b940715b314a
+frame: 607 distinct colours, 53.3% dominant
+taken: 2026-12-03T00:48:44.844Z
 
 anchor: menu
-device pixel ratio: 1
-window: 1440x900
+section title: Menu
 gallery theme: dark
-section top: 96
-section title: Button
-section statement: A list of choices with a checked, a disabled and a destructive item, and a rule between groups.
-visible states: default, hover, checked, disabled, separator, danger
-text length: 7042
+specimens: 9
+text length: 316
+paints: 9
 
 specimen rectangles (CSS px, page coordinates as drawn in the frame):
-  default      x=   24 y= 172 w= 269 h= 121
-  hover        x=  305 y= 172 w= 269 h= 121
-  checked      x=  586 y= 172 w= 269 h= 121
-  disabled     x=  866 y= 172 w= 269 h= 121
-  separator    x= 1147 y= 172 w= 269 h= 121
-  danger       x=   24 y= 305 w= 269 h= 112
+  default          x=   24 y= 171 w= 269 h= 112
+  hover            x=  305 y= 171 w= 269 h= 112
+  pressed          x=  586 y= 171 w= 269 h= 112
+  checked          x=  866 y= 171 w= 269 h= 112
+  disabled         x= 1147 y= 171 w= 269 h= 112
+  separator        x=   24 y= 295 w= 269 h= 168
+  danger           x=  305 y= 295 w= 269 h= 168
+  closed           x=  586 y= 295 w= 269 h= 168
+  header           x=  866 y= 295 w= 269 h= 168
+
+measures: {
+  "menu": {
+    "height": "66px",
+    "paddingLeft": "4px",
+    "fontSize": "13px",
+    "background": "rgb(22, 22, 22)",
+    "width": "220px"
+  },
+  "item": {
+    "height": "28px",
+    "paddingLeft": "8px",
+    "fontSize": "13px",
+    "background": "rgb(31, 31, 31)",
+    "width": "210px"
+  },
+  "head": {
+    "height": "24px",
+    "paddingLeft": "8px",
+    "fontSize": "13px",
+    "background": "rgba(0, 0, 0, 0)",
+    "width": "210px"
+  },
+  "headMeta": {
+    "family": "\"Geist Mono\", ui-monospace, \"SF Mono\", monospace",
+    "variant": "tabular-nums"
+  }
+}

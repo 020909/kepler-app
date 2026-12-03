@@ -1128,3 +1128,27 @@ proved as the rule the browser is given — the keyframes' start and end, the du
 and the exit's transition — never as a frame that moved. The capture pass photographs the end state;
 the 33.3 ms grid is proved from the emitted sheet (`--motion-menu: 166.7ms` under the gate), not from
 a rendering.
+
+## The four crops, re-cut from the kit that ships
+
+L27, 3 December 2026. The comparison in `docs/design/references.md` photographs four primitives beside
+Vercel's screenshots. Those four "ours" crops were cut at `b5f434235` by a script nobody committed, so
+when items 3, 7 and 9 moved the field, the row action, the menu header and the label, the pictures went
+stale and could not be retaken. `scripts/capture-references.mjs` is that script now: hidden offscreen
+window, painting held until the section settles, the first frame after `startPainting`, the specimen's
+own rectangle read off the live page at that frame, and the rectangle plus the computed style written
+beside it in `references/frames/*.probe.txt` and `references/manifest.txt`.
+
+**The measurements**, at 1440×900 dark, each read from the frame the crop was cut from:
+
+| primitive | crop | from frame | the numbers beside it |
+|---|---|---|---|
+| button | `269×104` at `1147,403`, specimen `large` | `gallery-button-1440x900-dark` sha `2ef0e6d41168` | fill `rgb(237,237,237)` both themes' primary; height **32**; label **14 px** weight 500; side padding **16** |
+| input | `269×118` at `586,301`, specimen `focus` | `gallery-input-1440x900-dark` sha `b35a70f42df5` | box **32** tall; value `13 px` at `9 px` in; the `search` field **24 px** of left padding, a `16 px` mark at `left: 8px`, `type="search"` |
+| table | `269×197` at `24,171`, specimen `default` | `gallery-table-1440x900-dark` sha `a4ef8028df42` | row **32** (`--row-height` at 1440); header **28** at `11 px`; cell `13 px`; row-action cell **32** wide, `0 4px`, right-aligned, **4** cells a row |
+| menu | `269×112` at `866,171`, specimen `checked` | `gallery-menu-1440x900-dark` sha `fee43f163484` | panel **220** wide; item **28** at `13 px`; header band **24** at `11 px`; meta Geist Mono with `tabular-nums` |
+
+Four crops, four distinct frame hashes, so no two sections handed back the same bytes — the check the
+harness refuses to write past. What the crops still cannot carry is a hover, a press or a focus the
+vendor's resting screenshot never had; those are in `docs/captures/` and in the item tables above, and
+`references.md` says so where the section starts.

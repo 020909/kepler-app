@@ -1,0 +1,4 @@
+button-ours | 269x104 at 1147,403 | specimen large | gallery-button-1440x900-dark | frame sha=2ef0e6d41168 | crop sha=921a75cca77f
+input-ours | 269x118 at 586,301 | specimen focus | gallery-input-1440x900-dark | frame sha=b35a70f42df5 | crop sha=f9f2598c88ad
+table-ours | 269x197 at 24,171 | specimen default | gallery-table-1440x900-dark | frame sha=a4ef8028df42 | crop sha=52d2fc38dfb4
+menu-ours | 269x112 at 866,171 | specimen checked | gallery-menu-1440x900-dark | frame sha=fee43f163484 | crop sha=fe6d3df70160

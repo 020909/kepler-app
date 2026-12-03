@@ -194,16 +194,15 @@ resources table 2400 for 1200. Every vendor crop was scaled by **0.5** with a La
 the whole point of the exercise: a 26 px glyph in their file is a 13 px glyph here, on the same page as
 a 13 px glyph of ours.
 
-**The four "ours" crops are of the build before L27, and that is owed a re-cut.** They were cut
-from `b5f434235` on 2 December; the kit that ships now has a button label at 14 px rather than 13, a
-`TextField` that can be a search field with a leading mark, a table row that carries its own menu, and
-a menu header band — four changes inside the same four primitives this section photographs. The
-pictures therefore show a kit that is no longer `main`, and the numbers beside them that a still
-carries are the old ones. Re-cutting them needs a section capture mode this repository does not carry
-(the lane that made these used a script it did not commit), so the re-cut is named here as owed rather
-than replaced with a picture from a build I cannot point at. What did change in the record is written
-where it belongs: `docs/design/audit.md`, item 9's note on the button's label, and item 3's and 7's
-notes on the field, the row action and the menu header.
+**The four "ours" crops were re-cut on 3 December, at 1440×900 dark, and every number beside them was
+read at the same frame.** The frame's sha256 and the crop's sha256 are in `references/manifest.txt`, so
+the picture beside a number is the picture the number was read off. The first cut was made by a script that was not committed, so when L27 moved the kit — the
+button label to 14 px, the `TextField` to a field that can be a search field, the table row to a row
+that carries its own action, the menu to a menu with a header band — the pictures could not be retaken.
+That is fixed rather than noted: `scripts/capture-references.mjs` is now the committed way to cut
+them, one primitive at a time, and it writes the rectangle of each crop and the computed style it was
+cropped at into `references/manifest.txt` and `references/frames/*.probe.txt`. A later lane re-runs one
+command and the four pictures are of the kit that ships.
 
 **What a still cannot show:** their hover, pressed, focus and disabled, their motion, and their light
 theme. Every vendor claim below is about one resting state as rendered. Where our own source says
@@ -217,83 +216,96 @@ no product screenshots. Both remain in the sections above, as readings.
 
 ### Button
 
-| ours — the `primary` specimen, 1× | Vercel — Save, on the create-environment-variable form, 1× (halved from 2×) |
+| ours — the `large` primary, 1× (re-cut 3 December) | Vercel — Save, on the create-environment-variable form, 1× (halved from 2×) |
 |---|---|
 | ![our primary button](references/button-ours.png) | ![Vercel's Save button](references/button-vercel.png) |
 
-Both fills are `rgb(237,237,237)` and both are 32 px tall — that is our `--accent` `#EDEDED` on our
-cell fill `#0F0F0F`, and theirs on their page's `rgb(0,0,0)`, a black we never go below: our darkest
-surface is `--void`, used for scrims, and the window's own floor is `--canvas` `#0A0A0A`.
+The crop is the **`large`** primary rather than the default one: our default button is 28 px tall since
+item 6 and Vercel's is 32, and a comparison at "the same zoom" of two heights would be a picture arguing
+with its own caption. At 32 px the two agree on the two things a still can hold: the fill, `rgb(237,237,237)`
+in both — our `--accent` `#EDEDED` on our cell fill `#0F0F0F`, theirs on their page's `rgb(0,0,0)`, a
+black we never go below, because our darkest surface is `--void`, used for scrims, and the window's own
+floor is `--canvas` `#0A0A0A` — and the height, 32 px in both.
 
-**Where ours is worse:** their label's ink measures 14 px in that 32 px of height where ours measures
-12 px (our `--type-caption` 13 px at `--weight-500`), and their 4-character label leaves ~11.75 px of
-padding a side against our ~14 px — so at an identical height and an identical fill, theirs is the
-more compact and louder of the two and ours the quieter and airier one. On the axis where we are
-ahead, once: every state this button has is declared twice in `design/kit.css`, against the live
-pseudo-class and against `data-kit-state`, which is why the gallery can photograph a hover that *is*
-the hover rather than an imitation of one.
+**Where ours is worse, and it is now one axis rather than two:** the label sits at 14 px in our box
+(`--type-title`, weight 500) against their 14 px of ink, which is the closest the seven steps allow —
+their 14 is ink measured off a halved 2× capture and our 14 declared runs about 12.9 of the same ink, so
+theirs still reads the louder by about a pixel, and the step that would close it is 15, which the scale
+does not have. What is left is the side padding: their 4-character label leaves ~11.75 px a side, ours
+16 px at this size and 12 px at the default, so at an identical height and an identical fill, theirs is
+the more compact of the two and ours the airier one.
 
-The comparison a still cannot make, and our source settles it against us anyway:
-`.k-btn[data-variant='primary']:active` sets `background: var(--accent)`, which is the rest colour, so
-after a hover the button *darkens back to rest* under the finger instead of pressing. That is ours to
-fix; their pressed state is not in this picture and is not claimed.
+**What the comparison lane found against us here is fixed, and the frame does not show it either way.**
+`.k-btn[data-variant='primary']:active` set `background: var(--accent)` — the rest colour — so a press
+after a hover fell back to rest. It now sets `--accent-pressed`: `#FFFFFF` dark and `#404040` light, one
+step past the hover rung in both themes, measured at ΔL `8.72` dark and `10.29` light in `docs/design/audit.md`,
+item 2. Every state this button has is still declared twice in `design/kit.css`, against the live
+pseudo-class and against `data-kit-state`, which is why the gallery can photograph a hover that *is* the
+hover rather than an imitation of one.
 
 ### Input
 
-| ours — the `focus` specimen, 1× | Vercel — the environment-variable search field, 1× (halved from 2×) |
+| ours — the `focus` specimen, 1× (re-cut 3 December) | Vercel — the environment-variable search field, 1× (halved from 2×) |
 |---|---|
 | ![our focused text field](references/input-ours.png) | ![Vercel's search field](references/input-vercel.png) |
 
-Theirs is 40 px tall to our 32 px, and inside that taller box it fits a magnifier whose ink starts
-16 px from the edge and a placeholder whose ink starts 46 px in; ours puts a 13 px value 9 px in —
-`padding: 0 var(--space-8)` behind a 1 px border — and has no slot for a glyph at all.
+Theirs is 40 px tall to our 32, and inside that taller box it fits a magnifier whose ink starts 16 px
+from the edge and a placeholder whose ink starts 46 px in. Ours puts a 13 px value 9 px in at rest —
+`padding: 0 var(--space-8)` behind a 1 px border — and the focused frame is that box with its edge in
+the blue `#3B82F6`.
 
-**Where ours is worse:** `TextField` takes `label`, `value`, `placeholder`, `hint`, `error` and
-`disabled` — that is the whole prop list in `components/kit/controls.tsx` — and hardcodes
-`type="text"`, so neither a leading icon nor `type="search"` can be expressed by the kit; a search
-field in Kepler has to be built beside it. Ours is ahead on one axis, and it is the one that costs a
-line: the name of the field sits in a 12 px uppercase label above it whether or not the field is
-empty, where their field leans on a placeholder that disappears on the first keystroke.
+**Where ours is worse:** the box is shorter, and the mark, when a field carries one, sits at 8 px from
+the edge against their 16 — a search field in Kepler reads tighter than theirs and has less air around
+its glyph. The slot exists now, which is the part that was ours to fix: `TextField` takes `type`
+(default `text`, so nothing changed for existing callers) and a leading `icon` drawn at the field's own
+8 px with the value starting at 24 (`components/kit/controls.tsx`, measured in the gallery as the
+`search` specimen, one `search` path at 16 px and 1.5 stroke). Ours is still ahead on one axis, and it
+is the one that costs a line: the name of the field sits in a 12 px uppercase label above it whether or
+not the field is empty, where their field leans on a placeholder that disappears on the first keystroke.
 
 ### Table
 
-| ours — the `default` specimen, 1× | Vercel — the deployment resources table, 1× (halved from 2×) |
+| ours — the `default` specimen, 1× (re-cut 3 December) | Vercel — the deployment resources table, 1× (halved from 2×) |
 |---|---|
 | ![our table](references/table-ours.png) | ![Vercel's resources table](references/table-vercel.png) |
 
-Ours: a 12 px uppercase header 28 px tall, then rows at `--row-height` 30 px, numbers in the mono
-face right-aligned to a shared edge (all three values end at x=162 in the crop), and a caption above
-the header. Theirs: rows at 42 px pitch, a segmented filter — All / Page / PPR / API — inside the
-table's own header band, sizes right-aligned, and a `…` at the end of every row that opens that row's
-menu.
+Ours at 1440: rows at `--row-height` **32 px** (28 under the compact rung), a **28 px** header carrying
+a 12 px uppercase label, cells at 13 px, numbers in the mono face right-aligned to a shared edge (all
+three values end on one x in the crop), and a caption above the header. Theirs: rows at 42 px pitch, a
+segmented filter — All / Page / PPR / API — inside the table's own header band, sizes right-aligned, and
+a `…` at the end of every row that opens that row's menu.
 
 **Where ours is worse:** density is the only thing we win, and it is the less useful half of what a
-table does. Their header band scopes the table without leaving it, and every row carries its own
-menu; ours has neither, because a column here can only be a `title`, a `numeric` flag and a `sort`
-state (`components/kit/data.tsx`), so a per-row action has to be a column of buttons that the caller
-invents — and a filter has to live outside the primitive entirely. Their crop holds two rows and one
-header because a floating context menu in that same screenshot covers the third; that is their
-picture, not our crop.
+table does. The **filter band is the one thing still owed**, and it is named rather than implied: a band
+is a control row with its own selection law and its own state ladder, so it waits for K25 rather than
+sitting in the primitive as a slot with nothing behind it. The per-row action is no longer owed: `Table`
+takes `rowAction`, which draws a **32 px trailing cell** in every row and a header cell whose name is a
+clipped `Row actions` string, measured in the gallery's `row-actions` specimen at four cells a row. What
+is left against us there is the shape of the mark — ours is whatever the caller passes, theirs is
+always the same `…` at the same edge — and the row pitch, where theirs is 10 px looser and ours is the
+denser tool. Their crop holds two rows and one header because a floating context menu in that same
+screenshot covers the third; that is their picture, not our crop.
 
 ### Menu
 
-| ours — the `checked` specimen, 1× | Vercel — the status filter on the deployments list, 1× (halved from 2×) |
+| ours — the `checked` specimen, 1× (re-cut 3 December) | Vercel — the status filter on the deployments list, 1× (halved from 2×) |
 |---|---|
 | ![our menu](references/menu-ours.png) | ![Vercel's status filter menu](references/menu-vercel.png) |
 
-Ours is a 220 px panel with 4 px of padding, 28 px items, a 12 px check column, a hint slot at the
-right, a 1 px separator and two tones — `--fail` for a destructive item and `--stone` for a disabled
+Ours is a **220 px** panel with 4 px of padding, **28 px** items, a 12 px check column, a hint slot at
+the right, a 1 px separator and two tones — `--fail` for a destructive item and `--stone` for a disabled
 one. Theirs is a panel whose first row is not an item at all: `Status`, and `4/5` at the right of it,
 saying how many of the five values are on, above five rows at 36 px pitch each led by a status dot.
 
-**Where ours is worse:** there is nowhere in a `Menu` for that header — it is a list and nothing above
-it (`components/kit/surfaces.tsx`) — so the sentence "this list is showing four of five" has to be
-drawn by whoever opens the menu, and their 36 px rows are 8 px looser than our 28, which is what
-leaves room for a dot and a title on the same line without crowding. Where we are ahead, once: our
-panel is a real elevation — `--elevated` `#161616` on `--surface` `#0F0F0F` with a `--hairline` edge —
-where their card and the page behind it are both `rgb(0,0,0)` in this dark capture, so whatever
-separates theirs is a shadow the frame cannot show, and ours is separated by fill and line whether a
-shadow renders or not.
+**Where ours is worse:** the header band is no longer the gap. `Menu` takes `header` and `headerMeta` —
+a **24 px** band above the first item, the label at 11 px in the one uppercase style and the count in
+Geist Mono with tabular figures at the right, carrying no `role` and no tab stop, measured in the
+gallery's `header` specimen. What is left is the row: their 36 px items are 8 px looser than our 28,
+and their row leads with a status dot beside the title, where ours leads with a 12 px check column that
+is empty on three of four items. Ours holds two advantages a still keeps: the panel is a real elevation
+— `--elevated` `#161616` on `--surface` `#0F0F0F` with a `--hairline` edge, where their card and the page
+behind it are both `rgb(0,0,0)` in this dark capture — and the count is mono with tabular figures, so a
+column of counts lines up, where the number beside their status is the only one in its row.
 
 ### The sources
 

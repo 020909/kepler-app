@@ -1,29 +1,69 @@
 scene: gallery-button-1440x900-dark
-image: /Users/alymaknojiya/.capy/work/l29/gallery/gallery-button-1440x900-dark.png
+image: docs/design/references/frames/gallery-button-1440x900-dark.png
 pixels: 1440x900
-sha256: 4a6028d0411ae0fec29f8767fdcf6a99b85753408e2d25eb502c594ace4c7e6b
-frame: 575 distinct colours, 61.6% dominant
-taken: 2026-12-03T00:23:16.668Z
+sha256: 2ef0e6d41168021e5bbad297f618cf948b3f81d57ed08fc085ab29d98dc0a2d3
+frame: 888 distinct colours, 50.9% dominant
+taken: 2026-12-03T00:48:27.886Z
 
 anchor: button
-device pixel ratio: 1
-window: 1440x900
-gallery theme: dark
-section top: 96
 section title: Button
-section statement: One action. The primary is the neutral fill, the secondary is a hairline, the ghost is chrome only on hover.
-visible states: default, primary, ghost, danger, hover, pressed, focus, disabled, busy, small, large
-text length: 7042
+gallery theme: dark
+specimens: 15
+text length: 413
+paints: 5
 
 specimen rectangles (CSS px, page coordinates as drawn in the frame):
-  default      x=   24 y= 172 w= 269 h= 104
-  primary      x=  305 y= 172 w= 269 h= 104
-  ghost        x=  586 y= 172 w= 269 h= 104
-  danger       x=  866 y= 172 w= 269 h= 104
-  hover        x= 1147 y= 172 w= 269 h= 104
-  pressed      x=   24 y= 288 w= 269 h= 104
-  focus        x=  305 y= 288 w= 269 h= 104
-  disabled     x=  586 y= 288 w= 269 h= 104
-  busy         x=  866 y= 288 w= 269 h= 104
-  small        x= 1147 y= 288 w= 269 h= 104
-  large        x=   24 y= 404 w= 269 h= 104
+  default          x=   24 y= 171 w= 269 h= 104
+  primary          x=  305 y= 171 w= 269 h= 104
+  primary-hover    x=  586 y= 171 w= 269 h= 104
+  primary-pressed  x=  866 y= 171 w= 269 h= 104
+  ghost            x= 1147 y= 171 w= 269 h= 104
+  danger           x=   24 y= 287 w= 269 h= 104
+  danger-hover     x=  305 y= 287 w= 269 h= 104
+  danger-pressed   x=  586 y= 287 w= 269 h= 104
+  hover            x=  866 y= 287 w= 269 h= 104
+  pressed          x= 1147 y= 287 w= 269 h= 104
+  focus            x=   24 y= 403 w= 269 h= 104
+  disabled         x=  305 y= 403 w= 269 h= 104
+  busy             x=  586 y= 403 w= 269 h= 104
+  small            x=  866 y= 403 w= 269 h= 104
+  large            x= 1147 y= 403 w= 269 h= 104
+
+measures: {
+  "large": {
+    "height": "32px",
+    "paddingLeft": "16px",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "background": "rgb(237, 237, 237)",
+    "color": "rgb(10, 10, 10)",
+    "radius": "8px"
+  },
+  "primary": {
+    "height": "28px",
+    "paddingLeft": "12px",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "background": "rgb(237, 237, 237)",
+    "color": "rgb(10, 10, 10)",
+    "radius": "8px"
+  },
+  "hover": {
+    "height": "28px",
+    "paddingLeft": "12px",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "background": "rgb(226, 226, 226)",
+    "color": "rgb(10, 10, 10)",
+    "radius": "8px"
+  },
+  "pressed": {
+    "height": "28px",
+    "paddingLeft": "12px",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "background": "rgb(255, 255, 255)",
+    "color": "rgb(10, 10, 10)",
+    "radius": "8px"
+  }
+}
