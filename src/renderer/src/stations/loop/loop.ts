@@ -213,3 +213,12 @@ export function stateWord(
   }
   return words[row.state];
 }
+
+/** "now", "4m", "2h", "3d": the relative time Cursor and Devin print under an answer. */
+export function ago(at: number, now: number = Date.now()): string {
+  const s = Math.max(0, Math.round((now - at) / 1000));
+  if (s < 45) return 'now';
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86_400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86_400)}d ago`;
+}

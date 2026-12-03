@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { Database, FolderOpen, Hand, Package } from 'lucide-react';
+import { Copy, Database, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
+import { askOrQueue, ensureQueueDrain, retryActive } from '@renderer/state/loop-actions';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { useKeplerStore } from '@renderer/state/store';
 import { useSelection } from '@renderer/state/selection';
-import { claimState, elapsedLabel, honestyOf, pct, rowsOf, stateWord, stepClock, whatOf, UNSIGNED, type RowState } from './loop';
+import { ago, claimState, elapsedLabel, honestyOf, pct, rowsOf, stateWord, stepClock, whatOf, UNSIGNED, type RowState } from './loop';
 import { SceneSketch } from './SceneSketch';
 import { RecentWork } from './RecentWork';
 import { KeplerMark } from '../../components/KeplerMark';
@@ -94,6 +95,12 @@ export function LoopStation(): JSX.Element {
   const signature = useLoopRun((state) => state.signature);
   const mode = useLoopRun((state) => state.mode);
   const costs = useLoopRun((state) => state.costs);
+  const runningId = useLoopRun((state) => state.runningId);
+  const queued = useLoopRun((state) => state.queued);
+  const activeId = useLoopRun((state) => state.activeId);
+  const startedAt = useLoopRun((state) => state.tasks.find((task) => task.id === state.activeId)?.at ?? null);
+  const [errorShut, setErrorShut] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const { iterations } = useSelection();
   const setStation = useKeplerStore((state) => state.setStation);
   const setIteration = useKeplerStore((state) => state.setIteration);
@@ -160,43 +167,15 @@ export function LoopStation(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [costs.kinematic, costs.physics]);
 
-  const run = async (event: { preventDefault(): void }): Promise<void> => {
+  useEffect(() => ensureQueueDrain(), []);
+
+  /**
+   * Ask, or queue behind the run that is working (Cursor's and Antigravity's default): the field
+   * never locks while the machine works, and what was typed starts when the run ends.
+   */
+  const run = (event: { preventDefault(): void }): void => {
     event.preventDefault();
-    const text = sentence.trim();
-    if (text === '') return;
-    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
-    if (bridge?.checkExperiment === undefined || bridge.runExperiment === undefined) {
-      useLoopRun.getState().failed('this window is not attached to the main process, so no run can start here');
-      return;
-    }
-    const store = useLoopRun.getState();
-    store.begin(text);
-    // The sentence moves into the thread as the person's message; the field is free for the next one.
-    setSentence('');
-
-    let preflight;
-    try {
-      preflight = await bridge.checkExperiment(text);
-    } catch (error) {
-      useLoopRun.getState().failed(refusalSentence(error));
-      return;
-    }
-    useLoopRun.getState().checked(preflight.sentence, preflight.steps, preflight.refused !== null);
-    if (preflight.refused !== null) return;
-
-    const chosen = useLoopRun.getState().costs[mode];
-    if (mode === 'physics' && chosen?.refusal != null) {
-      useLoopRun.getState().failed(chosen.refusal);
-      return;
-    }
-
-    useLoopRun.getState().started();
-    try {
-      const finished = await bridge.runExperiment({ sentence: text, mode });
-      useLoopRun.getState().finished(finished, finished.sentence);
-    } catch (error) {
-      useLoopRun.getState().failed(refusalSentence(error));
-    }
+    if (askOrQueue(sentence) !== 'empty') setSentence('');
   };
 
   const sign = async (): Promise<void> => {
@@ -231,6 +210,17 @@ export function LoopStation(): JSX.Element {
 
   const idle = result === null && rows.length === 0 && (phase === 'idle' || phase === undefined);
   const busy = phase === 'running' || phase === 'checking';
+  /** A run is in flight somewhere, so what is typed now waits for it. */
+  const queueing = runningId !== null;
+  const failure = phase === 'failed' && detail !== null && errorShut !== `${activeId ?? ''}:${detail}` ? detail : null;
+  const shownRows = busy ? view.filter((row) => row.state !== 'waiting') : view;
+  const copy = (): void => {
+    const text = trial?.claim?.sentence ?? answer ?? '';
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1200);
+    });
+  };
   const workedMs = rows.reduce((total, row) => total + (row.ms ?? 0), 0);
   const workShown = workOpen ?? busy;
 
@@ -265,6 +255,40 @@ export function LoopStation(): JSX.Element {
       </div>
 
       <form className="loop-ask" onSubmit={run} data-loop-form>
+        {/* After Cursor's and Antigravity's error card: above the composer, one line, Retry, close. */}
+        {failure === null ? null : (
+          <div className="loop-error" role="alert" data-loop-error>
+            <div className="loop-error-text">
+              <p className="loop-error-title">Run failed</p>
+              <p className="loop-error-line" data-loop-detail title={failure}>
+                {failure}
+              </p>
+            </div>
+            <button type="button" className="loop-error-retry" data-loop-retry onClick={() => retryActive()}>
+              <RotateCw size={12} strokeWidth={2} aria-hidden="true" />
+              Retry
+            </button>
+            <button
+              type="button"
+              className="loop-error-close"
+              aria-label="Dismiss"
+              onClick={() => setErrorShut(`${activeId ?? ''}:${failure}`)}
+            >
+              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {queued === null ? null : (
+          <div className="loop-queued" data-loop-queued>
+            <span className="loop-queued-tag">Queued</span>
+            <span className="loop-queued-text" title={queued}>
+              {queued}
+            </span>
+            <button type="button" className="loop-queued-remove" aria-label="Remove from queue" onClick={() => useLoopRun.getState().queue(null)}>
+              <X size={12} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <div className="loop-command">
           <input
             id="loop-sentence"
@@ -273,7 +297,7 @@ export function LoopStation(): JSX.Element {
             data-loop-sentence
             aria-label="what should the arm do"
             value={sentence}
-            placeholder={idle ? PLACEHOLDER : 'Describe another task'}
+            placeholder={idle ? PLACEHOLDER : queueing ? 'Queue the next task' : 'Describe another task'}
             spellCheck={false}
             autoComplete="off"
             onChange={(event) => setSentence(event.target.value)}
@@ -315,15 +339,16 @@ export function LoopStation(): JSX.Element {
               type="submit"
               className="loop-run"
               data-loop-run
-              aria-label={busy ? 'Running' : 'Run'}
-              disabled={sentence.trim() === '' || busy}
+              aria-label={queueing ? (sentence.trim() === '' ? 'Running' : 'Queue') : 'Run'}
+              title={queueing && sentence.trim() !== '' ? 'Queue: starts when this run ends' : undefined}
+              disabled={sentence.trim() === ''}
             >
-              {busy ? <span className="loop-run-spin" aria-hidden="true" /> : (
+              {queueing && sentence.trim() === '' ? <span className="loop-run-spin" aria-hidden="true" /> : (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
                 </svg>
               )}
-              <span className="vh">{busy ? 'Running' : 'Run'}</span>
+              <span className="vh">{queueing ? (sentence.trim() === '' ? 'Running' : 'Queue') : 'Run'}</span>
             </button>
           </div>
         </div>
@@ -392,7 +417,7 @@ export function LoopStation(): JSX.Element {
           {answer}
         </p>
       )}
-      {detail === null ? null : (
+      {detail === null || phase === 'failed' ? null : (
         <p className="loop-answer" data-loop-detail role="alert">
           {detail}
         </p>
@@ -415,7 +440,7 @@ export function LoopStation(): JSX.Element {
               <span className="loop-work-unit">steps</span>
             </summary>
             <ol className="loop-steps" data-loop-steps>
-              {view.map((row) => (
+              {shownRows.map((row) => (
                 <li key={row.step} className="loop-step" data-loop-step={row.step} data-state={row.state}>
                   <span className="loop-step-node" aria-hidden="true" />
                   <div className="loop-step-body">
@@ -600,6 +625,19 @@ export function LoopStation(): JSX.Element {
             )}
           </div>
         </div>
+        {result === null && answer === null ? null : (
+          <div className="loop-actions" data-loop-actions>
+            <button type="button" className="loop-action" onClick={copy} aria-label={copied ? 'Copied' : 'Copy'} title={copied ? 'Copied' : 'Copy the answer'}>
+              <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            {result === null ? null : (
+              <button type="button" className="loop-action loop-action-text" data-loop-review onClick={() => setStation('evaluate')} title="Open the run in Evaluate">
+                Review
+              </button>
+            )}
+            {startedAt === null ? null : <span className="loop-action-time">{ago(startedAt)}</span>}
+          </div>
+        )}
         </article>
       </div>
       )}

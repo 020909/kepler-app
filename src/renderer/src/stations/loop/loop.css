@@ -1100,3 +1100,138 @@
     display: none;
   }
 }
+
+/*
+ * K29, from Cursor's and Antigravity's agent threads (studied live, rebuilt here): the error card
+ * that sits on the composer with Retry and a close, the queued sentence, and the row of actions
+ * under an answer.
+ */
+.loop-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-bottom: var(--space-8);
+  padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
+  border: var(--border) solid color-mix(in srgb, var(--fail) 28%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--fail) 6%, var(--surface));
+  animation: loop-rise var(--motion-panel) var(--ease-hover) both;
+}
+
+.loop-error-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.loop-error-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-caption);
+  font-weight: 500;
+}
+
+.loop-error-line {
+  margin: var(--space-2) 0 0;
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loop-error-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 24px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--type-micro);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.loop-error-close,
+.loop-queued-remove,
+.loop-action {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+  transition: color var(--motion-hover) var(--ease-hover), background-color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-error-close:hover,
+.loop-queued-remove:hover,
+.loop-action:hover {
+  background: var(--elevated);
+  color: var(--ink);
+}
+
+.loop-queued {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: var(--type-caption);
+  animation: loop-rise var(--motion-panel) var(--ease-hover) both;
+}
+
+.loop-queued-tag {
+  color: var(--mute);
+}
+
+.loop-queued-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loop-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-12);
+}
+
+.loop-action-text {
+  width: auto;
+  padding: 0 var(--space-8);
+  font-size: var(--type-micro);
+}
+
+.loop-action-time {
+  margin-left: var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+@keyframes loop-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-menu-rise));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loop-error,
+  .loop-queued {
+    animation: none;
+  }
+}

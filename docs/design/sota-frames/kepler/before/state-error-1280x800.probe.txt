@@ -1,0 +1,66 @@
+scene: state-error-1280x800
+image: docs/design/sota-frames/kepler/before/state-error-1280x800.png
+pixels: 1280x800
+sha256: 7b8dc2f577964fcebc49ed6a84bfd4b50eb7ab7e8b4195dc4df6f0ebd2d863dc
+frame: 200 distinct colours, 46.9% dominant
+taken: 2026-12-03T22:41:09.576Z
+
+title: Kepler
+station: data
+surface-state: null
+heading: Data
+subheading: null
+rows: 0
+dataset id: null
+error file: /Users/alymaknojiya/Desktop/kepler-app/fixtures/vocabulary/data/pusht_vocab
+error sentence: Kepler cannot read this dataset: there is no episode metadata under meta/episodes
+text length: 773
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Data
+canvas: 718x198 at 233,57
+data state: error
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: 1 × Data/Users/alymaknojiya/Desktop/kepler-app/fixtures/vocabulary/data/pusht_vocabKepler cannot read this dataset: there is no episode metadata under meta/episodes
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
+horizontal overflow: 0px

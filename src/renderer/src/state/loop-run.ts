@@ -42,6 +42,20 @@ export interface LoopRunState {
   /** What each mode was measured to cost here, once a measurement has landed. */
   readonly costs: Partial<Record<ExperimentMode, ExperimentModeCost>>;
 
+  /**
+   * Every task asked in this session, newest first, after the agent list in Cursor's agents window
+   * and Devin's sessions: the sidebar reads it, so a run that is working or failed shows from any
+   * page. The fields above are the view of the task that is open; a run's rows land on its own
+   * record even while another task is being read.
+   */
+  readonly tasks: readonly LoopTask[];
+  /** The task the Home thread shows, or null for an empty Home. */
+  readonly activeId: string | null;
+  /** The task whose run is in flight, or null. */
+  readonly runningId: string | null;
+  /** A sentence typed while a run worked, started when it ends (Cursor's and Antigravity's queue). */
+  readonly queued: string | null;
+
   chooseMode(mode: ExperimentMode): void;
   measured(cost: ExperimentModeCost): void;
   begin(sentence: string): void;
@@ -51,10 +65,35 @@ export interface LoopRunState {
   finished(trial: Trial, answer: string): void;
   failed(detail: string): void;
   signWith(signature: LoopSignature): void;
+  /** Home goes back to empty; a run in flight keeps landing on its own record. */
+  newTask(): void;
+  /** Show a task from the list in the Home thread. */
+  open(id: string): void;
+  /** Take a finished task out of the list. A running one stays. */
+  remove(id: string): void;
+  queue(sentence: string | null): void;
+}
+
+/** One task in the list: the run as it stood when it last changed. */
+export interface LoopTask {
+  readonly id: string;
+  readonly asked: string;
+  readonly phase: LoopPhase;
+  readonly answer: string | null;
+  readonly detail: string | null;
+  readonly rows: readonly ExperimentStep[];
+  readonly trial: Trial | null;
+  readonly signature: LoopSignature | null;
+  readonly lastRowAt: number;
+  /** Wall clock, for the relative time on the row. */
+  readonly at: number;
 }
 
 /** The state before anything has been asked, as one object so a test can put the surface back. */
-export const IDLE_LOOP: Pick<LoopRunState, 'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt' | 'mode' | 'costs'> = {
+export const IDLE_LOOP: Pick<
+  LoopRunState,
+  'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt' | 'mode' | 'costs' | 'tasks' | 'activeId' | 'runningId' | 'queued'
+> = {
   phase: 'idle',
   asked: null,
   answer: null,
@@ -66,27 +105,87 @@ export const IDLE_LOOP: Pick<LoopRunState, 'phase' | 'asked' | 'answer' | 'detai
   // Kinematic is what the loop does by default, so it is what the control starts on.
   mode: 'kinematic',
   costs: {},
+  tasks: [],
+  activeId: null,
+  runningId: null,
+  queued: null,
 };
+
+type View = Pick<LoopRunState, 'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt'>;
+
+const EMPTY_VIEW: View = { phase: 'idle', asked: null, answer: null, detail: null, rows: [], trial: null, signature: null, lastRowAt: 0 };
+
+let serial = 0;
+
+/**
+ * A change to the run in flight: written to its record, and to the view when that task is open.
+ *
+ * With no task at all (a surface put straight into a state by a test) the view is the only copy.
+ */
+function onRun(state: LoopRunState, patch: Partial<Omit<View, 'asked'>>, ends = false): Partial<LoopRunState> {
+  const id = state.runningId ?? state.activeId;
+  const tasks = id === null ? state.tasks : state.tasks.map((task) => (task.id === id ? { ...task, ...patch } : task));
+  const visible = id === null || id === state.activeId;
+  return { ...(visible ? patch : {}), tasks, ...(ends ? { runningId: null } : {}) };
+}
+
+function viewOf(task: LoopTask): View {
+  return {
+    phase: task.phase,
+    asked: task.asked,
+    answer: task.answer,
+    detail: task.detail,
+    rows: task.rows,
+    trial: task.trial,
+    signature: task.signature,
+    lastRowAt: task.lastRowAt,
+  };
+}
 
 export const useLoopRun = create<LoopRunState>()((set) => ({
   ...IDLE_LOOP,
 
   chooseMode: (mode) => set({ mode }),
   measured: (cost) => set((state) => ({ costs: { ...state.costs, [cost.mode]: cost } })),
-  begin: (sentence) => set((state) => ({ ...IDLE_LOOP, mode: state.mode, costs: state.costs, phase: 'checking', asked: sentence })),
-  checked: (answer, rows, refused) => set({ answer, rows, phase: refused ? 'refused' : 'checking', lastRowAt: performance.now() }),
-  started: () => set({ phase: 'running', lastRowAt: performance.now() }),
+  begin: (sentence) =>
+    set((state) => {
+      serial += 1;
+      const id = `task-${Date.now().toString(36)}-${serial}`;
+      const view: View = { ...EMPTY_VIEW, phase: 'checking', asked: sentence };
+      const task: LoopTask = { id, at: Date.now(), ...view, asked: sentence };
+      return { ...view, tasks: [task, ...state.tasks], activeId: id, runningId: id };
+    }),
+  checked: (answer, rows, refused) =>
+    set((state) => onRun(state, { answer, rows, phase: refused ? 'refused' : 'checking', lastRowAt: performance.now() }, refused)),
+  started: () => set((state) => onRun(state, { phase: 'running', lastRowAt: performance.now() })),
   row: (row, at) =>
     set((state) => {
+      const id = state.runningId ?? state.activeId;
+      const current = id === null ? state.rows : (state.tasks.find((task) => task.id === id)?.rows ?? state.rows);
       // The newest word about a step is the one that stands: the environment build reports itself
       // while it runs, and the row it lands on is the same one its outcome will land on.
-      const seen = state.rows.findIndex((existing) => existing.step === row.step);
-      if (seen < 0) return { rows: [...state.rows, row], lastRowAt: at };
-      const rows = [...state.rows];
-      rows[seen] = row;
-      return { rows, lastRowAt: at };
+      const seen = current.findIndex((existing) => existing.step === row.step);
+      const rows = seen < 0 ? [...current, row] : current.map((existing, index) => (index === seen ? row : existing));
+      return onRun(state, { rows, lastRowAt: at });
     }),
-  finished: (trial, answer) => set({ phase: 'done', trial, rows: trial.steps, answer }),
-  failed: (detail) => set({ phase: 'failed', detail }),
-  signWith: (signature) => set({ signature }),
+  finished: (trial, answer) => set((state) => onRun(state, { phase: 'done', trial, rows: trial.steps, answer }, true)),
+  failed: (detail) => set((state) => onRun(state, { phase: 'failed', detail }, true)),
+  signWith: (signature) =>
+    set((state) => ({
+      signature,
+      tasks: state.tasks.map((task) => (task.id === state.activeId ? { ...task, signature } : task)),
+    })),
+  newTask: () => set({ ...EMPTY_VIEW, activeId: null }),
+  open: (id) =>
+    set((state) => {
+      const task = state.tasks.find((candidate) => candidate.id === id);
+      return task === undefined ? {} : { ...viewOf(task), activeId: id };
+    }),
+  remove: (id) =>
+    set((state) => {
+      if (id === state.runningId) return {};
+      const tasks = state.tasks.filter((task) => task.id !== id);
+      return id === state.activeId ? { ...EMPTY_VIEW, tasks, activeId: null } : { tasks };
+    }),
+  queue: (sentence) => set({ queued: sentence === null || sentence.trim() === '' ? null : sentence.trim() }),
 }));

@@ -1,0 +1,18 @@
+first-launch-1280x800 | 1280x800 | 201c | 95.5% | e35e329aaf27025e | loop | needs-you | 1816ch | null×
+demo-loop-1280x800 | 1280x800 | 209c | 60.4% | c669d677d809710a | loop | needs-you | 866ch | null×
+state-loading-1280x800 | 1280x800 | 205c | 54.2% | eb5e84f6b9576a5f | train | started | 910ch | 1×attempt sleep-mx8520kd · running
+state-partial-1280x800 | 1280x800 | 237c | 65% | 2d4ba859989d5589 | loop | running | 1112ch | 9×parsedonepick-and-place · table (under w
+state-done-1280x800 | 1280x800 | 202c | 54.2% | c2eee9929853f284 | train | started | 925ch | 1×attempt echo-mx852as2 · exited · exit 0
+state-error-1280x800 | 1280x800 | 200c | 46.9% | 7b8dc2f577964fce | data | error | 773ch | 1×Data/Users/alymaknojiya/Desktop/kepler-a
+state-permission-1280x800 | 1280x800 | 197c | 26.1% | 1b0ecff3fb38772b | loop | needs-you | 2452ch | 1×No model connected. Add a key to chat.
+code-change-1440x900 | 1440x900 | 190c | 58.9% | 9af25517e66dee8c | code | none | 1045ch | null×
+demo-project-1280x800 | 1280x800 | 231c | 61.4% | be486c630de9386e | project | none | 2112ch | null×
+demo-record-1280x800 | 1280x800 | 197c | 55.1% | 3c8696c6e5997eca | record | none | 2049ch | null×
+demo-train-1280x800 | 1280x800 | 210c | 47.8% | 5012d4a76945a5bf | train | composing | 1200ch | null×
+demo-evaluate-1280x800 | 1280x800 | 203c | 73.4% | 8f0a4b3f949a4f10 | evaluate | none | 624ch | null×
+demo-replay-1280x800 | 1280x800 | 228c | 57.1% | 27d54ce75c061cbe | replay | none | 1231ch | null×
+demo-visualise-1280x800 | 1280x800 | 195c | 76.6% | bffc6901cce680c9 | visualise | none | 581ch | null×
+pusht-data-1440x900 | 1440x900 | 188c | 44.2% | adbd4dcc53ccfb49 | data | ready | 2331ch | null×
+deploy-1280x800 | 1280x800 | 256c | 73.7% | 92136f0f1d0ec378 | train | none | 1276ch | null×
+settings-1280x800 | 1280x800 | 196c | 28.7% | 43ae0fc8f370a78f | loop | needs-you | 2460ch | null×
+palette-1280x800 | 1280x800 | 122c | 55.8% | f71dae5f423829f7 | loop | needs-you | 1002ch | null×

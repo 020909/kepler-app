@@ -9,7 +9,10 @@ import { useSelection } from '@renderer/state/selection';
 import { StationGlyph } from './Glyphs';
 import { KeplerMark } from './KeplerMark';
 import { rateLine } from '../../../shared/iteration';
-import { Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
+import { useLoopRun, type LoopTask } from '@renderer/state/loop-run';
+import { goBack, goForward, useStationHistory } from '@renderer/state/history';
+import { ago } from '../stations/loop/loop';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { useWorkbench } from '@renderer/state/workbench';
 
@@ -83,12 +86,17 @@ export function Rail(): JSX.Element {
   const setOperationOpen = useKeplerStore((state) => state.setOperationOpen);
 
   const workbenchRoot = useWorkbench((state) => state.root);
+  const tasks = useLoopRun((state) => state.tasks);
+  const activeId = useLoopRun((state) => state.activeId);
+  const runningId = useLoopRun((state) => state.runningId);
+  const canBack = useStationHistory((state) => state.back.length > 0);
+  const canForward = useStationHistory((state) => state.forward.length > 0);
   const steps = [
     { id: 'folder', label: 'Open a folder', done: root !== null || workbenchRoot !== null, act: () => void openFolderFlow() },
     {
       id: 'task',
       label: 'Run a first task',
-      done: iterations.length > 0,
+      done: iterations.length > 0 || tasks.length > 0,
       act: () => {
         setStation('loop');
         window.setTimeout(() => document.querySelector<HTMLInputElement>('.loop-input')?.focus(), 0);
@@ -109,6 +117,14 @@ export function Rail(): JSX.Element {
             </span>
           )}
         </span>
+        <span className="rail-nav">
+          <button type="button" className="rail-nav-button" aria-label="Back" title="Back ⌘[" disabled={canBack === false} onClick={goBack}>
+            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <button type="button" className="rail-nav-button" aria-label="Forward" title="Forward ⌘]" disabled={canForward === false} onClick={goForward}>
+            <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </span>
         <SidebarToggle className="rail-toggle" />
       </div>
       <button
@@ -116,8 +132,10 @@ export function Rail(): JSX.Element {
         className="rail-new"
         data-rail-new
         aria-label="New task"
-        title="New task"
+        title="New task ⌘N"
+        aria-keyshortcuts="Meta+N Control+N"
         onClick={() => {
+          useLoopRun.getState().newTask();
           setStation('loop');
           window.setTimeout(() => document.querySelector<HTMLInputElement>('.loop-input')?.focus(), 0);
         }}
@@ -128,6 +146,25 @@ export function Rail(): JSX.Element {
         <span>New task</span>
       </button>
       {primary === undefined ? null : <div className="rail-stations">{renderStation(primary)}</div>}
+      {tasks.length === 0 ? null : (
+        <>
+          <p className="rail-group">Tasks</p>
+          <div className="rail-tasks" data-rail-tasks={Math.min(tasks.length, 8)}>
+            {tasks.slice(0, 8).map((task) => (
+              <TaskRow
+                key={task.id}
+                task={task}
+                current={station === 'loop' && task.id === activeId}
+                running={task.id === runningId}
+                onOpen={() => {
+                  useLoopRun.getState().open(task.id);
+                  setStation('loop');
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
       <p className="rail-group">Workbench</p>
       <div className="rail-stations">{rest.map(renderStation)}</div>
       {iterations.length === 0 ? null : (
@@ -226,5 +263,43 @@ export function Rail(): JSX.Element {
         </button>
       </div>
     </nav>
+  );
+}
+
+/** The status a task row carries, as a word for the dot and for a screen reader. */
+function statusOf(task: LoopTask, running: boolean): 'running' | 'done' | 'failed' | 'refused' {
+  if (running) return 'running';
+  if (task.phase === 'failed') return 'failed';
+  if (task.phase === 'refused') return 'refused';
+  return 'done';
+}
+
+const STATUS_WORD = { running: 'Running', done: 'Done', failed: 'Failed', refused: 'Cannot be done' } as const;
+
+/**
+ * One task in the sidebar, after the agent rows in Cursor's agents window and Devin's session list:
+ * a status mark, the sentence fading out at the edge, the relative time, and Remove on hover.
+ */
+function TaskRow({ task, current, running, onOpen }: { task: LoopTask; current: boolean; running: boolean; onOpen: () => void }): JSX.Element {
+  const status = statusOf(task, running);
+  return (
+    <div className="rail-task" data-rail-task={task.id} data-status={status} aria-current={current}>
+      <button type="button" className="rail-task-open" onClick={onOpen} title={`${task.asked} · ${STATUS_WORD[status]}`}>
+        <span className="rail-task-mark" data-status={status} aria-label={STATUS_WORD[status]} />
+        <span className="rail-task-title">{task.asked}</span>
+        <span className="rail-task-time">{running ? '' : ago(task.at).replace(' ago', '')}</span>
+      </button>
+      {running ? null : (
+        <button
+          type="button"
+          className="rail-task-remove"
+          aria-label={`Remove ${task.asked}`}
+          title="Remove"
+          onClick={() => useLoopRun.getState().remove(task.id)}
+        >
+          <X size={12} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      )}
+    </div>
   );
 }

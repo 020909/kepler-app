@@ -90,3 +90,12 @@ keys, defaults and behaviour will be listed here for you to write.
   schema field first; that is a features change, not a UI one.
 - **A settings form that writes a skill.** Skills are files; editing one belongs in the editor, not
   in a second quieter form.
+
+## From the UI lane (K29)
+
+- **Stop a run.** Cursor, Devin and Antigravity all turn the send button into ■ while an agent works.
+  Kepler cannot: the preload has `checkExperiment`, `runExperiment`, `onExperimentProgress` and
+  `signExperiment`, and nothing that cancels. Needed: `cancelExperiment()` → `{ok}` that ends the run in
+  flight, after which `runExperiment` rejects with a refusal the UI prints on its error card. The
+  composer already queues the next sentence while a run works (renderer only), so a cancel is the only
+  missing piece. The UI will not fake one.

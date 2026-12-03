@@ -1,4 +1,5 @@
 import { toggleSidebar, useSidebarHidden } from '@renderer/state/sidebar';
+import { useAgentKeys } from '@renderer/state/agent-keys';
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { Inspector } from './components/Inspector';
 import { CorpusDrawer } from './components/CorpusDrawer';
@@ -233,6 +234,7 @@ export function App(): JSX.Element {
   // ⌘B shows and hides the sidebar, as in Cursor and VS Code. Caught before the station keys so the
   // bare B (bisect) is untouched and the accelerator never reaches it.
   const sidebarHidden = useSidebarHidden();
+  useAgentKeys();
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'b') {
