@@ -9,7 +9,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ExpectationGate } from '../src/renderer/src/stations/train/ExpectationGate.tsx';
 import type { ExpectationRead, ExpectationRecord, ObservedResult } from '../src/shared/expectation.ts';
 
@@ -107,6 +107,14 @@ describe('the expectation on the brief', () => {
   });
 
   it('waits for a run that has not returned, and cannot be accepted', async () => {
+    // Pinned to the day after the record was written: "not returned yet" is the first week's
+    // sentence, and past seven days the same row is (correctly) overdue. Without the pin this test
+    // turned red on 3 December 2026 by the calendar alone.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-27T09:00:00.000Z'));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     stub(RECORD);
     await act(async () => root.render(<ExpectationGate attemptId="413" observed={null} state="running" />));
     await settle();

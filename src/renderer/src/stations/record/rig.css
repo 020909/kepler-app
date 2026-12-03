@@ -763,3 +763,19 @@
   border: 0;
   color: var(--mute);
 }
+
+/* The reason select reads as T3 Code's select trigger: the input outline, the control radius, sans. */
+.recorder-reason select {
+  height: 28px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  cursor: pointer;
+}
+
+.recorder-reason select:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}

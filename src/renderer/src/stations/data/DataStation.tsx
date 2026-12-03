@@ -234,7 +234,7 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
                   <span className="data-row-index">{episode.index}</span>
                   <span className="data-row-frames">{episode.length}</span>
                   <span className="data-row-outcome">{episode.success === null ? 'unrecorded' : episode.success ? 'reached' : 'missed'}</span>
-                  <span className="data-row-skew">{episode.skewMs === null ? 'not measured' : `${episode.skewMs} ms`}</span>
+                  <span className="data-row-skew">{episode.skewMs === null ? <span className="unmeasured" title="not measured">not measured</span> : `${episode.skewMs} ms`}</span>
                 </div>
               ))}
             </div>

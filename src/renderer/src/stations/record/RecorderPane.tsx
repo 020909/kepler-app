@@ -124,16 +124,16 @@ export function RecorderPane({ api }: { readonly api?: RefObject<RecorderApi | n
       )}
       <div className="recorder-keys">
         <button type="button" className="recorder-key" onClick={() => void run('start')} disabled={busy || recording}>
-          <span className="recorder-key-cap">S</span> start
+          <span className="recorder-key-cap">S</span> Start
         </button>
         <button type="button" className="recorder-key" onClick={() => void run('keep')} disabled={busy || !recording}>
-          <span className="recorder-key-cap">K</span> keep
+          <span className="recorder-key-cap">K</span> Keep
         </button>
         <button type="button" className="recorder-key" onClick={() => void run('discard')} disabled={busy || !recording}>
-          <span className="recorder-key-cap">D</span> discard
+          <span className="recorder-key-cap">D</span> Discard
         </button>
         <label className="recorder-reason">
-          why
+          Why
           <select
             value={reason}
             onChange={(event) => setReason(isDiscardReason(event.target.value) ? event.target.value : 'operator-discarded')}

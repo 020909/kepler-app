@@ -127,10 +127,7 @@ export function Inspector(): JSX.Element {
           </Row>
         </div>
         {row === null ? (
-          <p className="inspector-note">
-            No episode is selected. The inspector answers about whatever is selected, so it states
-            what it does not know instead of going blank.
-          </p>
+          <p className="inspector-note">Select an episode to inspect it.</p>
         ) : (
           <p className="inspector-task">
             {row.task === null ? <span className="unmeasured">this episode names no task</span> : row.task}
