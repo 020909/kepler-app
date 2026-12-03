@@ -1,0 +1,35 @@
+/* MCP servers and skills: OpenWork's provider rows, in the kit's colours. */
+.tools-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.tools-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--mute);
+}
+
+.tools-dot[data-on='yes'] {
+  background: var(--pass);
+}
+
+.tools-meta {
+  display: block;
+  min-width: 0;
+  color: var(--mute);
+}
+
+.tools-actions {
+  display: inline-flex;
+  gap: var(--space-4);
+}
+
+.tools-refusal {
+  margin: var(--space-4) 0 0;
+  color: var(--fail);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}

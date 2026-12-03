@@ -21,3 +21,16 @@
   color: var(--body);
   font-weight: var(--weight-500);
 }
+
+/* The branch leads the bar, as in Cursor and VS Code: glyph, name, then the counts. */
+.status-git {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--body);
+}
+
+.status-git-count {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}

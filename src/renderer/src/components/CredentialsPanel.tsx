@@ -4,8 +4,9 @@ import { UpdatePanel } from './UpdatePanel';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
 import { useEffect, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
-import { Code2, Cpu, Info, Palette, Plug, RefreshCw, Shield } from 'lucide-react';
+import { BookOpen, Code2, Cpu, Info, Palette, Plug, RefreshCw, Server, Shield } from 'lucide-react';
 import { RegistrySection } from './RegistrySection';
+import { McpSection, SkillsSection } from './ToolsSettings';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { SettingsRow, SettingsSection } from './ui/settings-layout';
@@ -166,7 +167,7 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
   // Grouped as T3 Code groups its settings nav: a heading over the sections it holds.
   const groups = [
     { heading: 'General', items: [{ id: 'settings-appearance', label: 'Appearance', Glyph: Palette }, { id: 'settings-editor', label: 'Editor', Glyph: Code2 }] },
-    { heading: 'Agent', items: [{ id: 'settings-model', label: 'Models', Glyph: Cpu }] },
+    { heading: 'Agent', items: [{ id: 'settings-model', label: 'Models', Glyph: Cpu }, { id: 'settings-mcp', label: 'MCP servers', Glyph: Server }, { id: 'settings-skills', label: 'Skills', Glyph: BookOpen }] },
     { heading: 'Connections', items: [{ id: 'settings-kaggle', label: 'Integrations', Glyph: Plug }] },
     { heading: 'App', items: [{ id: 'settings-privacy', label: 'Privacy', Glyph: Shield }, { id: 'settings-updates', label: 'Updates', Glyph: RefreshCw }, { id: 'settings-about', label: 'About', Glyph: Info }] },
   ] as const;
@@ -208,6 +209,9 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
               <ModelRow open providers />
             </SettingsRow>
           </SettingsSection>
+
+          <McpSection />
+          <SkillsSection />
 
           <SettingsSection id="settings-kaggle" title="Kaggle">
             <SettingsRow
