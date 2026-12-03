@@ -110,9 +110,9 @@ export function RunBar(): JSX.Element {
 
   return (
     <section className="runbar" data-runbar={started === null ? 'composing' : 'started'} aria-label="Run a command">
-      <header className="runbar-head">
-        <p className="runbar-title">Run</p>
-        <p className="runbar-framework mono" data-runbar-framework={framework}>
+      <header className="runbar-head t-widget-head">
+        <p className="runbar-title t-widget-label">Run</p>
+        <p className="runbar-framework t-widget-meta" data-runbar-framework={framework}>
           {FRAMEWORK_WORDS[framework]}
         </p>
       </header>

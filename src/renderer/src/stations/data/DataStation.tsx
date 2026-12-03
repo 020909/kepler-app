@@ -33,8 +33,8 @@ import {
 
 /** Rows drawn either side of the visible window, so a fast scroll does not show blank lines. */
 const OVERSCAN = 2;
-const ROW_HEIGHT = 26;
-const VIEWPORT = 312;
+const ROW_HEIGHT = 44;
+const VIEWPORT = 528;
 
 export interface DataAction {
   readonly kind: 'open-folder' | 'generate' | 'import' | 'save-slice' | 'exclude';
@@ -211,10 +211,10 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
       <div className="data-columns">
         <div className="data-list" data-rows={selected.length}>
           <div className="data-list-head">
-            <span>episode</span>
-            <span>frames</span>
-            <span>outcome</span>
-            <span>skew</span>
+            <span>Episode</span>
+            <span>Length</span>
+            <span>Outcome</span>
+            <span>Skew</span>
           </div>
           <div
             className="data-list-window"
@@ -231,9 +231,22 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
                   data-episode-row={episode.index}
                   style={{ position: 'absolute', top: `${(window.start + offset) * ROW_HEIGHT}px`, height: ROW_HEIGHT, left: 0, right: 0 }}
                 >
-                  <span className="data-row-index">{episode.index}</span>
-                  <span className="data-row-frames">{episode.length}</span>
-                  <span className="data-row-outcome">{episode.success === null ? 'unrecorded' : episode.success ? 'reached' : 'missed'}</span>
+                  <span className="data-row-episode">
+                    <span className="data-row-index" aria-hidden="true">{episode.index}</span>
+                    <span className="data-row-name">
+                      <span className="data-row-title">{`Episode ${episode.index}`}</span>
+                      {episode.tags.length === 0 ? null : <span className="data-row-sub clamp-1">{episode.tags.join(' · ')}</span>}
+                    </span>
+                  </span>
+                  <span className="data-row-frames">
+                    <span className="data-row-strong">{episode.length}</span>
+                    <span className="data-row-unit">{source.dataset.fps === null ? 'frames' : `${(episode.length / source.dataset.fps).toFixed(1)} s`}</span>
+                  </span>
+                  <span className="data-row-outcome">
+                    <span className="data-pill" data-tone={episode.success === null ? 'none' : episode.success ? 'pass' : 'fail'}>
+                      {episode.success === null ? 'unrecorded' : episode.success ? 'reached' : 'missed'}
+                    </span>
+                  </span>
                   <span className="data-row-skew">{episode.skewMs === null ? <span className="unmeasured" title="not measured">not measured</span> : `${episode.skewMs} ms`}</span>
                 </div>
               ))}

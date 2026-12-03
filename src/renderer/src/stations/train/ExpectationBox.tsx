@@ -99,8 +99,11 @@ export function ExpectationBox({
       data-touched={change !== '' || expected !== '' || tolerance !== '' || episodes !== '' ? 'yes' : 'no'}
       aria-label="The expectation"
     >
+      <header className="t-widget-head">
+        <p className="t-widget-label">Hypothesis</p>
+      </header>
       <label className="expectation-line" htmlFor="expectation-change">
-        <span className="expectation-label">what you changed</span>
+        <span className="expectation-label">What changed</span>
         <input
           className="expectation-input"
           id="expectation-change"
@@ -112,7 +115,7 @@ export function ExpectationBox({
       </label>
 
       <div className="expectation-line">
-        <span className="expectation-label">what you expect</span>
+        <span className="expectation-label">Expected success</span>
         <div className="expectation-fields">
           <input
             className="expectation-number mono"

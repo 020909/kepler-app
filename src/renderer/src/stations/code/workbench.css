@@ -781,3 +781,90 @@
   gap: var(--space-8);
   padding: 0 var(--space-16) var(--space-12);
 }
+
+/* The tree after 21st.dev's File Tree: a guide line per level, a rotating chevron, a filled
+   folder, files tinted by family, and a dot that appears on the row under the pointer. */
+.wb-entry {
+  position: relative;
+  gap: var(--space-4);
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 15px,
+    color-mix(in srgb, var(--ink) 8%, transparent) 15px 16px
+  );
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+}
+
+.wb-entry::after {
+  content: '';
+  position: absolute;
+  right: var(--space-8);
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  opacity: 0;
+  transform: scale(0);
+  transition: opacity var(--motion-hover) var(--ease-hover), transform var(--motion-hover) var(--ease-hover);
+}
+
+.wb-entry:hover::after {
+  opacity: 0.5;
+  transform: scale(1);
+}
+
+.wb-entry-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  color: var(--mute);
+}
+
+.wb-entry-chevron {
+  transition: transform var(--motion-hover) var(--ease-hover);
+}
+
+.wb-entry-chevron[data-open='yes'] {
+  transform: rotate(90deg);
+}
+
+.wb-entry-glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  color: var(--mute);
+  transition: transform var(--motion-hover) var(--ease-hover);
+}
+
+.wb-entry:hover .wb-entry-glyph {
+  transform: scale(1.1);
+}
+
+.wb-entry[data-kind='dir'] .wb-entry-glyph {
+  color: var(--body);
+}
+
+.wb-entry[data-ext='code'] .wb-entry-glyph {
+  color: var(--info);
+}
+
+.wb-entry[data-ext='config'] .wb-entry-glyph {
+  color: var(--warn);
+}
+
+.wb-entry[data-ext='model'] .wb-entry-glyph {
+  color: var(--pass);
+}
+
+.wb-entry[data-kind='dir'] .wb-entry-name {
+  color: var(--ink);
+}
+
+.wb-entry:not([data-kind='dir']) .wb-entry-name {
+  color: var(--body);
+}

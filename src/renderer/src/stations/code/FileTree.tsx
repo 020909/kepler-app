@@ -1,5 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
-import { ChevronDown, ChevronRight, File as FileIcon } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { visibleWindow } from '@renderer/design/virtual-list';
 import { useWorkbench, visibleFiles, folderName } from '@renderer/state/workbench';
 import { chooseFolder } from '@renderer/state/open-folder';
@@ -94,14 +94,27 @@ export function FileTree(): JSX.Element {
               aria-current={!isFolder && active === file.path}
               aria-expanded={isFolder ? !isCollapsed : undefined}
               title={file.path}
-              style={{ paddingLeft: `${8 + file.depth * 12}px` }}
+              data-ext={isFolder ? undefined : extensionTone(file.name)}
+              style={{ paddingLeft: `${8 + file.depth * 16}px`, backgroundSize: `${file.depth * 16}px 100%` }}
               onClick={() => (isFolder ? toggle(file.path) : void openFile(file.path))}
             >
               <span className="wb-entry-mark" aria-hidden="true">
                 {isFolder ? (
-                  isCollapsed ? <ChevronRight size={14} strokeWidth={1.75} /> : <ChevronDown size={14} strokeWidth={1.75} />
+                  <ChevronRight size={12} strokeWidth={2} className="wb-entry-chevron" data-open={isCollapsed ? 'no' : 'yes'} />
                 ) : (
-                  <FileIcon size={14} strokeWidth={1.5} />
+                  <span className="wb-entry-spacer" />
+                )}
+              </span>
+              <span className="wb-entry-glyph" aria-hidden="true">
+                {isFolder ? (
+                  <svg width="15" height="13" viewBox="0 0 16 14" fill="currentColor">
+                    <path d="M1.5 1C.67 1 0 1.67 0 2.5v9c0 .83.67 1.5 1.5 1.5h13c.83 0 1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5H8L6.5 1h-5Z" />
+                  </svg>
+                ) : (
+                  <svg width="12" height="14" viewBox="0 0 14 16" fill="currentColor">
+                    <path d="M1.5 0C.67 0 0 .67 0 1.5v13c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-10L9.5 0h-8Z" opacity="0.85" />
+                    <path d="M9 0v4.5h5" opacity="0.5" />
+                  </svg>
                 )}
               </span>
               <span className="wb-entry-name">{file.name}</span>
@@ -119,4 +132,13 @@ export function FileTree(): JSX.Element {
       </div>
     </div>
   );
+}
+
+/** A file's colour family by extension, after 21st.dev's File Tree: code, config, model, text. */
+function extensionTone(name: string): string {
+  const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : '';
+  if (['py', 'ts', 'tsx', 'js', 'jsx', 'cpp', 'c', 'h', 'rs', 'sh'].includes(ext)) return 'code';
+  if (['yaml', 'yml', 'json', 'toml', 'ini', 'cfg'].includes(ext)) return 'config';
+  if (['urdf', 'xml', 'mjcf', 'sdf', 'launch', 'stl', 'obj', 'dae'].includes(ext)) return 'model';
+  return 'text';
 }
