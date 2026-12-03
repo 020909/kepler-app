@@ -28,3 +28,7 @@ what changed, how it was checked, and the commit.
 - 09:08 — Agent pane: round arrow send like Home, Stop hidden until a run works. Gate green. Commit on backup/main.
 - 09:12 — Agent pane keyless card: one short line under its title (the constant's full wording on hover). Gate 3022 passed. Commit on backup/main.
 - 09:19 — Project: Rescan on the station-chip row, right-aligned. Captured demo-project-lower. Gate green. Commit on backup/main.
+
+## Final summary (09:20 EST)
+The hour's loop is stopped. Pushed to backup/main: Record keys, Inspector and Data dashes, the Visualise filter bar, open and settle motion, the DESIGN.md rewrite, Evaluate (verdict, card matrix, preflight chips), Train's lower panels and run folder, the Project caveat and Rescan row, and the Agent pane's round send and one-line keyless card. Every commit passed the full gate (3022 tests).
+Still queued: 7 tooltips on the collapsed rail and icon-only buttons; 8 Replay with a real pair (needs a fixture); 9 one button system; 10 a light-theme and 1280 pass on Train, Code and Replay.
