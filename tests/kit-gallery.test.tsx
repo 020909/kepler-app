@@ -296,6 +296,32 @@ describe('2. every interactive state is visible', () => {
     expect(measured).toHaveLength(18);
   });
 
+  /**
+   * The primary is its own ladder and it was the one nobody measured: the ladder above walks the
+   * nine primitives' default variant, and the primary had no hover or pressed specimen for it to
+   * walk. It shipped a press that went *back to rest* — `:active` set `background: var(--accent)` —
+   * which is the exact failure this item exists to kill, and every test passed over it.
+   */
+  it('presses the primary past its hover rather than back to its rest, both themes', async () => {
+    const measured: string[] = [];
+    for (const next of ['dark', 'light'] as const) {
+      await renderGallery(next);
+      const surface = token('--surface');
+      const groundOf = (state: string): Rgba =>
+        over(colourOf(computed(painted('button', state), 'background-color')), surface);
+      const rest = groundOf('primary');
+      const hover = groundOf('primary-hover');
+      const pressed = groundOf('primary-pressed');
+      expect(lightnessStep(rest, hover), `${next} primary rest to hover`).toBeGreaterThanOrEqual(3);
+      expect(lightnessStep(hover, pressed), `${next} primary hover to pressed`).toBeGreaterThanOrEqual(3);
+      expect(pressed, `${next} primary pressed must not be its rest colour`).not.toEqual(rest);
+      measured.push(
+        `${next} primary: rest ${oklchLightness(rest).toFixed(2)} → hover ${oklchLightness(hover).toFixed(2)} → pressed ${oklchLightness(pressed).toFixed(2)}`,
+      );
+    }
+    expect(measured).toHaveLength(2);
+  });
+
   it('steps the border up with the fill, so a hovered control does not keep its resting edge', async () => {
     for (const next of ['dark', 'light'] as const) {
       await renderGallery(next);

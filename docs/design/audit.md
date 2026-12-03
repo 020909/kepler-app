@@ -562,6 +562,34 @@ that clears it from `#EFEFEF`. Border alphas measure 0.12 / 0.20 / 0.28 on a but
 10, not a ladder step, so its measured step is smaller than 3 by design; it is judged by item 10 and
 by the contrast table, and the ladder test excludes it on that stated ground.
 
+### The press that went backwards, found by the comparison lane (3 December)
+
+The ladder above walks the nine primitives' **default** variant. The primary had no hover and no
+pressed specimen, so no test walked its ladder, and it shipped a press that went *back to rest*: on
+`main` both themes' `.k-btn[data-variant='primary']:active` set `background: var(--accent)`, the rest
+fill, so a press after a hover fell back to where it started. Item 2 moved that rule onto
+`--accent-pressed` and fixed the dark rung to `#FFFFFF` — but it set the light rung to `#1A1A1A`,
+which sits **between** the light rest `#0A0A0A` and the light hover `#262626` at 85 % black, so in
+that theme the press still moved backwards rather than past the hover.
+
+**The fix.** Light pressed is `#404040`, 75 % black: the same step past the hover rung that dark
+takes to white. The primary gained `primary-hover` and `primary-pressed` specimens so the ladder walk
+covers it, and the test below is the one that fails on both old versions.
+
+| measure, primary, OKLCH L | on `main` | item 2, before today | after |
+|---|---|---|---|
+| dark rest → hover → pressed | `94.61 → 91.28 → 94.61` (press = rest) | `94.61 → 91.28 → 100.0` | **`94.61 → 91.28 → 100.00`** |
+| light rest → hover → pressed | `14.48 → 26.86 → 14.48` (press = rest) | `14.48 → 26.86 → 21.78` (press between the two) | **`14.48 → 26.86 → 37.15`** |
+| ΔL rest → hover, dark / light | 3.33 / 12.38 | 3.33 / 12.38 | 3.33 / 12.38 |
+| ΔL hover → pressed, dark / light | **0.00 / 12.38 backwards** | 8.72 / **5.08 backwards** | **8.72 / 10.29 forwards** |
+| pressed fill, dark / light | `#EDEDED` / `#0A0A0A` | `#FFFFFF` / `#1A1A1A` | `#FFFFFF` / `#404040` |
+| pressed equal to rest, either theme | **yes** | light yes, backwards | **no, either theme** |
+| light label `on-accent` on the pressed fill | 19.8:1 | 17.4:1 | **10.37:1**, AA by 5.87 |
+
+Both themes' pairs now clear ΔL 3 in OKLCH — the same floor item 2 sets for every other primitive —
+and the light pressed still carries its white label at 10.4:1, which is the one thing this rung owes
+besides moving forward.
+
 ## 3. Mono only for code, paths and numbers
 
 **The defect.** Mono had become the kit's small voice. The specimen labels (`default`, `primary`), the
@@ -879,7 +907,7 @@ ships) and `tests/kit-gallery.test.tsx` (3 tests over the rendered gallery, both
 | body size | 14 px on a 21 px line | **13 px on a 20 px line** |
 | `font-size` declarations written as a number | 45 | **0** |
 | `var(--text-*)` reads | 19 | **0** |
-| `font-size` declarations reading a token | 792 of 837 | **792 of 792** |
+| `font-size` declarations reading a token | 729 of 793 | **792 of 792** |
 | distinct sizes drawn in the gallery, both themes | 6 | 6, every one a step |
 | headings at 20 / 24 with weight 500 | 2 | **0** |
 | headings at 20 / 24 with tracking other than -0.01em | 3 | **0** |
@@ -961,7 +989,7 @@ so an enter/exit pair had nowhere to get its numbers from.
 | measure | before | after |
 |---|---|---|
 | registry motion groups | 5 (`hover 120`, `panel 140`, `row 90`, `verdict 220`, `transport 0`) | **6**, `menu { in 150, out 100, rise 4 }` |
-| `transition` declarations | 31 | 31, every one on a colour, a background, a border or opacity |
+| `transition` declarations | 30 | **31**, every one on a colour, a background, a border or opacity (the one new declaration is the dismissed menu's 100 ms opacity) |
 | declarations that transition a layout property | 0 | **0** |
 | declarations that transition `all` | 0 | **0** |
 | computed hover duration on a `k-btn`, both themes | `0.12s` | `0.12s` × 3 properties (background, border, colour) |

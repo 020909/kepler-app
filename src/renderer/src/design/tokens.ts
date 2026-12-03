@@ -139,7 +139,7 @@ export const accentTokens = {
   },
   'accent-pressed': {
     value: '#FFFFFF',
-    role: 'The pressed fill of a control filled with the neutral primary, one step past the hover rung',
+    role: 'The pressed fill of a control filled with the neutral primary, one step past the hover rung: 100 % of the way to white, because the dark theme has nothing further',
   },
   'accent-soft': {
     value: 'rgba(237, 237, 237, 0.10)',
@@ -267,6 +267,11 @@ export type ColorTokenName = keyof typeof colorTokens;
  * The four verdict hues are not the dark ones lightened: amber at #FFC533 reads 1.5:1 on this
  * theme's `card` and would be a colour no one can read. Each is retuned to the darkest value that
  * still looks like its hue, and each is proved at AA against the darkest surface it can land on.
+ *
+ * The light theme's pressed primary was #1A1A1A until 3 December and that was backwards: rest
+ * #0A0A0A, hover #262626 at 85 % black, and a press that *darkened* to #1A1A1A — between the two,
+ * so the finger went back rather than further. Pressed is 75 % black, #404040, the same step past
+ * the hover rung that the dark theme takes to white.
  */
 export const lightValues = {
   canvas: '#FFFFFF',
@@ -289,7 +294,7 @@ export const lightValues = {
   void: '#000000',
   accent: '#0A0A0A',
   'accent-hover': '#262626',
-  'accent-pressed': '#1A1A1A',
+  'accent-pressed': '#404040',
   'accent-soft': 'rgba(0, 0, 0, 0.06)',
   'control-rest': '#FAFAFA',
   'control-hover': '#EFEFEF',

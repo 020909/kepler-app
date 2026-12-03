@@ -58,6 +58,8 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
   button: [
     { state: 'default', node: <Button>Recompute</Button> },
     { state: 'primary', node: <Button variant="primary">Open a folder</Button> },
+    { state: 'primary-hover', node: <Button variant="primary" state="hover">Open a folder</Button> },
+    { state: 'primary-pressed', node: <Button variant="primary" state="pressed">Open a folder</Button> },
     { state: 'ghost', node: <Button variant="ghost">Skip for now</Button> },
     { state: 'danger', node: <Button variant="danger">Remove the take</Button> },
     { state: 'danger-hover', node: <Button variant="danger" state="hover">Remove the take</Button> },
