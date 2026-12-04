@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { Check, Copy, Database, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
+import { Bot, Check, ChevronDown, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
+import { listEmbodiments } from '../../../../shared/embodiment/registry.ts';
 import { askAgent, askOrQueue, ensureQueueDrain, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
 import { OperationPane } from '../../components/OperationPane';
 import { useLoopRun } from '@renderer/state/loop-run';
-import { useKeplerStore } from '@renderer/state/store';
+import { openRoot, useKeplerStore } from '@renderer/state/store';
+import { useSettingValue } from '@renderer/state/appearance';
 import { useSelection } from '@renderer/state/selection';
 import { ago, claimState, elapsedLabel, honestyOf, pct, rowsOf, stateWord, stepClock, whatOf, UNSIGNED, type RowState } from './loop';
 import { SceneSketch } from './SceneSketch';
@@ -104,6 +106,10 @@ export function LoopStation(): JSX.Element {
   const costs = useLoopRun((state) => state.costs);
   const runningId = useLoopRun((state) => state.runningId);
   const intent = useLoopRun((state) => state.intent);
+  /** Antigravity greets by name; Kepler does when Settings › Appearance has one, and greets nobody otherwise. */
+  const greetName = useSettingValue('appearance.name').trim().split(/\s+/)[0] ?? '';
+  const contextRoot = useKeplerStore((state) => openRoot(state));
+  const robotName = listEmbodiments()[0]?.id ?? null;
   const threadView = useLoopRun((state) => state.view);
   const queued = useLoopRun((state) => state.queued);
   const activeId = useLoopRun((state) => state.activeId);
@@ -264,7 +270,7 @@ export function LoopStation(): JSX.Element {
         {/* The mark at the top of an empty Home: the one place Home is a brand and not a form. */}
         {idle ? (
           <div className="loop-empty-frame" data-loop-empty-frame>
-            <KeplerMark size={48} title="" className="loop-empty-mark" />
+            <KeplerMark size={112} title="" className="loop-empty-mark" />
           </div>
         ) : null}
         <h1
@@ -272,7 +278,7 @@ export function LoopStation(): JSX.Element {
           id="loop-title"
           title={idle ? 'Describe a task. Kepler plans it, runs it in simulation, and writes a claim anyone can check.' : undefined}
         >
-          {idle ? 'What should the robot learn?' : STATION.title}
+          {idle ? (greetName === '' ? 'What should the robot learn?' : `Hi ${greetName}, what should the robot learn?`) : STATION.title}
         </h1>
         {idle ? <p className="loop-lede k-visually-hidden">Describe a task. Kepler plans it, runs it in simulation, and writes a claim anyone can check.</p> : null}
         {idle || state === null ? null : (
@@ -317,6 +323,19 @@ export function LoopStation(): JSX.Element {
             </button>
           </div>
         )}
+        {/* Antigravity's composer: a dark tray with the context on top, the lighter card inside it. */}
+        <div className="loop-tray" data-loop-tray>
+        <div className="loop-context" data-loop-context>
+          <button type="button" className="loop-context-pill" onClick={() => void openFolderFlow()} title={contextRoot ?? "Open a folder"}>
+            <FolderOpen size={13} strokeWidth={1.75} aria-hidden="true" />
+            <span>{contextRoot == null ? "No project" : (contextRoot.split('/').filter(Boolean).pop() ?? contextRoot)}</span>
+            <ChevronDown size={12} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <span className="loop-context-pill is-quiet" title="The robot this task is planned for">
+            <Bot size={13} strokeWidth={1.75} aria-hidden="true" />
+            <span>{robotName ?? 'SO-101'}</span>
+          </span>
+        </div>
         <div className="loop-command">
           <input
             id="loop-sentence"
@@ -339,6 +358,15 @@ export function LoopStation(): JSX.Element {
             onChange={(event) => setSentence(event.target.value)}
           />
           <div className="loop-command-bar">
+            <button
+              type="button"
+              className="loop-add"
+              aria-label="Add context"
+              title="Add context: open a folder or a dataset"
+              onClick={() => (contextRoot == null ? void openFolderFlow() : setStation('data'))}
+            >
+              <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
             {/* One composer, two intents, as Cursor's Agent and Ask share one box. */}
             <div className="loop-intent" role="radiogroup" aria-label="What the composer does" data-loop-intent={intent}>
               {(['run', 'ask'] as const).map((one) => (
@@ -421,6 +449,7 @@ export function LoopStation(): JSX.Element {
             </button>
             )}
           </div>
+        </div>
         </div>
 
         {/* After OpenHands' home launcher: the ways in as rounded chips under the composer. */}

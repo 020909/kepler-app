@@ -162,17 +162,15 @@ describe('colour', () => {
 });
 
 describe('type, space, radii and motion', () => {
-  it('ships Geist and Geist Mono inside the application, under the OFL', () => {
-    expect(fonts.interface.stack).toContain('Geist');
-    expect(fonts.mono.stack).toContain('Geist Mono');
-    for (const font of Object.values(fonts)) {
-      expect(font.licence).toContain('Open Font License');
-    }
+  it('reads in the system face, as Cursor does, with a system monospace for code only (K29)', () => {
+    expect(fonts.interface.stack.startsWith('-apple-system')).toBe(true);
+    expect(fonts.mono.stack.startsWith('ui-monospace')).toBe(true);
+    expect(fonts.interface.stack).not.toContain('Geist');
   });
 
   it('keeps the design document scaling, compressed to tool sizes', () => {
     const sizes = [...new Set(Object.values(typeScale).map((token) => token.size))];
-    expect(sizes).toEqual([11, 12, 13, 14, 16, 20, 24]);
+    expect(sizes).toEqual([11, 12, 13, 14, 15, 17, 24, 28]);
     expect(fontWeights).toEqual([400, 500, 600]);
   });
 

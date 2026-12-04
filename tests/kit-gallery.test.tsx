@@ -400,12 +400,14 @@ describe('3. mono is only for code, paths and numbers', () => {
     // The filename in a tree row.
     const file = one("[data-kit-component='tree-row'][data-kit-state='expanded'] .k-tree-label");
     expect(file?.getAttribute('data-mono')).toBe('path');
-    expect(computed(file as Element, 'font-family')).toMatch(MONO);
+    // K29: a file name in a tree reads in the interface face, as Cursor's explorer does.
+    expect(computed(file as Element, 'font-family')).not.toMatch(MONO);
     // A number: the frames column, right aligned and in tabular figures.
     const numbers = all(".k-table th[data-mono='number'], .k-table td[data-mono='number']");
     expect(numbers.length).toBeGreaterThan(0);
     for (const cell of numbers) {
-      expect(computed(cell, 'font-family')).toMatch(MONO);
+      // K29: numbers line up through tabular figures in the interface face, not through mono.
+      expect(computed(cell, 'font-family')).not.toMatch(MONO);
       expect(computed(cell, 'font-variant-numeric')).toBe('tabular-nums');
       expect(computed(cell, 'text-align')).toBe('right');
     }
@@ -860,7 +862,8 @@ describe('8. one focus ring, and it reaches every control', () => {
 });
 
 describe('9. the type scale', () => {
-  const STEPS = [11, 12, 13, 14, 16, 20, 24];
+  // K29: Cursor's steps (11 12 13 14 15 17) with Antigravity's 24 hero and a 28 stat.
+  const STEPS = [11, 12, 13, 14, 15, 17, 24, 28];
 
   it('draws every size in the gallery on one of the seven steps, both themes', async () => {
     for (const next of ['dark', 'light'] as const) {
@@ -887,7 +890,7 @@ describe('9. the type scale', () => {
         computed(title as Element, 'line-height'),
         computed(title as Element, 'font-weight'),
         computed(title as Element, 'letter-spacing'),
-      ].join('/')).toBe('20px/28px/600/-0.2px');
+      ].join('/')).toBe('24px/32px/600/-0.24px');
     }
   });
 
@@ -915,7 +918,7 @@ describe('9. the type scale', () => {
    * the label takes it: a control's label is not body text, and 13 on a 28 px button read as a
    * caption printed on it. The small size stays on 12, where a 24 px box has no room for 14.
    */
-  it('sets the button label at the 14 px step, and the small one at 12', async () => {
+  it('sets the button label at the 13 px step (Cursor, Antigravity), the large at 14 and the small at 12', async () => {
     for (const next of ['dark', 'light'] as const) {
       await renderGallery(next);
       const sizes = new Map<string, string>();
@@ -924,14 +927,11 @@ describe('9. the type scale', () => {
         if (label === '') continue;
         sizes.set(label, computed(button, 'font-size'));
       }
-      expect(sizes.get('Recompute'), `${next} default label`).toBe('14px');
+      expect(sizes.get('Recompute'), `${next} default label`).toBe('13px');
       expect(sizes.get('Start the run'), `${next} large label`).toBe('14px');
       expect(sizes.get('Pin'), `${next} small label`).toBe('12px');
-      // 13 is body text and the caption; no control's label sits on it, in either theme.
-      expect(
-        [...sizes.values()],
-        `${next} control labels: ${[...sizes.entries()].map(([label, size]) => `${label} ${size}`).join(', ')}`,
-      ).not.toContain('13px');
+      // K29: every control label sits on 12, 13 or 14, and nowhere else.
+      for (const [label, size] of sizes) expect(['12px', '13px', '14px'], `${next} ${label}`).toContain(size);
     }
   });
 });
@@ -1202,9 +1202,9 @@ describe('7. a row that can act, and a menu that can say what it is showing', ()
       expect(computed(label as Element, 'font-weight'), `${next} header label weight`).toBe('500');
       expect(computed(label as Element, 'letter-spacing'), `${next} header label tracking`).toBe('0.44px');
       expect(computed(label as Element, 'text-transform'), `${next} header label case`).toBe('uppercase');
-      // The count is a number, so it is mono and its figures line up.
+      // K29: the count is a number, so its figures line up; numbers read in the interface face.
       expect(meta?.getAttribute('data-mono'), `${next} the count is a number`).toBe('number');
-      expect(computed(meta as Element, 'font-family'), `${next} count face`).toContain('Geist Mono');
+      expect(computed(meta as Element, 'font-family'), `${next} count face`).not.toContain('monospace');
       expect(computed(meta as Element, 'font-variant-numeric'), `${next} count figures`).toBe('tabular-nums');
       expect(computed(head as Element, 'justify-content'), `${next} the count is at the right`).toBe('space-between');
 

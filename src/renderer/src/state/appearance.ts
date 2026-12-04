@@ -10,7 +10,7 @@
  * It lives in the shell, not in a station, because the frame budget is one value for the whole
  * window: the status bar prints it and the 30 fps gate reads it from the same store.
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SETTINGS_GROUPS } from '../../../shared/settings.ts';
 import { effectiveValuesOf, loadSettings } from '../design/settings-store.ts';
 import { applyAppearance } from '../design/settings-rules.ts';
@@ -39,4 +39,27 @@ export function useAppearance(): void {
       window.removeEventListener('storage', apply);
     };
   }, [project]);
+}
+
+/** One setting's value, kept current as the settings sheet writes (Home's greeting reads the name). */
+export function useSettingValue(key: string): string {
+  const project = useWorkbench((state) => state.root);
+  const read = (): string => {
+    const values = effectiveValuesOf(loadSettings(globalThis.localStorage, project), ROWS);
+    const value = values[key];
+    return typeof value === 'string' ? value : value === undefined || value === null ? '' : String(value);
+  };
+  const [value, setValue] = useState(read);
+  useEffect(() => {
+    const update = (): void => setValue(read());
+    update();
+    window.addEventListener(SETTINGS_CHANGED, update);
+    window.addEventListener('storage', update);
+    return () => {
+      window.removeEventListener(SETTINGS_CHANGED, update);
+      window.removeEventListener('storage', update);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project, key]);
+  return value;
 }

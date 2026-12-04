@@ -1,0 +1,235 @@
+/*
+ * K29, the Antigravity layer. Every value below was read from Antigravity's own running window
+ * (computed styles over its local DevTools port) and rebuilt here; no code of theirs is in Kepler.
+ *
+ *   sidebar     256 wide, list fades over its last 32 px, 1 px divider at 6 % white
+ *   top buttons 28 px circles, #BCBDC6, half opacity when they cannot act
+ *   section     12 / 16 at 450, the little 20 px round actions beside it in the mute grey
+ *   home        a 112 px mark at 12 % that fades out downward, the greeting at 24 / 32
+ *   composer    a dark tray (21 px radius, a 4 px ring of itself, a 1 px 6.7 % edge, a long soft
+ *               shadow) holding the context pills and a lighter 20 px card with a top highlight;
+ *               28 px round add, 12 px pills, a white 28 px send circle with a dark mark
+ */
+
+/* Sidebar ----------------------------------------------------------------- */
+
+:root:root .rail {
+  border-right: var(--border) solid var(--hairline-soft);
+}
+
+:root:root .rail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  /* The list does not stop at an edge: it fades out over its last 32 px into the foot. */
+  mask-image: linear-gradient(var(--ink) calc(100% - 32px), transparent);
+  scrollbar-width: none;
+}
+
+:root:root .rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+:root:root :is(.rail-nav-button, .rail-toggle) {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  color: var(--body);
+}
+
+:root:root .rail-nav-button:disabled {
+  color: var(--body);
+  opacity: 0.5;
+}
+
+:root:root .rail-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--space-16) var(--space-8) var(--space-4) 10px;
+  font-weight: var(--weight-500);
+}
+
+.rail-group-actions {
+  display: inline-flex;
+  gap: var(--space-4);
+}
+
+.rail-group-action {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.rail-group-action:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.rail-group-action[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+/* Home -------------------------------------------------------------------- */
+
+:root:root .loop-station.is-idle {
+  background-image: radial-gradient(62% 38% at 50% 0%, color-mix(in srgb, var(--focus) 11%, transparent) 0%, color-mix(in srgb, var(--focus) 3.5%, transparent) 52%, transparent 100%);
+}
+
+:root:root .loop-empty-mark {
+  opacity: 0.12;
+  color: var(--ink);
+  mask-image: linear-gradient(var(--ink) 8%, transparent 90%);
+  margin-bottom: calc(-1 * var(--space-24));
+}
+
+:root:root .loop-station.is-idle #loop-title {
+  font-size: var(--type-page);
+  line-height: var(--leading-page);
+  font-weight: var(--weight-400);
+  letter-spacing: -0.015em;
+}
+
+/* Composer ---------------------------------------------------------------- */
+
+.loop-tray {
+  display: flex;
+  flex-direction: column;
+  padding: 1px;
+  border-radius: 21px;
+  background: var(--well);
+  box-shadow:
+    inset 0 1px 2px color-mix(in srgb, var(--void) 28%, transparent),
+    0 0 0 4px var(--well),
+    0 0 0 5px color-mix(in srgb, var(--ink) 7%, transparent),
+    0 18px 40px -12px color-mix(in srgb, var(--void) 36%, transparent);
+}
+
+.loop-context {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-8) var(--space-4);
+}
+
+.loop-context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 26px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-context-pill.is-quiet {
+  font-size: var(--type-micro);
+  cursor: default;
+}
+
+button.loop-context-pill:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+:root:root .loop-command {
+  border: 0;
+  border-radius: 20px;
+  background: var(--elevated);
+  padding: var(--space-4);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--ink) 7.5%, transparent),
+    0 3px 10px -2px color-mix(in srgb, var(--void) 28%, transparent);
+  transition: box-shadow var(--motion-verdict) var(--ease-panel);
+}
+
+:root:root .loop-command:has(.loop-input:focus-visible) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent),
+    0 3px 10px -2px color-mix(in srgb, var(--void) 28%, transparent);
+}
+
+:root:root .loop-input {
+  padding: var(--space-8);
+  font-size: var(--type-body);
+  line-height: 24px;
+}
+
+:root:root .loop-command-bar {
+  gap: var(--space-4);
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+.loop-add {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--body);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-add:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+:root:root :is(.loop-mode-button, .loop-intent-option) {
+  height: 28px;
+  font-size: var(--type-micro);
+}
+
+/* The send: a white 28 px circle with a dark mark; it goes quiet, not grey, when there is nothing to send. */
+:root:root .loop-run {
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: opacity var(--motion-hover) var(--ease-hover), transform var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .loop-run:disabled {
+  opacity: 0.35;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:root:root .loop-stop {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* The thread's composer sits on the canvas with the same tray. */
+:root:root .loop-station:not(.is-idle) .loop-tray {
+  background: var(--well);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root .loop-command {
+    transition: none;
+  }
+}

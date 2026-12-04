@@ -109,7 +109,7 @@ describe('the mark', () => {
 });
 
 describe('the placements', () => {
-  it('draws the mark in the rail at 20 and over Home\'s empty state at 48, and nowhere else', async () => {
+  it('draws the mark in the rail at 20 and over Home\'s empty state at 112 (Antigravity\'s faded mark), and nowhere else', async () => {
     await act(async () => {
       tree.render(<App />);
     });
@@ -131,9 +131,9 @@ describe('the placements', () => {
 
     const home = container.querySelector<SVGSVGElement>('[data-loop-empty-frame] [data-kepler-mark]');
     expect(home, "Home's empty-state mark").not.toBeNull();
-    expect(home?.getAttribute('width')).toBe('48');
-    expect(home?.getAttribute('height')).toBe('48');
-    expect(home?.dataset['markSize']).toBe('48');
+    expect(home?.getAttribute('width')).toBe('112');
+    expect(home?.getAttribute('height')).toBe('112');
+    expect(home?.dataset['markSize']).toBe('112');
     expect(home?.dataset['markVariant']).toBe('canonical');
     expect(home?.getAttribute('viewBox')).toBe('0 0 640 640');
   });

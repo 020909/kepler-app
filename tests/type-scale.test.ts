@@ -31,9 +31,9 @@ const SIZES = Object.values(typeScale).map((token) => token.size);
 const RADII = Object.values(radii).filter((value) => value !== 9999);
 
 describe('the type scale', () => {
-  it('is the owner seven steps, and no eighth', () => {
-    expect([...new Set(SIZES)].sort((a, b) => a - b)).toEqual([11, 12, 13, 14, 16, 20, 24]);
-    expect(typeScale.body.size, 'the body step').toBe(13);
+  it('is Cursor\'s steps with Antigravity\'s body and hero, and no other (K29, the owner\'s call)', () => {
+    expect([...new Set(SIZES)].sort((a, b) => a - b)).toEqual([11, 12, 13, 14, 15, 17, 24, 28]);
+    expect(typeScale.body.size, 'the body step').toBe(14);
   });
 
   it('is read as a token in every stylesheet, with no literal size and no second name', () => {
@@ -62,8 +62,10 @@ describe('the type scale', () => {
         const body = match[2] ?? '';
         const read = [...body.matchAll(/font-size:\s*var\((--type-[a-z]+)\)/g)].map((next) => next[1] ?? '');
         if (!read.some((token) => loud.has(token))) continue;
-        if (!/font-weight:\s*var\(--weight-600\)/.test(body)) offenders.push(`${name} ${selector}: no weight 600`);
-        if (!/letter-spacing:\s*-0\.01em/.test(body)) offenders.push(`${name} ${selector}: no -0.01em tracking`);
+        // K29: Antigravity greets at a light weight; the Home greeting is the one large line exempt from 600.
+        const greeting = selector.includes('#loop-title');
+        if (!greeting && !/font-weight:\s*var\(--weight-600\)/.test(body)) offenders.push(`${name} ${selector}: no weight 600`);
+        if (!/letter-spacing:\s*-0\.01(5)?em/.test(body)) offenders.push(`${name} ${selector}: no -0.01em tracking`);
       }
     }
     expect(offenders).toEqual([]);

@@ -43,6 +43,8 @@ import { useAppearance } from './state/appearance';
 import { installSpotlight } from './design/spotlight';
 import { installGlide } from './design/glide';
 import './design/motion.css';
+import './design/type.css';
+import './design/antigravity.css';
 import { installHint } from './design/hint';
 
 /**

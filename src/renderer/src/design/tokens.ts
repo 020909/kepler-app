@@ -342,14 +342,14 @@ export const judgementMark = {
 
 export const fonts = {
   interface: {
-    stack: "'Geist', 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-    role: 'Interface',
-    licence: 'SIL Open Font License 1.1, vendored in the application',
+    stack: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', 'Helvetica Neue', sans-serif",
+    role: 'Interface: the system face, as Cursor sets it (K29); SF Pro on a Mac',
+    licence: 'The operating system\'s own face; nothing is vendored',
   },
   mono: {
-    stack: "'Geist Mono', ui-monospace, 'SF Mono', monospace",
-    role: 'Identifiers, hashes, log numbers, the teleprompter, the query line, every data surface',
-    licence: 'SIL Open Font License 1.1, vendored in the application',
+    stack: "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace",
+    role: 'Code only: source, diffs, commands, verifier output (K29, as Cursor and Antigravity keep it)',
+    licence: 'The operating system\'s own face; nothing is vendored',
   },
 } as const;
 
@@ -371,17 +371,17 @@ export interface TypeToken {
 export const typeScale = {
   label: {
     size: 11,
-    line: 16,
+    line: 14,
     role: 'Every section label and table header, and the keycap: the only uppercase in the product, at 0.04em, weight 500, muted',
     from: 'product',
   },
   micro: { size: 12, line: 16, role: 'Axis labels, units, and every piece of mono metadata', from: 'product' },
   caption: { size: 13, line: 18, role: 'Secondary text, lane labels, the event log: the dense reading of the body step', from: 'caption-sm' },
-  body: { size: 13, line: 20, role: 'Default interface, rows, inputs, every ledger row', from: 'caption-md' },
-  title: { size: 14, line: 20, role: 'Panel headers, the inspector object name', from: 'body-sm' },
-  section: { size: 16, line: 24, role: 'Page and dialog headings, minus 0.01em', from: 'body-md' },
-  page: { size: 20, line: 28, role: 'Station titles and the page title: weight 600, minus 0.01em', from: 'heading-md' },
-  stat: { size: 24, line: 32, role: 'A rate, a count, the number a decision rests on: weight 600, minus 0.01em', from: 'product' },
+  body: { size: 14, line: 20, role: 'Default interface, rows, inputs, every ledger row: Antigravity\'s 14/20 (K29)', from: 'caption-md' },
+  title: { size: 15, line: 22, role: 'Panel headers, the inspector object name: Cursor\'s transcript step (K29)', from: 'body-sm' },
+  section: { size: 17, line: 22, role: 'Page and dialog headings: Cursor\'s xl step (K29)', from: 'body-md' },
+  page: { size: 24, line: 32, role: 'Station titles and the page title: Antigravity\'s hero 24/32 (K29)', from: 'heading-md' },
+  stat: { size: 28, line: 34, role: 'A rate, a count, the number a decision rests on: weight 600 (K29)', from: 'product' },
 } as const satisfies Record<string, TypeToken>;
 
 export const fontWeights = [400, 500, 600] as const;

@@ -9,7 +9,7 @@ import { useSelection } from '@renderer/state/selection';
 import { StationGlyph } from './Glyphs';
 import { KeplerMark } from './KeplerMark';
 import { rateLine } from '../../../shared/iteration';
-import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ListFilter, Plus, X } from 'lucide-react';
 import { useLoopRun, type LoopTask } from '@renderer/state/loop-run';
 import { goBack, goForward, useStationHistory } from '@renderer/state/history';
 import { focusAsk } from '@renderer/state/loop-actions';
@@ -86,6 +86,13 @@ export function Rail(): JSX.Element {
 
   const workbenchRoot = useWorkbench((state) => state.root);
   const tasks = useLoopRun((state) => state.tasks);
+  /** Antigravity's display options, reduced to the one that matters here: newest first, or what needs you first. */
+  const [taskOrder, setTaskOrder] = useState<'time' | 'status'>('time');
+  const orderedTasks = useMemo(() => {
+    if (taskOrder === 'time') return tasks;
+    const rank = (task: LoopTask): number => (task.id === useLoopRun.getState().runningId ? 0 : task.phase === 'failed' ? 1 : task.phase === 'refused' ? 2 : 3);
+    return [...tasks].sort((left, right) => rank(left) - rank(right));
+  }, [tasks, taskOrder]);
   const activeId = useLoopRun((state) => state.activeId);
   const runningId = useLoopRun((state) => state.runningId);
   const canBack = useStationHistory((state) => state.back.length > 0);
@@ -144,12 +151,40 @@ export function Rail(): JSX.Element {
         </svg>
         <span>New task</span>
       </button>
+      <div className="rail-scroll" data-rail-scroll>
       {primary === undefined ? null : <div className="rail-stations">{renderStation(primary)}</div>}
       {tasks.length === 0 ? null : (
         <>
-          <p className="rail-group">Tasks</p>
+          <div className="rail-group">
+            <span>Tasks</span>
+            <span className="rail-group-actions">
+              <button
+                type="button"
+                className="rail-group-action"
+                aria-label={taskOrder === 'status' ? 'Sort tasks by time' : 'Sort tasks by status'}
+                title={taskOrder === 'status' ? 'Sorted by status' : 'Sorted by time'}
+                aria-pressed={taskOrder === 'status'}
+                onClick={() => setTaskOrder(taskOrder === 'status' ? 'time' : 'status')}
+              >
+                <ListFilter size={13} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="rail-group-action"
+                aria-label="New task"
+                title="New task ⌘N"
+                onClick={() => {
+                  useLoopRun.getState().newTask();
+                  setStation('loop');
+                  window.setTimeout(() => document.querySelector<HTMLInputElement>('.loop-input')?.focus(), 0);
+                }}
+              >
+                <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </span>
+          </div>
           <div className="rail-tasks" data-rail-tasks={Math.min(tasks.length, 8)}>
-            {tasks.slice(0, 8).map((task) => (
+            {orderedTasks.slice(0, 8).map((task) => (
               <TaskRow
                 key={task.id}
                 task={task}
@@ -229,6 +264,7 @@ export function Rail(): JSX.Element {
           </ul>
         </details>
       )}
+      </div>
       <div className="rail-foot">
         <button
           type="button"

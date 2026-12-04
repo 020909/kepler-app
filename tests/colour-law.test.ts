@@ -19,6 +19,8 @@ import { chromeTokens, focusTokens, themeValues } from '../src/renderer/src/desi
 
 /** The only selectors allowed to reach the blue, and the use each one is. */
 const LEGAL = [
+  // K29: the glow at the top of an empty Home, as Antigravity lights its home (11 % of the blue).
+  /\.loop-station\.is-idle$/,
   // A focus ring. The selector carries `:focus` or `:focus-visible` and nothing else does.
   /:focus(-visible|-within)?\b/,
   // Tailwind's ring colour, bridged for T3 Code's components: every use of it in components/ui

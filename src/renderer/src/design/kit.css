@@ -58,7 +58,7 @@
   font-family: var(--font-sans);
   /* The button's label is the step above the body: a control that is pressed has to read louder
    * than the row it sits in, and 13 px on a 28 px button read as a caption printed on it. */
-  font-size: var(--type-title);
+  font-size: var(--type-caption);
   line-height: var(--leading-title);
   font-weight: var(--weight-500);
   white-space: nowrap;
@@ -78,7 +78,7 @@
 .k-btn[data-size='lg'] {
   height: 32px;
   padding: 0 var(--space-16);
-  font-size: var(--type-title);
+  font-size: var(--type-body);
 }
 
 .k-btn:hover:not(:disabled),
@@ -1386,7 +1386,9 @@
   font-family: var(--font-mono);
 }
 
+/* K29: a number is not code. It reads in the interface face with tabular figures, as Cursor's counts do. */
 [data-mono='number'] {
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2419,4 +2421,10 @@ select {
 
 :root:root .k-badge[data-variant='dot'][data-tone='pass'] .k-badge-dot {
   background: var(--pass);
+}
+
+/* K29: a file name in a tree is a name, in the interface face (Cursor's explorer); an input holding a
+   path a person copies keeps the code face. */
+.k-tree-label[data-mono='path'] {
+  font-family: var(--font-sans);
 }

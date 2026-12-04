@@ -1,0 +1,48 @@
+/*
+ * K29 type: one face, one scale, mono for code only.
+ *
+ * Cursor sets its whole agent window in the system face (SF Pro on a Mac) on 11 / 12 / 13 / 14 / 15 /
+ * 17, and Antigravity sets its in one family on 12 / 13 / 14 / 24; both keep a monospace face for
+ * code, diffs and terminals and nothing else. Kepler had sixty-six rules putting labels, counts,
+ * paths, keycaps, inputs, a file tree and a whole data table in mono. Every one of those that is not
+ * code reads in the interface face here, with tabular figures so numbers still line up.
+ */
+
+html {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:root:root :is(
+    .rail-kbd, .strip-search kbd, .compare-prompt kbd, .recorder-key-cap,
+    .inspect-pose, .gal-index, .gal-count, .query-line, .episode-sync-badge,
+    .change-consequence, .workspace-path, .workspace-finding-count, .workspace-physical-mass,
+    .worlds-node, .worlds-object-name, .worlds-setting dd, .project-row-source,
+    .evaluate-file input, .evaluate-suite-version, .evaluate-interval, .evaluate-p, .evaluate-pairs,
+    .evaluate-refusal-sentence, .evaluate-preflight-line, .evaluate-pair-line, .evaluate-scene,
+    .evaluate-identity-row dd, .attribution-marker, .attribution-evidence-row,
+    .expectation-input, .expectation-episodes, .expectation-number,
+    .runtime-lies-count, .runtime-lies-subject, .runtime-lies-tick, .runtime-lies-readout,
+    .data-filter-number input, .data-list-head, .data-row, .data-error-file,
+    .loop-mode-cost, .loop-column-count, .loop-step-clock, .loop-interval, .loop-paired-value,
+    .loop-paired-meta, .loop-method, .loop-claim-pins, .loop-claim-file,
+    .operation-class, .operation-ms, .operation-gate, .operation-observed,
+    .model-row-value, .provider-id, .onboarding-row-source, .settings-row-path, .consent-fact,
+    .wb-entry, .deploy-halt-button, .rig-kind, .run-sheet-card, .runbar-confirm, .runbar-attempt,
+    .runbar-cwd, .query-refusal, .reconstruct-refusal
+  ) {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+
+/* Keycaps read like Cursor's: the system face, a little smaller, no box shouting. */
+:root:root :is(.rail-kbd, .strip-search kbd, .compare-prompt kbd) {
+  font-size: var(--type-label);
+}
+
+/* Headings get the small negative tracking both apps give large text; body text keeps the face's own. */
+:root:root :is(.station-title, #loop-title, .empty-title, h1, h2) {
+  letter-spacing: -0.015em;
+}
