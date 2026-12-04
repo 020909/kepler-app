@@ -45,6 +45,7 @@ import { installGlide } from './design/glide';
 import './design/motion.css';
 import './design/type.css';
 import './design/antigravity.css';
+import './design/cursor.css';
 import { installHint } from './design/hint';
 
 /**

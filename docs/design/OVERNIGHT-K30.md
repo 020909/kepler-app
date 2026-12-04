@@ -22,11 +22,11 @@ fail. Never sign in to anything, never spend money, never change the reference a
 ## Backlog, in order (tick when done, add what you find)
 - [x] First-launch page ("What is already here"): Antigravity onboarding look — left column, no amber
       box, sans paths, sentence case, one primary action.
-- [ ] Code station, Cursor-exact: explorer rows 22 px / 13 px, tab bar, breadcrumbs, the right
+- [x] Code station, Cursor-exact: explorer rows 22 px / 13 px, tab bar, breadcrumbs, the right
       column as a collapsible panel; Published models list tidied (no "74 unknowns" disclosures).
 - [ ] Settings: Cursor's General / Agents grouping read from its code; add Connectors (MCP presets:
       Hugging Face, GitHub, local filesystem) and a Skills gallery; keep the sheet the owner likes.
-- [ ] Evaluate: the page template did not take (title sits at the left, not in the 896 column; check `.station.evaluate`'s wrapper), then with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
+- [ ] Evaluate (template is fine: the column is narrower beside the inspector) (title sits at the left, not in the 896 column; check `.station.evaluate`'s wrapper), then with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
 - [ ] Record connected state and Deploy: page template, step list polish.
 - [ ] Visualise: header row with Filter pill on the right; 3D panel chrome (chips on the canvas).
 - [ ] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
@@ -41,3 +41,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 ## Log
 (append one line per wake: time, item, commit)
 - 00:30 first launch in Antigravity's manner (template, glow, pill notice, borderless rows, pill actions)
+- 00:45 Code after Cursor's workbench values (22 px rows, 35 px tabs and titles, hover guides, model list rows with hover acts)

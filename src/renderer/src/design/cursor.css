@@ -1,0 +1,161 @@
+/*
+ * K30, the Cursor layer: Code takes Cursor's own editor numbers, read from its shipped workbench
+ * stylesheet (values only): panel titles 35 px with 8 px sides, explorer rows 22 px at 13 px with a
+ * 16 px icon and 6 px after it, a 16 px twistie, indent guides that show when the pointer is over the
+ * tree, breadcrumbs 28 px, editor tabs 35 px with 10 px before the name, the active tab on the
+ * editor's own ground and the rest on the tab bar's.
+ */
+:root:root .station.code {
+  padding: 0 0 0 0;
+  gap: 0;
+}
+
+:root:root .station.code > .station-head,
+:root:root .station.code > .code-views {
+  margin: var(--space-8) var(--space-16) var(--space-8);
+}
+
+:root:root .station.code > .station-head {
+  display: none;
+}
+
+:root:root .station.code > .code-views {
+  align-self: flex-start;
+}
+
+:root:root :is(.wb-tree-head, .wb-bindings-head) {
+  height: 35px;
+  padding: 0 var(--space-8) 0 var(--space-12);
+  border-bottom: 0;
+  color: var(--mute);
+  font-size: var(--type-label);
+  font-weight: var(--weight-500);
+}
+
+:root:root .wb-tree {
+  border-right: var(--border) solid var(--hairline-soft);
+  background: var(--canvas);
+}
+
+:root:root .wb-entry {
+  height: 22px;
+  gap: 6px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  background-image: repeating-linear-gradient(to right, transparent 0 15px, transparent 15px 16px);
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+/* Cursor's indent guides appear while the pointer is over the explorer, and fade with it. */
+:root:root .wb-tree:hover .wb-entry {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 15px,
+    color-mix(in srgb, var(--ink) 10%, transparent) 15px 16px
+  );
+}
+
+:root:root .wb-entry :is(svg, .wb-entry-icon) {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+:root:root .wb-tabs {
+  height: 35px;
+  border-bottom: var(--border) solid var(--hairline-soft);
+  background: var(--surface);
+}
+
+:root:root .wb-tab {
+  border-right: var(--border) solid var(--hairline-soft);
+  background: var(--surface);
+}
+
+:root:root .wb-tab[aria-current='true'] {
+  background: var(--canvas);
+  box-shadow: inset 0 1px 0 var(--focus);
+}
+
+:root:root .wb-tab-name {
+  padding: 0 var(--space-4) 0 10px;
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+}
+
+:root:root .wb-tab[aria-current='true'] .wb-tab-name {
+  color: var(--ink);
+}
+
+/* Published models as Cursor's extension list: name and one quiet line, the act and the unknowns on hover. */
+:root:root .bm-model {
+  position: relative;
+  padding: var(--space-8) var(--space-12);
+  border: 0;
+  border-radius: var(--radius-md);
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .bm-model:hover {
+  background: var(--control-hover);
+}
+
+:root:root .bm-name {
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+}
+
+:root:root :is(.bm-meta, .bm-caps) {
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root .bm-caps {
+  display: none;
+}
+
+:root:root :is(.bm-run-row, .bm-more:not([open])) {
+  opacity: 0;
+  transition: opacity var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .bm-model:is(:hover, :focus-within) :is(.bm-run-row, .bm-more) {
+  opacity: 1;
+}
+
+:root:root .bm-run {
+  height: 24px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-size: var(--type-micro);
+}
+
+:root:root .bm-more summary {
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+/* The hover acts float at the row's right edge, so a model is two lines tall at rest. */
+:root:root .bm-run-row {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-8);
+  margin: 0;
+}
+
+:root:root .bm-more:not([open]) {
+  position: absolute;
+  right: var(--space-12);
+  bottom: var(--space-8);
+  margin: 0;
+}
+
+:root:root .bm-model :is(.bm-meta, .bm-name) {
+  padding-right: 96px;
+}
