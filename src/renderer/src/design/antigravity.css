@@ -582,3 +582,77 @@ button.loop-context-pill:hover {
   background: transparent;
   padding: var(--space-16) var(--space-4) 0;
 }
+
+/* Evaluate, after Antigravity's featured card: the delta large on its own line, the interval, test and
+   pairs as one quiet row of facts under it, the status a pill at the top right, the sentence last. */
+:root:root .evaluate-verdict {
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-24);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+:root:root .evaluate-delta {
+  grid-row: 1;
+  grid-column: 1 / 5;
+  font-size: var(--type-stat);
+  line-height: var(--leading-stat);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+:root:root .evaluate-status {
+  grid-row: 1;
+  grid-column: 5;
+  justify-self: end;
+  align-self: start;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  color: var(--body);
+  font-size: var(--type-micro);
+  line-height: 22px;
+}
+
+:root:root .evaluate-status::first-letter {
+  text-transform: capitalize;
+}
+
+:root:root :is(.evaluate-interval, .evaluate-p, .evaluate-pairs) {
+  grid-row: 2;
+  white-space: nowrap;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+:root:root .evaluate-interval {
+  grid-column: 1;
+}
+
+:root:root .evaluate-p {
+  grid-column: 2;
+}
+
+:root:root .evaluate-pairs {
+  grid-column: 3;
+}
+
+:root:root .evaluate-sentence {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  margin-top: var(--space-8);
+  color: var(--body);
+  font-size: var(--type-caption);
+}
+
+/* Suites is a quiet section beside the matrix, not a box. */
+:root:root .evaluate-suites {
+  padding: var(--space-4);
+  border: 0;
+  background: transparent;
+}

@@ -26,7 +26,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
       column as a collapsible panel; Published models list tidied (no "74 unknowns" disclosures).
 - [x] Settings: Cursor's General / Agents grouping read from its code; add Connectors (MCP presets:
       Hugging Face, GitHub, local filesystem) and a Skills gallery; keep the sheet the owner likes.
-- [ ] Evaluate (template is fine: the column is narrower beside the inspector) (title sits at the left, not in the 896 column; check `.station.evaluate`'s wrapper), then with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
+- [x] Evaluate (template is fine: the column is narrower beside the inspector) (title sits at the left, not in the 896 column; check `.station.evaluate`'s wrapper), then with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
 - [ ] Record connected state and Deploy: page template, step list polish.
 - [ ] Visualise: header row with Filter pill on the right; 3D panel chrome (chips on the canvas).
 - [ ] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
@@ -43,3 +43,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 00:30 first launch in Antigravity's manner (template, glow, pill notice, borderless rows, pill actions)
 - 00:45 Code after Cursor's workbench values (22 px rows, 35 px tabs and titles, hover guides, model list rows with hover acts)
 - 01:00 Connectors: GitHub and a project-scoped Filesystem beside Hugging Face, each with one line, outline Add; capture scene settings-connectors
+- 01:30 Evaluate verdict as Antigravity's featured card (delta large, facts in one row, status pill), Suites flattened
