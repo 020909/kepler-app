@@ -339,7 +339,7 @@ export function CodeStation(): JSX.Element {
           {outcome === null && change === null ? (
             <EmptyState icon={GitPullRequestDraft}
               title="Nothing proposed yet"
-              line="A repair card appears where a diagnostic has a value to change. Nothing has been opened, so nothing has been proposed."
+              line="Repairs appear here when a diagnostic has a value to change."
               actionLabel="Open a folder"
               onAction={() => void openFolderFlow()}
             />

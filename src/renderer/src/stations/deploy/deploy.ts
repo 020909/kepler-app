@@ -124,8 +124,8 @@ export function armRefusalFor(state: DeployState): string | null {
 
 /** What the HALT control says it will do, before it is pressed. */
 export function haltLabel(state: DeployState): string {
-  if (state.halted) return 'HALTED';
-  return state.armed ? 'HALT' : 'HALT (nothing is armed)';
+  if (state.halted) return 'Halted';
+  return state.armed ? 'Halt' : 'Halt (nothing is armed)';
 }
 
 /**

@@ -53,7 +53,7 @@ export function ProjectStation(): JSX.Element {
         )}
       </div>
       {root === null ? (
-        <EmptyState icon={FolderOpen} title="No project" line="Open a folder to see what it is, what it can run and what the checks found." actionLabel="Open a folder" onAction={() => void openFolderFlow()} />
+        <EmptyState icon={FolderOpen} title="No project" line="Open a folder to see what it can run. Kepler reads what the folder is, what it can run and what the checks found." actionLabel="Open a folder" onAction={() => void openFolderFlow()} />
       ) : view === 'scene' ? (
         <div data-project-body="scene">
           <WorldsSurface

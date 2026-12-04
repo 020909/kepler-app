@@ -20,7 +20,7 @@ export function LaunchAbsent({ onCompose }: LaunchAbsentProps): JSX.Element {
       <header className="launch-head">
         <p className="launch-attempt">No attempt yet</p>
       </header>
-      <p className="launch-hint">A run starts from the command in Run.</p>
+      <p className="launch-hint k-visually-hidden">A run starts from the command in Run.</p>
       <footer className="launch-foot">
         <button type="button" className="launch-start" onClick={() => onCompose?.()}>
           Compose a command

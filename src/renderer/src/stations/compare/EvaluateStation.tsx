@@ -211,8 +211,8 @@ export function EvaluateStation(): JSX.Element {
           {state === 'idle' ? (
             <EmptyState icon={Scale}
               title="No comparison loaded"
-              line="Load the comparison this folder holds, or create a sealed suite from its dataset."
-              actionLabel="Load the named file"
+              line="Load this folder's comparison. Or create a sealed suite from its dataset in Suites."
+              actionLabel="Load comparison"
               onAction={() => void read()}
             />
           ) : null}

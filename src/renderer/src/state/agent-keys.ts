@@ -39,6 +39,11 @@ export function useAgentKeys(): void {
         else goForward();
         return;
       }
+      if (event.key === '?' && !mod && !event.altKey && !typing(event.target)) {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-shortcuts' } }));
+        return;
+      }
       if (event.altKey && !mod && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
         if (typing(event.target)) return;
         const { tasks, activeId } = useLoopRun.getState();

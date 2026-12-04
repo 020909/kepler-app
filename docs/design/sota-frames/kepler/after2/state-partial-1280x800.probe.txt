@@ -1,0 +1,66 @@
+scene: state-partial-1280x800
+image: docs/design/sota-frames/kepler/after2/state-partial-1280x800.png
+pixels: 1280x800
+sha256: 9c3f676ca79f8df96f1867637284644f3cf126daf4aa3c3bdd2b3fec7ee64fd2
+frame: 270 distinct colours, 59.8% dominant
+taken: 2026-12-04T00:03:59.876Z
+
+title: Kepler
+station: loop
+surface-state: working
+heading: Home
+subheading: null
+rows: 2
+dataset id: null
+error file: null
+error sentence: 
+text length: 1068
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Home
+canvas: 1038x705 at 233,57
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: running — word working
+loop progress: 2/9
+loop steps: 3 (1 running)
+loop result: none — null
+attempt: null — null — word null null
+subject: 3 × parsedonepick-and-place · table (under what is being picked up), drawer, red cup · 6 assumed numbers · 1 readings
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
+horizontal overflow: 0px

@@ -44,6 +44,8 @@ export function DeployStation({ state, onAction }: DeployStationProps): JSX.Elem
         ) : null}
       </header>
 
+      {/* One grouped card of steps, as the Settings rows are: a title and one line left, the action right. */}
+      <div className="deploy-steps">
       <div className="deploy-target" data-target-kind={state.target.kind}>
         <h2 className="deploy-heading">Target</h2>
         <p className="deploy-sentence">{state.target.sentence}</p>
@@ -136,6 +138,7 @@ export function DeployStation({ state, onAction }: DeployStationProps): JSX.Elem
             Acknowledge the stop
           </button>
         ) : null}
+      </div>
       </div>
     </section>
   );

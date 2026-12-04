@@ -38,6 +38,8 @@ import { RightDock } from './components/RightDock';
 import { paletteIndex, PALETTE_KIND_STATIONS } from './design/palette';
 import { useAppearance } from './state/appearance';
 import { installSpotlight } from './design/spotlight';
+import { installGlide } from './design/glide';
+import './design/motion.css';
 import { installHint } from './design/hint';
 
 /**
@@ -136,6 +138,8 @@ export function App(): JSX.Element {
   useAppearance();
   // The cursor spotlight on cards, after Magic UI's Magic Card: one listener for the window.
   useEffect(() => installSpotlight(), []);
+  // The selection glides between tabs and segmented choices (Linear, Vercel, Cursor's mode switch).
+  useEffect(() => installGlide(), []);
   // One hover label for every `title` and icon-only control, after T3 Code's tooltip.
   useEffect(() => installHint(), []);
   // The first launch reads the machine before it shows the brief. A person sees what was
@@ -158,7 +162,11 @@ export function App(): JSX.Element {
     return bridge.onOpenUpdates(() => setCredentials(true));
   }, []);
   useEffect(() => {
-    const open = () => setCredentials(true);
+    const open = (event: Event): void => {
+      setCredentials(true);
+      const section = (event as CustomEvent<{ section?: string } | null>).detail?.section;
+      if (section !== undefined) window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: 'start' }), 60);
+    };
     window.addEventListener('kepler:open-settings', open);
     return () => window.removeEventListener('kepler:open-settings', open);
   }, []);

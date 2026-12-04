@@ -213,3 +213,57 @@ describe('project rows', () => {
     container.remove();
   });
 });
+
+describe('tasks across a restart', () => {
+  it('reads finished tasks back at launch and marks one that was running as failed', async () => {
+    window.localStorage.setItem(
+      'kepler.tasks.v1',
+      JSON.stringify([
+        { id: 'a', asked: 'was running', phase: 'running', answer: null, detail: null, rows: [], trial: null, signature: null, lastRowAt: 0, at: 1 },
+        { id: 'b', asked: 'was done', phase: 'done', answer: 'ok', detail: null, rows: [], trial: null, signature: null, lastRowAt: 0, at: 2 },
+      ]),
+    );
+    vi.resetModules();
+    const fresh = await import('../src/renderer/src/state/loop-run.ts');
+    const tasks = fresh.useLoopRun.getState().tasks;
+    expect(tasks.map((task) => [task.asked, task.phase])).toEqual([
+      ['was running', 'failed'],
+      ['was done', 'done'],
+    ]);
+    expect(tasks[0]?.detail).toContain('closed while this task was running');
+    window.localStorage.removeItem('kepler.tasks.v1');
+  });
+});
+
+describe('shortcuts', () => {
+  it('lists every key the window answers in Settings, and ? opens it', async () => {
+    const { CredentialsPanel } = await import('../src/renderer/src/components/CredentialsPanel.tsx');
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    const section = container.querySelector('#settings-shortcuts');
+    expect(section?.textContent).toContain('New task');
+    expect(section?.textContent).toContain('Previous task');
+    expect(section?.textContent).toContain('Search settings');
+    act(() => root.unmount());
+    container.remove();
+
+    const { useAgentKeys } = await import('../src/renderer/src/state/agent-keys.ts');
+    const opened = vi.fn();
+    window.addEventListener('kepler:open-settings', opened);
+    function Host(): null {
+      useAgentKeys();
+      return null;
+    }
+    const host = document.createElement('div');
+    const hostRoot = createRoot(host);
+    await act(async () => hostRoot.render(<Host />));
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
+    });
+    expect(opened).toHaveBeenCalledTimes(1);
+    act(() => hostRoot.unmount());
+    window.removeEventListener('kepler:open-settings', opened);
+  });
+});

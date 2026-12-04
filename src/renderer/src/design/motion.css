@@ -1,0 +1,206 @@
+/*
+ * K29 motion layer. Kepler's motion was correct but nearly absent: rows, results, disclosures and
+ * selections appeared in place. Cursor, Devin and Antigravity stream and settle instead. Every rule
+ * here follows the same bar (Emil Kowalski's: ease-out for arrivals, under 300 ms for UI, transform
+ * and opacity where possible, nothing on keyboard-rate actions) and none of it runs under reduced
+ * motion.
+ */
+
+/* The selection glides between tabs and segmented choices (design/glide.ts places the span). */
+.k-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition:
+    transform var(--motion-verdict) var(--ease-panel),
+    opacity var(--motion-hover) var(--ease-hover);
+}
+
+.k-glide[data-fresh='yes'] {
+  transition: none;
+}
+
+[data-glide] > :not(.k-glide),
+[data-glide] > * > :is([role='tab'], [role='radio']) {
+  position: relative;
+  z-index: 1;
+}
+
+:root:root [data-glide='fill'] :is([aria-selected='true'], [aria-checked='true']) {
+  background-color: transparent;
+}
+
+:root:root [data-glide='line'] :is([aria-selected='true'], [aria-checked='true']) {
+  border-bottom-color: transparent;
+}
+
+/* A disclosure's contents rise into place when it opens, rather than appearing at once. */
+details[open] > :not(summary) {
+  animation: k-stream-in var(--motion-verdict) var(--ease-panel) both;
+}
+
+/* The work log streams: a step arrives, its node fills when it lands, the step in flight breathes. */
+.loop-step {
+  animation: k-stream-in var(--motion-verdict) var(--ease-panel) both;
+}
+
+.loop-step-sentence {
+  animation: k-reveal var(--motion-verdict) var(--ease-panel) both;
+}
+
+.loop-step[data-state='ran'] .loop-step-node {
+  animation: k-node-land var(--motion-verdict) var(--ease-panel) both;
+}
+
+.loop-step[data-state='running'] .loop-step-node,
+.loop-step[data-state='working'] .loop-step-node {
+  position: relative;
+}
+
+.loop-step[data-state='running'] .loop-step-node::after,
+.loop-step[data-state='working'] .loop-step-node::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-2));
+  border: var(--border) solid color-mix(in srgb, var(--ink) 50%, transparent);
+  border-radius: var(--radius-full);
+  animation: k-breathe var(--motion-shimmer) var(--ease-panel) infinite;
+}
+
+/* A result arrives in order: the number, then what it means, the failures, the claim, the actions. */
+:is(.loop-result, .loop-failures, .loop-claim, .loop-actions, .loop-error, .loop-queued) {
+  animation: k-stream-in var(--motion-verdict) var(--ease-panel) both;
+}
+
+.loop-failures {
+  animation-delay: calc(var(--motion-row) * 0.6);
+}
+
+.loop-claim {
+  animation-delay: calc(var(--motion-row) * 1.2);
+}
+
+.loop-actions {
+  animation-delay: calc(var(--motion-row) * 1.8);
+}
+
+/* The person's sentence lands in the thread from the composer below it. */
+.loop-you {
+  animation: k-from-below var(--motion-verdict) var(--ease-panel) both;
+}
+
+/* Sidebar tasks slide in when they are asked, and their mark changes colour rather than snapping. */
+.rail-task {
+  animation: k-stream-in var(--motion-verdict) var(--ease-panel) both;
+}
+
+.rail-task-mark {
+  transition: background-color var(--motion-verdict) var(--ease-hover);
+}
+
+/* An icon that changes meaning (Copy to Copied) swaps through a short blur, not a cut. */
+[data-swap] {
+  animation: k-swap var(--motion-panel) var(--ease-panel) both;
+}
+
+/* Every button that presses: 97 %, released at once. */
+:is(.loop-error-retry, .loop-action, .loop-error-close, .loop-queued-remove, .rail-task-open, .rail-nav-button, .project-row-open, .project-import-summary, .k-tab, .loop-launcher, .loop-sign, .cred-search):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:is(.loop-error-retry, .loop-action, .rail-task-open, .rail-nav-button, .project-row-open, .project-import-summary, .k-tab, .loop-launcher, .loop-sign) {
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: var(--motion-hover);
+  transition-timing-function: var(--ease-hover);
+}
+
+@keyframes k-stream-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-menu-rise));
+  }
+}
+
+@keyframes k-from-below {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--motion-menu-rise) * 3)) scale(0.98);
+  }
+}
+
+@keyframes k-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes k-node-land {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+@keyframes k-breathe {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes k-swap {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-glide {
+    transition: none;
+  }
+
+  details[open] > :not(summary) {
+    animation: none;
+  }
+
+  :is(.loop-step, .loop-step-sentence, .loop-step-node, .loop-result, .loop-failures, .loop-claim, .loop-actions, .loop-error, .loop-queued, .loop-you, .rail-task, [data-swap]),
+  .loop-step-node::after {
+    animation: none;
+  }
+
+  :is(.loop-error-retry, .loop-action, .loop-error-close, .loop-queued-remove, .rail-task-open, .rail-nav-button, .project-row-open, .project-import-summary, .k-tab, .loop-launcher, .loop-sign, .cred-search):active {
+    transform: none;
+  }
+}
+
+/* The headline number arrives sharp out of a short blur, the one moment a run is waiting for. */
+.loop-rate {
+  display: inline-block;
+  animation: k-number-in calc(var(--motion-verdict) * 2) var(--ease-panel) both;
+}
+
+@keyframes k-number-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(calc(var(--motion-menu-rise) * 1.5));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loop-rate {
+    animation: none;
+  }
+}

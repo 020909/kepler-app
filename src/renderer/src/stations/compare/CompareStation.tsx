@@ -442,7 +442,7 @@ export function CompareStation(): JSX.Element {
       ) : pair === null ? (
         <EmptyState icon={GitCompareArrows}
           title="No pair to compare"
-          line="No two evaluations in this folder share a starting seed, so no pair of them is one prefix of the other."
+          line="No two evaluations here share a starting seed. Without a shared seed, no pair of them is one prefix of the other."
           actionLabel="Choose another folder"
           onAction={() => void openFolderFlow()}
         />

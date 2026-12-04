@@ -101,7 +101,7 @@ describe('K13.13 the Deploy station shows a target, an envelope, a checklist, a 
   it('draws the halt and calls it HALT rather than a request', () => {
     const actions: DeployAction[] = [];
     render({ ...STATE, armed: true }, (action) => actions.push(action));
-    expect(container.querySelector('[data-deploy-halt]')?.textContent).toBe('HALT');
+    expect(container.querySelector('[data-deploy-halt]')?.textContent).toBe('Halt');
     act(() => {
       container.querySelector('[data-deploy-halt]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -111,7 +111,7 @@ describe('K13.13 the Deploy station shows a target, an envelope, a checklist, a 
   it('shows a latched stop as latched, with the reason and the only way to clear it', () => {
     render({ ...STATE, armed: true, halted: true, haltReason: 'halted from the keyboard' });
     expect(container.querySelector('[data-halt="latched"]')).not.toBeNull();
-    expect(container.querySelector('[data-deploy-halt]')?.textContent).toBe('HALTED');
+    expect(container.querySelector('[data-deploy-halt]')?.textContent).toBe('Halted');
     expect(container.textContent).toContain('halted from the keyboard');
     expect(container.querySelector('[data-deploy-clear-halt]')).not.toBeNull();
   });
@@ -132,8 +132,8 @@ describe('the arm gate is one decision with four names', () => {
     expect(armRefusalFor({ ...STATE, compatibility: { ok: false, fields: [{ field: 'rate', ok: false, sentence: 'policy rate 0 Hz' }] } })).toContain('policy rate 0 Hz');
     expect(armRefusalFor({ ...STATE, dryRun: null })).toContain('no dry run');
     expect(armRefusalFor(STATE)).toBeNull();
-    expect(haltLabel({ ...STATE, halted: true })).toBe('HALTED');
-    expect(haltLabel({ ...STATE, armed: false })).toBe('HALT (nothing is armed)');
+    expect(haltLabel({ ...STATE, halted: true })).toBe('Halted');
+    expect(haltLabel({ ...STATE, armed: false })).toBe('Halt (nothing is armed)');
   });
 
   it('has four items and no more', () => {

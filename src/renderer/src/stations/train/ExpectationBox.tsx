@@ -109,7 +109,7 @@ export function ExpectationBox({
           id="expectation-change"
           type="text"
           value={change}
-          placeholder="retargeted the wrist camera to the recipe view"
+          placeholder="Since the last run"
           onChange={(event) => setChange(event.target.value)}
         />
       </label>
@@ -142,7 +142,7 @@ export function ExpectationBox({
             aria-label="episode ids behind it"
             type="text"
             value={episodes}
-            placeholder="episodes 401, 402, 588"
+            placeholder="Episodes"
             onChange={(event) => setEpisodes(event.target.value)}
           />
         </div>
@@ -194,7 +194,7 @@ export function ExpectationBox({
           <span className="expectation-check-note">
             {attemptId === ''
               ? 'No run selected'
-              : `about attempt ${attemptId}`}
+              : `For attempt ${attemptId}`}
           </span>
         </div>
       )}

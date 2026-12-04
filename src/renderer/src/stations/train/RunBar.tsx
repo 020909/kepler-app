@@ -122,7 +122,7 @@ export function RunBar(): JSX.Element {
         <input
           className="runbar-input mono"
           name="runbar-command"
-          placeholder="python train.py task=pusht seed=1000"
+          placeholder="Command to run"
           spellCheck={false}
           data-runbar-command
           value={line}
@@ -140,7 +140,7 @@ export function RunBar(): JSX.Element {
           name="runbar-settings"
           rows={3}
           spellCheck={false}
-          placeholder={framework === 'hydra' ? 'task=pusht\nseed=1000' : '--task pusht\n--seed 1000'}
+          placeholder="Settings, one per line"
           data-runbar-settings
           value={settings}
           onChange={(event) => {
@@ -175,17 +175,17 @@ export function RunBar(): JSX.Element {
             <p className="runbar-confirm mono" data-runbar-confirm="ready">
               {'confirm: this creates an attempt and starts the command above'}
             </p>
-            <button type="button" className="runbar-start mono" data-runbar-confirm-start onClick={start}>
+            <button type="button" className="runbar-start" data-runbar-confirm-start onClick={start}>
               Confirm and run
             </button>
-            <button type="button" className="runbar-cancel mono" onClick={() => setStep('idle')}>
+            <button type="button" className="runbar-cancel" onClick={() => setStep('idle')}>
               Back
             </button>
           </>
         ) : (
           <button
             type="button"
-            className="runbar-start mono"
+            className="runbar-start"
             disabled={!ready}
             data-runbar-start
             onClick={() => setStep('confirm')}

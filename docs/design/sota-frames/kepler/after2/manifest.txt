@@ -1,0 +1,13 @@
+deploy-1280x800 | 1280x800 | 241c | 56.5% | df8b5c5824421972 | train | none | 1277ch | null×
+demo-train-1280x800 | 1280x800 | 207c | 49.4% | 72f1eaecb6881b10 | train | composing | 1201ch | null×
+demo-record-1280x800 | 1280x800 | 200c | 55.1% | 09f4e3644d2afbb7 | record | none | 2057ch | null×
+demo-visualise-1280x800 | 1280x800 | 194c | 76.8% | 4e78af1dc54c2ff8 | visualise | none | 628ch | null×
+pusht-data-1440x900 | 1440x900 | 184c | 45.5% | f13e4c8a6ceca108 | data | ready | 2333ch | null×
+settings-1280x800 | 1280x800 | 195c | 28.7% | 626302ed8c43b610 | loop | needs-you | 2763ch | null×
+state-partial-1280x800 | 1280x800 | 270c | 59.8% | 9c3f676ca79f8df9 | loop | running | 1068ch | 3×parsedonepick-and-place · table (under w
+demo-loop-1280x800 | 1280x800 | 210c | 60.4% | be06fbfa90af9dc6 | loop | needs-you | 923ch | null×
+demo-project-1280x800 | 1280x800 | 231c | 51.9% | 350dfe05541cb00a | project | none | 1853ch | null×
+demo-evaluate-1280x800 | 1280x800 | 209c | 73.6% | 25dadacbc7edd032 | evaluate | none | 680ch | null×
+demo-replay-1280x800 | 1280x800 | 229c | 57.2% | 6b69e1d0ce9e970e | replay | none | 1299ch | null×
+code-change-1440x900 | 1440x900 | 401c | 52.6% | a99469498468b61a | code | none | 34806ch | null×
+state-permission-1280x800 | 1280x800 | 198c | 26.1% | 05d0985e9fc6e35c | loop | needs-you | 2820ch | 1×No model connected. Add a key to chat.

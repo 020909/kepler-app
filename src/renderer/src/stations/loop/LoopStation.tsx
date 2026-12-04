@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { Copy, Database, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
+import { Check, Copy, Database, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
@@ -110,6 +110,8 @@ export function LoopStation(): JSX.Element {
   const [workOpen, setWorkOpen] = useState<boolean | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const field = useRef<HTMLInputElement | null>(null);
+  /** The end of the thread: kept in view while the run streams, as Cursor follows its agent. */
+  const threadEnd = useRef<HTMLDivElement | null>(null);
 
   /**
    * One listener for the life of the application, not of the station.
@@ -168,6 +170,18 @@ export function LoopStation(): JSX.Element {
   }, [costs.kinematic, costs.physics]);
 
   useEffect(() => ensureQueueDrain(), []);
+
+  /**
+   * Follow the stream: when a step lands or the result arrives, the thread keeps its end in view,
+   * unless the person has scrolled up to read, in which case it leaves them where they are.
+   */
+  const landed = rows.length + (trial === null ? 0 : 1) + (detail === null ? 0 : 1);
+  useEffect(() => {
+    const end = threadEnd.current;
+    if (end === null || typeof end.scrollIntoView !== 'function') return;
+    const below = end.getBoundingClientRect().top - window.innerHeight;
+    if (below < 240) end.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [landed]);
 
   /**
    * Ask, or queue behind the run that is working (Cursor's and Antigravity's default): the field
@@ -297,7 +311,7 @@ export function LoopStation(): JSX.Element {
             data-loop-sentence
             aria-label="what should the arm do"
             value={sentence}
-            placeholder={idle ? PLACEHOLDER : queueing ? 'Queue the next task' : 'Describe another task'}
+            placeholder={idle ? 'Describe a task for the robot' : queueing ? 'Queue the next task' : 'Describe another task'}
             spellCheck={false}
             autoComplete="off"
             onChange={(event) => setSentence(event.target.value)}
@@ -424,6 +438,7 @@ export function LoopStation(): JSX.Element {
       )}
 
         <div className="loop-body">
+          {rows.length === 0 && !busy ? null : (
           <details
             className="loop-steps-column loop-work"
             open={workShown}
@@ -464,6 +479,7 @@ export function LoopStation(): JSX.Element {
               ))}
             </ol>
           </details>
+          )}
 
           <div className="loop-result-column">
             {result === null ? (
@@ -628,17 +644,34 @@ export function LoopStation(): JSX.Element {
         {result === null && answer === null ? null : (
           <div className="loop-actions" data-loop-actions>
             <button type="button" className="loop-action" onClick={copy} aria-label={copied ? 'Copied' : 'Copy'} title={copied ? 'Copied' : 'Copy the answer'}>
-              <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
+              {copied ? (
+                <Check key="done" data-swap size={13} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <Copy key="copy" data-swap size={13} strokeWidth={1.75} aria-hidden="true" />
+              )}
             </button>
             {result === null ? null : (
-              <button type="button" className="loop-action loop-action-text" data-loop-review onClick={() => setStation('evaluate')} title="Open the run in Evaluate">
-                Review
+              <button
+                type="button"
+                className="loop-action loop-action-text"
+                data-loop-review
+                title="Open the method, labels and claim file"
+                onClick={(event) => {
+                  const reply = event.currentTarget.closest('.loop-reply');
+                  reply?.querySelectorAll<HTMLDetailsElement>('.loop-more').forEach((more) => {
+                    more.open = true;
+                  });
+                  reply?.querySelector('.loop-claim, .loop-result')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+                }}
+              >
+                Evidence
               </button>
             )}
             {startedAt === null ? null : <span className="loop-action-time">{ago(startedAt)}</span>}
           </div>
         )}
         </article>
+        <div ref={threadEnd} className="loop-thread-end" aria-hidden="true" />
       </div>
       )}
 

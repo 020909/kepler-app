@@ -117,9 +117,7 @@ export function RecorderPane({ api }: { readonly api?: RefObject<RecorderApi | n
       {view === null ? (
         <p className="recorder-totals recorder-howto" data-recorder-totals title="Press S to open a session, then S again to start a take">
           <kbd className="recorder-kbd">S</kbd>
-          <span>Open</span>
-          <kbd className="recorder-kbd">S</kbd>
-          <span>Take</span>
+          <span>Open a session, then take</span>
         </p>
       ) : (
         <p className="recorder-totals" data-recorder-totals>
@@ -156,7 +154,7 @@ export function RecorderPane({ api }: { readonly api?: RefObject<RecorderApi | n
         </label>
         {sessions === null ? null : (
           <span className="recorder-sessions" data-recorder-sessions>
-            {sessions === 0 ? 'no session written yet' : `${sessions} ${sessions === 1 ? 'session' : 'sessions'} on disk`}
+            {sessions === 0 ? 'No sessions yet' : `${sessions} ${sessions === 1 ? 'session' : 'sessions'} on disk`}
           </span>
         )}
       </div>

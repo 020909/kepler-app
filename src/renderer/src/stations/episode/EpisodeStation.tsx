@@ -184,7 +184,7 @@ function Nothing(): JSX.Element {
   return (
     <EmptyState icon={Database}
       title="No dataset open"
-      line="Kepler lists every episode in a LeRobot v3 folder with its task, its length and the revision it was read from."
+      line="Open a LeRobot v3 folder to see its episodes. Kepler lists every episode in a LeRobot v3 folder with its task, its length and the revision it was read from."
       actionLabel="Open a folder"
       onAction={() => void openFolderFlow()}
     />
@@ -195,7 +195,7 @@ function EmptyDataset(): JSX.Element {
   return (
     <EmptyState icon={ListVideo}
       title="No episodes"
-      line="This dataset read cleanly and holds no episodes: an episodes metadata file with no rows is a collection that never wrote a take."
+      line="This dataset read cleanly and holds no episodes. An episodes metadata file with no rows is a collection that never wrote a take."
       actionLabel="Choose another folder"
       onAction={() => void openFolderFlow()}
     />

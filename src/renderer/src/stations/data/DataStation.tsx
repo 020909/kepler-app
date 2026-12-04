@@ -243,9 +243,15 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
                     <span className="data-row-unit">{source.dataset.fps === null ? 'frames' : `${(episode.length / source.dataset.fps).toFixed(1)} s`}</span>
                   </span>
                   <span className="data-row-outcome">
-                    <span className="data-pill" data-tone={episode.success === null ? 'none' : episode.success ? 'pass' : 'fail'}>
-                      {episode.success === null ? 'unrecorded' : episode.success ? 'reached' : 'missed'}
-                    </span>
+                    {episode.success === null ? (
+                      <span className="unmeasured" title="Outcome not recorded">
+                        outcome not recorded
+                      </span>
+                    ) : (
+                      <span className="data-pill" data-tone={episode.success ? 'pass' : 'fail'}>
+                        {episode.success ? 'Reached' : 'Missed'}
+                      </span>
+                    )}
                   </span>
                   <span className="data-row-skew">{episode.skewMs === null ? <span className="unmeasured" title="not measured">not measured</span> : `${episode.skewMs} ms`}</span>
                 </div>

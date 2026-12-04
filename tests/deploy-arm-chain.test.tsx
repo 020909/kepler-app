@@ -77,12 +77,12 @@ describe('K13.23 the arm chain is reachable when the project has a policy and a 
     expect(checklist(armed).every((item) => item.ok)).toBe(true);
     expect(armRefusalFor(armed)).toBeNull();
     expect(armed.armed).toBe(true);
-    expect(haltLabel(armed)).toBe('HALT');
+    expect(haltLabel(armed)).toBe('Halt');
 
     const halted = applyIntent(armed, { kind: 'halt', reason: 'a person pressed the stop' }, SO101_EMBODIMENT);
     expect(halted.halted).toBe(true);
     expect(halted.armed).toBe(false);
-    expect(haltLabel(halted)).toBe('HALTED');
+    expect(haltLabel(halted)).toBe('Halted');
   });
 
   it('refuses to arm when the policy speaks a different action dimension, and names the field', () => {
@@ -152,7 +152,7 @@ describe('K13.23 the halt a person cannot reach yet, as a labelled fixture', () 
       root.render(<DeployStation state={state} />);
     });
     expect(container.querySelector('[data-deploy-state="halted"]')).not.toBeNull();
-    expect(container.querySelector('[data-deploy-halt]')?.textContent).toBe('HALTED');
+    expect(container.querySelector('[data-deploy-halt]')?.textContent).toBe('Halted');
     expect(container.querySelector('[data-deploy-source="fixture"]')).not.toBeNull();
     expect(container.querySelector('[data-deploy-fixture="recorded"]')?.textContent).toContain('built by a fixture');
     expect(container.textContent).toContain('no robot, no fleet, no customer');

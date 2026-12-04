@@ -94,6 +94,9 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 - **Spotlight** (`design/spotlight.ts`, after Magic UI's Magic Card): one window listener paints a soft neutral light that follows the pointer across cards and lifts their edge.
 - **Arrival**: a station rises 4 px into place; dialogs settle from 98 % over a fading scrim; "Working" shimmers (`--motion-shimmer`).
 - **Working beam** (after Magic UI's Border Beam, CSS only): while a run checks or runs, a short neutral light travels round Home's composer (`--motion-beam`).
+- **Glide** (`design/glide.ts`, K29, after Linear's and Vercel's segmented controls): every tab list and radio group has one indicator that slides to the chosen item instead of the fill jumping.
+- **Streaming** (`design/motion.css`, K29, after Cursor's and Antigravity's threads): a work-log step rises in as it lands, its node fills, the step in flight breathes; a result arrives in order (number out of a short blur, failures, claim, actions, 60 ms apart); a disclosure's contents rise when it opens; sidebar tasks slide in; an icon that changes meaning swaps through a 2 px blur; every new button presses to 97 %.
+- **Following**: the thread keeps its end in view while a run streams, unless the person has scrolled up.
 - Everything is a motion token, transform and opacity only, and none of it runs under reduced motion.
 
 ## Reference apps

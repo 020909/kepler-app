@@ -142,8 +142,43 @@ function viewOf(task: LoopTask): View {
   };
 }
 
+/**
+ * The task list outlives the window, as Cursor's agents and Devin's sessions do: finished tasks are
+ * written to this window's storage and read back at launch. A task that was still working when the
+ * window closed comes back failed, because nothing is running it any more.
+ */
+const STORED = 'kepler.tasks.v1';
+const KEEP = 30;
+
+function storage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function restored(): readonly LoopTask[] {
+  const raw = storage()?.getItem(STORED);
+  if (raw === null || raw === undefined) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as LoopTask[])
+      .filter((task) => typeof task?.id === 'string' && typeof task.asked === 'string')
+      .map((task) =>
+        task.phase === 'checking' || task.phase === 'running'
+          ? { ...task, phase: 'failed' as const, detail: 'Kepler closed while this task was running' }
+          : task,
+      );
+  } catch {
+    return [];
+  }
+}
+
 export const useLoopRun = create<LoopRunState>()((set) => ({
   ...IDLE_LOOP,
+  tasks: restored(),
 
   chooseMode: (mode) => set({ mode }),
   measured: (cost) => set((state) => ({ costs: { ...state.costs, [cost.mode]: cost } })),
@@ -189,3 +224,12 @@ export const useLoopRun = create<LoopRunState>()((set) => ({
     }),
   queue: (sentence) => set({ queued: sentence === null || sentence.trim() === '' ? null : sentence.trim() }),
 }));
+
+useLoopRun.subscribe((state, previous) => {
+  if (state.tasks === previous.tasks) return;
+  try {
+    storage()?.setItem(STORED, JSON.stringify(state.tasks.slice(0, KEEP)));
+  } catch {
+    // A full or refused store keeps the list for this session only.
+  }
+});

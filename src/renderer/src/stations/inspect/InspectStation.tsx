@@ -46,7 +46,7 @@ export function InspectStation(props: { readonly episode?: InspectEpisode | null
         </div>
         <EmptyState icon={ScanSearch}
           title="No episode to inspect"
-          line="Inspect needs a recorded episode: frames, joint positions and the clock they arrived on."
+          line="Record an episode to inspect it. Inspect reads its frames, joint positions and the clock they arrived on."
           actionLabel="Open a dataset"
           onAction={() => props.onOpenDataset?.()}
         />

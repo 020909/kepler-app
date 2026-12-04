@@ -127,3 +127,145 @@
   line-height: var(--leading-micro);
   color: var(--warn);
 }
+
+/*
+ * K29: Deploy as one grouped card of steps (the Settings rows the owner likes, and the step lists in
+ * Cursor's and Devin's settings): each step a row with its title and one line on the left and its
+ * action on the right; a long line ends in an ellipsis and the hover label holds the sentence; the
+ * machine's lower-case sentences read as sentences; the halt is a danger button, never a red fill.
+ */
+.deploy-label {
+  color: var(--mute);
+}
+
+.deploy-label::first-letter,
+.deploy-sentence::first-letter,
+.deploy-meta::first-letter,
+.deploy-item-sentence::first-letter,
+.deploy-finding::first-letter,
+.deploy-fixture::first-letter {
+  text-transform: capitalize;
+}
+
+.deploy-steps {
+  display: flex;
+  flex-direction: column;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.deploy-steps > :is(.deploy-target, .deploy-envelope, .deploy-checklist, .deploy-dry-run, .deploy-arm, .deploy-halt) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-16);
+  row-gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-12) var(--space-16);
+  border-top: var(--border) solid var(--hairline);
+}
+
+.deploy-steps > :first-child {
+  border-top: 0;
+}
+
+.deploy-steps > * > :not(button) {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.deploy-steps > * > button {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  justify-self: end;
+}
+
+.deploy-steps :is(.deploy-sentence, .deploy-meta, .deploy-item-sentence) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deploy-steps .deploy-heading {
+  margin: 0;
+  font-weight: var(--weight-500);
+}
+
+.deploy-steps .deploy-sentence,
+.deploy-steps .deploy-meta {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.deploy-steps .deploy-items {
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.deploy-steps .deploy-item {
+  grid-template-columns: 16px 112px minmax(0, 1fr);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.deploy-steps .deploy-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border: var(--border) solid var(--hairline-strong);
+  border-radius: var(--radius-full);
+  color: transparent;
+  font-size: 0;
+}
+
+.deploy-steps .deploy-item[data-ok='true'] .deploy-mark {
+  border-color: var(--pass);
+  background: color-mix(in srgb, var(--pass) 24%, transparent);
+}
+
+.deploy-steps .deploy-action,
+.deploy-steps .deploy-halt-button {
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--control-rest);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  letter-spacing: 0;
+  white-space: nowrap;
+  transition: background-color var(--motion-hover) var(--ease-hover), border-color var(--motion-hover) var(--ease-hover), transform var(--motion-hover) var(--ease-hover);
+}
+
+.deploy-steps .deploy-action:hover:not([disabled]) {
+  background: var(--control-hover);
+}
+
+.deploy-steps :is(.deploy-action, .deploy-halt-button):active:not([disabled]) {
+  transform: scale(0.97);
+}
+
+.deploy-steps .deploy-halt-button {
+  border-color: color-mix(in srgb, var(--fail) 50%, transparent);
+  color: var(--fail);
+}
+
+.deploy-steps .deploy-halt-button[data-halted='true'] {
+  background: color-mix(in srgb, var(--fail) 12%, var(--surface));
+  color: var(--fail);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deploy-steps :is(.deploy-action, .deploy-halt-button):active {
+    transform: none;
+  }
+}
+
+.deploy-steps .deploy-item-label::first-letter {
+  text-transform: capitalize;
+}

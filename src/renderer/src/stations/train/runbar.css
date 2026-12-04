@@ -214,3 +214,9 @@
 .runbar-command[data-composed='no'] {
   display: none;
 }
+
+/* K29: a placeholder is a label, not an example command, so it is set in the sans like any label. */
+.runbar-input::placeholder,
+.runbar-settings::placeholder {
+  font-family: var(--font-sans);
+}

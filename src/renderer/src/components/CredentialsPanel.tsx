@@ -4,7 +4,9 @@ import { UpdatePanel } from './UpdatePanel';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
-import { BookOpen, Code2, Cpu, Info, Palette, Plug, RefreshCw, Search, Server, Shield } from 'lucide-react';
+import { BookOpen, Code2, Cpu, Info, Keyboard, Palette, Plug, RefreshCw, Search, Server, Shield } from 'lucide-react';
+import { Kbd, KbdGroup } from './ui/kbd';
+import { STATION_IDS, stationById } from '@renderer/design/shell';
 import { RegistrySection } from './RegistrySection';
 import { McpSection, SkillsSection } from './ToolsSettings';
 import { Button } from './ui/button';
@@ -24,6 +26,23 @@ import './credentials.css';
  * screen share or a bug report, and the only fix that holds is not having the value at all. That is
  * why the field clears on save and the status line carries a username and nothing else.
  */
+/** The keys this window answers, in the order a person reaches for them. */
+const SHORTCUT_ROWS: readonly { readonly label: string; readonly keys: readonly string[] }[] = [
+  { label: 'New task', keys: ['⌘', 'N'] },
+  { label: 'Commands', keys: ['⌘', 'K'] },
+  { label: 'Open folder', keys: ['⌘', 'O'] },
+  { label: 'Command palette', keys: ['⌘', '⇧', 'P'] },
+  { label: 'Agent', keys: ['⌘', 'J'] },
+  { label: 'Show or hide the sidebar', keys: ['⌘', 'B'] },
+  { label: 'Back', keys: ['⌘', '['] },
+  { label: 'Forward', keys: ['⌘', ']'] },
+  { label: 'Previous task', keys: ['⌥', '↑'] },
+  { label: 'Next task', keys: ['⌥', '↓'] },
+  { label: 'Search settings', keys: ['⌘', 'F'] },
+  { label: 'Shortcuts', keys: ['?'] },
+  ...STATION_IDS.map((station, index) => ({ label: stationById(station).title, keys: ['⌘', String(index + 1)] })),
+];
+
 export function CredentialsPanel({ onClose }: { readonly onClose: () => void }): JSX.Element {
   const [status, setStatus] = useState<CredentialStatus | null>(null);
   /**
@@ -211,7 +230,7 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
     { heading: 'General', items: [{ id: 'settings-appearance', label: 'Appearance', Glyph: Palette }, { id: 'settings-editor', label: 'Editor', Glyph: Code2 }] },
     { heading: 'Agent', items: [{ id: 'settings-model', label: 'Models', Glyph: Cpu }, { id: 'settings-mcp', label: 'MCP servers', Glyph: Server }, { id: 'settings-skills', label: 'Skills', Glyph: BookOpen }] },
     { heading: 'Connections', items: [{ id: 'settings-kaggle', label: 'Integrations', Glyph: Plug }] },
-    { heading: 'App', items: [{ id: 'settings-privacy', label: 'Privacy', Glyph: Shield }, { id: 'settings-updates', label: 'Updates', Glyph: RefreshCw }, { id: 'settings-about', label: 'About', Glyph: Info }] },
+    { heading: 'App', items: [{ id: 'settings-privacy', label: 'Privacy', Glyph: Shield }, { id: 'settings-updates', label: 'Updates', Glyph: RefreshCw }, { id: 'settings-shortcuts', label: 'Shortcuts', Glyph: Keyboard }, { id: 'settings-about', label: 'About', Glyph: Info }] },
   ] as const;
 
   return (
@@ -328,6 +347,23 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
             <SettingsRow title="Diagnostics">
               <DiagnosticsPanel reading={channel} probe={diagnostics} />
             </SettingsRow>
+          </SettingsSection>
+
+          {/* Every key the window answers, after Devin's shortcuts page: one row each, the keys on the right. */}
+          <SettingsSection id="settings-shortcuts" title="Shortcuts">
+            {SHORTCUT_ROWS.map((row) => (
+              <SettingsRow
+                key={row.label}
+                title={row.label}
+                control={
+                  <KbdGroup>
+                    {row.keys.map((key) => (
+                      <Kbd key={key}>{key}</Kbd>
+                    ))}
+                  </KbdGroup>
+                }
+              />
+            ))}
           </SettingsSection>
 
           <SettingsSection id="settings-about" title="About">

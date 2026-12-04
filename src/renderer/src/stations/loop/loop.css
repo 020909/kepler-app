@@ -83,9 +83,13 @@
   background: var(--elevated);
 }
 
-/* A keyboard user sees the ring on the card the field lives in, not a box inside the card. */
+/*
+ * The card the field lives in carries the focus: its edge brightens, as Cursor's and Devin's
+ * composers do, instead of a blue box (a text field is focus-visible on every click, so a blue edge
+ * here was on whenever anyone typed). Strong enough to read as the focus at a glance.
+ */
 .loop-command:has(.loop-input:focus-visible) {
-  border-color: var(--focus);
+  border-color: color-mix(in srgb, var(--ink) 32%, transparent);
 }
 
 /* Transparent rather than removed: forced-colours mode still paints it, and the card carries the ring. */
@@ -1115,7 +1119,6 @@
   border: var(--border) solid color-mix(in srgb, var(--fail) 28%, transparent);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--fail) 6%, var(--surface));
-  animation: loop-rise var(--motion-panel) var(--ease-hover) both;
 }
 
 .loop-error-text {
@@ -1187,7 +1190,6 @@
   border-radius: var(--radius-md);
   background: var(--surface);
   font-size: var(--type-caption);
-  animation: loop-rise var(--motion-panel) var(--ease-hover) both;
 }
 
 .loop-queued-tag {
@@ -1222,16 +1224,8 @@
   font-size: var(--type-micro);
 }
 
-@keyframes loop-rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--motion-menu-rise));
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .loop-error,
-  .loop-queued {
-    animation: none;
-  }
+/* The refusal is the main process's own sentence, lower case; the card reads it as a sentence. */
+.loop-error-line::first-letter {
+  text-transform: capitalize;
 }

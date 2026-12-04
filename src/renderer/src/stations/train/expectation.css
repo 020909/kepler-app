@@ -352,3 +352,8 @@
   font-size: var(--type-label);
   font-weight: var(--weight-500);
 }
+
+/* K29: a placeholder is a label; it reads in the sans like every other label. */
+.expectation-episodes::placeholder {
+  font-family: var(--font-sans);
+}

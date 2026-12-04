@@ -74,7 +74,7 @@ const EMPTY: readonly SurfaceStateRow[] = [
     surface: 'Inspect',
     kind: 'empty',
     title: 'No episode to inspect',
-    sentence: 'Inspect needs a recorded episode: frames, joint positions and the clock they arrived on.',
+    sentence: 'Record an episode to inspect it. Inspect reads its frames, joint positions and the clock they arrived on.',
     action: 'Open a dataset',
     owner: 'surface',
   },
