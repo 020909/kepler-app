@@ -1,0 +1,289 @@
+"""A Kepler model test, as a Kaggle job (K31 Task 1.3).
+
+Kepler fills the three marked values and pushes this file as the kernel's source:
+  CONFIG  the request: models (id, Hub commit, camera renames), benchmark, episodes, seed, rounds
+  DRIVER  sim/kepler_lerobot_eval.py, the driver around LeRobot's evaluator
+  SEQ     sim/kepler_seq.py, the sequential stop (the same rule as Kepler's Rust sidecar)
+
+What it leaves in the output folder, which is everything Kepler reads:
+  episodes.jsonl / kepler_episodes.json   one row per episode: model, task, seed, success, video
+  runs/<label>/round-<n>/eval_info.json   LeRobot's own result for each round, untouched
+  runs/<label>/round-<n>/videos/*.mp4     failures and a few successes; the rest are deleted
+  run.json                                the receipt: versions, lock, GPU, commands, timings, stop
+  lock.txt                                `uv pip freeze` of the environment that ran
+  artefact.json                           every file above with its size and sha256
+
+It never raises out: a failed step is recorded in run.json with the tail of its output and the job
+still writes its receipt and manifest, so Kepler can say why it failed instead of "error".
+
+For a test without a GPU: KEPLER_OUT, KEPLER_SKIP_INSTALL=1 and KEPLER_PYTHON run it against any
+Python that can import `lerobot` (Kepler's tests use a stand-in with the same call shape).
+"""
+
+import hashlib
+import json
+import os
+import pathlib
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+CONFIG = json.loads(__KEPLER_CONFIG__)
+DRIVER = __KEPLER_DRIVER__
+SEQ = __KEPLER_SEQ__
+
+OUT = pathlib.Path(os.environ.get("KEPLER_OUT", "/kaggle/working"))
+WORK = pathlib.Path(os.environ.get("KEPLER_WORK", "/tmp/kepler"))
+VENV = WORK / "venv"
+OUT.mkdir(parents=True, exist_ok=True)
+WORK.mkdir(parents=True, exist_ok=True)
+ROWS = OUT / "episodes.jsonl"
+RECEIPT = {
+    "version": 1,
+    "run": CONFIG["runId"],
+    "config": CONFIG,
+    "status": "running",
+    "steps": [],
+    "rounds": [],
+    "stop": None,
+    "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+}
+
+
+def say(text):
+    print(f"[kepler {time.strftime('%H:%M:%S')}] {text}", flush=True)
+
+
+def save_receipt():
+    (OUT / "run.json").write_text(json.dumps(RECEIPT, indent=2))
+
+
+def step(name, argv, env=None, timeout=None):
+    """One timed command; its whole output goes to logs/<name>.txt and its tail into the receipt."""
+    say(f"{name}: start")
+    started = time.time()
+    entry = {"name": name, "argv": [str(a) for a in argv]}
+    try:
+        done = subprocess.run(
+            [str(a) for a in argv],
+            env={**os.environ, **(env or {})},
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            input="n\n",  # LIBERO's first import asks about a custom dataset folder
+        )
+        entry["code"] = done.returncode
+        text = (done.stdout or "") + "\n--- stderr ---\n" + (done.stderr or "")
+    except subprocess.TimeoutExpired:
+        entry["code"] = "timeout"
+        text = f"timed out after {timeout} s"
+    except Exception as error:  # recorded, never raised: the receipt must still be written
+        entry["code"] = "error"
+        text = repr(error)
+    entry["seconds"] = round(time.time() - started, 1)
+    logs = OUT / "logs"
+    logs.mkdir(exist_ok=True)
+    (logs / f"{name}.txt").write_text(text)
+    entry["tail"] = text[-2000:]
+    RECEIPT["steps"].append(entry)
+    say(f"{name}: code {entry['code']} in {entry['seconds']} s")
+    save_receipt()
+    return entry["code"] == 0
+
+
+def machine():
+    banner = ""
+    try:
+        banner = subprocess.run(["nvidia-smi"], capture_output=True, text=True).stdout
+    except Exception:
+        banner = ""
+    found = re.search(r"CUDA Version:\s*([0-9]+)\.([0-9]+)", banner)
+    gpu = re.search(r"\|\s+\d+\s+([^|]*?)\s{2,}", banner)
+    return {
+        "python": sys.version.split()[0],
+        "platform": platform.platform(),
+        "driver_cuda": None if found is None else f"{found.group(1)}.{found.group(2)}",
+        "gpu": None if gpu is None else gpu.group(1).strip(),
+        "kaggle_image": os.environ.get("KAGGLE_DOCKER_IMAGE") or os.environ.get("KAGGLE_CONTAINER_NAME"),
+    }
+
+
+def torch_index(driver_cuda):
+    if driver_cuda is None:
+        return None
+    major, minor = (int(part) for part in driver_cuda.split("."))
+    if (major, minor) >= (13, 0):
+        return None
+    if (major, minor) >= (12, 8):
+        return "https://download.pytorch.org/whl/cu128"
+    if (major, minor) >= (12, 6):
+        return "https://download.pytorch.org/whl/cu126"
+    return "https://download.pytorch.org/whl/cu124"
+
+
+def install():
+    """A Python 3.12 environment with the pinned LeRobot and the extras this test needs."""
+    if os.environ.get("KEPLER_SKIP_INSTALL") == "1":
+        return os.environ.get("KEPLER_PYTHON", sys.executable)
+    if not step("uv", [sys.executable, "-m", "pip", "install", "-q", "uv"], timeout=600):
+        return None
+    if not step("venv", ["uv", "venv", "--python", CONFIG["python"], VENV], timeout=900):
+        return None
+    python = VENV / "bin" / "python"
+    torch = ["uv", "pip", "install", "--python", python, "torch>=2.7,<2.16", "torchvision>=0.22,<0.30"]
+    index = torch_index(RECEIPT["machine"]["driver_cuda"])
+    if index is not None:
+        torch += ["--index-url", index]
+    if not step("torch", torch, timeout=1800):
+        return None
+    extras = ",".join(CONFIG["extras"])
+    if not step("lerobot", ["uv", "pip", "install", "--python", python, f"lerobot[{extras}]=={CONFIG['pin']}"], timeout=2400):
+        return None
+    lock = subprocess.run(["uv", "pip", "freeze", "--python", str(python)], capture_output=True, text=True).stdout
+    (OUT / "lock.txt").write_text(lock)
+    RECEIPT["lock_sha256"] = hashlib.sha256(lock.encode()).hexdigest()
+    if CONFIG["benchmark"]["needsEgl"]:
+        egl = subprocess.run("ldconfig -p | grep -c libEGL.so", shell=True, capture_output=True, text=True).stdout.strip()
+        if egl in ("", "0"):
+            step("egl", ["bash", "-lc", "apt-get update -qq && apt-get install -y -qq libegl1 libgl1 libglvnd0"], timeout=900)
+    return str(python)
+
+
+def read_rows():
+    if not ROWS.exists():
+        return []
+    return [json.loads(line) for line in ROWS.read_text().splitlines() if line.strip()]
+
+
+def key(row):
+    return (row["task_group"], row["task_id"], row["seed"])
+
+
+def paired_counts(rows, first, second):
+    """Wins for the second model (it solved what the first did not), losses, and ties."""
+    by_label = {}
+    for row in rows:
+        by_label.setdefault(row["label"], {})[key(row)] = bool(row["success"])
+    a = by_label.get(first, {})
+    b = by_label.get(second, {})
+    wins = losses = ties = 0
+    for episode in sorted(set(a) & set(b), key=lambda k: (str(k[0]), k[1] if k[1] is not None else -1, k[2])):
+        if b[episode] and not a[episode]:
+            wins += 1
+        elif a[episode] and not b[episode]:
+            losses += 1
+        else:
+            ties += 1
+    return wins, losses, ties
+
+
+def evaluate(python, model, done, count):
+    benchmark = CONFIG["benchmark"]
+    folder = OUT / "runs" / model["label"] / f"round-{done // CONFIG['roundSize']}"
+    argv = [
+        python,
+        WORK / "kepler_lerobot_eval.py",
+        f"--policy.path={model['id']}",
+        f"--policy.pretrained_revision={model['revision']}",
+        f"--env.type={benchmark['envType']}",
+        f"--eval.n_episodes={count}",
+        f"--eval.batch_size={min(count, 10)}",
+        f"--seed={CONFIG['seed'] + done}",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        f"--output_dir={folder}",
+    ]
+    if benchmark["envTask"]:
+        argv.insert(5, f"--env.task={benchmark['envTask']}")
+    if model["renameMap"]:
+        argv.append(f"--rename_map={json.dumps(model['renameMap'])}")
+    env = {"KEPLER_ROWS": str(ROWS), "KEPLER_LABEL": model["label"], "KEPLER_EPISODE_OFFSET": str(done)}
+    if benchmark["needsEgl"]:
+        env.update({"MUJOCO_GL": "egl", "PYOPENGL_PLATFORM": "egl"})
+    return step(f"eval-{model['label']}-{done}", argv, env=env, timeout=4 * 3600)
+
+
+def prune_videos(rows):
+    """Keep every failure on video and the first few successes per model; delete the rest."""
+    kept_successes = {}
+    for row in rows:
+        video = row.get("video")
+        if not video:
+            continue
+        path = pathlib.Path(video)
+        keep = not row["success"] or kept_successes.get(row["label"], 0) < CONFIG["keepSuccessVideos"]
+        if keep and row["success"]:
+            kept_successes[row["label"]] = kept_successes.get(row["label"], 0) + 1
+        if keep and path.exists():
+            row["video"] = str(path.relative_to(OUT)) if path.is_relative_to(OUT) else None
+        else:
+            if path.exists():
+                path.unlink()
+            row["video"] = None
+    return rows
+
+
+def manifest():
+    entries = []
+    for path in sorted(OUT.rglob("*")):
+        if not path.is_file() or path.name == "artefact.json":
+            continue
+        data = path.read_bytes()
+        entries.append({"path": str(path.relative_to(OUT)), "bytes": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest()})
+    (OUT / "artefact.json").write_text(json.dumps({"version": 1, "run": CONFIG["runId"], "layout": "kepler-model-test", "entries": entries}, indent=2))
+
+
+def main():
+    RECEIPT["machine"] = machine()
+    save_receipt()
+    (WORK / "kepler_lerobot_eval.py").write_text(DRIVER)
+    (WORK / "kepler_seq.py").write_text(SEQ)
+    sys.path.insert(0, str(WORK))
+    import kepler_seq
+
+    python = install()
+    if python is None:
+        RECEIPT["status"] = "failed"
+        RECEIPT["reason"] = f"setup failed at {RECEIPT['steps'][-1]['name']}"
+    else:
+        models = CONFIG["models"]
+        budget = CONFIG["episodesPerTask"]
+        done = 0
+        failed = False
+        while done < budget and not failed:
+            count = min(CONFIG["roundSize"], budget - done)
+            for model in models:
+                if not evaluate(python, model, done, count):
+                    failed = True
+                    RECEIPT["reason"] = f"{model['id']} failed in round {done // CONFIG['roundSize']}"
+                    break
+            if failed:
+                break
+            done += count
+            reading = None
+            if len(models) == 2 and CONFIG.get("confidence"):
+                wins, losses, ties = paired_counts(read_rows(), models[0]["label"], models[1]["label"])
+                reading = {**kepler_seq.read(wins, losses, CONFIG["confidence"]), "ties": ties, "episodesPerTask": done}
+            RECEIPT["rounds"].append({"episodesPerTask": done, "reading": reading})
+            save_receipt()
+            if reading is not None and reading["decided"] and done < budget:
+                RECEIPT["stop"] = {"episodesPerTask": done, "budget": budget, "side": reading["side"]}
+                say(f"stopped early after {done} episodes per task: {reading['side']}")
+                break
+        RECEIPT["status"] = "failed" if failed else "done"
+        RECEIPT["episodesPerTask"] = done
+
+    rows = prune_videos(read_rows())
+    (OUT / "kepler_episodes.json").write_text(json.dumps({"version": 1, "run": CONFIG["runId"], "rows": rows}, indent=2))
+    RECEIPT["finished"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    RECEIPT["episodes"] = len(rows)
+    save_receipt()
+    shutil.rmtree(OUT / "__pycache__", ignore_errors=True)
+    manifest()
+    say(f"{RECEIPT['status']}: {len(rows)} episodes")
+
+
+main()

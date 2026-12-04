@@ -57,10 +57,14 @@ def eval_main():
     seed = int(_arg("seed", "1000"))
     runner = partial(run_one, n_episodes=n, max_episodes_rendered=10, videos_dir=out / "videos", start_seed=seed)
     per_task = []
-    for task_id in range(2):
+    successes = []
+    for task_id in range(int(os.environ.get("FAKE_TASKS", "2"))):
         tg, tid, metrics = runner("libero_spatial", task_id, None)
         per_task.append({"task_group": tg, "task_id": tid, "metrics": metrics})
-    (out / "eval_info.json").write_text(json.dumps({"per_task": per_task}))
+        successes += metrics["successes"]
+    # LeRobot 0.7.0's shape: per_task, per_group and overall with its own counts.
+    overall = {"n_episodes": len(successes), "n_success": sum(successes), "pc_success": 100.0 * sum(successes) / max(1, len(successes))}
+    (out / "eval_info.json").write_text(json.dumps({"per_task": per_task, "per_group": {"libero_spatial": overall}, "overall": overall}))
 
 
 def main():

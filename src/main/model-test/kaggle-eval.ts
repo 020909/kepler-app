@@ -1,0 +1,348 @@
+/**
+ * Model tests on a free Kaggle T4 (K31 Task 1.3).
+ *
+ *   start ──► checking ──► queued ──► running ──► collecting ──► done
+ *                │            │          │             │
+ *                └─ refused   └─ failed  └─ failed     └─ failed (a file missing or changed)
+ *   cancel from queued or running ──► cancelled (Kaggle has no delete; the job may run on)
+ *
+ * Every run is written to `<userData>/model-tests.json` the moment its state changes, so a closed
+ * app resumes polling on launch from the record rather than forgetting a job that is spending the
+ * week's quota. The GPU session goes in the same attempt book the app counts the week from.
+ *
+ * What lands is a LeRobot-style folder, `<project>/outputs/eval/<date>/<time>_kepler-<run>/`, with
+ * every file the job declared verified against its size and sha256 before the run is called done.
+ */
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { AttemptBook } from '../attempts/index.ts';
+import { readQuota } from '../quota/index.ts';
+import { collectArtefact } from '../remote/collect.ts';
+import { checkCompat } from './compat.ts';
+import { buildEvalKernel, type KernelModel, type KernelSources } from './kernel.ts';
+import { formatHours } from '../../shared/quota.ts';
+import type { RemoteDriver, RemoteReport } from '../../shared/remote.ts';
+import {
+  benchmarkById,
+  estimateGpuMinutes,
+  FINAL_STATES,
+  requestRefusal,
+  type Compatibility,
+  type ModelInspection,
+  type ModelTestRequest,
+  type ModelTestRun,
+  type ModelTestState,
+} from '../../shared/model-test.ts';
+
+/** A run as the store keeps it: what the screen shows, plus how to find the job again. */
+export interface ModelTestRecord extends ModelTestRun {
+  /** The model compared against the first, when this is a comparison. */
+  readonly compareWith: string | null;
+  /** Whether every model ran on Kepler's verified list (D4); an unverified run cannot be signed. */
+  readonly verified: boolean;
+  readonly kaggle: { readonly slug: string; readonly foreignId: string | null; readonly attemptId: string } | null;
+  /** The request with its commits resolved, which is what the job was actually told. */
+  readonly revisions: readonly string[];
+}
+
+export interface ModelTestDeps {
+  readonly storeFile: string;
+  readonly book: AttemptBook;
+  /** The Kaggle account name the job's slug lives under. */
+  readonly username: () => Promise<string>;
+  /** A driver for one job; `kernelText` is absent when only polling a job already pushed. */
+  readonly driverFor: (slug: string, kernelText?: string) => RemoteDriver;
+  readonly inspect: (id: string, revision: string | null) => Promise<ModelInspection>;
+  readonly sources: () => Promise<KernelSources>;
+  /** Where results land: the open project's folder, or Kepler's own when none is open. */
+  readonly outputRoot: () => string;
+  readonly now?: () => Date;
+}
+
+/** What `check` answers before anything is spent: each model read, each judged against the benchmark. */
+export interface ModelTestCheck {
+  readonly models: readonly ModelInspection[];
+  readonly compat: readonly Compatibility[];
+  /** GPU minutes the run would hold, or null when the benchmark has not been timed. */
+  readonly gpuMinutes: number | null;
+  /** The line under Run: minutes and what the week has left, by Kepler's count. */
+  readonly budgetLine: string;
+}
+
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+function stamp(date: Date): { day: string; time: string } {
+  return {
+    day: `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    time: `${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`,
+  };
+}
+
+/** The key two identical requests share, so a second click returns the run the first one started. */
+export function requestKey(request: ModelTestRequest, compareWith: string | null): string {
+  return [request.modelId, request.revision ?? 'head', compareWith ?? '', request.benchmark, request.episodes, request.seed, request.runner].join('|');
+}
+
+export class KaggleModelTests {
+  private readonly deps: ModelTestDeps;
+  private readonly now: () => Date;
+  /** Polls in flight per run, so two timers never collect the same job twice. */
+  private readonly busy = new Map<string, Promise<ModelTestRecord>>();
+
+  constructor(deps: ModelTestDeps) {
+    this.deps = deps;
+    this.now = deps.now ?? (() => new Date());
+  }
+
+  // The store ------------------------------------------------------------------------------------
+
+  async list(): Promise<ModelTestRecord[]> {
+    const text = await readFile(this.deps.storeFile, 'utf8').catch(() => null);
+    if (text === null) return [];
+    try {
+      const parsed = JSON.parse(text) as { runs?: ModelTestRecord[] };
+      return Array.isArray(parsed.runs) ? parsed.runs : [];
+    } catch {
+      /** A store that does not parse is kept aside, never overwritten blind. */
+      await rename(this.deps.storeFile, `${this.deps.storeFile}.unreadable-${String(Date.now())}`).catch(() => undefined);
+      return [];
+    }
+  }
+
+  async get(id: string): Promise<ModelTestRecord | null> {
+    return (await this.list()).find((run) => run.id === id) ?? null;
+  }
+
+  private async put(run: ModelTestRecord): Promise<ModelTestRecord> {
+    const runs = (await this.list()).filter((entry) => entry.id !== run.id);
+    runs.unshift(run);
+    await mkdir(path.dirname(this.deps.storeFile), { recursive: true });
+    const partial = `${this.deps.storeFile}.part`;
+    await writeFile(partial, `${JSON.stringify({ version: 1, runs }, null, 2)}\n`);
+    await rename(partial, this.deps.storeFile);
+    return run;
+  }
+
+  private async update(run: ModelTestRecord, change: Partial<ModelTestRecord>): Promise<ModelTestRecord> {
+    const next = { ...run, ...change };
+    const final = FINAL_STATES.includes(next.state);
+    return this.put({ ...next, finishedAt: final ? (next.finishedAt ?? this.now().toISOString()) : null });
+  }
+
+  // Before anything is spent ---------------------------------------------------------------------
+
+  async check(request: ModelTestRequest, compareWith: string | null = null): Promise<ModelTestCheck> {
+    const benchmark = benchmarkById(request.benchmark);
+    if (benchmark === null) throw new Error(`Kepler has no benchmark called "${request.benchmark}"`);
+    const ids = compareWith === null ? [request.modelId] : [request.modelId, compareWith];
+    const models = await Promise.all(ids.map((id, index) => this.deps.inspect(id, index === 0 ? request.revision : null)));
+    const compat = models.map((model) => checkCompat(model, benchmark, request.runner));
+    const gpuMinutes = estimateGpuMinutes(benchmark, request.episodes, ids.length);
+    const quota = readQuota(this.deps.book, this.now());
+    const left = `${formatHours(quota.remainingHours)} h left this week by Kepler's count`;
+    const budgetLine =
+      gpuMinutes === null ? `GPU time not measured yet for ${benchmark.title} · ${left}` : `About ${String(gpuMinutes)} GPU minutes · ${left}`;
+    return { models, compat, gpuMinutes, budgetLine };
+  }
+
+  // Start ----------------------------------------------------------------------------------------
+
+  async start(request: ModelTestRequest, compareWith: string | null = null): Promise<ModelTestRecord> {
+    const refusedFor = requestRefusal(request);
+    if (refusedFor !== null) throw new Error(refusedFor);
+    if (request.runner !== 'kaggle') throw new Error('this runner only starts Kaggle jobs');
+    const key = requestKey(request, compareWith);
+    const open = (await this.list()).find(
+      (run) => !FINAL_STATES.includes(run.state) && requestKey(run.request, run.compareWith) === key,
+    );
+    if (open !== undefined) return open;
+
+    const now = this.now();
+    const { day, time } = stamp(now);
+    const id = `mt-${day.replaceAll('-', '')}-${time.replaceAll('-', '')}-${createHash('sha256').update(key + now.toISOString()).digest('hex').slice(0, 6)}`;
+    const folder = path.join(this.deps.outputRoot(), 'outputs', 'eval', day, `${time}_kepler-${id}`);
+    let run: ModelTestRecord = await this.put({
+      id,
+      request,
+      compareWith,
+      state: 'checking',
+      folder,
+      startedAt: now.toISOString(),
+      finishedAt: null,
+      line: 'Checking the model',
+      sentence: `Reading ${request.modelId} from the Hugging Face Hub and checking it fits the benchmark.`,
+      verified: false,
+      kaggle: null,
+      revisions: [],
+    });
+
+    let check: ModelTestCheck;
+    try {
+      check = await this.check(request, compareWith);
+    } catch (error) {
+      const said = error instanceof Error ? error.message : String(error);
+      return this.update(run, { state: 'refused', line: "Couldn't read the model", sentence: `${said}.` });
+    }
+    const refusal = check.compat.find((answer) => !answer.ok);
+    if (refusal !== undefined) return this.update(run, { state: 'refused', line: refusal.line, sentence: refusal.sentence });
+
+    const quota = readQuota(this.deps.book, now);
+    const minutes = check.gpuMinutes ?? quota.hoursPerRun * 60;
+    if (quota.remainingHours * 60 < minutes) {
+      return this.update(run, {
+        state: 'refused',
+        line: 'Not enough Kaggle time this week',
+        sentence: `This test needs about ${String(Math.ceil(minutes))} GPU minutes and Kepler counts ${formatHours(quota.remainingHours)} h left until ${quota.resetsAt.slice(0, 10)}.`,
+      });
+    }
+
+    const benchmark = benchmarkById(request.benchmark)!;
+    const models: KernelModel[] = check.models.map((model, index) => {
+      const answer = check.compat[index]!;
+      return { label: index === 0 ? 'a' : 'b', id: model.id, revision: model.revision, renameMap: answer.ok ? answer.renameMap : {} };
+    });
+    const extras = [...new Set(check.compat.flatMap((answer) => (answer.ok ? answer.extras : [])))];
+    const verified = check.compat.every((answer) => answer.ok && answer.verified);
+    const kernelText = buildEvalKernel(
+      { runId: id, models, benchmark, episodesPerTask: request.episodes, seed: request.seed, extras },
+      await this.deps.sources(),
+    );
+    const slug = `${await this.deps.username()}/kepler-${id}`;
+    const attemptId = `model-test-${id}`;
+    await mkdir(folder, { recursive: true });
+    const configFile = path.join(folder, 'request.json');
+    await writeFile(configFile, `${JSON.stringify({ request, compareWith, revisions: models.map((model) => model.revision), slug }, null, 2)}\n`);
+    this.deps.book.plan({ attemptId, argv: ['kaggle:model-test', id, '--out', folder], cwd: folder, configFile, gpu: true });
+    run = await this.update(run, {
+      verified,
+      revisions: models.map((model) => model.revision),
+      kaggle: { slug, foreignId: null, attemptId },
+      line: 'Sending to Kaggle',
+      sentence: `Pushing a private Kaggle job for ${models.map((model) => model.id).join(' vs ')} on ${benchmark.title}.`,
+    });
+
+    try {
+      const pushed = await this.deps.driverFor(slug, kernelText).submit(
+        { env: benchmark.envType, episodes: request.episodes, seed: request.seed, policy: request.modelId, params: {}, gpu: true },
+        folder,
+      );
+      this.deps.book.observed(attemptId, 'starting', pushed.report.note ?? null);
+      return this.update(run, {
+        state: 'queued',
+        kaggle: { slug, foreignId: pushed.foreignId, attemptId },
+        line: 'Waiting for a Kaggle GPU',
+        sentence: `Kaggle accepted the job (${pushed.foreignId}); it starts when a free T4 is available.`,
+      });
+    } catch (error) {
+      const said = error instanceof Error ? error.message : String(error);
+      this.deps.book.refused(attemptId, said);
+      return this.update(run, { state: 'failed', line: 'Kaggle refused the job', sentence: `${said}.` });
+    }
+  }
+
+  // Poll and collect -----------------------------------------------------------------------------
+
+  /** Ask Kaggle once about a run, and collect it if it has finished. Concurrent calls share one ask. */
+  async poll(id: string): Promise<ModelTestRecord> {
+    const inFlight = this.busy.get(id);
+    if (inFlight !== undefined) return inFlight;
+    const work = this.pollOnce(id).finally(() => this.busy.delete(id));
+    this.busy.set(id, work);
+    return work;
+  }
+
+  /** Poll every run that is not finished, which is what the app does on launch. */
+  async resumeAll(): Promise<ModelTestRecord[]> {
+    const open = (await this.list()).filter((run) => !FINAL_STATES.includes(run.state) && run.kaggle?.foreignId != null);
+    return Promise.all(open.map((run) => this.poll(run.id)));
+  }
+
+  async cancel(id: string): Promise<ModelTestRecord> {
+    const run = await this.get(id);
+    if (run === null) throw new Error(`there is no model test ${id}`);
+    if (FINAL_STATES.includes(run.state)) return run;
+    if (run.kaggle !== null) this.deps.book.observed(run.kaggle.attemptId, 'unknown', 'cancelled in Kepler');
+    return this.update(run, {
+      state: 'cancelled',
+      line: 'Cancelled',
+      sentence: 'Kepler stopped following this job. Kaggle has no way to delete it from here, so it may keep using GPU time until it ends; stop it on kaggle.com to be sure.',
+    });
+  }
+
+  private async pollOnce(id: string): Promise<ModelTestRecord> {
+    const run = await this.get(id);
+    if (run === null) throw new Error(`there is no model test ${id}`);
+    if (FINAL_STATES.includes(run.state) || run.kaggle === null || run.kaggle.foreignId === null || run.folder === null) return run;
+    const { foreignId, attemptId } = run.kaggle;
+    const driver = this.deps.driverFor(run.kaggle.slug);
+    let report: RemoteReport;
+    try {
+      report = await driver.poll(foreignId, run.folder);
+    } catch (error) {
+      report = { state: 'lost', note: error instanceof Error ? error.message : String(error) };
+    }
+    const at = this.now();
+    const clock = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+    if (report.state === 'lost') {
+      return this.update(run, { line: `Kaggle unreachable at ${clock}`, sentence: `Kepler could not ask Kaggle about the job at ${clock}: ${report.note ?? 'no answer'}. It will ask again.` });
+    }
+    if (report.state === 'queued' || report.state === 'running') {
+      this.deps.book.observed(attemptId, report.state === 'queued' ? 'starting' : 'running', report.note ?? null);
+      const state: ModelTestState = report.state;
+      return this.update(run, {
+        state,
+        line: state === 'queued' ? 'Waiting for a Kaggle GPU' : `Running on Kaggle · seen ${clock}`,
+        sentence: report.note ?? (state === 'queued' ? 'The job is queued for a free T4.' : 'The job is running on a free T4.'),
+      });
+    }
+    if (report.state === 'failed') {
+      this.deps.book.exited(attemptId, 1);
+      return this.update(run, { state: 'failed', line: 'The run failed', sentence: `${report.note ?? 'Kaggle reported an error'}.` });
+    }
+
+    const collecting = await this.update(run, { state: 'collecting', line: 'Bringing the results home', sentence: 'The job finished; Kepler is downloading and checking every file it declared.' });
+    if (report.artefact === undefined) {
+      this.deps.book.exited(attemptId, 1);
+      return this.update(collecting, { state: 'failed', line: 'The job declared no files', sentence: `The job finished without an artefact.json, so there is nothing Kepler can verify. ${report.note ?? ''}`.trim() });
+    }
+    const read = driver.readArtefact;
+    const collected = await collectArtefact({
+      folder: run.folder,
+      manifest: report.artefact,
+      read: async (entry) => (read === undefined ? null : read.call(driver, foreignId, entry)),
+    });
+    if (collected.refusals.length > 0) {
+      this.deps.book.exited(attemptId, 1);
+      const first = collected.refusals[0]!;
+      return this.update(collecting, {
+        state: 'failed',
+        line: `${String(collected.refusals.length)} file${collected.refusals.length === 1 ? '' : 's'} did not arrive intact`,
+        sentence: `Kepler refused the results because ${first.path} ${first.kind === 'missing' ? 'never arrived' : `arrived with a different ${first.kind}`}; a partial run is never scored.`,
+      });
+    }
+    const receipt = JSON.parse(await readFile(path.join(run.folder, 'run.json'), 'utf8')) as {
+      status?: string;
+      reason?: string;
+      stop?: { episodesPerTask: number; budget: number } | null;
+    };
+    if (receipt.status !== 'done') {
+      this.deps.book.exited(attemptId, 1);
+      return this.update(collecting, {
+        state: 'failed',
+        line: 'The run failed',
+        sentence: `${receipt.reason ?? 'The job did not finish'}; its logs are in the run folder under logs/.`,
+      });
+    }
+    this.deps.book.exited(attemptId, 0);
+    const stopped = receipt.stop ?? null;
+    return this.update(collecting, {
+      state: 'done',
+      line: stopped === null ? 'Done' : `Stopped early at ${String(stopped.episodesPerTask)} of ${String(stopped.budget)}`,
+      sentence:
+        stopped === null
+          ? 'Every episode ran and every file arrived intact.'
+          : `The comparison was decided after ${String(stopped.episodesPerTask)} of ${String(stopped.budget)} episodes per task, so the job stopped and saved the rest of the GPU time.`,
+    });
+  }
+}
