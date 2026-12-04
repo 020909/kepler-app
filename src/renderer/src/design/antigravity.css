@@ -718,3 +718,49 @@ button.loop-context-pill:hover {
 :root:root .wb-vocabulary-sentence::first-letter {
   text-transform: capitalize;
 }
+
+/* Visualise: the header row carries the filter on the right; it opens as a panel over the page. */
+:root:root .station.episode-station {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  column-gap: var(--space-16);
+  row-gap: var(--space-12);
+  overflow-y: auto;
+}
+
+:root:root .station.episode-station > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+:root:root .station.episode-station > .station-head {
+  grid-column: 1;
+  grid-row: 1;
+  align-items: center;
+  min-height: 32px;
+}
+
+:root:root .station.episode-station > .episode-filter {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  align-self: center;
+}
+
+:root:root .episode-filter[open] .episode-filter-summary {
+  margin-bottom: 0;
+}
+
+:root:root .episode-filter > .query-builder {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + var(--space-4));
+  right: 0;
+  width: min(720px, 70vw);
+  padding: var(--space-12);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-lg);
+  background: var(--elevated);
+  box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--void) 50%, transparent);
+}

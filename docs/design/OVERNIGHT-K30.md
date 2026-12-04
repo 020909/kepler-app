@@ -28,7 +28,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
       Hugging Face, GitHub, local filesystem) and a Skills gallery; keep the sheet the owner likes.
 - [x] Evaluate (template is fine: the column is narrower beside the inspector) (title sits at the left, not in the 896 column; check `.station.evaluate`'s wrapper), then with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
 - [ ] Record connected state and Deploy: page template, step list polish.
-- [ ] Visualise: header row with Filter pill on the right; 3D panel chrome (chips on the canvas).
+- [x] Visualise: header row with Filter pill on the right; 3D panel chrome (chips on the canvas).
 - [x] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
 - [x] Command palette ⌘⇧P and ⌘K actions: Antigravity search pill look, grouped results, keys right.
 - [x] Agent thread: tool-call rows like Cursor's ("Read file", "Ran command") with icons, folded.
@@ -50,3 +50,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 03:30 First launch asks what Kepler should call you; Home greets by it
 - 04:00 Light theme checked on five pages (holds); Train's side note unboxed; Vocabulary lines in sentence case
 - 04:30 Security: every IPC channel answers only Kepler's own page (guardedIpc at the one registrar); Filesystem connector refuses without a project
+- 05:00 Visualise: Filter pill in the header row, opening as a floating panel
