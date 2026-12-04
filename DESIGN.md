@@ -122,3 +122,17 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 ## The Antigravity layer (K29)
 
 `design/antigravity.css` holds the values read from Antigravity's running window: a 1 px sidebar divider at 6 % white, the sidebar list fading over its last 32 px, 28 px round header buttons, 20 px round section actions, Home's 112 px faded mark under a blue top glow and a greeting by name (Settings › Appearance › Your name; none by default), and the composer as a dark tray holding the context pills over a lighter 20 px card with a round add and a white send circle. Shadows are allowed on the composer and on popovers only.
+
+## The Cursor layer and the K30 pages
+
+`design/cursor.css` holds the values read from Cursor's shipped workbench stylesheet, used where Kepler is an editor: Code's 35 px titles and tabs, 22 px explorer rows at 13 px with indent guides on hover, published-model rows whose actions appear on hover, and the palette at Cursor's quick-input numbers (580 px wide, 8 px radius, a ring and a layered shadow, 32 px rows, keys on the right). Everything else follows Antigravity (`design/antigravity.css`):
+
+- **Page template:** every station is one 896 px column with 32 px padding, title at 24/32, actions in the header row on the right (Visualise's Filter opens as a floating panel). Deploy lives inside Train under the Fit | Deploy switch and draws no second title.
+- **Empty states:** left aligned in the column, one line and one action, on the page ground, never a centred card (Record with no robot, Evaluate, Code).
+- **Rows:** borderless with a status dot (Project), section labels 12/450 and 14/20 rows without rules (Inspector), the verdict as one featured card (Evaluate).
+- **Agent thread:** tool calls as one line each (icon, verb, target, time), output folded, a blocked call in red.
+- **First launch:** asks what Kepler should call you (optional); Home greets by it.
+- **Connectors:** Settings › Connectors offers Hugging Face, GitHub and a project-scoped Filesystem MCP server, each with one line and an outline Add.
+- **Security:** every IPC channel answers only Kepler's own renderer (`src/main/ipc/trusted.ts`, mounted once at the registrar).
+
+Before and after, every page: `docs/design/sota-frames/kepler/before-after-k30.jpg`.

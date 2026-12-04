@@ -78,9 +78,15 @@ can touch files. Kepler: consent sheet (⌘⇧E) and the agent's per-call rows. 
 | Project | rows carry their own action on hover; no second nav | capability rows open their station on hover; the duplicate station-button row is gone; import folded behind one button |
 | Settings | search field | search over every row and section, ⌘F |
 
+## K30 (overnight, 4 Dec 2026)
+
+Each page was taken to whichever reference fits it: Cursor for Code and the palette (an editor), Antigravity for everything else (an agent manager). Done: first launch, Code, Connectors, Evaluate, Inspector, palette and ⌘K, agent tool-call rows, the name greeting, a light theme check, IPC sender validation, gate timing, Visualise header, Deploy and Record. Sheet: `sota-frames/kepler/before-after-k30.jpg`.
+
 ## Not done, honestly
 
-- Stop a run: needs main-process cancel (Capy).
-- Real running frames from Cursor/Devin/Antigravity: would spend money.
-- Air: not captured (expired build). Antigravity IDE: empty state only.
+- Stop a run: done in K29 (main-process cancel, `kepler:experiment:cancel`).
+- Real running frames from Cursor and Antigravity: would spend money, so streaming states are matched from the code and idle screens only.
+- Record with a robot connected has no capture scene (no robot on this machine); its nine checks are unchanged since K28.
+- Air and Devin: dropped by the owner's call.
 - A shortcuts page (Devin has one).
+- Skills gallery in Settings: not built; Connectors only.

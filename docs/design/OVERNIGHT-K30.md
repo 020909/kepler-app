@@ -36,7 +36,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Light theme pass on every page (Train, Evaluate, Code, Data, Settings checked; holds).
 - [x] Security (sender validation on every IPC channel; Filesystem connector needs an open project; CSP strict): review new IPC (`kepler:experiment:cancel`) and settings writes; CSP check.
 - [x] Performance: episode table holds its frame budget alone (3/3); the gate now runs the three timing tests serially after the parallel suite, so they measure Kepler and not the machine's load.
-- [ ] Docs: update DESIGN.md and sota-gaps.md with what changed; before/after sheet at the end.
+- [x] Docs: update DESIGN.md and sota-gaps.md with what changed; before/after sheet at the end.
 
 ## Log
 (append one line per wake: time, item, commit)
@@ -53,3 +53,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 05:00 Visualise: Filter pill in the header row, opening as a floating panel
 - 05:20 Gate: timing tests (episode budget, MuJoCo timeout, hub resume) run serially after the suite; same 3,100 tests, no flakes
 - 06:00 Deploy sits in Train's column under the Fit | Deploy switch (no second title or inset); Record with no robot is a left-aligned empty state on the page ground
+- 06:20 Docs: DESIGN.md gains the Cursor layer and K30 page rules; sota-gaps.md the K30 round and an honest not-done list; before/after sheet of 14 pages (before-after-k30.jpg)
