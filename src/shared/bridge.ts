@@ -26,6 +26,11 @@ import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } fro
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
 import type { FitScore } from '../main/fit/score.ts';
+import type { ModelTestScoreView } from '../main/ipc/model-test.ts';
+import type { ModelTestCheck, ModelTestRecord } from '../main/model-test/kaggle-eval.ts';
+import type { Comparison } from '../main/model-test/score.ts';
+import type { SignedModelTest } from '../main/model-test/sign.ts';
+import type { HubModelCard, ModelTestRequest } from './model-test.ts';
 import type { SweepDefinition, SweepRecord } from './sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
 import type { ChangeDraft, ChangePrice, ChangePriceRequest } from '../main/config/draft.ts';
@@ -738,6 +743,22 @@ export interface KeplerBridge {
    * that brings part of it home. Public datasets need no account, so the search and the card work on
    * a first launch with nothing configured.
    */
+  /**
+   * Testing a robot model (K31, M1): search the Hub's LeRobot models, check one against a benchmark,
+   * start it on Kaggle, follow it, and read its score, simulator faults and paired comparison.
+   */
+  modelTestSearch(request: { readonly query: string; readonly limit?: number }): Promise<{ results: HubModelCard[]; refusal: string | null }>;
+  modelTestCheck(request: { readonly request: ModelTestRequest; readonly compareWith?: string | null }): Promise<ModelTestCheck>;
+  modelTestStart(request: {
+    readonly request: ModelTestRequest;
+    readonly compareWith?: string | null;
+    readonly project?: string | null;
+  }): Promise<ModelTestRecord>;
+  modelTestList(): Promise<ModelTestRecord[]>;
+  modelTestCancel(request: { readonly id: string }): Promise<ModelTestRecord>;
+  modelTestScore(request: { readonly id: string; readonly label?: 'a' | 'b' }): Promise<ModelTestScoreView>;
+  modelTestCompare(request: { readonly first: string; readonly second?: string }): Promise<Comparison>;
+  modelTestSign(request: { readonly id: string; readonly label?: 'a' | 'b' }): Promise<SignedModelTest>;
   hubSearch(request: { readonly query: string; readonly limit?: number }): Promise<HubSearch>;
   hubInspect(request: { readonly id: string }): Promise<HubDatasetInfo>;
   hubFetch(request: {

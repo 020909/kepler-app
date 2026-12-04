@@ -71,6 +71,11 @@ function gigabytes(bytes: number): string {
   return `${(bytes / 1e9).toFixed(1)} GB`;
 }
 
+/** "an 8-number", "a 14-number": the article a spoken number takes. */
+function article(count: number): string {
+  return /^(8|11|18)(\d{2})*$/.test(String(count)) || /^8/.test(String(count)) ? 'an' : 'a';
+}
+
 function refused(line: string, sentence: string): Compatibility {
   return { ok: false, line, sentence };
 }
@@ -106,7 +111,7 @@ export function checkCompat(model: ModelInspection, benchmark: Benchmark, runner
   const state = model.inputs.find((feature) => feature.kind === 'STATE');
   if (state !== undefined && state.shape[0] !== benchmark.stateDim) {
     return refused(
-      `Expects a ${String(state.shape[0])}-number state`,
+      `Expects ${article(state.shape[0] ?? 0)} ${String(state.shape[0])}-number state`,
       `${name} expects a robot state of ${String(state.shape[0])} numbers and ${benchmark.title} gives ${String(benchmark.stateDim)}, so it was trained for a different robot.`,
     );
   }

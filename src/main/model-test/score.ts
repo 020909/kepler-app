@@ -285,14 +285,14 @@ export async function compareModelTests(
   const highPoints = difference.high * 100;
   const verdict =
     difference.low > 0 ? `${second.modelId} is better by ${delta.toFixed(0)} points` : difference.high < 0 ? `${first.modelId} is better by ${(-delta).toFixed(0)} points` : 'No clear difference yet';
+  const short = (id: string): string => id.split('/').pop() ?? id;
+  const winner = difference.low > 0 ? short(second.modelId) : difference.high < 0 ? short(first.modelId) : null;
   const line =
-    stoppedEarly !== null
-      ? `Stopped at ${String(stoppedEarly.episodesPerTask)} episodes: ${reading.side === 'ahead' ? 'B is better' : 'A is better'}`
-      : difference.low > 0
-        ? `B is better by ${delta.toFixed(0)} points`
-        : difference.high < 0
-          ? `A is better by ${(-delta).toFixed(0)} points`
-          : 'No clear difference yet';
+    stoppedEarly !== null && winner !== null
+      ? `${winner} is better · stopped at ${String(stoppedEarly.episodesPerTask)} per task`
+      : winner !== null
+        ? `${winner} is better by ${Math.abs(delta).toFixed(0)} points`
+        : 'No clear difference yet';
   return {
     ok: true,
     first,

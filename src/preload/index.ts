@@ -826,6 +826,32 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:intake:convert', request) as Promise<IntakeReport>;
   },
 
+  /** Testing a robot model (K31): every call is one of the model-test channels, nothing else. */
+  modelTestSearch(request) {
+    return ipcRenderer.invoke('kepler:model-test:search', request);
+  },
+  modelTestCheck(request) {
+    return ipcRenderer.invoke('kepler:model-test:check', request);
+  },
+  modelTestStart(request) {
+    return ipcRenderer.invoke('kepler:model-test:start', request);
+  },
+  modelTestList() {
+    return ipcRenderer.invoke('kepler:model-test:list');
+  },
+  modelTestCancel(request) {
+    return ipcRenderer.invoke('kepler:model-test:cancel', request);
+  },
+  modelTestScore(request) {
+    return ipcRenderer.invoke('kepler:model-test:score', request);
+  },
+  modelTestCompare(request) {
+    return ipcRenderer.invoke('kepler:model-test:compare', request);
+  },
+  modelTestSign(request) {
+    return ipcRenderer.invoke('kepler:model-test:sign', request);
+  },
+
   /** What exists on the Hub, with a licence on every card that declares one. */
   hubSearch(request: { query: string; limit?: number }): Promise<HubSearch> {
     return ipcRenderer.invoke('kepler:hub:search', request) as Promise<HubSearch>;

@@ -498,7 +498,7 @@ export async function inspectDataset(client: HubClient, id: string): Promise<Hub
 /**
  * A search over the Hub's models that LeRobot can load.
  *
- * `library=lerobot` is the Hub's own tag for a policy pushed by LeRobot, which is what `lerobot-eval`
+ * `lerobot` is the Hub's own tag for a policy pushed by LeRobot, which is what `lerobot-eval`
  * can run; `full=true` carries the licence. Sorted by downloads, because the model a person is most
  * likely to mean is the one most people use.
  */
@@ -506,7 +506,8 @@ export async function searchModels(options: SearchOptions): Promise<{ results: H
   const limit = Math.max(1, Math.min(100, Math.trunc(options.limit ?? 20)));
   const parameters = new URLSearchParams({
     search: options.query.trim(),
-    library: 'lerobot',
+    /** `filter=lerobot` is the tag LeRobot pushes; the Hub's `library=` parameter is ignored here (checked 4 Dec 2026). */
+    filter: 'lerobot',
     limit: String(limit),
     full: 'true',
     sort: 'downloads',

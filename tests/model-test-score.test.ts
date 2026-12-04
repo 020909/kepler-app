@@ -101,7 +101,7 @@ describe('comparing two models', () => {
     expect(result.pairs).toBe(result.first.episodes);
     expect(result.lowPoints).toBeGreaterThan(0);
     expect(result.stoppedEarly?.episodesPerTask).toBeLessThan(50);
-    expect(result.line).toMatch(/^Stopped at \d+ episodes: B is better$/);
+    expect(result.line).toMatch(/^fake_b is better · stopped at \d+ per task$/);
     expect(result.sentence).toMatch(/95% paired interval/);
   });
 

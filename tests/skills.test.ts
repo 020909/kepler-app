@@ -101,11 +101,12 @@ describe('the format', () => {
 });
 
 describe('the library', () => {
-  it('lists the three built-ins on a first launch, and says so when there are none', async () => {
+  it('lists the four built-ins on a first launch, and says so when there are none', async () => {
     const user = await folder('kepler-skills-user-');
     const library = new SkillLibrary({ user });
     const listed = await library.list(null);
-    expect(listed.skills.map((one) => one.id).sort()).toEqual(['audit-urdf', 'preflight-hardware', 'set-up-ab']);
+    /** K31 adds test-model, the skill over the test_model tool. */
+    expect(listed.skills.map((one) => one.id).sort()).toEqual(['audit-urdf', 'preflight-hardware', 'set-up-ab', 'test-model']);
     expect(listed.sentence).toBe('');
     expect(listed.problems).toEqual([]);
     /**
@@ -221,8 +222,8 @@ describe('against the application’s catalogue', () => {
     await expect(run!.call({ name: 'nope' }, { root: null, signal: new AbortController().signal })).rejects.toBeInstanceOf(ToolRefusal);
   });
 
-  it('keeps the three built-ins parseable as written', () => {
-    expect(BUILTIN_SKILLS.map((one) => one.id)).toEqual(['audit-urdf', 'set-up-ab', 'preflight-hardware']);
+  it('keeps the four built-ins parseable as written', () => {
+    expect(BUILTIN_SKILLS.map((one) => one.id)).toEqual(['audit-urdf', 'set-up-ab', 'preflight-hardware', 'test-model']);
     for (const one of BUILTIN_SKILLS) {
       const parsed = parseSkill({ id: one.id, text: one.text, source: 'builtin', folder: 'built-in' });
       expect(parsed.ok, parsed.ok ? '' : parsed.refusal.sentence).toBe(true);

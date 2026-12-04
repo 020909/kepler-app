@@ -113,6 +113,7 @@ import {
   verdictTools,
   experimentTools,
 } from '../ipc.ts';
+import { modelTestTools, registerModelTestIpc } from './model-test.ts';
 
 export interface IpcRegistrar {
   /** The group's name, so a failure names the lane it belongs to rather than a channel number. */
@@ -417,6 +418,15 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * because `dataset` is already the group that opens a folder somebody picked.
      */
     { name: 'dataset-hub', register: (ipcMain) => registerHubIpc(ipcMain), tools: hubTools() },
+    /**
+     * Testing a robot model (K31, M1): a Hub model on a simulation benchmark, run by LeRobot on a
+     * free Kaggle T4, scored with an honest interval, faults separated, compared on the same seeds.
+     */
+    {
+      name: 'model-test',
+      register: (ipcMain) => registerModelTestIpc(ipcMain, { userData: deps.userData, simRoot: deps.simRoot, attempts: deps.attempts }),
+      tools: modelTestTools({ userData: deps.userData, simRoot: deps.simRoot, attempts: deps.attempts }),
+    },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
     { name: 'rehearsal', register: (ipcMain) => registerRehearsalIpc(ipcMain, deps.userData) },

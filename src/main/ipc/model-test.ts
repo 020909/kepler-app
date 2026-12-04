@@ -1,0 +1,243 @@
+/**
+ * Testing a robot model, over IPC and as agent tools (K31 Task 1.7).
+ *
+ * Every channel is mounted through the guarded registrar, so only Kepler's own page can call it.
+ * The page and the agent call the same functions: the Evaluate sheet's Run and the agent's
+ * `test_model` start the same job, and `/test-model` in Home's composer is a skill over the tool.
+ *
+ * Open runs are polled here once a minute (and once at launch), not by the page, so a test keeps
+ * moving while the page is closed and a restart picks it up from `<userData>/model-tests.json`.
+ */
+import { statSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { IpcMain } from 'electron';
+import type { AttemptBook } from '../attempts/index.ts';
+import { createHubClient, inspectModel, searchModels } from '../hub/client.ts';
+import { readHubToken } from '../hub/index.ts';
+import { KaggleModelTests, type ModelTestCheck, type ModelTestRecord } from '../model-test/kaggle-eval.ts';
+import { readKernelSources } from '../model-test/kernel.ts';
+import { localRunner } from '../model-test/local-eval.ts';
+import { compareModelTests, scoreRun, type Comparison, type Score } from '../model-test/score.ts';
+import { auditSimFaults, withoutFaults, type SimFaultAudit } from '../model-test/sim-faults.ts';
+import { signModelTest, type SignedModelTest } from '../model-test/sign.ts';
+import { requestHuman } from '../attestation/presence.ts';
+import { signingKey } from '../envelope/index.ts';
+import { findVerifier } from '../verifier/index.ts';
+import { tool, stringArg, type AgentTool } from '../operation/tools.ts';
+import { KaggleDriver, readKaggleCredential } from '../remote/kaggle.ts';
+import {
+  benchmarkById,
+  FINAL_STATES,
+  requestRefusal,
+  type BenchmarkId,
+  type HubModelCard,
+  type ModelTestRequest,
+} from '../../shared/model-test.ts';
+
+export const MODEL_TEST_SEARCH = 'kepler:model-test:search';
+export const MODEL_TEST_CHECK = 'kepler:model-test:check';
+export const MODEL_TEST_START = 'kepler:model-test:start';
+export const MODEL_TEST_LIST = 'kepler:model-test:list';
+export const MODEL_TEST_CANCEL = 'kepler:model-test:cancel';
+export const MODEL_TEST_SCORE = 'kepler:model-test:score';
+export const MODEL_TEST_COMPARE = 'kepler:model-test:compare';
+export const MODEL_TEST_SIGN = 'kepler:model-test:sign';
+
+export interface ModelTestScoreView {
+  readonly score: Score;
+  /** The `lerobot-eval` line each round ran, so anyone can reproduce it without Kepler. */
+  readonly commands: readonly string[];
+  readonly faults: SimFaultAudit;
+  /** The score with simulator-fault episodes removed, beside the one as run; null when none were found. */
+  readonly withoutFaults: { successes: number; episodes: number; removed: number; removedFailures: number } | null;
+}
+
+export interface ModelTestIpcDeps {
+  readonly userData: string;
+  readonly simRoot: string;
+  readonly attempts: AttemptBook;
+}
+
+/** One service per process, so every caller shares the store and the in-flight polls. */
+let shared: KaggleModelTests | null = null;
+let timer: NodeJS.Timeout | null = null;
+
+export function modelTests(deps: ModelTestIpcDeps): KaggleModelTests {
+  if (shared !== null) return shared;
+  shared = new KaggleModelTests({
+    storeFile: path.join(deps.userData, 'model-tests.json'),
+    book: deps.attempts,
+    username: async () => (await readKaggleCredential()).username,
+    /** The kernel is private and on a T4; the credential is read the same way every Kaggle job reads it. */
+    driverFor: (slug, kernelText) => new KaggleDriver({ slug, runner: '', kernelText, gpu: true, private: true, title: slug.split('/')[1] }),
+    /** The Hub token, when there is one, is used for reads from this Mac only; it never goes into a job. */
+    inspect: async (id, revision) => inspectModel(createHubClient({ token: await readHubToken() }), id, revision),
+    sources: () => readKernelSources(path.join(deps.simRoot, 'sim')),
+    outputRoot: () => path.join(deps.userData, 'model-tests'),
+    local: localRunner(deps.userData),
+  });
+  return shared;
+}
+
+/** A folder the page named as the open project: absolute and existing, or ignored. */
+function projectFolder(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !path.isAbsolute(value)) return undefined;
+  const found = statSync(value, { throwIfNoEntry: false });
+  return found?.isDirectory() === true ? value : undefined;
+}
+
+/** The request as the page or the agent sent it, checked field by field; a refusal is thrown as a sentence. */
+export function parseRequest(raw: unknown): ModelTestRequest {
+  const value = (raw ?? {}) as Record<string, unknown>;
+  const request: ModelTestRequest = {
+    modelId: String(value['modelId'] ?? '').trim(),
+    revision: typeof value['revision'] === 'string' && value['revision'] !== '' ? value['revision'] : null,
+    benchmark: String(value['benchmark'] ?? '') as BenchmarkId,
+    episodes: Number(value['episodes']),
+    seed: value['seed'] === undefined ? 1000 : Number(value['seed']),
+    runner: value['runner'] === 'local' ? 'local' : 'kaggle',
+  };
+  const refused = requestRefusal(request);
+  if (refused !== null) throw new Error(refused);
+  return request;
+}
+
+async function scoreView(record: ModelTestRecord, label: string): Promise<ModelTestScoreView> {
+  if (record.state !== 'done' || record.folder === null) throw new Error(`${record.request.modelId}'s test is ${record.state}, so there is no score yet`);
+  const score = await scoreRun(record.folder, label);
+  const faults = await auditSimFaults(record.folder, label);
+  const receipt = JSON.parse(await readFile(path.join(record.folder, 'run.json'), 'utf8')) as { steps?: { name: string; argv: string[] }[] };
+  /** The driver takes exactly lerobot-eval's arguments, so the reproduction is the same line without it. */
+  const commands = (receipt.steps ?? [])
+    .filter((step) => step.name.startsWith(`eval-${label}-`))
+    .map((step) => ['lerobot-eval', ...step.argv.slice(2).filter((arg) => !arg.startsWith('--output_dir='))].join(' '));
+  return { score, commands, faults, withoutFaults: withoutFaults(score.perEpisode, faults) };
+}
+
+export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): void {
+  const tests = modelTests(deps);
+  const record = async (id: unknown): Promise<ModelTestRecord> => {
+    const found = await tests.get(String(id ?? ''));
+    if (found === null) throw new Error('There is no model test with that id.');
+    return found;
+  };
+
+  ipcMain.handle(MODEL_TEST_SEARCH, async (_event, raw: { query?: unknown; limit?: unknown }): Promise<{ results: HubModelCard[]; refusal: string | null }> =>
+    searchModels({
+      query: String(raw?.query ?? ''),
+      limit: typeof raw?.limit === 'number' ? raw.limit : 20,
+      client: createHubClient({ token: await readHubToken() }),
+    }),
+  );
+  ipcMain.handle(MODEL_TEST_CHECK, async (_event, raw: { request?: unknown; compareWith?: unknown }): Promise<ModelTestCheck> =>
+    tests.check(parseRequest(raw?.request), typeof raw?.compareWith === 'string' && raw.compareWith !== '' ? raw.compareWith : null),
+  );
+  ipcMain.handle(MODEL_TEST_START, async (_event, raw: { request?: unknown; compareWith?: unknown; project?: unknown }): Promise<ModelTestRecord> =>
+    tests.start(
+      parseRequest(raw?.request),
+      typeof raw?.compareWith === 'string' && raw.compareWith !== '' ? raw.compareWith : null,
+      projectFolder(raw?.project),
+    ),
+  );
+  ipcMain.handle(MODEL_TEST_LIST, (): Promise<ModelTestRecord[]> => tests.list());
+  ipcMain.handle(MODEL_TEST_CANCEL, (_event, raw: { id?: unknown }): Promise<ModelTestRecord> => tests.cancel(String(raw?.id ?? '')));
+  ipcMain.handle(MODEL_TEST_SCORE, async (_event, raw: { id?: unknown; label?: unknown }): Promise<ModelTestScoreView> =>
+    scoreView(await record(raw?.id), raw?.label === 'b' ? 'b' : 'a'),
+  );
+  ipcMain.handle(MODEL_TEST_COMPARE, async (_event, raw: { first?: unknown; second?: unknown }): Promise<Comparison> => {
+    const first = await record(raw?.first);
+    const second = raw?.second === undefined || raw.second === raw.first ? first : await record(raw.second);
+    if (first.folder === null || second.folder === null) throw new Error('Both tests need to have finished to be compared.');
+    return first === second ? compareModelTests({ folder: first.folder, label: 'a' }, { folder: first.folder, label: 'b' }) : compareModelTests({ folder: first.folder }, { folder: second.folder });
+  });
+
+  /**
+   * Sign a finished, verified test. The machine asks for a person first (Touch ID or the password
+   * dialog), exactly as an experiment's claim does; an unverified pair is refused by the signer.
+   */
+  ipcMain.handle(MODEL_TEST_SIGN, async (_event, raw: { id?: unknown; label?: unknown }): Promise<SignedModelTest> => {
+    const run = await record(raw?.id);
+    if (run.state !== 'done' || run.folder === null) throw new Error('Only a finished test can be signed.');
+    if (!run.verified) {
+      return signModelTest({ folder: run.folder, verified: false, key: (await signingKey()).key, human: { present: false, how: 'not asked' }, verifier: null });
+    }
+    const presence = await requestHuman({ what: `Kepler is about to sign ${run.request.modelId}'s test result` });
+    return signModelTest({
+      folder: run.folder,
+      label: raw?.label === 'b' ? 'b' : 'a',
+      verified: run.verified,
+      key: (await signingKey()).key,
+      human: { present: presence.present, how: presence.how },
+      verifier: findVerifier(),
+    });
+  });
+
+  /** Keep open runs moving without the page; errors stay in each run's own line. */
+  if (timer === null) {
+    void tests.resumeAll().catch(() => undefined);
+    timer = setInterval(() => void tests.resumeAll().catch(() => undefined), 60_000);
+    timer.unref();
+  }
+}
+
+/** The default episodes per task: 50 for a one-task benchmark, 5 per task for a ten-task suite. */
+export function defaultEpisodes(benchmark: BenchmarkId): number {
+  const found = benchmarkById(benchmark);
+  return found !== null && found.tasks > 1 ? 5 : 50;
+}
+
+export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
+  return [
+    tool({
+      name: 'test_model',
+      description:
+        'Test a LeRobot policy from the Hugging Face Hub on a simulation benchmark (pusht, libero-spatial, libero-object, libero-goal, libero-10) on a free Kaggle T4, and optionally compare it with a second model on the same seeds. Kepler checks the model fits the benchmark first and refuses in one sentence when it does not; it starts a private Kaggle job and returns the run id and its state. A result is ready when model_test_status says done. Models not on Kepler\'s verified list are scored as unverified and cannot be signed.',
+      channel: MODEL_TEST_START,
+      surface: 'the Test a model sheet on the Evaluate station',
+      properties: {
+        model: { type: 'string', description: 'the Hub model id, such as lerobot/smolvla_libero' },
+        benchmark: { type: 'string', description: 'pusht, libero-spatial, libero-object, libero-goal or libero-10' },
+        episodes: { type: 'number', description: 'episodes per task; omit for 50 on pusht and 5 per task on LIBERO' },
+        compare_with: { type: 'string', description: 'a second Hub model id to compare on the same episodes; omit for one model' },
+      },
+      required: ['model', 'benchmark'],
+      call: async (args, context) => {
+        const benchmark = stringArg(args, 'benchmark') as BenchmarkId;
+        const request = parseRequest({
+          modelId: stringArg(args, 'model'),
+          benchmark,
+          episodes: typeof args['episodes'] === 'number' ? args['episodes'] : defaultEpisodes(benchmark),
+          runner: 'kaggle',
+        });
+        const compare = stringArg(args, 'compare_with');
+        const run = await modelTests(deps).start(request, compare === '' ? null : compare, projectFolder(context.root));
+        return { id: run.id, state: run.state, line: run.line, sentence: run.sentence, folder: run.folder };
+      },
+      unexpected: (detail) => `the model test could not start (${detail}); nothing was sent to Kaggle`,
+    }),
+    tool({
+      name: 'model_test_status',
+      description:
+        "Read a model test's state; when it is done, its score with the 95% interval, the simulator faults separated, and (for a comparison) the paired verdict. Use the id test_model returned, or omit it for the most recent test.",
+      channel: MODEL_TEST_LIST,
+      surface: 'the model-test result on the Evaluate station',
+      properties: { id: { type: 'string', description: 'the run id test_model returned; omit for the most recent' } },
+      call: async (args) => {
+        const tests = modelTests(deps);
+        const id = stringArg(args, 'id');
+        const run = id === '' ? ((await tests.list())[0] ?? null) : await tests.get(id);
+        if (run === null) return { sentence: 'There is no model test yet.' };
+        const current = FINAL_STATES.includes(run.state) ? run : await tests.poll(run.id);
+        if (current.state !== 'done') return { id: current.id, state: current.state, line: current.line, sentence: current.sentence };
+        const first = await scoreView(current, 'a');
+        if (current.compareWith === null) {
+          return { id: current.id, state: 'done', score: first.score.sentence, faults: first.faults.sentence, verified: current.verified };
+        }
+        const comparison = await compareModelTests({ folder: current.folder!, label: 'a' }, { folder: current.folder!, label: 'b' });
+        return { id: current.id, state: 'done', verdict: comparison.sentence, score: first.score.sentence, verified: current.verified };
+      },
+      unexpected: (detail) => `could not read the model test (${detail})`,
+    }),
+  ];
+}

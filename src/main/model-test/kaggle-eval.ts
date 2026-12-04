@@ -34,6 +34,7 @@ import {
   type ModelTestRun,
   type ModelTestState,
 } from '../../shared/model-test.ts';
+import { localLerobotSupport } from '../../shared/environment.ts';
 
 /** A run as the store keeps it: what the screen shows, plus how to find the job again. */
 export interface ModelTestRecord extends ModelTestRun {
@@ -58,6 +59,15 @@ export interface ModelTestDeps {
   /** Where results land: the open project's folder, or Kepler's own when none is open. */
   readonly outputRoot: () => string;
   readonly now?: () => Date;
+  /**
+   * Running on this machine (Task 1.4): its platform, an interpreter with LeRobot 0.7.0 (built the
+   * first time, with the extras the test needs), and a way to run the job's file with it.
+   */
+  readonly local?: {
+    readonly platform: string;
+    readonly prepare: (extras: readonly string[]) => Promise<string>;
+    readonly run: (python: string, kernelFile: string, env: Readonly<Record<string, string>>) => Promise<number>;
+  };
 }
 
 /** What `check` answers before anything is spent: each model read, each judged against the benchmark. */
@@ -68,6 +78,8 @@ export interface ModelTestCheck {
   readonly gpuMinutes: number | null;
   /** The line under Run: minutes and what the week has left, by Kepler's count. */
   readonly budgetLine: string;
+  /** Whether "This Mac" can run it, with the sentence the disabled option shows on hover. */
+  readonly local: { readonly ok: true } | { readonly ok: false; readonly line: string; readonly sentence: string };
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0');
@@ -143,15 +155,21 @@ export class KaggleModelTests {
     const left = `${formatHours(quota.remainingHours)} h left this week by Kepler's count`;
     const budgetLine =
       gpuMinutes === null ? `GPU time not measured yet for ${benchmark.title} · ${left}` : `About ${String(gpuMinutes)} GPU minutes · ${left}`;
-    return { models, compat, gpuMinutes, budgetLine };
+    const local = localLerobotSupport(this.deps.local?.platform ?? `${process.platform}-${process.arch}`);
+    return { models, compat, gpuMinutes, budgetLine, local };
   }
 
   // Start ----------------------------------------------------------------------------------------
 
-  async start(request: ModelTestRequest, compareWith: string | null = null): Promise<ModelTestRecord> {
+  /** `outputRoot` overrides where results land, for a start that names the open project. */
+  async start(request: ModelTestRequest, compareWith: string | null = null, outputRoot?: string): Promise<ModelTestRecord> {
     const refusedFor = requestRefusal(request);
     if (refusedFor !== null) throw new Error(refusedFor);
-    if (request.runner !== 'kaggle') throw new Error('this runner only starts Kaggle jobs');
+    if (request.runner === 'local') {
+      const support = localLerobotSupport(this.deps.local?.platform ?? `${process.platform}-${process.arch}`);
+      if (!support.ok) throw new Error(support.sentence);
+      if (this.deps.local === undefined) throw new Error('This build has no local runner; use Kaggle.');
+    }
     const key = requestKey(request, compareWith);
     const open = (await this.list()).find(
       (run) => !FINAL_STATES.includes(run.state) && requestKey(run.request, run.compareWith) === key,
@@ -161,7 +179,7 @@ export class KaggleModelTests {
     const now = this.now();
     const { day, time } = stamp(now);
     const id = `mt-${day.replaceAll('-', '')}-${time.replaceAll('-', '')}-${createHash('sha256').update(key + now.toISOString()).digest('hex').slice(0, 6)}`;
-    const folder = path.join(this.deps.outputRoot(), 'outputs', 'eval', day, `${time}_kepler-${id}`);
+    const folder = path.join(outputRoot ?? this.deps.outputRoot(), 'outputs', 'eval', day, `${time}_kepler-${id}`);
     let run: ModelTestRecord = await this.put({
       id,
       request,
@@ -189,7 +207,7 @@ export class KaggleModelTests {
 
     const quota = readQuota(this.deps.book, now);
     const minutes = check.gpuMinutes ?? quota.hoursPerRun * 60;
-    if (quota.remainingHours * 60 < minutes) {
+    if (request.runner === 'kaggle' && quota.remainingHours * 60 < minutes) {
       return this.update(run, {
         state: 'refused',
         line: 'Not enough Kaggle time this week',
@@ -205,9 +223,12 @@ export class KaggleModelTests {
     const extras = [...new Set(check.compat.flatMap((answer) => (answer.ok ? answer.extras : [])))];
     const verified = check.compat.every((answer) => answer.ok && answer.verified);
     const kernelText = buildEvalKernel(
-      { runId: id, models, benchmark, episodesPerTask: request.episodes, seed: request.seed, extras },
+      { runId: id, models, benchmark, episodesPerTask: request.episodes, seed: request.seed, extras, device: request.runner === 'local' ? 'auto' : 'cuda' },
       await this.deps.sources(),
     );
+    if (request.runner === 'local') {
+      return this.startLocal(run, { kernelText, extras, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title });
+    }
     const slug = `${await this.deps.username()}/kepler-${id}`;
     const attemptId = `model-test-${id}`;
     await mkdir(folder, { recursive: true });
@@ -241,6 +262,54 @@ export class KaggleModelTests {
     }
   }
 
+  // On this machine (Task 1.4) ---------------------------------------------------------------------
+
+  private readonly localRuns = new Map<string, Promise<ModelTestRecord>>();
+
+  /** Resolves when a local run ends; a test waits on it, the page just lists. */
+  async settled(id: string): Promise<ModelTestRecord | null> {
+    return (await this.localRuns.get(id)) ?? this.get(id);
+  }
+
+  private async startLocal(
+    run: ModelTestRecord,
+    job: { kernelText: string; extras: readonly string[]; folder: string; verified: boolean; revisions: readonly string[]; title: string },
+  ): Promise<ModelTestRecord> {
+    const local = this.deps.local!;
+    await mkdir(job.folder, { recursive: true });
+    const started = await this.update(run, {
+      state: 'running',
+      verified: job.verified,
+      revisions: job.revisions,
+      line: 'Running on this machine',
+      sentence: `Running on this machine with LeRobot 0.7.0 on ${job.title}; the first run installs LeRobot once.`,
+    });
+    const work = (async (): Promise<ModelTestRecord> => {
+      try {
+        const python = await local.prepare(job.extras);
+        const kernelFile = path.join(job.folder, 'kepler-job.py');
+        await writeFile(kernelFile, job.kernelText);
+        await local.run(python, kernelFile, {
+          KEPLER_OUT: job.folder,
+          KEPLER_WORK: path.join(job.folder, '.work'),
+          KEPLER_SKIP_INSTALL: '1',
+          KEPLER_PYTHON: python,
+        });
+        const receipt = JSON.parse(await readFile(path.join(job.folder, 'run.json'), 'utf8')) as { status?: string; reason?: string };
+        const current = (await this.get(run.id)) ?? started;
+        if (current.state === 'cancelled') return current;
+        return receipt.status === 'done'
+          ? this.update(current, { state: 'done', line: 'Done', sentence: 'Every episode ran on this machine.' })
+          : this.update(current, { state: 'failed', line: 'The run failed', sentence: `${receipt.reason ?? 'The job did not finish'}; its logs are in the run folder under logs/.` });
+      } catch (error) {
+        const current = (await this.get(run.id)) ?? started;
+        return this.update(current, { state: 'failed', line: 'The run failed', sentence: `${error instanceof Error ? error.message : String(error)}.` });
+      }
+    })();
+    this.localRuns.set(run.id, work);
+    return started;
+  }
+
   // Poll and collect -----------------------------------------------------------------------------
 
   /** Ask Kaggle once about a run, and collect it if it has finished. Concurrent calls share one ask. */
@@ -254,7 +323,13 @@ export class KaggleModelTests {
 
   /** Poll every run that is not finished, which is what the app does on launch. */
   async resumeAll(): Promise<ModelTestRecord[]> {
-    const open = (await this.list()).filter((run) => !FINAL_STATES.includes(run.state) && run.kaggle?.foreignId != null);
+    const runs = await this.list();
+    /** A local run this process did not start was cut off when Kepler closed; it cannot be resumed. */
+    const orphans = runs.filter((run) => !FINAL_STATES.includes(run.state) && run.request.runner === 'local' && !this.localRuns.has(run.id));
+    for (const run of orphans) {
+      await this.update(run, { state: 'failed', line: 'Stopped when Kepler closed', sentence: 'This test ran on this machine and Kepler was closed before it finished; start it again.' });
+    }
+    const open = runs.filter((run) => !FINAL_STATES.includes(run.state) && run.kaggle?.foreignId != null);
     return Promise.all(open.map((run) => this.poll(run.id)));
   }
 
