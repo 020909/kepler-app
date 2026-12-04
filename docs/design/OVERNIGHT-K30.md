@@ -43,7 +43,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Record covers the window (no ghost of the page beneath at its sides); page titles share the column's left edge.
 - [x] Train's Fit page as sections (no cards): hypothesis and run side by side, checkpoints and metrics under a full-width hairline.
 - [x] Ask thread at Antigravity's running values (read live from a real answer): question bubble, plain answer, no label, copy under it, stop square in the composer.
-- [ ] Record with a fake robot connected (no hardware): a simulated rig so the connected state can be built and captured.
+- [x] Record with a fake robot connected (no hardware): a simulated rig so the connected state can be built and captured.
 
 ## Log
 (append one line per wake: time, item, commit)
@@ -67,3 +67,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 08:30 Train's Fit page as Antigravity's sections: the four cards gone, Run's heading at Hypothesis's size, notes on the column edge, Checkpoints and Metrics under full-width hairlines
 - 09:10 Ask thread after Antigravity's live thread (one read-only question sent with the owner's OK): #131317 bubble r20, answer 14/22.75 unlabelled, copy row, the stop square in the composer while it answers; frames antigravity/thread-*.jpg
 - 09:05 Record: a refusal the rig process prints before exiting is now the sentence shown (was "exited (2)"); it reads as one caption line under "No robot connected"; capture scene record-connected (simulator via KEPLER_RIG_PYTHON; still needs gym-pusht in .venv)
+- 09:30 Record connected, built on the simulated rig (gym-pusht 0.1.8 + gymnasium 1.0.0 added to .venv with the owner's OK; numpy left at 2.5.5): no card, verdict as headline, rig line left and actions right, nine checks as rows without rules; capture uses .venv automatically

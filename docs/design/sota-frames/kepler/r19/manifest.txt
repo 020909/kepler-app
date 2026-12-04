@@ -1,1 +1,1 @@
-record-connected-1280x800 | 1280x800 | 525c | 78.9% | 888b9416a88e28cd | record | none | 1993ch | null×
+record-connected-1280x800 | 1280x800 | 607c | 76.6% | 26aeccf0b97f6ebf | record | none | 6611ch | null×

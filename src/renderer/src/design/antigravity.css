@@ -965,3 +965,75 @@ button.loop-context-pill:hover {
 :root:root .rig-board[data-connected='no'] .rig-verdict {
   order: 0;
 }
+
+/*
+ * K30: Record with a robot connected, built against the simulated rig (gym-pusht in the repo's
+ * .venv). Like every other page: no card, on the page ground; the verdict is the headline at the
+ * section step in sentence case; the rig's line on the left of the header row and its two
+ * actions on the right; the nine checks as rows without rules, a dot, the name and the reading.
+ */
+:root:root .rig-board[data-connected='yes'] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+:root:root .rig-board[data-connected='yes'] .rig-verdict {
+  order: -1;
+  margin: 0;
+  font-size: var(--type-section);
+  line-height: 22px;
+  font-weight: var(--weight-600);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+:root:root .rig-board[data-connected='yes'] .rig-verdict::first-letter {
+  text-transform: uppercase;
+}
+
+:root:root .rig-board[data-connected='yes'] .rig-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0;
+}
+
+:root:root .rig-board[data-connected='yes'] .rig-kind {
+  order: 0;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  color: var(--mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root .rig-board[data-connected='yes'] .rig-connect {
+  order: 1;
+}
+
+:root:root .rig-board[data-connected='yes'] .rig-reset {
+  order: 2;
+}
+
+:root:root .rig-board[data-connected='yes'] .rig-cells {
+  border-top: 0;
+}
+
+:root:root .rig-board[data-connected='yes'] .rig-cell {
+  min-height: 32px;
+  border-bottom: 0;
+}
+
+:root:root .rig-board[data-connected='yes'] .rig-cell-label {
+  color: var(--ink);
+  font-size: var(--type-body);
+}

@@ -66,6 +66,11 @@ process.env['KEPLER_PROFILE'] = USER_DATA;
  */
 process.env['KEPLER_HIDDEN'] = '1';
 process.env['KEPLER_IPC_ONLY'] = '1';
+// K30: the simulated robot runs on the repository's .venv when it has one, so Record's connected
+// state can be photographed on a machine with no arm.
+if (process.env['KEPLER_RIG_PYTHON'] === undefined && existsSync(path.resolve('.venv/bin/python'))) {
+  process.env['KEPLER_RIG_PYTHON'] = path.resolve('.venv/bin/python');
+}
 app.disableHardwareAcceleration();
 /** One CSS pixel is one PNG pixel, so 1280x800 means 1280x800 and not the Retina double. */
 app.commandLine.appendSwitch('force-device-scale-factor', '1');
@@ -235,7 +240,8 @@ const SCENES = {
     params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
     rows: '.rail-station[data-station]',
     clicks: ['[data-rig-connect]'],
-    settle: 9000,
+    waitFor: ".rig-board[data-connected='yes']",
+    settle: 2000,
   },
   /** K30: `/` typed into Home's composer opens the skill menu. */
   'slash-skills-1280x800': {

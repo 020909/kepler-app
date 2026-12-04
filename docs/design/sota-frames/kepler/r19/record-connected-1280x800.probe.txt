@@ -1,9 +1,9 @@
 scene: record-connected-1280x800
 image: docs/design/sota-frames/kepler/r19/record-connected-1280x800.png
 pixels: 1280x800
-sha256: 888b9416a88e28cd2aba94d41fdb20656341abfa4d2e07cc30297996dbb24ec5
-frame: 525 distinct colours, 78.9% dominant
-taken: 2026-12-04T14:03:12.072Z
+sha256: 26aeccf0b97f6ebfc6ddbf7e65f4c1503da1bdb1f933d38d3d2370cc6074243d
+frame: 607 distinct colours, 76.6% dominant
+taken: 2026-12-04T14:10:23.599Z
 
 title: Kepler
 station: record
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 1993
+text length: 6611
 adopt: null
 deploy-state: null
 deploy source: null
