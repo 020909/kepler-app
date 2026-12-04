@@ -14,7 +14,9 @@ It runs `lerobot.scripts.lerobot_eval.main()` unchanged and adds only what LeRob
 2. **Every episode on video.** `eval_main` renders only the first 10 per task; the driver renders all
    of them so the failures can be kept. The kernel later deletes all but the failures and a few
    successes.
-3. **An episode offset for LIBERO.** LIBERO starts sub-environment `i` from its stored initial state
+3. **PushT's simulator audit** when `KEPLER_AUDIT_DIR` is set: `kepler_audit_pusht.install` logs the
+   T and the agent every step, so Kepler can separate the simulator's faults from the policy's.
+4. **An episode offset for LIBERO.** LIBERO starts sub-environment `i` from its stored initial state
    `i` (`episode_index`), whatever the seed. A comparison runs in rounds, one process per round, and
    without an offset every round would replay initial states 0..n-1. With `KEPLER_EPISODE_OFFSET=k`
    the episode with seed `base + k + j` starts from initial state `k + j`, exactly as it would have
@@ -105,6 +107,13 @@ def main():
         from lerobot.sim.integrations.libero import LiberoEnv
     except Exception:  # LIBERO is an extra; a PushT run does not have it
         LiberoEnv = None
+    audit_dir = os.environ.get("KEPLER_AUDIT_DIR")
+    if audit_dir:
+        # PushT's simulator audit (Task 1.6) sits beside this file in the job's work folder.
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import kepler_audit_pusht
+
+        kepler_audit_pusht.install(audit_dir)
     install(
         evaluator,
         offset=int(os.environ.get("KEPLER_EPISODE_OFFSET", "0")),

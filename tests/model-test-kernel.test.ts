@@ -77,9 +77,9 @@ function runKernel(spec: KernelSpec, skills: Record<string, string> = {}) {
 }
 
 describe('building the job', () => {
-  it('fills the three values once and stays valid Python', () => {
+  it('fills the four values once and stays valid Python', () => {
     const text = buildEvalKernel(single, sources);
-    expect(text).not.toMatch(/__KEPLER_(CONFIG|DRIVER|SEQ)__/);
+    expect(text).not.toMatch(/__KEPLER_(CONFIG|DRIVER|SEQ|AUDIT)__/);
     const parsed = spawnSync('python3', ['-c', 'import ast,sys; ast.parse(sys.stdin.read())'], { input: text, encoding: 'utf8' });
     expect(parsed.status, parsed.stderr).toBe(0);
   });

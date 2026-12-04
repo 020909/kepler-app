@@ -1,8 +1,8 @@
 /**
  * The Kaggle job a model test becomes (K31 Task 1.3).
  *
- * The job is `sim/kepler_model_test_kernel.py` with three values filled in: the request as JSON,
- * the driver around LeRobot's evaluator, and the sequential stop. Everything a person typed (the
+ * The job is `sim/kepler_model_test_kernel.py` with four values filled in: the request as JSON,
+ * the driver around LeRobot's evaluator, the sequential stop and PushT's simulator audit. Everything a person typed (the
  * model id, its commit, the camera renames) reaches Python only inside a JSON string literal, after
  * it has been checked against the shapes the Hub allows, so nothing typed can become code.
  */
@@ -35,12 +35,15 @@ export interface KernelSpec {
   readonly extras: readonly string[];
   /** Successful episodes kept on video per model; every failure is kept. */
   readonly keepSuccessVideos?: number;
+  /** `cuda` on Kaggle; `auto` on this machine, where the job picks CUDA, Apple's MPS or the CPU. */
+  readonly device?: 'cuda' | 'auto';
 }
 
 export interface KernelSources {
   readonly template: string;
   readonly driver: string;
   readonly seq: string;
+  readonly audit: string;
 }
 
 /** Episodes per task in one round of a comparison; a stop can only happen between rounds. */
@@ -52,12 +55,13 @@ const EXTRA = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Read the three source files from the repository's `sim` folder (or the packaged copy). */
 export async function readKernelSources(simRoot: string): Promise<KernelSources> {
-  const [template, driver, seq] = await Promise.all([
+  const [template, driver, seq, audit] = await Promise.all([
     readFile(path.join(simRoot, 'kepler_model_test_kernel.py'), 'utf8'),
     readFile(path.join(simRoot, 'kepler_lerobot_eval.py'), 'utf8'),
     readFile(path.join(simRoot, 'kepler_seq.py'), 'utf8'),
+    readFile(path.join(simRoot, 'kepler_audit_pusht.py'), 'utf8'),
   ]);
-  return { template, driver, seq };
+  return { template, driver, seq, audit };
 }
 
 /** Why a spec cannot become a job, or null. Checked again here, whatever the caller checked. */
@@ -111,6 +115,7 @@ export function kernelConfig(spec: KernelSpec): Record<string, unknown> {
     roundSize: spec.models.length === 2 ? Math.min(ROUND_SIZE, spec.episodesPerTask) : spec.episodesPerTask,
     confidence: spec.models.length === 2 ? 0.95 : null,
     keepSuccessVideos: spec.keepSuccessVideos ?? 3,
+    device: spec.device ?? 'cuda',
   };
 }
 
@@ -119,5 +124,6 @@ export function buildEvalKernel(spec: KernelSpec, sources: KernelSources): strin
   if (refused !== null) throw new Error(`no job was built: ${refused}`);
   let text = fill(sources.template, '__KEPLER_CONFIG__', pythonString(JSON.stringify(kernelConfig(spec))));
   text = fill(text, '__KEPLER_DRIVER__', pythonString(sources.driver));
-  return fill(text, '__KEPLER_SEQ__', pythonString(sources.seq));
+  text = fill(text, '__KEPLER_SEQ__', pythonString(sources.seq));
+  return fill(text, '__KEPLER_AUDIT__', pythonString(sources.audit));
 }

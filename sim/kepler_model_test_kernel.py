@@ -1,9 +1,10 @@
 """A Kepler model test, as a Kaggle job (K31 Task 1.3).
 
-Kepler fills the three marked values and pushes this file as the kernel's source:
+Kepler fills the four marked values and pushes this file as the kernel's source:
   CONFIG  the request: models (id, Hub commit, camera renames), benchmark, episodes, seed, rounds
   DRIVER  sim/kepler_lerobot_eval.py, the driver around LeRobot's evaluator
   SEQ     sim/kepler_seq.py, the sequential stop (the same rule as Kepler's Rust sidecar)
+  AUDIT   sim/kepler_audit_pusht.py, PushT's simulator audit (logs under audit/<label>/)
 
 What it leaves in the output folder, which is everything Kepler reads:
   episodes.jsonl / kepler_episodes.json   one row per episode: model, task, seed, success, video
@@ -34,6 +35,7 @@ import time
 CONFIG = json.loads(__KEPLER_CONFIG__)
 DRIVER = __KEPLER_DRIVER__
 SEQ = __KEPLER_SEQ__
+AUDIT = __KEPLER_AUDIT__
 
 OUT = pathlib.Path(os.environ.get("KEPLER_OUT", "/kaggle/working"))
 WORK = pathlib.Path(os.environ.get("KEPLER_WORK", "/tmp/kepler"))
@@ -180,6 +182,21 @@ def paired_counts(rows, first, second):
     return wins, losses, ties
 
 
+DEVICE = {"name": "cuda"}
+
+
+def pick_device(python):
+    """`cuda` on Kaggle; on a local machine, whatever torch there can use: CUDA, Apple's MPS, or the CPU."""
+    if CONFIG.get("device", "cuda") != "auto":
+        return CONFIG.get("device", "cuda")
+    probe = "import torch; print('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')"
+    try:
+        found = subprocess.run([python, "-c", probe], capture_output=True, text=True, timeout=300).stdout.strip()
+    except Exception:
+        found = ""
+    return found if found in ("cuda", "mps", "cpu") else "cpu"
+
+
 def evaluate(python, model, done, count):
     benchmark = CONFIG["benchmark"]
     folder = OUT / "runs" / model["label"] / f"round-{done // CONFIG['roundSize']}"
@@ -192,7 +209,7 @@ def evaluate(python, model, done, count):
         f"--eval.n_episodes={count}",
         f"--eval.batch_size={min(count, 10)}",
         f"--seed={CONFIG['seed'] + done}",
-        "--policy.device=cuda",
+        f"--policy.device={DEVICE['name']}",
         "--policy.use_amp=false",
         f"--output_dir={folder}",
     ]
@@ -203,6 +220,8 @@ def evaluate(python, model, done, count):
     env = {"KEPLER_ROWS": str(ROWS), "KEPLER_LABEL": model["label"], "KEPLER_EPISODE_OFFSET": str(done)}
     if benchmark["needsEgl"]:
         env.update({"MUJOCO_GL": "egl", "PYOPENGL_PLATFORM": "egl"})
+    if benchmark["envType"] == "pusht":
+        env["KEPLER_AUDIT_DIR"] = str(OUT / "audit" / model["label"])
     return step(f"eval-{model['label']}-{done}", argv, env=env, timeout=4 * 3600)
 
 
@@ -241,6 +260,7 @@ def main():
     save_receipt()
     (WORK / "kepler_lerobot_eval.py").write_text(DRIVER)
     (WORK / "kepler_seq.py").write_text(SEQ)
+    (WORK / "kepler_audit_pusht.py").write_text(AUDIT)
     sys.path.insert(0, str(WORK))
     import kepler_seq
 
@@ -249,6 +269,8 @@ def main():
         RECEIPT["status"] = "failed"
         RECEIPT["reason"] = f"setup failed at {RECEIPT['steps'][-1]['name']}"
     else:
+        DEVICE["name"] = pick_device(python)
+        RECEIPT["device"] = DEVICE["name"]
         models = CONFIG["models"]
         budget = CONFIG["episodesPerTask"]
         done = 0
