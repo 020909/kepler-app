@@ -565,6 +565,15 @@ const SCENES = {
     settle: 2500,
   },
   /** Permission: the settings sheet's model row on a profile that holds no key. */
+  /** K30: Settings scrolled to the connectors (MCP servers and their presets). */
+  'settings-connectors-1280x800': {
+    size: [1280, 800],
+    station: 'loop',
+    settings: true,
+    rows: '[data-mcp-add], [data-slot="settings-row"]',
+    scrollSettings: '[aria-label="MCP servers"]',
+    settle: 1500,
+  },
   'state-permission-1280x800': {
     size: [1280, 800],
     station: 'loop',

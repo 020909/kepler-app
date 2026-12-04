@@ -118,8 +118,38 @@ export const MCP_PRESETS: readonly {
   readonly id: string;
   readonly name: string;
   readonly transport: McpTransportKind;
+  /** The endpoint for an http server, or the command line shown for a stdio one. */
   readonly url: string;
-}[] = [{ id: 'hugging-face', name: 'Hugging Face', transport: 'http', url: 'https://huggingface.co/mcp' }];
+  /** One line a person reads before adding it. */
+  readonly description: string;
+  /** For a stdio server: the command and its arguments; `{root}` is the open project. */
+  readonly command?: string;
+  readonly args?: readonly string[];
+}[] = [
+  {
+    id: 'hugging-face',
+    name: 'Hugging Face',
+    transport: 'http',
+    url: 'https://huggingface.co/mcp',
+    description: 'Search models, datasets and papers on the Hub. Needs a Hugging Face token.',
+  },
+  {
+    id: 'github',
+    name: 'GitHub',
+    transport: 'http',
+    url: 'https://api.githubcopilot.com/mcp/',
+    description: 'Read issues, pull requests and code in your repositories. Needs a GitHub token.',
+  },
+  {
+    id: 'filesystem',
+    name: 'Filesystem',
+    transport: 'stdio',
+    url: 'npx -y @modelcontextprotocol/server-filesystem <project>',
+    description: 'Lets the agent read and write files inside the open project, and nowhere else.',
+    command: 'npx',
+    args: ['-y', '@modelcontextprotocol/server-filesystem', '{root}'],
+  },
+];
 
 /** The stable id a tool is called by, in a transcript and in the agent's catalogue. */
 export function mcpToolId(serverId: string, tool: string): string {

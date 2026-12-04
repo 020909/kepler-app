@@ -320,3 +320,15 @@ describe('getting started', () => {
     container.remove();
   });
 });
+
+describe('connectors', () => {
+  it('offers Hugging Face, GitHub and a filesystem scoped to the open project, each with one line', async () => {
+    const { MCP_PRESETS } = await import('../src/shared/mcp.ts');
+    expect(MCP_PRESETS.map((preset) => preset.id)).toEqual(['hugging-face', 'github', 'filesystem']);
+    for (const preset of MCP_PRESETS) expect(preset.description.length).toBeGreaterThan(10);
+    const files = MCP_PRESETS.find((preset) => preset.id === 'filesystem');
+    // Scoped to the project placeholder, never the home folder or the disk.
+    expect(files?.args).toContain('{root}');
+    expect(files?.args?.some((arg) => arg === '/' || arg === '~')).toBe(false);
+  });
+});

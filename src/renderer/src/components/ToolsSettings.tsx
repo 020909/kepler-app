@@ -14,12 +14,26 @@ import './tools-settings.css';
  * action on the right. A refusal prints under the row that was pressed, in the row's own words.
  */
 
-type McpList = { readonly servers: readonly McpServerView[]; readonly sentence: string; readonly presets: readonly { readonly id: string; readonly name: string; readonly transport: 'stdio' | 'http'; readonly url: string }[] };
+type McpList = {
+  readonly servers: readonly McpServerView[];
+  readonly sentence: string;
+  readonly presets: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly transport: 'stdio' | 'http';
+    readonly url: string;
+    readonly description?: string;
+    readonly command?: string;
+    readonly args?: readonly string[];
+  }[];
+};
 
 export function McpSection(): JSX.Element {
   const [list, setList] = useState<McpList | null>(null);
   const [refusal, setRefusal] = useState<{ id: string; sentence: string } | null>(null);
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  /** The open project: the filesystem connector is scoped to it and to nothing wider. */
+  const projectRoot = useWorkbench((state) => state.root);
   const available = typeof bridge?.mcpList === 'function';
 
   const refresh = useCallback(() => {
@@ -96,14 +110,29 @@ export function McpSection(): JSX.Element {
                   {preset.name}
                 </span>
               }
-              description={<span className="tools-meta mono clamp-1" title={preset.url}>{preset.url}</span>}
+              description={<span className="tools-meta clamp-1" title={preset.url}>{preset.description ?? preset.url}</span>}
               control={
                 <Button
                   size="sm"
+                  variant="outline"
                   type="button"
                   data-mcp-add={preset.id}
                   onClick={() =>
-                    act(preset.id, bridge!.mcpSave({ name: preset.name, transport: preset.transport, url: preset.url, preset: preset.id, enabled: true }))
+                    act(
+                      preset.id,
+                      bridge!.mcpSave(
+                        preset.transport === 'stdio' && preset.command !== undefined
+                          ? {
+                              name: preset.name,
+                              transport: 'stdio',
+                              command: preset.command,
+                              args: (preset.args ?? []).map((arg) => (arg === '{root}' ? (projectRoot ?? '.') : arg)),
+                              preset: preset.id,
+                              enabled: projectRoot !== null,
+                            }
+                          : { name: preset.name, transport: preset.transport, url: preset.url, preset: preset.id, enabled: true },
+                      ),
+                    )
                   }
                 >
                   Add
