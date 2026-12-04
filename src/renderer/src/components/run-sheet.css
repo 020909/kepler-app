@@ -81,3 +81,15 @@
 :root:root .run-sheet-line.is-unknown {
   color: var(--mute);
 }
+
+/* K29: two or more unknown keys fold into one quiet line, the names on hover, as Antigravity's
+   panel lists what it has and says once what it does not. */
+.run-sheet[data-run-sheet-fold='yes'] .run-sheet-row:has(.is-unknown) {
+  display: none;
+}
+
+.run-sheet-unknown {
+  margin: var(--space-4) var(--space-4) 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}

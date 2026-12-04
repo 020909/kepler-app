@@ -220,3 +220,70 @@
 .runbar-settings::placeholder {
   font-family: var(--font-sans);
 }
+
+/*
+ * K29, Train after Antigravity: every Train card is the same soft card (surface, 6 % edge, 16 px
+ * corner), fields are outline fields, the settings fold behind one line, and Run is a white pill.
+ */
+:root:root [data-train-view-body] > :is(.expectation, .runbar, .shelf, .lanes),
+:root:root .train-launch :is(.launch, .expectation-gate),
+:root:root .runbar {
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+:root:root :is(.runbar-input, .runbar-settings, .expectation-input, .expectation-number, .expectation-episodes) {
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: var(--type-body);
+  transition: border-color var(--motion-hover) var(--ease-hover);
+}
+
+:root:root :is(.runbar-input, .runbar-settings, .expectation-input, .expectation-number, .expectation-episodes):focus-visible {
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.runbar-more-summary {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  list-style: none;
+  cursor: pointer;
+}
+
+.runbar-more-summary::-webkit-details-marker {
+  display: none;
+}
+
+.runbar-more-summary::before {
+  content: '›';
+  display: inline-block;
+  margin-right: var(--space-4);
+  transition: transform var(--motion-hover) var(--ease-hover);
+}
+
+.runbar-more[open] .runbar-more-summary::before {
+  transform: rotate(90deg);
+}
+
+.runbar-more-summary:hover {
+  color: var(--ink);
+}
+
+:root:root .runbar-start[data-runbar-start] {
+  height: 28px;
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:root:root .runbar-start[data-runbar-start]:disabled {
+  opacity: 0.35;
+  background: var(--accent);
+  color: var(--on-accent);
+}

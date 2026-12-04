@@ -188,6 +188,7 @@ function WallTile({
         preload="auto"
         onError={() => setFootage('missing')}
         onLoadedData={() => setFootage('ready')}
+        data-footage-ready={footage === 'ready' ? 'yes' : undefined}
         onLoadedMetadata={(event) => {
           // Held at the wall's start position until every tile is ready, so the
           // cameras begin on one frame instead of on whichever element finished

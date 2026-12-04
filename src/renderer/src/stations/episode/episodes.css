@@ -617,3 +617,21 @@
 :root:root .episode-sync[data-sync-basis='measured'] .episode-sync-badge::before {
   background: var(--pass);
 }
+
+/*
+ * K29: when no camera has a file to play, the empty video pane steps aside and the episode table
+ * takes the width, so a task name is read in full instead of "Pus…". With any footage, the split stays.
+ */
+.episode-station .station-split:has([data-footage='missing']):not(:has([data-footage-ready])) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.episode-station .station-split:has([data-footage='missing']):not(:has([data-footage-ready])) > .station-pane:not(.is-list) {
+  display: none;
+}
+
+/* The task column is the one that carries words: it takes the spare width before any number does. */
+.episode-thead,
+.episode-row {
+  grid-template-columns: 56px minmax(160px, 2fr) 88px 72px 64px 132px 64px 148px;
+}

@@ -12,7 +12,7 @@ import { FitPanel } from './FitPanel';
 import { LanesPanel } from './LanesPanel';
 import { ShelfPanel } from './ShelfPanel';
 import { shelfRootFromHash } from '../../../../shared/shelf';
-import { LaunchAbsent, LaunchPanel } from './LaunchPanel';
+import { LaunchPanel } from './LaunchPanel';
 import { RunBar } from './RunBar';
 import { TakesPanel } from './TakesPanel';
 import { takesFromHash } from './takes-fixtures';
@@ -282,13 +282,8 @@ export function TrainStation(): JSX.Element {
       <RunBar />
 
       <div className="train-launch">
-        {attempt === null ? (
-          <LaunchAbsent
-            onCompose={() => document.querySelector<HTMLInputElement>('[data-runbar-command]')?.focus()}
-          />
-        ) : (
-          <LaunchPanel attempt={attempt} onStart={onStart} nowMs={nowMs} />
-        )}
+        {/* No attempt yet is said by the Run card's empty field; a second card saying it was noise (K29). */}
+        {attempt === null ? null : <LaunchPanel attempt={attempt} onStart={onStart} nowMs={nowMs} />}
         <div className="train-beside">
           {/*
             No price here, and the sentence says why rather than leaving a gap. The bill is priced
@@ -299,7 +294,7 @@ export function TrainStation(): JSX.Element {
             once somebody reads it as an estimate.
           */}
           <p
-            className="fit-bill clamp-1"
+            className="fit-bill clamp-1 k-visually-hidden"
             data-train-bill="unpriced"
             title="The bill for knowing is priced from a change, not from a launch. Compose one in Code and its strip is priced over this folder's own attempts."
           >

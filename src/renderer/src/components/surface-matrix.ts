@@ -65,8 +65,8 @@ const EMPTY: readonly SurfaceStateRow[] = [
   {
     surface: 'Train',
     kind: 'empty',
-    title: 'No attempt yet',
-    sentence: 'A run starts from the command in Run.',
+    title: 'Nothing to run yet',
+    sentence: 'Paste a command first',
     action: 'Rehearse',
     owner: 'surface',
   },

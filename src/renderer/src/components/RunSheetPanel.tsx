@@ -68,13 +68,22 @@ export function RunSheetPanel(): JSX.Element | null {
   if (attemptId === null && refusal === null) return null;
 
   return (
-    <section className="inspector-section run-sheet" data-run-sheet={sheet === null ? 'reading' : sheet.attemptId}>
+    <section className="inspector-section run-sheet" data-run-sheet-fold={sheet !== null && sheet.rows.filter((row) => row.value === null).length >= 2 ? "yes" : "no"} data-run-sheet={sheet === null ? 'reading' : sheet.attemptId}>
       <p className="inspector-heading" title="Every key here belongs to the run, not to one episode">Identity</p>
       {/* The keys are the run's, not one episode's. Said here because a reader who assumed
           per-episode would read a shared row as that episode's own. */}
       <p className="run-sheet-scope" data-run-sheet-scope="attempt">
         every key here belongs to the run, not to one episode
       </p>
+      {sheet === null || sheet.rows.filter((row) => row.value === null).length < 2 ? null : (
+        <p
+          className="run-sheet-unknown"
+          data-run-sheet-unknown={sheet.rows.filter((row) => row.value === null).length}
+          title={`Not recorded for this run: ${sheet.rows.filter((row) => row.value === null).map((row) => row.kind).join(', ')}`}
+        >
+          {`${sheet.rows.filter((row) => row.value === null).length} keys not recorded`}
+        </p>
+      )}
       {refusal === null ? null : (
         <p className="run-sheet-refusal mono" data-run-sheet-refusal>
           {refusal}

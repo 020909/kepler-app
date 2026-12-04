@@ -133,6 +133,9 @@ export function RunBar(): JSX.Element {
         />
       </label>
 
+      {/* Settings fold behind one line, as Antigravity keeps the composer to one field (K29). */}
+      <details className="runbar-more" data-runbar-more>
+        <summary className="runbar-more-summary">Settings</summary>
       <label className="runbar-field">
         <span className="runbar-label k-visually-hidden">settings, one per line</span>
         <textarea
@@ -149,6 +152,7 @@ export function RunBar(): JSX.Element {
           }}
         />
       </label>
+      </details>
 
       <div className="runbar-command" data-composed={composedLine === null ? 'no' : 'yes'}>
         <p className="runbar-label k-visually-hidden">the command that will run</p>

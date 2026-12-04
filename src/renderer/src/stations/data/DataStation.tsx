@@ -155,8 +155,17 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
           Data
         </h1>
         <p className="data-identity" data-dataset-id={source.dataset.id} title={source.dataset.id}>
-          {source.dataset.id.split('/').filter(Boolean).pop() ?? source.dataset.id} · {source.dataset.format} · {source.dataset.episodes} episodes · {source.dataset.fps === null ? 'no fps' : `${source.dataset.fps} fps`} · {source.dataset.robot ?? 'robot unnamed'} ·{' '}
-          {source.dataset.licence ?? 'licence unnamed'}
+          {/* What is known, once; what is not is left out rather than printed as "unnamed". */}
+          {[
+            source.dataset.id.split('/').filter(Boolean).pop() ?? source.dataset.id,
+            source.dataset.format,
+            `${source.dataset.episodes} episodes`,
+            source.dataset.fps === null ? null : `${source.dataset.fps} fps`,
+            source.dataset.robot,
+            source.dataset.licence,
+          ]
+            .filter((part): part is string => typeof part === 'string' && part !== '' && part !== 'unknown')
+            .join(' · ')}
         </p>
       </header>
 
@@ -170,7 +179,7 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
             data-filter-outcome={outcome}
             onClick={() => setFilter({ ...filter, outcome })}
           >
-            {outcome}
+            {outcome === 'all' ? 'All' : outcome === 'success' ? 'Success' : 'Failure'}
           </button>
         ))}
         {tags.map((tag) => (
@@ -185,8 +194,11 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
             {tag}
           </button>
         ))}
+        <details className="data-more" data-data-more>
+          <summary className="data-more-summary">More filters</summary>
+          <div className="data-more-body">
         <label className="data-filter-number">
-          min length
+          Min length
           <input
             type="number"
             min={0}
@@ -196,7 +208,7 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
           />
         </label>
         <label className="data-filter-number">
-          skew above ms
+          Skew above, ms
           <input
             type="number"
             min={0}
@@ -206,6 +218,8 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
             onChange={(event) => setFilter({ ...filter, skewAboveMs: event.target.value === '' ? null : Number(event.target.value) })}
           />
         </label>
+          </div>
+        </details>
       </div>
 
       <div className="data-columns">

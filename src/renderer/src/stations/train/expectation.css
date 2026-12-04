@@ -357,3 +357,20 @@
 .expectation-episodes::placeholder {
   font-family: var(--font-sans);
 }
+
+/* K29: an absence is one quiet sentence on the card, not a grey well with a rule beside it. */
+:root:root :is(.expectation-row-absent, .expectation-row-refusal) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root :is(.expectation-row-absent, .expectation-row-refusal)::first-letter {
+  text-transform: capitalize;
+}

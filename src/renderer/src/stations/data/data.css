@@ -596,3 +596,91 @@
   flex: none;
   white-space: nowrap;
 }
+
+/*
+ * K29, Data after Antigravity: the filters are pills that fill when chosen (no blue edge), the two
+ * numeric filters fold behind "More filters", and the fields inside are outline fields.
+ */
+.data-filters {
+  align-items: center;
+  gap: var(--space-4);
+}
+
+:root:root .data-filter {
+  height: 28px;
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--body);
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .data-filter:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+:root:root .data-filter[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.data-more {
+  position: relative;
+}
+
+.data-more-summary {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  color: var(--mute);
+  font-size: var(--type-caption);
+  list-style: none;
+  cursor: pointer;
+}
+
+.data-more-summary::-webkit-details-marker {
+  display: none;
+}
+
+.data-more[open] .data-more-summary,
+.data-more-summary:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.data-more-body {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + var(--space-4));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-lg);
+  background: var(--elevated);
+  box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--void) 50%, transparent);
+}
+
+:root:root .data-filter-number {
+  justify-content: space-between;
+  gap: var(--space-12);
+  font-size: var(--type-caption);
+  white-space: nowrap;
+}
+
+:root:root .data-filter-number input {
+  width: 88px;
+  height: 28px;
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: var(--type-caption);
+  padding: 0 var(--space-8);
+}

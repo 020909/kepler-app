@@ -204,11 +204,10 @@ describe('the launch lives on the train station', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens on the honest empty launch, and the real Run bar is the way in', () => {
+  it('opens with no launch card at all before an attempt, and the real Run bar is the way in (K29)', () => {
     act(() => root.render(<TrainStation />));
-    const launch = container.querySelector('[data-station-body="train"] .launch');
-    expect(launch?.getAttribute('data-launch')).toBe('none');
-    expect(launch?.textContent).toContain('No attempt yet');
+    // No attempt is said by the empty Run field; nothing paints a launch before one exists.
+    expect(container.querySelector('[data-station-body="train"] .launch')).toBeNull();
     expect(container.querySelector('.launch-argv')).toBeNull();
     expect(container.textContent).not.toContain('attempt 414');
     // The command that runs is composed in Run, not painted ahead of one.
@@ -216,10 +215,11 @@ describe('the launch lives on the train station', () => {
     expect(container.querySelector('[data-runbar-command]')).not.toBeNull();
   });
 
-  it('puts the cursor in the Run bar from the empty launch', () => {
+  it('still offers the composed command as the only way in, empty and unpainted', () => {
     act(() => root.render(<TrainStation />));
-    act(() => (container.querySelector('.launch-start') as HTMLButtonElement).click());
-    expect(document.activeElement).toBe(container.querySelector('[data-runbar-command]'));
+    const field = container.querySelector('[data-runbar-command]') as HTMLInputElement;
+    expect(field.value).toBe('');
+    expect(field.placeholder).toBe('Command to run');
   });
 
   it('keeps the price sentence beside the launch rather than a number about nothing', () => {

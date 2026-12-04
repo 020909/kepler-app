@@ -112,7 +112,7 @@ export function ExpectationGate({
   if (attemptId === null || attemptId === '') return null;
   if (refusal !== null) {
     return (
-      <p className="expectation-row-refusal mono" data-expectation-refusal>
+      <p className="expectation-row-refusal" data-expectation-refusal>
         {refusal}
       </p>
     );
@@ -128,7 +128,7 @@ export function ExpectationGate({
    */
   if (record === null) {
     return (
-      <p className="expectation-row-absent mono" data-expectation-absent={attemptId}>
+      <p className="expectation-row-absent" data-expectation-absent={attemptId}>
         {`no expectation is recorded for #${attemptId}, so this number stands beside no prediction`}
       </p>
     );
