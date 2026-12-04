@@ -13,6 +13,7 @@ import type { IpcMain } from 'electron';
 import { isDiscardReason, DISCARD_REASONS, type DiscardReason } from '../../shared/recorder.ts';
 import type { RecorderSession, RecorderAnswer } from '../recorder/session.ts';
 import { listSessions, readRecordedSession } from '../recorder/session.ts';
+import { TELEOP } from '../recorder/teleop.ts';
 
 export const RECORDER_OPEN = 'kepler:recorder:open';
 
@@ -25,6 +26,9 @@ export const RECORDER_DISCARD = 'kepler:recorder:discard';
 export const RECORDER_VIEW = 'kepler:recorder:view';
 
 export const RECORDER_SESSIONS = 'kepler:recorder:sessions';
+/** K31 (M7): drive the simulated rig by hand. */
+export const TELEOP_MODE = 'kepler:teleop:mode';
+export const TELEOP_INPUT = 'kepler:teleop:input';
 
 /** One session folder, as the pane lists it: where its table is and what its takes add up to. */
 export interface RecordedSessionRow {
@@ -42,6 +46,8 @@ export function registerRecorderIpc(ipcMain: IpcMain, session: RecorderSession, 
   ipcMain.handle(RECORDER_START, () => session.startTake());
   ipcMain.handle(RECORDER_KEEP, () => session.keep());
   ipcMain.handle(RECORDER_VIEW, () => session.view());
+  ipcMain.handle(TELEOP_MODE, (_event, raw: { on?: unknown }) => TELEOP.setMode(raw?.on === true));
+  ipcMain.handle(TELEOP_INPUT, (_event, raw: { dx?: unknown; dy?: unknown }) => TELEOP.input(raw?.dx, raw?.dy));
   ipcMain.handle(RECORDER_DISCARD, async (_event, reason: unknown): Promise<RecorderAnswer> => {
     const code: unknown = reason ?? 'operator-discarded';
     if (!isDiscardReason(code)) {

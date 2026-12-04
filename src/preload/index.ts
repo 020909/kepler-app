@@ -826,6 +826,12 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:intake:convert', request) as Promise<IntakeReport>;
   },
 
+  teleopMode(request) {
+    return ipcRenderer.invoke('kepler:teleop:mode', request);
+  },
+  teleopInput(request) {
+    return ipcRenderer.invoke('kepler:teleop:input', request);
+  },
   /** K31 (M2): data quality, exclusions and slices. */
   dataQuality(request) {
     return ipcRenderer.invoke('kepler:data:quality', request);

@@ -106,6 +106,44 @@ export function RecorderPane({ api }: { readonly api?: RefObject<RecorderApi | n
     }
   }, [bridge, refresh]);
 
+  /**
+   * K31 (M7): drive the simulated rig by hand. While it is on, the arrow keys held down steer the
+   * PushT agent and every take records what the person did, instead of the scripted walker. Arrows
+   * only: S, K and D are the take's own keys.
+   */
+  const [driving, setDriving] = useState(false);
+  useEffect(() => {
+    if (typeof bridge?.teleopMode !== 'function') return undefined;
+    void bridge.teleopMode({ on: driving });
+    if (!driving) return undefined;
+    const held = new Set<string>();
+    const send = (): void => {
+      const dx = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
+      const dy = (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0);
+      void bridge.teleopInput?.({ dx, dy });
+    };
+    const down = (event: KeyboardEvent): void => {
+      if (!event.key.startsWith('Arrow')) return;
+      event.preventDefault();
+      if (!held.has(event.key)) {
+        held.add(event.key);
+        send();
+      }
+    };
+    const up = (event: KeyboardEvent): void => {
+      if (!event.key.startsWith('Arrow')) return;
+      held.delete(event.key);
+      send();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      void bridge.teleopMode?.({ on: false });
+    };
+  }, [bridge, driving]);
+
   const takes = view?.takes ?? [];
   const discarded = discardLine(takes);
 
@@ -138,6 +176,16 @@ export function RecorderPane({ api }: { readonly api?: RefObject<RecorderApi | n
         </button>
         <button type="button" className="recorder-key" onClick={() => void run('discard')} disabled={busy || !recording}>
           <span className="recorder-key-cap">D</span> Discard
+        </button>
+        <button
+          type="button"
+          className="recorder-key"
+          data-recorder-drive={driving ? 'on' : 'off'}
+          aria-pressed={driving}
+          title={driving ? 'You are driving: the arrow keys move the agent and each take records what you do' : 'Drive the simulated robot with the arrow keys; takes record your demonstration instead of the scripted one'}
+          onClick={() => setDriving(!driving)}
+        >
+          <span className="recorder-key-cap">←→</span> {driving ? 'Driving' : 'Drive by hand'}
         </button>
         <label className="recorder-reason" data-session={view === null ? 'closed' : 'open'}>
           Why

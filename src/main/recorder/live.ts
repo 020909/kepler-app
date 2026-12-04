@@ -14,11 +14,15 @@ import { hostname } from 'node:os';
 import { parseTaskCard } from '../../shared/task-card.ts';
 import { readTaskCard } from '../rig/card.ts';
 import type { RigSession } from '../rig/session.ts';
-import { camerasOf, declaredRate, RecorderSession, type DriverFacts } from './session.ts';
+import { camerasOf, declaredRate, pushOperator, RecorderSession, type DriverFacts } from './session.ts';
+import { TELEOP } from './teleop.ts';
 
 export function liveRecorder(userData: string, rigs: RigSession): RecorderSession {
+  const scripted = pushOperator(0);
   return new RecorderSession({
     userData,
+    /** K31 (M7): a person at the keyboard when Drive by hand is on, the scripted walker otherwise. */
+    operator: (state, take) => (TELEOP.active ? TELEOP.step(state) : scripted(state, take)),
     lookup: () => {
       const connected = rigs.connected;
       if (connected === null) return null;

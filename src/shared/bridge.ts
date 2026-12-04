@@ -646,6 +646,9 @@ export interface KeplerBridge {
   rigStatus(): Promise<{ readonly connected: { readonly name: string; readonly simulation: boolean } | null; readonly capabilities: RigCapabilities | null }>;
   rigState(): Promise<RigAnswer<RigState>>;
   rigAct(joints: readonly number[]): Promise<RigAnswer<{ readonly joints: readonly number[] }>>;
+  /** K31 (M7): drive the simulated rig by hand while a take records. */
+  teleopMode(request: { readonly on: boolean }): Promise<{ readonly on: boolean }>;
+  teleopInput(request: { readonly dx: number; readonly dy: number }): Promise<{ readonly dx: number; readonly dy: number }>;
   rigReset(pose?: readonly number[]): Promise<RigAnswer<RigReset>>;
   rigCapture(request: { readonly dir: string; readonly frames: number }): Promise<RigAnswer<RigCapture>>;
   rigFrame(dir: string): Promise<RigAnswer<RigFrameRef>>;
