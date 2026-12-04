@@ -169,9 +169,20 @@ export interface ComposeRequest {
   readonly roots?: readonly string[];
 }
 
+/** K31 (M5): one approval the agent is waiting on, in one line with the full call on hover. */
+export interface OperationAskView {
+  readonly askId: string;
+  readonly runId: string | null;
+  readonly tool: string;
+  readonly line: string;
+  readonly detail: string;
+}
+
 export interface KeplerBridge {
   readonly version: string;
   readonly platform: Platform;
+  /** K31 (M5): the CPU, so a screen can say whether LeRobot runs here (x64 Macs cannot). */
+  readonly arch?: string;
   /**
    * The operation surface: the typed operations it may call, one run at a time, the stop, the record.
    *
@@ -200,7 +211,12 @@ export interface KeplerBridge {
     readonly compact?: boolean;
     /** K31 (M5): false leaves AGENTS.md and .kepler/rules out (Settings › Agent). */
     readonly rules?: boolean;
+    /** K31 (M5): 'ask' waits for the person before a job or a quota spend; 'auto' does not. */
+    readonly approvals?: 'ask' | 'auto';
   }): Promise<{ readonly id: string }>;
+  /** K31 (M5): the agent asks before a tool that starts a job or spends quota. */
+  onOperationAsk(listener: (ask: OperationAskView) => void): () => void;
+  operationAnswer(request: { readonly askId: string; readonly allow: boolean }): Promise<boolean>;
   operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
   operationRecord(id: string): Promise<OperationRun | null>;
   operationRuns(limit?: number): Promise<readonly OperationRun[]>;

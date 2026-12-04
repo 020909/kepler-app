@@ -77,7 +77,7 @@ export function ProfileSection(): JSX.Element {
           <span className="tools-actions">
             <Input aria-label={`Type ${PHRASE}`} placeholder={PHRASE} value={phrase} onChange={(event) => setPhrase(event.target.value)} spellCheck={false} autoComplete="off" className="w-40" />
             <Button
-              variant="destructive"
+              variant={phrase.trim().toLowerCase() === PHRASE ? 'destructive' : 'outline'}
               size="sm"
               type="button"
               data-profile-delete

@@ -120,6 +120,7 @@ const OPERATION_EVENT = 'kepler:operation:event';
 const OPERATION_DELTA = 'kepler:operation:delta';
 /** The channel thinking crosses on, kept apart from prose so the pane can label it. */
 const OPERATION_THINKING = 'kepler:operation:thinking';
+const OPERATION_ASK = 'kepler:operation:ask';
 /** The channel a setup's own lines cross on. */
 const ENV_PROGRESS = 'kepler:env:progress';
 /** The channel the ladder's own steps cross on. */
@@ -128,6 +129,7 @@ const INTAKE_PROGRESS = 'kepler:intake:progress';
 const bridge: KeplerBridge = {
   version: __APP_VERSION__,
   platform: process.platform as Platform,
+  arch: process.arch,
   openDataset(root: string): Promise<DatasetIndex> {
     return ipcRenderer.invoke('kepler:dataset:open', root) as Promise<DatasetIndex>;
   },
@@ -1097,6 +1099,18 @@ const bridge: KeplerBridge = {
     return () => {
       ipcRenderer.removeListener(OPERATION_THINKING, handler);
     };
+  },
+
+  onOperationAsk(listener) {
+    const handler = (_event: unknown, payload: Parameters<typeof listener>[0]): void => listener(payload);
+    ipcRenderer.on(OPERATION_ASK, handler);
+    return () => {
+      ipcRenderer.removeListener(OPERATION_ASK, handler);
+    };
+  },
+
+  operationAnswer(request) {
+    return ipcRenderer.invoke('kepler:operation:answer', request);
   },
 
   design(sample: DesignSampleRef): Promise<DesignRecord | null> {

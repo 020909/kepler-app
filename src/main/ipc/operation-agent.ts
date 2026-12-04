@@ -24,6 +24,7 @@ import { catalogueView, duplicateToolNames } from '../operation/catalogue.ts';
 import { readOperationRun, readOperationRuns, startOperationRun, type StartedOperationRun } from '../operation/runtime.ts';
 import { readProjectRules } from '../operation/context.ts';
 import { providerRefusal, readOrgPolicy } from '../org/index.ts';
+import { benchmarkById, estimateGpuMinutes } from '../../shared/model-test.ts';
 
 export const OPERATION_CATALOGUE = 'kepler:operation:catalogue';
 
@@ -55,6 +56,29 @@ export const OPERATION_DELTA = 'kepler:operation:delta';
  * is labelled where it lands, so nobody reads a thought as something the model claimed.
  */
 export const OPERATION_THINKING = 'kepler:operation:thinking';
+
+/** K31 (M5): an acting call waiting for the person, and their answer. */
+export const OPERATION_ASK = 'kepler:operation:ask';
+export const OPERATION_ANSWER = 'kepler:operation:answer';
+
+/** The one line a person approves: what will happen and, for a Kaggle job, the GPU time it costs. */
+export function askLine(tool: string, args: Record<string, unknown>): string {
+  const text = (key: string): string => (typeof args[key] === 'string' ? (args[key] as string) : '');
+  if (tool === 'test_model' || tool === 'fine_tune_and_test') {
+    const benchmark = benchmarkById(text('benchmark'));
+    const episodes = typeof args['episodes'] === 'number' ? (args['episodes'] as number) : benchmark === null ? 0 : benchmark.id === 'pusht' ? 50 : 5;
+    const models = tool === 'fine_tune_and_test' || text('compare_with') !== '' ? 2 : 1;
+    const minutes = benchmark === null ? null : estimateGpuMinutes(benchmark, episodes, models);
+    const cost = minutes === null ? 'GPU time not measured yet' : `about ${String(minutes)} free GPU min`;
+    const verb = tool === 'test_model' ? `Test ${text('model')}${text('compare_with') === '' ? '' : ` vs ${text('compare_with')}`}` : `Fine-tune ${text('model')}`;
+    return `${verb} on ${benchmark?.title ?? text('benchmark')} on Kaggle · ${cost}`;
+  }
+  if (tool === 'fetch_dataset') return `Download ${text('repo') || text('dataset') || 'a dataset'} from the Hub`;
+  if (tool === 'run_experiment') return `Run an experiment: ${text('sentence').slice(0, 80)}`;
+  if (tool === 'run_skill') return `Run the skill ${text('skill') || text('id')}`;
+  if (tool === 'rehearse_launch') return 'Rehearse a launch on the simulated rig';
+  return `Run ${tool}`;
+}
 
 export interface OperationIpcOptions {
   /** The record every row lands in, shared with the code surface. */
@@ -96,6 +120,8 @@ async function toolsNow(options: OperationIpcOptions): Promise<readonly AgentToo
 
 export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOptions): void {
   const running = new Map<string, StartedOperationRun>();
+  /** K31 (M5): approvals waiting for the person, by ask id. */
+  const asks = new Map<string, (allow: boolean) => void>();
 
   ipcMain.handle(OPERATION_CATALOGUE, async (): Promise<OperationCatalogueView> => {
     /**
@@ -121,7 +147,7 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
     );
   });
 
-  ipcMain.handle(OPERATION_RUN, async (event, request: { readonly prompt?: unknown; readonly root?: unknown; readonly history?: unknown; readonly mode?: unknown; readonly compact?: unknown; readonly rules?: unknown }): Promise<{ readonly id: string }> => {
+  ipcMain.handle(OPERATION_RUN, async (event, request: { readonly prompt?: unknown; readonly root?: unknown; readonly history?: unknown; readonly mode?: unknown; readonly compact?: unknown; readonly rules?: unknown; readonly approvals?: unknown }): Promise<{ readonly id: string }> => {
     const prompt = typeof request?.prompt === 'string' ? request.prompt.trim() : '';
     if (prompt === '') {
       throw new Error('a run needs something to do: give it a sentence to work from');
@@ -146,7 +172,7 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
       if (refused !== null) throw new Error(`${refused}.`);
     }
     const started = startOperationRun(
-      { prompt, root, history, mode, rules, ...(request?.compact === false ? { compact: false } : {}) },
+      { prompt, root, history, mode, rules, ...(request?.compact === false ? { compact: false } : {}), approvals: request?.approvals === 'auto' ? 'auto' : 'ask' },
       {
         provider: model?.provider ?? null,
         tools: await toolsNow(options),
@@ -164,6 +190,18 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
           if (event.sender.isDestroyed()) return;
           event.sender.send(OPERATION_THINKING, { runId: holder.id, text });
         },
+        approve: (ask, signal) =>
+          new Promise<boolean>((resolve) => {
+            if (event.sender.isDestroyed()) return resolve(false);
+            const askId = `${holder.id ?? 'run'}:${ask.callId}`;
+            const settle = (allow: boolean): void => {
+              asks.delete(askId);
+              resolve(allow);
+            };
+            asks.set(askId, settle);
+            signal.addEventListener('abort', () => settle(false), { once: true });
+            event.sender.send(OPERATION_ASK, { askId, runId: holder.id, tool: ask.tool, line: askLine(ask.tool, ask.arguments), detail: `${ask.tool}(${JSON.stringify(ask.arguments)})` });
+          }),
       },
     );
     holder.id = started.id;
@@ -172,6 +210,13 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
       running.delete(started.id);
     });
     return { id: started.id };
+  });
+
+  ipcMain.handle(OPERATION_ANSWER, (_event, raw: { askId?: unknown; allow?: unknown }): boolean => {
+    const settle = asks.get(String(raw?.askId ?? ''));
+    if (settle === undefined) return false;
+    settle(raw?.allow === true);
+    return true;
   });
 
   ipcMain.handle(OPERATION_CANCEL, (_event, id: unknown): { readonly stopped: boolean; readonly sentence: string | null } => {

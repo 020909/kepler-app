@@ -20,6 +20,7 @@ import { useLoopRun } from '@renderer/state/loop-run';
 import { ModelRow } from './ModelRow';
 import './operation.css';
 import { useSettingValue } from '@renderer/state/appearance';
+import type { OperationAskView } from '../../../shared/bridge';
 
 /**
  * The operation surface, on screen with its work.
@@ -42,7 +43,10 @@ type OperationBridge =
         readonly mode?: 'agent' | 'plan';
         readonly compact?: boolean;
         readonly rules?: boolean;
+        readonly approvals?: 'ask' | 'auto';
       }) => Promise<{ readonly id: string }>;
+      readonly onOperationAsk?: (listener: (ask: OperationAskView) => void) => () => void;
+      readonly operationAnswer?: (request: { readonly askId: string; readonly allow: boolean }) => Promise<boolean>;
       readonly operationCancel?: (id: string) => Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
       readonly operationRecord?: (id: string) => Promise<OperationRun | null>;
       readonly onOperationEntry?: (listener: (entry: TranscriptEntry) => void) => () => void;
@@ -177,6 +181,35 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
   const whileWorking = useSettingValue('agent.queue');
   const compact = useSettingValue('agent.compact') !== 'false';
   const useRules = useSettingValue('agent.rules') !== 'false';
+  /** K31 (M5): ask before a job or a download, unless Settings › Agent says automatic. */
+  const approvals = useSettingValue('agent.approvals') === 'automatic' ? ('auto' as const) : ('ask' as const);
+  const [asks, setAsks] = useState<readonly OperationAskView[]>([]);
+  useEffect(() => {
+    const channel = bridge();
+    if (channel?.onOperationAsk === undefined) return undefined;
+    return channel.onOperationAsk((ask) => {
+      if (runRef.current !== null && ask.runId !== null && ask.runId !== runRef.current) return;
+      setAsks((current) => [...current, ask]);
+    });
+  }, []);
+  const answer = useCallback((askId: string, allow: boolean): void => {
+    setAsks((current) => current.filter((one) => one.askId !== askId));
+    void bridge()?.operationAnswer?.({ askId, allow });
+  }, []);
+  const askCards =
+    asks.length === 0 ? null : (
+      <div className="operation-asks" data-operation-asks={asks.length}>
+        {asks.map((ask) => (
+          <div key={ask.askId} className="operation-ask" role="alertdialog" aria-label={ask.line} data-operation-ask={ask.tool}>
+            <span className="operation-ask-line clamp-1" title={ask.detail}>{ask.line}</span>
+            <span className="operation-ask-actions">
+              <button type="button" className="operation-ask-deny" data-operation-ask-answer="deny" onClick={() => answer(ask.askId, false)}>Not now</button>
+              <button type="button" className="operation-ask-allow" data-operation-ask-answer="allow" onClick={() => answer(ask.askId, true)}>Run it</button>
+            </span>
+          </div>
+        ))}
+      </div>
+    );
   const pendingAsk = useRef<string | null>(null);
   /** Whether the run shown below is already the last turn, so it is not drawn twice. */
   const [shownIsLast, setShownIsLast] = useState(false);
@@ -328,7 +361,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
     setThought('');
     setElapsed(0);
     void channel
-      .operationRun({ prompt: question, root, history: turns.map(({ prompt: asked, answer }) => ({ prompt: asked, answer })), mode: planned === null ? 'agent' : 'plan', compact, rules: useRules })
+      .operationRun({ prompt: question, root, history: turns.map(({ prompt: asked, answer }) => ({ prompt: asked, answer })), mode: planned === null ? 'agent' : 'plan', compact, rules: useRules, approvals })
       .then((started) => {
         setRunId(started.id);
         runRef.current = started.id;
@@ -337,7 +370,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
         setState('failed');
         setNote(refusalSentence(error));
       });
-  }, [draft, root, turns, compact, useRules]);
+  }, [draft, root, turns, compact, useRules, approvals]);
 
   const stop = useCallback((): void => {
     const channel = bridge();
@@ -445,6 +478,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
               <p className="operation-thought-text">{thought.length > 1_200 ? `…${thought.slice(-1_200)}` : thought}</p>
             </details>
           )}
+          {askCards}
           {live.trim() === '' ? null : (
             <p className="operation-live" data-operation-live="true" aria-live="polite">
               {live}
@@ -589,6 +623,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
           </details>
         )}
 
+        {askCards}
         {live.trim() === '' ? null : (
           <p className="operation-live" data-operation-live="true" aria-live="polite">
             {live}

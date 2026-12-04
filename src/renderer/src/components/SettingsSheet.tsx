@@ -318,6 +318,8 @@ export function optionsFor(key: string): readonly string[] {
       return ['manual', 'stable'];
     case 'agent.queue':
       return ['queue', 'interrupt'];
+    case 'agent.approvals':
+      return ['ask', 'automatic'];
     default:
       return [];
   }

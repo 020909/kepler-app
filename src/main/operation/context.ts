@@ -81,6 +81,13 @@ const ACTING = new Set([
   'rehearse_launch',
 ]);
 
+/**
+ * K31 (M5): the acting tools a person approves call by call unless they set approvals to automatic.
+ * A proposal (propose_edit) and a command (run_command) are left out: each already waits for the
+ * person in its own pane, and asking twice would be noise.
+ */
+export const NEEDS_APPROVAL: ReadonlySet<string> = new Set([...ACTING].filter((name) => name !== 'propose_edit' && name !== 'run_command'));
+
 export function planTools(tools: readonly AgentTool[]): readonly AgentTool[] {
   return tools.filter((tool) => !ACTING.has(tool.spec.name));
 }

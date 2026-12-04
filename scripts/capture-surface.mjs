@@ -625,6 +625,23 @@ const SCENES = {
     scrollSettings: '[aria-label="MCP servers"]',
     settle: 1500,
   },
+  /** K31 (M5, M9): Compute targets and the Profile and organisation section. */
+  'settings-compute-1280x800': {
+    size: [1280, 800],
+    station: 'loop',
+    settings: true,
+    rows: '[data-slot="settings-row"]',
+    scrollSettings: '[aria-label="Compute"]',
+    settle: 1500,
+  },
+  'settings-profile-1280x800': {
+    size: [1280, 800],
+    station: 'loop',
+    settings: true,
+    rows: '[data-slot="settings-row"]',
+    scrollSettings: '[aria-label="Profile and organisation"]',
+    settle: 1500,
+  },
   /** K30: the Skills gallery in Settings. */
   'settings-skills-1280x800': {
     size: [1280, 800],

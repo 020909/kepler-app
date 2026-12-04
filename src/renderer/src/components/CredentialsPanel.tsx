@@ -4,7 +4,7 @@ import { UpdatePanel } from './UpdatePanel';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
-import { BookOpen, Code2, Cpu, Info, Keyboard, Palette, Plug, RefreshCw, Search, Server, Shield, UserRound } from 'lucide-react';
+import { BookOpen, Code2, Cpu, Info, Keyboard, Palette, Plug, RefreshCw, Search, Server, Shield, UserRound, Microchip } from 'lucide-react';
 import { Kbd, KbdGroup } from './ui/kbd';
 import { STATION_IDS, stationById } from '@renderer/design/shell';
 import { RegistrySection } from './RegistrySection';
@@ -14,6 +14,7 @@ import { Input } from './ui/input';
 import { SettingsRow, SettingsSection } from './ui/settings-layout';
 import './credentials.css';
 import { ProfileSection } from './ProfileSettings';
+import { ComputeSection } from './ComputeSettings';
 
 /**
  * The person's own Kaggle credential.
@@ -230,7 +231,7 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
   const groups = [
     { heading: 'General', items: [{ id: 'settings-appearance', label: 'Appearance', Glyph: Palette }, { id: 'settings-editor', label: 'Editor', Glyph: Code2 }] },
     { heading: 'Agent', items: [{ id: 'settings-model', label: 'Models', Glyph: Cpu }, { id: 'settings-mcp', label: 'MCP servers', Glyph: Server }, { id: 'settings-skills', label: 'Skills', Glyph: BookOpen }] },
-    { heading: 'Connections', items: [{ id: 'settings-kaggle', label: 'Integrations', Glyph: Plug }] },
+    { heading: 'Connections', items: [{ id: 'settings-kaggle', label: 'Integrations', Glyph: Plug }, { id: 'settings-compute', label: 'Compute', Glyph: Microchip }] },
     { heading: 'App', items: [{ id: 'settings-privacy', label: 'Privacy', Glyph: Shield }, { id: 'settings-profile', label: 'Profile', Glyph: UserRound }, { id: 'settings-updates', label: 'Updates', Glyph: RefreshCw }, { id: 'settings-shortcuts', label: 'Shortcuts', Glyph: Keyboard }, { id: 'settings-about', label: 'About', Glyph: Info }] },
   ] as const;
 
@@ -338,6 +339,8 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
               {sentence === null ? null : <p className="cred-sentence">{sentence}</p>}
             </SettingsRow>
           </SettingsSection>
+
+          <ComputeSection kaggleReady={status === null ? null : status.present === true} />
 
           <RegistrySection groupId="privacy" id="settings-privacy" />
           <ProfileSection />

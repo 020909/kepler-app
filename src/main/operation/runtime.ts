@@ -38,7 +38,7 @@ import { abortedError, isAbort, type AgentProvider } from './provider.ts';
 import { checkProvenance, correctionSentence, type ProvenanceVerdict } from './provenance.ts';
 import { RepairWatch, type Failure, type FailureKind } from './repair.ts';
 import { argumentProblem, observationText, ToolRefusal, type AgentTool } from './tools.ts';
-import { contextSections, historyMessages, planTools, type RunMode, type Turn } from './context.ts';
+import { contextSections, historyMessages, NEEDS_APPROVAL, planTools, type RunMode, type Turn } from './context.ts';
 
 export interface OperationRunDeps {
   /** Null when this build has no model: the run is recorded as such rather than looking idle. */
@@ -60,6 +60,8 @@ export interface OperationRunDeps {
   readonly onDelta?: (text: string) => void;
   /** Thinking as it is written. Not a row either, and shown in its own place for the same reason. */
   readonly onThinking?: (text: string) => void;
+  /** K31 (M5): asks the person; resolves true to run the call. Absent means nothing can be asked, so nothing waits. */
+  readonly approve?: (ask: OperationAsk, signal: AbortSignal) => Promise<boolean>;
 }
 
 export interface OperationStartRequest {
@@ -74,6 +76,15 @@ export interface OperationStartRequest {
   readonly rules?: string | null;
   /** K31 (M5): false sends the whole history uncompacted. */
   readonly compact?: boolean;
+  /** K31 (M5): 'ask' (the default) waits for the person before a tool that starts a job or spends quota. */
+  readonly approvals?: 'ask' | 'auto';
+}
+
+/** What the person is asked before an acting tool runs. */
+export interface OperationAsk {
+  readonly callId: string;
+  readonly tool: string;
+  readonly arguments: Record<string, unknown>;
 }
 
 export interface StartedOperationRun {
@@ -378,6 +389,21 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
           if ('stop' in booked) return booked.stop;
           messages.push({ role: 'tool', toolCallId: call.id, content: `${problem}\n\n${booked.note}` });
           continue;
+        }
+
+        /** K31 (M5): a call that starts a job or spends quota waits for the person, unless they chose automatic. */
+        if (deps.approve !== undefined && request.approvals !== 'auto' && NEEDS_APPROVAL.has(call.name)) {
+          const allowedByPerson = await deps.approve({ callId: call.id, tool: call.name, arguments: call.arguments }, controller.signal).catch(() => false);
+          if (controller.signal.aborted) {
+            return finish('cancelled', 'the run was stopped while it waited for the person to approve a call');
+          }
+          if (!allowedByPerson) {
+            const declined = `the person declined \`${call.name}\` this time; do not call it again unless they ask, and say what you would have done instead`;
+            const record = recordCall({ call, tool, gate: null, outcome: 'refused', observation: null, refusal: declined, startedAt });
+            append(OPERATION_KIND, sayOf(record), { ...record });
+            messages.push({ role: 'tool', toolCallId: call.id, content: declined });
+            continue;
+          }
         }
 
         const toolController = new AbortController();

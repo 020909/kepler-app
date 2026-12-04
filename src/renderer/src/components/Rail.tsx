@@ -16,6 +16,8 @@ import { focusAsk } from '@renderer/state/loop-actions';
 import { ago } from '../stations/loop/loop';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { useWorkbench } from '@renderer/state/workbench';
+import { useModelTests } from '../stations/compare/ModelTest';
+import { FINAL_STATES } from '../../../shared/model-test';
 
 /** The stations under More (K31, M6): reachable, out of the way until they are the page you are on. */
 const FOLDED: ReadonlySet<StationId> = new Set<StationId>(['project', 'record', 'visualise', 'replay']);
@@ -37,6 +39,8 @@ export function Rail(): JSX.Element {
   const { selected, iterations } = useSelection();
   const setIteration = useKeplerStore((state) => state.setIteration);
   const pips = useReports((state) => state.pips);
+  const modelTestRuns = useModelTests().runs;
+  const liveTests = useMemo(() => modelTestRuns.filter((run) => !FINAL_STATES.includes(run.state)).slice(0, 3), [modelTestRuns]);
   const [raised, setRaised] = useState<StationId | null>(null);
 
   const availability = useMemo(
@@ -177,7 +181,7 @@ export function Rail(): JSX.Element {
       </button>
       <div className="rail-scroll" data-rail-scroll>
       {primary === undefined ? null : <div className="rail-stations">{renderStation(primary)}</div>}
-      {tasks.length === 0 ? null : (
+      {tasks.length === 0 && liveTests.length === 0 ? null : (
         <>
           <div className="rail-group">
             <span>Tasks</span>
@@ -207,7 +211,17 @@ export function Rail(): JSX.Element {
               </button>
             </span>
           </div>
-          <div className="rail-tasks" data-rail-tasks={Math.min(tasks.length, 8)}>
+          <div className="rail-tasks" data-rail-tasks={Math.min(tasks.length + liveTests.length, 8)}>
+            {/* K31: a model test on Kaggle is a task too, with its stage, until it finishes. */}
+            {liveTests.map((run) => (
+              <div key={run.id} className="rail-task" data-rail-model-test={run.id} data-status="running" aria-current={station === 'evaluate'}>
+                <button type="button" className="rail-task-open" onClick={() => setStation('evaluate')} title={`${run.request.modelId} · ${run.sentence}`}>
+                  <span className="rail-task-mark" data-status="running" data-unread="no" aria-label="Running" />
+                  <span className="rail-task-title">{`${run.request.modelId.split('/').pop() ?? run.request.modelId} · ${run.line}`}</span>
+                  <span className="rail-task-time" />
+                </button>
+              </div>
+            ))}
             {orderedTasks.slice(0, 8).map((task) => (
               <TaskRow
                 key={task.id}
