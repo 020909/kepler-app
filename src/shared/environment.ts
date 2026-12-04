@@ -128,3 +128,30 @@ export interface EnvStatus {
   /** Where it would live, so a person can look at it without asking. */
   readonly folder: string;
 }
+
+// LeRobot for local model tests (K31 Task 1.4) ----------------------------------------------------
+
+/** The second environment: LeRobot 0.7.0 for running a model test on this machine. */
+export const LEROBOT_ENV_FOLDER = 'lerobot-venv';
+
+/** LeRobot 0.7.0's own `Requires-Python: >=3.12`. */
+export const LEROBOT_PYTHON_MIN: readonly [number, number] = [3, 12];
+
+/** The pin a local model test installs: the pinned release with the extras the test needs. */
+export function lerobotPackages(extras: readonly string[]): readonly PackagePin[] {
+  const clean = extras.filter((extra) => /^[a-z0-9][a-z0-9-]*$/.test(extra));
+  return [{ name: `lerobot[${clean.join(',')}]`, version: '==0.7.0' }];
+}
+
+/**
+ * Whether this machine can run current LeRobot at all. LeRobot 0.7.0 needs PyTorch 2.7 or newer,
+ * and PyTorch stopped publishing Intel-mac wheels before 2.7 (checked: `uv pip install torch>=2.7`
+ * refuses `macosx_x86_64`), so an Intel Mac runs model tests on Kaggle only.
+ */
+export function localLerobotSupport(platform: string): { readonly ok: true } | { readonly ok: false; readonly line: string; readonly sentence: string } {
+  if (platform === 'darwin-arm64' || platform === 'linux-x64' || platform === 'linux-arm64') return { ok: true };
+  if (platform === 'darwin-x64') {
+    return { ok: false, line: 'Not on this Mac', sentence: "This Mac can't run current LeRobot (needs PyTorch 2.7+); use Kaggle." };
+  }
+  return { ok: false, line: 'Not on this machine', sentence: `Kepler has no local LeRobot build for ${platform}; use Kaggle.` };
+}

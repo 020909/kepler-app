@@ -31,6 +31,7 @@ import {
   type EnvProgress,
   type EnvironmentMarker,
   type EnvironmentRequest,
+  type PackagePin,
 } from '../../shared/environment.ts';
 
 /** Where the built interpreter is, and where the marker that vouches for it lives. */
@@ -40,8 +41,8 @@ export interface EnvironmentLocation {
   readonly marker: string;
 }
 
-export function environmentAt(root: string): EnvironmentLocation {
-  const folder = path.join(root, ENV_FOLDER);
+export function environmentAt(root: string, name: string = ENV_FOLDER): EnvironmentLocation {
+  const folder = path.join(root, name);
   return { folder, python: path.join(folder, 'bin', 'python'), marker: path.join(folder, ENV_MARKER) };
 }
 
@@ -57,8 +58,8 @@ const exists = async (file: string): Promise<boolean> =>
  * marker is a build that died between two commands, and running a rollout against it is how a
  * person gets an import error they cannot explain.
  */
-export async function usableEnvironment(root: string): Promise<string | null> {
-  const location = environmentAt(root);
+export async function usableEnvironment(root: string, name: string = ENV_FOLDER): Promise<string | null> {
+  const location = environmentAt(root, name);
   const [python, marker] = await Promise.all([exists(location.python), exists(location.marker)]);
   if (!python || !marker) return null;
   const recorded = await readFile(location.marker, 'utf8').then(
@@ -298,6 +299,11 @@ export interface BuildOptions extends EnvironmentRequest {
   /** Defaults to a real process spawn; a test injects its own. */
   readonly run?: CommandRunner;
   readonly now?: () => Date;
+  /**
+   * Which environment (K31): the simulator one by default, or another folder with its own pins,
+   * such as `lerobot-venv` with LeRobot 0.7.0 for local model tests.
+   */
+  readonly env?: { readonly folder: string; readonly pins: readonly PackagePin[] };
 }
 
 /**
@@ -310,7 +316,7 @@ export interface BuildOptions extends EnvironmentRequest {
 export async function buildEnvironment(options: BuildOptions, report: (progress: EnvProgress) => void = () => undefined): Promise<string> {
   const run = options.run ?? spawnRunner;
   const now = options.now ?? (() => new Date());
-  const location = environmentAt(options.root);
+  const location = environmentAt(options.root, options.env?.folder ?? ENV_FOLDER);
 
   if (!(await exists(options.base))) {
     const reason = `no interpreter at ${options.base}: this application builds from one that exists rather than guessing one`;
@@ -327,7 +333,10 @@ export async function buildEnvironment(options: BuildOptions, report: (progress:
     await run(options.base, ['-m', 'venv', staging], (line) => report({ kind: 'line', text: line }));
 
     const staged = path.join(staging, 'bin', 'python');
-    const pins = [...SIM_PACKAGES, ...(options.backend === true ? backendPins(`${process.platform}-${process.arch}`) : [])];
+    const pins =
+      options.env !== undefined
+        ? options.env.pins
+        : [...SIM_PACKAGES, ...(options.backend === true ? backendPins(`${process.platform}-${process.arch}`) : [])];
     report({ kind: 'step', text: `installing ${pins.map((pin) => `${pin.name}${pin.version}`).join(', ')}` });
     await run(
       staged,
