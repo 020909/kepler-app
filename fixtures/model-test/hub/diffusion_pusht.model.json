@@ -1,0 +1,75 @@
+{
+ "id": "lerobot/diffusion_pusht",
+ "sha": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+ "gated": false,
+ "private": false,
+ "downloads": 4718,
+ "library_name": "transformers",
+ "pipeline_tag": "robotics",
+ "tags": [
+  "transformers",
+  "safetensors",
+  "diffusion-policy",
+  "model_hub_mixin",
+  "pytorch_model_hub_mixin",
+  "robotics",
+  "dataset:lerobot/pusht",
+  "arxiv:2303.04137",
+  "license:apache-2.0",
+  "endpoints_compatible",
+  "region:us"
+ ],
+ "cardData": {
+  "license": "apache-2.0"
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1519
+  },
+  {
+   "rfilename": "README.md",
+   "size": 3330
+  },
+  {
+   "rfilename": "config.json",
+   "size": 1633
+  },
+  {
+   "rfilename": "eval_info.json",
+   "size": 75775
+  },
+  {
+   "rfilename": "model.safetensors",
+   "size": 1050861472
+  },
+  {
+   "rfilename": "policy_postprocessor.json",
+   "size": 658
+  },
+  {
+   "rfilename": "policy_postprocessor_step_0_unnormalizer_processor.safetensors",
+   "size": 504
+  },
+  {
+   "rfilename": "policy_preprocessor.json",
+   "size": 1143
+  },
+  {
+   "rfilename": "policy_preprocessor_step_3_normalizer_processor.safetensors",
+   "size": 504
+  },
+  {
+   "rfilename": "replay.mp4",
+   "size": 53307
+  },
+  {
+   "rfilename": "train_config.json",
+   "size": 5939
+  },
+  {
+   "rfilename": "training_curves.png",
+   "size": 87087
+  }
+ ]
+}

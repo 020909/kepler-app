@@ -1,0 +1,75 @@
+{
+ "id": "lerobot/act_aloha_sim_transfer_cube_human",
+ "sha": "27aff44aa5fdde6442ecfbb38cfa41d6a8edbd4f",
+ "gated": false,
+ "private": false,
+ "downloads": 5107,
+ "library_name": "transformers",
+ "pipeline_tag": "robotics",
+ "tags": [
+  "transformers",
+  "safetensors",
+  "act-policy",
+  "model_hub_mixin",
+  "pytorch_model_hub_mixin",
+  "robotics",
+  "dataset:lerobot/aloha_sim_transfer_cube_human",
+  "arxiv:2304.13705",
+  "license:apache-2.0",
+  "endpoints_compatible",
+  "region:us"
+ ],
+ "cardData": {
+  "license": "apache-2.0"
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1564
+  },
+  {
+   "rfilename": "README.md",
+   "size": 3939
+  },
+  {
+   "rfilename": "config.json",
+   "size": 1266
+  },
+  {
+   "rfilename": "demo.gif",
+   "size": 5833797
+  },
+  {
+   "rfilename": "eval_info.json",
+   "size": 66834
+  },
+  {
+   "rfilename": "model.safetensors",
+   "size": 206765336
+  },
+  {
+   "rfilename": "policy_postprocessor.json",
+   "size": 661
+  },
+  {
+   "rfilename": "policy_postprocessor_step_0_unnormalizer_processor.safetensors",
+   "size": 720
+  },
+  {
+   "rfilename": "policy_preprocessor.json",
+   "size": 1153
+  },
+  {
+   "rfilename": "policy_preprocessor_step_3_normalizer_processor.safetensors",
+   "size": 720
+  },
+  {
+   "rfilename": "train_config.json",
+   "size": 5290
+  },
+  {
+   "rfilename": "training_curves.png",
+   "size": 76594
+  }
+ ]
+}

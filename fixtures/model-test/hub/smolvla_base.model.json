@@ -1,0 +1,67 @@
+{
+ "id": "lerobot/smolvla_base",
+ "sha": "5e8d12a6e2975b0e5e5fce7c8caf47c371d257b6",
+ "gated": false,
+ "private": false,
+ "downloads": 93953,
+ "library_name": "lerobot",
+ "pipeline_tag": "robotics",
+ "tags": [
+  "lerobot",
+  "safetensors",
+  "vision-language-action",
+  "imitation-learning",
+  "robotics",
+  "en",
+  "arxiv:2506.01844",
+  "base_model:HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+  "base_model:finetune:HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+  "license:apache-2.0",
+  "region:us"
+ ],
+ "cardData": {
+  "license": "apache-2.0"
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1573
+  },
+  {
+   "rfilename": "Finetune_SmolVLA_notebook.ipynb",
+   "size": 6757
+  },
+  {
+   "rfilename": "README.md",
+   "size": 4680
+  },
+  {
+   "rfilename": "collage_small.gif",
+   "size": 8009386
+  },
+  {
+   "rfilename": "config.json",
+   "size": 2299
+  },
+  {
+   "rfilename": "model.safetensors",
+   "size": 906712520
+  },
+  {
+   "rfilename": "policy_postprocessor.json",
+   "size": 660
+  },
+  {
+   "rfilename": "policy_postprocessor_step_0_unnormalizer_processor.safetensors",
+   "size": 640
+  },
+  {
+   "rfilename": "policy_preprocessor.json",
+   "size": 1872
+  },
+  {
+   "rfilename": "policy_preprocessor_step_5_normalizer_processor.safetensors",
+   "size": 640
+  }
+ ]
+}

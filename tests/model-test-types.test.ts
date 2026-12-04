@@ -81,9 +81,17 @@ describe('a request', () => {
   it('refuses a revision that is not a commit, episodes out of range and a negative seed', () => {
     expect(isRevision('main')).toBe(false);
     expect(requestRefusal({ ...request, revision: 'main' })).toMatch(/not a Hub commit/);
-    expect(requestRefusal({ ...request, episodes: 0 })).toMatch(/1 to 500/);
-    expect(requestRefusal({ ...request, episodes: 2.5 })).toMatch(/1 to 500/);
+    expect(requestRefusal({ ...request, episodes: 0 })).toMatch(/1 to 50\./);
+    expect(requestRefusal({ ...request, episodes: 2.5 })).toMatch(/1 to 50\./);
     expect(requestRefusal({ ...request, seed: -1 })).toMatch(/seed/);
+  });
+
+  it("caps LIBERO at its 50 stored starting scenes per task, so no episode is counted twice", () => {
+    expect(requestRefusal({ ...request, episodes: 50 })).toBeNull();
+    expect(requestRefusal({ ...request, episodes: 51 })).toBe(
+      'LIBERO Spatial has 50 different starting scenes per task, so episodes per task must be 1 to 50.',
+    );
+    expect(requestRefusal({ ...request, benchmark: 'pusht', episodes: 100 })).toBeNull();
   });
 
   it('is never verified without a pinned commit, and nothing is verified before a pair has run', () => {

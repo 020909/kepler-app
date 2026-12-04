@@ -14,6 +14,7 @@
  * The transport is injected so a test can drive the whole client against a local server, and so the
  * bytes each call reads are countable — which is what "inspect downloads no data" is proven with.
  */
+import { isModelId, isRevision, type HubModelCard, type ModelInspection, type PolicyFeature } from '../../shared/model-test.ts';
 import type { HubCard, HubDatasetInfo, HubFeature, HubFile } from '../../shared/hub.ts';
 import { HUB_ENDPOINT, partOf, repoRefusal } from '../../shared/hub.ts';
 
@@ -489,5 +490,122 @@ export async function inspectDataset(client: HubClient, id: string): Promise<Hub
     storageBytes: revision.storageBytes,
     bytesRead,
     notes,
+  };
+}
+
+// Models (K31) -------------------------------------------------------------------------------
+
+/**
+ * A search over the Hub's models that LeRobot can load.
+ *
+ * `library=lerobot` is the Hub's own tag for a policy pushed by LeRobot, which is what `lerobot-eval`
+ * can run; `full=true` carries the licence. Sorted by downloads, because the model a person is most
+ * likely to mean is the one most people use.
+ */
+export async function searchModels(options: SearchOptions): Promise<{ results: HubModelCard[]; refusal: string | null }> {
+  const limit = Math.max(1, Math.min(100, Math.trunc(options.limit ?? 20)));
+  const parameters = new URLSearchParams({
+    search: options.query.trim(),
+    library: 'lerobot',
+    limit: String(limit),
+    full: 'true',
+    sort: 'downloads',
+    direction: '-1',
+  });
+  const answer = await options.client.get(options.client.url(`/api/models?${parameters.toString()}`));
+  if (answer.status !== 200) {
+    return { results: [], refusal: options.client.redact(`the Hub would not search models (${String(answer.status)}): ${hubComplaint(answer)}`) };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(decode(answer.body)) as unknown;
+  } catch {
+    return { results: [], refusal: "the Hub's answer to a model search was not JSON" };
+  }
+  if (!Array.isArray(parsed)) return { results: [], refusal: 'the Hub answered a model search with something that is not a list' };
+  const results: HubModelCard[] = [];
+  for (const raw of parsed) {
+    const card = cardFrom(raw);
+    if (card === null) continue;
+    results.push({ id: card.id, licence: card.licence, gated: card.gated, downloads: card.downloads, lastModified: card.lastModified });
+  }
+  return { results, refusal: null };
+}
+
+/** LeRobot's `config.json` features, as a list; anything not shaped like one is skipped. */
+export function policyFeaturesFrom(raw: unknown): PolicyFeature[] {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return [];
+  const features: PolicyFeature[] = [];
+  for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (value === null || typeof value !== 'object') continue;
+    const record = value as Record<string, unknown>;
+    const shape = Array.isArray(record['shape']) ? record['shape'].filter((entry): entry is number => typeof entry === 'number') : [];
+    features.push({ name, kind: typeof record['type'] === 'string' ? record['type'] : 'UNKNOWN', shape });
+  }
+  return features;
+}
+
+/**
+ * A model's card and `config.json`, read at one commit.
+ *
+ * The card says who may download it (gated, private), under what licence, and how heavy its weights
+ * are; the config says what the policy reads and writes. A gated model's config is still asked for
+ * with whatever token the client holds, and a refusal is recorded as the reason rather than thrown,
+ * because "gated" is an answer the compatibility check turns into a sentence.
+ */
+export async function inspectModel(client: HubClient, id: string, revision: string | null): Promise<ModelInspection> {
+  /** The id and commit become a URL path, so nothing but the Hub's own shapes gets that far. */
+  if (!isModelId(id)) throw new HubUnreachable(`"${id}" is not a Hugging Face model id (owner/name)`);
+  if (revision !== null && !isRevision(revision)) throw new HubUnreachable(`"${revision}" is not a Hub commit`);
+  const where = revision === null ? `/api/models/${id}?blobs=true` : `/api/models/${id}/revision/${encodeURIComponent(revision)}?blobs=true`;
+  const answer = await client.get(client.url(where));
+  if (answer.status === 404) throw new HubUnreachable(`there is no model ${id} on the Hub`);
+  if (answer.status === 401 || answer.status === 403) {
+    throw new HubUnreachable(`${id} is private or gated and this Hub token cannot read it`);
+  }
+  if (answer.status !== 200) throw new HubUnreachable(client.redact(hubComplaint(answer)));
+  let card: Record<string, unknown>;
+  try {
+    card = (JSON.parse(decode(answer.body)) ?? {}) as Record<string, unknown>;
+  } catch {
+    throw new HubUnreachable(`${id}'s card was not JSON`);
+  }
+  const sha = typeof card['sha'] === 'string' ? card['sha'] : null;
+  if (sha === null) throw new HubUnreachable(`the Hub did not say which commit ${id} is at`);
+  const siblings = Array.isArray(card['siblings']) ? (card['siblings'] as Record<string, unknown>[]) : [];
+  const weightBytes = siblings
+    .filter((entry) => typeof entry['rfilename'] === 'string' && String(entry['rfilename']).endsWith('.safetensors'))
+    .reduce((sum, entry) => sum + (typeof entry['size'] === 'number' ? entry['size'] : 0), 0);
+  const base = {
+    id,
+    revision: sha,
+    gated: card['gated'] === true || (typeof card['gated'] === 'string' && card['gated'] !== 'false'),
+    private: card['private'] === true,
+    licence: licenceOf(card as RawCard),
+    downloads: typeof card['downloads'] === 'number' ? card['downloads'] : 0,
+    weightBytes,
+  };
+  const config = await client.get(client.url(`/${id}/resolve/${sha}/config.json`));
+  if (config.status !== 200) {
+    const problem =
+      config.status === 404
+        ? 'it has no config.json'
+        : config.status === 401 || config.status === 403
+          ? 'its files need a Hub token with access'
+          : `the Hub answered ${String(config.status)} for its config.json`;
+    return { ...base, policyType: null, inputs: [], outputs: [], configProblem: problem };
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = (JSON.parse(decode(config.body)) ?? {}) as Record<string, unknown>;
+  } catch {
+    return { ...base, policyType: null, inputs: [], outputs: [], configProblem: 'its config.json is not JSON' };
+  }
+  return {
+    ...base,
+    policyType: typeof parsed['type'] === 'string' ? parsed['type'] : null,
+    inputs: policyFeaturesFrom(parsed['input_features']),
+    outputs: policyFeaturesFrom(parsed['output_features']),
+    configProblem: null,
   };
 }

@@ -1,0 +1,65 @@
+{
+ "id": "lerobot/pi05_libero_finetuned_v044",
+ "sha": "7152f13e34c6c115d808aea0e5d08aca74eac14b",
+ "gated": false,
+ "private": false,
+ "downloads": 41034,
+ "library_name": "lerobot",
+ "pipeline_tag": "robotics",
+ "tags": [
+  "lerobot",
+  "safetensors",
+  "vision-language-action",
+  "imitation-learning",
+  "robotics",
+  "en",
+  "dataset:HuggingFaceVLA/libero",
+  "arxiv:2504.16054",
+  "base_model:lerobot/pi05_libero_base",
+  "base_model:finetune:lerobot/pi05_libero_base",
+  "license:gemma",
+  "eval-results",
+  "region:us"
+ ],
+ "cardData": {
+  "license": "gemma"
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1519
+  },
+  {
+   "rfilename": "README.md",
+   "size": 4390
+  },
+  {
+   "rfilename": "config.json",
+   "size": 2170
+  },
+  {
+   "rfilename": "model.safetensors",
+   "size": 7473096344
+  },
+  {
+   "rfilename": "policy_postprocessor.json",
+   "size": 660
+  },
+  {
+   "rfilename": "policy_postprocessor_step_0_unnormalizer_processor.safetensors",
+   "size": 7668
+  },
+  {
+   "rfilename": "policy_preprocessor.json",
+   "size": 1903
+  },
+  {
+   "rfilename": "policy_preprocessor_step_2_normalizer_processor.safetensors",
+   "size": 7668
+  },
+  {
+   "rfilename": "train_config.json",
+   "size": 5621
+  }
+ ]
+}

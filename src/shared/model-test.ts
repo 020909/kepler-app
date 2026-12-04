@@ -39,6 +39,12 @@ export interface Benchmark {
   readonly actionDim: number;
   /** How many tasks one evaluation covers; episodes are asked for per task. */
   readonly tasks: number;
+  /**
+   * The most episodes per task that are all different. LIBERO starts episode i of a task from its
+   * stored initial state i and stores 50 per task (LeRobot 0.7.0, `sim/integrations/libero.py`), so a
+   * 51st episode would replay the first and count it twice.
+   */
+  readonly maxEpisodesPerTask: number;
   /** Whether the simulator renders through EGL (MuJoCo), which a headless GPU box must provide. */
   readonly needsEgl: boolean;
   /**
@@ -64,6 +70,7 @@ export const BENCHMARKS: readonly Benchmark[] = [
     stateDim: 2,
     actionDim: 2,
     tasks: 1,
+    maxEpisodesPerTask: 500,
     needsEgl: false,
     secondsPerEpisodeT4: null,
   },
@@ -85,6 +92,7 @@ export const BENCHMARKS: readonly Benchmark[] = [
       stateDim: 8,
       actionDim: 7,
       tasks: 10,
+      maxEpisodesPerTask: 50,
       needsEgl: true,
       secondsPerEpisodeT4: null,
     }),
@@ -185,9 +193,13 @@ export function estimateGpuMinutes(benchmark: Benchmark, episodesPerTask: number
 export function requestRefusal(request: ModelTestRequest): string | null {
   if (!isModelId(request.modelId)) return `"${request.modelId}" is not a Hugging Face model id (owner/name).`;
   if (request.revision !== null && !isRevision(request.revision)) return `"${request.revision}" is not a Hub commit.`;
-  if (benchmarkById(request.benchmark) === null) return `Kepler has no benchmark called "${request.benchmark}".`;
-  if (!Number.isInteger(request.episodes) || request.episodes < 1 || request.episodes > 500) {
-    return 'Episodes per task must be a whole number from 1 to 500.';
+  const benchmark = benchmarkById(request.benchmark);
+  if (benchmark === null) return `Kepler has no benchmark called "${request.benchmark}".`;
+  const most = benchmark.maxEpisodesPerTask;
+  if (!Number.isInteger(request.episodes) || request.episodes < 1 || request.episodes > most) {
+    return most < 500
+      ? `${benchmark.title} has ${String(most)} different starting scenes per task, so episodes per task must be 1 to ${String(most)}.`
+      : `Episodes per task must be a whole number from 1 to ${String(most)}.`;
   }
   if (!Number.isInteger(request.seed) || request.seed < 0 || request.seed > 2 ** 31 - 1) {
     return 'The seed must be a whole number from 0 to 2147483647.';
