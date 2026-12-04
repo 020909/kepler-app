@@ -82,11 +82,13 @@ can touch files. Kepler: consent sheet (⌘⇧E) and the agent's per-call rows. 
 
 Each page was taken to whichever reference fits it: Cursor for Code and the palette (an editor), Antigravity for everything else (an agent manager). Done: first launch, Code, Connectors, Evaluate, Inspector, palette and ⌘K, agent tool-call rows, the name greeting, a light theme check, IPC sender validation, gate timing, Visualise header, Deploy and Record. Sheet: `sota-frames/kepler/before-after-k30.jpg`.
 
+## K30 morning (4 Dec 2026, with the owner awake)
+
+- Antigravity's running thread was read live (one read-only question, the owner's OK): Ask's thread now uses its values, and the stop square sits in the composer while the agent answers.
+- A simulated robot (gym-pusht 0.1.8 in the repo's .venv) stands in for an arm: Record's connected state is built and captured; Record now names the real reason a connect fails.
+- Final sweep of 24 frames (`sota-frames/kepler/r20`): Evaluate and Inspector insets, empty states at the column's edge, light-theme switch highlight, Data's Audit and Project's Run findings unboxed, Train's run preview without duplicates.
+
 ## Not done, honestly
 
-- Stop a run: done in K29 (main-process cancel, `kepler:experiment:cancel`).
-- Real running frames from Cursor and Antigravity: would spend money, so streaming states are matched from the code and idle screens only.
-- Record with a robot connected has no capture scene (no robot on this machine); its nine checks are unchanged since K28.
+- Nothing from the backlog is open. What a frame cannot show: Cursor's running screens were not captured (the owner chose Antigravity only), and a real arm on Record has not been tried.
 - Air and Devin: dropped by the owner's call.
-- A shortcuts page (Devin has one).
-- Skills gallery in Settings: not built; Connectors only.

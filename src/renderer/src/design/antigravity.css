@@ -1037,3 +1037,46 @@ button.loop-context-pill:hover {
   color: var(--ink);
   font-size: var(--type-body);
 }
+
+/*
+ * K30 final pass. Evaluate: Suites starts on the column's edge and its action is a button, not a
+ * bar. Empty states sit at the column's left, not centred by an auto margin. Inspector: every line
+ * of the panel shares the rows' 4 px inset, so labels, notes and the footer start on one edge.
+ */
+:root:root .evaluate-suites {
+  padding: 0;
+}
+
+:root:root .evaluate-suites .evaluate-action {
+  align-self: flex-start;
+}
+
+:root:root .station:not(.loop-station) .empty-state {
+  margin: 0;
+}
+
+:root:root .inspector :is(.inspector-note, .inspector-task, .inspector-foot) {
+  padding-inline: var(--space-4);
+}
+
+/* Data's Audit and Project's Run findings sit on the page like every other section, not in cards. */
+:root:root :is(.data-audit, .runtime-lies) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/*
+ * Train's run preview says only what the field does not: the composed line is drawn when settings
+ * changed it, and "in <folder>" only when a folder is open (never "in .").
+ */
+:root:root .runbar-command[data-same-as-typed='yes'] .runbar-argv,
+:root:root .runbar-command[data-cwd-known='no'] .runbar-cwd {
+  display: none;
+}
+
+:root:root .runbar-command[data-same-as-typed='yes'][data-cwd-known='no'] {
+  display: none;
+}

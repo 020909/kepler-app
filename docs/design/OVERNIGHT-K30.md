@@ -68,3 +68,5 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 09:10 Ask thread after Antigravity's live thread (one read-only question sent with the owner's OK): #131317 bubble r20, answer 14/22.75 unlabelled, copy row, the stop square in the composer while it answers; frames antigravity/thread-*.jpg
 - 09:05 Record: a refusal the rig process prints before exiting is now the sentence shown (was "exited (2)"); it reads as one caption line under "No robot connected"; capture scene record-connected (simulator via KEPLER_RIG_PYTHON; still needs gym-pusht in .venv)
 - 09:30 Record connected, built on the simulated rig (gym-pusht 0.1.8 + gymnasium 1.0.0 added to .venv with the owner's OK; numpy left at 2.5.5): no card, verdict as headline, rig line left and actions right, nine checks as rows without rules; capture uses .venv automatically
+
+- 10:00 Final sweep of 24 frames (r20): Evaluate suites and empty states on the column edge, Inspector lines on one inset, the switch highlight re-reads its colour on a theme change, Audit and Run findings unboxed, Train's preview drops the duplicate line and 'in .'; docs and the before/after sheet refreshed

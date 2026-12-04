@@ -99,5 +99,16 @@ export function installGlide(): void {
     attributeFilter: ['aria-selected', 'aria-checked', 'class', 'hidden'],
   });
   window.addEventListener('resize', schedule);
+  // K30: the indicator copies a colour, so a theme change has to re-read it; otherwise light mode
+  // keeps the dark fill it was born with (the Run pill read as grey on dark grey).
+  const retint = (): void => {
+    for (const group of document.querySelectorAll<HTMLElement>('[data-glide]')) {
+      delete group.dataset.glide;
+      looks.delete(group);
+    }
+    schedule();
+  };
+  new MutationObserver(retint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', retint);
   schedule();
 }

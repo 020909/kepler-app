@@ -1,0 +1,4 @@
+light-loop-1280x800 | 1280x800 | 417c | 38.9% | cd514e155543ddb2 | loop | needs-you | 715ch | null×
+state-done-1280x800 | 1280x800 | 478c | 78.6% | a5060ea0ead9aa72 | train | started | 786ch | 1×attempt echo-mx92oe48 · exited · exit 0
+pusht-data-1440x900 | 1440x900 | 344c | 72.8% | 9a6edb80557f1b54 | data | ready | 2366ch | null×
+demo-project-1280x800 | 1280x800 | 590c | 75.9% | db81456afe6a1ae9 | project | none | 1593ch | null×

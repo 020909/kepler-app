@@ -135,4 +135,8 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 - **Connectors:** Settings › Connectors offers Hugging Face, GitHub and a project-scoped Filesystem MCP server, each with one line and an outline Add.
 - **Security:** every IPC channel answers only Kepler's own renderer (`src/main/ipc/trusted.ts`, mounted once at the registrar).
 
-Before and after, every page: `docs/design/sota-frames/kepler/before-after-k30.jpg`.
+- **Ask thread** (values read from Antigravity's live thread): the question a right-aligned bubble (#131317, radius 20, 8 / 12, 14 / 20), the answer plain text at 14 / 22.75 with no label, a copy button under a finished answer, the stop square in the composer while it answers.
+- **Record, connected:** no card; the verdict is the headline, the rig's line left and Reconnect / Reset arm right, the nine checks as rows without rules. Built against the simulated rig.
+- **Skills:** `/` in Home's composer lists them; Settings shows them as a two-column gallery whose + fills the composer.
+
+Before and after, every page (24 frames, final): `docs/design/sota-frames/kepler/before-after-k30.jpg`.

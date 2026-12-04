@@ -154,7 +154,12 @@ export function RunBar(): JSX.Element {
       </label>
       </details>
 
-      <div className="runbar-command" data-composed={composedLine === null ? 'no' : 'yes'}>
+      <div
+        className="runbar-command"
+        data-composed={composedLine === null ? 'no' : 'yes'}
+        data-same-as-typed={composedLine !== null && composedLine.trim() === line.trim() ? 'yes' : 'no'}
+        data-cwd-known={cwd === '.' ? 'no' : 'yes'}
+      >
         <p className="runbar-label k-visually-hidden">the command that will run</p>
         <pre className="runbar-argv mono" data-runbar-argv>
           {composedLine ?? 'Nothing to run yet'}
