@@ -31,6 +31,8 @@ import type { ModelTestCheck, ModelTestRecord } from '../main/model-test/kaggle-
 import type { Comparison } from '../main/model-test/score.ts';
 import type { SignedModelTest } from '../main/model-test/sign.ts';
 import type { DatasetQuality, EpisodeSignal } from '../main/data/quality.ts';
+import type { OrgReading } from '../main/org/index.ts';
+import type { ProfileDeletion, ProfileExport } from '../main/profile/index.ts';
 import type { ExcludeAnswer } from '../main/ipc/data.ts';
 import type { NewVersionAnswer } from '../main/data/edit.ts';
 import type { DatasetDiff } from '../main/data/diff.ts';
@@ -306,6 +308,10 @@ export interface KeplerBridge {
    */
   audit(request: AuditRequest): Promise<AuditReport>;
   /** K31 (M2): ranked data quality, an exclusion into the ledger, and a saved slice. */
+  /** K31 (M9): the project's org policy, and the local profile's export and delete. */
+  orgRead(request: { readonly root: string | null }): Promise<OrgReading>;
+  profileExport(): Promise<ProfileExport | null>;
+  profileDelete(request: { readonly confirmation: string }): Promise<ProfileDeletion>;
   dataQuality(request: { readonly root: string }): Promise<DatasetQuality>;
   dataExclude(request: { readonly root: string; readonly episode: number; readonly flag?: string | null }): Promise<ExcludeAnswer>;
   dataSaveSlice(request: { readonly root: string; readonly episodes: readonly number[] }): Promise<{ path: string; sentence: string }>;

@@ -23,6 +23,7 @@ import type { AgentTool } from '../operation/tools.ts';
 import { catalogueView, duplicateToolNames } from '../operation/catalogue.ts';
 import { readOperationRun, readOperationRuns, startOperationRun, type StartedOperationRun } from '../operation/runtime.ts';
 import { readProjectRules } from '../operation/context.ts';
+import { providerRefusal, readOrgPolicy } from '../org/index.ts';
 
 export const OPERATION_CATALOGUE = 'kepler:operation:catalogue';
 
@@ -138,6 +139,12 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
       : [];
     const mode = request?.mode === 'plan' ? 'plan' : 'agent';
     const rules = request?.rules === false ? null : await readProjectRules(root);
+    /** K31 (M9): the project's org policy decides which provider and model the agent may use. */
+    const org = await readOrgPolicy(root);
+    if (model?.provider != null) {
+      const refused = providerRefusal(org.policy, { kind: model.provider.name.split('/')[0] ?? '', model: model.provider.model });
+      if (refused !== null) throw new Error(`${refused}.`);
+    }
     const started = startOperationRun(
       { prompt, root, history, mode, rules, ...(request?.compact === false ? { compact: false } : {}) },
       {

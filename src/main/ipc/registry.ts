@@ -114,6 +114,7 @@ import {
   experimentTools,
 } from '../ipc.ts';
 import { modelTestTools, registerModelTestIpc } from './model-test.ts';
+import { registerProfileIpc } from './profile.ts';
 
 export interface IpcRegistrar {
   /** The group's name, so a failure names the lane it belongs to rather than a channel number. */
@@ -364,6 +365,7 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
         ),
     },
     { name: 'data', register: (ipcMain) => registerDataIpc(ipcMain, deps.userData) },
+    { name: 'profile', register: (ipcMain) => registerProfileIpc(ipcMain, deps.userData) },
     { name: 'search', register: (ipcMain) => registerSearchIpc(ipcMain, deps.search), tools: searchTools(deps.search) },
     { name: 'claim', register: (ipcMain) => registerClaimIpc(ipcMain), tools: claimTools() },
     { name: 'takes', register: (ipcMain) => registerTakesIpc(ipcMain, deps.ledger, deps.takes), tools: takeTools(deps.ledger) },

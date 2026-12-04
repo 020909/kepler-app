@@ -832,6 +832,16 @@ const bridge: KeplerBridge = {
   teleopInput(request) {
     return ipcRenderer.invoke('kepler:teleop:input', request);
   },
+  /** K31 (M9): the org policy and the local profile. */
+  orgRead(request) {
+    return ipcRenderer.invoke('kepler:org:read', request);
+  },
+  profileExport() {
+    return ipcRenderer.invoke('kepler:profile:export');
+  },
+  profileDelete(request) {
+    return ipcRenderer.invoke('kepler:profile:delete', request);
+  },
   /** K31 (M2): data quality, exclusions and slices. */
   dataQuality(request) {
     return ipcRenderer.invoke('kepler:data:quality', request);

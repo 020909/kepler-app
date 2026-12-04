@@ -26,6 +26,7 @@ import { signingKey } from '../envelope/index.ts';
 import { findVerifier } from '../verifier/index.ts';
 import { tool, stringArg, type AgentTool } from '../operation/tools.ts';
 import { KaggleDriver, readKaggleCredential } from '../remote/kaggle.ts';
+import { readOrgPolicy, remoteRefusal } from '../org/index.ts';
 import {
   benchmarkById,
   FINAL_STATES,
@@ -83,6 +84,19 @@ export function modelTests(deps: ModelTestIpcDeps): KaggleModelTests {
 }
 
 /** A folder the page named as the open project: absolute and existing, or ignored. */
+/** K31 (M9): the project's org policy may keep every job on this machine. */
+export async function guardedStart(
+  tests: KaggleModelTests,
+  request: ModelTestRequest,
+  compareWith: string | null,
+  project: string | undefined,
+  train?: FineTuneSpec,
+): Promise<ModelTestRecord> {
+  const refused = remoteRefusal((await readOrgPolicy(project ?? null)).policy, request.runner ?? 'kaggle');
+  if (refused !== null) throw new Error(`${refused}.`);
+  return tests.start(request, compareWith, project, train);
+}
+
 function projectFolder(value: unknown): string | undefined {
   if (typeof value !== 'string' || !path.isAbsolute(value)) return undefined;
   const found = statSync(value, { throwIfNoEntry: false });
@@ -136,7 +150,8 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     tests.check(parseRequest(raw?.request), typeof raw?.compareWith === 'string' && raw.compareWith !== '' ? raw.compareWith : null),
   );
   ipcMain.handle(MODEL_TEST_START, async (_event, raw: { request?: unknown; compareWith?: unknown; project?: unknown }): Promise<ModelTestRecord> =>
-    tests.start(
+    guardedStart(
+      tests,
       parseRequest(raw?.request),
       typeof raw?.compareWith === 'string' && raw.compareWith !== '' ? raw.compareWith : null,
       projectFolder(raw?.project),
@@ -176,7 +191,7 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
   });
 
   ipcMain.handle(MODEL_TEST_FINETUNE, async (_event, raw: { request?: unknown; train?: unknown; project?: unknown }): Promise<ModelTestRecord> =>
-    tests.start(parseRequest(raw?.request), null, projectFolder(raw?.project), parseTrain(raw?.train)),
+    guardedStart(tests, parseRequest(raw?.request), null, projectFolder(raw?.project), parseTrain(raw?.train)),
   );
 
   /** Keep open runs moving without the page; errors stay in each run's own line. */
@@ -229,7 +244,7 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
           runner: 'kaggle',
         });
         const compare = stringArg(args, 'compare_with');
-        const run = await modelTests(deps).start(request, compare === '' ? null : compare, projectFolder(context.root));
+        const run = await guardedStart(modelTests(deps), request, compare === '' ? null : compare, projectFolder(context.root));
         return { id: run.id, state: run.state, line: run.line, sentence: run.sentence, folder: run.folder };
       },
       unexpected: (detail) => `the model test could not start (${detail}); nothing was sent to Kaggle`,
@@ -257,7 +272,7 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
           episodes: listed === '' ? null : listed.split(',').map((part) => Number(part.trim())),
           ...(typeof args['steps'] === 'number' ? { steps: args['steps'] } : {}),
         });
-        const run = await modelTests(deps).start(request, null, projectFolder(context.root), train);
+        const run = await guardedStart(modelTests(deps), request, null, projectFolder(context.root), train);
         return { id: run.id, state: run.state, line: run.line, sentence: run.sentence };
       },
       unexpected: (detail) => `the fine-tune could not start (${detail}); nothing was sent to Kaggle`,
