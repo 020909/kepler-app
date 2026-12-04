@@ -26,7 +26,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
       column as a collapsible panel; Published models list tidied (no "74 unknowns" disclosures).
 - [ ] Settings: Cursor's General / Agents grouping read from its code; add Connectors (MCP presets:
       Hugging Face, GitHub, local filesystem) and a Skills gallery; keep the sheet the owner likes.
-- [ ] Evaluate with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
+- [ ] Evaluate: the page template did not take (title sits at the left, not in the 896 column; check `.station.evaluate`'s wrapper), then with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
 - [ ] Record connected state and Deploy: page template, step list polish.
 - [ ] Visualise: header row with Filter pill on the right; 3D panel chrome (chips on the canvas).
 - [ ] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
