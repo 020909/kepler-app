@@ -1,20 +1,20 @@
-scene: actions-1280x800
-image: docs/design/sota-frames/kepler/final/actions-1280x800.png
+scene: light-demo-train-1280x800
+image: docs/design/sota-frames/kepler/r5/light-demo-train-1280x800.png
 pixels: 1280x800
-sha256: e2176056d1a8137693f5f2cd434cb8e8f62651ea7f868ca0270dfb1ef21d84e5
-frame: 675 distinct colours, 32% dominant
-taken: 2026-12-04T01:23:12.564Z
+sha256: 1929fffc3296b91ca3d7659b6168bd0ec231f593303b977c24246f6f7ce99723
+frame: 215 distinct colours, 47.3% dominant
+taken: 2026-12-04T02:13:17.031Z
 
 title: Kepler
-station: loop
-surface-state: needs-you
-heading: What should the robot learn?
+station: train
+surface-state: null
+heading: Train
 subheading: null
 rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 1532
+text length: 1111
 adopt: null
 deploy-state: null
 deploy source: null
@@ -42,18 +42,18 @@ physical state: null
 physical rows: 0
 physical file: null
 physical assumption: null
-station title: What should the robot learn?
+station title: Train
 canvas: 1038x705 at 233,57
 data state: null
 workbench: null
 agent pane: null
 model row: null — null — null
 adopt state: null
-loop phase: idle — word null
+loop phase: null — word null
 loop progress: null
 loop steps: 0 (0 running)
 loop result: null — null
-attempt: null — null — word null null
+attempt: composing — Not run yet — word null null
 subject: null × null
 gallery theme: none
 gallery components: none

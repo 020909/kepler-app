@@ -1,0 +1,6 @@
+demo-loop-1280x800 | 1280x800 | 757c | 39.5% | 25434453797410f1 | loop | needs-you | 886ch | null×
+pusht-data-1440x900 | 1440x900 | 387c | 44.9% | 4b19c48845de462f | data | ready | 2287ch | null×
+pusht-visualise-1440x900 | 1440x900 | 508c | 52.7% | 116cbfd3eb2175d6 | visualise | none | 3520ch | null×
+demo-train-1280x800 | 1280x800 | 567c | 46.9% | 409489db09070c38 | train | composing | 1111ch | null×
+light-demo-loop-1280x800 | 1280x800 | 469c | 39.5% | 53cb5290417c93ed | loop | needs-you | 885ch | null×
+light-demo-train-1280x800 | 1280x800 | 215c | 47.3% | 1929fffc3296b91c | train | composing | 1111ch | null×

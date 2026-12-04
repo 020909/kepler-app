@@ -1,9 +1,9 @@
 scene: demo-record-1280x800
 image: docs/design/sota-frames/kepler/final/demo-record-1280x800.png
 pixels: 1280x800
-sha256: c15e8c0fc43b94540660741fab7775cb6adea66b1818e605d618750fb8112d38
-frame: 444 distinct colours, 53.6% dominant
-taken: 2026-12-04T01:22:30.921Z
+sha256: 6b4b9643427ec8ae1e3e381700aa8a627161eb73f66aaff06324772446572f8a
+frame: 430 distinct colours, 53.4% dominant
+taken: 2026-12-04T02:26:08.576Z
 
 title: Kepler
 station: record
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 2113
+text length: 2106
 adopt: null
 deploy-state: null
 deploy source: null

@@ -1,9 +1,9 @@
 scene: demo-loop-1280x800
 image: docs/design/sota-frames/kepler/final/demo-loop-1280x800.png
 pixels: 1280x800
-sha256: 40032b76a47232bda1b22d8c8b1a6262925eae9cbe250933ad752e5b06401c85
-frame: 585 distinct colours, 44.4% dominant
-taken: 2026-12-04T01:22:05.271Z
+sha256: d23014bc73355010252da7f8660ca2eb8fc1c2c82eb151a431e20bb8d2039b25
+frame: 762 distinct colours, 39.5% dominant
+taken: 2026-12-04T02:25:51.208Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 875
+text length: 881
 adopt: null
 deploy-state: null
 deploy source: null

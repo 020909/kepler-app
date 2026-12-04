@@ -1,20 +1,20 @@
-scene: settings-1280x800
-image: docs/design/sota-frames/kepler/final/settings-1280x800.png
+scene: demo-train-1280x800
+image: docs/design/sota-frames/kepler/r6/demo-train-1280x800.png
 pixels: 1280x800
-sha256: 935b1b8bf505fb4bdfa9cb6e042f1f3df26e876521533d34b60f814179427648
-frame: 462 distinct colours, 27.5% dominant
-taken: 2026-12-04T01:23:06.871Z
+sha256: 338d3b69669d7e6c6111fea77e79e12a49c5e8d88e1382d2aead80d893ebaad5
+frame: 551 distinct colours, 49% dominant
+taken: 2026-12-04T02:20:04.166Z
 
 title: Kepler
-station: loop
-surface-state: needs-you
-heading: What should the robot learn?
+station: train
+surface-state: null
+heading: Train
 subheading: null
 rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 2825
+text length: 1111
 adopt: null
 deploy-state: null
 deploy source: null
@@ -24,9 +24,9 @@ deploy fixture note:
 deploy halt in view: null
 arm refusal: null — null
 checklist ready: null
-settings dialog: open
-updates section: Updates Version Check for updates Diagnostics Kepler 45.4.1 (unknown) is on the manual channel: a new version is installed by hand from its dmg · no feed is configured Open logs folder Export diagnostics…
-update check: live
+settings dialog: closed
+updates section: 
+update check: absent
 update status: null
 update sentence: 
 panel in view: null
@@ -42,18 +42,18 @@ physical state: null
 physical rows: 0
 physical file: null
 physical assumption: null
-station title: What should the robot learn?
+station title: Train
 canvas: 1038x705 at 233,57
 data state: null
 workbench: null
 agent pane: null
-model row: unconfigured — not configured — No model connected. Add a key to chat.
+model row: null — null — null
 adopt state: null
-loop phase: idle — word null
+loop phase: null — word null
 loop progress: null
 loop steps: 0 (0 running)
 loop result: null — null
-attempt: null — null — word null null
+attempt: composing — Not run yet — word null null
 subject: null × null
 gallery theme: none
 gallery components: none

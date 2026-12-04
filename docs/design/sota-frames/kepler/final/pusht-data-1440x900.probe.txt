@@ -1,9 +1,9 @@
 scene: pusht-data-1440x900
 image: docs/design/sota-frames/kepler/final/pusht-data-1440x900.png
 pixels: 1440x900
-sha256: 1170fc4780847c6cd9b48e4183f898d61fac36baad97ebe6ba712f8cb39f7cba
-frame: 365 distinct colours, 45.4% dominant
-taken: 2026-12-04T01:22:43.455Z
+sha256: 486a740ce8ed2df19aa04239e374627845411affd393733f07c00a9458ec83bd
+frame: 368 distinct colours, 44.9% dominant
+taken: 2026-12-04T02:26:25.435Z
 
 title: Kepler
 station: data
@@ -14,7 +14,7 @@ rows: 9
 dataset id: /Users/alymaknojiya/Desktop/kepler-refs/datasets/lerobot-pusht
 error file: null
 error sentence: 
-text length: 2451
+text length: 2259
 adopt: null
 deploy-state: null
 deploy source: null

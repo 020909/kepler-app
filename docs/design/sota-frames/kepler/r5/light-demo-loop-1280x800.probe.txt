@@ -1,20 +1,20 @@
-scene: pusht-replay-1440x900
-image: docs/design/sota-frames/kepler/final/pusht-replay-1440x900.png
-pixels: 1440x900
-sha256: f3b5e6f12953923ba1048ddacea1e4a3f6e347367cde8b83cfd2106d4dcd917d
-frame: 680 distinct colours, 37.3% dominant
-taken: 2026-12-04T01:22:57.002Z
+scene: light-demo-loop-1280x800
+image: docs/design/sota-frames/kepler/r5/light-demo-loop-1280x800.png
+pixels: 1280x800
+sha256: 53cb5290417c93edbd8f83c0bf64c112f72f7c706207c5f130bb41aab9174d77
+frame: 469 distinct colours, 39.5% dominant
+taken: 2026-12-04T02:13:10.702Z
 
 title: Kepler
-station: replay
-surface-state: null
-heading: Replay
+station: loop
+surface-state: needs-you
+heading: What should the robot learn?
 subheading: null
 rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 21659
+text length: 885
 adopt: null
 deploy-state: null
 deploy source: null
@@ -30,10 +30,10 @@ update check: absent
 update status: null
 update sentence: 
 panel in view: null
-cross-sim label: Solver variant: solver variant, not a second engineSecond engine soon: second engine: coming soon — PyBullet has no macOS wheel for the Python 3.11 this build p
-cross-sim coming soon: Second engine soon: second engine: coming soon — PyBullet has no macOS wheel for the Python 3.11 this build pins (docs/probes.md, K0.9)
+cross-sim label: null
+cross-sim coming soon: null
 cross-sim refusal: null
-attribution state: empty
+attribution state: null
 attribution marker: null
 attribution causes: 0
 attribution lead: null
@@ -42,14 +42,14 @@ physical state: null
 physical rows: 0
 physical file: null
 physical assumption: null
-station title: Replay
-canvas: 878x805 at 233,57
+station title: What should the robot learn?
+canvas: 1038x705 at 233,57
 data state: null
 workbench: null
 agent pane: null
 model row: null — null — null
 adopt state: null
-loop phase: null — word null
+loop phase: idle — word null
 loop progress: null
 loop steps: 0 (0 running)
 loop result: null — null

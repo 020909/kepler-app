@@ -1,9 +1,9 @@
 scene: demo-project-1280x800
 image: docs/design/sota-frames/kepler/final/demo-project-1280x800.png
 pixels: 1280x800
-sha256: 0a53236926ca4c94c012c4420be84851c16e0d4db52231b5ce1d0f8069fcd028
-frame: 631 distinct colours, 51.8% dominant
-taken: 2026-12-04T01:22:19.093Z
+sha256: 7343b40c65600432420198f9471d0f2509b9696e6452f0c4a9d96ab3f128b10e
+frame: 648 distinct colours, 52.1% dominant
+taken: 2026-12-04T02:26:02.947Z
 
 title: Kepler
 station: project
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 1853
+text length: 1846
 adopt: null
 deploy-state: null
 deploy source: null

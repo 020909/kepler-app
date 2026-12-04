@@ -1,9 +1,9 @@
 scene: deploy-1280x800
 image: docs/design/sota-frames/kepler/final/deploy-1280x800.png
 pixels: 1280x800
-sha256: bba32ef99d04f011f2f8d4a437724ec59d31883236a5b94ba4ae77d728579c8e
-frame: 592 distinct colours, 56.4% dominant
-taken: 2026-12-04T01:23:01.735Z
+sha256: c4d7e4005289ef9dd952d8ab938e978ca98191e50626e4c3b89d6363215651c7
+frame: 587 distinct colours, 56.4% dominant
+taken: 2026-12-04T02:26:18.851Z
 
 title: Kepler
 station: train
@@ -14,7 +14,7 @@ rows: 1
 dataset id: null
 error file: null
 error sentence: 
-text length: 1331
+text length: 1332
 adopt: null
 deploy-state: idle
 deploy source: live

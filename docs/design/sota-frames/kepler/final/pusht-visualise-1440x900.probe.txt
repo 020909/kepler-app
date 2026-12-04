@@ -1,9 +1,9 @@
 scene: pusht-visualise-1440x900
 image: docs/design/sota-frames/kepler/final/pusht-visualise-1440x900.png
 pixels: 1440x900
-sha256: 493ea1b08fc5d0253e70847a02880ae9081665933e1ab0d0ce48bf3ecb0bc308
-frame: 459 distinct colours, 53.3% dominant
-taken: 2026-12-04T01:22:50.199Z
+sha256: 118dd0899c4a6f5970d4bac18952f3b17d2537a3a68cacfe81da91a16fa90d2f
+frame: 500 distinct colours, 51.6% dominant
+taken: 2026-12-04T02:26:32.089Z
 
 title: Kepler
 station: visualise
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 3644
+text length: 3439
 adopt: null
 deploy-state: null
 deploy source: null

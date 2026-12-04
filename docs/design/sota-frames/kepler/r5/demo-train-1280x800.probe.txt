@@ -1,20 +1,20 @@
-scene: code-change-1440x900
-image: docs/design/sota-frames/kepler/final/code-change-1440x900.png
-pixels: 1440x900
-sha256: decc352adebb346fb2e9f05da124167bb7521986c4cb362514d9786e984123bc
-frame: 724 distinct colours, 46.8% dominant
-taken: 2026-12-04T01:22:25.214Z
+scene: demo-train-1280x800
+image: docs/design/sota-frames/kepler/r5/demo-train-1280x800.png
+pixels: 1280x800
+sha256: 409489db09070c382f8cc63e07812734bd8a005e41c6f05e8bdf58744ac4f2e8
+frame: 567 distinct colours, 46.9% dominant
+taken: 2026-12-04T02:13:03.722Z
 
 title: Kepler
-station: code
+station: train
 surface-state: null
-heading: Code
+heading: Train
 subheading: null
-rows: 1
+rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 2819
+text length: 1111
 adopt: null
 deploy-state: null
 deploy source: null
@@ -38,12 +38,12 @@ attribution marker: null
 attribution causes: 0
 attribution lead: null
 attribution verdict: null
-physical state: absent
+physical state: null
 physical rows: 0
 physical file: null
 physical assumption: null
-station title: Code
-canvas: 1198x805 at 233,57
+station title: Train
+canvas: 1038x705 at 233,57
 data state: null
 workbench: null
 agent pane: null
@@ -53,7 +53,7 @@ loop phase: null — word null
 loop progress: null
 loop steps: 0 (0 running)
 loop result: null — null
-attempt: null — null — word null null
+attempt: composing — Not run yet — word null null
 subject: null × null
 gallery theme: none
 gallery components: none
