@@ -84,4 +84,27 @@ describe('a fit kernel given a dataset', () => {
     const push = JSON.parse(bodies[0] ?? '{}') as { datasetDataSources: string[] };
     expect(push.datasetDataSources).toEqual(['aly/kepler-gen-8f2c1a']);
   });
+
+  it('pushes a whole kernel as written when one is given, for a model test (K31)', async () => {
+    const bodies: string[] = [];
+    const fetcher = (async (_url: string | URL | Request, init?: RequestInit) => {
+      bodies.push(typeof init?.body === 'string' ? init.body : '');
+      return new Response(JSON.stringify({ ref: '/code/aly/kepler-model-test' }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const kernelText = 'print("lerobot-eval")\n';
+    const driver = new KaggleDriver({
+      slug: 'aly/kepler-model-test',
+      runner: RUNNER,
+      trainer: TRAINER,
+      kernelText,
+      gpu: true,
+      credential: async () => ({ username: 'aly', key: 'KGAT_probe_key_0123456789' }),
+      fetch: fetcher,
+    });
+    await driver.submit(job, '/tmp');
+    const push = JSON.parse(bodies[0] ?? '{}') as { text: string; machineShape?: string };
+    expect(push.text).toBe(kernelText);
+    expect(push.text).not.toContain('train.py');
+    expect(push.machineShape).toBe('NvidiaTeslaT4');
+  });
 });

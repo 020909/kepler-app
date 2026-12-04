@@ -36,6 +36,14 @@ export interface KaggleOptions {
    */
   readonly trainer?: string | undefined;
   /**
+   * The kernel's whole source, pushed as written (K31).
+   *
+   * A model test is not Kepler's runner or trainer: it is LeRobot's own evaluator behind a script
+   * that installs the pinned version and records what ran. When this is here it is the kernel, and
+   * `runner`/`trainer` are not used to build one.
+   */
+  readonly kernelText?: string | undefined;
+  /**
    * A dataset this kernel reads its episodes from, as `owner/slug`.
    *
    * It goes out as the push's `datasetDataSources`, which is what mounts the folder under
@@ -316,7 +324,9 @@ export class KaggleDriver implements RemoteDriver {
       slug: this.options.slug,
       newTitle: this.options.title ?? titleFor(this.options.slug),
       text:
-        this.options.trainer === undefined
+        this.options.kernelText !== undefined
+          ? this.options.kernelText
+          : this.options.trainer === undefined
           ? kernelSource(job, this.options.runner)
           : fitKernelSource(job, {
               rollout: this.options.runner,
