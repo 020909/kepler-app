@@ -384,6 +384,19 @@ Persona (from the owner's customer list, not re-asked): a robotics engineer or s
 
 **Mode:** DX POLISH (no new scope beyond DX-D3).
 
+### Outside voice (Codex, read-only) — 8 findings, all accepted
+
+| # | Finding | Disposition |
+| --- | --- | --- |
+| O1 | Bare `lerobot` cannot run either probe; extras are needed | Kernel installs `lerobot[evaluation,diffusion,pusht]` / `lerobot[evaluation,smolvla,libero]==0.7.0` and records the resolved lock (`pip freeze`) |
+| O2 | The driver cannot add per-episode rows or stop early by calling `eval_main` (returns `None`, runs everything) | **ENG-A1 amended:** the driver repeats `eval_main`'s setup (pinned to 0.7.0) and calls the lower-level `eval_policy` per task, in rounds, which returns `per_episode` with seeds; it is tested against the real wheel on Kaggle, not only a fake module |
+| O3 | Shape checks do not prove action semantics | **Owner D4 (4 Dec): run it, label it Unverified.** Only pairs on Kepler's verified list (probe-proven, pinned by Hub commit) are "Verified"; others run with "Unverified setup: action format not checked" and cannot be signed |
+| O4 | Existing pairing keys by seed alone; fossil rollouts have no task column | Model tests pair from their own episode rows keyed `(task_group, task_id, seed)`, not the fossil index; test asserts 10 tasks × N rows survive |
+| O5 | Plain Wilson is miscalibrated for a 10-task suite | Headline interval for multi-task suites is task-clustered (`clusterWilson`, tasks as clusters), per-task rows shown; single-task suites keep Wilson |
+| O6 | `newcombe` is an unpaired interval, used on paired outcomes (pre-existing in `pairing/index.ts:212`) | Paired delta uses a paired interval (Tango score interval for matched pairs, added to the Rust sidecar with tests), McNemar kept for the test; Evaluate's existing verdict gets the same fix |
+| O7 | Kepler only knows its own recorded quota | Wording "about 21 h left by Kepler's count"; Kaggle's own refusal is authoritative and shown verbatim |
+| O8 | "Signed" must not overstate | The claim signs a run receipt: Hub commit + file digests, driver hash, package lock, Kaggle runtime (image, GPU, driver), exact command, seed/task manifest, all artefact hashes; labelled "proves these files and this record were not changed", not "proves Kaggle ran it" |
+
 ---
 
 ## GSTACK REVIEW REPORT
@@ -397,6 +410,6 @@ Persona (from the owner's customer list, not re-asked): a robotics engineer or s
 
 VERDICT: M1 is ready to build. Task 1.0 (the Kaggle probe) waits only on the owner's go for about 1.5 free GPU hours and on Kaggle's weekly quota.
 
-OUTSIDE COVERAGE / CROSS-MODEL: Codex (read-only) asked for the 5–8 most serious M1 risks; its findings are added below when it finishes, and any that change the build go to the owner.
+OUTSIDE COVERAGE / CROSS-MODEL: Codex (read-only) completed; 8 findings, all accepted (O1–O8), one decided by the owner (D4).
 
 NO UNRESOLVED DECISIONS
