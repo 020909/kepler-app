@@ -43,7 +43,7 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 
 **The verdict hues are the only saturated colour on the screen.** They are identical in meaning across the two themes and never appear on chrome.
 
-**Type scale** (Geist): 12 micro · 13 caption · 14 body · 15 title · 17 section · 24 page title · 30 stat. The Home question is 32px/600. A hero number (a success rate) is 56px/600 with -0.04em tracking. Weights are 400, 500 and 600 only.
+**Type** (K29): the system face (SF Pro), as Cursor sets it; mono (SF Mono) for code, diffs and commands only, never for labels, numbers or file names (numbers use tabular figures). Scale: 11 label · 12 micro · 13 caption and buttons · 14 body · 15 title · 17 section · 24 page and the Home greeting · 28 stat. Weights 400, 500, 600; large text tracks in by 0.015em.
 
 **Spacing**: 4, 8, 12, 16, 24, 32. Page padding 24 to 32. Card padding 16 to 24. **Radius**: 6 small controls, 8 buttons and inputs, 12 cards, 14 the composer and dialogs, full for pills. **Rows**: 32px. Buttons and inputs: 32px. **Motion**: 120ms for hover, 140ms for panels, no bounce, and respect `prefers-reduced-motion`.
 
@@ -118,3 +118,7 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 1. `pnpm tokens:check` and `pnpm typecheck`.
 2. `npx vitest run`. When you change wording, update the tests that check it.
 3. Look at it: `npx electron-vite build`, then `npx electron scripts/capture-surface.mjs <dir> <scene>` and read the frame — dark and light, 1440 and 1280 — against the rules above.
+
+## The Antigravity layer (K29)
+
+`design/antigravity.css` holds the values read from Antigravity's running window: a 1 px sidebar divider at 6 % white, the sidebar list fading over its last 32 px, 28 px round header buttons, 20 px round section actions, Home's 112 px faded mark under a blue top glow and a greeting by name (Settings › Appearance › Your name; none by default), and the composer as a dark tray holding the context pills over a lighter 20 px card with a round add and a white send circle. Shadows are allowed on the composer and on popovers only.

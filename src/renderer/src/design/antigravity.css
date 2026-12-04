@@ -233,3 +233,8 @@ button.loop-context-pill:hover {
     transition: none;
   }
 }
+
+/* The head is the mark and its buttons; the project is named in the composer and the breadcrumb. */
+:root:root .rail-folder {
+  display: none;
+}
