@@ -39,7 +39,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Docs: update DESIGN.md and sota-gaps.md with what changed; before/after sheet at the end.
 
 - [x] Slash skills: `/` in Home's composer lists the saved skills (Cursor's suggest values) and asks the agent to run the chosen one through `run_skill`.
-- [ ] Skills gallery in Settings (Antigravity's Customizations: featured card, two-column rows with an add).
+- [x] Skills gallery in Settings (Antigravity's Customizations: featured card, two-column rows with an add).
 
 ## Log
 (append one line per wake: time, item, commit)
@@ -58,3 +58,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 06:00 Deploy sits in Train's column under the Fit | Deploy switch (no second title or inset); Record with no robot is a left-aligned empty state on the page ground
 - 06:20 Docs: DESIGN.md gains the Cursor layer and K30 page rules; sota-gaps.md the K30 round and an honest not-done list; before/after sheet of 14 pages (before-after-k30.jpg)
 - 07:00 Slash skills in Home's composer: `/` opens the skill list above the box, arrows and Enter pick, sending runs it through the agent's run_skill; capture scene slash-skills
+- 07:30 Skills in Settings as Antigravity's Customizations gallery: two columns, tile, name and source, one line, a round + that puts /id in Home's composer; capture scene settings-skills

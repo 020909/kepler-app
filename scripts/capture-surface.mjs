@@ -583,6 +583,15 @@ const SCENES = {
     scrollSettings: '[aria-label="MCP servers"]',
     settle: 1500,
   },
+  /** K30: the Skills gallery in Settings. */
+  'settings-skills-1280x800': {
+    size: [1280, 800],
+    station: 'loop',
+    settings: true,
+    rows: '[data-skill], [data-slot="settings-row"]',
+    scrollSettings: '[aria-label="Skills"]',
+    settle: 1500,
+  },
   'state-permission-1280x800': {
     size: [1280, 800],
     station: 'loop',

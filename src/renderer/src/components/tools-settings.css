@@ -33,3 +33,96 @@
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
+
+/*
+ * K30: Skills as a gallery, after Antigravity's Customizations: two columns of 64 px rows, a 36 px
+ * tile, the name at 14 and one muted line at 13, a round + on the right that hands the skill to
+ * Home's composer. No card edges: the rows sit on the sheet's ground and fill on hover.
+ */
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-4) 0;
+}
+
+.skills-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 64px;
+  padding: var(--space-8);
+  border-radius: var(--radius-md);
+  transition: background-color var(--motion-verdict) var(--ease-panel);
+}
+
+.skills-card:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.skills-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 14%, var(--elevated));
+  color: var(--ink);
+}
+
+.skills-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.skills-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  font-size: var(--type-body);
+  color: var(--ink);
+}
+
+.skills-source {
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+
+.skills-desc {
+  font-size: var(--type-caption);
+  color: var(--mute);
+}
+
+.skills-use {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.skills-use:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .skills-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skills-card {
+    transition: none;
+  }
+}

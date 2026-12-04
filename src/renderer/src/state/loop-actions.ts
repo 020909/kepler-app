@@ -112,3 +112,21 @@ export function focusAsk(): void {
   useLoopRun.getState().chooseIntent('ask');
   window.setTimeout(() => document.querySelector<HTMLInputElement>('.loop-input')?.focus(), 0);
 }
+
+/** Fills Home's composer from elsewhere (a skill's + in Settings), as Antigravity's Customizations hand a pick to the box. */
+export const COMPOSER_FILL = 'kepler:composer-fill';
+
+let pendingFill: string | null = null;
+
+/** The text a fill left for a Home that was not mounted yet; read once. */
+export function takePendingFill(): string | null {
+  const text = pendingFill;
+  pendingFill = null;
+  return text;
+}
+
+export function fillComposer(text: string): void {
+  pendingFill = text;
+  useKeplerStore.getState().setStation('loop');
+  window.setTimeout(() => window.dispatchEvent(new CustomEvent(COMPOSER_FILL, { detail: { text } })), 0);
+}

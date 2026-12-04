@@ -288,7 +288,7 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
           </SettingsSection>
 
           <McpSection />
-          <SkillsSection />
+          <SkillsSection onUse={onClose} />
 
           <SettingsSection id="settings-kaggle" title="Kaggle">
             <SettingsRow

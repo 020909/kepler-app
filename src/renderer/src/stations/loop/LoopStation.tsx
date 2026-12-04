@@ -5,7 +5,7 @@ import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import { listEmbodiments } from '../../../../shared/embodiment/registry.ts';
-import { askAgent, askOrQueue, ensureQueueDrain, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
+import { COMPOSER_FILL, takePendingFill, askAgent, askOrQueue, ensureQueueDrain, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
 import { OperationPane } from '../../components/OperationPane';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
@@ -164,6 +164,19 @@ export function LoopStation(): JSX.Element {
       live = false;
     };
   }, [contextRoot]);
+  useEffect(() => {
+    const fill = (event: Event): void => {
+      const text = (event as CustomEvent<{ text?: string }>).detail?.text;
+      if (typeof text !== 'string') return;
+      takePendingFill();
+      setSentence(text);
+      window.setTimeout(() => field.current?.focus(), 0);
+    };
+    const pending = takePendingFill();
+    if (pending !== null) fill(new CustomEvent(COMPOSER_FILL, { detail: { text: pending } }));
+    window.addEventListener(COMPOSER_FILL, fill);
+    return () => window.removeEventListener(COMPOSER_FILL, fill);
+  }, []);
   const slash = slashQuery(sentence);
   const slashSkills = slash === null || skills.length === 0 ? null : matchSkills(skills, slash);
   const pickSkill = (skill: SlashSkill): void => {

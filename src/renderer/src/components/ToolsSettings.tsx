@@ -3,7 +3,9 @@ import type { McpServerView } from '../../../shared/mcp';
 import type { SkillView } from '../../../shared/skills';
 import { useWorkbench } from '@renderer/state/workbench';
 import { refusalSentence } from '../../../shared/refusal';
+import { Plus, Sparkles } from 'lucide-react';
 import { Button } from './ui/button';
+import { fillComposer } from '@renderer/state/loop-actions';
 import { SettingsRow, SettingsSection } from './ui/settings-layout';
 import './tools-settings.css';
 
@@ -155,7 +157,7 @@ type SkillListView = { readonly skills: readonly SkillView[]; readonly sentence:
 
 const SOURCE_WORDS: Record<string, string> = { project: 'Project', user: 'Yours', builtin: 'Built in' };
 
-export function SkillsSection(): JSX.Element {
+export function SkillsSection({ onUse }: { readonly onUse?: () => void } = {}): JSX.Element {
   const root = useWorkbench((state) => state.root);
   const [list, setList] = useState<SkillListView | null>(null);
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
@@ -177,18 +179,36 @@ export function SkillsSection(): JSX.Element {
         <SettingsRow title="Skills" description={available ? 'Reading…' : 'Not in this build'} />
       ) : (
         <>
-          {list.skills.map((skill) => (
-            <SettingsRow
-              key={`${skill.source}:${skill.id}`}
-              title={skill.title}
-              description={
-                <span className="tools-meta clamp-1" title={`${skill.description} ${skill.folder}`}>
-                  {`${skill.steps.length} ${skill.steps.length === 1 ? 'step' : 'steps'}${skill.tools.length === 0 ? '' : ` · ${skill.tools.join(', ')}`}`}
+          {/* K30: a gallery in Antigravity's Customizations manner: two columns, a tile, the name, one line, the action on the right. */}
+          <div className="skills-grid" data-skills-grid>
+            {list.skills.map((skill) => (
+              <div key={`${skill.source}:${skill.id}`} className="skills-card" data-skill={skill.id} title={`${skill.description}\n${skill.steps.length} ${skill.steps.length === 1 ? 'step' : 'steps'}${skill.tools.length === 0 ? '' : ` · ${skill.tools.join(', ')}`} · ${skill.folder}`}>
+                <span className="skills-tile" aria-hidden="true">
+                  <Sparkles size={16} strokeWidth={1.75} />
                 </span>
-              }
-              status={<span className="k-badge" data-skill-source={skill.source}>{SOURCE_WORDS[skill.source] ?? skill.source}</span>}
-            />
-          ))}
+                <span className="skills-text">
+                  <span className="skills-title">
+                    {skill.title}
+                    <span className="skills-source" data-skill-source={skill.source}>{SOURCE_WORDS[skill.source] ?? skill.source}</span>
+                  </span>
+                  <span className="skills-desc clamp-1">{skill.description}</span>
+                </span>
+                <button
+                  type="button"
+                  className="skills-use"
+                  data-skill-use={skill.id}
+                  aria-label={`Use ${skill.title} in the composer`}
+                  title={`Put /${skill.id} in Home's composer`}
+                  onClick={() => {
+                    fillComposer(`/${skill.id} `);
+                    onUse?.();
+                  }}
+                >
+                  <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
           {list.skills.length === 0 ? <SettingsRow title="No skills" description={list.sentence} /> : null}
           {list.problems.map((problem) => (
             <SettingsRow
