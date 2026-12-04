@@ -29,7 +29,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Evaluate (template is fine: the column is narrower beside the inspector) (title sits at the left, not in the 896 column; check `.station.evaluate`'s wrapper), then with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
 - [ ] Record connected state and Deploy: page template, step list polish.
 - [ ] Visualise: header row with Filter pill on the right; 3D panel chrome (chips on the canvas).
-- [ ] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
+- [x] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
 - [ ] Command palette ⌘⇧P and ⌘K actions: Antigravity search pill look, grouped results, keys right.
 - [ ] Agent thread: tool-call rows like Cursor's ("Read file", "Ran command") with icons, folded.
 - [ ] Onboarding: a 3-step welcome (name, folder, robot) setting `appearance.name`.
@@ -44,3 +44,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 00:45 Code after Cursor's workbench values (22 px rows, 35 px tabs and titles, hover guides, model list rows with hover acts)
 - 01:00 Connectors: GitHub and a project-scoped Filesystem beside Hugging Face, each with one line, outline Add; capture scene settings-connectors
 - 01:30 Evaluate verdict as Antigravity's featured card (delta large, facts in one row, status pill), Suites flattened
+- 01:50 Inspector as Antigravity's side panel (no single-tab strip, 12/450 labels, rows without rules, one ground)

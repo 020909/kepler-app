@@ -27,7 +27,7 @@ export function RightDock(props: {
 
   return (
     <aside className="right-dock" data-right-dock={current} style={props.width === undefined ? undefined : { width: `${props.width}px` }}>
-      <div className="right-dock-tabs" role="tablist" aria-label="Right dock">
+      <div className="right-dock-tabs" role="tablist" aria-label="Right dock" data-single={ordered.length === 1 ? 'yes' : 'no'}>
         {ordered.map((tab) => (
           <button
             key={tab}

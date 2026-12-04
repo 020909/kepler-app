@@ -656,3 +656,54 @@ button.loop-context-pill:hover {
   border: 0;
   background: transparent;
 }
+
+/* Inspector, after Antigravity's conversation side panel: no tab strip for a single pane, section
+   labels at 12 / 450 in the mute grey, rows at 13 on the panel's own ground with no rules between. */
+:root:root .right-dock-tabs[data-single='yes'] {
+  display: none;
+}
+
+:root:root .inspector {
+  padding: var(--space-16) var(--space-12);
+  border-left: 0;
+  background: var(--canvas);
+}
+
+:root:root .inspector-heading {
+  margin: var(--space-16) var(--space-4) var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-500);
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+:root:root .inspector-section:first-child .inspector-heading {
+  margin-top: 0;
+}
+
+:root:root .inspector .row {
+  min-height: 28px;
+  padding: 0 var(--space-4);
+  border-bottom: 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--type-caption);
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .inspector .row:hover {
+  background: var(--control-hover);
+}
+
+:root:root .inspector .row-label {
+  color: var(--mute);
+}
+
+:root:root .inspector .row-value {
+  color: var(--ink);
+}
+
+:root:root .shell > .column-right,
+:root:root .shell > .column-right > * {
+  background: var(--canvas);
+}
