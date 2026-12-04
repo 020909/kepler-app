@@ -40,7 +40,7 @@ import { app, BrowserWindow, nativeImage } from 'electron';
 const CAPTURE_SCALE = Number(process.env.KEPLER_CAPTURE_SCALE ?? '1') || 1;
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -973,7 +973,10 @@ async function seedModelTests(kind) {
             ? [{ ...base, id: 'mt-standin-running', kaggle: { ...base.kaggle, foreignId: null }, state: 'running', folder: path.resolve('fixtures/model-test/standin-single'), line: 'Running on Kaggle · seen 19:14', sentence: 'The job is running on a free T4.' }]
             : [{ ...base, id: 'mt-standin-refused', request: { ...base.request, modelId: 'lerobot/act_aloha_sim_transfer_cube_human', benchmark: 'pusht' }, kaggle: null, revisions: [], state: 'refused', folder: null, finishedAt: '2026-12-04T19:05:02.000Z', line: 'Expects a 14-number state', sentence: 'lerobot/act_aloha_sim_transfer_cube_human expects a robot state of 14 numbers and PushT gives 2, so it was trained for a different robot.' }];
   await mkdir(USER_DATA, { recursive: true });
-  await writeFile(path.join(USER_DATA, 'model-tests.json'), `${JSON.stringify({ version: 1, runs }, null, 2)}\n`);
+  /** Atomically, as Kepler writes it: the app may be reading the store while the scene is seeded. */
+  const store = path.join(USER_DATA, 'model-tests.json');
+  await writeFile(`${store}.seed`, `${JSON.stringify({ version: 1, runs }, null, 2)}\n`);
+  await rename(`${store}.seed`, store);
 }
 
 async function capture(name) {

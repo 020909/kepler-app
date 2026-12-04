@@ -116,7 +116,14 @@ export class KaggleModelTests {
       const parsed = JSON.parse(text) as { runs?: ModelTestRecord[] };
       return Array.isArray(parsed.runs) ? parsed.runs : [];
     } catch {
-      /** A store that does not parse is kept aside, never overwritten blind. */
+      /** Read once more: another process may have been replacing it. Then a store that does not parse is kept aside, never overwritten blind. */
+      const again = await readFile(this.deps.storeFile, 'utf8').catch(() => null);
+      try {
+        const parsed = JSON.parse(again ?? '') as { runs?: ModelTestRecord[] };
+        if (Array.isArray(parsed.runs)) return parsed.runs;
+      } catch {
+        /* falls through */
+      }
       await rename(this.deps.storeFile, `${this.deps.storeFile}.unreadable-${String(Date.now())}`).catch(() => undefined);
       return [];
     }
@@ -126,11 +133,20 @@ export class KaggleModelTests {
     return (await this.list()).find((run) => run.id === id) ?? null;
   }
 
-  private async put(run: ModelTestRecord): Promise<ModelTestRecord> {
+  /** Writes one at a time: two polls finishing together must not interleave a read-modify-write. */
+  #writing: Promise<unknown> = Promise.resolve();
+
+  private put(run: ModelTestRecord): Promise<ModelTestRecord> {
+    const next = this.#writing.then(() => this.#put(run));
+    this.#writing = next.catch(() => undefined);
+    return next;
+  }
+
+  async #put(run: ModelTestRecord): Promise<ModelTestRecord> {
     const runs = (await this.list()).filter((entry) => entry.id !== run.id);
     runs.unshift(run);
     await mkdir(path.dirname(this.deps.storeFile), { recursive: true });
-    const partial = `${this.deps.storeFile}.part`;
+    const partial = `${this.deps.storeFile}.${String(process.pid)}.${String(Date.now())}.part`;
     await writeFile(partial, `${JSON.stringify({ version: 1, runs }, null, 2)}\n`);
     await rename(partial, this.deps.storeFile);
     return run;

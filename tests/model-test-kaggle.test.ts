@@ -154,6 +154,17 @@ describe('starting a model test', () => {
   });
 });
 
+describe('the store under concurrent writes', () => {
+  it('keeps every run when many writes land together', async () => {
+    const { tests } = setup();
+    const base = await tests.start(request);
+    const put = (tests as unknown as { put: (run: typeof base) => Promise<typeof base> }).put.bind(tests);
+    await Promise.all(Array.from({ length: 12 }, (_, index) => put({ ...base, id: `mt-${String(index)}` })));
+    const ids = (await tests.list()).map((run) => run.id).sort();
+    expect(ids).toEqual([base.id, ...Array.from({ length: 12 }, (_, index) => `mt-${String(index)}`)].sort());
+  });
+});
+
 describe('following a model test', () => {
   it('goes running, then collects, verifies every file and is done', async () => {
     const { tests } = setup();

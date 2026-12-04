@@ -214,7 +214,7 @@ export function Rail(): JSX.Element {
           <div className="rail-tasks" data-rail-tasks={Math.min(tasks.length + liveTests.length, 8)}>
             {/* K31: a model test on Kaggle is a task too, with its stage, until it finishes. */}
             {liveTests.map((run) => (
-              <div key={run.id} className="rail-task" data-rail-model-test={run.id} data-status="running" aria-current={station === 'evaluate'}>
+              <div key={run.id} className="rail-task" data-rail-model-test={run.id} data-status="running">
                 <button type="button" className="rail-task-open" onClick={() => setStation('evaluate')} title={`${run.request.modelId} · ${run.sentence}`}>
                   <span className="rail-task-mark" data-status="running" data-unread="no" aria-label="Running" />
                   <span className="rail-task-title">{`${run.request.modelId.split('/').pop() ?? run.request.modelId} · ${run.line}`}</span>

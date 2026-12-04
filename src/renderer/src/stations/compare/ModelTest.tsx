@@ -247,7 +247,13 @@ export function useModelTests(): { runs: readonly ModelTestRecord[]; refresh: ()
   const [runs, setRuns] = useState<readonly ModelTestRecord[]>([]);
   const refresh = useCallback(() => {
     if (typeof bridge?.modelTestList !== 'function') return;
-    void bridge.modelTestList().then(setRuns).catch(() => undefined);
+    /** At launch the page can ask before main has registered the channel; try again soon rather than in 5 s. */
+    const attempt = (left: number): void => {
+      void bridge.modelTestList().then(setRuns).catch(() => {
+        if (left > 0) setTimeout(() => attempt(left - 1), 400);
+      });
+    };
+    attempt(5);
   }, [bridge]);
   useEffect(() => {
     refresh();
