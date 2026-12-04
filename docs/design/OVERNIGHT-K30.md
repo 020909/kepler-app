@@ -1,0 +1,42 @@
+# Overnight K30 — 4 Dec 2026, 00:05 → 10:05 EST
+
+The owner is asleep and gave full authority: UI, features, connectors, MCP, skills, onboarding,
+security, settings, customisation. Goal: Kepler at Antigravity / Cursor level on every page.
+
+## Method (the one the owner confirmed works)
+1. Read the reference's real values: Antigravity's live window over its DevTools port
+   (`node <scratchpad>/cdp.mjs 58943 127.0.0.1:58950 <query.js>`, screenshots with `cdpshot.mjs`;
+   if the port changed, `lsof -nP -iTCP -sTCP:LISTEN | grep -i antigrav`), Cursor's
+   `/Applications/Cursor.app/Contents/Resources/app/out/vs/workbench/workbench.desktop.main.{css,js}`.
+2. Rebuild the exact numbers in Kepler's own CSS (`src/renderer/src/design/antigravity.css`,
+   `type.css`, `motion.css`); never copy their code.
+3. Rewrite any rule or test that blocks it (deliberately, with a K29/K30 note), never weaken a
+   behavioural check.
+4. Capture (`npx electron scripts/capture-surface.mjs <dir> <scenes>`), look at every frame, fix.
+5. `pnpm gate`, commit with the Claude trailer, `git push origin HEAD:backup/main`. One item per wake.
+
+Rules: prefix commands with `export PATH=$HOME/.nvm/versions/node/v24.15.0/bin:$PATH`. Flaky timing
+tests (mujoco-worker timeout, hub resume, episode-budget) pass alone; rerun the gate when only they
+fail. Never sign in to anything, never spend money, never change the reference apps' settings.
+
+## Backlog, in order (tick when done, add what you find)
+- [ ] First-launch page ("What is already here"): Antigravity onboarding look — left column, no amber
+      box, sans paths, sentence case, one primary action.
+- [ ] Code station, Cursor-exact: explorer rows 22 px / 13 px, tab bar, breadcrumbs, the right
+      column as a collapsible panel; Published models list tidied (no "74 unknowns" disclosures).
+- [ ] Settings: Cursor's General / Agents grouping read from its code; add Connectors (MCP presets:
+      Hugging Face, GitHub, local filesystem) and a Skills gallery; keep the sheet the owner likes.
+- [ ] Evaluate with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
+- [ ] Record connected state and Deploy: page template, step list polish.
+- [ ] Visualise: header row with Filter pill on the right; 3D panel chrome (chips on the canvas).
+- [ ] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
+- [ ] Command palette ⌘⇧P and ⌘K actions: Antigravity search pill look, grouped results, keys right.
+- [ ] Agent thread: tool-call rows like Cursor's ("Read file", "Ran command") with icons, folded.
+- [ ] Onboarding: a 3-step welcome (name, folder, robot) setting `appearance.name`.
+- [ ] Light theme pass on every page.
+- [ ] Security: review new IPC (`kepler:experiment:cancel`) and settings writes; CSP check.
+- [ ] Performance: episode table frame budget after the type change.
+- [ ] Docs: update DESIGN.md and sota-gaps.md with what changed; before/after sheet at the end.
+
+## Log
+(append one line per wake: time, item, commit)
