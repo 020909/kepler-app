@@ -21,6 +21,7 @@ import { ModelRow } from './ModelRow';
 import './operation.css';
 import { useSettingValue } from '@renderer/state/appearance';
 import type { OperationAskView } from '../../../shared/bridge';
+import { PlanArtifact } from './PlanArtifact';
 
 /**
  * The operation surface, on screen with its work.
@@ -512,6 +513,10 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
               </ol>
             </details>
           )}
+          {/* K31 (M4): a finished plan is an artifact: comment on its steps, then Proceed or Revise. */}
+          {!running && shownIsLast && turns[turns.length - 1]?.plan === true ? (
+            <PlanArtifact key={turns.length} answer={turns[turns.length - 1]!.answer} onSend={(text) => start(text)} />
+          ) : null}
           {running ? null : <ReplyMeta text={entries.filter((entry) => entry.kind === 'prose').map((entry) => entry.say).join('\n')} />}
         </article>
       </section>
