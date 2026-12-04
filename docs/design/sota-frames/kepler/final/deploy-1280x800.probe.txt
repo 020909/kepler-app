@@ -1,0 +1,66 @@
+scene: deploy-1280x800
+image: docs/design/sota-frames/kepler/final/deploy-1280x800.png
+pixels: 1280x800
+sha256: bba32ef99d04f011f2f8d4a437724ec59d31883236a5b94ba4ae77d728579c8e
+frame: 592 distinct colours, 56.4% dominant
+taken: 2026-12-04T01:23:01.735Z
+
+title: Kepler
+station: train
+surface-state: null
+heading: Train
+subheading: Target
+rows: 1
+dataset id: null
+error file: null
+error sentence: 
+text length: 1331
+adopt: null
+deploy-state: idle
+deploy source: live
+deploy halt label: Halt (nothing is armed)
+deploy dry run: none
+deploy fixture note: 
+deploy halt in view: true
+arm refusal: named — this target is not armed: nobody has acknowledged that this is a simulated deployment
+checklist ready: false
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Train
+canvas: 1038x705 at 233,57
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: null × null
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
+horizontal overflow: 0px

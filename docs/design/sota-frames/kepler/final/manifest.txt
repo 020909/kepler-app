@@ -1,0 +1,12 @@
+demo-loop-1280x800 | 1280x800 | 585c | 44.4% | 40032b76a47232bd | loop | needs-you | 875ch | null×
+state-partial-1280x800 | 1280x800 | 617c | 59.6% | 4928cd3551b2a84c | loop | running | 1076ch | 3×parsedonepick-and-place · table (under w
+demo-project-1280x800 | 1280x800 | 631c | 51.8% | 0a53236926ca4c94 | project | none | 1853ch | null×
+code-change-1440x900 | 1440x900 | 724c | 46.8% | decc352adebb346f | code | none | 2819ch | null×
+demo-record-1280x800 | 1280x800 | 444c | 53.6% | c15e8c0fc43b9454 | record | none | 2113ch | null×
+demo-train-1280x800 | 1280x800 | 563c | 49.3% | 07a8189407dfe454 | train | composing | 1254ch | null×
+pusht-data-1440x900 | 1440x900 | 365c | 45.4% | 1170fc4780847c6c | data | ready | 2451ch | null×
+pusht-visualise-1440x900 | 1440x900 | 459c | 53.3% | 493ea1b08fc5d025 | visualise | none | 3644ch | null×
+pusht-replay-1440x900 | 1440x900 | 680c | 37.3% | f3b5e6f12953923b | replay | none | 21659ch | null×
+deploy-1280x800 | 1280x800 | 592c | 56.4% | bba32ef99d04f011 | train | none | 1331ch | null×
+settings-1280x800 | 1280x800 | 462c | 27.5% | 935b1b8bf505fb4b | loop | needs-you | 2825ch | null×
+actions-1280x800 | 1280x800 | 675c | 32% | e2176056d1a81376 | loop | needs-you | 1532ch | null×

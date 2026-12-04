@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { Check, Copy, Database, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
+import { Check, Copy, Database, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
@@ -43,6 +43,12 @@ const PLACEHOLDER = 'pick up the red cup and put it in the drawer';
 const EXAMPLES = [
   { id: 'wide', title: 'Grasp', sentence: 'pick up the wide cup', Glyph: Hand },
   { id: 'place', title: 'Pick and place', sentence: 'pick up the red cup and put it in the drawer', Glyph: Package },
+] as const;
+
+/** In Ask mode the examples are questions for the agent, not tasks for the robot. */
+const QUESTIONS = [
+  { id: 'why', title: 'Explain a failure', sentence: 'why did the last run fail?', Glyph: MessageCircleQuestion },
+  { id: 'outliers', title: 'Find outliers', sentence: 'which episodes look unlike the rest?', Glyph: Search },
 ] as const;
 
 /**
@@ -434,7 +440,7 @@ export function LoopStation(): JSX.Element {
           <section className="loop-try" data-loop-try aria-label="Examples">
             <p className="loop-try-label">Start from an example</p>
             <div className="loop-try-cards" role="list">
-              {EXAMPLES.map((example) => (
+              {(intent === 'ask' ? QUESTIONS : EXAMPLES).map((example) => (
                 <button
                   key={example.id}
                   type="button"
