@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "run": "mt-standin-compare",
+  "config": {
+    "runId": "mt-standin-compare",
+    "pin": "0.7.0",
+    "python": "3.12",
+    "extras": [
+      "evaluation",
+      "libero"
+    ],
+    "benchmark": {
+      "id": "libero-spatial",
+      "envType": "libero",
+      "envTask": "libero_spatial",
+      "needsEgl": true
+    },
+    "models": [
+      {
+        "label": "a",
+        "id": "lerobot/smolvla_libero",
+        "revision": "1611e7bf8e0769ca05e39c7604fdee32a96dd82d",
+        "renameMap": {}
+      },
+      {
+        "label": "b",
+        "id": "lerobot/pi05_libero_finetuned_v044",
+        "revision": "7152f13e34c6c115d808aea0e5d08aca74eac14b",
+        "renameMap": {}
+      }
+    ],
+    "episodesPerTask": 30,
+    "seed": 1000,
+    "roundSize": 10,
+    "confidence": 0.95,
+    "keepSuccessVideos": 3,
+    "device": "cuda"
+  },
+  "status": "done",
+  "steps": [
+    {
+      "name": "eval-a-0",
+      "argv": [
+        "python3",
+        "/private/tmp/claude-501/standin-standin-compare/w/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/smolvla_libero",
+        "--policy.pretrained_revision=1611e7bf8e0769ca05e39c7604fdee32a96dd82d",
+        "--env.type=libero",
+        "--env.task=libero_spatial",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1000",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/Users/alymaknojiya/Desktop/kepler-app/fixtures/model-test/standin-compare/runs/a/round-0"
+      ],
+      "code": 0,
+      "seconds": 0.1,
+      "tail": "\n--- stderr ---\n"
+    },
+    {
+      "name": "eval-b-0",
+      "argv": [
+        "python3",
+        "/private/tmp/claude-501/standin-standin-compare/w/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/pi05_libero_finetuned_v044",
+        "--policy.pretrained_revision=7152f13e34c6c115d808aea0e5d08aca74eac14b",
+        "--env.type=libero",
+        "--env.task=libero_spatial",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1000",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/Users/alymaknojiya/Desktop/kepler-app/fixtures/model-test/standin-compare/runs/b/round-0"
+      ],
+      "code": 0,
+      "seconds": 0.1,
+      "tail": "\n--- stderr ---\n"
+    }
+  ],
+  "rounds": [
+    {
+      "episodesPerTask": 10,
+      "reading": {
+        "wins": 20,
+        "losses": 0,
+        "low": 0.7585000000000001,
+        "high": 1.0,
+        "decided": true,
+        "side": "ahead",
+        "ties": 80,
+        "episodesPerTask": 10
+      }
+    }
+  ],
+  "stop": {
+    "episodesPerTask": 10,
+    "budget": 30,
+    "side": "ahead"
+  },
+  "started": "2026-12-04T18:07:52Z",
+  "machine": {
+    "python": "3.11.15",
+    "platform": "macOS-26.5.1-x86_64-i386-64bit",
+    "driver_cuda": null,
+    "gpu": null,
+    "kaggle_image": null
+  },
+  "device": "cuda",
+  "episodesPerTask": 10,
+  "finished": "2026-12-04T18:07:52Z",
+  "episodes": 200
+}

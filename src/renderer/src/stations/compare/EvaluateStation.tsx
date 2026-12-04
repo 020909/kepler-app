@@ -17,6 +17,7 @@ import {
   type MatrixRow,
   type SealedComparison,
 } from './evaluate';
+import { ModelTestResult, ModelTestRuns, ModelTestSheet, useModelTests } from './ModelTest';
 import './evaluate.css';
 
 /**
@@ -50,6 +51,55 @@ export function EvaluateStation(): JSX.Element {
   const [selected, setSelected] = useState<number | null>(null);
   const [exported, setExported] = useState<string | null>(null);
   const [suite, setSuite] = useState<TaskSuite | null>(null);
+  /** K31: testing a Hub model. The sheet floats from the header pill; the result sits on the page. */
+  const tests = useModelTests();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [compareWith, setCompareWith] = useState<string | null>(null);
+  const [testId, setTestId] = useState<string | null>(null);
+  /** The newest test is open until another is picked, so a finished test is the first thing seen. */
+  const shownTest = tests.runs.find((run) => run.id === testId) ?? tests.runs[0] ?? null;
+  const testPill = (
+    <details
+      className="model-test-open"
+      data-model-test-open
+      open={sheetOpen}
+      onToggle={(event) => {
+        const open = event.currentTarget.open;
+        setSheetOpen(open);
+        if (!open) setCompareWith(null);
+      }}
+    >
+      <summary title="Run a Hugging Face model on a simulation benchmark and get a score with an honest interval">
+        {compareWith === null ? 'Test a model' : 'Compare with…'}
+      </summary>
+      {sheetOpen ? (
+        <ModelTestSheet
+          project={root}
+          compareWith={compareWith}
+          onStarted={(run) => {
+            setSheetOpen(false);
+            setCompareWith(null);
+            setTestId(run.id);
+            tests.refresh();
+          }}
+        />
+      ) : null}
+    </details>
+  );
+  const testSection = (
+    <>
+      <ModelTestRuns runs={tests.runs} selected={shownTest?.id ?? null} onSelect={setTestId} />
+      {shownTest === null ? null : (
+        <ModelTestResult
+          run={shownTest}
+          onCompare={(modelId) => {
+            setCompareWith(modelId);
+            setSheetOpen(true);
+          }}
+        />
+      )}
+    </>
+  );
 
   const read = useCallback(async (): Promise<void> => {
     if (root === null || typeof bridge?.readProjectFile !== 'function') return;
@@ -142,15 +192,20 @@ export function EvaluateStation(): JSX.Element {
       <section className="station evaluate" data-evaluate="absent" aria-label="Evaluate">
         <header className="evaluate-head">
           <h1 className="station-title">Evaluate</h1>
+          {testPill}
         </header>
-        {/* A station with no folder still says what it is for, in the shared shape: a title, one
-            line and the one thing to do first. */}
-        <EmptyState icon={FlaskConical}
-          title="No project open"
-          line="Open a project to read the sealed comparisons it holds."
-          actionLabel="Open a folder"
-          onAction={() => void openFolderFlow()}
-        />
+        {tests.runs.length > 0 ? (
+          testSection
+        ) : (
+          /* A station with no folder still says what it is for, in the shared shape: a title, one
+             line and the one thing to do first. A model test needs no project: it lands in Kepler's own folder. */
+          <EmptyState icon={FlaskConical}
+            title="No project open"
+            line="Open a project to read its sealed comparisons, or test a Hugging Face model."
+            actionLabel="Open a folder"
+            onAction={() => void openFolderFlow()}
+          />
+        )}
       </section>
     );
   }
@@ -167,6 +222,7 @@ export function EvaluateStation(): JSX.Element {
           <button type="button" className="evaluate-action" data-evaluate-read disabled={state === 'reading'} onClick={() => void read()}>
             Load
           </button>
+          {testPill}
         </div>
       </header>
 
@@ -208,7 +264,8 @@ export function EvaluateStation(): JSX.Element {
         </aside>
 
         <div className="evaluate-main">
-          {state === 'idle' ? (
+          {testSection}
+          {state === 'idle' && tests.runs.length === 0 ? (
             <EmptyState icon={Scale}
               title="No comparison loaded"
               line="Load this folder's comparison. Or create a sealed suite from its dataset in Suites."

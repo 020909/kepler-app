@@ -1,0 +1,459 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { mediaUrl } from '../../../../shared/media.ts';
+import { refusalSentence } from '../../../../shared/refusal.ts';
+import { BENCHMARKS, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
+import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-test/kaggle-eval.ts';
+import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
+import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
+import type { SignedModelTest } from '../../../../main/model-test/sign.ts';
+import './modeltest.css';
+
+/**
+ * Test a robot model (K31 Task 1.8): the sheet that starts a test and the result it lands as.
+ *
+ * Antigravity's manner, as the rest of Evaluate: a pill in the header row opens a floating panel
+ * (as Visualise's Filter does); rows without boxes; one line on screen with the full sentence on
+ * hover; the verdict as the one featured card. Every number is the main process's: this file shows
+ * scores, it never computes one.
+ */
+
+const percent = (value: number): string => `${Math.round(value * 100)}%`;
+
+/** The interval half-width a number of episodes buys at a 50% rate, in points: a planning figure. */
+function halfWidth(episodes: number): string {
+  return `±${Math.round(196 * Math.sqrt(0.25 / episodes))} pts`;
+}
+
+function episodeChoices(benchmark: BenchmarkId): readonly number[] {
+  return BENCHMARKS.find((entry) => entry.id === benchmark)?.tasks === 1 ? [10, 50, 100] : [1, 5, 10];
+}
+
+function downloads(count: number): string {
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M downloads`;
+  if (count >= 1000) return `${Math.round(count / 1000)}k downloads`;
+  return `${count} downloads`;
+}
+
+// The sheet ---------------------------------------------------------------------------------------
+
+export function ModelTestSheet(props: {
+  readonly project: string | null;
+  readonly compareWith?: string | null;
+  readonly onStarted: (run: ModelTestRecord) => void;
+}): JSX.Element {
+  const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<readonly HubModelCard[]>([]);
+  const [searchNote, setSearchNote] = useState<string | null>(null);
+  const [model, setModel] = useState<string | null>(null);
+  const [checks, setChecks] = useState<Partial<Record<BenchmarkId, ModelTestCheck | string>>>({});
+  const [benchmark, setBenchmark] = useState<BenchmarkId | null>(null);
+  const [episodes, setEpisodes] = useState(5);
+  const [runner, setRunner] = useState<'kaggle' | 'local'>('kaggle');
+  const [starting, setStarting] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => input.current?.focus(), []);
+
+  /** The Hub's LeRobot models, most downloaded first; an empty box lists the top ones. */
+  useEffect(() => {
+    if (typeof bridge?.modelTestSearch !== 'function') return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void bridge
+        .modelTestSearch({ query, limit: 8 })
+        .then((answer) => {
+          if (cancelled) return;
+          setResults(answer.results);
+          setSearchNote(answer.refusal);
+        })
+        .catch((error: unknown) => !cancelled && setSearchNote(refusalSentence(error)));
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [bridge, query]);
+
+  /** Every benchmark judged at once for the picked model, so the incompatible ones say why. */
+  const pick = useCallback(
+    async (id: string): Promise<void> => {
+      setModel(id);
+      setChecks({});
+      setBenchmark(null);
+      setNote(null);
+      if (typeof bridge?.modelTestCheck !== 'function') return;
+      const answers = await Promise.all(
+        BENCHMARKS.map(async (entry) => {
+          const request: ModelTestRequest = { modelId: id, revision: null, benchmark: entry.id, episodes: entry.tasks === 1 ? 50 : 5, seed: 1000, runner: 'kaggle' };
+          try {
+            return [entry.id, await bridge.modelTestCheck({ request, compareWith: props.compareWith ?? null })] as const;
+          } catch (error) {
+            return [entry.id, refusalSentence(error)] as const;
+          }
+        }),
+      );
+      const found: Partial<Record<BenchmarkId, ModelTestCheck | string>> = Object.fromEntries(answers);
+      setChecks(found);
+      const first = BENCHMARKS.find((entry) => {
+        const check = found[entry.id];
+        return typeof check === 'object' && check.compat.every((answer) => answer.ok);
+      });
+      if (first !== undefined) {
+        setBenchmark(first.id);
+        setEpisodes(first.tasks === 1 ? 50 : 5);
+      }
+    },
+    [bridge, props.compareWith],
+  );
+
+  const picked = benchmark === null ? null : checks[benchmark];
+  const check = typeof picked === 'object' ? picked : null;
+  const localRefusal = check !== null && !check.local.ok ? check.local : null;
+
+  const start = async (): Promise<void> => {
+    if (model === null || benchmark === null || typeof bridge?.modelTestStart !== 'function') return;
+    setStarting(true);
+    setNote(null);
+    try {
+      const run = await bridge.modelTestStart({
+        request: { modelId: model, revision: null, benchmark, episodes, seed: 1000, runner },
+        compareWith: props.compareWith ?? null,
+        project: props.project,
+      });
+      props.onStarted(run);
+    } catch (error) {
+      setNote(refusalSentence(error));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  return (
+    <div className="model-test-sheet" data-model-test-sheet>
+      <input
+        ref={input}
+        className="model-test-search"
+        type="search"
+        placeholder={props.compareWith ? `Compare ${props.compareWith} with…` : 'Search Hugging Face models'}
+        aria-label="Search Hugging Face models"
+        value={query}
+        onChange={(event) => {
+          setQuery(event.currentTarget.value);
+          setModel(null);
+        }}
+      />
+      {searchNote === null ? null : <p className="model-test-note" title={searchNote}>{searchNote}</p>}
+      <ul className="model-test-models" aria-label="Models">
+        {(model === null ? results : results.filter((card) => card.id === model)).map((card) => (
+          <li key={card.id}>
+            <button type="button" className="model-test-model" aria-pressed={model === card.id} data-model-test-model={card.id} onClick={() => void pick(card.id)}>
+              <span className="model-test-model-id">{card.id}</span>
+              <span className="model-test-model-line">{`${card.licence ?? 'no licence'} · ${downloads(card.downloads)}${card.gated ? ' · gated' : ''}`}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {model === null ? null : (
+        <>
+          <p className="model-test-label">Benchmark</p>
+          <ul className="model-test-benchmarks" aria-label="Benchmarks">
+            {BENCHMARKS.map((entry) => {
+              const answer = checks[entry.id];
+              const compat: readonly Compatibility[] = typeof answer === 'object' ? answer.compat : [];
+              const refusal = typeof answer === 'string' ? { line: "Couldn't check", sentence: answer } : compat.find((one) => !one.ok);
+              const pending = answer === undefined;
+              const ok = !pending && refusal === undefined;
+              const sentence = refusal?.sentence ?? compat[0]?.sentence ?? '';
+              return (
+                <li key={entry.id}>
+                  <button
+                    type="button"
+                    className="model-test-benchmark"
+                    data-model-test-benchmark={entry.id}
+                    data-model-test-ok={ok}
+                    aria-pressed={benchmark === entry.id}
+                    disabled={!ok}
+                    title={pending ? 'Checking' : sentence}
+                    onClick={() => {
+                      setBenchmark(entry.id);
+                      setEpisodes(entry.tasks === 1 ? 50 : 5);
+                    }}
+                  >
+                    <span>{entry.title}</span>
+                    <span className="model-test-benchmark-line">{pending ? 'Checking' : (refusal?.line ?? compat[0]?.line ?? '')}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
+      {benchmark === null || check === null ? null : (
+        <>
+          <div className="model-test-switches">
+            <div className="model-test-switch" role="group" aria-label="Episodes">
+              {episodeChoices(benchmark).map((count) => {
+                const total = count * (BENCHMARKS.find((entry) => entry.id === benchmark)?.tasks ?? 1);
+                return (
+                  <button key={count} type="button" aria-pressed={episodes === count} title={`${total} episodes in all; the interval at 50% would be about ${halfWidth(total)}`} onClick={() => setEpisodes(count)}>
+                    {total === count ? `${count}` : `${count} per task`}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="model-test-switch" role="group" aria-label="Runner">
+              <button type="button" aria-pressed={runner === 'kaggle'} title="A private job on a free Kaggle T4" onClick={() => setRunner('kaggle')}>
+                Kaggle
+              </button>
+              <button
+                type="button"
+                aria-pressed={runner === 'local'}
+                disabled={localRefusal !== null}
+                title={localRefusal?.sentence ?? 'Run on this machine with LeRobot 0.7.0'}
+                onClick={() => setRunner('local')}
+              >
+                This Mac
+              </button>
+            </div>
+          </div>
+          <div className="model-test-run">
+            <span className="model-test-budget" title={check.budgetLine}>
+              {runner === 'kaggle' ? check.budgetLine : 'On this machine · no Kaggle time'}
+            </span>
+            <button type="button" className="model-test-go" data-model-test-run disabled={starting} onClick={() => void start()}>
+              {starting ? 'Starting' : 'Run'}
+            </button>
+          </div>
+        </>
+      )}
+      {note === null ? null : (
+        <p className="model-test-note" data-model-test-refused title={note}>
+          {note}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// The runs and the result -------------------------------------------------------------------------
+
+/** The tests this machine has run or is running, newest first, kept fresh while any is open. */
+export function useModelTests(): { runs: readonly ModelTestRecord[]; refresh: () => void } {
+  const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  const [runs, setRuns] = useState<readonly ModelTestRecord[]>([]);
+  const refresh = useCallback(() => {
+    if (typeof bridge?.modelTestList !== 'function') return;
+    void bridge.modelTestList().then(setRuns).catch(() => undefined);
+  }, [bridge]);
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 5000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+  return { runs, refresh };
+}
+
+export function ModelTestRuns(props: {
+  readonly runs: readonly ModelTestRecord[];
+  readonly selected: string | null;
+  readonly onSelect: (id: string) => void;
+}): JSX.Element | null {
+  if (props.runs.length === 0) return null;
+  return (
+    <section className="model-test-runs" aria-label="Model tests">
+      <p className="model-test-label">Model tests</p>
+      <ul>
+        {props.runs.slice(0, 6).map((run) => (
+          <li key={run.id}>
+            <button type="button" className="model-test-row" aria-pressed={props.selected === run.id} data-model-test-run-row={run.state} onClick={() => props.onSelect(run.id)} title={run.sentence}>
+              <span className="model-test-dot" data-state={run.state} aria-hidden="true" />
+              <span className="model-test-row-model">{run.compareWith === null ? run.request.modelId : `${run.request.modelId} vs ${run.compareWith}`}</span>
+              <span className="model-test-row-line">{`${BENCHMARKS.find((entry) => entry.id === run.request.benchmark)?.title ?? run.request.benchmark} · ${run.line}`}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly onCompare: (modelId: string) => void }): JSX.Element {
+  const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  const { run } = props;
+  const [view, setView] = useState<ModelTestScoreView | null>(null);
+  const [comparison, setComparison] = useState<Comparison | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [signed, setSigned] = useState<SignedModelTest | null>(null);
+  const [signing, setSigning] = useState(false);
+  const [playing, setPlaying] = useState<string | null>(null);
+
+  useEffect(() => {
+    setView(null);
+    setComparison(null);
+    setNote(null);
+    setSigned(null);
+    if (run.state !== 'done' || typeof bridge?.modelTestScore !== 'function') return;
+    let cancelled = false;
+    void bridge
+      .modelTestScore({ id: run.id })
+      .then((answer) => !cancelled && setView(answer))
+      .catch((error: unknown) => !cancelled && setNote(refusalSentence(error)));
+    if (run.compareWith !== null && typeof bridge.modelTestCompare === 'function') {
+      void bridge
+        .modelTestCompare({ first: run.id })
+        .then((answer) => !cancelled && setComparison(answer))
+        .catch((error: unknown) => !cancelled && setNote(refusalSentence(error)));
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [bridge, run.id, run.state, run.compareWith]);
+
+  const sign = async (): Promise<void> => {
+    if (typeof bridge?.modelTestSign !== 'function') return;
+    setSigning(true);
+    try {
+      setSigned(await bridge.modelTestSign({ id: run.id }));
+    } catch (error) {
+      setNote(refusalSentence(error));
+    } finally {
+      setSigning(false);
+    }
+  };
+
+  const benchmark = BENCHMARKS.find((entry) => entry.id === run.request.benchmark);
+  const episodes = useMemo(() => view?.score.perEpisode ?? [], [view]);
+  const faulted = new Set((view?.faults.faults ?? []).map((fault) => fault.seed));
+  const signTitle = run.verified ? 'Sign this result so anyone can check it offline' : "This setup is unverified, so Kepler won't sign it: its score may come from a setup mismatch rather than the model.";
+
+  return (
+    <section className="model-test-result" data-model-test-result={run.state} aria-label="Model test result">
+      <header className="model-test-result-head">
+        <div className="model-test-result-title">
+          <p className="model-test-label">{run.compareWith === null ? run.request.modelId : `${run.request.modelId} vs ${run.compareWith}`}</p>
+          <p className="model-test-result-scope" title={run.sentence}>
+            {`${benchmark?.title ?? run.request.benchmark} · ${run.request.runner === 'kaggle' ? 'Kaggle T4' : 'this machine'}${run.verified ? '' : ' · Unverified setup'}`}
+          </p>
+        </div>
+        {run.state === 'done' ? (
+          <div className="model-test-actions">
+            {run.compareWith === null ? (
+              <button type="button" className="model-test-pill" onClick={() => props.onCompare(run.request.modelId)} title="Run a second model on the same episodes and compare them pair by pair">
+                Compare with…
+              </button>
+            ) : null}
+            <button type="button" className="model-test-pill" data-model-test-sign disabled={!run.verified || signing} title={signTitle} onClick={() => void sign()}>
+              {signed?.line ?? (signing ? 'Signing' : 'Sign')}
+            </button>
+          </div>
+        ) : null}
+      </header>
+
+      {run.state !== 'done' ? (
+        <div className="model-test-stage" data-model-test-stage={run.state}>
+          <p className="model-test-headline" title={run.sentence}>{run.line}</p>
+          <p className="model-test-sentence" title={run.sentence}>{run.sentence}</p>
+        </div>
+      ) : null}
+
+      {comparison !== null ? (
+        comparison.ok ? (
+          <div className="model-test-verdict" data-model-test-verdict={comparison.lowPoints > 0 ? 'b' : comparison.highPoints < 0 ? 'a' : 'none'}>
+            <span className="model-test-big">{comparison.line}</span>
+            <span className="model-test-facts">{`${comparison.deltaPoints >= 0 ? '+' : '−'}${Math.abs(comparison.deltaPoints).toFixed(0)} pts · ${comparison.lowPoints.toFixed(0)} to ${comparison.highPoints.toFixed(0)} · p ${comparison.p < 0.001 ? '< 0.001' : comparison.p.toFixed(3)} · ${comparison.pairs} pairs`}</span>
+            <ul className="model-test-arms" aria-label="Both models">
+              {[comparison.first, comparison.second].map((arm) => (
+                <li key={arm.label} title={arm.sentence}>
+                  <span className="model-test-row-model">{arm.modelId}</span>
+                  <span>{percent(arm.rate)}</span>
+                  <span className="model-test-row-line">{`${percent(arm.low)}–${percent(arm.high)}`}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="model-test-sentence" title={comparison.sentence}>{`${comparison.bOnly} episodes only the second solved, ${comparison.aOnly} only the first, ${comparison.ties} the same for both`}</p>
+          </div>
+        ) : (
+          <p className="model-test-headline" title={comparison.sentence}>{comparison.line}</p>
+        )
+      ) : null}
+
+      {view === null ? null : (
+        <>
+          {comparison !== null && comparison.ok ? null : (
+            <div className="model-test-score" data-model-test-rate={view.score.rate}>
+              <span className="model-test-big" data-model-test-big>{percent(view.score.rate)}</span>
+              <span className="model-test-interval" title={view.score.sentence}>{`${percent(view.score.low)}–${percent(view.score.high)}`}</span>
+              <span className="model-test-n">{`${view.score.successes} of ${view.score.episodes}`}</span>
+              <p className="model-test-sentence" title={view.score.sentence}>
+                {view.withoutFaults === null
+                  ? view.faults.line
+                  : `${percent(view.withoutFaults.successes / view.withoutFaults.episodes)} without ${view.withoutFaults.removed} simulator fault${view.withoutFaults.removed === 1 ? '' : 's'}`}
+              </p>
+            </div>
+          )}
+          {view.withoutFaults === null && !view.faults.checked ? null : (
+            <p className="model-test-faults" title={view.faults.sentence}>{view.faults.sentence}</p>
+          )}
+          {view.score.perTask.length > 1 ? (
+            <ul className="model-test-tasks" aria-label="Per task">
+              {view.score.perTask.map((task) => (
+                <li key={task.task} title={`${task.task}: ${task.successes} of ${task.episodes} episodes`}>
+                  <span>{task.task.replace(/^.*?(\d+)$/, 'Task $1')}</span>
+                  <span className="model-test-row-line">{`${task.successes} of ${task.episodes}`}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <EpisodeGrid rows={episodes} folder={run.folder} faulted={faulted} playing={playing} onPlay={setPlaying} />
+          <details className="model-test-details">
+            <summary>Details</summary>
+            {view.commands.map((command) => (
+              <pre key={command} className="mono-code">{command}</pre>
+            ))}
+            <p className="model-test-sentence">{`Folder ${run.folder ?? ''} · commit ${run.revisions[0]?.slice(0, 12) ?? ''}`}</p>
+            {signed?.bundle ? <pre className="mono-code">{`node bin/kepler-verify.mjs ${signed.bundle}`}</pre> : null}
+          </details>
+        </>
+      )}
+      {signed === null ? null : <p className="model-test-note" title={signed.sentence}>{signed.sentence}</p>}
+      {note === null ? null : <p className="model-test-note" title={note}>{note}</p>}
+    </section>
+  );
+}
+
+function EpisodeGrid(props: {
+  readonly rows: readonly EpisodeRow[];
+  readonly folder: string | null;
+  readonly faulted: ReadonlySet<number>;
+  readonly playing: string | null;
+  readonly onPlay: (video: string | null) => void;
+}): JSX.Element {
+  return (
+    <ul className="model-test-episodes" aria-label="Episodes, failures first">
+      {props.rows.map((row) => {
+        const fault = row.seed !== null && props.faulted.has(row.seed);
+        const outcome = fault ? 'fault' : row.success ? 'pass' : 'fail';
+        const label = `${row.task_id === null ? '' : `Task ${row.task_id} · `}seed ${row.seed ?? row.episode} · ${fault ? 'simulator fault' : row.success ? 'solved' : 'failed'}`;
+        const video = row.video !== null && props.folder !== null ? `${props.folder}/${row.video}` : null;
+        return (
+          <li key={`${row.task_group ?? ''}-${row.task_id ?? ''}-${row.seed ?? row.episode}`} className="model-test-episode" data-outcome={outcome} title={label}>
+            {video === null ? (
+              <span className="model-test-tile" aria-label={label}>
+                <span className="model-test-dot" data-state={outcome} />
+              </span>
+            ) : (
+              <button type="button" className="model-test-tile" aria-label={`Play ${label}`} onClick={() => props.onPlay(props.playing === video ? null : video)}>
+                <video src={mediaUrl(video)} muted playsInline preload="metadata" autoPlay={props.playing === video} loop={props.playing === video} />
+                <span className="model-test-dot" data-state={outcome} />
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

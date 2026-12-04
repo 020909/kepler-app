@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "run": "mt-standin-single",
+  "config": {
+    "runId": "mt-standin-single",
+    "pin": "0.7.0",
+    "python": "3.12",
+    "extras": [
+      "evaluation",
+      "libero"
+    ],
+    "benchmark": {
+      "id": "libero-spatial",
+      "envType": "libero",
+      "envTask": "libero_spatial",
+      "needsEgl": true
+    },
+    "models": [
+      {
+        "label": "a",
+        "id": "lerobot/smolvla_libero",
+        "revision": "1611e7bf8e0769ca05e39c7604fdee32a96dd82d",
+        "renameMap": {}
+      }
+    ],
+    "episodesPerTask": 5,
+    "seed": 1000,
+    "roundSize": 5,
+    "confidence": null,
+    "keepSuccessVideos": 3,
+    "device": "cuda"
+  },
+  "status": "done",
+  "steps": [
+    {
+      "name": "eval-a-0",
+      "argv": [
+        "python3",
+        "/private/tmp/claude-501/standin-standin-single/w/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/smolvla_libero",
+        "--policy.pretrained_revision=1611e7bf8e0769ca05e39c7604fdee32a96dd82d",
+        "--env.type=libero",
+        "--env.task=libero_spatial",
+        "--eval.n_episodes=5",
+        "--eval.batch_size=5",
+        "--seed=1000",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/Users/alymaknojiya/Desktop/kepler-app/fixtures/model-test/standin-single/runs/a/round-0"
+      ],
+      "code": 0,
+      "seconds": 0.1,
+      "tail": "\n--- stderr ---\n"
+    }
+  ],
+  "rounds": [
+    {
+      "episodesPerTask": 5,
+      "reading": null
+    }
+  ],
+  "stop": null,
+  "started": "2026-12-04T18:07:51Z",
+  "machine": {
+    "python": "3.11.15",
+    "platform": "macOS-26.5.1-x86_64-i386-64bit",
+    "driver_cuda": null,
+    "gpu": null,
+    "kaggle_image": null
+  },
+  "device": "cuda",
+  "episodesPerTask": 5,
+  "finished": "2026-12-04T18:07:51Z",
+  "episodes": 50
+}

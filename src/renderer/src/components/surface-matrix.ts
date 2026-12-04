@@ -82,7 +82,7 @@ const EMPTY: readonly SurfaceStateRow[] = [
     surface: 'Evaluate',
     kind: 'empty',
     title: 'Open a project',
-    sentence: 'Open a project to read the sealed comparisons it holds.',
+    sentence: 'Open a project to read its sealed comparisons, or test a Hugging Face model.',
     action: 'Open a folder',
     owner: 'surface',
   },

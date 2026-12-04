@@ -170,6 +170,18 @@ const SCENES = {
   ...STATION_SCENES,
   ...GALLERY_SCENES,
   /**
+   * K31 Task 1.8: Test a model. The store is seeded per scene (`modelTests`) with stand-in run
+   * folders (fixtures/model-test/standin-*, written by the job against the LeRobot stand-in with a
+   * real small clip as every kept video), so the layout is real and the numbers are the stand-in's.
+   */
+  'model-test-sheet-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', clicks: ['[data-model-test-open] > summary'], rows: '.rail-station[data-station]', settle: 6000 },
+  'model-test-pick-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', clicks: ['[data-model-test-open] > summary', 'wait:3000', '[data-model-test-model="lerobot/smolvla_libero"]'], rows: '.rail-station[data-station]', settle: 9000 },
+  'model-test-result-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'result', rows: '.rail-station[data-station]', settle: 4000 },
+  'model-test-result-light-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'result', theme: 'light', rows: '.rail-station[data-station]', settle: 4000 },
+  'model-test-compare-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'compare', rows: '.rail-station[data-station]', settle: 4000 },
+  'model-test-running-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'running', rows: '.rail-station[data-station]', settle: 3000 },
+  'model-test-refused-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'refused', rows: '.rail-station[data-station]', settle: 3000 },
+  /**
    * The shell at 200%, which is the width question the zoom asks. The shell at 1280 and 1440 is
    * `station-loop-1280x800` and `station-loop-1440x900`: Home is the station the window opens on, so
    * a separate scene for the same view would be one picture under two names.
@@ -918,8 +930,34 @@ function noWindowOnScreen(stage, mine) {
  * until the scene has finished moving; then painting starts and the first frame after it is the
  * one written.
  */
+/** The model-test store a scene opens on: none, one finished test, a comparison, one running, one refused. */
+async function seedModelTests(kind) {
+  const base = {
+    request: { modelId: 'lerobot/smolvla_libero', revision: null, benchmark: 'libero-spatial', episodes: 5, seed: 1000, runner: 'kaggle' },
+    compareWith: null,
+    startedAt: '2026-12-04T19:05:00.000Z',
+    finishedAt: null,
+    verified: false,
+    kaggle: { slug: 'aly/kepler-mt-standin', foreignId: 'aly/kepler-mt-standin', attemptId: 'model-test-standin' },
+    revisions: ['1611e7bf8e0769ca05e39c7604fdee32a96dd82d'],
+  };
+  const runs =
+    kind === 'none'
+      ? []
+      : kind === 'result'
+        ? [{ ...base, id: 'mt-standin-single', state: 'done', folder: path.resolve('fixtures/model-test/standin-single'), finishedAt: '2026-12-04T19:31:00.000Z', line: 'Done', sentence: 'Every episode ran and every file arrived intact.' }]
+        : kind === 'compare'
+          ? [{ ...base, id: 'mt-standin-compare', compareWith: 'lerobot/pi05_libero_finetuned_v044', state: 'done', folder: path.resolve('fixtures/model-test/standin-compare'), finishedAt: '2026-12-04T19:52:00.000Z', revisions: [...base.revisions, '7152f13e34c6c115d808aea0e5d08aca74eac14b'], line: 'Stopped early at 10 of 30', sentence: 'The comparison was decided early.' }]
+          : kind === 'running'
+            ? [{ ...base, id: 'mt-standin-running', kaggle: { ...base.kaggle, foreignId: null }, state: 'running', folder: path.resolve('fixtures/model-test/standin-single'), line: 'Running on Kaggle · seen 19:14', sentence: 'The job is running on a free T4.' }]
+            : [{ ...base, id: 'mt-standin-refused', request: { ...base.request, modelId: 'lerobot/act_aloha_sim_transfer_cube_human', benchmark: 'pusht' }, kaggle: null, revisions: [], state: 'refused', folder: null, finishedAt: '2026-12-04T19:05:02.000Z', line: 'Expects a 14-number state', sentence: 'lerobot/act_aloha_sim_transfer_cube_human expects a robot state of 14 numbers and PushT gives 2, so it was trained for a different robot.' }];
+  await mkdir(USER_DATA, { recursive: true });
+  await writeFile(path.join(USER_DATA, 'model-tests.json'), `${JSON.stringify({ version: 1, runs }, null, 2)}\n`);
+}
+
 async function capture(name) {
   const scene = SCENES[name];
+  if (scene.modelTests !== undefined) await seedModelTests(scene.modelTests);
   if (scene === undefined) throw new Error(`unknown scene ${name}`);
   const [width, height] = scene.size;
 
@@ -999,6 +1037,11 @@ async function capture(name) {
     }
     /** The presses a scene makes before the frame, in the order a person makes them. */
     for (const selector of scene.clicks ?? []) {
+      /** `wait:<ms>` between presses, for a list that fills from the network before the next press. */
+      if (selector.startsWith('wait:')) {
+        await sleep(Number(selector.slice(5)));
+        continue;
+      }
       await click(webContents, selector);
       await sleep(SETTLE_MS / 3);
     }
