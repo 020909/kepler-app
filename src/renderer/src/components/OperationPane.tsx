@@ -34,7 +34,12 @@ import './operation.css';
 type OperationBridge =
   | {
       readonly operationCatalogue?: () => Promise<OperationCatalogueView>;
-      readonly operationRun?: (request: { readonly prompt: string; readonly root: string | null }) => Promise<{ readonly id: string }>;
+      readonly operationRun?: (request: {
+        readonly prompt: string;
+        readonly root: string | null;
+        readonly history?: readonly { readonly prompt: string; readonly answer: string }[];
+        readonly mode?: 'agent' | 'plan';
+      }) => Promise<{ readonly id: string }>;
       readonly operationCancel?: (id: string) => Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
       readonly operationRecord?: (id: string) => Promise<OperationRun | null>;
       readonly onOperationEntry?: (listener: (entry: TranscriptEntry) => void) => () => void;
@@ -157,6 +162,16 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
   const [note, setNote] = useState<string | null>(null);
   /** The prompt a person sent, echoed in the thread as their turn. */
   const [asked, setAsked] = useState<string | null>(null);
+  /**
+   * K31 (M4): the conversation so far. Each finished run becomes a turn (its question and its answer)
+   * and the next run is sent them as history, so a follow-up reads the earlier answer. Rewind drops a
+   * turn and every turn after it from what the agent is sent.
+   */
+  const [turns, setTurns] = useState<readonly { readonly prompt: string; readonly answer: string; readonly plan: boolean }[]>([]);
+  const askedRef = useRef<{ prompt: string; plan: boolean } | null>(null);
+  const proseRef = useRef<string[]>([]);
+  /** Whether the run shown below is already the last turn, so it is not drawn twice. */
+  const [shownIsLast, setShownIsLast] = useState(false);
   /** 'live' while the stream is writing, 'record' once the transcript was read back. */
   const [source, setSource] = useState<'live' | 'record'>('live');
   /** The run a stop is aimed at, read at the instant the entry lands rather than captured by a render. */
@@ -221,6 +236,16 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
        */
       if (runRef.current === null || entry.runId !== runRef.current) return;
       setEntries((current) => [...current, entry]);
+      if (entry.kind === 'prose') proseRef.current = [...proseRef.current, entry.say];
+      if (entry.kind === 'run-end' && askedRef.current !== null) {
+        const finished = askedRef.current;
+        const answer = proseRef.current.join('\n').trim();
+        askedRef.current = null;
+        if (answer !== '') {
+          setTurns((current) => [...current, { prompt: finished.prompt, answer, plan: finished.plan }]);
+          setShownIsLast(true);
+        }
+      }
       /** The row is the record; the stream was only the pretence of one, and it stops here. */
       if (entry.kind === 'prose') setLive('');
       /** The row replaces the stream, the same way prose does. */
@@ -273,6 +298,12 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
       }
       return;
     }
+    /** `/plan …` or `plan: …` asks for numbered steps with the acting tools withheld. */
+    const planned = /^(?:\/plan\b|plan:)\s*/i.exec(prompt.trim());
+    const question = planned === null ? prompt.trim() : prompt.trim().slice(planned[0].length);
+    askedRef.current = { prompt: question, plan: planned !== null };
+    proseRef.current = [];
+    setShownIsLast(false);
     setEntries([]);
     setAsked(prompt.trim() === '' ? null : prompt.trim());
     setState('running');
@@ -284,7 +315,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
     setThought('');
     setElapsed(0);
     void channel
-      .operationRun({ prompt, root })
+      .operationRun({ prompt: question, root, history: turns.map(({ prompt: asked, answer }) => ({ prompt: asked, answer })), mode: planned === null ? 'agent' : 'plan' })
       .then((started) => {
         setRunId(started.id);
         runRef.current = started.id;
@@ -293,7 +324,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
         setState('failed');
         setNote(refusalSentence(error));
       });
-  }, [draft, root]);
+  }, [draft, root, turns]);
 
   const stop = useCallback((): void => {
     const channel = bridge();
@@ -349,6 +380,30 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
     // trace folded underneath. No head, no tabs, no box of its own: the composer is Home's.
     return (
       <section className="operation operation-in-thread" aria-label="Agent" data-operation="thread" data-operation-state={state ?? 'idle'} data-operation-source={source}>
+        {turns.length === 0 ? null : (
+          <ol className="operation-turns" data-operation-turns={turns.length} aria-label="Earlier in this conversation">
+            {(shownIsLast ? turns.slice(0, -1) : turns).map((turn, index) => (
+              <li key={`${index}-${turn.prompt.slice(0, 20)}`} className="operation-turn">
+                <p className="loop-you">{turn.plan ? `Plan: ${turn.prompt}` : turn.prompt}</p>
+                <p className="operation-turn-answer" title={turn.answer}>
+                  {turn.answer.split('\n').find((line) => line.trim() !== '') ?? ''}
+                </p>
+                <button
+                  type="button"
+                  className="operation-rewind"
+                  data-operation-rewind={index}
+                  title="Rewind to before this question: it and everything after it are no longer sent to the agent"
+                  onClick={() => {
+                    setTurns(turns.slice(0, index));
+                    setShownIsLast(false);
+                  }}
+                >
+                  Rewind to here
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
         {asked === null ? null : <p className="loop-you" data-operation-user="true">{asked}</p>}
         <article className="loop-reply" aria-label="The agent's reply">
           <p className="loop-reply-from">Agent</p>

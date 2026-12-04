@@ -1,5 +1,4 @@
 import type { JSX } from 'react';
-import { Sparkles } from 'lucide-react';
 import type { SlashSkill } from './skill-slash';
 
 /** The `/` list above the composer: one row per skill, the current one filled, Enter or a click picks. */
@@ -8,16 +7,21 @@ export function SkillMenu({
   current,
   onPick,
   onHover,
+  label = 'Skills',
+  sigil = '/',
 }: {
   readonly skills: readonly SlashSkill[];
+  /** K31: the same menu lists `@` mentions; its heading and the character before each id. */
+  readonly label?: string;
+  readonly sigil?: string;
   readonly current: number;
   readonly onPick: (skill: SlashSkill) => void;
   readonly onHover: (index: number) => void;
 }): JSX.Element {
   return (
-    <div className="loop-slash" role="listbox" id="loop-slash" aria-label="Skills" data-loop-slash>
-      <p className="loop-slash-label">Skills</p>
-      {skills.length === 0 ? <p className="loop-slash-empty">No skill matches</p> : null}
+    <div className="loop-slash" role="listbox" id="loop-slash" aria-label={label} data-loop-slash={sigil === '/' ? '' : 'mention'}>
+      <p className="loop-slash-label">{label}</p>
+      {skills.length === 0 ? <p className="loop-slash-empty">{sigil === '/' ? 'No skill matches' : 'Nothing matches'}</p> : null}
       {skills.map((skill, index) => (
         <div
           key={skill.id}
@@ -33,8 +37,7 @@ export function SkillMenu({
           }}
           onMouseEnter={() => onHover(index)}
         >
-          <Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />
-          <span className="loop-slash-id">{`/${skill.id}`}</span>
+          <span className="loop-slash-id">{`${sigil}${skill.id}`}</span>
           <span className="loop-slash-desc clamp-1">{skill.description}</span>
         </div>
       ))}

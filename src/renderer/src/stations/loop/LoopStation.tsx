@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
@@ -16,6 +16,7 @@ import { SceneSketch } from './SceneSketch';
 import { RecentWork } from './RecentWork';
 import { KeplerMark } from '../../components/KeplerMark';
 import { SkillMenu } from './SkillMenu';
+import { episodeMention, expandMentions, insertMention, matchMentions, mentionQuery, type Mention } from './mention';
 import { matchSkills, skillPrompt, slashQuery, type SlashSkill } from './skill-slash';
 import './loop.css';
 
@@ -178,9 +179,58 @@ export function LoopStation(): JSX.Element {
     window.addEventListener(COMPOSER_FILL, fill);
     return () => window.removeEventListener(COMPOSER_FILL, fill);
   }, []);
+  /** K31 (M4): what `@` can point at: model tests, the open dataset and its episodes, Hub models. */
+  const [mentions, setMentions] = useState<readonly Mention[]>([]);
+  /** Two primitives rather than one object, so the selector does not make a new value every render. */
+  const datasetRoot = useKeplerStore((state) => (state.dataset.status === 'ready' ? state.dataset.index.root : null));
+  const datasetEpisodes = useKeplerStore((state) => (state.dataset.status === 'ready' ? state.dataset.index.episodes.length : 0));
+  const openDataset = useMemo(() => (datasetRoot === null ? null : { root: datasetRoot, episodes: datasetEpisodes }), [datasetRoot, datasetEpisodes]);
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    let live = true;
+    const base: Mention[] = [];
+    if (openDataset !== null) {
+      base.push({
+        id: 'dataset',
+        title: openDataset.root.split('/').pop() ?? openDataset.root,
+        description: `The open dataset, ${String(openDataset.episodes)} episodes`,
+        context: `the dataset open in Kepler at ${openDataset.root} (${String(openDataset.episodes)} episodes)`,
+      });
+    }
+    setMentions(base);
+    if (typeof bridge?.modelTestList !== 'function') return undefined;
+    void bridge
+      .modelTestList()
+      .then((runs) => {
+        if (!live) return;
+        setMentions([
+          ...base,
+          ...runs.slice(0, 12).map((run) => ({
+            id: `test:${run.id.slice(-6)}`,
+            title: run.request.modelId,
+            description: `${run.compareWith === null ? run.request.modelId : `${run.request.modelId} vs ${run.compareWith}`} · ${run.line}`,
+            context: `the model test ${run.id} (${run.request.modelId} on ${run.request.benchmark}, ${run.state}): ${run.sentence}${run.folder === null ? '' : ` Its folder is ${run.folder}; read it with model_test_status using id ${run.id}.`}`,
+          })),
+        ]);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [openDataset?.root, openDataset?.episodes]);
+  const mentioning = mentionQuery(sentence);
+  const mentionItems =
+    mentioning === null ? null : [...(episodeMention(mentioning, openDataset) === null ? [] : [episodeMention(mentioning, openDataset)!]), ...matchMentions(mentions, mentioning)];
   const slash = slashQuery(sentence);
-  const slashSkills = slash === null || skills.length === 0 ? null : matchSkills(skills, slash);
+  const slashSkills = slash === null || skills.length === 0 ? (mentionItems === null || mentionItems.length === 0 ? null : mentionItems) : matchSkills(skills, slash);
+  const isMention = slash === null && mentionItems !== null && mentionItems.length > 0;
   const pickSkill = (skill: SlashSkill): void => {
+    if (isMention) {
+      setSentence(insertMention(sentence, skill as Mention));
+      setSlashAt(0);
+      field.current?.focus();
+      return;
+    }
     setSentence(`/${skill.id} `);
     setSlashAt(0);
     field.current?.focus();
@@ -270,7 +320,7 @@ export function LoopStation(): JSX.Element {
       return;
     }
     if (intent === 'ask') {
-      if (askAgent(sentence)) setSentence('');
+      if (askAgent(expandMentions(sentence, [...mentions, ...(sentence.match(/@episode:\d+/g) ?? []).map((tag) => episodeMention(tag.slice(1), openDataset)).filter((one): one is Mention => one !== null)]))) setSentence('');
       return;
     }
     if (askOrQueue(sentence) !== 'empty') setSentence('');
@@ -443,7 +493,7 @@ export function LoopStation(): JSX.Element {
               }
             }}
           />
-          {slashSkills !== null ? <SkillMenu skills={slashSkills} current={slashAt} onPick={pickSkill} onHover={setSlashAt} /> : null}
+          {slashSkills !== null ? <SkillMenu skills={slashSkills} current={slashAt} onPick={pickSkill} onHover={setSlashAt} {...(isMention ? { label: 'Mention', sigil: '@' } : {})} /> : null}
           <div className="loop-command-bar">
             <button
               type="button"

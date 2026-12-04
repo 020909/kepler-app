@@ -291,7 +291,8 @@ describe('one composer', () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(container.querySelector('[data-operation="thread"]')).not.toBeNull();
-    expect(operationRun).toHaveBeenCalledWith({ prompt: 'why did episode 4 fail?', root: null });
+    /** K31 (M4): a first question carries an empty history and runs in agent mode. */
+    expect(operationRun).toHaveBeenCalledWith({ prompt: 'why did episode 4 fail?', root: null, history: [], mode: 'agent' });
     expect(container.querySelector('[data-operation-user]')?.textContent).toBe('why did episode 4 fail?');
     // No task was started: Ask never runs the loop.
     expect(useLoopRun.getState().tasks).toHaveLength(0);

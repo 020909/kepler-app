@@ -1080,3 +1080,44 @@ button.loop-context-pill:hover {
 :root:root .runbar-command[data-same-as-typed='yes'][data-cwd-known='no'] {
   display: none;
 }
+
+/* K31 (M4): earlier turns of the conversation, the answer in one line, Rewind on hover. */
+.operation-turns {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0 0 var(--space-16);
+  padding: 0;
+  list-style: none;
+}
+
+.operation-turn {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.operation-turn-answer {
+  overflow: hidden;
+  margin: 0;
+  color: var(--body);
+  font-size: var(--type-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.operation-rewind {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--motion-hover) var(--ease-hover);
+}
+
+.operation-turn:hover .operation-rewind,
+.operation-rewind:focus-visible {
+  opacity: 1;
+}

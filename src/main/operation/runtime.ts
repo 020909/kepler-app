@@ -38,6 +38,7 @@ import { abortedError, isAbort, type AgentProvider } from './provider.ts';
 import { checkProvenance, correctionSentence, type ProvenanceVerdict } from './provenance.ts';
 import { RepairWatch, type Failure, type FailureKind } from './repair.ts';
 import { argumentProblem, observationText, ToolRefusal, type AgentTool } from './tools.ts';
+import { contextSections, historyMessages, planTools, type RunMode, type Turn } from './context.ts';
 
 export interface OperationRunDeps {
   /** Null when this build has no model: the run is recorded as such rather than looking idle. */
@@ -65,6 +66,12 @@ export interface OperationStartRequest {
   readonly prompt: string;
   readonly root: string | null;
   readonly runId?: string;
+  /** K31 (M4): the conversation so far, oldest first; compacted when it passes its budget. */
+  readonly history?: readonly Turn[];
+  /** K31 (M4): a plan turn reads and proposes; the acting tools are withheld. */
+  readonly mode?: RunMode;
+  /** K31 (M4): AGENTS.md and .kepler/rules, already read. */
+  readonly rules?: string | null;
 }
 
 export interface StartedOperationRun {
@@ -154,7 +161,7 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
   const millis = deps.millis ?? ((): number => Date.now());
   const id = request.runId ?? `o-${randomUUID()}`;
   const controller = new AbortController();
-  const byName = new Map(deps.tools.map((one) => [one.spec.name, one]));
+  const byName = new Map((request.mode === 'plan' ? planTools(deps.tools) : deps.tools).map((one) => [one.spec.name, one]));
   const producer: TranscriptProducer = 'typed-operation';
 
   const append = (kind: Parameters<TranscriptStore['append']>[0]['kind'], say: string, data: Record<string, unknown> = {}): TranscriptEntry => {
@@ -177,8 +184,13 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
     ceiling: deps.policy.ceiling,
   });
 
+  const mode: RunMode = request.mode ?? 'agent';
+  const allowed = mode === 'plan' ? planTools(deps.tools) : deps.tools;
+  const withheld = deps.tools.filter((tool) => !allowed.includes(tool)).map((tool) => tool.spec.name);
+  const extra = contextSections({ rules: request.rules ?? null, mode, withheld });
   const messages: AgentMessage[] = [
-    { role: 'system', content: systemPrompt(deps.tools, request.root) },
+    { role: 'system', content: extra === '' ? systemPrompt(allowed, request.root) : `${systemPrompt(allowed, request.root)}\n\n${extra}` },
+    ...historyMessages(request.history ?? []),
     { role: 'user', content: request.prompt },
   ];
   /**
@@ -245,7 +257,7 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
      */
     if (deps.provider === null) return finish('failed', NO_PROVIDER);
 
-    const tools: readonly OperationToolSpec[] = deps.tools.map((one) => one.spec);
+    const tools: readonly OperationToolSpec[] = allowed.map((one) => one.spec);
 
     for (let round = 0; round < limits.iterations; round += 1) {
       if (controller.signal.aborted) break;
@@ -346,7 +358,7 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
         let answer: string;
 
         if (tool === null) {
-          const names = deps.tools.map((one) => one.spec.name).join(', ');
+          const names = allowed.map((one) => one.spec.name).join(', ');
           answer = `there is no tool called \`${call.name}\`. The catalogue is: ${names || 'empty'}`;
           const record = recordCall({ call, tool, gate: null, outcome: 'refused', observation: null, refusal: answer, startedAt });
           append(OPERATION_KIND, sayOf(record), { ...record });

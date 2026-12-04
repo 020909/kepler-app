@@ -187,7 +187,14 @@ export interface KeplerBridge {
   consentGrant(request: ConsentGrantRequest): Promise<ConsentStateView>;
   consentWithdraw(): Promise<ConsentStateView>;
   operationCatalogue(): Promise<OperationCatalogueView>;
-  operationRun(request: { readonly prompt: string; readonly root: string | null }): Promise<{ readonly id: string }>;
+  operationRun(request: {
+    readonly prompt: string;
+    readonly root: string | null;
+    /** K31 (M4): the earlier turns of this conversation, oldest first. */
+    readonly history?: readonly { readonly prompt: string; readonly answer: string }[];
+    /** K31 (M4): 'plan' reads and proposes numbered steps; the acting tools are withheld. */
+    readonly mode?: 'agent' | 'plan';
+  }): Promise<{ readonly id: string }>;
   operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
   operationRecord(id: string): Promise<OperationRun | null>;
   operationRuns(limit?: number): Promise<readonly OperationRun[]>;

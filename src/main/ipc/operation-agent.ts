@@ -22,6 +22,7 @@ import type { OperationModel } from '../operation/model.ts';
 import type { AgentTool } from '../operation/tools.ts';
 import { catalogueView, duplicateToolNames } from '../operation/catalogue.ts';
 import { readOperationRun, readOperationRuns, startOperationRun, type StartedOperationRun } from '../operation/runtime.ts';
+import { readProjectRules } from '../operation/context.ts';
 
 export const OPERATION_CATALOGUE = 'kepler:operation:catalogue';
 
@@ -119,7 +120,7 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
     );
   });
 
-  ipcMain.handle(OPERATION_RUN, async (event, request: { readonly prompt?: unknown; readonly root?: unknown }): Promise<{ readonly id: string }> => {
+  ipcMain.handle(OPERATION_RUN, async (event, request: { readonly prompt?: unknown; readonly root?: unknown; readonly history?: unknown; readonly mode?: unknown }): Promise<{ readonly id: string }> => {
     const prompt = typeof request?.prompt === 'string' ? request.prompt.trim() : '';
     if (prompt === '') {
       throw new Error('a run needs something to do: give it a sentence to work from');
@@ -128,8 +129,17 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
     const model = options.model === undefined ? null : await options.model({ root });
     /** The run's id, known to the delta sink before the first chunk can possibly arrive. */
     const holder: { id: string | null } = { id: null };
+    /** K31 (M4): the conversation so far, checked and capped; the project's rules; plan or act. */
+    const history = Array.isArray(request?.history)
+      ? (request.history as unknown[])
+          .slice(-50)
+          .filter((turn): turn is { prompt: string; answer: string } => typeof (turn as { prompt?: unknown })?.prompt === 'string' && typeof (turn as { answer?: unknown })?.answer === 'string')
+          .map((turn) => ({ prompt: turn.prompt.slice(0, 8000), answer: turn.answer.slice(0, 16000) }))
+      : [];
+    const mode = request?.mode === 'plan' ? 'plan' : 'agent';
+    const rules = await readProjectRules(root);
     const started = startOperationRun(
-      { prompt, root },
+      { prompt, root, history, mode, rules },
       {
         provider: model?.provider ?? null,
         tools: await toolsNow(options),
