@@ -1,0 +1,247 @@
+/**
+ * Testing a robot model someone else trained (K31, M1).
+ *
+ * LeRobot is the engine: its `lerobot-eval` runs the policy in the benchmark's simulator. Kepler
+ * decides whether the pairing makes sense, runs it on a machine that can, keeps every episode with
+ * its seed, and turns the result into a number with an honest interval and a signed record.
+ *
+ * Everything here is data and arithmetic, shared by the main process (which runs tests) and the
+ * page (which shows them). Nothing measured is invented: a benchmark whose speed has not been
+ * measured on a T4 says so, and an estimate built on it is `null`, not a guess.
+ */
+
+/** The LeRobot release every model test runs. A run on any other version refuses to pair with one on this. */
+export const LEROBOT_PIN = '0.7.0';
+
+/** LeRobot 0.7.0's own `Requires-Python: >=3.12`, read from the wheel's metadata. */
+export const LEROBOT_PYTHON_MIN = '3.12';
+
+/** The minutes a Kaggle job spends before the first episode: a Python 3.12 env, torch, LeRobot and the extras. */
+export const KAGGLE_SETUP_MINUTES_ESTIMATE = 8;
+
+export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10';
+
+export interface Benchmark {
+  readonly id: BenchmarkId;
+  /** What a person calls it. */
+  readonly title: string;
+  /** `--env.type` for `lerobot-eval`. */
+  readonly envType: string;
+  /** `--env.task`, or null when the environment has one task. */
+  readonly envTask: string | null;
+  /** The LeRobot extras the benchmark's simulator needs. */
+  readonly extras: readonly string[];
+  /** The image keys the environment produces, as LeRobot names them. */
+  readonly cameras: readonly string[];
+  /** The length of `observation.state`. */
+  readonly stateDim: number;
+  /** The length of `action`. */
+  readonly actionDim: number;
+  /** How many tasks one evaluation covers; episodes are asked for per task. */
+  readonly tasks: number;
+  /** Whether the simulator renders through EGL (MuJoCo), which a headless GPU box must provide. */
+  readonly needsEgl: boolean;
+  /**
+   * Seconds one episode takes on a Kaggle T4, measured by the Task 1.0 probe; null until measured.
+   * An estimate built on a null is null, because a guessed rate is how a quota runs out unannounced.
+   */
+  readonly secondsPerEpisodeT4: number | null;
+}
+
+/**
+ * The benchmarks M1 knows. Camera and state shapes are LeRobot 0.7.0's (`envs/configs.py`:
+ * PushT's `pixels_agent_pos` gives one image and a 2-D position; LIBERO gives `image` and `image2`
+ * with an 8-D state and a 7-D action).
+ */
+export const BENCHMARKS: readonly Benchmark[] = [
+  {
+    id: 'pusht',
+    title: 'PushT',
+    envType: 'pusht',
+    envTask: null,
+    extras: ['pusht'],
+    cameras: ['observation.image'],
+    stateDim: 2,
+    actionDim: 2,
+    tasks: 1,
+    needsEgl: false,
+    secondsPerEpisodeT4: null,
+  },
+  ...(
+    [
+      ['libero-spatial', 'LIBERO Spatial', 'libero_spatial'],
+      ['libero-object', 'LIBERO Object', 'libero_object'],
+      ['libero-goal', 'LIBERO Goal', 'libero_goal'],
+      ['libero-10', 'LIBERO Long', 'libero_10'],
+    ] as const
+  ).map(
+    ([id, title, task]): Benchmark => ({
+      id,
+      title,
+      envType: 'libero',
+      envTask: task,
+      extras: ['libero'],
+      cameras: ['observation.images.image', 'observation.images.image2'],
+      stateDim: 8,
+      actionDim: 7,
+      tasks: 10,
+      needsEgl: true,
+      secondsPerEpisodeT4: null,
+    }),
+  ),
+];
+
+export function benchmarkById(id: string): Benchmark | null {
+  return BENCHMARKS.find((benchmark) => benchmark.id === id) ?? null;
+}
+
+/**
+ * A model and benchmark pair Kepler has run end to end and checked by eye (owner's decision D4,
+ * 4 Dec 2026). Only these are "Verified"; any other shape-compatible pair runs as "Unverified",
+ * because matching shapes do not prove the actions mean the same thing (relative or absolute arm
+ * control, gripper sign). An unverified result cannot be signed.
+ */
+export interface VerifiedPair {
+  readonly modelId: string;
+  /** The Hub commit the pair was verified at; another revision is unverified. */
+  readonly revision: string;
+  readonly benchmark: BenchmarkId;
+}
+
+/** Filled from the Task 1.0 probe; empty until a pair has actually run. */
+export const VERIFIED_PAIRS: readonly VerifiedPair[] = [];
+
+export function isVerified(modelId: string, revision: string | null, benchmark: BenchmarkId): boolean {
+  return VERIFIED_PAIRS.some(
+    (pair) => pair.modelId === modelId && pair.benchmark === benchmark && revision !== null && pair.revision === revision,
+  );
+}
+
+export type ModelTestRunner = 'kaggle' | 'local';
+
+export interface ModelTestRequest {
+  /** `owner/name` on the Hugging Face Hub. */
+  readonly modelId: string;
+  /** A Hub commit; null means the default branch's head, resolved before the run and recorded. */
+  readonly revision: string | null;
+  readonly benchmark: BenchmarkId;
+  /** Episodes per task. */
+  readonly episodes: number;
+  /** The first seed; episode i of a task uses seed + i, in every task. */
+  readonly seed: number;
+  readonly runner: ModelTestRunner;
+}
+
+export type ModelTestState = 'checking' | 'queued' | 'running' | 'collecting' | 'done' | 'refused' | 'failed' | 'cancelled';
+
+/** The states a run cannot leave. A retry is a new run. */
+export const FINAL_STATES: readonly ModelTestState[] = ['done', 'refused', 'failed', 'cancelled'];
+
+export interface ModelTestRun {
+  readonly id: string;
+  readonly request: ModelTestRequest;
+  readonly state: ModelTestState;
+  /** The run's folder under the project, once anything has landed. */
+  readonly folder: string | null;
+  readonly startedAt: string;
+  readonly finishedAt: string | null;
+  /** One line for the screen; the full sentence travels with it for the hover. */
+  readonly line: string;
+  readonly sentence: string;
+}
+
+/**
+ * Hub repository ids, as the Hub allows them: an owner and a name of letters, digits, `-`, `_`
+ * and `.`, neither starting with a separator. Anything else is refused before it reaches a kernel,
+ * because the id is written into the job's source.
+ */
+const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/;
+
+export function isModelId(value: string): boolean {
+  return MODEL_ID.test(value) && !value.includes('..');
+}
+
+/** A Hub commit: 40 lowercase hex characters. */
+export function isRevision(value: string): boolean {
+  return /^[0-9a-f]{40}$/.test(value);
+}
+
+/** Total episodes one test runs: episodes per task times tasks. */
+export function totalEpisodes(benchmark: Benchmark, episodesPerTask: number): number {
+  return benchmark.tasks * episodesPerTask;
+}
+
+/**
+ * The GPU minutes a test holds on a T4: setup, then every episode of every model compared.
+ * Null when the benchmark's speed has not been measured.
+ */
+export function estimateGpuMinutes(benchmark: Benchmark, episodesPerTask: number, models = 1): number | null {
+  if (benchmark.secondsPerEpisodeT4 === null) return null;
+  const episodes = totalEpisodes(benchmark, episodesPerTask) * models;
+  return Math.ceil(KAGGLE_SETUP_MINUTES_ESTIMATE + (episodes * benchmark.secondsPerEpisodeT4) / 60);
+}
+
+/** Why a request cannot be run as written, or null when it can. One sentence. */
+export function requestRefusal(request: ModelTestRequest): string | null {
+  if (!isModelId(request.modelId)) return `"${request.modelId}" is not a Hugging Face model id (owner/name).`;
+  if (request.revision !== null && !isRevision(request.revision)) return `"${request.revision}" is not a Hub commit.`;
+  if (benchmarkById(request.benchmark) === null) return `Kepler has no benchmark called "${request.benchmark}".`;
+  if (!Number.isInteger(request.episodes) || request.episodes < 1 || request.episodes > 500) {
+    return 'Episodes per task must be a whole number from 1 to 500.';
+  }
+  if (!Number.isInteger(request.seed) || request.seed < 0 || request.seed > 2 ** 31 - 1) {
+    return 'The seed must be a whole number from 0 to 2147483647.';
+  }
+  return null;
+}
+
+/** One model a Hub search found, with what a person chooses by. */
+export interface HubModelCard {
+  readonly id: string;
+  readonly licence: string | null;
+  readonly gated: boolean;
+  readonly downloads: number;
+  readonly lastModified: string | null;
+}
+
+/** One input or output a LeRobot policy declares in its `config.json`. */
+export interface PolicyFeature {
+  readonly name: string;
+  /** LeRobot's feature type: `VISUAL`, `STATE`, `ACTION`, `ENV`. */
+  readonly kind: string;
+  readonly shape: readonly number[];
+}
+
+/** What reading a model's Hub card and `config.json` established. */
+export interface ModelInspection {
+  readonly id: string;
+  /** The commit the card and config were read at; every later file is fetched at this commit. */
+  readonly revision: string;
+  readonly gated: boolean;
+  readonly private: boolean;
+  readonly licence: string | null;
+  readonly downloads: number;
+  /** The policy type, from `config.json`'s `type`; null when the file is not a LeRobot policy config. */
+  readonly policyType: string | null;
+  readonly inputs: readonly PolicyFeature[];
+  readonly outputs: readonly PolicyFeature[];
+  /** Bytes of `.safetensors` weights the Hub lists, which is what a GPU has to hold. */
+  readonly weightBytes: number;
+  /** Why `config.json` could not be read, when it could not; null when it was. */
+  readonly configProblem: string | null;
+}
+
+/** What the compatibility check decided, in the words the screen shows. */
+export type Compatibility =
+  | {
+      readonly ok: true;
+      /** On Kepler's verified list at this commit (D4); an unverified result cannot be signed. */
+      readonly verified: boolean;
+      /** Environment observation name to the name the policy expects, for `--rename_map`. */
+      readonly renameMap: Readonly<Record<string, string>>;
+      /** The LeRobot extras the policy and the benchmark need. */
+      readonly extras: readonly string[];
+      readonly line: string;
+      readonly sentence: string;
+    }
+  | { readonly ok: false; readonly line: string; readonly sentence: string };
