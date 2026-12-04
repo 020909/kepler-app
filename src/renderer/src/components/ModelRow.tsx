@@ -3,10 +3,11 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from './ui/select';
 import type { AgentStatus, ProviderKind } from '../../../shared/agent';
-import { DEFAULT_BASE_URL, isCloudProvider, PRESET_MODEL, PROVIDER_KINDS, PROVIDER_LABELS } from '../../../shared/agent';
+import { DEFAULT_BASE_URL, isCloudProvider as hostedProvider, LM_STUDIO_BASE_URL, PRESET_MODEL, PROVIDER_KINDS, PROVIDER_LABELS } from '../../../shared/agent';
 import { CLOUD_MODELS_COMING_SOON, COMING_SOON } from '../../../shared/coming-soon';
 import { refusalSentence } from '../../../shared/refusal';
 import './model-row.css';
+import { useSettingValue } from '@renderer/state/appearance';
 
 /**
  * The one place a model is chosen, inside the one conversation.
@@ -59,9 +60,19 @@ export function ModelRow({ open = false, providers = false }: { open?: boolean; 
     };
   }, [bridge]);
 
-  const choose = (next: ProviderKind): void => {
+  /**
+   * K31 (M5): a hosted provider is usable with the person's own key once Privacy › Allow cloud calls
+   * is on; until then it is listed as coming soon, as the owner asked for this beta.
+   */
+  const allowCloud = useSettingValue('privacy.cloud') === 'true';
+  const isCloudProvider = (one: ProviderKind): boolean => hostedProvider(one) && !allowCloud;
+  /** LM Studio is the local provider speaking the OpenAI shape on its own port. */
+  const [lmStudio, setLmStudio] = useState(false);
+
+  const choose = (next: ProviderKind, studio = false): void => {
     setKind(next);
-    setBaseUrl(DEFAULT_BASE_URL[next]);
+    setLmStudio(studio);
+    setBaseUrl(studio ? LM_STUDIO_BASE_URL : DEFAULT_BASE_URL[next]);
     setModel(PRESET_MODEL[next] ?? '');
     setNote(null);
   };
@@ -75,7 +86,7 @@ export function ModelRow({ open = false, providers = false }: { open?: boolean; 
         kind,
         model: model.trim(),
         baseUrl,
-        ...(kind === 'local' ? { localShape: 'ollama' as const } : {}),
+        ...(kind === 'local' ? { localShape: lmStudio ? ('openai' as const) : ('ollama' as const) } : {}),
       })
       .then((next) => {
         setStatus(next);
@@ -170,6 +181,26 @@ export function ModelRow({ open = false, providers = false }: { open?: boolean; 
               </li>
             );
           })}
+          <li className="provider-row" data-provider="lmstudio" data-provider-tone={status?.provider?.kind === 'local' && status.provider.localShape === 'openai' ? 'pass' : 'off'}>
+            <span className="provider-tile" aria-hidden="true">
+              L
+            </span>
+            <span className="provider-text">
+              <span className="provider-name">
+                LM Studio
+                <span className="provider-status">
+                  <span className="provider-dot" />
+                  {status?.provider?.kind === 'local' && status.provider.localShape === 'openai' ? 'In use' : 'On this machine'}
+                </span>
+              </span>
+              <span className="provider-id" data-mono="code">
+                {LM_STUDIO_BASE_URL}
+              </span>
+            </span>
+            <Button variant="ghost" size="sm" type="button" data-provider-use="lmstudio" onClick={() => choose('local', true)}>
+              Use
+            </Button>
+          </li>
         </ul>
       ) : null}
       <form
@@ -207,6 +238,7 @@ export function ModelRow({ open = false, providers = false }: { open?: boolean; 
       {isCloudProvider(kind) || (status?.provider != null && isCloudProvider(status.provider.kind)) ? (
         <p className="model-row-coming-soon" role="status" data-model-coming-soon>
           {CLOUD_MODELS_COMING_SOON}
+          {' · turn on Allow cloud calls in Privacy to use your own key'}
         </p>
       ) : null}
       {configured && status?.state === 'no-key' && !isCloudProvider(kind) ? (

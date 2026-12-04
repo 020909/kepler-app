@@ -316,6 +316,8 @@ export function optionsFor(key: string): readonly string[] {
       return ['mock', 'none'];
     case 'updates.channel':
       return ['manual', 'stable'];
+    case 'agent.queue':
+      return ['queue', 'interrupt'];
     default:
       return [];
   }

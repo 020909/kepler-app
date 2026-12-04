@@ -19,6 +19,7 @@ import { AGENT_ASK, AGENT_STOP } from '@renderer/state/loop-actions';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { ModelRow } from './ModelRow';
 import './operation.css';
+import { useSettingValue } from '@renderer/state/appearance';
 
 /**
  * The operation surface, on screen with its work.
@@ -39,6 +40,8 @@ type OperationBridge =
         readonly root: string | null;
         readonly history?: readonly { readonly prompt: string; readonly answer: string }[];
         readonly mode?: 'agent' | 'plan';
+        readonly compact?: boolean;
+        readonly rules?: boolean;
       }) => Promise<{ readonly id: string }>;
       readonly operationCancel?: (id: string) => Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
       readonly operationRecord?: (id: string) => Promise<OperationRun | null>;
@@ -170,6 +173,11 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
   const [turns, setTurns] = useState<readonly { readonly prompt: string; readonly answer: string; readonly plan: boolean }[]>([]);
   const askedRef = useRef<{ prompt: string; plan: boolean } | null>(null);
   const proseRef = useRef<string[]>([]);
+  /** K31 (M5): what a question asked while one is answered does (queue or interrupt), and the waiting one. */
+  const whileWorking = useSettingValue('agent.queue');
+  const compact = useSettingValue('agent.compact') !== 'false';
+  const useRules = useSettingValue('agent.rules') !== 'false';
+  const pendingAsk = useRef<string | null>(null);
   /** Whether the run shown below is already the last turn, so it is not drawn twice. */
   const [shownIsLast, setShownIsLast] = useState(false);
   /** 'live' while the stream is writing, 'record' once the transcript was read back. */
@@ -251,6 +259,11 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
       /** The row replaces the stream, the same way prose does. */
       if (entry.kind === 'thinking') setThought('');
       if (entry.kind === 'run-end') {
+        if (pendingAsk.current !== null) {
+          const next = pendingAsk.current;
+          pendingAsk.current = null;
+          window.setTimeout(() => window.dispatchEvent(new CustomEvent(AGENT_ASK, { detail: { prompt: next } })), 0);
+        }
         setState(stateOf([entry]));
         setLive('');
         setThought('');
@@ -315,7 +328,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
     setThought('');
     setElapsed(0);
     void channel
-      .operationRun({ prompt: question, root, history: turns.map(({ prompt: asked, answer }) => ({ prompt: asked, answer })), mode: planned === null ? 'agent' : 'plan' })
+      .operationRun({ prompt: question, root, history: turns.map(({ prompt: asked, answer }) => ({ prompt: asked, answer })), mode: planned === null ? 'agent' : 'plan', compact, rules: useRules })
       .then((started) => {
         setRunId(started.id);
         runRef.current = started.id;
@@ -324,7 +337,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
         setState('failed');
         setNote(refusalSentence(error));
       });
-  }, [draft, root, turns]);
+  }, [draft, root, turns, compact, useRules]);
 
   const stop = useCallback((): void => {
     const channel = bridge();
@@ -339,11 +352,18 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
     if (!inThread) return undefined;
     const onAsk = (event: Event): void => {
       const prompt = (event as CustomEvent<{ prompt?: string }>).detail?.prompt;
-      if (typeof prompt === 'string' && prompt.trim() !== '') start(prompt);
+      if (typeof prompt !== 'string' || prompt.trim() === '') return;
+      if (runRef.current !== null && askedRef.current !== null) {
+        /** One is being answered: it waits, or the answer in progress is stopped and it starts after. */
+        pendingAsk.current = prompt;
+        if (whileWorking === 'interrupt') stop();
+        return;
+      }
+      start(prompt);
     };
     window.addEventListener(AGENT_ASK, onAsk);
     return () => window.removeEventListener(AGENT_ASK, onAsk);
-  }, [inThread, start]);
+  }, [inThread, start, stop, whileWorking]);
 
   /** The record, read back — which is what a stopped run has to be able to do. */
   const readRecord = useCallback((): void => {

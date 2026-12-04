@@ -72,6 +72,8 @@ export interface OperationStartRequest {
   readonly mode?: RunMode;
   /** K31 (M4): AGENTS.md and .kepler/rules, already read. */
   readonly rules?: string | null;
+  /** K31 (M5): false sends the whole history uncompacted. */
+  readonly compact?: boolean;
 }
 
 export interface StartedOperationRun {
@@ -190,7 +192,7 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
   const extra = contextSections({ rules: request.rules ?? null, mode, withheld });
   const messages: AgentMessage[] = [
     { role: 'system', content: extra === '' ? systemPrompt(allowed, request.root) : `${systemPrompt(allowed, request.root)}\n\n${extra}` },
-    ...historyMessages(request.history ?? []),
+    ...historyMessages(request.history ?? [], request.compact === false ? Number.POSITIVE_INFINITY : undefined),
     { role: 'user', content: request.prompt },
   ];
   /**

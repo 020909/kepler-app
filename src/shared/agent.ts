@@ -22,14 +22,17 @@
  * speaks OpenAI's shape at NVIDIA's endpoint. Its key is stored in the login keychain like every
  * other hosted key; `NVIDIA_NIM_API_KEY` remains a headless fallback, not the only route.
  */
-export type ProviderKind = 'anthropic' | 'openai' | 'nim' | 'local';
+export type ProviderKind = 'anthropic' | 'openai' | 'openrouter' | 'gemini' | 'nim' | 'local';
 
-export const PROVIDER_KINDS: readonly ProviderKind[] = ['anthropic', 'openai', 'nim', 'local'];
+/** K31 (M5): OpenRouter and Gemini speak the OpenAI shape, so they ride the same wire. */
+export const PROVIDER_KINDS: readonly ProviderKind[] = ['anthropic', 'openai', 'openrouter', 'gemini', 'nim', 'local'];
 
 /** The address each provider is reached at when nobody named another. */
 export const DEFAULT_BASE_URL: Readonly<Record<ProviderKind, string>> = {
   anthropic: 'https://api.anthropic.com',
   openai: 'https://api.openai.com',
+  openrouter: 'https://openrouter.ai/api',
+  gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
   nim: 'https://integrate.api.nvidia.com',
   local: 'http://127.0.0.1:11434',
 };
@@ -38,6 +41,8 @@ export const DEFAULT_BASE_URL: Readonly<Record<ProviderKind, string>> = {
 export const PROVIDER_LABELS: Readonly<Record<ProviderKind, string>> = {
   anthropic: 'Anthropic',
   openai: 'OpenAI-compatible',
+  openrouter: 'OpenRouter',
+  gemini: 'Google Gemini',
   nim: 'NVIDIA NIM',
   local: 'On this machine',
 };
@@ -51,12 +56,18 @@ export const PROVIDER_LABELS: Readonly<Record<ProviderKind, string>> = {
  */
 export const PRESET_MODEL: Readonly<Partial<Record<ProviderKind, string>>> = {
   nim: 'z-ai/glm-5.3-flash',
+  gemini: 'gemini-2.5-flash',
 };
+
+/** LM Studio: a local server that speaks the OpenAI shape on its own port (K31, M5). */
+export const LM_STUDIO_BASE_URL = 'http://127.0.0.1:1234';
 
 /** The variables a key may arrive in, tried in order. `local` has none because it needs none. */
 export const PROVIDER_KEY_ENV: Readonly<Record<ProviderKind, readonly string[]>> = {
   anthropic: ['ANTHROPIC_API_KEY', 'KEPLER_ANTHROPIC_KEY'],
   openai: ['OPENAI_API_KEY', 'KEPLER_OPENAI_KEY'],
+  openrouter: ['OPENROUTER_API_KEY'],
+  gemini: ['GEMINI_API_KEY'],
   nim: ['NVIDIA_NIM_API_KEY'],
   local: [],
 };

@@ -194,6 +194,10 @@ export interface KeplerBridge {
     readonly history?: readonly { readonly prompt: string; readonly answer: string }[];
     /** K31 (M4): 'plan' reads and proposes numbered steps; the acting tools are withheld. */
     readonly mode?: 'agent' | 'plan';
+    /** K31 (M5): false sends the whole history uncompacted (Settings › Agent). */
+    readonly compact?: boolean;
+    /** K31 (M5): false leaves AGENTS.md and .kepler/rules out (Settings › Agent). */
+    readonly rules?: boolean;
   }): Promise<{ readonly id: string }>;
   operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
   operationRecord(id: string): Promise<OperationRun | null>;

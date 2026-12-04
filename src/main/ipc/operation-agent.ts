@@ -120,7 +120,7 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
     );
   });
 
-  ipcMain.handle(OPERATION_RUN, async (event, request: { readonly prompt?: unknown; readonly root?: unknown; readonly history?: unknown; readonly mode?: unknown }): Promise<{ readonly id: string }> => {
+  ipcMain.handle(OPERATION_RUN, async (event, request: { readonly prompt?: unknown; readonly root?: unknown; readonly history?: unknown; readonly mode?: unknown; readonly compact?: unknown; readonly rules?: unknown }): Promise<{ readonly id: string }> => {
     const prompt = typeof request?.prompt === 'string' ? request.prompt.trim() : '';
     if (prompt === '') {
       throw new Error('a run needs something to do: give it a sentence to work from');
@@ -137,9 +137,9 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
           .map((turn) => ({ prompt: turn.prompt.slice(0, 8000), answer: turn.answer.slice(0, 16000) }))
       : [];
     const mode = request?.mode === 'plan' ? 'plan' : 'agent';
-    const rules = await readProjectRules(root);
+    const rules = request?.rules === false ? null : await readProjectRules(root);
     const started = startOperationRun(
-      { prompt, root, history, mode, rules },
+      { prompt, root, history, mode, rules, ...(request?.compact === false ? { compact: false } : {}) },
       {
         provider: model?.provider ?? null,
         tools: await toolsNow(options),

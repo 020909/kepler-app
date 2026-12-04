@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The sheet is built from the inventory: eleven groups, searchable, with a scope on every row. */
+/** The sheet is built from the inventory: twelve groups (K31 adds Agent), searchable, with a scope on every row. */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -13,9 +13,9 @@ describe('the settings sheet', () => {
   beforeEach(() => { container = document.createElement('div'); document.body.append(container); root = createRoot(container); });
   afterEach(() => { act(() => root.unmount()); container.remove(); });
 
-  it('lists the eleven groups and shows the selected group rows with scopes', async () => {
+  it('lists the twelve groups (K31 adds Agent) and shows the selected group rows with scopes', async () => {
     await act(async () => root.render(<SettingsSheet />));
-    expect(container.querySelectorAll('[data-settings-group]')).toHaveLength(11);
+    expect(container.querySelectorAll('[data-settings-group]')).toHaveLength(12);
     const robots = container.querySelector('[data-settings-group="robots"]') as HTMLButtonElement;
     await act(async () => robots.click());
     expect(container.querySelector('[data-settings-row="robots.watchdogMs"]')?.textContent).toContain('project');

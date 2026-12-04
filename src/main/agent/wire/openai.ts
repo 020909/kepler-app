@@ -37,6 +37,8 @@ function messageOf(message: AgentMessage): Record<string, unknown> {
  */
 export function completionsUrl(baseUrl: string): string {
   const root = baseUrl.trim().replace(/\/+$/, '');
+  /** Gemini's OpenAI-compatible root already ends in its own version path, `/v1beta/openai` (K31). */
+  if (root.endsWith('/openai')) return `${root}/chat/completions`;
   const base = root.endsWith('/v1') ? root.slice(0, -'/v1'.length) : root;
   return `${base}/v1/chat/completions`;
 }
