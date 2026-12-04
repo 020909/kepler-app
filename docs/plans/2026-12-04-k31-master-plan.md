@@ -131,7 +131,7 @@ Hub code handles datasets only today (`hub/client.ts` never calls `/api/models`)
 **Tests:** diffusion_pusht + pusht → ok; act_aloha + pusht → refused naming the camera/state mismatch in one sentence; a model over 16 GB on a T4 → refused with the size.
 
 ### Task 1.3 — Kaggle runner for `lerobot-eval`
-**Files:** create `src/main/model-test/kaggle-eval.ts` implementing `EvaluatorAdapter` and `ComputeAdapter` from `src/shared/adapters/types.ts` (first real implementations); reuse `KaggleDriver` (new kernel source beside `fitKernelSource`; widen `OUTPUT_FILE`/`takeFiles` to keep `eval_info.json`, `videos/*.mp4`, `audit/*.jsonl`), `quotaPreflight` from `remote/recipes.ts`, `readQuota`; test `tests/model-test-kaggle.test.ts` (kernel text snapshot + `StubDriver`).
+**Files:** create `src/main/model-test/kaggle-eval.ts` (ENG-A3: `EvaluatorAdapter` only, over `compareModelTests`; no `ComputeAdapter`) and `sim/kepler_lerobot_eval.py` (ENG-A1 driver); reuse `KaggleDriver` (new kernel source beside `fitKernelSource`; widen `OUTPUT_FILE`/`takeFiles` to keep `eval_info.json`, `videos/*.mp4`, `audit/*.jsonl`), `quotaPreflight` from `remote/recipes.ts`, `readQuota`; test `tests/model-test-kaggle.test.ts` (kernel text snapshot + `StubDriver`).
 **Produces:** `buildEvalKernel(req, pin) → string` (pip install pinned lerobot + the env extra; run `lerobot-eval` with `--seed`, `--eval.n_episodes`; write the artefact manifest; cap videos to failures + 3 successes); `launchModelTest(req) → ModelTestRun`; `pollModelTest(id)`; `collectModelTest(id) → folder` landing at `<project>/outputs/eval/<date>/<time>_kepler-<id>/`.
 **Rules:** say estimated GPU minutes and remaining weekly quota before launch (reuse `src/main/quota`); refuse when quota is short; a failed job keeps its log and names the last lines.
 
@@ -291,3 +291,112 @@ Stop and show me at the M1 checkpoint.
 **Edge cases added:** double Run (idempotent), second test while one runs (queued, not parallel, quota is shared), model deleted from the Hub between check and run (failed with the Hub's answer), LIBERO videos (0.7 renders 10 per task → up to 100 for one suite; the driver caps them).
 
 **Long term.** Pin `LEROBOT_PIN = 0.7.0`; the Task 1.0 fixture is the drift alarm. Reversibility 4/5 (new module, no migration). Deferred idea (not in scope): a public page of signed scores per Hub model (a leaderboard) — strong for the Hugging Face community, after M1.
+
+### Eng review — M1 at implementation depth
+
+**Decisions**
+| ID | Decision | Answer |
+| --- | --- | --- |
+| ENG-D2 | Comparison runs both models in **one** Kaggle job, 10 episodes per model per round, and the job stops itself when the sequential rule decides (saves GPU hours). The rule is ported to Python (`sim/kepler_seq.py`, ~80 lines) and a test checks it against `stats.sequence` (Rust `sidecar/src/seq.rs`) on the same win/loss streams, so the two can never disagree silently. | Owner, 4 Dec: "Stop inside the job" |
+| ENG-A1 | Kepler runs LeRobot through its own driver `sim/kepler_lerobot_eval.py` (imports `lerobot==0.7.0`, calls `eval_main`), not the bare CLI. The driver adds exactly what 0.7.0 drops: per-episode `{task_group, task_id, episode, seed, success, sum_reward, video}` rows in `kepler_episodes.json`, the video cap, the sim-audit wrapper (Task 1.6) and the in-job stop (ENG-D2). LeRobot's own `eval_info.json` is kept untouched beside it, so a reader can always check Kepler against LeRobot. | Engineering call (smallest way to get seeds without forking LeRobot) |
+| ENG-A2 | Seeds are not unique across LIBERO tasks (every task starts at `--seed`). The episode key is `(task_group, task_id, seed)`; pairing keys on it, and the task is the cluster for `clusterWilson` (LIBERO's 10 tasks are the natural clusters). | Engineering call |
+| ENG-A3 | Do not force `ComputeAdapter` (its `submit(target, {command})` takes a shell line; a Kaggle job is kernel text). Implement `EvaluatorAdapter` over `compareModelTests` only. Plan text for Task 1.3 amended accordingly. | Engineering call (no premature abstraction) |
+| ENG-A4 | `LEROBOT_PIN = '0.7.0'` and `LEROBOT_PYTHON_MIN = '3.12'` live in `src/shared/model-test.ts`; the kernel refuses to run any other version it finds installed. | Engineering call |
+
+**Code paths and how each fails (method level)**
+| Method | Fails when | Handling | Test |
+| --- | --- | --- | --- |
+| `hub/client.inspectModel` | 401/403 (gated), 404, network down, `config.json` missing or not LeRobot | gated → refused (CEO-S1); 404 → "No model called X on the Hub"; offline → "Can't reach huggingface.co"; not LeRobot → "This isn't a LeRobot policy (no `type` in config.json)" | recorded fixtures per case |
+| `compat.checkCompat` | camera names/state dim/action dim differ; size > T4 budget; `lerobot_version`-style keys unknown | one sentence naming the first mismatch | 4 fixture configs + synthetic |
+| `kaggle-eval.buildEvalKernel` | model id or benchmark not in the allowed shape | throws before any network (ids matched against `^[A-Za-z0-9][\w.-]*/[\w.-]+$`, benchmark against the catalogue; values passed as JSON, never spliced into Python) | snapshot + injection test |
+| `kaggle-eval.launchModelTest` | quota short; push 4xx/5xx; duplicate request | refused naming hours left; Kaggle's status + first 300 chars (existing redaction); same request id returns the existing run | `StubDriver` |
+| `kaggle-eval.pollModelTest` | job error/cancel; app closed; Kaggle unreachable | failed with last 20 log lines; resume from `model-tests.json` on launch; keep last state, retry with backoff, say "Kaggle unreachable since 12:04" | fake clock |
+| `collectModelTest` | missing `eval_info.json`/`kepler_episodes.json`; hash mismatch vs manifest | failed, names the missing file; partial runs never scored | collect fixtures |
+| `score.scoreRun` | schema unknown; `kepler_episodes` and `eval_info` disagree on success count | refuses, names both counts (honesty check) | fixture + tampered fixture |
+| `score.compareModelTests` | different benchmark/seeds/episodes/LeRobot pin | refuses naming the difference | 4 refusals |
+| `sim-faults` | no audit logs (older run or LIBERO) | says "Simulator check not run for this benchmark", never "0 faults" | synthetic logs |
+| `claim` model-test kind | folder file changed after signing | verify fails naming the file | one-byte flip test |
+
+**State machine (`ModelTestRun.state`)**
+```
+checking ──ok──► queued ──pushed──► running ──job complete──► collecting ──files ok──► done
+   │                │                  │                          │
+   └─refused        └─push failed      └─job error/cancel         └─missing/corrupt files
+      (terminal)       → failed           → failed (log tail)        → failed
+cancel allowed from queued/running (Kaggle has no kernel delete via API: Kepler stops polling and marks cancelled, and says the job may still use quota until Kaggle ends it).
+No transition out of done/refused/failed; a retry is a new run id.
+```
+
+**Tests added to M1 (beyond each task's own list)**
+- Python driver: `tests/python/test_kepler_driver.py` run in CI-less mode against a fake `lerobot` module (this Mac can't import real LeRobot), checking the episode rows, key uniqueness, the video cap and the stop.
+- `tests/model-test-seq-agreement.test.ts`: Python port vs Rust on 200 random streams, identical stop points.
+- Fixture from Task 1.0 is the schema-drift alarm: if LeRobot's keys move, `scoreRun` refuses and the test fails.
+
+**Performance.** Kernel time is pip install (~3–6 min, measured in Task 1.0) + episodes. Videos: cap at failures + 3 successes per model (LIBERO otherwise renders 10 per task, up to 100). Artefact size budget 200 MB per run; above it, videos dropped first and said.
+
+**Not in scope (M1):** HF token on Kaggle (CEO-S1), parallel Kaggle jobs, non-binary metrics, real-robot evaluation.
+
+### Design review — Task 1.8 (rated 6/10 before, 9/10 after)
+
+Mockups skipped: the gstack designer calls a paid image API (owner's no-money rule), and the owner's confirmed method is reference values from Antigravity, not generated pictures. All choices below follow DESIGN.md (owner-approved), so none needed a new question.
+
+**Hierarchy (what the person sees first, second, third)**
+1. *Single test:* the rate as the headline number, its 95% interval beside it in the secondary ink (`62% · 48–74`), N under it; one sentence under that ("SmolVLA on LIBERO Spatial, 50 episodes, seeds 1000–1049"). If simulator faults were found, a second line: "31% without 4 simulator faults" with the full explanation on hover. Never only the filtered number.
+2. *Comparison:* the **verdict** is the headline (CEO finding: an interval is table stakes, the paired verdict is Kepler's edge): "B is better by 12 points" / "No clear difference yet" / "Stopped at 30 episodes: B is better", the paired interval and McNemar p in one facts row, discordant pairs under it.
+3. Then the episodes, failures first; then actions (Compare with…, Sign) in the header row on the right.
+
+**Screens and states** (one 896 px column, Evaluate's page template, featured verdict card reused from `EvaluateStation.tsx`)
+| Surface | Empty | Checking | Running | Done | Refused | Failed | Partial |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Picker (floating panel from a "Test a model" pill in Evaluate's header row, as Visualise's Filter) | search box focused, the three most-downloaded LeRobot models as rows (real Hub data, no placeholders) | row shows a quiet spinner dot | — | — | the pick stays, one line in the danger ink with the reason, full sentence on hover; Run disabled | — | — |
+| Result page | Evaluate's existing left-aligned empty state gains one action "Test a model" | stage line under the title: "Checking the model" | stage line "Running on Kaggle · 12 of 50 episodes · about 14 min left" (episodes only when the driver reports them; otherwise "Running on Kaggle · started 12:04"); sidebar Tasks row with the same stage | as hierarchy above | the one-line reason as the headline, hover for the sentence | headline "The run failed", the last log lines folded under Details | stopped early (ENG-D2): headline says so and how many episodes it saved |
+
+**Picker rows:** model id (14/20), then one secondary line "SmolVLA · 0.9 GB · Apache-2.0 · 64k downloads". Benchmarks as text rows: compatible ones enabled; incompatible ones disabled with the one-line reason on hover. Episodes as a 10 / 50 / 100 switch with the interval width each buys from `sampleSize` ("±14 points"). Runner as a Kaggle | This Mac switch; This Mac disabled here with the exact sentence on hover. Before Run, one line: "About 40 GPU minutes of your 30 h week (21 h left)". No icons on rows.
+
+**Episodes:** a grid of 160×120 video tiles, failures first, each with a dot (success/fail/simulator fault) and "Task 3 · seed 1004" on hover; for LIBERO a per-task row above the grid ("Task 3: 2 of 5"), since tasks are the clusters (ENG-A2). Tiles without a video show the outcome dot only, never a fake frame. Video plays inline on click; ←/→ moves between failures.
+
+**Signing:** Sign in the header row; while signing the pill shows "Signing"; done shows "Signed · verify" with the verifier command copyable under Details. Hashes only under Details.
+
+**Accessibility:** every switch and row reachable by keyboard (Tab, arrows in the grid, Enter plays), focus ring from `kit.css`, dots carry text for screen readers ("failed"), contrast from tokens in both themes.
+
+**Capture scenes (Task 1.8):** `model-test-sheet`, `model-test-running`, `model-test-result` (fixture), `model-test-compare`, `model-test-refused`, light theme for the result.
+
+### DevEx review — mode DX POLISH (the "developer" is a robotics builder testing a Hub model)
+
+Persona (from the owner's customer list, not re-asked): a robotics engineer or solo builder who already uses LeRobot, wants a number they can trust and show, and will not read docs. Tolerance: a few minutes before they see something real.
+
+**Decision**
+| ID | Decision | Answer |
+| --- | --- | --- |
+| DX-D3 | Ship one **real** example result from the Task 1.0 probe (SmolVLA on LIBERO), labelled "Example", signed, verifiable offline; it opens in Evaluate on first visit while the user's own test runs. Videos ≤5 MB. Not a placeholder: it is a recorded run with its claim, and the label says whose run it is and when. | Owner, 4 Dec: "Ship the real example" |
+
+**Journey (time to first useful result)**
+| Stage | Today (planned) | After this review |
+| --- | --- | --- |
+| Discover | "Test a model" pill in Evaluate; "test X on Y" in Home | same, plus the Example result on Evaluate's first open (DX-D3) |
+| Set up | Kaggle key needed; plan silent on it | the picker's Kaggle row checks `~/.kaggle/kaggle.json` / the keychain first and, if missing, says "Add your Kaggle key" with the one-step link to Settings › Compute; phone verification (internet on kernels) named in the refusal sentence when Kaggle answers 403 |
+| First result | 15–40 min after Run, no sense of progress | estimate before Run (minutes + quota left), stage line while running, the Example to read meanwhile |
+| Debug | failed run = "failed" | every refusal/failure = what happened + why + the fix, one line on screen, full sentence on hover, last log lines under Details |
+| Escape hatch | none | "Copy command" under Details gives the exact `lerobot-eval` line (pinned version, seed, episodes) so anyone can reproduce without Kepler; the signed claim names the same values |
+| Upgrade | LeRobot pin silent | the result names its LeRobot version; a future pin bump refuses to pair runs across versions (failure mode 4) |
+
+**Docs:** `docs/model-test.md` (one page: what it runs, what the numbers mean, how to verify a claim, how to reproduce by hand). Linked from the picker's hover, not shown on screen.
+
+**Mode:** DX POLISH (no new scope beyond DX-D3).
+
+---
+
+## GSTACK REVIEW REPORT
+
+| Review | Trigger | Why | Runs | Status | Findings |
+| --- | --- | --- | --- | --- | --- |
+| CEO (`/plan-ceo-review`) | owner request | strategy + scope | 1 | DONE | 1 decision (CEO-D1 LIBERO headline), 1 security fix (CEO-S1), schema drift, Python 3.12, quota timing |
+| Eng (`/plan-eng-review`) | owner request | architecture, failure modes, tests | 1 | DONE | 1 decision (ENG-D2 in-job stop), 4 engineering calls (driver, task+seed key, no ComputeAdapter, pins) |
+| Design (`/plan-design-review`) | owner request | Task 1.8 screens | 1 | DONE | hierarchy, all states, picker rows, episodes grid, signing, a11y; mockups skipped (paid API) |
+| DevEx (`/plan-devex-review`) | owner request | first-run journey | 1 | DONE | 1 decision (DX-D3 real example), Kaggle setup, errors, escape hatch, docs |
+
+VERDICT: M1 is ready to build. Task 1.0 (the Kaggle probe) waits only on the owner's go for about 1.5 free GPU hours and on Kaggle's weekly quota.
+
+OUTSIDE COVERAGE / CROSS-MODEL: Codex (read-only) asked for the 5–8 most serious M1 risks; its findings are added below when it finishes, and any that change the build go to the owner.
+
+NO UNRESOLVED DECISIONS
