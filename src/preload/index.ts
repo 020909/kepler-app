@@ -871,6 +871,9 @@ const bridge: KeplerBridge = {
   modelTestSign(request) {
     return ipcRenderer.invoke('kepler:model-test:sign', request);
   },
+  modelTestFineTune(request) {
+    return ipcRenderer.invoke('kepler:model-test:finetune', request);
+  },
 
   /** What exists on the Hub, with a licence on every card that declares one. */
   hubSearch(request: { query: string; limit?: number }): Promise<HubSearch> {

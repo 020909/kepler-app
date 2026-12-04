@@ -20,7 +20,7 @@ import type { AttemptBook } from '../attempts/index.ts';
 import { readQuota } from '../quota/index.ts';
 import { collectArtefact } from '../remote/collect.ts';
 import { checkCompat } from './compat.ts';
-import { buildEvalKernel, type KernelModel, type KernelSources } from './kernel.ts';
+import { buildEvalKernel, type FineTuneSpec, type KernelModel, type KernelSources } from './kernel.ts';
 import { formatHours } from '../../shared/quota.ts';
 import type { RemoteDriver, RemoteReport } from '../../shared/remote.ts';
 import {
@@ -162,7 +162,7 @@ export class KaggleModelTests {
   // Start ----------------------------------------------------------------------------------------
 
   /** `outputRoot` overrides where results land, for a start that names the open project. */
-  async start(request: ModelTestRequest, compareWith: string | null = null, outputRoot?: string): Promise<ModelTestRecord> {
+  async start(request: ModelTestRequest, compareWith: string | null = null, outputRoot?: string, train?: FineTuneSpec): Promise<ModelTestRecord> {
     const refusedFor = requestRefusal(request);
     if (refusedFor !== null) throw new Error(refusedFor);
     if (request.runner === 'local') {
@@ -170,6 +170,8 @@ export class KaggleModelTests {
       if (!support.ok) throw new Error(support.sentence);
       if (this.deps.local === undefined) throw new Error('This build has no local runner; use Kaggle.');
     }
+    /** M3: a fine-tune is the base against itself fine-tuned, named so in the list. */
+    if (train !== undefined) compareWith = `${request.modelId.split('/').pop() ?? request.modelId} fine-tuned on ${train.dataset}`;
     const key = requestKey(request, compareWith);
     const open = (await this.list()).find(
       (run) => !FINAL_STATES.includes(run.state) && requestKey(run.request, run.compareWith) === key,
@@ -197,7 +199,7 @@ export class KaggleModelTests {
 
     let check: ModelTestCheck;
     try {
-      check = await this.check(request, compareWith);
+      check = await this.check(request, train !== undefined ? null : compareWith);
     } catch (error) {
       const said = error instanceof Error ? error.message : String(error);
       return this.update(run, { state: 'refused', line: "Couldn't read the model", sentence: `${said}.` });
@@ -223,7 +225,16 @@ export class KaggleModelTests {
     const extras = [...new Set(check.compat.flatMap((answer) => (answer.ok ? answer.extras : [])))];
     const verified = check.compat.every((answer) => answer.ok && answer.verified);
     const kernelText = buildEvalKernel(
-      { runId: id, models, benchmark, episodesPerTask: request.episodes, seed: request.seed, extras, device: request.runner === 'local' ? 'auto' : 'cuda' },
+      {
+        runId: id,
+        models,
+        benchmark,
+        episodesPerTask: request.episodes,
+        seed: request.seed,
+        extras: train === undefined ? extras : [...new Set([...extras, 'training'])],
+        device: request.runner === 'local' ? 'auto' : 'cuda',
+        ...(train === undefined ? {} : { train }),
+      },
       await this.deps.sources(),
     );
     if (request.runner === 'local') {

@@ -771,6 +771,11 @@ export interface KeplerBridge {
   modelTestScore(request: { readonly id: string; readonly label?: 'a' | 'b' }): Promise<ModelTestScoreView>;
   modelTestCompare(request: { readonly first: string; readonly second?: string }): Promise<Comparison>;
   modelTestSign(request: { readonly id: string; readonly label?: 'a' | 'b' }): Promise<SignedModelTest>;
+  modelTestFineTune(request: {
+    readonly request: ModelTestRequest;
+    readonly train: { readonly dataset: string; readonly episodes?: readonly number[] | null; readonly steps?: number; readonly batchSize?: number };
+    readonly project?: string | null;
+  }): Promise<ModelTestRecord>;
   hubSearch(request: { readonly query: string; readonly limit?: number }): Promise<HubSearch>;
   hubInspect(request: { readonly id: string }): Promise<HubDatasetInfo>;
   hubFetch(request: {

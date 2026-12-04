@@ -40,7 +40,7 @@ interface Receipt {
     readonly seed: number;
     readonly episodesPerTask: number;
     readonly benchmark: { readonly id: BenchmarkId };
-    readonly models: readonly { readonly label: string; readonly id: string; readonly revision: string }[];
+    readonly models: readonly { readonly label: string; readonly id: string; readonly revision: string | null; readonly name?: string }[];
   };
   readonly stop: { readonly episodesPerTask: number; readonly budget: number; readonly side: string } | null;
   readonly episodesPerTask?: number;
@@ -208,10 +208,12 @@ export async function scoreRun(folder: string, label = 'a'): Promise<Score> {
     (a, b) => Number(a.success) - Number(b.success) || (a.task_id ?? 0) - (b.task_id ?? 0) || (a.seed ?? 0) - (b.seed ?? 0),
   );
   const tasks = perTask.length > 1 ? `, ${String(perTask.length)} tasks` : '';
+  /** A fine-tuned checkpoint is a path inside the job; its name is what a person reads. */
+  const modelName = model.name ?? model.id;
   return {
     label,
-    modelId: model.id,
-    revision: model.revision,
+    modelId: modelName,
+    revision: model.revision ?? '',
     benchmark: benchmark.id,
     successes,
     episodes: rows.length,
@@ -222,7 +224,7 @@ export async function scoreRun(folder: string, label = 'a'): Promise<Score> {
     perTask,
     perEpisode,
     line: `${percent(rate)} · ${percent(low)}–${percent(high)}`,
-    sentence: `${model.id} solved ${String(successes)} of ${String(rows.length)} episodes of ${benchmark.title}${tasks}: ${percent(rate)}, and the 95% interval is ${percent(low)} to ${percent(high)}${
+    sentence: `${modelName} solved ${String(successes)} of ${String(rows.length)} episodes of ${benchmark.title}${tasks}: ${percent(rate)}, and the 95% interval is ${percent(low)} to ${percent(high)}${
       clustered
         ? ', counting each task as one cluster because episodes of one task are not independent'
         : perTask.length > 1

@@ -16,7 +16,7 @@ import type { AttemptBook } from '../attempts/index.ts';
 import { createHubClient, inspectModel, searchModels } from '../hub/client.ts';
 import { readHubToken } from '../hub/index.ts';
 import { KaggleModelTests, type ModelTestCheck, type ModelTestRecord } from '../model-test/kaggle-eval.ts';
-import { readKernelSources } from '../model-test/kernel.ts';
+import { readKernelSources, type FineTuneSpec } from '../model-test/kernel.ts';
 import { localRunner } from '../model-test/local-eval.ts';
 import { compareModelTests, scoreRun, type Comparison, type Score } from '../model-test/score.ts';
 import { auditSimFaults, withoutFaults, type SimFaultAudit } from '../model-test/sim-faults.ts';
@@ -43,6 +43,8 @@ export const MODEL_TEST_CANCEL = 'kepler:model-test:cancel';
 export const MODEL_TEST_SCORE = 'kepler:model-test:score';
 export const MODEL_TEST_COMPARE = 'kepler:model-test:compare';
 export const MODEL_TEST_SIGN = 'kepler:model-test:sign';
+/** M3: fine-tune a base model on a few demonstrations, then test base and fine-tuned on the same seeds. */
+export const MODEL_TEST_FINETUNE = 'kepler:model-test:finetune';
 
 export interface ModelTestScoreView {
   readonly score: Score;
@@ -173,12 +175,28 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     });
   });
 
+  ipcMain.handle(MODEL_TEST_FINETUNE, async (_event, raw: { request?: unknown; train?: unknown; project?: unknown }): Promise<ModelTestRecord> =>
+    tests.start(parseRequest(raw?.request), null, projectFolder(raw?.project), parseTrain(raw?.train)),
+  );
+
   /** Keep open runs moving without the page; errors stay in each run's own line. */
   if (timer === null) {
     void tests.resumeAll().catch(() => undefined);
     timer = setInterval(() => void tests.resumeAll().catch(() => undefined), 60_000);
     timer.unref();
   }
+}
+
+/** A fine-tune as the page or the agent sent it; the builder checks every field again. */
+export function parseTrain(raw: unknown): FineTuneSpec {
+  const value = (raw ?? {}) as Record<string, unknown>;
+  const episodes = Array.isArray(value['episodes']) ? value['episodes'].map(Number) : null;
+  return {
+    dataset: String(value['dataset'] ?? '').trim(),
+    episodes: episodes === null || episodes.length === 0 ? null : episodes,
+    steps: value['steps'] === undefined ? 2000 : Number(value['steps']),
+    batchSize: value['batchSize'] === undefined ? 8 : Number(value['batchSize']),
+  };
 }
 
 /** The default episodes per task: 50 for a one-task benchmark, 5 per task for a ten-task suite. */
@@ -215,6 +233,34 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
         return { id: run.id, state: run.state, line: run.line, sentence: run.sentence, folder: run.folder };
       },
       unexpected: (detail) => `the model test could not start (${detail}); nothing was sent to Kaggle`,
+    }),
+    tool({
+      name: 'fine_tune_and_test',
+      description:
+        'Fine-tune a LeRobot policy from the Hub on a few demonstrations from a Hub dataset with LeRobot\'s own trainer on a free Kaggle T4, then test the base and the fine-tuned model on the same benchmark episodes, stopping early when the difference is clear. Returns the run id; read the result with model_test_status. Use a few episodes (for example 5 to 50) and a few thousand steps.',
+      channel: MODEL_TEST_FINETUNE,
+      surface: 'the Fine-tune sheet on the Train station',
+      properties: {
+        model: { type: 'string', description: 'the base Hub model id, such as lerobot/smolvla_base' },
+        dataset: { type: 'string', description: 'the Hub dataset with the demonstrations, such as lerobot/libero' },
+        benchmark: { type: 'string', description: 'pusht, libero-spatial, libero-object, libero-goal or libero-10' },
+        episodes: { type: 'string', description: 'demonstration episodes to train on, comma separated, such as 0,1,2,3,4; omit for all' },
+        steps: { type: 'number', description: 'training steps; omit for 2000' },
+      },
+      required: ['model', 'dataset', 'benchmark'],
+      call: async (args, context) => {
+        const benchmark = stringArg(args, 'benchmark') as BenchmarkId;
+        const request = parseRequest({ modelId: stringArg(args, 'model'), benchmark, episodes: defaultEpisodes(benchmark), runner: 'kaggle' });
+        const listed = stringArg(args, 'episodes');
+        const train = parseTrain({
+          dataset: stringArg(args, 'dataset'),
+          episodes: listed === '' ? null : listed.split(',').map((part) => Number(part.trim())),
+          ...(typeof args['steps'] === 'number' ? { steps: args['steps'] } : {}),
+        });
+        const run = await modelTests(deps).start(request, null, projectFolder(context.root), train);
+        return { id: run.id, state: run.state, line: run.line, sentence: run.sentence };
+      },
+      unexpected: (detail) => `the fine-tune could not start (${detail}); nothing was sent to Kaggle`,
     }),
     tool({
       name: 'model_test_status',

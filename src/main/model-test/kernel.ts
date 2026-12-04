@@ -37,6 +37,20 @@ export interface KernelSpec {
   readonly keepSuccessVideos?: number;
   /** `cuda` on Kaggle; `auto` on this machine, where the job picks CUDA, Apple's MPS or the CPU. */
   readonly device?: 'cuda' | 'auto';
+  /**
+   * M3: fine-tune the one model first with LeRobot's own trainer on a Hub dataset, then test the base
+   * and the fine-tuned checkpoint on the same seeds, as a comparison with the sequential stop.
+   */
+  readonly train?: FineTuneSpec;
+}
+
+export interface FineTuneSpec {
+  /** A Hub dataset id, `owner/name`. */
+  readonly dataset: string;
+  /** The demonstrations to fine-tune on; null for all of them. */
+  readonly episodes: readonly number[] | null;
+  readonly steps: number;
+  readonly batchSize: number;
 }
 
 export interface KernelSources {
@@ -81,6 +95,13 @@ export function kernelSpecRefusal(spec: KernelSpec): string | null {
   }
   if (!Number.isInteger(spec.seed) || spec.seed < 0) return 'the seed must be a whole number from 0';
   if (spec.extras.some((extra) => !EXTRA.test(extra))) return 'an extra is not a package extra name';
+  if (spec.train !== undefined) {
+    if (spec.models.length !== 1) return 'fine-tuning takes one base model; the fine-tuned one is the second';
+    if (!isModelId(spec.train.dataset)) return `"${spec.train.dataset}" is not a Hugging Face dataset id`;
+    if (!Number.isInteger(spec.train.steps) || spec.train.steps < 10 || spec.train.steps > 200_000) return 'fine-tuning steps must be 10 to 200,000';
+    if (!Number.isInteger(spec.train.batchSize) || spec.train.batchSize < 1 || spec.train.batchSize > 64) return 'the batch size must be 1 to 64';
+    if (spec.train.episodes !== null && spec.train.episodes.some((episode) => !Number.isInteger(episode) || episode < 0)) return 'an episode index is not a whole number';
+  }
   return null;
 }
 
@@ -112,8 +133,9 @@ export function kernelConfig(spec: KernelSpec): Record<string, unknown> {
     episodesPerTask: spec.episodesPerTask,
     seed: spec.seed,
     /** One model runs its whole budget at once; a comparison runs in rounds so it can stop early. */
-    roundSize: spec.models.length === 2 ? Math.min(ROUND_SIZE, spec.episodesPerTask) : spec.episodesPerTask,
-    confidence: spec.models.length === 2 ? 0.95 : null,
+    roundSize: spec.models.length === 2 || spec.train !== undefined ? Math.min(ROUND_SIZE, spec.episodesPerTask) : spec.episodesPerTask,
+    confidence: spec.models.length === 2 || spec.train !== undefined ? 0.95 : null,
+    train: spec.train === undefined ? null : { ...spec.train, episodes: spec.train.episodes === null ? null : [...spec.train.episodes] },
     keepSuccessVideos: spec.keepSuccessVideos ?? 3,
     device: spec.device ?? 'cuda',
   };

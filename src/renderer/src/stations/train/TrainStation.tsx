@@ -23,6 +23,7 @@ import { SO101_EMBODIMENT } from '../../../../shared/embodiment/so101.ts';
 import { applyIntent, initialState, type DeployIntent } from '@renderer/stations/deploy/live';
 import { deployFromHash } from '@renderer/stations/deploy/deploy-fixtures';
 import { useStationKeys } from '@renderer/components/station-keys';
+import { FineTuneSheet } from './FineTune';
 
 const STATION = stationById('train');
 
@@ -231,6 +232,7 @@ export function TrainStation(): JSX.Element {
         <h1 className="station-title" id="station-title">
           {STATION.title}
         </h1>
+        <FineTuneSheet />
       </div>
 
       <div className="code-views" role="tablist" aria-label="Train views">

@@ -87,7 +87,7 @@ export async function signModelTest(options: SignModelTestOptions): Promise<Sign
     version: 1,
     kind: 'kepler-model-test',
     run: run.receipt.run,
-    model: { id: model.id, revision: model.revision },
+    model: { id: model.name ?? model.id, revision: model.revision },
     benchmark: run.receipt.config.benchmark.id,
     lerobot: run.receipt.config.pin,
     seed: run.receipt.config.seed,

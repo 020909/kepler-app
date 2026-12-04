@@ -77,6 +77,21 @@ tools: test_model, model_test_status
 4. Report the rate with its 95% interval, the simulator faults separately, and say plainly when the setup is unverified and so cannot be signed.
 `,
   },
+  {
+    id: 'fine-tune',
+    text: `---
+name: fine-tune
+title: Fine-tune and test
+description: Teach a Hub model from a few demonstrations, then prove it helped.
+tools: fine_tune_and_test, model_test_status
+---
+
+1. Say back the base model, the dataset and the episodes you will train on, and the benchmark you will test on; a few episodes (5 to 50) and a few thousand steps is the usual start.
+2. Start it with fine_tune_and_test; if it refuses, quote the sentence and stop.
+3. Check it with model_test_status until it is done or failed; a fine-tune takes longer than a test, so say so instead of polling quickly.
+4. Report the paired verdict between the base and the fine-tuned model on the same episodes, with the interval, and say whether the job stopped early.
+`,
+  },
 ];
 
 /** The source every built-in carries, so a row can say where it came from. */

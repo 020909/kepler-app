@@ -204,7 +204,6 @@ def evaluate(python, model, done, count):
         python,
         WORK / "kepler_lerobot_eval.py",
         f"--policy.path={model['id']}",
-        f"--policy.pretrained_revision={model['revision']}",
         f"--env.type={benchmark['envType']}",
         f"--eval.n_episodes={count}",
         f"--eval.batch_size={min(count, 10)}",
@@ -213,8 +212,10 @@ def evaluate(python, model, done, count):
         "--policy.use_amp=false",
         f"--output_dir={folder}",
     ]
+    if model.get("revision"):
+        argv.insert(3, f"--policy.pretrained_revision={model['revision']}")
     if benchmark["envTask"]:
-        argv.insert(5, f"--env.task={benchmark['envTask']}")
+        argv.insert(4 if not model.get("revision") else 5, f"--env.task={benchmark['envTask']}")
     if model["renameMap"]:
         argv.append(f"--rename_map={json.dumps(model['renameMap'])}")
     env = {"KEPLER_ROWS": str(ROWS), "KEPLER_LABEL": model["label"], "KEPLER_EPISODE_OFFSET": str(done)}
@@ -245,6 +246,55 @@ def prune_videos(rows):
     return rows
 
 
+def parse_training(text):
+    """`step:2K smpl:... loss:0.123 ...` lines from lerobot-train, as [{step, loss}]."""
+    points = []
+    for line in text.splitlines():
+        found_step = re.search(r"step:([0-9.]+)([KMB]?)", line)
+        found_loss = re.search(r"loss:([0-9.]+)", line)
+        if found_step and found_loss:
+            scale = {"": 1, "K": 1e3, "M": 1e6, "B": 1e9}[found_step.group(2)]
+            points.append({"step": int(float(found_step.group(1)) * scale), "loss": float(found_loss.group(1))})
+    return points
+
+
+def finetune(python):
+    """Fine-tune the base model on the demonstrations with LeRobot's own trainer; the checkpoint path, or None."""
+    train = CONFIG["train"]
+    base = CONFIG["models"][0]
+    out = WORK / "train"
+    argv = [
+        python, "-m", "lerobot.scripts.lerobot_train",
+        f"--policy.path={base['id']}",
+        f"--dataset.repo_id={train['dataset']}",
+        f"--steps={train['steps']}",
+        f"--batch_size={train['batchSize']}",
+        f"--save_freq={train['steps']}",
+        f"--log_freq={max(1, train['steps'] // 50)}",
+        f"--policy.device={DEVICE['name']}",
+        "--policy.push_to_hub=false",
+        f"--output_dir={out}",
+        f"--seed={CONFIG['seed']}",
+    ]
+    if base.get("revision"):
+        argv.insert(4, f"--policy.pretrained_revision={base['revision']}")
+    if train.get("episodes"):
+        argv.append(f"--dataset.episodes=[{', '.join(str(e) for e in train['episodes'])}]")
+    ok = step("train", argv, timeout=10 * 3600)
+    log = (OUT / "logs" / "train.txt").read_text() if (OUT / "logs" / "train.txt").exists() else ""
+    RECEIPT["training"] = {"dataset": train["dataset"], "episodes": train.get("episodes"), "steps": train["steps"], "curve": parse_training(log)}
+    checkpoint = out / "checkpoints" / "last" / "pretrained_model"
+    if not ok or not checkpoint.exists():
+        return None
+    # The trained policy's own config, kept with the run so the result names what was tested.
+    keep = OUT / "checkpoint"
+    keep.mkdir(exist_ok=True)
+    for name in ("config.json", "train_config.json"):
+        if (checkpoint / name).exists():
+            shutil.copy(checkpoint / name, keep / name)
+    return str(checkpoint)
+
+
 def manifest():
     entries = []
     for path in sorted(OUT.rglob("*")):
@@ -271,6 +321,17 @@ def main():
     else:
         DEVICE["name"] = pick_device(python)
         RECEIPT["device"] = DEVICE["name"]
+        if CONFIG.get("train"):
+            checkpoint = finetune(python)
+            if checkpoint is None:
+                RECEIPT["status"] = "failed"
+                RECEIPT["reason"] = "fine-tuning failed; its log is logs/train.txt"
+                save_receipt()
+                manifest()
+                say("failed: fine-tuning")
+                return
+            base = CONFIG["models"][0]
+            CONFIG["models"].append({"label": "b", "id": checkpoint, "revision": None, "renameMap": base["renameMap"], "name": f"{base['id']} fine-tuned"})
         models = CONFIG["models"]
         budget = CONFIG["episodesPerTask"]
         done = 0
