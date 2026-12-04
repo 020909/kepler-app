@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, FileText, X } from 'lucide-react';
 import type { TranscriptEntry } from '../../../shared/code';
 import {
   callOf,
@@ -282,15 +282,17 @@ export function OperationPane(): JSX.Element | null {
           <div className="operation-head-actions">
             <button
               type="button"
-              className="operation-secondary"
+              className="operation-icon"
               onClick={readRecord}
               disabled={runId === null || running}
               data-operation-action="record"
+              aria-label="Open the run record"
+              title="Open the run record"
             >
-              Record
+              <FileText size={14} strokeWidth={1.75} aria-hidden="true" />
             </button>
-            <button type="button" className="operation-secondary" onClick={() => setOpen(false)}>
-              Close
+            <button type="button" className="operation-icon" onClick={() => setOpen(false)} aria-label="Close" title="Close ⌘J">
+              <X size={15} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </header>

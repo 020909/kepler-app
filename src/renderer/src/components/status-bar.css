@@ -34,3 +34,32 @@
   color: var(--mute);
   font-variant-numeric: tabular-nums;
 }
+
+/* K29: the bar sheds its quiet facts as the column narrows, keeping the branch and the safety word. */
+.dock-bar {
+  container-type: inline-size;
+  container-name: dock-bar;
+}
+
+.status-bar {
+  justify-content: flex-end;
+}
+
+.status-safety {
+  flex: none;
+  white-space: nowrap;
+}
+
+@container dock-bar (max-width: 760px) {
+  .status-item[data-status-worker],
+  .status-item[data-status-storage],
+  .status-item[data-status-frame] {
+    display: none;
+  }
+}
+
+@container dock-bar (max-width: 560px) {
+  .status-item[data-status-jobs] {
+    display: none;
+  }
+}

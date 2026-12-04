@@ -619,3 +619,72 @@
 .operation-form .operation-stop:disabled {
   display: none;
 }
+
+/* K29, the agent panel after Antigravity's: icon actions in the head, padded quiet notices, and the
+   working line shimmering like the Home thread's. */
+.operation-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover), transform var(--motion-hover) var(--ease-hover);
+}
+
+.operation-icon:hover:not(:disabled) {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.operation-icon:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.operation-icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:root:root :is(.operation-absence, .operation-note) {
+  margin: var(--space-8) var(--space-16) 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+:root:root :is(.operation-absence, .operation-note, .operation-working)::first-letter {
+  text-transform: capitalize;
+}
+
+:root:root .operation-working {
+  background: linear-gradient(110deg, var(--mute) 35%, var(--ink) 50%, var(--mute) 65%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: k-text-shimmer var(--motion-shimmer) var(--ease-shimmer) infinite;
+}
+
+@keyframes k-text-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root .operation-working {
+    animation: none;
+    color: var(--mute);
+    background: none;
+  }
+
+  .operation-icon:active {
+    transform: none;
+  }
+}
