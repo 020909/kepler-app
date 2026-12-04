@@ -332,3 +332,38 @@ describe('connectors', () => {
     expect(files?.args?.some((arg) => arg === '/' || arg === '~')).toBe(false);
   });
 });
+
+describe('tool calls in the thread', () => {
+  it('prints a call as a line of work: an icon, a verb, the target and the time', async () => {
+    const { OperationPane } = await import('../src/renderer/src/components/OperationPane.tsx');
+    const { OPERATION_KIND } = await import('../src/shared/operation.ts');
+    const { AGENT_ASK } = await import('../src/renderer/src/state/loop-actions.ts');
+    let push: (entry: unknown) => void = () => undefined;
+    (globalThis as unknown as { kepler: unknown }).kepler = {
+      operationRun: async () => ({ id: 'op-9' }),
+      operationCatalogue: async () => ({ tools: [], provider: 'local', scripted: false, ceiling: 8, sentence: '' }),
+      onOperationEntry: (listener: (entry: unknown) => void) => {
+        push = listener;
+        return () => undefined;
+      },
+    };
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<OperationPane variant="thread" />));
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent(AGENT_ASK, { detail: { prompt: 'what does train.py do?' } }));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    act(() =>
+      push({ runId: 'op-9', seq: 1, kind: OPERATION_KIND, say: '', data: { id: 'c1', tool: 'read_file', args: { path: 'src/train.py' }, ms: 12, outcome: 'ok', observation: 'def main(): ...' } }),
+    );
+    const row = container.querySelector('.thread-call');
+    expect(row?.querySelector('.thread-call-verb')?.textContent).toBe('Read');
+    expect(row?.querySelector('.thread-call-target')?.textContent).toBe('src/train.py');
+    expect(row?.querySelector('.thread-call-ms')?.textContent).toBe('12 ms');
+    act(() => root.unmount());
+    container.remove();
+    delete (globalThis as unknown as { kepler?: unknown }).kepler;
+  });
+});

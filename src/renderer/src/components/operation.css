@@ -707,3 +707,66 @@
 :root:root .operation-in-thread .operation-transcript {
   padding: 0;
 }
+
+/* K30: a tool call in Home's thread, as Cursor prints one: an icon, a verb, the target, the time,
+   the output folded under it. */
+.thread-call {
+  list-style: none;
+}
+
+.thread-call-head {
+  display: grid;
+  grid-template-columns: 14px max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 28px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-sm);
+  color: var(--mute);
+  font-size: var(--type-caption);
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.thread-call-head::-webkit-details-marker {
+  display: none;
+}
+
+.thread-call-head:hover {
+  background: var(--control-hover);
+  color: var(--body);
+}
+
+.thread-call-verb {
+  color: var(--body);
+}
+
+.thread-call[data-blocked='yes'] .thread-call-verb {
+  color: var(--fail);
+}
+
+.thread-call-target {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-call-ms {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.thread-call-body {
+  margin: var(--space-4) 0 var(--space-8) var(--space-32);
+  max-height: 240px;
+  overflow: auto;
+  padding: var(--space-8) var(--space-12);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-md);
+  background: var(--well);
+  color: var(--body);
+  font-size: var(--type-micro);
+  white-space: pre-wrap;
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { ArrowUp, FileText, X } from 'lucide-react';
+import { ArrowUp, FileText, FolderOpen, PencilLine, Plug, Search as SearchIcon, SquareTerminal, Wrench, X } from 'lucide-react';
 import type { TranscriptEntry } from '../../../shared/code';
 import {
   callOf,
@@ -86,6 +86,54 @@ function CallRow({ call, toolClass }: { readonly call: OperationCall; readonly t
         <summary>arguments</summary>
         <div className="operation-args">{JSON.stringify(call.args)}</div>
         <div className="operation-surface">{call.surface}</div>
+      </details>
+    </li>
+  );
+}
+
+/** A tool call as a line of work, the way Cursor's thread prints one: an icon, a verb, the target, the time. */
+const CALL_VERBS: readonly (readonly [RegExp, string, typeof FileText])[] = [
+  [/read|open|cat/i, 'Read', FileText],
+  [/list|tree|ls/i, 'Listed', FolderOpen],
+  [/search|grep|find|query/i, 'Searched', SearchIcon],
+  [/run|command|exec|shell/i, 'Ran', SquareTerminal],
+  [/write|edit|propose|patch|change|replace/i, 'Edited', PencilLine],
+  [/mcp/i, 'Called', Plug],
+];
+
+function callTarget(args: unknown): string {
+  if (args === null || typeof args !== 'object') return '';
+  for (const key of ['path', 'file', 'command', 'query', 'pattern', 'root', 'tool']) {
+    const value = (args as Record<string, unknown>)[key];
+    if (typeof value === 'string' && value !== '') return value;
+  }
+  const first = Object.values(args as Record<string, unknown>).find((value) => typeof value === 'string');
+  return typeof first === 'string' ? first : '';
+}
+
+function ThreadCallRow({ call }: { readonly call: OperationCall }): JSX.Element {
+  const match = CALL_VERBS.find(([pattern]) => pattern.test(call.tool));
+  const verb = match?.[1] ?? call.tool.replace(/_/g, ' ');
+  const Glyph = match?.[2] ?? Wrench;
+  const blocked = call.gate !== null && !call.gate.allowed;
+  const target = callTarget(call.args);
+  return (
+    <li
+      className="thread-call"
+      data-operation-row={call.id}
+      data-operation-kind="call"
+      data-operation-tool={call.tool}
+      data-operation-outcome={call.outcome}
+      data-blocked={blocked ? 'yes' : 'no'}
+    >
+      <details>
+        <summary className="thread-call-head" title={gateLabel(call)}>
+          <Glyph size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span className="thread-call-verb">{blocked ? 'Blocked' : verb}</span>
+          <span className="thread-call-target">{target}</span>
+          <span className="thread-call-ms">{call.ms < 1000 ? `${call.ms} ms` : `${(call.ms / 1000).toFixed(1)} s`}</span>
+        </summary>
+        <pre className="thread-call-body">{preview(call.refusal ?? call.observation)}</pre>
       </details>
     </li>
   );
@@ -319,8 +367,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
             {entries.map((entry) => {
               const call = callOf(entry);
               if (call !== null) {
-                const declared = catalogue?.tools.find((one) => one.name === call.tool)?.toolClass ?? null;
-                return <CallRow key={entry.seq} call={call} toolClass={declared} />;
+                return <ThreadCallRow key={entry.seq} call={call} />;
               }
               if (entry.kind === 'thinking') return null;
               const said = entry.kind === 'prose' || entry.kind === 'run-start';
