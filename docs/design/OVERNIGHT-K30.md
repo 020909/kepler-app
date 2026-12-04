@@ -40,6 +40,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 
 - [x] Slash skills: `/` in Home's composer lists the saved skills (Cursor's suggest values) and asks the agent to run the chosen one through `run_skill`.
 - [x] Skills gallery in Settings (Antigravity's Customizations: featured card, two-column rows with an add).
+- [x] Record covers the window (no ghost of the page beneath at its sides); page titles share the column's left edge.
 
 ## Log
 (append one line per wake: time, item, commit)
@@ -59,3 +60,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 06:20 Docs: DESIGN.md gains the Cursor layer and K30 page rules; sota-gaps.md the K30 round and an honest not-done list; before/after sheet of 14 pages (before-after-k30.jpg)
 - 07:00 Slash skills in Home's composer: `/` opens the skill list above the box, arrows and Enter pick, sending runs it through the agent's run_skill; capture scene slash-skills
 - 07:30 Skills in Settings as Antigravity's Customizations gallery: two columns, tile, name and source, one line, a round + that puts /id in Home's composer; capture scene settings-skills
+- 08:00 Record's layer covers the whole window with its content in the 896 column (the page beneath no longer ghosts at the sides); titles lose their 4 px inset and share one edge with the content

@@ -387,7 +387,8 @@ button.loop-context-pill:hover {
 }
 
 :root:root .station:not(.loop-station) .station-title {
-  padding: 0 var(--space-4);
+  /* K30: no inset of its own, so the title shares one left edge with the column's content. */
+  padding: 0;
   font-size: var(--type-section);
   line-height: 28px;
   font-weight: var(--weight-500);
@@ -809,4 +810,16 @@ button.loop-context-pill:hover {
   align-self: stretch;
   align-items: flex-start;
   text-align: left;
+}
+
+/*
+ * K30: Record is a layer over the window, so the 896 px column cannot be its width: a centred
+ * 896 px layer left the page beneath showing at both sides as a ghost. The layer covers the whole
+ * window on the page ground, and its padding keeps the content in the same column every page uses.
+ */
+:root:root .station.record-layer {
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: max(var(--space-32), calc((100% - 896px) / 2 + var(--space-32)));
+  background: var(--canvas);
 }
