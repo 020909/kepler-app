@@ -367,3 +367,29 @@ describe('tool calls in the thread', () => {
     delete (globalThis as unknown as { kepler?: unknown }).kepler;
   });
 });
+
+describe('the name', () => {
+  it('is asked once on the first launch and greets on Home', async () => {
+    window.localStorage.clear();
+    const { FirstLaunch } = await import('../src/renderer/src/stations/adopt/FirstLaunch.tsx');
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<FirstLaunch report={null} progress={[]} />));
+    const field = container.querySelector('[data-adopt-name]') as HTMLInputElement;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'Aly');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new FocusEvent('blur'));
+      field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    });
+    act(() => root.unmount());
+    useLoopRun.setState({ ...IDLE_LOOP });
+    const home = createRoot(container);
+    await act(async () => home.render(<LoopStation />));
+    expect(container.querySelector('#loop-title')?.textContent).toBe('Hi Aly, what should the robot learn?');
+    act(() => home.unmount());
+    container.remove();
+    window.localStorage.clear();
+  });
+});

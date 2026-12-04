@@ -1,4 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
+import { useSettingValue, writeSettingValue } from '@renderer/state/appearance';
 import {
   STAYS_LOCAL,
   foundNothing,
@@ -76,6 +77,21 @@ export function FirstLaunch({
         {report === null || empty ? null : (
           <p className="adopt-intro">Everything below is your own work, read from this disk.</p>
         )}
+        {/* Antigravity greets by name; the first launch is where Kepler asks for it (optional). */}
+        <label className="adopt-name">
+          <span className="adopt-name-label">What should Kepler call you?</span>
+          <input
+            className="adopt-name-input"
+            data-adopt-name
+            placeholder="Your first name"
+            autoComplete="given-name"
+            defaultValue={useSettingValue('appearance.name')}
+            onBlur={(event) => writeSettingValue('appearance.name', event.currentTarget.value.trim())}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') writeSettingValue('appearance.name', event.currentTarget.value.trim());
+            }}
+          />
+        </label>
       </header>
 
       {/*

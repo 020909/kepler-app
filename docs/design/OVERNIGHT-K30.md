@@ -32,7 +32,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
 - [x] Command palette ⌘⇧P and ⌘K actions: Antigravity search pill look, grouped results, keys right.
 - [x] Agent thread: tool-call rows like Cursor's ("Read file", "Ran command") with icons, folded.
-- [ ] Onboarding: a 3-step welcome (name, folder, robot) setting `appearance.name`.
+- [x] Onboarding (name asked on the first launch; folder and robot already there): a 3-step welcome (name, folder, robot) setting `appearance.name`.
 - [ ] Light theme pass on every page.
 - [ ] Security: review new IPC (`kepler:experiment:cancel`) and settings writes; CSP check.
 - [ ] Performance: episode table frame budget after the type change.
@@ -47,3 +47,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 01:50 Inspector as Antigravity's side panel (no single-tab strip, 12/450 labels, rows without rules, one ground)
 - 02:20 Palette at Cursor's quick-input numbers (580, 8 px, ring and layered shadow, 32 px rows); ⌘K actions filled current row, ⌘K glyph
 - 03:00 Agent thread tool calls as Cursor's lines (icon, verb, target, time; output folded; blocked in red)
+- 03:30 First launch asks what Kepler should call you; Home greets by it

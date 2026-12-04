@@ -12,7 +12,7 @@
  */
 import { useEffect, useState } from 'react';
 import { SETTINGS_GROUPS } from '../../../shared/settings.ts';
-import { effectiveValuesOf, loadSettings } from '../design/settings-store.ts';
+import { descriptorMap, effectiveValuesOf, loadSettings, saveSettings, setValue } from '../design/settings-store.ts';
 import { applyAppearance } from '../design/settings-rules.ts';
 import { frameBudgetOf, setFrameBudget } from '../design/frame-budget.ts';
 import { useWorkbench } from './workbench.ts';
@@ -62,4 +62,14 @@ export function useSettingValue(key: string): string {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project, key]);
   return value;
+}
+
+/** Write one user setting from outside the settings sheet (the first launch asks for the name). */
+export function writeSettingValue(key: string, value: string, project: string | null = null): void {
+  const row = ROWS.find((one) => one.key === key);
+  if (row === undefined) return;
+  const descriptor = descriptorMap(ROWS)[key] ?? { key: row.key, scope: row.scope, defaultValue: row.defaultValue };
+  const state = loadSettings(globalThis.localStorage, project);
+  saveSettings(globalThis.localStorage, project, setValue(state, descriptor, value));
+  globalThis.dispatchEvent(new Event(SETTINGS_CHANGED));
 }

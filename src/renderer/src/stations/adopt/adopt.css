@@ -502,3 +502,33 @@
 :root:root .adopt-bar-fill {
   background: color-mix(in srgb, var(--ink) 40%, transparent);
 }
+
+/* The name, asked once: a label and an outline pill field, as Antigravity's search field. */
+.adopt-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-top: var(--space-12);
+}
+
+.adopt-name-label {
+  color: var(--body);
+  font-size: var(--type-body);
+}
+
+:root:root .adopt-name-input {
+  width: 220px;
+  height: 32px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-body);
+  transition: border-color var(--motion-hover) var(--ease-hover);
+}
+
+.adopt-name-input:focus-visible {
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+}
