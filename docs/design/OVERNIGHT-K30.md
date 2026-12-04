@@ -30,7 +30,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [ ] Record connected state and Deploy: page template, step list polish.
 - [ ] Visualise: header row with Filter pill on the right; 3D panel chrome (chips on the canvas).
 - [x] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
-- [ ] Command palette ⌘⇧P and ⌘K actions: Antigravity search pill look, grouped results, keys right.
+- [x] Command palette ⌘⇧P and ⌘K actions: Antigravity search pill look, grouped results, keys right.
 - [ ] Agent thread: tool-call rows like Cursor's ("Read file", "Ran command") with icons, folded.
 - [ ] Onboarding: a 3-step welcome (name, folder, robot) setting `appearance.name`.
 - [ ] Light theme pass on every page.
@@ -45,3 +45,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 01:00 Connectors: GitHub and a project-scoped Filesystem beside Hugging Face, each with one line, outline Add; capture scene settings-connectors
 - 01:30 Evaluate verdict as Antigravity's featured card (delta large, facts in one row, status pill), Suites flattened
 - 01:50 Inspector as Antigravity's side panel (no single-tab strip, 12/450 labels, rows without rules, one ground)
+- 02:20 Palette at Cursor's quick-input numbers (580, 8 px, ring and layered shadow, 32 px rows); ⌘K actions filled current row, ⌘K glyph

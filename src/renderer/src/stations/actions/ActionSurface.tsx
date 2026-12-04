@@ -197,7 +197,7 @@ export function ActionSurface({
     <section className="actions" data-actions-phase={state.phase} aria-label="Actions over the open folder">
       <header className="actions-head">
         <p className="actions-title">Actions</p>
-        <p className="actions-key mono">Cmd K</p>
+        <p className="actions-key">⌘K</p>
       </header>
 
       {stalePreviews ? (

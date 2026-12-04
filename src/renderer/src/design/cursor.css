@@ -159,3 +159,77 @@
 :root:root .bm-model :is(.bm-meta, .bm-name) {
   padding-right: 96px;
 }
+
+/* The palette at Cursor's quick-input numbers: 580 wide, 8 px corners, a 1 px ring and a layered soft
+   shadow instead of a dark scrim, the field on the panel's own ground, rows 32 px with 6 px corners. */
+:root:root .palette-scrim {
+  background: color-mix(in srgb, var(--void) 18%, transparent);
+}
+
+:root:root .palette {
+  width: min(580px, 80vw);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--elevated);
+  box-shadow:
+    0 0 0 1px var(--hairline-soft),
+    0 0 4px 0 color-mix(in srgb, var(--void) 30%, transparent),
+    0 12px 24px 0 color-mix(in srgb, var(--void) 30%, transparent),
+    0 24px 36px 0 color-mix(in srgb, var(--void) 30%, transparent);
+  overflow: hidden;
+}
+
+:root:root .palette-field {
+  height: 44px;
+  padding: 0 var(--space-16);
+  border-bottom: var(--border) solid var(--hairline-soft);
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--type-body);
+}
+
+:root:root .palette-results {
+  padding: var(--space-4) var(--space-4);
+}
+
+:root:root .palette-group-label {
+  padding: var(--space-8) var(--space-8) var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-label);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+:root:root .palette-row {
+  min-height: 32px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-caption);
+}
+
+:root:root .palette-row[aria-selected='true'] {
+  background: var(--control-hover);
+}
+
+/* The ⌘K actions take the palette's rows: the current entry filled, not outlined; the preview a sentence. */
+:root:root .actions {
+  border: 0;
+  box-shadow:
+    0 0 0 1px var(--hairline-soft),
+    0 12px 24px 0 color-mix(in srgb, var(--void) 30%, transparent),
+    0 24px 36px 0 color-mix(in srgb, var(--void) 30%, transparent);
+}
+
+:root:root .actions-entry {
+  padding: var(--space-8);
+  border-radius: var(--radius-sm);
+}
+
+:root:root .actions-entry.is-current {
+  outline-color: transparent;
+  background: var(--control-hover);
+}
+
+:root:root :is(.actions-preview-text, .actions-entry-refusal)::first-letter {
+  text-transform: capitalize;
+}
