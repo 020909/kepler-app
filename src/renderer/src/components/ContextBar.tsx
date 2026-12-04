@@ -27,6 +27,11 @@ export function ContextBar(props: {
   readonly worlds?: readonly string[];
   readonly runPairs?: readonly string[];
   readonly targets?: TargetAvailability;
+  /**
+   * K31 (M6): the page's name after the project. When it is given the bar is project / page only,
+   * as Antigravity's; the robot, scene and target pickers are kept for the pages that use them.
+   */
+  readonly page?: string | null;
 }): JSX.Element {
   const root = useWorkbench((state) => state.root);
 
@@ -169,11 +174,20 @@ export function ContextBar(props: {
   return (
     <div className="context-bar" data-context-bar>
       {fact('project', factText('project', shown), root ?? 'No folder is open')}
-      {fact('embodiment', factText('embodiment', shown))}
-      {/* An unset fact with nothing to choose is a placeholder, not context: it is not drawn. */}
-      {shown.world === null && options('world').length === 0 ? null : fact('world', factText('world', shown))}
-      {shown.runPair === null && options('runPair').length === 0 ? null : fact('runPair', factText('runPair', shown))}
-      {fact('target', `${TARGET_LABELS[target]} · MuJoCo 3.4.0`, TARGET_TITLES[target])}
+      {props.page === undefined || props.page === null ? null : (
+        <span className="context-fact context-page" data-context-page>
+          {props.page}
+        </span>
+      )}
+      {props.page !== undefined && props.page !== null ? null : (
+        <>
+          {fact('embodiment', factText('embodiment', shown))}
+          {/* An unset fact with nothing to choose is a placeholder, not context: it is not drawn. */}
+          {shown.world === null && options('world').length === 0 ? null : fact('world', factText('world', shown))}
+          {shown.runPair === null && options('runPair').length === 0 ? null : fact('runPair', factText('runPair', shown))}
+          {fact('target', `${TARGET_LABELS[target]} · MuJoCo 3.4.0`, TARGET_TITLES[target])}
+        </>
+      )}
     </div>
   );
 }

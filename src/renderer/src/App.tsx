@@ -1,4 +1,5 @@
 import { toggleSidebar, useSidebarHidden } from '@renderer/state/sidebar';
+import { STATIONS } from '@renderer/design/shell';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { goBack, goForward } from '@renderer/state/history';
 import { focusAsk } from '@renderer/state/loop-actions';
@@ -206,7 +207,35 @@ export function App(): JSX.Element {
    * The inspector is context for a dataset or an episode. With neither, it is 320 pixels of the
    * word "not measured" beside a surface that could use the room, so it is not rendered at all.
    */
-  const inspectorLive = useKeplerStore((state) => state.dataset.status !== 'idle' || state.selection !== null);
+  const inspectorHasContent = useKeplerStore((state) => state.dataset.status !== 'idle' || state.selection !== null);
+  /**
+   * K31 (M6): the Inspector is closed until asked for, as Antigravity's right panel; the panel button
+   * in the top bar opens it and the choice outlives the window.
+   */
+  const [inspectorOpen, setInspectorOpen] = useState(() => {
+    try {
+      return globalThis.localStorage.getItem('kepler:inspector-open') === 'yes';
+    } catch {
+      return false;
+    }
+  });
+  const toggleInspector = (): void => {
+    setInspectorOpen((open) => {
+      try {
+        globalThis.localStorage.setItem('kepler:inspector-open', open ? 'no' : 'yes');
+      } catch {
+        // A refused store keeps the choice for this window only.
+      }
+      return !open;
+    });
+  };
+  const inspectorLive = inspectorHasContent && inspectorOpen;
+  const currentStation = useKeplerStore((state) => state.station);
+  const jobRunning = useLoopRun((state) => state.runningId !== null);
+  /** The pages that use the robot, scene and run pickers keep the full bar; the rest are project / page. */
+  const fullBar = currentStation === 'record' || currentStation === 'visualise' || currentStation === 'replay' || currentStation === 'train';
+  /** The bottom bar is for jobs and logs: shown where those happen, or while something runs. */
+  const showDock = jobRunning || currentStation === 'code' || currentStation === 'train' || currentStation === 'record';
   const agentOpen = useKeplerStore((state) => state.operationOpen);
   /**
    * The palette, on the keystroke people already use for one.
@@ -306,11 +335,32 @@ export function App(): JSX.Element {
       {sidebarHidden ? null : <Rail />}
       <div className="column">
         {/* One bar: where you are, then the commands. The context reads as a breadcrumb inside it. */}
-        <IterationStrip context={<ContextBar />} />
+        <IterationStrip
+          minimal={!fullBar}
+          context={<ContextBar page={fullBar ? null : (STATIONS.find((entry) => entry.id === currentStation)?.title ?? null)} />}
+          right={
+            inspectorHasContent ? (
+              <button
+                type="button"
+                className="strip-panel-toggle"
+                data-inspector-toggle={inspectorOpen ? 'open' : 'closed'}
+                aria-pressed={inspectorOpen}
+                aria-label={inspectorOpen ? 'Close the Inspector' : 'Open the Inspector'}
+                title={inspectorOpen ? 'Close the Inspector' : 'Open the Inspector: the selection, its position, length and cameras'}
+                onClick={toggleInspector}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+                  <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+                  <path d="M10 2.5v11" />
+                </svg>
+              </button>
+            ) : null
+          }
+        />
         <PanelBoundary name="Station">
           <StationSurface />
         </PanelBoundary>
-        <BottomDock />
+        {showDock ? <BottomDock /> : null}
       </div>
       {/*
         The inspector and the agent share the right-hand column. The agent is not a layer over the

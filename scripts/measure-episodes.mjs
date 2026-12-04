@@ -261,7 +261,7 @@ function probe(webContents) {
       station: document.querySelector('#station-title').textContent,
       rail: style('.rail', 'width'),
       strip: style('.strip', 'height'),
-      inspector: style('.inspector', 'width'),
+      inspector: document.querySelector('.inspector') === null ? null : style('.inspector', 'width'),
       rowHeight: row ? getComputedStyle(row).height : null,
       rowFont: row ? getComputedStyle(row).fontSize : null,
       episodes: document.querySelectorAll('.episode-row[data-episode]').length,
@@ -346,6 +346,13 @@ async function run() {
     if (onStation) break;
   }
   await waitFor(webContents, `document.querySelectorAll('.episode-row').length > 0`, 'the episode table');
+  /**
+   * K31 (M6) closed the Inspector by default. The budget is measured with it open, as before: the
+   * selection, the Inspector and the window moving together is the heavier frame and the one this
+   * test exists for.
+   */
+  await webContents.executeJavaScript(`(() => { const t = document.querySelector('[data-inspector-toggle="closed"]'); if (t) t.click(); return true; })()`);
+  await sleep(SETTLE_MS);
 
   const result = { indexPath, loops: {}, renders: [], probes: {} };
 

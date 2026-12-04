@@ -3,7 +3,7 @@ import type { McpServerView } from '../../../shared/mcp';
 import type { SkillView } from '../../../shared/skills';
 import { useWorkbench } from '@renderer/state/workbench';
 import { refusalSentence } from '../../../shared/refusal';
-import { Plus, Sparkles } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button } from './ui/button';
 import { fillComposer } from '@renderer/state/loop-actions';
 import { SettingsRow, SettingsSection } from './ui/settings-layout';
@@ -183,8 +183,9 @@ export function SkillsSection({ onUse }: { readonly onUse?: () => void } = {}): 
           <div className="skills-grid" data-skills-grid>
             {list.skills.map((skill) => (
               <div key={`${skill.source}:${skill.id}`} className="skills-card" data-skill={skill.id} title={`${skill.description}\n${skill.steps.length} ${skill.steps.length === 1 ? 'step' : 'steps'}${skill.tools.length === 0 ? '' : ` · ${skill.tools.join(', ')}`} · ${skill.folder}`}>
-                <span className="skills-tile" aria-hidden="true">
-                  <Sparkles size={16} strokeWidth={1.75} />
+                {/* K31 (M6): a monogram per skill instead of one generic sparkle on every tile. */}
+                <span className="skills-tile" aria-hidden="true" data-skill-monogram>
+                  {skill.title.trim().slice(0, 1).toUpperCase()}
                 </span>
                 <span className="skills-text">
                   <span className="skills-title">

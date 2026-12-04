@@ -75,9 +75,11 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
   });
   /** One episode's recorded timestamps, states and actions, for the joint plot under the video. */
   ipcMain.handle(DATA_EPISODE, async (_event, raw: { root?: unknown; episode?: unknown }): Promise<EpisodeSignal | null> => {
-    const root = folder(raw?.root);
+    /** A plot is optional: a root this cannot read answers nothing rather than an error per row. */
+    if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;
+    const root = raw.root;
     if (plotted === null || plotted.root !== root) {
-      const read = await readEpisodeSignals(root);
+      const read = await readEpisodeSignals(root).catch(() => ({ signals: [], fps: 0, total: 0 }));
       plotted = { root, signals: new Map(read.signals.map((signal) => [signal.episode, signal])) };
     }
     return plotted.signals.get(Number(raw?.episode)) ?? null;

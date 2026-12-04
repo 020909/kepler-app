@@ -87,7 +87,15 @@ describe('the rail', () => {
       'sidebar',
       'new',
       'loop',
-      ...STATION_IDS.filter((id) => id !== 'loop'),
+      /** K31 (M6): the four in view, then the four under More, in document order (in the app they take focus once More is open). */
+      'data',
+      'train',
+      'evaluate',
+      'code',
+      'project',
+      'record',
+      'visualise',
+      'replay',
       // K29: the checklist can be put away; its close is the first stop in it.
       'start:dismiss',
       'start:folder',

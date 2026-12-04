@@ -1,1 +1,2 @@
-m2-data-quality-1280x800 | 1280x800 | 592c | 72.8% | 3470145a8cefc407 | data | ready | 2383ch | null×
+m2-data-quality-1280x800 | 1280x800 | 528c | 72.7% | 4c8783581f862405 | data | ready | 2074ch | null×
+station-loop-1280x800 | 1280x800 | 630c | 38.2% | bc868ce73bddfcc1 | loop | needs-you | 571ch | 2×Grasppick up the wide cup

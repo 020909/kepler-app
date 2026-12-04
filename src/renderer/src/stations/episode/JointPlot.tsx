@@ -40,12 +40,21 @@ export function JointPlot(props: { readonly root: string | null; readonly episod
     setSignal(null);
     if (props.root === null || props.episode === null || typeof bridge?.dataEpisode !== 'function') return;
     let cancelled = false;
-    void bridge
-      .dataEpisode({ root: props.root, episode: props.episode })
-      .then((answer) => !cancelled && setSignal(answer))
-      .catch(() => undefined);
+    const root = props.root;
+    const episode = props.episode;
+    /**
+     * Stepping through rows (J/K held down) must not read the dataset once per row: the plot asks
+     * only once the selection has rested for a moment, which is also when a person can look at it.
+     */
+    const timer = window.setTimeout(() => {
+      void bridge
+        .dataEpisode({ root, episode })
+        .then((answer) => !cancelled && setSignal(answer))
+        .catch(() => undefined);
+    }, 250);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [bridge, props.root, props.episode]);
   const drawn = useMemo(() => (signal === null ? null : { states: lines(signal.states), actions: lines(signal.actions) }), [signal]);

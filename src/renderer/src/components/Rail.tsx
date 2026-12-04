@@ -17,6 +17,11 @@ import { ago } from '../stations/loop/loop';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { useWorkbench } from '@renderer/state/workbench';
 
+/** The stations under More (K31, M6): reachable, out of the way until they are the page you are on. */
+const FOLDED: ReadonlySet<StationId> = new Set<StationId>(['project', 'record', 'visualise', 'replay']);
+/** The four in view under Home, in the order the work runs: data, train, evaluate, then the code. */
+const PRIMARY: readonly StationId[] = ['data', 'train', 'evaluate', 'code'];
+
 /**
  * The rail: the loop first, then the six stations it composes. Labels are not decoration —
  * a glyph a person has to learn is a glyph they avoid.
@@ -81,6 +86,7 @@ export function Rail(): JSX.Element {
     );
   };
 
+  const [moreOpen, setMoreOpen] = useState(false);
   const primary = STATIONS.find((candidate) => candidate.id === 'loop');
   const rest = STATIONS.filter((candidate) => candidate.id !== 'loop');
   const root = useKeplerStore((state) => openRoot(state));
@@ -218,7 +224,20 @@ export function Rail(): JSX.Element {
         </>
       )}
       <p className="rail-group">Workbench</p>
-      <div className="rail-stations">{rest.map(renderStation)}</div>
+      {/*
+        K31 (M6): five places in view (Home above, then Data, Train, Evaluate, Code), as Antigravity
+        keeps its frame to a few; Project, Record, Visualise and Replay fold under More, which opens on
+        its own when the page you are on is one of them.
+      */}
+      <div className="rail-stations">
+        {PRIMARY.map((id) => rest.find((candidate) => candidate.id === id))
+          .filter((candidate): candidate is (typeof STATIONS)[number] => candidate !== undefined)
+          .map(renderStation)}
+      </div>
+      <details className="rail-more" data-rail-more open={moreOpen || FOLDED.has(station)} onToggle={(event) => setMoreOpen(event.currentTarget.open)}>
+        <summary className="rail-group rail-more-summary">More</summary>
+        <div className="rail-stations">{rest.filter((candidate) => FOLDED.has(candidate.id)).map(renderStation)}</div>
+      </details>
       {iterations.length === 0 ? null : (
         <>
           <p className="rail-group">Recent runs</p>

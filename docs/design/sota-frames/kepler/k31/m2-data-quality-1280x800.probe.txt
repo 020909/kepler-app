@@ -1,9 +1,9 @@
 scene: m2-data-quality-1280x800
 image: docs/design/sota-frames/kepler/k31/m2-data-quality-1280x800.png
 pixels: 1280x800
-sha256: 3470145a8cefc407a91994b00074efc2616ca1cb98fb63bf0ae77f2aa5b78054
-frame: 592 distinct colours, 72.8% dominant
-taken: 2026-12-04T18:34:05.358Z
+sha256: 4c8783581f862405b298e97fb6282cddf5a668ba99ae58646b8397bf06e3ec1d
+frame: 528 distinct colours, 72.7% dominant
+taken: 2026-12-04T19:15:24.981Z
 
 title: Kepler
 station: data
@@ -14,7 +14,7 @@ rows: 9
 dataset id: /Users/alymaknojiya/Desktop/kepler-refs/datasets/lerobot-pusht
 error file: null
 error sentence: 
-text length: 2383
+text length: 2074
 adopt: null
 deploy-state: null
 deploy source: null
@@ -43,7 +43,7 @@ physical rows: 0
 physical file: null
 physical assumption: null
 station title: Data
-canvas: 728x727 at 232,44
+canvas: 896x756 at 308,44
 data state: ready
 workbench: null
 agent pane: null

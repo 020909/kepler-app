@@ -1121,3 +1121,46 @@ button.loop-context-pill:hover {
 .operation-rewind:focus-visible {
   opacity: 1;
 }
+
+/* K31 (M6): the folded stations under More, the summary in the group label's type. */
+.rail-more > .rail-more-summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.rail-more > .rail-more-summary::-webkit-details-marker {
+  display: none;
+}
+
+.rail-more > .rail-more-summary:hover {
+  color: var(--body);
+}
+
+/* K31 (M6): project / page in the top bar, a spacer before Commands, and the Inspector's panel button. */
+.strip-spacer {
+  flex: 1;
+}
+
+.context-page {
+  color: var(--ink);
+}
+
+.strip-panel-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: var(--space-8);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.strip-panel-toggle:hover,
+.strip-panel-toggle[aria-pressed='true'] {
+  background: var(--control-hover);
+  color: var(--ink);
+}

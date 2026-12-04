@@ -19,7 +19,11 @@ import { changedSince, iterationLine } from '../../../shared/iteration';
  * With no fossils read the strip says there are no iterations rather than showing an empty
  * band, because a blank strip reads as a product with nothing in it.
  */
-export function IterationStrip({ context }: { readonly context?: ReactNode } = {}): JSX.Element {
+/**
+ * K31 (M6): `minimal` drops the tempo switch and the run chips (they belong to Replay, Visualise and
+ * Train); `right` is the slot after Commands, for the Inspector's panel button.
+ */
+export function IterationStrip({ context, minimal = false, right }: { readonly context?: ReactNode; readonly minimal?: boolean; readonly right?: ReactNode } = {}): JSX.Element {
   const tempo = useKeplerStore((state) => state.tempo);
   const setTempo = useKeplerStore((state) => state.setTempo);
   const fossils = useKeplerStore((state) => state.fossils);
@@ -73,10 +77,11 @@ export function IterationStrip({ context }: { readonly context?: ReactNode } = {
       {context === undefined ? null : (
         <>
           {context}
-          <span className="strip-divider" aria-hidden="true" />
+          {minimal ? null : <span className="strip-divider" aria-hidden="true" />}
         </>
       )}
-      {iterations.length === 0 ? null : (
+      {minimal ? <span className="strip-spacer" aria-hidden="true" /> : null}
+      {minimal || iterations.length === 0 ? null : (
         <div className="tempo" role="group" aria-label="Tempo">
           {TEMPOS.map((candidate) => (
             <button
@@ -92,7 +97,7 @@ export function IterationStrip({ context }: { readonly context?: ReactNode } = {
           ))}
         </div>
       )}
-      {iterations.length === 0 ? (
+      {minimal ? null : iterations.length === 0 ? (
         <span className="strip-note">No runs yet</span>
       ) : (
         <ol
@@ -123,7 +128,7 @@ export function IterationStrip({ context }: { readonly context?: ReactNode } = {
         </ol>
       )}
 
-      {change === null ? null : <span className="strip-change mono" data-change>{change}</span>}
+      {minimal || change === null ? null : <span className="strip-change mono" data-change>{change}</span>}
       <button
         type="button"
         className="strip-search"
@@ -138,6 +143,7 @@ export function IterationStrip({ context }: { readonly context?: ReactNode } = {
         <span>Commands</span>
         <kbd className="strip-key" data-strip-command-key>⌘K</kbd>
       </button>
+      {right}
     </div>
   );
 }
