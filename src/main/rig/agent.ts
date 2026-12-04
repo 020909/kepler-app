@@ -224,6 +224,7 @@ export class LineRig implements Rig {
   private readonly pending = new Map<number, Pending>();
   private closed = false;
   private deathReason: string | null = null;
+  private startupRefusal: string | null = null;
   private readonly offLine: () => void;
   private readonly offExit: () => void;
 
@@ -249,7 +250,12 @@ export class LineRig implements Rig {
       return;
     }
     const id = message['id'];
-    if (typeof id !== 'number') return;
+    if (typeof id !== 'number') {
+      // K30: a refusal the process says before any call (a missing package) is its real reason;
+      // keep it so the exit that follows reads as that sentence, not as an exit code.
+      if (message['kind'] === 'refused' && typeof message['reason'] === 'string') this.startupRefusal = message['reason'];
+      return;
+    }
     const pending = this.pending.get(id);
     if (pending === undefined) return;
     this.pending.delete(id);
@@ -258,7 +264,8 @@ export class LineRig implements Rig {
   }
 
   private died(reason: string): void {
-    this.deathReason = reason;
+    this.deathReason = this.startupRefusal ?? reason;
+    reason = this.deathReason;
     for (const [id, pending] of this.pending) {
       this.pending.delete(id);
       clearTimeout(pending.timer);

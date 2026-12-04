@@ -205,6 +205,30 @@ describe('the six calls', () => {
     if (!state.ok) expect(state.refusal).toContain('ImportError');
   });
 
+  it('names the refusal the child printed before it exited, not the exit code (K30)', async () => {
+    const lines = new Set<(line: string) => void>();
+    const exits = new Set<(reason: string) => void>();
+    const transport: RigTransport = {
+      ready: Promise.resolve(),
+      write() {},
+      onLine: (listener) => {
+        lines.add(listener);
+        return () => lines.delete(listener);
+      },
+      onExit: (listener) => {
+        exits.add(listener);
+        return () => exits.delete(listener);
+      },
+      stop() {},
+    };
+    const rig = new LineRig(transport, { name: 'simulator', simulation: true });
+    for (const listener of lines) listener(JSON.stringify({ kind: 'refused', reason: 'gym-pusht is not installed in .venv' }));
+    for (const listener of exits) listener('the rig process exited (2)');
+    const connected = await rig.connect();
+    expect(connected.ok).toBe(false);
+    if (!connected.ok) expect(connected.refusal).toBe('gym-pusht is not installed in .venv');
+  });
+
   it('closes: the child is asked to close and nothing is written after that', async () => {
     const { transport, sent } = simulatorTransport();
     const rig = new LineRig(transport, { name: 'simulator', simulation: true });

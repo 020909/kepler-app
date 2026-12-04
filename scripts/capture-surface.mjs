@@ -228,6 +228,15 @@ const SCENES = {
     afterSubmit: 6000,
     settle: 2000,
   },
+  /** K30: Record after Connect robot, with the simulated rig standing in for an arm. */
+  'record-connected-1280x800': {
+    size: [1280, 800],
+    station: 'record',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    clicks: ['[data-rig-connect]'],
+    settle: 9000,
+  },
   /** K30: `/` typed into Home's composer opens the skill menu. */
   'slash-skills-1280x800': {
     size: [1280, 800],

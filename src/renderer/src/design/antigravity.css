@@ -938,3 +938,30 @@ button.loop-context-pill:hover {
 :root:root .operation-in-thread :is(.operation-absence, .operation-note) {
   padding-inline: 0;
 }
+
+/*
+ * K30: why Connect failed is one line under "No robot connected", in the caption step, with the
+ * full sentence on hover; not a red paragraph above the page's own heading.
+ */
+:root:root .rig-board[data-connected='no'] .rig-refusal {
+  order: 1;
+  max-width: 100%;
+  margin: var(--space-4) 0 0;
+  overflow: hidden;
+  font-size: var(--type-caption);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root .rig-board[data-connected='no'] .rig-head {
+  order: 2;
+}
+
+:root:root .rig-board[data-connected='no'] .recorder {
+  order: 3;
+}
+
+:root:root .rig-board[data-connected='no'] .rig-verdict {
+  order: 0;
+}

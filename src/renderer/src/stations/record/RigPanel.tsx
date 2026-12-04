@@ -200,7 +200,7 @@ export function RigBoard(): JSX.Element {
       </div>
 
       {refusal === null ? null : (
-        <p className="rig-refusal" role="alert" data-rig-refusal>
+        <p className="rig-refusal" role="alert" data-rig-refusal title={refusal}>
           {refusal}
         </p>
       )}
