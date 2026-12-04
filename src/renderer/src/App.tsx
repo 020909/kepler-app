@@ -1,6 +1,7 @@
 import { toggleSidebar, useSidebarHidden } from '@renderer/state/sidebar';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { goBack, goForward } from '@renderer/state/history';
+import { focusAsk } from '@renderer/state/loop-actions';
 import { STATION_IDS, stationById } from '@renderer/design/shell';
 import { useAgentKeys } from '@renderer/state/agent-keys';
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
@@ -32,7 +33,6 @@ import { useKeymap } from './state/keys';
 import { useAdoption } from './state/adoption';
 import { FirstLaunch } from './stations/adopt/FirstLaunch';
 import { CredentialsPanel } from './components/CredentialsPanel';
-import { OperationPane } from './components/OperationPane';
 import { ConsentPanel } from './components/ConsentPanel';
 import { CrashNotice } from './components/CrashNotice';
 import { SafeModeNotice } from './components/SafeModeNotice';
@@ -228,7 +228,7 @@ export function App(): JSX.Element {
       { id: 'settings', label: 'Open settings', detail: 'Settings', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings')) },
       { id: 'shortcuts', label: 'Keyboard shortcuts', detail: '?', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-shortcuts' } })) },
       { id: 'sidebar', label: 'Show or hide the sidebar', detail: '⌘B', run: () => toggleSidebar() },
-      { id: 'agent', label: 'Toggle the agent', detail: '⌘J', run: () => useKeplerStore.getState().setOperationOpen(!useKeplerStore.getState().operationOpen) },
+      { id: 'agent', label: 'Ask the agent', detail: '⌘J', run: () => focusAsk() },
       { id: 'back', label: 'Back', detail: '⌘[', run: () => goBack() },
       { id: 'forward', label: 'Forward', detail: '⌘]', run: () => goForward() },
     ];
@@ -316,7 +316,7 @@ export function App(): JSX.Element {
       */}
       {inspectorLive ? (
         <div className="column-right">
-          <RightDock tabs={['Inspector', 'Agent']} inspector={<Inspector />} agent={<OperationPane />} />
+          <RightDock tabs={['Inspector']} inspector={<Inspector />} agent={null} />
         </div>
       ) : null}
       <SafeModeNotice sentence={safeModeSentence} />
@@ -362,7 +362,6 @@ export function App(): JSX.Element {
       {/* And the intake: a foreign folder, what it turned out to be, and the takes it became. */}
       <IntakeDrawer />
       {/* And the operation surface: its calls, the gate's verdict on each answer, and the stop. */}
-      {adopting ? null : <OperationPane />}
       {/* And what may leave the machine at all: the bytes, the grant, and the withdrawal. */}
       <ConsentPanel />
       <ActionSurface

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { focusAsk } from './loop-actions';
 import { STATION_IDS, type StationId, type Tempo } from '@renderer/design/shell';
 import { useKeplerStore } from '@renderer/state/store';
 import { openFolderFlow } from '@renderer/state/open-folder';
@@ -366,7 +367,7 @@ export function installKeymap(): void {
           return;
         }
         case 'operation': {
-          useKeplerStore.getState().setOperationOpen(!useKeplerStore.getState().operationOpen);
+          focusAsk();
           return;
         }
         case 'consent': {
@@ -379,7 +380,8 @@ export function installKeymap(): void {
          * and says which class each tool is, so the answer is the same whichever key was pressed.
          */
         case 'agent': {
-          useKeplerStore.getState().setOperationOpen(!useKeplerStore.getState().operationOpen);
+          // K29: one composer. The agent is Home's composer in Ask mode, not a second chat box.
+          focusAsk();
           return;
         }
         case 'trial': {

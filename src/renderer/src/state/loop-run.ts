@@ -55,7 +55,13 @@ export interface LoopRunState {
   readonly runningId: string | null;
   /** A sentence typed while a run worked, started when it ends (Cursor's and Antigravity's queue). */
   readonly queued: string | null;
+  /** What the one composer does with a sentence: run it as a task, or ask the agent about it. */
+  readonly intent: 'run' | 'ask';
+  /** What Home's thread shows: the open task, or the conversation with the agent. */
+  readonly view: 'task' | 'ask';
 
+  chooseIntent(intent: 'run' | 'ask'): void;
+  showView(view: 'task' | 'ask'): void;
   chooseMode(mode: ExperimentMode): void;
   measured(cost: ExperimentModeCost): void;
   begin(sentence: string): void;
@@ -94,7 +100,7 @@ export interface LoopTask {
 /** The state before anything has been asked, as one object so a test can put the surface back. */
 export const IDLE_LOOP: Pick<
   LoopRunState,
-  'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt' | 'mode' | 'costs' | 'tasks' | 'activeId' | 'runningId' | 'queued'
+  'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt' | 'mode' | 'costs' | 'tasks' | 'activeId' | 'runningId' | 'queued' | 'intent' | 'view'
 > = {
   phase: 'idle',
   asked: null,
@@ -111,6 +117,8 @@ export const IDLE_LOOP: Pick<
   activeId: null,
   runningId: null,
   queued: null,
+  intent: 'run',
+  view: 'task',
 };
 
 type View = Pick<LoopRunState, 'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt'>;
@@ -183,6 +191,8 @@ export const useLoopRun = create<LoopRunState>()((set) => ({
   ...IDLE_LOOP,
   tasks: restored(),
 
+  chooseIntent: (intent) => set({ intent }),
+  showView: (view) => set({ view }),
   chooseMode: (mode) => set({ mode }),
   measured: (cost) => set((state) => ({ costs: { ...state.costs, [cost.mode]: cost } })),
   begin: (sentence) =>
@@ -191,7 +201,7 @@ export const useLoopRun = create<LoopRunState>()((set) => ({
       const id = `task-${Date.now().toString(36)}-${serial}`;
       const view: View = { ...EMPTY_VIEW, phase: 'checking', asked: sentence };
       const task: LoopTask = { id, at: Date.now(), ...view, asked: sentence };
-      return { ...view, tasks: [task, ...state.tasks], activeId: id, runningId: id };
+      return { ...view, tasks: [task, ...state.tasks], activeId: id, runningId: id, view: 'task' as const };
     }),
   checked: (answer, rows, refused) =>
     set((state) => onRun(state, { answer, rows, phase: refused ? 'refused' : 'checking', lastRowAt: performance.now() }, refused)),
@@ -213,13 +223,13 @@ export const useLoopRun = create<LoopRunState>()((set) => ({
       signature,
       tasks: state.tasks.map((task) => (task.id === state.activeId ? { ...task, signature } : task)),
     })),
-  newTask: () => set({ ...EMPTY_VIEW, activeId: null }),
+  newTask: () => set({ ...EMPTY_VIEW, activeId: null, view: 'task' }),
   open: (id) =>
     set((state) => {
       const task = state.tasks.find((candidate) => candidate.id === id);
       return task === undefined
         ? {}
-        : { ...viewOf(task), activeId: id, tasks: state.tasks.map((one) => (one.id === id && one.unread === true ? { ...one, unread: false } : one)) };
+        : { ...viewOf(task), activeId: id, view: 'task' as const, tasks: state.tasks.map((one) => (one.id === id && one.unread === true ? { ...one, unread: false } : one)) };
     }),
   remove: (id) =>
     set((state) => {

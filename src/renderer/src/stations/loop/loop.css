@@ -1251,3 +1251,43 @@
   border-color: var(--hairline);
   background: var(--surface);
 }
+
+/* K29: Run | Ask, the one composer's two intents, as a small segmented control (the glide moves it). */
+.loop-intent {
+  display: inline-flex;
+  gap: var(--space-2);
+  margin-right: var(--space-8);
+  padding: var(--space-2);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+}
+
+.loop-intent-option {
+  height: 24px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  cursor: pointer;
+  transition: color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-intent-option:hover {
+  color: var(--ink);
+}
+
+.loop-intent-option.is-on {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.loop-mode[hidden] {
+  display: none;
+}
+
+.loop-command-bar {
+  align-items: center;
+}

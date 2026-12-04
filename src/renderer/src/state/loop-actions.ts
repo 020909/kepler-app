@@ -1,5 +1,6 @@
 import { refusalSentence } from '../../../shared/refusal.ts';
 import { useLoopRun } from './loop-run';
+import { useKeplerStore } from './store';
 
 /**
  * Ask the loop one sentence: the reachability check first and alone, then the run.
@@ -88,4 +89,26 @@ export function stopRun(): void {
 /** A run the person stopped is not a failure, and is not drawn as one. */
 export function wasStopped(detail: string | null): boolean {
   return detail !== null && detail.startsWith('stopped');
+}
+
+/** The event the agent thread listens on: Home's composer sends a question through it. */
+export const AGENT_ASK = 'kepler:agent-ask';
+
+/**
+ * Ask the agent from the one composer. Home switches its thread to the conversation and the
+ * thread, once mounted, starts the run (Cursor's Ask mode, in the same box as Agent mode).
+ */
+export function askAgent(text: string): boolean {
+  const prompt = text.trim();
+  if (prompt === '') return false;
+  useLoopRun.getState().showView('ask');
+  window.setTimeout(() => window.dispatchEvent(new CustomEvent(AGENT_ASK, { detail: { prompt } })), 0);
+  return true;
+}
+
+/** ⌘J, the sidebar's Agent and the palette: Home, the composer in Ask mode, the cursor in it. */
+export function focusAsk(): void {
+  useKeplerStore.getState().setStation('loop');
+  useLoopRun.getState().chooseIntent('ask');
+  window.setTimeout(() => document.querySelector<HTMLInputElement>('.loop-input')?.focus(), 0);
 }

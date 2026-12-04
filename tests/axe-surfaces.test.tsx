@@ -25,6 +25,7 @@ import { STATION_IDS } from '../src/renderer/src/design/shell.ts';
 import { ActionSurface } from '../src/renderer/src/stations/actions/ActionSurface.tsx';
 import { ACTION_ENTRIES } from '../src/renderer/src/stations/actions/action-fixtures.ts';
 import { useKeplerStore } from '../src/renderer/src/state/store.ts';
+import { useLoopRun } from '../src/renderer/src/state/loop-run.ts';
 import { useWorkbench } from '../src/renderer/src/state/workbench.ts';
 import type { DatasetIndex } from '../src/shared/lerobot.ts';
 import type { Verdict } from '../src/shared/verdict.ts';
@@ -240,7 +241,15 @@ describe('axe over every surface the shell mounts', () => {
       ['ladder drawer', () => useKeplerStore.getState().setLadderOpen(true), '.ladder-scrim'],
       ['intake drawer', () => useKeplerStore.getState().setIntakeOpen(true), '.intake-scrim'],
       ['consent panel', () => useKeplerStore.getState().setConsentOpen(true), '.consent-scrim'],
-      ['operation pane', () => useKeplerStore.getState().setOperationOpen(true), '[data-operation="pane"]'],
+      // K29: the agent is Home's thread in Ask mode, not a drawer; the sweep audits it there.
+      [
+        'agent thread',
+        () => {
+          useKeplerStore.getState().setStation('loop');
+          useLoopRun.getState().showView('ask');
+        },
+        '[data-operation="thread"]',
+      ],
     ];
     for (const [name, opener, marker] of drawers) {
       await open(opener);

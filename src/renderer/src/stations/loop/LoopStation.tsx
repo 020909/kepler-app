@@ -4,7 +4,8 @@ import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
-import { askOrQueue, ensureQueueDrain, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
+import { askAgent, askOrQueue, ensureQueueDrain, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
+import { OperationPane } from '../../components/OperationPane';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { useKeplerStore } from '@renderer/state/store';
 import { useSelection } from '@renderer/state/selection';
@@ -96,6 +97,8 @@ export function LoopStation(): JSX.Element {
   const mode = useLoopRun((state) => state.mode);
   const costs = useLoopRun((state) => state.costs);
   const runningId = useLoopRun((state) => state.runningId);
+  const intent = useLoopRun((state) => state.intent);
+  const threadView = useLoopRun((state) => state.view);
   const queued = useLoopRun((state) => state.queued);
   const activeId = useLoopRun((state) => state.activeId);
   const startedAt = useLoopRun((state) => state.tasks.find((task) => task.id === state.activeId)?.at ?? null);
@@ -189,6 +192,10 @@ export function LoopStation(): JSX.Element {
    */
   const run = (event: { preventDefault(): void }): void => {
     event.preventDefault();
+    if (intent === 'ask') {
+      if (askAgent(sentence)) setSentence('');
+      return;
+    }
     if (askOrQueue(sentence) !== 'empty') setSentence('');
   };
 
@@ -222,7 +229,8 @@ export function LoopStation(): JSX.Element {
     field.current?.setSelectionRange(text.length, text.length);
   };
 
-  const idle = result === null && rows.length === 0 && (phase === 'idle' || phase === undefined);
+  const asking = threadView === 'ask';
+  const idle = !asking && result === null && rows.length === 0 && (phase === 'idle' || phase === undefined);
   const busy = phase === 'running' || phase === 'checking';
   /** A run is in flight somewhere, so what is typed now waits for it. */
   const queueing = runningId !== null;
@@ -311,13 +319,41 @@ export function LoopStation(): JSX.Element {
             data-loop-sentence
             aria-label="what should the arm do"
             value={sentence}
-            placeholder={idle ? 'Describe a task for the robot' : queueing ? 'Queue the next task' : 'Describe another task'}
+            placeholder={
+              intent === 'ask'
+                ? 'Ask about your runs, takes and code'
+                : idle
+                  ? 'Describe a task for the robot'
+                  : queueing
+                    ? 'Queue the next task'
+                    : 'Describe another task'
+            }
             spellCheck={false}
             autoComplete="off"
             onChange={(event) => setSentence(event.target.value)}
           />
           <div className="loop-command-bar">
-            <div className="loop-mode" data-loop-mode={mode} role="radiogroup" aria-label="which world the loop measures in">
+            {/* One composer, two intents, as Cursor's Agent and Ask share one box. */}
+            <div className="loop-intent" role="radiogroup" aria-label="What the composer does" data-loop-intent={intent}>
+              {(['run', 'ask'] as const).map((one) => (
+                <button
+                  key={one}
+                  type="button"
+                  role="radio"
+                  aria-checked={intent === one}
+                  className={`loop-intent-option${intent === one ? ' is-on' : ''}`}
+                  data-loop-intent-option={one}
+                  title={one === 'run' ? 'Run the sentence as a task in simulation' : 'Ask the agent about your runs, takes and code'}
+                  onClick={() => {
+                    useLoopRun.getState().chooseIntent(one);
+                    field.current?.focus();
+                  }}
+                >
+                  {one === 'run' ? 'Run' : 'Ask'}
+                </button>
+              ))}
+            </div>
+            <div className="loop-mode" data-loop-mode={mode} role="radiogroup" aria-label="which world the loop measures in" hidden={intent === 'ask'}>
               <div className="loop-mode-pair">
                 {MODES.map((option) => {
                   const cost = costs[option.id];
@@ -349,7 +385,7 @@ export function LoopStation(): JSX.Element {
                 {costs[mode]?.refusal ?? MODES.find((option) => option.id === mode)?.note}
               </p>
             </div>
-            {queueing && sentence.trim() === '' ? (
+            {intent === 'run' && queueing && sentence.trim() === '' ? (
               <button
                 type="button"
                 className="loop-run loop-stop"
@@ -366,7 +402,7 @@ export function LoopStation(): JSX.Element {
               type="submit"
               className="loop-run"
               data-loop-run
-              aria-label={queueing ? (sentence.trim() === '' ? 'Running' : 'Queue') : 'Run'}
+              aria-label={intent === 'ask' ? 'Ask' : queueing ? (sentence.trim() === '' ? 'Running' : 'Queue') : 'Run'}
               title={queueing && sentence.trim() !== '' ? 'Queue: starts when this run ends' : undefined}
               disabled={sentence.trim() === ''}
             >
@@ -431,7 +467,14 @@ export function LoopStation(): JSX.Element {
         </>
       ) : null}
 
-      {idle ? null : (
+      {asking ? (
+        <div className="loop-thread" data-loop-thread="ask">
+          <OperationPane variant="thread" />
+          <div ref={threadEnd} className="loop-thread-end" aria-hidden="true" />
+        </div>
+      ) : null}
+
+      {idle || asking ? null : (
       <div className="loop-thread" data-loop-thread>
         {asked === null ? null : (
           <p className="loop-you" data-loop-you>

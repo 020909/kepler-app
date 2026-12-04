@@ -267,3 +267,36 @@ describe('shortcuts', () => {
     window.removeEventListener('kepler:open-settings', opened);
   });
 });
+
+describe('one composer', () => {
+  it('asks the agent from Home in Ask mode and shows the conversation in the same thread', async () => {
+    useLoopRun.setState({ ...IDLE_LOOP });
+    const operationRun = vi.fn(async () => ({ id: 'op-1' }));
+    (globalThis as unknown as { kepler: unknown }).kepler = { operationRun, operationCatalogue: async () => ({ tools: [], provider: 'local', scripted: false, ceiling: 8, sentence: '' }) };
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<LoopStation />));
+    act(() => (container.querySelector('[data-loop-intent-option="ask"]') as HTMLButtonElement).click());
+    expect(useLoopRun.getState().intent).toBe('ask');
+    // The world pills belong to a run, so they step aside in Ask mode.
+    expect((container.querySelector('[data-loop-mode]') as HTMLElement).hidden).toBe(true);
+    const input = container.querySelector('[data-loop-sentence]') as HTMLInputElement;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'why did episode 4 fail?');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      (container.querySelector('[data-loop-form]') as HTMLFormElement).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(container.querySelector('[data-operation="thread"]')).not.toBeNull();
+    expect(operationRun).toHaveBeenCalledWith({ prompt: 'why did episode 4 fail?', root: null });
+    expect(container.querySelector('[data-operation-user]')?.textContent).toBe('why did episode 4 fail?');
+    // No task was started: Ask never runs the loop.
+    expect(useLoopRun.getState().tasks).toHaveLength(0);
+    act(() => root.unmount());
+    container.remove();
+    delete (globalThis as unknown as { kepler?: unknown }).kepler;
+  });
+});

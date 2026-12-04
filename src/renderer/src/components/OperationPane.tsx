@@ -15,6 +15,7 @@ import { CLOUD_MODELS_COMING_SOON } from '../../../shared/coming-soon';
 import { refusalSentence } from '../../../shared/refusal';
 import { callsOf, proposedOf } from './agent-panes';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
+import { AGENT_ASK } from '@renderer/state/loop-actions';
 import { ModelRow } from './ModelRow';
 import './operation.css';
 
@@ -90,8 +91,11 @@ function CallRow({ call, toolClass }: { readonly call: OperationCall; readonly t
   );
 }
 
-export function OperationPane(): JSX.Element | null {
-  const open = useKeplerStore((state) => state.operationOpen);
+export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' | 'thread' } = {}): JSX.Element | null {
+  const inThread = variant === 'thread';
+  const paneOpen = useKeplerStore((state) => state.operationOpen);
+  /** Inside Home's thread the conversation is always live; as a pane it follows the toggle. */
+  const open = inThread || paneOpen;
   const setOpen = useKeplerStore((state) => state.setOperationOpen);
   const root = useKeplerStore(openRoot);
 
@@ -209,11 +213,19 @@ export function OperationPane(): JSX.Element | null {
     return () => clearInterval(timer);
   }, [state, runId]);
 
-  const start = useCallback((): void => {
+  const start = useCallback((given?: string): void => {
     const channel = bridge();
-    if (channel?.operationRun === undefined) return;
+    const prompt = given ?? draft;
+    if (channel?.operationRun === undefined) {
+      if (given !== undefined) {
+        setAsked(prompt.trim());
+        setState('failed');
+        setNote('the agent is not attached to this window, so nothing was asked');
+      }
+      return;
+    }
     setEntries([]);
-    setAsked(draft.trim() === '' ? null : draft.trim());
+    setAsked(prompt.trim() === '' ? null : prompt.trim());
     setState('running');
     setSource('live');
     setNote(null);
@@ -223,7 +235,7 @@ export function OperationPane(): JSX.Element | null {
     setThought('');
     setElapsed(0);
     void channel
-      .operationRun({ prompt: draft, root })
+      .operationRun({ prompt, root })
       .then((started) => {
         setRunId(started.id);
         runRef.current = started.id;
@@ -242,6 +254,17 @@ export function OperationPane(): JSX.Element | null {
     });
   }, [runId]);
 
+  /** Home's one composer asks through an event; only the conversation in the thread listens. */
+  useEffect(() => {
+    if (!inThread) return undefined;
+    const onAsk = (event: Event): void => {
+      const prompt = (event as CustomEvent<{ prompt?: string }>).detail?.prompt;
+      if (typeof prompt === 'string' && prompt.trim() !== '') start(prompt);
+    };
+    window.addEventListener(AGENT_ASK, onAsk);
+    return () => window.removeEventListener(AGENT_ASK, onAsk);
+  }, [inThread, start]);
+
   /** The record, read back — which is what a stopped run has to be able to do. */
   const readRecord = useCallback((): void => {
     const channel = bridge();
@@ -259,8 +282,78 @@ export function OperationPane(): JSX.Element | null {
   }, [runId]);
 
   if (!open) return null;
-
   const running = state === 'running';
+
+  if (inThread) {
+    // Home's thread: the person's question, the agent's work and answer, and the run's diffs and
+    // trace folded underneath. No head, no tabs, no box of its own: the composer is Home's.
+    return (
+      <section className="operation operation-in-thread" aria-label="Agent" data-operation="thread" data-operation-state={state ?? 'idle'} data-operation-source={source}>
+        {asked === null ? null : <p className="loop-you" data-operation-user="true">{asked}</p>}
+        <article className="loop-reply" aria-label="The agent's reply">
+          <p className="loop-reply-from">Agent</p>
+          {running ? (
+            <p className="operation-working" role="status" data-operation-working="true" data-operation-elapsed={elapsed}>
+              {entries.length === 0 ? `Thinking · ${elapsed}s` : `Working · ${entries.length} step${entries.length === 1 ? '' : 's'} · ${elapsed}s`}
+            </p>
+          ) : null}
+          {catalogue?.scripted === true ? (
+            <p className="operation-note" data-operation-model="scripted" title={CLOUD_MODELS_COMING_SOON}>
+              No model is connected, so the agent runs scripted. Add one in Settings › Models.
+            </p>
+          ) : null}
+          {absence === null ? null : <p className="operation-absence" role="status">{absence}</p>}
+          {note === null || absence !== null ? null : <p className="operation-note" role="status">{note}</p>}
+          {thought.trim() === '' ? null : (
+            <details className="operation-thought" data-operation-thinking="true">
+              <summary className="operation-thought-label">Thinking</summary>
+              <p className="operation-thought-text">{thought.length > 1_200 ? `…${thought.slice(-1_200)}` : thought}</p>
+            </details>
+          )}
+          {live.trim() === '' ? null : (
+            <p className="operation-live" data-operation-live="true" aria-live="polite">
+              {live}
+            </p>
+          )}
+          <ol className="operation-transcript" data-operation-rows={entries.length}>
+            {entries.map((entry) => {
+              const call = callOf(entry);
+              if (call !== null) {
+                const declared = catalogue?.tools.find((one) => one.name === call.tool)?.toolClass ?? null;
+                return <CallRow key={entry.seq} call={call} toolClass={declared} />;
+              }
+              if (entry.kind === 'thinking') return null;
+              const said = entry.kind === 'prose' || entry.kind === 'run-start';
+              return (
+                <li key={entry.seq} className={said ? 'operation-said' : 'operation-status'} data-operation-row={entry.seq} data-operation-kind={entry.kind}>
+                  {entry.say}
+                </li>
+              );
+            })}
+          </ol>
+          {proposedOf(entries).length === 0 ? null : (
+            <details className="loop-more" data-operation-diffs={proposedOf(entries).length}>
+              <summary>{`${proposedOf(entries).length} proposed change${proposedOf(entries).length === 1 ? '' : 's'}`}</summary>
+              <ol className="operation-diff-list">
+                {proposedOf(entries).map((change) => (
+                  <li key={change.id} className="operation-diff" data-operation-diff={change.id}>
+                    <p className="operation-diff-head">{change.file}</p>
+                    {change.patch === null ? null : <pre className="operation-diff-text">{change.patch}</pre>}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+          {running ? (
+            <button type="button" className="loop-action loop-action-text" onClick={stop} data-operation-action="stop">
+              Stop
+            </button>
+          ) : null}
+        </article>
+      </section>
+    );
+  }
+
 
   return (
     <div className="operation-scrim">

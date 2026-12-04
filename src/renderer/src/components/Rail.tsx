@@ -12,6 +12,7 @@ import { rateLine } from '../../../shared/iteration';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 import { useLoopRun, type LoopTask } from '@renderer/state/loop-run';
 import { goBack, goForward, useStationHistory } from '@renderer/state/history';
+import { focusAsk } from '@renderer/state/loop-actions';
 import { ago } from '../stations/loop/loop';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { useWorkbench } from '@renderer/state/workbench';
@@ -82,8 +83,6 @@ export function Rail(): JSX.Element {
   const rest = STATIONS.filter((candidate) => candidate.id !== 'loop');
   const root = useKeplerStore((state) => openRoot(state));
   const folder = root === null ? null : (root.split('/').filter(Boolean).pop() ?? root);
-  const agentOpen = useKeplerStore((state) => state.operationOpen);
-  const setOperationOpen = useKeplerStore((state) => state.setOperationOpen);
 
   const workbenchRoot = useWorkbench((state) => state.root);
   const tasks = useLoopRun((state) => state.tasks);
@@ -235,11 +234,11 @@ export function Rail(): JSX.Element {
           type="button"
           className="rail-station"
           data-rail-agent
-          aria-label="Agent ⌘J"
-          title="Agent ⌘J"
+          aria-label="Ask the agent ⌘J"
+          title="Ask the agent ⌘J"
           aria-keyshortcuts="Meta+J Control+J"
-          aria-pressed={agentOpen}
-          onClick={() => setOperationOpen(!agentOpen)}
+          aria-pressed={false}
+          onClick={() => focusAsk()}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
             <path d="M2.5 3.5h11v7.5H6l-3.5 2.5z" />

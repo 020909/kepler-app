@@ -71,7 +71,7 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 - **Floor bar** (`components/BottomDock.tsx`): the panel tabs on the left, the status on the right, one 28 px bar. The panel opens above it.
 - **Home** (`stations/loop`, after OpenHands' launcher): the mark, the question, one line; the composer (one soft card, mode pills, round send); launcher chips (Open folder, Open dataset); a rail of example cards; recent runs. A run is a **thread** (after T3 Code): the person's sentence as a bubble, Kepler's reply, a folded **Working / Worked for 12s** log with one line per step and no per-step time, then the plan and result as cards, the composer pinned to the floor.
 - **Code** (`stations/code`): an editor layout — a Cursor-style tree (sans names, chevrons, file icons), Monaco full height (follows the theme), and the right column for bindings, workspace and models.
-- **Agent** (`components/OperationPane.tsx`): the same composer as Home and a segmented pane switch; calls as one-line rows with a verdict dot.
+- **One composer** (K29, after Cursor's Agent/Ask and Antigravity's single box): Home's composer is the only place to type. **Run** asks the loop for a task; **Ask** sends the sentence to the agent, whose conversation (`OperationPane variant="thread"`) fills Home's thread. ⌘J, the sidebar's Agent and the palette open Home in Ask. There is no second chat box.
 - **Settings** (`components/CredentialsPanel.tsx`, after T3 Code and OpenWork): a sheet with a grouped section list (General, Agent, Connections, App); the settings registry rendered as grouped rows with a switch, select or field on the right; Models as OpenWork's provider list (status dot, one action per row).
 
 ## Components

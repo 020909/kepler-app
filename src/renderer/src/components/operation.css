@@ -688,3 +688,22 @@
     transform: none;
   }
 }
+
+/* K29: the agent as Home's thread — no box of its own, the same column as a task's thread. */
+:root:root .operation.operation-in-thread {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  gap: var(--space-12);
+}
+
+:root:root .operation-in-thread :is(.operation-absence, .operation-note, .operation-working) {
+  margin: var(--space-8) 0 0;
+}
+
+:root:root .operation-in-thread .operation-transcript {
+  padding: 0;
+}
