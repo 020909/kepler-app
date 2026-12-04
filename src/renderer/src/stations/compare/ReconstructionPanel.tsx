@@ -69,7 +69,7 @@ export function ReconstructionPanel({ root }: ReconstructionPanelProps): JSX.Ele
   if (refusal !== null) {
     return (
       <section className="reconstruct" aria-label="Reconstruction">
-        <p className="reconstruct-refusal mono" data-reconstruct-refusal>
+        <p className="reconstruct-refusal" data-reconstruct-refusal>
           {refusal}
         </p>
       </section>

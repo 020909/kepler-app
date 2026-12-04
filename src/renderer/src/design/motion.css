@@ -211,7 +211,7 @@ details[open] > :not(summary) {
  * a 6 px rise and a 4 px blur, on its expo-out curve. Only on the empty Home: a thread never does it.
  */
 .loop-station.is-idle {
-  background-image: radial-gradient(62% 38% at 50% 0%, color-mix(in srgb, var(--ink) 6%, transparent) 0%, color-mix(in srgb, var(--ink) 2%, transparent) 52%, transparent 100%);
+  background-image: radial-gradient(62% 38% at 50% 0%, color-mix(in srgb, var(--ink) 9%, transparent) 0%, color-mix(in srgb, var(--ink) 3%, transparent) 52%, transparent 100%);
   background-repeat: no-repeat;
 }
 

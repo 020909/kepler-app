@@ -501,7 +501,11 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           machine can actually see: nothing, until a run sheet carries a measured variable
           and an outcome per episode. */}
       {dataset.status === 'idle' && streams.length === 0 && corpus === null ? null : corpus === null ? (
-        <DiscriminateBuilder />
+        /* Folded behind one control, as Cursor and Antigravity keep a filter out of the way until asked. */
+        <details className="episode-filter" data-episode-filter>
+          <summary className="episode-filter-summary">Filter episodes</summary>
+          <DiscriminateBuilder />
+        </details>
       ) : (
         <DiscriminateBar corpus={corpus} condition={DEMO_CONDITION} />
       )}
@@ -534,7 +538,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           {/* The four facts before any click: where this episode is, what the evaluation said,
               how rare that is, and whether another run agreed. */}
           {row === null ? null : (
-            <p className="episode-arrival mono" data-episode-arrival={evidence.evaluation === null ? 'unscored' : evidence.failed.has(row.index) ? 'failed' : 'scored'}>
+            <p className="episode-arrival" data-episode-arrival={evidence.evaluation === null ? 'unscored' : evidence.failed.has(row.index) ? 'failed' : 'scored'}>
               {headerFacts(row, rows, fps, evidence)}
             </p>
           )}

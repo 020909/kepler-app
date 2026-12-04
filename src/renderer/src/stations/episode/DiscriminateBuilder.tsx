@@ -144,7 +144,7 @@ export function DiscriminateBuilder(): JSX.Element {
         <label className="query-field">
           <span className="query-label k-visually-hidden">the outcome</span>
           <select
-            className="query-input mono"
+            className="query-input"
             data-query-field="evaluation"
             value={evaluation ?? ''}
             onChange={(event) => {
@@ -167,7 +167,7 @@ export function DiscriminateBuilder(): JSX.Element {
         </button>
         </div>
       </div>
-      <span className="query-line clamp-1" data-query-line>
+      <span className="query-line clamp-1" data-query-line data-query-empty={draft.value === '' ? 'yes' : 'no'}>
         {`${queryLine(draft)}${score === null ? '' : ` · ${score.measured} of ${score.episodes} episodes measured`}`}
       </span>
 

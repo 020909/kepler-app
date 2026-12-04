@@ -523,3 +523,97 @@
   height: 480px;
   flex: none;
 }
+
+/*
+ * K29, Visualise after Antigravity and Cursor: the filter folds behind one pill, the arrival line is
+ * plain secondary text (no grey bar), the facts line is one line with the rest on hover, and the
+ * sync chip is a neutral chip with a coloured dot instead of an amber block.
+ */
+.episode-filter {
+  margin: 0;
+}
+
+.episode-filter-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  color: var(--body);
+  font-size: var(--type-caption);
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.episode-filter-summary::-webkit-details-marker {
+  display: none;
+}
+
+.episode-filter-summary:hover,
+.episode-filter[open] .episode-filter-summary {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.episode-filter[open] .episode-filter-summary {
+  margin-bottom: var(--space-12);
+}
+
+.query-line[data-query-empty='yes'] {
+  display: none;
+}
+
+:root:root .episode-arrival {
+  padding: 0;
+  border-left: 0;
+  background: none;
+  color: var(--mute);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root .episode-arrival[data-episode-arrival='failed'] {
+  color: var(--fail);
+}
+
+:root:root .episode-arrival::first-letter {
+  text-transform: capitalize;
+}
+
+:root:root .episode-facts {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root .episode-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--body);
+}
+
+:root:root .episode-sync-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--mute);
+}
+
+:root:root .episode-sync[data-sync-basis='assumed'] .episode-sync-badge::before {
+  background: var(--warn);
+}
+
+:root:root .episode-sync[data-sync-basis='measured'] .episode-sync-badge::before {
+  background: var(--pass);
+}

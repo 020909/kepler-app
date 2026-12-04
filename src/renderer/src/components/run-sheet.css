@@ -58,3 +58,26 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
 }
+
+/* K29: the scope sentence is for a screen reader and the hover label, not a line of grey text. */
+:root:root .run-sheet-scope {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:root:root .run-sheet-line {
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+}
+
+:root:root .run-sheet-line::first-letter {
+  text-transform: capitalize;
+}
+
+:root:root .run-sheet-line.is-unknown {
+  color: var(--mute);
+}

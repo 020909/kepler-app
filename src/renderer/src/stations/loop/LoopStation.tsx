@@ -248,7 +248,7 @@ export function LoopStation(): JSX.Element {
     >
       <div className={idle ? 'station-head loop-head' : 'station-head loop-head vh'}>
         {/* The mark at the top of an empty Home: the one place Home is a brand and not a form. */}
-        {idle && iterations.length === 0 ? (
+        {idle ? (
           <div className="loop-empty-frame" data-loop-empty-frame>
             <KeplerMark size={48} title="" className="loop-empty-mark" />
           </div>

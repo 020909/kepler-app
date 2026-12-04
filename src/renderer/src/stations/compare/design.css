@@ -318,3 +318,35 @@
   line-height: var(--leading-micro);
   color: var(--warn);
 }
+
+/*
+ * K29: a caveat is one quiet line with an amber dot, read as a sentence, not a block of amber text
+ * (Antigravity's notices: neutral text, one coloured mark). The full sentence is on hover.
+ */
+:root:root :is(.reconstruct-refusal, .sample-refusal, .design[data-design='unknown'] .design-line, .sample-validity-row.is-trouble, .sample-arrival, .design-form-refusal) {
+  position: relative;
+  padding: 0 0 0 var(--space-16);
+  border: 0;
+  background: none;
+  color: var(--body);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root :is(.reconstruct-refusal, .sample-refusal, .design[data-design='unknown'] .design-line, .sample-validity-row.is-trouble, .sample-arrival, .design-form-refusal)::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: var(--space-2);
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: var(--radius-full);
+  background: var(--warn);
+}
+
+:root:root :is(.reconstruct-refusal, .sample-refusal, .design-line, .sample-validity-row, .sample-arrival, .design-form-refusal, .sample-line, .design-note)::first-letter {
+  text-transform: capitalize;
+}

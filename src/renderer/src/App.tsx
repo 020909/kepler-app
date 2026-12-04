@@ -1,4 +1,7 @@
 import { toggleSidebar, useSidebarHidden } from '@renderer/state/sidebar';
+import { useLoopRun } from '@renderer/state/loop-run';
+import { goBack, goForward } from '@renderer/state/history';
+import { STATION_IDS, stationById } from '@renderer/design/shell';
 import { useAgentKeys } from '@renderer/state/agent-keys';
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { Inspector } from './components/Inspector';
@@ -212,6 +215,31 @@ export function App(): JSX.Element {
    */
   const [paletteOpen, setPaletteOpen] = useState(false);
   const verdicts = useKeplerStore((state) => state.verdicts);
+  const paletteTasks = useLoopRun((state) => state.tasks);
+  /**
+   * The palette is the command centre, as Cursor's and Antigravity's are: every page, every action
+   * this window can take, and every task asked, before any folder is open. Runs join when they exist.
+   */
+  const paletteActions = useMemo(() => {
+    const go = STATION_IDS.map((id) => ({ id: `go:${id}`, label: `Go to ${stationById(id).title}`, detail: 'Page', run: () => useKeplerStore.getState().setStation(id) }));
+    const acts = [
+      { id: 'new-task', label: 'New task', detail: '⌘N', run: () => { useLoopRun.getState().newTask(); useKeplerStore.getState().setStation('loop'); } },
+      { id: 'open-folder', label: 'Open folder', detail: '⌘O', run: () => void openFolderFlow() },
+      { id: 'settings', label: 'Open settings', detail: 'Settings', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings')) },
+      { id: 'shortcuts', label: 'Keyboard shortcuts', detail: '?', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-shortcuts' } })) },
+      { id: 'sidebar', label: 'Show or hide the sidebar', detail: '⌘B', run: () => toggleSidebar() },
+      { id: 'agent', label: 'Toggle the agent', detail: '⌘J', run: () => useKeplerStore.getState().setOperationOpen(!useKeplerStore.getState().operationOpen) },
+      { id: 'back', label: 'Back', detail: '⌘[', run: () => goBack() },
+      { id: 'forward', label: 'Forward', detail: '⌘]', run: () => goForward() },
+    ];
+    const tasks = paletteTasks.slice(0, 20).map((task) => ({
+      id: `task:${task.id}`,
+      label: task.asked,
+      detail: 'Task',
+      run: () => { useLoopRun.getState().open(task.id); useKeplerStore.getState().setStation('loop'); },
+    }));
+    return [...acts, ...tasks, ...go];
+  }, [paletteTasks]);
   const paletteItems = useMemo(
     () =>
       paletteIndex({
@@ -220,14 +248,22 @@ export function App(): JSX.Element {
         datasets: [],
         embodiments: [],
         signals: [],
-        actions: [],
+        actions: paletteActions.map(({ id, label, detail }) => ({ id, label, detail })),
       }),
-    [verdicts],
+    [verdicts, paletteActions],
   );
-  const chooseFromPalette = useCallback((item: { readonly kind: keyof typeof PALETTE_KIND_STATIONS }) => {
-    setPaletteOpen(false);
-    useKeplerStore.getState().setStation(PALETTE_KIND_STATIONS[item.kind]);
-  }, []);
+  const chooseFromPalette = useCallback(
+    (item: { readonly kind: keyof typeof PALETTE_KIND_STATIONS; readonly id?: string }) => {
+      setPaletteOpen(false);
+      const action = item.kind === 'action' ? paletteActions.find((one) => one.id === item.id) : undefined;
+      if (action !== undefined) {
+        action.run();
+        return;
+      }
+      useKeplerStore.getState().setStation(PALETTE_KIND_STATIONS[item.kind]);
+    },
+    [paletteActions],
+  );
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       // ⌘⇧P, as Cursor binds it: ⌘K is the actions over the open folder, and later inline edit.
