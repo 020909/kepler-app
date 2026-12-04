@@ -1,6 +1,8 @@
 import { useMemo, useState, type JSX } from 'react';
+import type { DatasetQuality, EpisodeQuality } from '../../../../main/data/quality.ts';
 import { Database, FolderOpen, Import, Sparkles, type LucideIcon } from 'lucide-react';
 import './data.css';
+import { HubImport } from './HubImport';
 import {
   NO_FILTER,
   applyFilter,
@@ -37,11 +39,13 @@ const ROW_HEIGHT = 44;
 const VIEWPORT = 528;
 
 export interface DataAction {
-  readonly kind: 'open-folder' | 'generate' | 'import' | 'save-slice' | 'exclude';
+  readonly kind: 'open-folder' | 'generate' | 'import' | 'save-slice' | 'exclude' | 'new-version';
   /** The slice, when the action is saving one. */
   readonly episodes?: readonly number[];
   /** The excluded episode, when the action is an exclusion. */
   readonly episode?: number;
+  /** The quality flag the exclusion was made for, so the ledger names its reason. */
+  readonly flag?: string | null;
 }
 
 export interface DataStationProps {
@@ -50,18 +54,33 @@ export interface DataStationProps {
   readonly onAction?: (action: DataAction) => void;
   /** The files an import wizard was pointed at. Null until the wizard is opened. */
   readonly importFiles?: readonly string[] | null;
+  /** K31 (M2): every episode measured and ranked worst first, or null while it is read. */
+  readonly quality?: DatasetQuality | null;
+  /** The sentence the last action answered with. */
+  readonly notice?: string | null;
+  /** Compare this dataset with another folder; absent where there is nothing to compare. */
+  readonly onCompare?: (() => void) | undefined;
+  /** What the page adds under the station: the dataset diff, when one was asked for. */
+  readonly footer?: JSX.Element | null;
 }
 
 /** One glyph per way in, so the three cards read at a glance. */
 const WAY_ICONS: Readonly<Record<string, LucideIcon>> = { 'open-folder': FolderOpen, import: Import, generate: Sparkles };
 
-export function DataStation({ source, onAction, importFiles = null }: DataStationProps): JSX.Element {
+export function DataStation({ source, onAction, importFiles = null, quality = null, notice = null, onCompare, footer = null }: DataStationProps): JSX.Element {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [worstFirst, setWorstFirst] = useState(false);
+  const ranked = useMemo(() => new Map<number, { rank: number; quality: EpisodeQuality }>((quality?.episodes ?? []).map((entry, rank) => [entry.episode, { rank, quality: entry }])), [quality]);
   const [scrollTop, setScrollTop] = useState(0);
   const [excluded, setExcluded] = useState<readonly number[]>([]);
 
   const episodes = source.status === 'ready' ? source.episodes.filter((episode) => !excluded.includes(episode.index)) : [];
-  const selected = useMemo(() => applyFilter(episodes, filter), [episodes, filter]);
+  const filtered = useMemo(() => applyFilter(episodes, filter), [episodes, filter]);
+  /** Worst first: the quality ranking's order, flagged episodes on top, the rest as they were. */
+  const selected = useMemo(
+    () => (worstFirst ? [...filtered].sort((a, b) => (ranked.get(a.index)?.rank ?? 1e9) - (ranked.get(b.index)?.rank ?? 1e9)) : filtered),
+    [filtered, ranked, worstFirst],
+  );
   const window = visibleWindow({ rows: selected.length, scrollTop, viewportHeight: VIEWPORT, rowHeight: ROW_HEIGHT, overscan: OVERSCAN });
   const findings = source.status === 'ready' ? source.findings : [];
 
@@ -73,6 +92,7 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
           <h1 className="station-title" id="data-title">
             Data
           </h1>
+          <HubImport />
         </header>
         <div className="data-empty">
           <span className="empty-icon" aria-hidden="true">
@@ -167,6 +187,14 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
             .filter((part): part is string => typeof part === 'string' && part !== '' && part !== 'unknown')
             .join(' · ')}
         </p>
+        <div className="data-head-actions">
+          {onCompare === undefined ? null : (
+            <button type="button" className="model-test-pill" data-data-compare="" title="Compare this dataset with another folder: episodes added and removed, features that shifted, quality on each side" onClick={onCompare}>
+              Compare with…
+            </button>
+          )}
+          <HubImport />
+        </div>
       </header>
 
       <div className="data-filters" role="group" aria-label="Filter episodes">
@@ -194,6 +222,17 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
             {tag}
           </button>
         ))}
+        <button
+          type="button"
+          className="data-filter"
+          aria-pressed={worstFirst}
+          data-filter-worst=""
+          disabled={quality === null}
+          title={quality?.sentence ?? 'Measuring every episode'}
+          onClick={() => setWorstFirst(!worstFirst)}
+        >
+          Worst first
+        </button>
         <details className="data-more" data-data-more>
           <summary className="data-more-summary">More filters</summary>
           <div className="data-more-body">
@@ -228,7 +267,7 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
             <span>Episode</span>
             <span>Length</span>
             <span>Outcome</span>
-            <span>Skew</span>
+            <span>Quality</span>
           </div>
           <div
             className="data-list-window"
@@ -267,7 +306,7 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
                       </span>
                     )}
                   </span>
-                  <span className="data-row-skew">{episode.skewMs === null ? <span className="unmeasured" title="not measured">not measured</span> : `${episode.skewMs} ms`}</span>
+                  <QualityCell entry={ranked.get(episode.index)?.quality ?? null} measured={quality !== null} onExclude={(flag) => onAction?.({ kind: 'exclude', episode: episode.index, flag })} />
                 </div>
               ))}
             </div>
@@ -310,6 +349,27 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
           <button type="button" className="data-action" data-slice-save="" disabled={slice.episodes.length === 0} onClick={() => onAction?.({ kind: 'save-slice', episodes: slice.episodes })}>
             Save this slice
           </button>
+          {quality === null ? null : (
+            <p className="data-none" data-quality-line="" title={quality.sentence}>
+              {quality.line}
+            </p>
+          )}
+          {quality === null || quality.episodes.every((entry) => entry.flags.length === 0) ? null : (
+            <button
+              type="button"
+              className="data-action"
+              data-new-version=""
+              title="Write a new dataset version without the flagged episodes, with LeRobot's own editor; this one is never changed"
+              onClick={() => onAction?.({ kind: 'new-version', episodes: quality.episodes.filter((entry) => entry.flags.length > 0).map((entry) => entry.episode) })}
+            >
+              {`New version without ${quality.episodes.filter((entry) => entry.flags.length > 0).length} flagged`}
+            </button>
+          )}
+          {notice === null ? null : (
+            <p className="data-none" data-data-notice="" title={notice}>
+              {notice}
+            </p>
+          )}
         </div>
       </div>
 
@@ -367,7 +427,17 @@ export function DataStation({ source, onAction, importFiles = null }: DataStatio
         </p>
       )}
 
-      {findings.length === 0 ? null : <ExcludeControl findings={findings} onExclude={(episode) => setExcluded([...excluded, episode])} />}
+      {footer}
+      {findings.length === 0 ? null : (
+        <ExcludeControl
+          findings={findings}
+          onExclude={(episode) => {
+            setExcluded([...excluded, episode]);
+            /** K31: the exclusion is also written to the ledger; before, it only hid the row. */
+            onAction?.({ kind: 'exclude', episode });
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -383,5 +453,25 @@ function ExcludeControl({ findings, onExclude }: { readonly findings: readonly D
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * One row's quality: its worst flag in one line, every flag's sentence on hover, and Exclude beside
+ * it. An unflagged episode says nothing; one not yet measured says so.
+ */
+function QualityCell(props: { readonly entry: EpisodeQuality | null; readonly measured: boolean; readonly onExclude: (flag: string) => void }): JSX.Element {
+  if (props.entry === null) {
+    return <span className="data-row-skew unmeasured">{props.measured ? '' : 'measuring'}</span>;
+  }
+  const [worst, ...rest] = props.entry.flags;
+  if (worst === undefined) return <span className="data-row-skew" />;
+  return (
+    <span className="data-row-skew data-quality" data-quality-flag={worst.code} title={props.entry.flags.map((flag) => flag.sentence).join('\n')}>
+      <span className="data-quality-line">{rest.length === 0 ? worst.line : `${worst.line} +${rest.length}`}</span>
+      <button type="button" className="data-quality-exclude" data-exclude-episode={props.entry.episode} onClick={() => props.onExclude(worst.code)}>
+        Exclude
+      </button>
+    </span>
   );
 }

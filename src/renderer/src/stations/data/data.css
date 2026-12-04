@@ -684,3 +684,79 @@
   font-size: var(--type-caption);
   padding: 0 var(--space-8);
 }
+
+/* K31 (M2): the quality cell, its worst flag in one line and Exclude on hover. */
+.data-quality {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  color: var(--warn);
+}
+
+.data-quality-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-quality {
+  position: relative;
+}
+
+.data-quality-exclude {
+  position: absolute;
+  right: 0;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--elevated);
+  color: var(--mute);
+  font-size: var(--type-caption);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--motion-hover) var(--ease-hover);
+}
+
+.data-row:hover .data-quality-exclude,
+.data-quality-exclude:focus-visible {
+  opacity: 1;
+}
+
+.data-quality-exclude:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.data-head-actions {
+  display: flex;
+  gap: var(--space-8);
+  margin-left: auto;
+}
+
+/* "Worst first" is a sentence, not a title, whatever the filter row's transform says. */
+.data-filter[data-filter-worst] {
+  text-transform: none;
+}
+
+
+.data-diff {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.data-diff-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4) var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.data-diff-rows > li {
+  display: flex;
+  justify-content: space-between;
+  color: var(--body);
+  font-size: var(--type-caption);
+}

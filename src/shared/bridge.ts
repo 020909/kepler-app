@@ -30,6 +30,10 @@ import type { ModelTestScoreView } from '../main/ipc/model-test.ts';
 import type { ModelTestCheck, ModelTestRecord } from '../main/model-test/kaggle-eval.ts';
 import type { Comparison } from '../main/model-test/score.ts';
 import type { SignedModelTest } from '../main/model-test/sign.ts';
+import type { DatasetQuality, EpisodeSignal } from '../main/data/quality.ts';
+import type { ExcludeAnswer } from '../main/ipc/data.ts';
+import type { NewVersionAnswer } from '../main/data/edit.ts';
+import type { DatasetDiff } from '../main/data/diff.ts';
 import type { HubModelCard, ModelTestRequest } from './model-test.ts';
 import type { SweepDefinition, SweepRecord } from './sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
@@ -290,6 +294,14 @@ export interface KeplerBridge {
    * beat on screen is the product's own argument about the folder in front of the room.
    */
   audit(request: AuditRequest): Promise<AuditReport>;
+  /** K31 (M2): ranked data quality, an exclusion into the ledger, and a saved slice. */
+  dataQuality(request: { readonly root: string }): Promise<DatasetQuality>;
+  dataExclude(request: { readonly root: string; readonly episode: number; readonly flag?: string | null }): Promise<ExcludeAnswer>;
+  dataSaveSlice(request: { readonly root: string; readonly episodes: readonly number[] }): Promise<{ path: string; sentence: string }>;
+  dataNewVersion(request: { readonly root: string; readonly episodes: readonly number[] }): Promise<NewVersionAnswer>;
+  dataDiff(request: { readonly left: string; readonly right: string }): Promise<DatasetDiff>;
+  dataEpisode(request: { readonly root: string; readonly episode: number }): Promise<EpisodeSignal | null>;
+
 
   /**
    * The folder a person chooses, from the platform's own dialog. Null when they cancel,

@@ -363,7 +363,7 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
           deps.corpusRigs,
         ),
     },
-    { name: 'data', register: (ipcMain) => registerDataIpc(ipcMain) },
+    { name: 'data', register: (ipcMain) => registerDataIpc(ipcMain, deps.userData) },
     { name: 'search', register: (ipcMain) => registerSearchIpc(ipcMain, deps.search), tools: searchTools(deps.search) },
     { name: 'claim', register: (ipcMain) => registerClaimIpc(ipcMain), tools: claimTools() },
     { name: 'takes', register: (ipcMain) => registerTakesIpc(ipcMain, deps.ledger, deps.takes), tools: takeTools(deps.ledger) },

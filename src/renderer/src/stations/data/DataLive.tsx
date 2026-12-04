@@ -1,0 +1,106 @@
+import { useEffect, useState, type JSX } from 'react';
+import type { DatasetState } from '@renderer/state/episodes';
+import { dataSourceOf } from '@renderer/components/data-source';
+import { refusalSentence } from '../../../../shared/refusal.ts';
+import { chooseFolder } from '@renderer/state/open-folder';
+import type { DatasetDiff } from '../../../../main/data/diff.ts';
+import type { DatasetQuality } from '../../../../main/data/quality.ts';
+import { DataStation, type DataAction } from './DataStation';
+import type { DataFinding, DataSource } from './data';
+
+/**
+ * The Data station over the open dataset, with the two things a pure view cannot do (K31, M2):
+ * read the audit and the quality ranking from the main process, and carry out Exclude and Save
+ * slice. Before K31 the audit list was always empty and both actions did nothing; now an exclusion is
+ * a ledger row and a slice is a file, and each answers with the sentence that says where it went.
+ */
+export function DataStationLive(props: { readonly dataset: DatasetState; readonly onRoute: (action: DataAction) => void }): JSX.Element {
+  const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  const base = dataSourceOf(props.dataset);
+  const root = base.status === 'ready' ? base.root : null;
+  const [findings, setFindings] = useState<readonly DataFinding[]>([]);
+  const [quality, setQuality] = useState<DatasetQuality | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [diff, setDiff] = useState<DatasetDiff | null>(null);
+
+  useEffect(() => {
+    setFindings([]);
+    setQuality(null);
+    setNotice(null);
+    if (root === null) return;
+    let cancelled = false;
+    if (typeof bridge?.audit === 'function') {
+      void bridge
+        .audit({ root, budgetMs: 10_000 })
+        .then((report) => {
+          if (cancelled) return;
+          setFindings(
+            report.flags.map((flag) => ({ code: flag.kind, severity: 'warning' as const, episode: flag.episode, frame: flag.frame, reason: flag.detail })),
+          );
+        })
+        .catch(() => undefined);
+    }
+    if (typeof bridge?.dataQuality === 'function') {
+      void bridge
+        .dataQuality({ root })
+        .then((answer) => !cancelled && setQuality(answer))
+        .catch((error: unknown) => !cancelled && setNotice(refusalSentence(error)));
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [bridge, root]);
+
+  const source: DataSource = base.status === 'ready' ? { ...base, findings } : base;
+
+  const act = async (action: DataAction): Promise<void> => {
+    if (root === null || (action.kind !== 'save-slice' && action.kind !== 'exclude' && action.kind !== 'new-version')) {
+      props.onRoute(action);
+      return;
+    }
+    try {
+      if (action.kind === 'save-slice' && typeof bridge?.dataSaveSlice === 'function') {
+        setNotice((await bridge.dataSaveSlice({ root, episodes: action.episodes ?? [] })).sentence);
+      } else if (action.kind === 'new-version' && typeof bridge?.dataNewVersion === 'function') {
+        const answer = await bridge.dataNewVersion({ root, episodes: action.episodes ?? [] });
+        setNotice(answer.written ? answer.sentence : `${answer.sentence} ${answer.command}`);
+      } else if (action.kind === 'exclude' && action.episode !== undefined && typeof bridge?.dataExclude === 'function') {
+        setNotice((await bridge.dataExclude({ root, episode: action.episode, flag: action.flag ?? null })).sentence);
+      }
+    } catch (error) {
+      setNotice(refusalSentence(error));
+    }
+  };
+
+  const compare = async (): Promise<void> => {
+    if (root === null || typeof bridge?.dataDiff !== 'function') return;
+    const other = await chooseFolder();
+    if (other === null) return;
+    try {
+      setDiff(await bridge.dataDiff({ left: root, right: other }));
+    } catch (error) {
+      setNotice(refusalSentence(error));
+    }
+  };
+
+  const footer = (
+    <>
+      {diff === null ? null : (
+        <section className="data-diff" data-data-diff="" aria-label="Dataset diff">
+          <p className="data-heading" title={diff.sentence}>{`Compared with ${diff.right.root.split('/').pop() ?? diff.right.root}: ${diff.line}`}</p>
+          <ul className="data-diff-rows">
+            {diff.shifts.filter((shift) => shift.flagged).slice(0, 8).map((shift) => (
+              <li key={shift.feature} title={`${shift.feature}: mean ${shift.leftMean.toFixed(3)} → ${shift.rightMean.toFixed(3)}`}>
+                <span>{shift.feature}</span>
+                <span className="data-row-unit">{`${shift.d >= 0 ? '+' : '−'}${Math.abs(shift.d).toFixed(2)} sd`}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="data-none">{`Quality flags: ${diff.left.flagged} of ${diff.left.episodes} here, ${diff.right.flagged} of ${diff.right.episodes} there`}</p>
+        </section>
+      )}
+    </>
+  );
+
+  return <DataStation source={source} quality={quality} notice={notice} footer={footer} onAction={(action) => void act(action)} onCompare={root === null ? undefined : () => void compare()} />;
+}

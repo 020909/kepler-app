@@ -1,0 +1,406 @@
+/**
+ * Data quality, ranked worst first (K31, M2).
+ *
+ * Every number here is signal maths over a LeRobot v3 dataset's own parquet, on the CPU, with no
+ * model: the cheap checks the 2025–2026 curation papers and the community's small tools agree on
+ * (RINSE's smoothness, a spectral score, idle time, frozen joints, sync gaps, saturation, length).
+ * Each episode gets its numbers and a list of flags, each flag naming the metric and the threshold
+ * it crossed, so a row's place in the ranking can always be explained in one sentence.
+ *
+ *   idle         seconds the action barely moves at the start or the end (trim candidates)
+ *   frozen       state dimensions that never change while others do (a dead joint or a dead encoder)
+ *   smoothness   SPARC of the action speed profile (Balasubramanian 2015): more negative is jerkier
+ *   high-freq    share of action-velocity power above a quarter of the frame rate (shaky teleop)
+ *   gaps         frames whose timestamp step is over 1.5 frame periods (dropped frames)
+ *   saturated    share of frames with an action at the dataset's own min or max (clipping)
+ *   short        under 40% of the dataset's median length (an aborted take)
+ *
+ * Thresholds are relative to the dataset where that is the honest reading (smoothness and
+ * high-frequency use robust z-scores against the dataset's own median), and absolute where the
+ * quantity is physical (seconds, frame periods).
+ */
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { readDatasetIndex } from '../lerobot/index.ts';
+import { hasColumn, parquetColumns, readParquetRows, toNumber } from '../lerobot/parquet.ts';
+
+export interface EpisodeSignal {
+  readonly episode: number;
+  readonly timestamps: readonly number[];
+  readonly states: readonly (readonly number[])[];
+  readonly actions: readonly (readonly number[])[];
+}
+
+export type QualityFlagCode = 'idle' | 'frozen' | 'jerky' | 'high-freq' | 'gaps' | 'saturated' | 'short';
+
+export interface QualityFlag {
+  readonly code: QualityFlagCode;
+  /** One line for the table. */
+  readonly line: string;
+  /** The sentence for the hover: the number, the threshold and what it usually means. */
+  readonly sentence: string;
+  /** How bad, 0 to 1, so flags of one kind can be ranked against each other. */
+  readonly weight: number;
+}
+
+export interface EpisodeQuality {
+  readonly episode: number;
+  readonly frames: number;
+  readonly seconds: number;
+  readonly idleHeadSeconds: number;
+  readonly idleTailSeconds: number;
+  readonly frozenJoints: readonly number[];
+  readonly sparc: number | null;
+  readonly highFreqShare: number | null;
+  readonly gaps: number;
+  readonly saturatedShare: number;
+  readonly flags: readonly QualityFlag[];
+  /** Higher is worse; the ranking key. */
+  readonly score: number;
+}
+
+export interface DatasetQuality {
+  readonly root: string;
+  readonly fps: number;
+  readonly episodes: readonly EpisodeQuality[];
+  /** Episodes the budget did not reach, so a partial ranking says it is partial. */
+  readonly unread: number;
+  readonly line: string;
+  readonly sentence: string;
+}
+
+// Signal maths ------------------------------------------------------------------------------------
+
+/** In-place radix-2 FFT over real and imaginary arrays whose length is a power of two. */
+export function fft(re: Float64Array, im: Float64Array): void {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i += 1) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j]!, re[i]!];
+      [im[i], im[j]] = [im[j]!, im[i]!];
+    }
+  }
+  for (let size = 2; size <= n; size <<= 1) {
+    const angle = (-2 * Math.PI) / size;
+    for (let start = 0; start < n; start += size) {
+      for (let k = 0; k < size / 2; k += 1) {
+        const wr = Math.cos(angle * k);
+        const wi = Math.sin(angle * k);
+        const a = start + k;
+        const b = a + size / 2;
+        const tr = re[b]! * wr - im[b]! * wi;
+        const ti = re[b]! * wi + im[b]! * wr;
+        re[b] = re[a]! - tr;
+        im[b] = im[a]! - ti;
+        re[a] = re[a]! + tr;
+        im[a] = im[a]! + ti;
+      }
+    }
+  }
+}
+
+function magnitudes(signal: readonly number[], padTo: number): Float64Array {
+  let n = 1;
+  while (n < padTo) n <<= 1;
+  const re = new Float64Array(n);
+  const im = new Float64Array(n);
+  signal.forEach((value, index) => {
+    re[index] = value;
+  });
+  fft(re, im);
+  const out = new Float64Array(n / 2 + 1);
+  for (let k = 0; k <= n / 2; k += 1) out[k] = Math.hypot(re[k]!, im[k]!);
+  return out;
+}
+
+/** Per-frame speed of a vector signal: the norm of the first difference, times the frame rate. */
+export function speedProfile(vectors: readonly (readonly number[])[], fps: number): number[] {
+  const speeds: number[] = [];
+  for (let i = 1; i < vectors.length; i += 1) {
+    const a = vectors[i - 1]!;
+    const b = vectors[i]!;
+    let sum = 0;
+    for (let d = 0; d < Math.min(a.length, b.length); d += 1) sum += (b[d]! - a[d]!) ** 2;
+    speeds.push(Math.sqrt(sum) * fps);
+  }
+  return speeds;
+}
+
+/**
+ * SPARC, the spectral arc length of a speed profile (Balasubramanian et al. 2015): the length of the
+ * normalised magnitude spectrum up to an adaptive cutoff (amplitude above 5%, at most 10 Hz). A
+ * smooth movement has a compact spectrum and a value near -1.5; tremor and corrections push it more
+ * negative. Null for a profile too short or too still to have a spectrum.
+ */
+export function sparc(speeds: readonly number[], fps: number, cutoffHz = 10, threshold = 0.05): number | null {
+  if (speeds.length < 8 || Math.max(...speeds) <= 1e-9) return null;
+  const spectrum = magnitudes(speeds, speeds.length * 4);
+  const peak = Math.max(...spectrum);
+  if (peak <= 0) return null;
+  const bins = spectrum.length;
+  const hzPerBin = fps / 2 / (bins - 1);
+  const maxBin = Math.min(bins - 1, Math.floor(cutoffHz / hzPerBin));
+  let last = 0;
+  for (let k = 0; k <= maxBin; k += 1) if (spectrum[k]! / peak >= threshold) last = k;
+  if (last < 1) return 0;
+  const span = last * hzPerBin;
+  let length = 0;
+  for (let k = 1; k <= last; k += 1) {
+    const df = hzPerBin / span;
+    const dm = (spectrum[k]! - spectrum[k - 1]!) / peak;
+    length += Math.sqrt(df * df + dm * dm);
+  }
+  return -length;
+}
+
+/** Share of the power of a signal above a frequency, from its magnitude spectrum. */
+export function powerAbove(signal: readonly number[], fps: number, hz: number): number | null {
+  if (signal.length < 8) return null;
+  const mean = signal.reduce((a, b) => a + b, 0) / signal.length;
+  const spectrum = magnitudes(
+    signal.map((value) => value - mean),
+    signal.length,
+  );
+  const hzPerBin = fps / 2 / (spectrum.length - 1);
+  let total = 0;
+  let high = 0;
+  for (let k = 1; k < spectrum.length; k += 1) {
+    const power = spectrum[k]! ** 2;
+    total += power;
+    if (k * hzPerBin > hz) high += power;
+  }
+  return total <= 0 ? null : high / total;
+}
+
+function median(values: readonly number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
+/** Robust z: distance from the median in units of 1.4826 × the median absolute deviation. */
+function robustZ(value: number, values: readonly number[]): number {
+  const centre = median(values);
+  const mad = median(values.map((entry) => Math.abs(entry - centre))) * 1.4826;
+  return mad <= 1e-12 ? 0 : (value - centre) / mad;
+}
+
+// Per-episode metrics ----------------------------------------------------------------------------
+
+interface RawMetrics {
+  episode: number;
+  frames: number;
+  seconds: number;
+  idleHeadSeconds: number;
+  idleTailSeconds: number;
+  frozenJoints: number[];
+  sparc: number | null;
+  highFreqShare: number | null;
+  gaps: number;
+  saturatedShare: number;
+}
+
+function rawMetrics(signal: EpisodeSignal, fps: number, bounds: { min: number[]; max: number[] } | null): RawMetrics {
+  const frames = signal.actions.length;
+  const speeds = speedProfile(signal.actions, fps);
+  /** Idle: speed under 5% of the episode's own 95th percentile speed, counted from each end. */
+  const sorted = [...speeds].sort((a, b) => a - b);
+  const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
+  const still = (speed: number): boolean => speed <= 0.05 * p95;
+  let head = 0;
+  while (head < speeds.length && still(speeds[head]!)) head += 1;
+  let tail = 0;
+  while (tail < speeds.length - head && still(speeds[speeds.length - 1 - tail]!)) tail += 1;
+
+  const width = signal.states[0]?.length ?? 0;
+  const ranges: number[] = [];
+  for (let d = 0; d < width; d += 1) {
+    let low = Number.POSITIVE_INFINITY;
+    let high = Number.NEGATIVE_INFINITY;
+    for (const state of signal.states) {
+      const value = state[d] ?? 0;
+      if (value < low) low = value;
+      if (value > high) high = value;
+    }
+    ranges.push(high - low);
+  }
+  const moving = ranges.some((range) => range > 1e-6);
+  const frozenJoints = moving ? ranges.map((range, index) => (range <= 1e-9 ? index : -1)).filter((index) => index >= 0) : [];
+
+  let gaps = 0;
+  for (let i = 1; i < signal.timestamps.length; i += 1) {
+    if (fps > 0 && signal.timestamps[i]! - signal.timestamps[i - 1]! > 1.5 / fps) gaps += 1;
+  }
+
+  let saturated = 0;
+  if (bounds !== null) {
+    for (const action of signal.actions) {
+      if (action.some((value, d) => Math.abs(value - bounds.min[d]!) < 1e-9 || Math.abs(value - bounds.max[d]!) < 1e-9)) saturated += 1;
+    }
+  }
+  const velocity = speeds;
+  return {
+    episode: signal.episode,
+    frames,
+    seconds: fps > 0 ? frames / fps : 0,
+    idleHeadSeconds: fps > 0 ? head / fps : 0,
+    idleTailSeconds: fps > 0 ? tail / fps : 0,
+    frozenJoints,
+    sparc: sparc(speeds, fps),
+    highFreqShare: powerAbove(velocity, fps, fps / 4),
+    gaps,
+    saturatedShare: frames === 0 ? 0 : saturated / frames,
+  };
+}
+
+/** The flags for one episode, against the dataset it belongs to. */
+function flagsFor(metrics: RawMetrics, all: readonly RawMetrics[]): QualityFlag[] {
+  const flags: QualityFlag[] = [];
+  const idle = metrics.idleHeadSeconds + metrics.idleTailSeconds;
+  if (idle >= 2 || (metrics.seconds > 0 && idle / metrics.seconds >= 0.25)) {
+    flags.push({
+      code: 'idle',
+      line: `${idle.toFixed(1)} s idle`,
+      sentence: `The action barely moves for ${metrics.idleHeadSeconds.toFixed(1)} s at the start and ${metrics.idleTailSeconds.toFixed(1)} s at the end (${Math.round((idle / Math.max(metrics.seconds, 1e-9)) * 100)}% of the episode); trimming it removes frames that teach the policy to wait.`,
+      weight: Math.min(1, idle / Math.max(metrics.seconds, 1e-9)),
+    });
+  }
+  if (metrics.frozenJoints.length > 0) {
+    flags.push({
+      code: 'frozen',
+      line: `${metrics.frozenJoints.length} frozen joint${metrics.frozenJoints.length === 1 ? '' : 's'}`,
+      sentence: `State dimension${metrics.frozenJoints.length === 1 ? '' : 's'} ${metrics.frozenJoints.join(', ')} never change in this episode while others do: usually a dead encoder or an unplugged motor.`,
+      weight: 1,
+    });
+  }
+  const sparcs = all.map((entry) => entry.sparc).filter((value): value is number => value !== null);
+  if (metrics.sparc !== null && sparcs.length >= 5) {
+    const z = robustZ(metrics.sparc, sparcs);
+    if (z <= -2.5) {
+      flags.push({
+        code: 'jerky',
+        line: 'Jerky',
+        sentence: `The action's smoothness (SPARC ${metrics.sparc.toFixed(2)}) is ${Math.abs(z).toFixed(1)} robust deviations worse than this dataset's median (${median(sparcs).toFixed(2)}): corrections and tremor the policy will copy.`,
+        weight: Math.min(1, Math.abs(z) / 6),
+      });
+    }
+  }
+  const shares = all.map((entry) => entry.highFreqShare).filter((value): value is number => value !== null);
+  if (metrics.highFreqShare !== null && shares.length >= 5) {
+    const z = robustZ(metrics.highFreqShare, shares);
+    if (z >= 2.5 && metrics.highFreqShare > 0.1) {
+      flags.push({
+        code: 'high-freq',
+        line: 'Shaky',
+        sentence: `${Math.round(metrics.highFreqShare * 100)}% of the action's motion is above a quarter of the frame rate, ${z.toFixed(1)} robust deviations over this dataset's median: shaky teleoperation.`,
+        weight: Math.min(1, z / 6),
+      });
+    }
+  }
+  if (metrics.gaps > 0) {
+    flags.push({
+      code: 'gaps',
+      line: `${metrics.gaps} dropped frame${metrics.gaps === 1 ? '' : 's'}`,
+      sentence: `${metrics.gaps} timestamp step${metrics.gaps === 1 ? ' is' : 's are'} longer than 1.5 frame periods: frames were dropped while recording, so the action and the cameras are out of step there.`,
+      weight: Math.min(1, metrics.gaps / 10),
+    });
+  }
+  if (metrics.saturatedShare >= 0.05) {
+    flags.push({
+      code: 'saturated',
+      line: `${Math.round(metrics.saturatedShare * 100)}% at the limit`,
+      sentence: `${Math.round(metrics.saturatedShare * 100)}% of frames have an action at this dataset's own minimum or maximum: the command was clipped, so the recorded action is not what the operator asked for.`,
+      weight: Math.min(1, metrics.saturatedShare),
+    });
+  }
+  const lengths = all.map((entry) => entry.frames);
+  const typical = median(lengths);
+  if (typical > 0 && metrics.frames < 0.4 * typical) {
+    flags.push({
+      code: 'short',
+      line: 'Short',
+      sentence: `${metrics.frames} frames against a median of ${Math.round(typical)}: usually an aborted take.`,
+      weight: 1 - metrics.frames / typical,
+    });
+  }
+  return flags;
+}
+
+// Reading the dataset -----------------------------------------------------------------------------
+
+function vector(value: unknown): number[] {
+  if (Array.isArray(value)) return value.map((entry) => toNumber(entry));
+  if (ArrayBuffer.isView(value)) return Array.from(value as unknown as ArrayLike<number>, (entry) => Number(entry));
+  return [];
+}
+
+/** Every episode's timestamps, states and actions, across every data file, within a time budget. */
+export async function readEpisodeSignals(root: string, budgetMs = 20_000): Promise<{ signals: EpisodeSignal[]; fps: number; total: number }> {
+  const started = Date.now();
+  const index = await readDatasetIndex(root);
+  const info = JSON.parse(await readFile(path.join(root, 'meta/info.json'), 'utf8')) as { fps?: number; total_episodes?: number };
+  const fps = typeof info.fps === 'number' ? info.fps : 0;
+  const byEpisode = new Map<number, { timestamps: number[]; states: number[][]; actions: number[][] }>();
+  for (const file of index.dataFiles.map((entry) => path.join(root, entry))) {
+    if (Date.now() - started > budgetMs) break;
+    const columns = await parquetColumns(file);
+    const wanted = ['episode_index', 'timestamp', 'observation.state', 'action'].filter((name) => hasColumn(columns, name));
+    if (!wanted.includes('episode_index') || !wanted.includes('action')) continue;
+    for (const row of await readParquetRows(file, wanted)) {
+      const episode = toNumber(row['episode_index']);
+      let entry = byEpisode.get(episode);
+      if (entry === undefined) {
+        entry = { timestamps: [], states: [], actions: [] };
+        byEpisode.set(episode, entry);
+      }
+      entry.timestamps.push(toNumber(row['timestamp']));
+      entry.states.push(vector(row['observation.state']));
+      entry.actions.push(vector(row['action']));
+    }
+  }
+  const signals = [...byEpisode.entries()].sort((a, b) => a[0] - b[0]).map(([episode, entry]) => ({ episode, ...entry }));
+  return { signals, fps, total: typeof info.total_episodes === 'number' ? info.total_episodes : signals.length };
+}
+
+/** Rank already-read episodes. Exported so tests can drive it with synthetic signals. */
+export function rankQuality(signals: readonly EpisodeSignal[], fps: number): EpisodeQuality[] {
+  const width = signals[0]?.actions[0]?.length ?? 0;
+  const min = new Array<number>(width).fill(Number.POSITIVE_INFINITY);
+  const max = new Array<number>(width).fill(Number.NEGATIVE_INFINITY);
+  for (const signal of signals) {
+    for (const action of signal.actions) {
+      for (let d = 0; d < width; d += 1) {
+        const value = action[d] ?? 0;
+        if (value < min[d]!) min[d] = value;
+        if (value > max[d]!) max[d] = value;
+      }
+    }
+  }
+  const bounds = width > 0 ? { min, max } : null;
+  const raw = signals.map((signal) => rawMetrics(signal, fps, bounds));
+  return raw
+    .map((metrics) => {
+      const flags = flagsFor(metrics, raw);
+      return { ...metrics, flags, score: flags.length + flags.reduce((sum, flag) => sum + flag.weight, 0) / 10 };
+    })
+    .sort((a, b) => b.score - a.score || a.episode - b.episode);
+}
+
+export async function datasetQuality(root: string, budgetMs = 20_000): Promise<DatasetQuality> {
+  const { signals, fps, total } = await readEpisodeSignals(root, budgetMs);
+  const episodes = rankQuality(signals, fps);
+  const flagged = episodes.filter((episode) => episode.flags.length > 0).length;
+  const unread = Math.max(0, total - episodes.length);
+  return {
+    root,
+    fps,
+    episodes,
+    unread,
+    line: flagged === 0 ? `No quality flags in ${episodes.length} episodes` : `${flagged} of ${episodes.length} episodes flagged`,
+    sentence: `Kepler measured ${episodes.length} episodes for idle time, frozen joints, smoothness, shaky motion, dropped frames, clipped actions and length; ${flagged} have at least one flag and are listed worst first.${unread > 0 ? ` ${unread} episodes were not read within the time budget.` : ''}`,
+  };
+}

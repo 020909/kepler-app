@@ -22,7 +22,9 @@ export type VerdictReason =
   | 'joint-lag'
   | 'state-duplicated'
   | 'cut-short'
-  | 'task-mismatch';
+  | 'task-mismatch'
+  /** K31: Kepler's data-quality check flagged it (idle, frozen joint, jerky, shaky, clipped). */
+  | 'low-quality';
 
 export const VERDICT_REASONS: readonly VerdictReason[] = [
   'grasp-slipped',
@@ -31,6 +33,7 @@ export const VERDICT_REASONS: readonly VerdictReason[] = [
   'state-duplicated',
   'cut-short',
   'task-mismatch',
+  'low-quality',
 ];
 
 export function isVerdictValue(value: unknown): value is VerdictValue {

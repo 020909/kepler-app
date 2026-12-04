@@ -826,6 +826,26 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:intake:convert', request) as Promise<IntakeReport>;
   },
 
+  /** K31 (M2): data quality, exclusions and slices. */
+  dataQuality(request) {
+    return ipcRenderer.invoke('kepler:data:quality', request);
+  },
+  dataExclude(request) {
+    return ipcRenderer.invoke('kepler:data:exclude', request);
+  },
+  dataSaveSlice(request) {
+    return ipcRenderer.invoke('kepler:data:save-slice', request);
+  },
+  dataNewVersion(request) {
+    return ipcRenderer.invoke('kepler:data:new-version', request);
+  },
+  dataDiff(request) {
+    return ipcRenderer.invoke('kepler:data:diff', request);
+  },
+  dataEpisode(request) {
+    return ipcRenderer.invoke('kepler:data:episode', request);
+  },
+
   /** Testing a robot model (K31): every call is one of the model-test channels, nothing else. */
   modelTestSearch(request) {
     return ipcRenderer.invoke('kepler:model-test:search', request);

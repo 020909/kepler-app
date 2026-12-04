@@ -1,13 +1,94 @@
+import { userInfo } from 'node:os';
+import path from 'node:path';
 import type { IpcMain } from 'electron';
 import { listReferenceSets, type ReferenceSetListing } from '../data/index.ts';
+import { sliceDataset, writeSlice } from '../data/datasets.ts';
+import { datasetQuality, type DatasetQuality, type QualityFlagCode } from '../data/quality.ts';
+import { recordExclusion } from '../exclusions/index.ts';
+import { planNewVersion, writeNewVersion, type NewVersionAnswer } from '../data/edit.ts';
+import { diffDatasets, type DatasetDiff } from '../data/diff.ts';
+import { readEpisodeSignals, type EpisodeSignal } from '../data/quality.ts';
+import type { ExclusionReason } from '../../shared/exclusion.ts';
 
 export const DATA_SETS_READ = 'kepler:data:sets';
+/** K31 (M2): ranked data quality, an exclusion into the ledger, and a saved slice. */
+export const DATA_QUALITY = 'kepler:data:quality';
+export const DATA_EXCLUDE = 'kepler:data:exclude';
+export const DATA_SAVE_SLICE = 'kepler:data:save-slice';
+export const DATA_NEW_VERSION = 'kepler:data:new-version';
+export const DATA_DIFF = 'kepler:data:diff';
+export const DATA_EPISODE = 'kepler:data:episode';
 
-export function registerDataIpc(ipcMain: IpcMain): void {
+function folder(root: unknown): string {
+  if (typeof root !== 'string' || root.trim() === '' || !path.isAbsolute(root)) {
+    throw new Error('Kepler needs a dataset folder for this');
+  }
+  return root;
+}
+
+/** The ledger reason a quality flag is filed under; the closed list's own words where one fits. */
+export function reasonFor(code: QualityFlagCode | null): ExclusionReason {
+  if (code === 'short') return 'cut-short';
+  if (code === 'gaps') return 'camera-stall';
+  return 'low-quality';
+}
+
+/** The last dataset read for plotting, so stepping between its episodes does not re-read the files. */
+let plotted: { root: string; signals: Map<number, EpisodeSignal> } | null = null;
+
+export interface ExcludeAnswer {
+  readonly excluded: boolean;
+  readonly sentence: string;
+}
+
+export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
   ipcMain.handle(DATA_SETS_READ, (_event, root: unknown): Promise<ReferenceSetListing> => {
     if (typeof root !== 'string' || root.trim() === '') {
       throw new Error('Kepler needs a dataset folder to list reference sets for');
     }
     return listReferenceSets(root);
+  });
+  ipcMain.handle(DATA_QUALITY, async (_event, raw: { root?: unknown }): Promise<DatasetQuality> => datasetQuality(folder(raw?.root)));
+  /**
+   * An exclusion is a row in the dataset's append-only ledger against the newest pinned reference
+   * set; the files are never touched. With no pinned set there is nothing for it to apply to, and
+   * the answer says so instead of pretending.
+   */
+  ipcMain.handle(DATA_EXCLUDE, async (_event, raw: { root?: unknown; episode?: unknown; flag?: unknown }): Promise<ExcludeAnswer> => {
+    const root = folder(raw?.root);
+    const episode = Number(raw?.episode);
+    if (!Number.isInteger(episode) || episode < 0) throw new Error('That is not an episode number.');
+    const sets = await listReferenceSets(root);
+    const newest = sets.sets[0];
+    if (newest === undefined) {
+      return { excluded: false, sentence: 'Pin a reference set first (Evaluate › Create from dataset), so the exclusion has a set of episodes to apply to.' };
+    }
+    const code = typeof raw?.flag === 'string' ? (raw.flag as QualityFlagCode) : null;
+    const written = await recordExclusion({ datasetRoot: root, setRoot: newest.root, episode, kind: 'exclude', reason: reasonFor(code), actor: userInfo().username });
+    return { excluded: true, sentence: `Episode ${String(episode)} is excluded from every slice and comparison over this set; the row is in ${written.path} and the files are untouched.` };
+  });
+  /** A new version without these episodes, written by LeRobot's own editor; never an edit in place. */
+  ipcMain.handle(DATA_NEW_VERSION, async (_event, raw: { root?: unknown; episodes?: unknown }): Promise<NewVersionAnswer> => {
+    const root = folder(raw?.root);
+    const episodes = Array.isArray(raw?.episodes) ? raw.episodes.map(Number) : [];
+    return writeNewVersion(userData, planNewVersion(root, episodes));
+  });
+  /** One episode's recorded timestamps, states and actions, for the joint plot under the video. */
+  ipcMain.handle(DATA_EPISODE, async (_event, raw: { root?: unknown; episode?: unknown }): Promise<EpisodeSignal | null> => {
+    const root = folder(raw?.root);
+    if (plotted === null || plotted.root !== root) {
+      const read = await readEpisodeSignals(root);
+      plotted = { root, signals: new Map(read.signals.map((signal) => [signal.episode, signal])) };
+    }
+    return plotted.signals.get(Number(raw?.episode)) ?? null;
+  });
+  ipcMain.handle(DATA_DIFF, async (_event, raw: { left?: unknown; right?: unknown }): Promise<DatasetDiff> => diffDatasets(folder(raw?.left), folder(raw?.right)));
+  ipcMain.handle(DATA_SAVE_SLICE, async (_event, raw: { root?: unknown; episodes?: unknown }): Promise<{ path: string; sentence: string }> => {
+    const root = folder(raw?.root);
+    const episodes = Array.isArray(raw?.episodes) ? raw.episodes.map(Number).filter((value) => Number.isInteger(value) && value >= 0) : [];
+    if (episodes.length === 0) throw new Error('A slice needs at least one episode.');
+    const slice = sliceDataset({ datasetId: root, episodes, at: new Date().toISOString() });
+    const file = writeSlice(path.join(root, '.kepler', 'slices'), slice);
+    return { path: file, sentence: `${String(slice.episodes.length)} episodes saved as ${slice.id} in ${file}.` };
   });
 }

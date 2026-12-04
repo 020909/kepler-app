@@ -1,5 +1,1 @@
-model-test-pick-1280x800 | 1280x800 | 628c | 42.8% | 42d73b2911dd9bf5 | evaluate | none | 1154ch | null×
-model-test-compare-1280x800 | 1280x800 | 1643c | 43.9% | dfaca90031cbcf1c | evaluate | none | 998ch | null×
-model-test-refused-1280x800 | 1280x800 | 483c | 77.9% | b5cfcf0eb4b4b7e7 | evaluate | none | 681ch | null×
-model-test-running-1280x800 | 1280x800 | 439c | 78.2% | c8d25c267840ecf9 | evaluate | none | 566ch | null×
-model-test-result-light-1280x800 | 1280x800 | 1289c | 46.7% | c073d13dc89ca0ec | evaluate | none | 688ch | null×
+m2-data-quality-1280x800 | 1280x800 | 592c | 72.8% | 3470145a8cefc407 | data | ready | 2383ch | null×

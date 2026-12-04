@@ -27,6 +27,7 @@ export const REASON_SENTENCES: Readonly<Record<VerdictReason, string>> = {
   'state-duplicated': 'the same state appears twice',
   'cut-short': 'the episode ends before the task does',
   'task-mismatch': 'the clip does not match the task it is labelled with',
+  'low-quality': 'the quality check flagged it: idle, a frozen joint, jerky or clipped motion',
 };
 
 export function sentenceFor(reason: VerdictReason): string {

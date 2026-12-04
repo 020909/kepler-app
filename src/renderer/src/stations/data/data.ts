@@ -1,3 +1,4 @@
+import type { AuditKind } from '../../../../shared/audit.ts';
 /**
  * The Data station's arithmetic: what an episode is, what a filter selects, what an audit row says,
  * which rows a list may draw, and what an importer can promise before it copies anything.
@@ -49,7 +50,7 @@ export type DataSource = DataReady | DataEmpty | DataError;
 
 /** A finding, as `src/main/data/datasets.ts` produces them, plus where in the data it points. */
 export interface DataFinding {
-  readonly code: 'EPISODE_LEAK' | 'ACTION_OUTLIER' | 'DEAD_CAMERA' | 'JOINT_LIMIT' | 'SPLIT_OVERLAP';
+  readonly code: 'EPISODE_LEAK' | 'ACTION_OUTLIER' | 'DEAD_CAMERA' | 'JOINT_LIMIT' | 'SPLIT_OVERLAP' | AuditKind;
   readonly severity: 'error' | 'warning';
   /** The episode the finding is about. Null when the finding is about the dataset as a whole. */
   readonly episode: number | null;

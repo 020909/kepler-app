@@ -4,13 +4,12 @@ import { useKeplerStore } from '@renderer/state/store';
 import { CodeStation } from '@renderer/stations/code/CodeStation';
 import { CompareStation } from '@renderer/stations/compare/CompareStation';
 import { EvaluateStation } from '@renderer/stations/compare/EvaluateStation';
-import { DataStation } from '@renderer/stations/data/DataStation';
+import { DataStationLive } from '@renderer/stations/data/DataLive';
 import { EpisodeStation } from '@renderer/stations/episode/EpisodeStation';
 import { TrainStation } from '@renderer/stations/train/TrainStation';
 import { LoopStation } from '@renderer/stations/loop/LoopStation';
 import { RigBoard } from '@renderer/stations/record/RigPanel';
 import { ProjectStation } from '@renderer/stations/project/ProjectStation';
-import { dataSourceOf } from './data-source';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import type { DatasetState } from '@renderer/state/episodes';
 
@@ -85,9 +84,9 @@ function bodyFor(station: Exclude<StationId, 'record'>, dataset: DatasetState): 
   // offers the three ways in rather than a blank plane.
   if (station === 'data') {
     return (
-      <DataStation
-        source={dataSourceOf(dataset)}
-        onAction={(action) => {
+      <DataStationLive
+        dataset={dataset}
+        onRoute={(action) => {
           // Two of the three ways in are a route rather than a read: the import wizard is on
           // Project and the generator is the loop, so a button that says "import a rung" goes to
           // the surface that does it instead of sitting inert.

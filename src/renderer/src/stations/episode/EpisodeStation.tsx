@@ -12,6 +12,7 @@ import { judgementOf } from '../../../../shared/take-ledger';
 import { assumptionsLine } from '../../../../shared/scene';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
+import { JointPlot } from './JointPlot';
 import { SpatialViewport } from '@renderer/stations/spatial/SpatialViewport';
 import { DiscriminateBar } from './DiscriminateBar';
 import { SyncBadge } from './SyncBadge';
@@ -552,6 +553,11 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
             fps={fps}
             {...(arrivalOffset > 0 ? { startSeconds: arrivalOffset } : {})}
           />
+          {/* K31 (M2): the arm above plays a scripted pose; what this episode recorded is the plot. */}
+          <p className="episode-arrival" data-pose-source="scripted" title="The 3D arm plays a scripted SO-101 demonstration pose, not this recording; the recorded joints and actions are the plot below.">
+            Demo pose · the recording is plotted below
+          </p>
+          <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={arrivalOffset} />
           {streams.length > 0 ? (
             <div className="station-split">
               <div className="station-pane is-list">
