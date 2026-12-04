@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, Menu, protocol, shell, type WebContents } from 'electron';
+import { guardedIpc } from './ipc/trusted.ts';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
@@ -951,7 +952,8 @@ app.whenReady().then(() => {
    * channels a test proves are registered cannot drift, and a lane adding one adds an entry to
    * `src/main/ipc/registry.ts` instead of a line every other lane's merge conflicts with.
    */
-  mountIpcRegistrars(ipcMain, {
+  // K30: every channel answers only Kepler's own page (Electron's validate-the-sender guidance).
+  mountIpcRegistrars(guardedIpc(ipcMain), {
     userData: app.getPath('userData'),
     version: buildIdentity().version,
     commit: buildIdentity().commit,

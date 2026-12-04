@@ -34,7 +34,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Agent thread: tool-call rows like Cursor's ("Read file", "Ran command") with icons, folded.
 - [x] Onboarding (name asked on the first launch; folder and robot already there): a 3-step welcome (name, folder, robot) setting `appearance.name`.
 - [x] Light theme pass on every page (Train, Evaluate, Code, Data, Settings checked; holds).
-- [ ] Security: review new IPC (`kepler:experiment:cancel`) and settings writes; CSP check.
+- [x] Security (sender validation on every IPC channel; Filesystem connector needs an open project; CSP strict): review new IPC (`kepler:experiment:cancel`) and settings writes; CSP check.
 - [ ] Performance: episode table frame budget after the type change.
 - [ ] Docs: update DESIGN.md and sota-gaps.md with what changed; before/after sheet at the end.
 
@@ -49,3 +49,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 03:00 Agent thread tool calls as Cursor's lines (icon, verb, target, time; output folded; blocked in red)
 - 03:30 First launch asks what Kepler should call you; Home greets by it
 - 04:00 Light theme checked on five pages (holds); Train's side note unboxed; Vocabulary lines in sentence case
+- 04:30 Security: every IPC channel answers only Kepler's own page (guardedIpc at the one registrar); Filesystem connector refuses without a project

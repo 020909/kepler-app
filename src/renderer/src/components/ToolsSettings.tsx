@@ -117,6 +117,8 @@ export function McpSection(): JSX.Element {
                   variant="outline"
                   type="button"
                   data-mcp-add={preset.id}
+                  disabled={preset.command !== undefined && projectRoot === null}
+                  title={preset.command !== undefined && projectRoot === null ? 'Open a folder first: this server is scoped to it' : undefined}
                   onClick={() =>
                     act(
                       preset.id,
@@ -126,7 +128,7 @@ export function McpSection(): JSX.Element {
                               name: preset.name,
                               transport: 'stdio',
                               command: preset.command,
-                              args: (preset.args ?? []).map((arg) => (arg === '{root}' ? (projectRoot ?? '.') : arg)),
+                              args: (preset.args ?? []).map((arg) => (arg === '{root}' ? (projectRoot ?? '') : arg)),
                               preset: preset.id,
                               enabled: projectRoot !== null,
                             }
