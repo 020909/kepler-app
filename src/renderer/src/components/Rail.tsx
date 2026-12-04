@@ -21,6 +21,8 @@ import { useWorkbench } from '@renderer/state/workbench';
  * The rail: the loop first, then the six stations it composes. Labels are not decoration —
  * a glyph a person has to learn is a glyph they avoid.
  */
+const START_DISMISSED = 'kepler.gettingStarted.dismissed';
+
 export function Rail(): JSX.Element {
   const station = useKeplerStore((state) => state.station);
   const setStation = useKeplerStore((state) => state.setStation);
@@ -85,6 +87,22 @@ export function Rail(): JSX.Element {
   const folder = root === null ? null : (root.split('/').filter(Boolean).pop() ?? root);
 
   const workbenchRoot = useWorkbench((state) => state.root);
+  /** Getting started can be put away for good; the choice outlives the window. */
+  const [startDismissed, setStartDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem(START_DISMISSED) === 'yes';
+    } catch {
+      return false;
+    }
+  });
+  const dismissStart = (): void => {
+    setStartDismissed(true);
+    try {
+      window.localStorage.setItem(START_DISMISSED, 'yes');
+    } catch {
+      // A refused store hides it for this window only.
+    }
+  };
   const tasks = useLoopRun((state) => state.tasks);
   /** Antigravity's display options, reduced to the one that matters here: newest first, or what needs you first. */
   const [taskOrder, setTaskOrder] = useState<'time' | 'status'>('time');
@@ -230,19 +248,36 @@ export function Rail(): JSX.Element {
           {shown.reason}
         </p>
       )}
+      </div>
       {/*
         Getting started, after OpenHands' sidebar checklist: three things a first session does, each
         ticked from the state this window already holds, never from a flag of its own. It folds away
         once all three are done.
       */}
-      {steps.every((step) => step.done) ? null : (
+      {steps.every((step) => step.done) || startDismissed ? null : (
         <details className="rail-start" data-rail-start={steps.filter((step) => step.done).length} open>
           <summary className="rail-start-head">
             <span>Getting started</span>
             <span className="rail-start-count">
               {steps.filter((step) => step.done).length} of {steps.length}
             </span>
+
           </summary>
+          <button
+            type="button"
+            className="rail-start-dismiss"
+            data-rail-start-dismiss
+            aria-label="Hide getting started"
+            title="Hide getting started"
+            onClick={(event) => {
+              // A press on the close is not a press on the fold.
+              event.preventDefault();
+              event.stopPropagation();
+              dismissStart();
+            }}
+          >
+            <X size={12} strokeWidth={1.75} aria-hidden="true" />
+          </button>
           <ul className="rail-start-list">
             {steps.map((step) => (
               <li key={step.id}>
@@ -264,7 +299,6 @@ export function Rail(): JSX.Element {
           </ul>
         </details>
       )}
-      </div>
       <div className="rail-foot">
         <button
           type="button"

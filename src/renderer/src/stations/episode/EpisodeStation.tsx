@@ -55,24 +55,22 @@ function DatasetFacts({
   const facts: readonly { text: string; mono?: boolean; unknown?: boolean; generated?: boolean }[] = [
     // The last two parts of the path — a hub id (org/name) whole, a local folder without its long prefix.
     { text: dataset.index.root.split('/').filter(Boolean).slice(-2).join('/') },
-    { text: revision === null ? 'revision not recorded' : `rev ${revision}`, mono: true },
-    { text: `${info.codebaseVersion} \u00b7 ${info.robotType} \u00b7 ${info.fps} fps` },
-    { text: `${info.videoKeys.length} cameras \u00b7 ${formatCount(info.totalEpisodes)} episodes` },
-    { text: `${formatCount(info.totalFrames)} frames \u00b7 ${formatDuration(seconds)}` },
-    { text: `${info.totalTasks} tasks` },
-    {
-      text:
-        order === 'index'
-          ? 'order: index'
-          : order === 'length'
-            ? 'order: length, longest first'
-            : `order: evidence, ${evidence.failed.size} failed first`,
-    },
-    evidence.evaluation === null
-      ? { text: 'no evaluation on this dataset yet', unknown: true as const }
-      : {
+    // K29: what is known, once, in the order a person reads it; unknowns are left out, not printed.
+    ...(revision === null ? [] : [{ text: `rev ${revision}` }]),
+    { text: `${formatCount(info.totalEpisodes)} episodes` },
+    ...(info.fps > 0 ? [{ text: `${info.fps} fps` }] : []),
+    { text: `${info.videoKeys.length} camera${info.videoKeys.length === 1 ? '' : 's'}` },
+    { text: formatDuration(seconds) },
+    ...(info.robotType === '' || info.robotType === 'unknown' ? [] : [{ text: info.robotType }]),
+    ...(info.totalTasks > 1 ? [{ text: `${info.totalTasks} tasks` }] : []),
+    ...(order === 'index'
+      ? []
+      : [{ text: order === 'length' ? 'longest first' : `${evidence.failed.size} failed first` }]),
+    ...(evidence.evaluation === null
+      ? []
+      : [{
           text: `${evidence.failed.size} failed of ${evidence.evaluation.rollouts} rollouts in ${evidence.evaluation.file.split('/').slice(-2).join('/')}`,
-        },
+        }]),
     ...(generated === null
       ? []
       : [
@@ -95,7 +93,10 @@ function DatasetFacts({
 
   return (
     <>
-      <p className="episode-facts">
+      <p
+        className="episode-facts"
+        title={`${dataset.index.root} · ${revision === null ? 'revision not recorded' : `rev ${revision}`} · ${info.codebaseVersion} · ${info.robotType} · ${formatCount(info.totalFrames)} frames · ${info.totalTasks} tasks${evidence.evaluation === null ? ' · no evaluation on this dataset yet' : ''}`}
+      >
         {facts.map((fact, position) => (
           <span key={fact.text} className="episode-fact-wrap">
             {position > 0 ? <span className="episode-sep">{'\u00b7'}</span> : null}
@@ -539,7 +540,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
               how rare that is, and whether another run agreed. */}
           {row === null ? null : (
             <p className="episode-arrival" data-episode-arrival={evidence.evaluation === null ? 'unscored' : evidence.failed.has(row.index) ? 'failed' : 'scored'}>
-              {headerFacts(row, rows, fps, evidence)}
+              {/* The line keeps where and how long; why nothing scored it is on hover (K29). */}
+              <span title={headerFacts(row, rows, fps, evidence)}>{headerFacts(row, rows, fps, evidence).split(' \u00b7 no evaluation')[0]}</span>
             </p>
           )}
           <AuditStrip report={audit} source={auditSource} onArrive={arrive} />

@@ -300,3 +300,23 @@ describe('one composer', () => {
     delete (globalThis as unknown as { kepler?: unknown }).kepler;
   });
 });
+
+describe('getting started', () => {
+  it('sits below the scrolling list and can be put away for good', async () => {
+    window.localStorage.removeItem('kepler.gettingStarted.dismissed');
+    const { Rail } = await import('../src/renderer/src/components/Rail.tsx');
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<Rail />));
+    const start = container.querySelector('[data-rail-start]');
+    expect(start).not.toBeNull();
+    // At the foot, outside the list that scrolls and fades.
+    expect(start?.closest('[data-rail-scroll]')).toBeNull();
+    act(() => (container.querySelector('[data-rail-start-dismiss]') as HTMLButtonElement).click());
+    expect(container.querySelector('[data-rail-start]')).toBeNull();
+    expect(window.localStorage.getItem('kepler.gettingStarted.dismissed')).toBe('yes');
+    act(() => root.unmount());
+    container.remove();
+  });
+});

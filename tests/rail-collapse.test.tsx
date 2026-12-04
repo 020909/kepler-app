@@ -69,7 +69,9 @@ describe('the rail', () => {
     const names = focusablesIn(nav).map(
       (element) =>
         element.getAttribute('data-station') ??
-        (element.hasAttribute('data-rail-start-item')
+        (element.hasAttribute('data-rail-start-dismiss')
+          ? 'start:dismiss'
+          : element.hasAttribute('data-rail-start-item')
           ? `start:${element.getAttribute('data-rail-start-item') ?? ''}`
           : element.hasAttribute('data-rail-agent')
               ? 'agent'
@@ -86,6 +88,8 @@ describe('the rail', () => {
       'new',
       'loop',
       ...STATION_IDS.filter((id) => id !== 'loop'),
+      // K29: the checklist can be put away; its close is the first stop in it.
+      'start:dismiss',
       'start:folder',
       'start:task',
       'start:dataset',

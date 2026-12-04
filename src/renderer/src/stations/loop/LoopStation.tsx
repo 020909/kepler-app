@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { Bot, Check, ChevronDown, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
+import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
@@ -109,6 +109,26 @@ export function LoopStation(): JSX.Element {
   /** Antigravity greets by name; Kepler does when Settings › Appearance has one, and greets nobody otherwise. */
   const greetName = useSettingValue('appearance.name').trim().split(/\s+/)[0] ?? '';
   const contextRoot = useKeplerStore((state) => openRoot(state));
+  /** The model Ask talks to, as Antigravity's composer names it; read when Ask is chosen. */
+  const [askModel, setAskModel] = useState<string | null>(null);
+  useEffect(() => {
+    if (intent !== 'ask') return undefined;
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge?.agentStatus === undefined) {
+      setAskModel(null);
+      return undefined;
+    }
+    let live = true;
+    void bridge
+      .agentStatus()
+      .then((next) => {
+        if (live) setAskModel(next.provider === null ? null : next.provider.model === '' ? next.provider.kind : next.provider.model);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [intent]);
   const robotName = listEmbodiments()[0]?.id ?? null;
   const threadView = useLoopRun((state) => state.view);
   const queued = useLoopRun((state) => state.queued);
@@ -387,6 +407,18 @@ export function LoopStation(): JSX.Element {
                 </button>
               ))}
             </div>
+            {intent === 'ask' ? (
+              <button
+                type="button"
+                className="loop-model-pill"
+                data-loop-model
+                title="Choose the agent's model in Settings › Models"
+                onClick={() => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-model' } }))}
+              >
+                <span>{askModel ?? 'No model'}</span>
+                <ChevronUp size={12} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            ) : null}
             <div className="loop-mode" data-loop-mode={mode} role="radiogroup" aria-label="which world the loop measures in" hidden={intent === 'ask'}>
               <div className="loop-mode-pair">
                 {MODES.map((option) => {

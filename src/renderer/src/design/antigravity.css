@@ -238,3 +238,70 @@ button.loop-context-pill:hover {
 :root:root .rail-folder {
   display: none;
 }
+
+/* Getting started sits at the foot of the sidebar, above Agent and Settings, and can be closed. */
+:root:root .rail-start {
+  flex: none;
+  margin-top: var(--space-8);
+}
+
+.rail-start-head {
+  position: relative;
+}
+
+.rail-start-dismiss {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: var(--space-4);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--mute);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--motion-hover) var(--ease-hover), background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.rail-start:hover .rail-start-dismiss,
+.rail-start-dismiss:focus-visible {
+  opacity: 1;
+}
+
+.rail-start-dismiss:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+/* The model pill in Ask, as Antigravity names its model in the composer: 12 px, a caret, opens the picker. */
+.loop-model-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 28px;
+  padding: 0 var(--space-4) 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--body);
+  font-size: var(--type-micro);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.loop-model-pill:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.rail-start {
+  position: relative;
+}
+
+:root:root .rail-start-dismiss {
+  position: absolute;
+  top: 10px;
+  right: 44px;
+}

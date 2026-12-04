@@ -227,13 +227,17 @@ describe('the station body', () => {
   it('states the dataset before any click, and says there is no evaluation rather than inventing one', () => {
     act(() => useKeplerStore.getState().loadDataset(index, LIBERO_REVISION));
     render(<EpisodeStation viewport={VIEWPORT} />);
-    const facts = container.querySelector('.episode-facts')?.textContent ?? '';
+    const line = container.querySelector('.episode-facts');
+    const facts = line?.textContent ?? '';
+    // K29: the line shows what is known; the whole record is its hover label.
+    const full = line?.getAttribute('title') ?? '';
     expect(facts).toContain('HuggingFaceVLA/libero');
     expect(facts).toContain('rev 8695891');
-    expect(facts).toContain('v3.0');
     expect(facts).toContain('1,693 episodes');
-    expect(facts).toContain('273,465 frames');
-    expect(facts).toContain('no evaluation on this dataset yet');
+    expect(full).toContain('v3.0');
+    expect(full).toContain('273,465 frames');
+    expect(full).toContain('no evaluation on this dataset yet');
+    expect(facts).not.toContain('evaluation');
   });
 
   it('moves the selection with J and K and stops at the ends', () => {

@@ -286,8 +286,9 @@ export function CodeStation(): JSX.Element {
           aria-selected={view === 'agent'}
           data-code-view="agent"
           onClick={() => setView('agent')}
+          title="Review the changes the agent proposed"
         >
-          Agent
+          Review
         </button>
       </div>
       </div>

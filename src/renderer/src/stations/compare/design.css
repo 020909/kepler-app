@@ -350,3 +350,58 @@
 :root:root :is(.reconstruct-refusal, .sample-refusal, .design-line, .sample-validity-row, .sample-arrival, .design-form-refusal, .sample-line, .design-note)::first-letter {
   text-transform: capitalize;
 }
+
+/*
+ * K29, Replay's sample after Cursor's file lists: one row per state (a small frame or an empty
+ * square, the id cut with an ellipsis, the failure count at the right), on the card itself, two
+ * columns wide, instead of a wall of grey tiles each saying "no frame".
+ */
+:root:root .sample-states {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0 var(--space-16);
+}
+
+:root:root .sample-state {
+  grid-template-columns: 24px minmax(0, 1fr) max-content;
+  grid-template-rows: 32px;
+  gap: var(--space-8);
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .sample-state:hover {
+  background: var(--control-hover);
+}
+
+:root:root .sample-thumb {
+  grid-row: auto;
+  width: 24px;
+  height: 16px;
+  background: var(--well);
+  border-color: var(--hairline-soft);
+}
+
+:root:root .sample-thumb-missing {
+  display: none;
+}
+
+:root:root .sample-state-id {
+  overflow: hidden;
+  color: var(--body);
+  font-size: var(--type-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root .sample-state-count {
+  color: var(--mute);
+  font-family: var(--font-sans);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+:root:root .sample-state[data-failures]:not([data-failures='0']) .sample-state-count {
+  color: var(--fail);
+}
