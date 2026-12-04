@@ -217,6 +217,15 @@ const SCENES = {
     rows: '.rail-station[data-station]',
     settle: 3000,
   },
+  /** K30: `/` typed into Home's composer opens the skill menu. */
+  'slash-skills-1280x800': {
+    size: [1280, 800],
+    station: 'loop',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    typeInto: ['#loop-sentence', '/'],
+    settle: 3000,
+  },
   /** train with the demo project and its record open, for the K25 eye pass. */
   'demo-train-1280x800': {
     size: [1280, 800],
@@ -957,6 +966,12 @@ async function capture(name) {
     for (const selector of scene.clicks ?? []) {
       await click(webContents, selector);
       await sleep(SETTLE_MS / 3);
+    }
+    /** Text a scene types into one field, as [selector, text]: focus, then real key events. */
+    if (scene.typeInto !== undefined) {
+      await click(webContents, scene.typeInto[0]);
+      for (const ch of scene.typeInto[1]) webContents.sendInputEvent({ type: 'char', keyCode: ch });
+      await sleep(SETTLE_MS / 2);
     }
     /** A scene may rest the pointer on one element, to photograph its hover state and hint. */
     if (scene.hover !== undefined) {

@@ -15,6 +15,8 @@ import { ago, claimState, elapsedLabel, honestyOf, pct, rowsOf, stateWord, stepC
 import { SceneSketch } from './SceneSketch';
 import { RecentWork } from './RecentWork';
 import { KeplerMark } from '../../components/KeplerMark';
+import { SkillMenu } from './SkillMenu';
+import { matchSkills, skillPrompt, slashQuery, type SlashSkill } from './skill-slash';
 import './loop.css';
 
 const STATION = stationById('loop');
@@ -145,6 +147,30 @@ export function LoopStation(): JSX.Element {
   const [workOpen, setWorkOpen] = useState<boolean | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const field = useRef<HTMLInputElement | null>(null);
+  /** Saved skills for the `/` menu, read from the project's, the person's and the built-in folders. */
+  const [skills, setSkills] = useState<readonly SlashSkill[]>([]);
+  const [slashAt, setSlashAt] = useState(0);
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (typeof bridge?.skillsList !== 'function') return undefined;
+    let live = true;
+    void bridge
+      .skillsList(contextRoot == null ? {} : { root: contextRoot })
+      .then((list) => {
+        if (live) setSkills(list.skills.map((skill) => ({ id: skill.id, title: skill.title, description: skill.description })));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [contextRoot]);
+  const slash = slashQuery(sentence);
+  const slashSkills = slash === null || skills.length === 0 ? null : matchSkills(skills, slash);
+  const pickSkill = (skill: SlashSkill): void => {
+    setSentence(`/${skill.id} `);
+    setSlashAt(0);
+    field.current?.focus();
+  };
   /** The end of the thread: kept in view while the run streams, as Cursor follows its agent. */
   const threadEnd = useRef<HTMLDivElement | null>(null);
 
@@ -224,6 +250,11 @@ export function LoopStation(): JSX.Element {
    */
   const run = (event: { preventDefault(): void }): void => {
     event.preventDefault();
+    const skillAsk = skillPrompt(sentence, skills);
+    if (skillAsk !== null) {
+      if (askAgent(skillAsk)) setSentence('');
+      return;
+    }
     if (intent === 'ask') {
       if (askAgent(sentence)) setSentence('');
       return;
@@ -366,7 +397,7 @@ export function LoopStation(): JSX.Element {
             value={sentence}
             placeholder={
               intent === 'ask'
-                ? 'Ask about your runs, takes and code'
+                ? 'Ask about your runs, takes and code, or / for a skill'
                 : idle
                   ? 'Describe a task for the robot'
                   : queueing
@@ -375,8 +406,30 @@ export function LoopStation(): JSX.Element {
             }
             spellCheck={false}
             autoComplete="off"
-            onChange={(event) => setSentence(event.target.value)}
+            role="combobox"
+            aria-expanded={slashSkills !== null}
+            aria-controls={slashSkills !== null ? 'loop-slash' : undefined}
+            aria-activedescendant={slashSkills?.[slashAt] === undefined ? undefined : `loop-slash-${slashSkills[slashAt].id}`}
+            onChange={(event) => {
+              setSentence(event.target.value);
+              setSlashAt(0);
+            }}
+            onKeyDown={(event) => {
+              if (slashSkills === null) return;
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                const step = event.key === 'ArrowDown' ? 1 : -1;
+                setSlashAt((at) => (slashSkills.length === 0 ? 0 : (at + step + slashSkills.length) % slashSkills.length));
+              } else if ((event.key === 'Enter' || event.key === 'Tab') && slashSkills[slashAt] !== undefined) {
+                event.preventDefault();
+                pickSkill(slashSkills[slashAt]);
+              } else if (event.key === 'Escape') {
+                event.preventDefault();
+                setSentence('');
+              }
+            }}
           />
+          {slashSkills !== null ? <SkillMenu skills={slashSkills} current={slashAt} onPick={pickSkill} onHover={setSlashAt} /> : null}
           <div className="loop-command-bar">
             <button
               type="button"
