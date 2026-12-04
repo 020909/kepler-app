@@ -20,7 +20,7 @@ tests (mujoco-worker timeout, hub resume, episode-budget) pass alone; rerun the 
 fail. Never sign in to anything, never spend money, never change the reference apps' settings.
 
 ## Backlog, in order (tick when done, add what you find)
-- [ ] First-launch page ("What is already here"): Antigravity onboarding look — left column, no amber
+- [x] First-launch page ("What is already here"): Antigravity onboarding look — left column, no amber
       box, sans paths, sentence case, one primary action.
 - [ ] Code station, Cursor-exact: explorer rows 22 px / 13 px, tab bar, breadcrumbs, the right
       column as a collapsible panel; Published models list tidied (no "74 unknowns" disclosures).
@@ -40,3 +40,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 
 ## Log
 (append one line per wake: time, item, commit)
+- 00:30 first launch in Antigravity's manner (template, glow, pill notice, borderless rows, pill actions)

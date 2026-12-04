@@ -21,6 +21,8 @@ import { chromeTokens, focusTokens, themeValues } from '../src/renderer/src/desi
 const LEGAL = [
   // K29: the glow at the top of an empty Home, as Antigravity lights its home (11 % of the blue).
   /\.loop-station\.is-idle$/,
+  // K30: the same glow over the first launch, which is Home's welcome.
+  /\.adopt$/,
   // A focus ring. The selector carries `:focus` or `:focus-visible` and nothing else does.
   /:focus(-visible|-within)?\b/,
   // Tailwind's ring colour, bridged for T3 Code's components: every use of it in components/ui

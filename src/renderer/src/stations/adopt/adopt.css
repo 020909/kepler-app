@@ -319,3 +319,186 @@
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
+
+/*
+ * K30, the first launch in Antigravity's manner: the page template (a centred 896 column, the
+ * glow from the top), the greeting at 24 / 32, the Gatekeeper note as one quiet line with an amber
+ * dot (the whole sentence on hover), what was found as borderless 16 px rows with the path quiet
+ * under the name, and the actions as pills with the one white primary.
+ */
+:root:root .adopt {
+  width: min(896px, 100%);
+  padding: calc(var(--space-32) * 2) var(--space-32) var(--space-24);
+  gap: var(--space-24);
+  background-image: radial-gradient(62% 38% at 50% 0%, color-mix(in srgb, var(--focus) 9%, transparent) 0%, transparent 100%);
+  background-repeat: no-repeat;
+}
+
+:root:root .adopt-head {
+  animation: k-enter calc(var(--motion-verdict) * 2.2) var(--ease-panel) both;
+}
+
+:root:root .adopt-tag {
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 20px;
+}
+
+:root:root .adopt-title {
+  font-size: var(--type-page);
+  line-height: var(--leading-page);
+  font-weight: var(--weight-400);
+  letter-spacing: -0.015em;
+}
+
+:root:root .adopt-intro {
+  color: var(--mute);
+  font-size: var(--type-body);
+}
+
+:root:root .adopt-unsigned {
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-8) var(--space-12) var(--space-8) calc(var(--space-12) + 14px);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--body);
+  font-size: var(--type-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root .adopt-unsigned::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: var(--space-12);
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: var(--radius-full);
+  background: var(--warn);
+}
+
+:root:root .adopt-unsigned strong {
+  color: var(--ink);
+  font-weight: var(--weight-500);
+}
+
+:root:root .adopt-rows {
+  gap: var(--space-2);
+  border-top: 0;
+}
+
+:root:root .adopt-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) max-content;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-16);
+  row-gap: var(--space-2);
+  padding: var(--space-12);
+  border-bottom: 0;
+  border-radius: 16px;
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .adopt-row:hover {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+:root:root .adopt-row-label {
+  grid-row: 1;
+  grid-column: 1;
+  color: var(--ink);
+  font-size: var(--type-body);
+}
+
+:root:root .adopt-row-detail {
+  grid-row: 2;
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--mute);
+  font-family: var(--font-sans);
+  font-size: var(--type-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:root .adopt-row-inference {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  color: var(--body);
+  font-size: var(--type-caption);
+}
+
+:root:root .adopt-row-acts {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  align-self: center;
+}
+
+:root:root .adopt-row-remove {
+  opacity: 0;
+  transition: opacity var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .adopt-row:hover .adopt-row-remove,
+:root:root .adopt-row-remove:focus-visible {
+  opacity: 1;
+}
+
+:root:root .adopt-foot {
+  border-top: 0;
+}
+
+:root:root :is(.adopt-done, .adopt-open, .adopt-row-open, .adopt-row-remove) {
+  height: 32px;
+  padding: 0 var(--space-16);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--body);
+  font-size: var(--type-caption);
+}
+
+:root:root .adopt-acts[data-primary='row'] .adopt-done,
+:root:root .adopt-acts[data-primary='open'] .adopt-open {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:root:root .adopt-skipped-line {
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+:root:root .adopt-skipped-line::first-letter {
+  text-transform: capitalize;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root .adopt-head {
+    animation: none;
+  }
+}
+
+:root:root .adopt-row-inference::first-letter {
+  text-transform: capitalize;
+}
+
+/* The scan's progress is a hairline that fills, not a white bar. */
+:root:root .adopt-bar {
+  height: 1px;
+  background: var(--hairline-soft);
+}
+
+:root:root .adopt-bar-fill {
+  background: color-mix(in srgb, var(--ink) 40%, transparent);
+}

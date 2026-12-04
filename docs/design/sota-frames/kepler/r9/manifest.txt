@@ -1,0 +1,4 @@
+first-launch-1280x800 | 1280x800 | 641c | 75.3% | 54620213c39e7a29 | loop | needs-you | 1840ch | null×
+demo-project-1280x800 | 1280x800 | 600c | 72.1% | 78473b8fd691447a | project | none | 1791ch | null×
+pusht-replay-1440x900 | 1440x900 | 532c | 53.4% | d82c59c3c7a86f8f | replay | none | 19668ch | null×
+pusht-evaluate-1440x900 | 1440x900 | 333c | 59% | 99b52fd298e35b2a | evaluate | none | 636ch | null×

@@ -63,7 +63,7 @@ describe('the type scale', () => {
         const read = [...body.matchAll(/font-size:\s*var\((--type-[a-z]+)\)/g)].map((next) => next[1] ?? '');
         if (!read.some((token) => loud.has(token))) continue;
         // K29: Antigravity greets at a light weight; the Home greeting is the one large line exempt from 600.
-        const greeting = selector.includes('#loop-title');
+        const greeting = selector.includes('#loop-title') || selector.includes('.adopt-title');
         if (!greeting && !/font-weight:\s*var\(--weight-600\)/.test(body)) offenders.push(`${name} ${selector}: no weight 600`);
         if (!/letter-spacing:\s*-0\.01(5)?em/.test(body)) offenders.push(`${name} ${selector}: no -0.01em tracking`);
       }

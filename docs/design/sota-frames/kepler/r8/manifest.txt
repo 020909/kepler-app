@@ -1,0 +1,7 @@
+demo-project-1280x800 | 1280x800 | 636c | 44.8% | 7c0e83674b0a2669 | project | none | 1791ch | null×
+demo-train-1280x800 | 1280x800 | 567c | 47.6% | 0c901bf71cf5681c | train | composing | 1106ch | null×
+pusht-data-1440x900 | 1440x900 | 378c | 46.2% | bbebf902fe1c8060 | data | ready | 2273ch | null×
+demo-record-1280x800 | 1280x800 | 449c | 57.3% | 7842328850f21faa | record | none | 2052ch | null×
+pusht-evaluate-1440x900 | 1440x900 | 326c | 59% | 85f0fbdea01f9fea | evaluate | none | 636ch | null×
+pusht-replay-1440x900 | 1440x900 | 620c | 33.9% | c66deeda59a2e200 | replay | none | 19668ch | null×
+deploy-1280x800 | 1280x800 | 570c | 46.8% | 0cc89828c608b683 | train | none | 1277ch | null×
