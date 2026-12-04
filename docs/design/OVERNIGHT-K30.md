@@ -33,7 +33,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Command palette ⌘⇧P and ⌘K actions: Antigravity search pill look, grouped results, keys right.
 - [x] Agent thread: tool-call rows like Cursor's ("Read file", "Ran command") with icons, folded.
 - [x] Onboarding (name asked on the first launch; folder and robot already there): a 3-step welcome (name, folder, robot) setting `appearance.name`.
-- [ ] Light theme pass on every page.
+- [x] Light theme pass on every page (Train, Evaluate, Code, Data, Settings checked; holds).
 - [ ] Security: review new IPC (`kepler:experiment:cancel`) and settings writes; CSP check.
 - [ ] Performance: episode table frame budget after the type change.
 - [ ] Docs: update DESIGN.md and sota-gaps.md with what changed; before/after sheet at the end.
@@ -48,3 +48,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 02:20 Palette at Cursor's quick-input numbers (580, 8 px, ring and layered shadow, 32 px rows); ⌘K actions filled current row, ⌘K glyph
 - 03:00 Agent thread tool calls as Cursor's lines (icon, verb, target, time; output folded; blocked in red)
 - 03:30 First launch asks what Kepler should call you; Home greets by it
+- 04:00 Light theme checked on five pages (holds); Train's side note unboxed; Vocabulary lines in sentence case

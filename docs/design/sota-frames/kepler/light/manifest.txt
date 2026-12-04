@@ -1,0 +1,5 @@
+light-demo-train-1280x800 | 1280x800 | 225c | 47.6% | 3406391c3160d2dd | train | composing | 1106ch | null×
+light-data-1280x800 | 1280x800 | 219c | 68.7% | 67ce03f1c3b8fd58 | data | empty | 782ch | null×
+light-code-1280x800 | 1280x800 | 389c | 51.6% | 925a78cf0eda67eb | code | none | 3238ch | null×
+light-settings-1280x800 | 1280x800 | 335c | 30.4% | 35027a15f22af547 | loop | needs-you | 3080ch | null×
+light-ab-evaluate-1280x800 | 1280x800 | 232c | 45.4% | 35c628971126b9e3 | evaluate | none | 1349ch | null×

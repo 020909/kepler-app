@@ -707,3 +707,14 @@ button.loop-context-pill:hover {
 :root:root .shell > .column-right > * {
   background: var(--canvas);
 }
+
+/* With no attempt the launch row's first child is the side note, which is a line, not a card. */
+:root:root .train-launch > .train-beside:first-child {
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+}
+
+:root:root .wb-vocabulary-sentence::first-letter {
+  text-transform: capitalize;
+}
