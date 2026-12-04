@@ -305,3 +305,280 @@ button.loop-context-pill:hover {
   top: 10px;
   right: 44px;
 }
+
+/* Frame ------------------------------------------------------------------- */
+
+/* Antigravity and Cursor sit the work area flush beside the sidebar, the 1 px divider between them,
+   with no inset rounded panel; the right column meets it the same way. */
+:root:root .shell > .column,
+:root:root .shell > .column-right {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+:root:root .shell > .column-right {
+  border-left: var(--border) solid var(--hairline-soft);
+}
+
+/* The top bar is light: 44 px, the same ground as the page, no rule under it, the search a pill. */
+:root:root .strip {
+  height: 44px;
+  border-bottom: var(--border) solid transparent;
+  background: var(--canvas);
+}
+
+:root:root .strip-search {
+  height: 28px;
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: transparent;
+  transition: border-color var(--motion-hover) var(--ease-hover), background-color var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .strip-search:hover {
+  background: var(--control-hover);
+}
+
+/* The floor bar matches: no box, a hairline above. */
+:root:root .dock-bar {
+  border-top: var(--border) solid var(--hairline-soft);
+}
+
+/* Pages -------------------------------------------------------------------
+ * Antigravity's page template, read from its Customizations page: a centred column 896 wide with
+ * 32 / 32 / 16 padding, one header row (the title at 18 / 28, weight 450, the switch or the actions
+ * on the right), sections of a 16 px heading over a 12 px line, and borderless rows. Kepler's work
+ * pages take it; Code and Visualise keep their full width because their object is the canvas.
+ */
+:root:root .station:is([data-station='project'], .train, .data-station, .evaluate, .compare, .record-layer, .inspect, .brief) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  column-gap: var(--space-16);
+  row-gap: var(--space-16);
+  width: 100%;
+  max-width: 896px;
+  margin-inline: auto;
+  padding: var(--space-32) var(--space-32) var(--space-16);
+  overflow-y: auto;
+}
+
+:root:root .station:is([data-station='project'], .train, .data-station, .evaluate, .compare, .record-layer, .inspect, .brief) > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* The header row: the title left, the switch right, on one 32 px line. */
+:root:root .station:is([data-station='project'], .train, .data-station, .evaluate, .compare, .record-layer, .inspect, .brief) > .station-head {
+  grid-column: 1;
+  align-items: center;
+  min-height: 32px;
+}
+
+:root:root .station:is(.train, .data-station, .evaluate, .compare, .record-layer, .inspect, .brief) > .station-head + .code-views {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+}
+
+:root:root .station .station-head .code-views {
+  margin-left: auto;
+}
+
+:root:root .station:not(.loop-station) .station-title {
+  padding: 0 var(--space-4);
+  font-size: var(--type-section);
+  line-height: 28px;
+  font-weight: var(--weight-500);
+  letter-spacing: -0.015em;
+}
+
+/* Visualise keeps the canvas wide but takes the same head. */
+:root:root .station.episode-station {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: var(--space-24) var(--space-32) var(--space-16);
+}
+
+/* The view switch on every page is Antigravity's pill: a faint well, 6 % edge, 26 px items. */
+:root:root .code-views {
+  gap: 2px;
+  height: 32px;
+  padding: 2px;
+  border: var(--border) solid var(--hairline-soft);
+  border-bottom: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 1.5%, transparent);
+}
+
+:root:root .code-views .code-view {
+  height: 26px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--body);
+  font-size: var(--type-caption);
+}
+
+:root:root .code-views .code-view[aria-selected='true'] {
+  background: color-mix(in srgb, var(--ink) 7.5%, transparent);
+  color: var(--ink);
+}
+
+:root:root .code-views .code-view:hover:not([aria-selected='true']) {
+  color: var(--ink);
+}
+
+/* Section headings and the line under them, everywhere a page groups its content. */
+:root:root :is(.data-heading, .shelf-title, .lanes-title, .t-widget-label, .project-section-title, .evaluate-heading) {
+  font-size: var(--type-title);
+  line-height: 24px;
+  font-weight: var(--weight-500);
+  letter-spacing: -0.015em;
+  text-transform: none;
+  color: var(--ink);
+}
+
+:root:root .code-views .code-view::after {
+  display: none;
+}
+
+/* Project, after Antigravity's list rows: no box around the list, each capability a row with a status
+   dot, its name, its sentence and its source, the action on hover; the workspace on the same ground. */
+:root:root .project-rows {
+  gap: var(--space-2);
+  border: 0;
+  background: transparent;
+}
+
+:root:root .project-row {
+  grid-template-columns: 140px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--space-16);
+  row-gap: var(--space-2);
+  padding: var(--space-12);
+  border: 0;
+  border-radius: 16px;
+  transition: background-color var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .project-row:hover {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+:root:root .project-row-label {
+  grid-row: 1;
+  grid-column: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--type-body);
+}
+
+/* The state is the dot before the name; its word stays for the reader, at the end of the line. */
+:root:root .project-row-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--ash);
+}
+
+:root:root .project-row[data-project-state='measured'] .project-row-label::before {
+  background: var(--pass);
+}
+
+:root:root .project-row[data-project-state='refused'] .project-row-label::before {
+  background: var(--warn);
+}
+
+:root:root .project-row-state {
+  grid-row: 2;
+  grid-column: 1;
+  padding: 0 0 0 14px;
+  background: none;
+  color: var(--mute);
+  font-weight: var(--weight-400);
+}
+
+:root:root .project-row[data-project-state] .project-row-state {
+  background: none;
+  color: var(--mute);
+}
+
+:root:root .project-row-sentence {
+  grid-row: 1;
+  grid-column: 2;
+  color: var(--body);
+  font-size: var(--type-caption);
+}
+
+:root:root .project-row-source {
+  grid-row: 2;
+  grid-column: 2;
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+:root:root .project-row-open {
+  top: 50%;
+  translate: 0 -50%;
+}
+
+/* The workspace and its findings sit on the page, not in a darker well. */
+:root:root .station[data-station='project'] :is(.workspace-panel, .workspace) {
+  border: 0;
+  background: transparent;
+  padding-inline: var(--space-4);
+}
+
+/* Train: an absence beside the run is a line, not a box of its own. */
+:root:root .train-launch :is(.expectation-gate) {
+  border: 0;
+  background: transparent;
+  padding: 0 var(--space-4);
+}
+
+/* Empty states on a work page, after Antigravity's Automations: left under the header, a 16 px title,
+   a muted line, the action beneath; no icon tile and no centring. Home keeps its own. */
+:root:root .station:not(.loop-station) .empty-state {
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  padding: calc(var(--space-24) * 2) var(--space-4) 0;
+  text-align: left;
+}
+
+:root:root .station:not(.loop-station) .empty-state .empty-icon {
+  display: none;
+}
+
+:root:root .station:not(.loop-station) .empty-state .empty-title {
+  font-size: var(--type-section);
+  line-height: 24px;
+  font-weight: var(--weight-500);
+}
+
+:root:root .station:not(.loop-station) .empty-state .empty-line {
+  max-width: 440px;
+  color: var(--mute);
+  font-size: var(--type-body);
+  line-height: 20px;
+}
+
+:root:root .station:not(.loop-station) .empty-state .empty-actions {
+  justify-content: flex-start;
+  margin-top: var(--space-12);
+}
+
+/* Replay's evidence sits on the page: no grey fills, the sample a section under a hairline. */
+:root:root .station.compare :is(.sample, .reconstruct, .design, .attribution, .cross-sim) {
+  border: 0;
+  border-top: var(--border) solid var(--hairline-soft);
+  border-radius: 0;
+  background: transparent;
+  padding: var(--space-16) var(--space-4) 0;
+}
