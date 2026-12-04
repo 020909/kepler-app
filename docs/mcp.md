@@ -78,3 +78,24 @@ No sentence carries a stack; `tests/mcp-client.test.ts` asserts that on the path
 `MCP_PRESETS` in `src/shared/mcp.ts` holds one entry: Hugging Face at `https://huggingface.co/mcp`,
 which answers a POST with JSON-RPC and refuses a GET with the instruction to use POST. Tests never
 touch it.
+
+## Kepler as an MCP server (K31)
+
+Other agents can call Kepler's checks instead of re-deriving them. The server speaks MCP over stdio:
+
+```sh
+claude mcp add kepler -- node --experimental-strip-types /path/to/kepler-app/bin/kepler-mcp.mjs
+```
+
+| Tool | What it does | Writes or spends |
+| --- | --- | --- |
+| `kepler_data_quality` | Ranks a LeRobot v3 dataset's episodes worst first (idle, frozen joints, SPARC, shaky, dropped frames, clipped, short) | nothing |
+| `kepler_audit` | Cadence, skew, joint range, duplicate initial states, resolution, stalls | nothing |
+| `kepler_check_model` | Will a Hub LeRobot model run on a benchmark; one sentence, camera rename map | nothing (reads the Hub) |
+| `kepler_test_model` | Starts a model test on the person's own free Kaggle T4 | **spends Kaggle GPU time** |
+| `kepler_test_status` | A test's state, score, simulator faults and paired verdict | nothing |
+| `kepler_score` | Scores a finished run folder, cross-checked against LeRobot's own counts | nothing |
+| `kepler_compare` | Paired comparison on the same seeds (Tango interval, McNemar) | nothing |
+| `kepler_verify` | Runs `bin/kepler-verify.mjs` on a signed bundle | nothing |
+
+It runs from a source checkout (it imports `src/` with Node's type stripping); the packaged app does not ship it yet.
