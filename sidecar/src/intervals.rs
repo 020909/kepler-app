@@ -1,5 +1,6 @@
 //! Wilson's score interval, Newcombe's hybrid score interval for the difference
-//! between two independent proportions (method 10 of Newcombe 1998), and the
+//! between two independent proportions (method 10 of Newcombe 1998), Tango's score
+//! interval for the difference between two paired proportions, and the
 //! cluster-robust interval for a rate whose observations are nested.
 //!
 //! The cluster-robust interval exists because Wilson and McNemar both assume
@@ -61,6 +62,60 @@ pub fn newcombe(
         low: lower.max(-1.0),
         high: upper.min(1.0),
     }
+}
+
+/// Tango's score interval for the difference between two **paired** proportions
+/// (Tango 1998, Statistics in Medicine 17:891).
+///
+/// Newcombe's interval above assumes the two proportions are independent. When both
+/// arms ran on the same seeds they are not: each episode is a pair, and only the
+/// discordant pairs carry information about the difference. Tango inverts the score
+/// test for `delta = p_b - p_a` using the constrained maximum likelihood estimate of the
+/// discordant cell, which keeps the interval inside [-1, 1] and gives it close to
+/// nominal coverage even with few discordant pairs.
+///
+/// `b_only` counts pairs the second arm solved and the first did not, `a_only` the
+/// reverse, `pairs` all pairs including ties.
+pub fn tango(a_only: f64, b_only: f64, pairs: f64, confidence: f64) -> Difference {
+    if pairs <= 0.0 {
+        return Difference { difference: 0.0, low: -1.0, high: 1.0 };
+    }
+    let z = z_for(confidence);
+    let n = pairs;
+    let n12 = b_only;
+    let n21 = a_only;
+    let difference = (n12 - n21) / n;
+    // The score statistic at a hypothesised difference; it falls as delta rises.
+    let score = |delta: f64| -> f64 {
+        let w = -n12 - n21 + (2.0 * n - n12 + n21) * delta;
+        let p21 = ((w * w + 8.0 * n * n21 * delta * (1.0 - delta)).max(0.0).sqrt() - w) / (4.0 * n);
+        let variance = n * (2.0 * p21 + delta * (1.0 - delta));
+        let numerator = n12 - n21 - n * delta;
+        if variance <= 0.0 {
+            if numerator.abs() < 1e-12 { 0.0 } else { numerator.signum() * f64::INFINITY }
+        } else {
+            numerator / variance.sqrt()
+        }
+    };
+    // Each bound is where the score crosses its critical value, found by bisection
+    // between the observed difference and the edge of [-1, 1].
+    let solve = |target: f64, mut inside: f64, mut outside: f64| -> f64 {
+        if (score(outside) - target) * (score(inside) - target) > 0.0 {
+            return outside;
+        }
+        for _ in 0..200 {
+            let middle = 0.5 * (inside + outside);
+            if (score(middle) - target) * (score(inside) - target) > 0.0 {
+                inside = middle;
+            } else {
+                outside = middle;
+            }
+        }
+        0.5 * (inside + outside)
+    };
+    let low = solve(z, difference, -1.0);
+    let high = solve(-z, difference, 1.0);
+    Difference { difference, low: low.max(-1.0), high: high.min(1.0) }
 }
 
 /// The fewest clusters a between-cluster variance can be estimated from.
@@ -175,4 +230,57 @@ pub fn cluster_wilson(clusters: &[Cluster], z: f64) -> Result<ClusterInterval, C
         clusters: count,
         episodes,
     })
+}
+
+#[cfg(test)]
+mod tango_tests {
+    use super::*;
+
+    #[test]
+    fn holds_the_observed_difference_and_stays_in_range() {
+        for &(a, b, n) in &[(4.0, 10.0, 50.0), (0.0, 7.0, 20.0), (12.0, 0.0, 12.0), (3.0, 3.0, 100.0), (0.0, 1.0, 1.0)] {
+            let d = tango(a, b, n, 0.95);
+            assert!((d.difference - (b - a) / n).abs() < 1e-12);
+            assert!(d.low <= d.difference + 1e-9 && d.difference <= d.high + 1e-9, "{a} {b} {n}");
+            assert!(d.low >= -1.0 && d.high <= 1.0);
+        }
+    }
+
+    #[test]
+    fn is_symmetric_when_the_discordant_pairs_are_balanced() {
+        let d = tango(6.0, 6.0, 40.0, 0.95);
+        assert!(d.difference.abs() < 1e-12);
+        assert!((d.low + d.high).abs() < 1e-6, "{} {}", d.low, d.high);
+    }
+
+    #[test]
+    fn mirrors_when_the_arms_swap() {
+        let one = tango(4.0, 10.0, 50.0, 0.95);
+        let two = tango(10.0, 4.0, 50.0, 0.95);
+        assert!((one.low + two.high).abs() < 1e-6 && (one.high + two.low).abs() < 1e-6);
+    }
+
+    #[test]
+    fn narrows_with_more_pairs_and_widens_with_more_confidence() {
+        let small = tango(2.0, 5.0, 20.0, 0.95);
+        let large = tango(20.0, 50.0, 200.0, 0.95);
+        assert!(large.high - large.low < small.high - small.low);
+        let wider = tango(2.0, 5.0, 20.0, 0.99);
+        assert!(wider.high - wider.low > small.high - small.low);
+    }
+
+    #[test]
+    fn excludes_zero_on_a_lopsided_record_and_not_on_an_even_one() {
+        assert!(tango(0.0, 14.0, 50.0, 0.95).low > 0.0);
+        let even = tango(5.0, 5.0, 50.0, 0.95);
+        assert!(even.low < 0.0 && even.high > 0.0);
+    }
+
+    #[test]
+    fn is_narrower_than_the_unpaired_interval_when_most_pairs_agree() {
+        // 50 pairs, 40 ties: the arms agree on most seeds, which Newcombe cannot use.
+        let paired = tango(2.0, 8.0, 50.0, 0.95);
+        let unpaired = newcombe(30.0, 50.0, 24.0, 50.0, 0.95);
+        assert!(paired.high - paired.low < unpaired.high - unpaired.low);
+    }
 }

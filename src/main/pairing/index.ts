@@ -10,7 +10,7 @@
 import Database from 'better-sqlite3';
 import type { PairingCaveat, PairingOutcome, PairingRefusal, PairingReport } from '../../shared/pairing.ts';
 import type { ClusterAnswer, ClusterCount, ClusterDeclaration } from '../../shared/cluster.ts';
-import { clusterWilson, mcnemar, newcombe } from '../stats/index.ts';
+import { clusterWilson, mcnemar, tango } from '../stats/index.ts';
 
 interface ArmRow {
   readonly id: number;
@@ -200,7 +200,7 @@ export async function pairEvaluations(options: PairOptions): Promise<PairingRepo
         low: 0,
         high: 0,
         confidence,
-        method: 'newcombe-hybrid-score',
+        method: 'tango-paired-score',
       },
       mcnemar: null,
       outcome: null,
@@ -211,11 +211,12 @@ export async function pairEvaluations(options: PairOptions): Promise<PairingRepo
 
   const candidateSuccesses = bothPass + candidateOnly;
   const baselineSuccesses = bothPass + baselineOnly;
-  const difference = await newcombe(
-    { successes: candidateSuccesses, trials: shared.length },
-    { successes: baselineSuccesses, trials: shared.length },
-    confidence,
-  );
+  /**
+   * The two arms ran on the same seeds, so the difference is a paired one (K31, outside review O6):
+   * Tango's score interval uses the discordant pairs, where Newcombe's hybrid interval, used here
+   * before K31, treated the arms as two independent samples.
+   */
+  const difference = await tango({ aOnly: baselineOnly, bOnly: candidateOnly, pairs: shared.length, confidence });
   const test = await mcnemar(candidateOnly, baselineOnly);
   const clustered = options.clusters === undefined ? null : await clusterOver(options.clusters, shared, candidateRollouts);
 

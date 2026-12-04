@@ -82,6 +82,26 @@ fn handle(request: &Value) -> Result<Response, String> {
                 ok: true,
             })
         }
+        "tango" => {
+            let a_only = number(request, "aOnly")?;
+            let b_only = number(request, "bOnly")?;
+            let pairs = number(request, "pairs")?;
+            let confidence = confidence_of(request)?;
+            if a_only < 0.0 || b_only < 0.0 || a_only + b_only > pairs {
+                return Err("tango needs aOnly + bOnly <= pairs, all at least zero".to_string());
+            }
+            let result = intervals::tango(a_only, b_only, pairs, confidence);
+            Ok(Response {
+                method: "tango-paired-score",
+                values: json!({
+                    "confidence": confidence,
+                    "difference": result.difference,
+                    "low": result.low,
+                    "high": result.high,
+                }),
+                ok: true,
+            })
+        }
         "mcnemar" => {
             let only1 = number(request, "only1")? as u64;
             let only2 = number(request, "only2")? as u64;

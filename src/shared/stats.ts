@@ -52,6 +52,7 @@ export interface StatsRequest {
   readonly method:
     | 'wilson'
     | 'newcombe'
+    | 'tango'
     | 'mcnemar'
     | 'fisher'
     | 'power'

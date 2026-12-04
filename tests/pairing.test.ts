@@ -107,7 +107,8 @@ describe('pairing two evaluations over the seeds they share', () => {
     expect(report.rates.candidate).toBeCloseTo(0.8, 12);
     expect(report.rates.baseline).toBeCloseTo(0.8, 12);
     expect(report.rates.difference).toBeCloseTo(0, 12);
-    expect(report.rates.method).toBe('newcombe-hybrid-score');
+    /** K31 (outside review O6): the arms share seeds, so the difference is paired (Tango), not Newcombe's independent one. */
+    expect(report.rates.method).toBe('tango-paired-score');
     expect(report.outcome).toBe('indistinguishable');
     expect(report.mcnemar?.method).toBe('mcnemar-exact');
     expect(report.mcnemar?.p).toBe(1);

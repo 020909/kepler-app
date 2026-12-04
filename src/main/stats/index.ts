@@ -130,6 +130,36 @@ export async function newcombe(
   };
 }
 
+/**
+ * Tango's score interval for a **paired** difference, second arm minus first (K31).
+ *
+ * Two arms run on the same seeds are pairs, and only the discordant pairs say anything about the
+ * difference; Newcombe's interval treats the arms as independent samples and is too wide (or, when
+ * the pairs disagree a lot, misplaced). `aOnly` counts pairs only the first arm solved, `bOnly`
+ * pairs only the second solved, `pairs` every pair including ties.
+ */
+export async function tango(input: {
+  readonly aOnly: number;
+  readonly bOnly: number;
+  readonly pairs: number;
+  readonly confidence?: number;
+}): Promise<DifferenceEstimate> {
+  const answer = await runStats<{ difference: number; low: number; high: number; confidence: number }>({
+    method: 'tango',
+    aOnly: input.aOnly,
+    bOnly: input.bOnly,
+    pairs: input.pairs,
+    confidence: input.confidence ?? 0.95,
+  });
+  return {
+    difference: answer.difference,
+    low: answer.low,
+    high: answer.high,
+    confidence: answer.confidence,
+    method: answer.method,
+  };
+}
+
 export async function mcnemar(only1: number, only2: number): Promise<PValue> {
   const answer = await runStats<{ p: number; only1: number; only2: number }>({
     method: 'mcnemar',
