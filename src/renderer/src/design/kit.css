@@ -2390,6 +2390,6 @@ select {
  * K29: the main process writes its sentences in lower case so they can be quoted mid-line. Where a
  * surface shows one on its own line it reads as a sentence: the first letter is set in capitals.
  */
-:is(.attribution-sub, .fit-bill, .fit-refusal, .fit-sentence, .queue-count, .recorder-line, .recorder-sessions, .workspace-note, .rig-refusal, .recorder-refusal, .runbar-refusal, .shelf-absence, .lanes-line)::first-letter {
+:is(.attribution-sub, .fit-bill, .fit-refusal, .fit-sentence, .queue-count, .recorder-line, .recorder-sessions, .workspace-note, .rig-refusal, .recorder-refusal, .runbar-refusal)::first-letter {
   text-transform: capitalize;
 }
