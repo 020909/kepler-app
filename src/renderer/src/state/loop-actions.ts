@@ -130,3 +130,6 @@ export function fillComposer(text: string): void {
   useKeplerStore.getState().setStation('loop');
   window.setTimeout(() => window.dispatchEvent(new CustomEvent(COMPOSER_FILL, { detail: { text } })), 0);
 }
+
+/** Stops the agent's answer from the composer's stop square; the thread that owns the run listens. */
+export const AGENT_STOP = 'kepler:agent-stop';

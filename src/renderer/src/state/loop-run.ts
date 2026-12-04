@@ -59,6 +59,9 @@ export interface LoopRunState {
   readonly intent: 'run' | 'ask';
   /** What Home's thread shows: the open task, or the conversation with the agent. */
   readonly view: 'task' | 'ask';
+  /** True while the agent answers an Ask, so the composer shows Antigravity's stop square. */
+  readonly asking: boolean;
+  setAsking(asking: boolean): void;
 
   chooseIntent(intent: 'run' | 'ask'): void;
   showView(view: 'task' | 'ask'): void;
@@ -100,7 +103,7 @@ export interface LoopTask {
 /** The state before anything has been asked, as one object so a test can put the surface back. */
 export const IDLE_LOOP: Pick<
   LoopRunState,
-  'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt' | 'mode' | 'costs' | 'tasks' | 'activeId' | 'runningId' | 'queued' | 'intent' | 'view'
+  'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt' | 'mode' | 'costs' | 'tasks' | 'activeId' | 'runningId' | 'queued' | 'intent' | 'view' | 'asking'
 > = {
   phase: 'idle',
   asked: null,
@@ -119,6 +122,7 @@ export const IDLE_LOOP: Pick<
   queued: null,
   intent: 'run',
   view: 'task',
+  asking: false,
 };
 
 type View = Pick<LoopRunState, 'phase' | 'asked' | 'answer' | 'detail' | 'rows' | 'trial' | 'signature' | 'lastRowAt'>;
@@ -193,6 +197,7 @@ export const useLoopRun = create<LoopRunState>()((set) => ({
 
   chooseIntent: (intent) => set({ intent }),
   showView: (view) => set({ view }),
+  setAsking: (asking) => set({ asking }),
   chooseMode: (mode) => set({ mode }),
   measured: (cost) => set((state) => ({ costs: { ...state.costs, [cost.mode]: cost } })),
   begin: (sentence) =>

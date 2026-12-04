@@ -871,3 +871,70 @@ button.loop-context-pill:hover {
   width: 100%;
   max-width: none;
 }
+
+/*
+ * K30: Ask's conversation at the values read from Antigravity's running thread (4 Dec 2026): the
+ * question a right-aligned bubble (#131317, radius 20, 8 / 12 padding, 14 / 20), the answer plain
+ * text on the page at 14 / 22.75 with no "Agent" label above it, lists indented 16, and a quiet
+ * row under a finished answer (24 px icon buttons, muted, right-aligned).
+ */
+:root:root .operation-in-thread .loop-you {
+  max-width: 80%;
+  padding: var(--space-8) var(--space-12);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 50%, var(--elevated));
+  color: var(--ink);
+  font-size: var(--type-body);
+  line-height: 20px;
+  font-weight: var(--weight-400);
+}
+
+:root:root .operation-in-thread .loop-reply-from {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:root:root .operation-in-thread .operation-said {
+  color: var(--ink);
+  font-size: var(--type-body);
+  line-height: 1.625;
+  font-weight: var(--weight-400);
+}
+
+:root:root .operation-in-thread :is(ul, ol.operation-said-list) {
+  padding-left: var(--space-16);
+}
+
+:root:root .operation-reply-meta {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-4);
+}
+
+:root:root .operation-reply-meta button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+:root:root .operation-reply-meta button:hover {
+  color: var(--ink);
+}
+
+/* The thread's notes start on the answer's edge, not inset under it. */
+:root:root .operation-in-thread :is(.operation-absence, .operation-note) {
+  padding-inline: 0;
+}

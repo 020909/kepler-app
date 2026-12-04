@@ -217,6 +217,17 @@ const SCENES = {
     rows: '.rail-station[data-station]',
     settle: 3000,
   },
+  /** K30: a question asked in Ask mode, answered in Home's thread (Antigravity's thread values). */
+  'ask-thread-1280x800': {
+    size: [1280, 800],
+    station: 'loop',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    rows: '.rail-station[data-station]',
+    clicks: ['[data-loop-intent-option="ask"]'],
+    typeInto: ['#loop-sentence', 'What makes a robot training dataset good?', 'submit'],
+    afterSubmit: 6000,
+    settle: 2000,
+  },
   /** K30: `/` typed into Home's composer opens the skill menu. */
   'slash-skills-1280x800': {
     size: [1280, 800],
@@ -981,6 +992,10 @@ async function capture(name) {
       await click(webContents, scene.typeInto[0]);
       for (const ch of scene.typeInto[1]) webContents.sendInputEvent({ type: 'char', keyCode: ch });
       await sleep(SETTLE_MS / 2);
+      if (scene.typeInto[2] === 'submit') {
+        await webContents.executeJavaScript(`document.querySelector(${JSON.stringify(scene.typeInto[0])})?.form?.requestSubmit(); true`);
+        await sleep(scene.afterSubmit ?? SETTLE_MS * 3);
+      }
     }
     /** A scene may rest the pointer on one element, to photograph its hover state and hint. */
     if (scene.hover !== undefined) {

@@ -42,6 +42,8 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Skills gallery in Settings (Antigravity's Customizations: featured card, two-column rows with an add).
 - [x] Record covers the window (no ghost of the page beneath at its sides); page titles share the column's left edge.
 - [x] Train's Fit page as sections (no cards): hypothesis and run side by side, checkpoints and metrics under a full-width hairline.
+- [x] Ask thread at Antigravity's running values (read live from a real answer): question bubble, plain answer, no label, copy under it, stop square in the composer.
+- [ ] Record with a fake robot connected (no hardware): a simulated rig so the connected state can be built and captured.
 
 ## Log
 (append one line per wake: time, item, commit)
@@ -63,3 +65,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 07:30 Skills in Settings as Antigravity's Customizations gallery: two columns, tile, name and source, one line, a round + that puts /id in Home's composer; capture scene settings-skills
 - 08:00 Record's layer covers the whole window with its content in the 896 column (the page beneath no longer ghosts at the sides); titles lose their 4 px inset and share one edge with the content
 - 08:30 Train's Fit page as Antigravity's sections: the four cards gone, Run's heading at Hypothesis's size, notes on the column edge, Checkpoints and Metrics under full-width hairlines
+- 09:10 Ask thread after Antigravity's live thread (one read-only question sent with the owner's OK): #131317 bubble r20, answer 14/22.75 unlabelled, copy row, the stop square in the composer while it answers; frames antigravity/thread-*.jpg

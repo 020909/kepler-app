@@ -5,7 +5,7 @@ import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import { listEmbodiments } from '../../../../shared/embodiment/registry.ts';
-import { COMPOSER_FILL, takePendingFill, askAgent, askOrQueue, ensureQueueDrain, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
+import { AGENT_STOP, COMPOSER_FILL, takePendingFill, askAgent, askOrQueue, ensureQueueDrain, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
 import { OperationPane } from '../../components/OperationPane';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
@@ -108,6 +108,7 @@ export function LoopStation(): JSX.Element {
   const costs = useLoopRun((state) => state.costs);
   const runningId = useLoopRun((state) => state.runningId);
   const intent = useLoopRun((state) => state.intent);
+  const agentAnswering = useLoopRun((state) => state.asking);
   /** Antigravity greets by name; Kepler does when Settings › Appearance has one, and greets nobody otherwise. */
   const greetName = useSettingValue('appearance.name').trim().split(/\s+/)[0] ?? '';
   const contextRoot = useKeplerStore((state) => openRoot(state));
@@ -517,14 +518,14 @@ export function LoopStation(): JSX.Element {
                 {costs[mode]?.refusal ?? MODES.find((option) => option.id === mode)?.note}
               </p>
             </div>
-            {intent === 'run' && queueing && sentence.trim() === '' ? (
+            {((intent === 'run' && queueing) || (intent === 'ask' && agentAnswering)) && sentence.trim() === '' ? (
               <button
                 type="button"
                 className="loop-run loop-stop"
                 data-loop-stop
                 aria-label="Stop"
-                title="Stop this run"
-                onClick={() => stopRun()}
+                title={intent === 'ask' ? 'Stop the answer' : 'Stop this run'}
+                onClick={() => (intent === 'ask' ? window.dispatchEvent(new CustomEvent(AGENT_STOP)) : stopRun())}
               >
                 <span className="loop-stop-square" aria-hidden="true" />
                 <span className="vh">Running</span>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { ArrowUp, FileText, FolderOpen, PencilLine, Plug, Search as SearchIcon, SquareTerminal, Wrench, X } from 'lucide-react';
+import { ArrowUp, Check, Copy, FileText, FolderOpen, PencilLine, Plug, Search as SearchIcon, SquareTerminal, Wrench, X } from 'lucide-react';
 import type { TranscriptEntry } from '../../../shared/code';
 import {
   callOf,
@@ -15,7 +15,8 @@ import { CLOUD_MODELS_COMING_SOON } from '../../../shared/coming-soon';
 import { refusalSentence } from '../../../shared/refusal';
 import { callsOf, proposedOf } from './agent-panes';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
-import { AGENT_ASK } from '@renderer/state/loop-actions';
+import { AGENT_ASK, AGENT_STOP } from '@renderer/state/loop-actions';
+import { useLoopRun } from '@renderer/state/loop-run';
 import { ModelRow } from './ModelRow';
 import './operation.css';
 
@@ -329,8 +330,19 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
     });
   }, [runId]);
 
-  if (!open) return null;
   const running = state === 'running';
+  /** The thread tells the composer it is answering, and stops when the composer's square is pressed. */
+  useEffect(() => {
+    if (!inThread) return undefined;
+    useLoopRun.getState().setAsking(running);
+    if (!running) return undefined;
+    window.addEventListener(AGENT_STOP, stop);
+    return () => {
+      window.removeEventListener(AGENT_STOP, stop);
+      useLoopRun.getState().setAsking(false);
+    };
+  }, [inThread, running, stop]);
+  if (!open) return null;
 
   if (inThread) {
     // Home's thread: the person's question, the agent's work and answer, and the run's diffs and
@@ -391,11 +403,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
               </ol>
             </details>
           )}
-          {running ? (
-            <button type="button" className="loop-action loop-action-text" onClick={stop} data-operation-action="stop">
-              Stop
-            </button>
-          ) : null}
+          {running ? null : <ReplyMeta text={entries.filter((entry) => entry.kind === 'prose').map((entry) => entry.say).join('\n')} />}
         </article>
       </section>
     );
@@ -641,6 +649,30 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+/** Under a finished answer, as Antigravity's thread: one quiet copy button on the right. */
+function ReplyMeta({ text }: { readonly text: string }): JSX.Element | null {
+  const [copied, setCopied] = useState(false);
+  if (text.trim() === '') return null;
+  return (
+    <div className="operation-reply-meta" data-operation-reply-meta>
+      <button
+        type="button"
+        aria-label={copied ? 'Copied' : 'Copy the answer'}
+        title={copied ? 'Copied' : 'Copy'}
+        data-operation-copy
+        onClick={() => {
+          void navigator.clipboard?.writeText(text).then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          });
+        }}
+      >
+        {copied ? <Check size={14} strokeWidth={1.75} aria-hidden="true" /> : <Copy size={14} strokeWidth={1.75} aria-hidden="true" />}
+      </button>
     </div>
   );
 }
