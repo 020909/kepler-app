@@ -764,3 +764,49 @@ button.loop-context-pill:hover {
   background: var(--elevated);
   box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--void) 50%, transparent);
 }
+
+/*
+ * K30: Deploy inside Train sits in Train's own column. The Fit | Deploy switch already names the
+ * page, so the nested title is kept for the landmark but not drawn twice, the nested station adds
+ * no second inset, and the simulated line reads as the page's subtitle.
+ */
+.station .station.deploy-station {
+  padding: 0;
+  max-width: none;
+}
+
+.station .station.deploy-station > .station-head .station-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.station .station.deploy-station > .station-head {
+  padding: 0 0 var(--space-16);
+}
+
+/*
+ * K30: Record with no robot is an empty state like every other page's: left aligned in the
+ * column, on the page ground with no card, the action pair under the line.
+ */
+:root:root .rig-board[data-connected='no'] {
+  align-items: flex-start;
+  padding: var(--space-8) 0 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+:root:root .rig-board[data-connected='no'] .rig-head {
+  justify-content: flex-start;
+}
+
+:root:root .rig-board[data-connected='no'] .recorder {
+  align-self: stretch;
+  align-items: flex-start;
+  text-align: left;
+}

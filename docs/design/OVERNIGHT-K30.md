@@ -27,7 +27,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Settings: Cursor's General / Agents grouping read from its code; add Connectors (MCP presets:
       Hugging Face, GitHub, local filesystem) and a Skills gallery; keep the sheet the owner likes.
 - [x] Evaluate (template is fine: the column is narrower beside the inspector) (title sits at the left, not in the 896 column; check `.station.evaluate`'s wrapper), then with data (pusht-evaluate scene): verdict as a big number card + list, Antigravity rows.
-- [ ] Record connected state and Deploy: page template, step list polish.
+- [x] Record connected state and Deploy: page template, step list polish.
 - [x] Visualise: header row with Filter pill on the right; 3D panel chrome (chips on the canvas).
 - [x] Inspector: Antigravity right-panel look (section labels 12/450, rows 14/20, no boxes).
 - [x] Command palette ⌘⇧P and ⌘K actions: Antigravity search pill look, grouped results, keys right.
@@ -52,3 +52,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 04:30 Security: every IPC channel answers only Kepler's own page (guardedIpc at the one registrar); Filesystem connector refuses without a project
 - 05:00 Visualise: Filter pill in the header row, opening as a floating panel
 - 05:20 Gate: timing tests (episode budget, MuJoCo timeout, hub resume) run serially after the suite; same 3,100 tests, no flakes
+- 06:00 Deploy sits in Train's column under the Fit | Deploy switch (no second title or inset); Record with no robot is a left-aligned empty state on the page ground
