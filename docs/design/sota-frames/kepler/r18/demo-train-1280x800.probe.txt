@@ -1,9 +1,9 @@
 scene: demo-train-1280x800
 image: docs/design/sota-frames/kepler/r18/demo-train-1280x800.png
 pixels: 1280x800
-sha256: 7a3c7fed7ecc847e3cab6a503738bf5b9b99ca3622b843b036f1340bcceba6b6
-frame: 568 distinct colours, 50.2% dominant
-taken: 2026-12-04T12:48:10.718Z
+sha256: bc505392c2c5871cc83af6a37063008d6a0e15bc538afe380268bc96034af6eb
+frame: 534 distinct colours, 77.4% dominant
+taken: 2026-12-04T13:18:29.798Z
 
 title: Kepler
 station: train
@@ -43,7 +43,7 @@ physical rows: 0
 physical file: null
 physical assumption: null
 station title: Train
-canvas: 896x680 at 308,44
+canvas: 896x604 at 308,44
 data state: null
 workbench: null
 agent pane: null

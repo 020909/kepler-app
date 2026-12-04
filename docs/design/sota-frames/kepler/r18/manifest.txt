@@ -1,3 +1,1 @@
-demo-record-1280x800 | 1280x800 | 417c | 79.3% | c10b1d32aca5382c | record | none | 1856ch | null×
-demo-train-1280x800 | 1280x800 | 568c | 50.2% | 7a3c7fed7ecc847e | train | composing | 1106ch | null×
-demo-evaluate-1280x800 | 1280x800 | 448c | 78.4% | d6e9030b7dedbdc8 | evaluate | none | 618ch | null×
+demo-train-1280x800 | 1280x800 | 534c | 77.4% | bc505392c2c5871c | train | composing | 1106ch | null×
