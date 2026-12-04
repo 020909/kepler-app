@@ -329,7 +329,8 @@ describe('2. every interactive state is visible', () => {
       const [rest, hover, pressed] = [edge('default'), edge('hover'), edge('pressed')];
       expect(rest, `${next} rest alpha`).toBeLessThan(hover);
       expect(hover, `${next} hover alpha`).toBeLessThan(pressed);
-      expect([rest, hover, pressed].map((alpha) => Number(alpha.toFixed(2))), next).toEqual([0.12, 0.2, 0.28]);
+      // K29: the dark edges are Antigravity's softer 8 / 14 / 22 %; light keeps 12 / 20 / 28 %.
+      expect([rest, hover, pressed].map((alpha) => Number(alpha.toFixed(2))), next).toEqual(next === 'dark' ? [0.08, 0.14, 0.22] : [0.12, 0.2, 0.28]);
     }
   });
 

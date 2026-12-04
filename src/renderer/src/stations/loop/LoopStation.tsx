@@ -4,7 +4,7 @@ import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
-import { askOrQueue, ensureQueueDrain, retryActive } from '@renderer/state/loop-actions';
+import { askOrQueue, ensureQueueDrain, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { useKeplerStore } from '@renderer/state/store';
 import { useSelection } from '@renderer/state/selection';
@@ -271,9 +271,9 @@ export function LoopStation(): JSX.Element {
       <form className="loop-ask" onSubmit={run} data-loop-form>
         {/* After Cursor's and Antigravity's error card: above the composer, one line, Retry, close. */}
         {failure === null ? null : (
-          <div className="loop-error" role="alert" data-loop-error>
+          <div className="loop-error" role="alert" data-loop-error data-tone={wasStopped(failure) ? 'stopped' : 'failed'}>
             <div className="loop-error-text">
-              <p className="loop-error-title">Run failed</p>
+              <p className="loop-error-title">{wasStopped(failure) ? 'Stopped' : 'Run failed'}</p>
               <p className="loop-error-line" data-loop-detail title={failure}>
                 {failure}
               </p>
@@ -349,6 +349,19 @@ export function LoopStation(): JSX.Element {
                 {costs[mode]?.refusal ?? MODES.find((option) => option.id === mode)?.note}
               </p>
             </div>
+            {queueing && sentence.trim() === '' ? (
+              <button
+                type="button"
+                className="loop-run loop-stop"
+                data-loop-stop
+                aria-label="Stop"
+                title="Stop this run"
+                onClick={() => stopRun()}
+              >
+                <span className="loop-stop-square" aria-hidden="true" />
+                <span className="vh">Running</span>
+              </button>
+            ) : (
             <button
               type="submit"
               className="loop-run"
@@ -364,6 +377,7 @@ export function LoopStation(): JSX.Element {
               )}
               <span className="vh">{queueing ? (sentence.trim() === '' ? 'Running' : 'Queue') : 'Run'}</span>
             </button>
+            )}
           </div>
         </div>
 

@@ -87,6 +87,8 @@ export interface LoopTask {
   readonly lastRowAt: number;
   /** Wall clock, for the relative time on the row. */
   readonly at: number;
+  /** Ended while the person was looking at something else (Antigravity's unread dot). */
+  readonly unread?: boolean;
 }
 
 /** The state before anything has been asked, as one object so a test can put the surface back. */
@@ -124,8 +126,9 @@ let serial = 0;
  */
 function onRun(state: LoopRunState, patch: Partial<Omit<View, 'asked'>>, ends = false): Partial<LoopRunState> {
   const id = state.runningId ?? state.activeId;
-  const tasks = id === null ? state.tasks : state.tasks.map((task) => (task.id === id ? { ...task, ...patch } : task));
   const visible = id === null || id === state.activeId;
+  const unread = ends && !visible ? { unread: true } : {};
+  const tasks = id === null ? state.tasks : state.tasks.map((task) => (task.id === id ? { ...task, ...patch, ...unread } : task));
   return { ...(visible ? patch : {}), tasks, ...(ends ? { runningId: null } : {}) };
 }
 
@@ -214,7 +217,9 @@ export const useLoopRun = create<LoopRunState>()((set) => ({
   open: (id) =>
     set((state) => {
       const task = state.tasks.find((candidate) => candidate.id === id);
-      return task === undefined ? {} : { ...viewOf(task), activeId: id };
+      return task === undefined
+        ? {}
+        : { ...viewOf(task), activeId: id, tasks: state.tasks.map((one) => (one.id === id && one.unread === true ? { ...one, unread: false } : one)) };
     }),
   remove: (id) =>
     set((state) => {

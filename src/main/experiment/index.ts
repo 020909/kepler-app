@@ -73,6 +73,11 @@ export interface ExperimentDeps {
    * same row object the trial carries, so the window and the record cannot disagree.
    */
   readonly onStep?: (row: ExperimentStep) => void;
+  /**
+   * Stop, pressed by the person. The run checks it at every step boundary and throws there, so a
+   * stopped run never writes a claim about work it did not finish.
+   */
+  readonly signal?: AbortSignal;
   /** The instant the run claims to have started, for a test that needs the same bytes twice. */
   readonly now?: () => Date;
   /** The verifier a stranger runs, which this run calls on the bundle it just wrote. */
@@ -198,6 +203,7 @@ export async function runExperiment(request: ExperimentRequest, deps: Experiment
   record?.append({ kind: 'run-start', say: `run ${runId}: "${request.sentence.trim()}"`, data: { folder, episodes, heldOut, seed } });
 
   const push = (row: ExperimentStep): void => {
+    if (deps.signal?.aborted === true) throw new Error('stopped: the run was stopped before it finished, so no claim was written');
     // A step's outcome replaces the row that step was reporting while it ran, so a trial carries one
     // row per step and the reading of it does not depend on which of the two a reader found first.
     const seen = steps.findIndex((existing) => existing.step === row.step && existing.status === 'working');

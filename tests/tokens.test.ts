@@ -112,12 +112,14 @@ describe('colour', () => {
 
   it('reserves one chrome emphasis, and it is the neutral primary', () => {
     expect(Object.keys(accentTokens)).toEqual(['accent', 'accent-hover', 'accent-pressed', 'accent-soft']);
-    expect(accentTokens.accent.value).toBe('#EDEDED');
-    // A3: the chrome is grey. Any channel that is not equal to its neighbours is a tint.
+    expect(accentTokens.accent.value).toBe('#F5F5F7');
+    // K29, after Antigravity: the chrome is a cool neutral. Blue may lead by a few steps; red and
+    // green stay level, so the primary never leans warm or green.
     for (const token of [accentTokens.accent, accentTokens['accent-pressed']]) {
-      const hex = token.value.slice(1);
-      expect(hex.slice(0, 2), token.value).toBe(hex.slice(2, 4));
-      expect(hex.slice(2, 4), token.value).toBe(hex.slice(4, 6));
+      const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(token.value.slice(at, at + 2), 16)) as [number, number, number];
+      expect(Math.abs(r - g), token.value).toBeLessThanOrEqual(1);
+      expect(b - Math.max(r, g), token.value).toBeGreaterThanOrEqual(0);
+      expect(b - Math.max(r, g), token.value).toBeLessThanOrEqual(14);
     }
   });
 
@@ -131,8 +133,10 @@ describe('colour', () => {
           number,
           number,
         ];
-        const spread = Math.max(r, g, b) - Math.min(r, g, b);
-        expect(spread, `${name} is ${token.value}`).toBeLessThanOrEqual(1);
+        // Cool, never warm (K29, Antigravity's ladder): red and green level, blue at most 14 above.
+        expect(Math.abs(r - g), `${name} is ${token.value}`).toBeLessThanOrEqual(1);
+        expect(b - Math.max(r, g), `${name} is ${token.value}`).toBeGreaterThanOrEqual(0);
+        expect(b - Math.max(r, g), `${name} is ${token.value}`).toBeLessThanOrEqual(14);
       }
     }
   });

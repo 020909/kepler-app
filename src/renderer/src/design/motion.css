@@ -204,3 +204,79 @@ details[open] > :not(summary) {
     animation: none;
   }
 }
+
+/*
+ * After Antigravity (its stylesheet read for values, nothing copied): Home opens under a soft glow
+ * from the top edge, and its mark, question, composer, launchers and examples arrive in turn out of
+ * a 6 px rise and a 4 px blur, on its expo-out curve. Only on the empty Home: a thread never does it.
+ */
+.loop-station.is-idle {
+  background-image: radial-gradient(62% 38% at 50% 0%, color-mix(in srgb, var(--ink) 6%, transparent) 0%, color-mix(in srgb, var(--ink) 2%, transparent) 52%, transparent 100%);
+  background-repeat: no-repeat;
+}
+
+.loop-station.is-idle :is(.loop-empty-frame, #loop-title, .loop-command, .loop-launchers, .loop-try, .loop-recent) {
+  animation: k-enter calc(var(--motion-verdict) * 2.2) var(--ease-panel) both;
+}
+
+.loop-station.is-idle #loop-title {
+  animation-delay: calc(var(--motion-row) * 0.6);
+}
+
+.loop-station.is-idle .loop-command {
+  animation-delay: calc(var(--motion-row) * 1.2);
+}
+
+.loop-station.is-idle .loop-launchers {
+  animation-delay: calc(var(--motion-row) * 1.8);
+}
+
+.loop-station.is-idle :is(.loop-try, .loop-recent) {
+  animation-delay: calc(var(--motion-row) * 2.4);
+}
+
+@keyframes k-enter {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(6px);
+  }
+}
+
+/* The composer is Antigravity's soft 20 px card. */
+.loop-command {
+  border-radius: calc(var(--radius-lg) + var(--space-8));
+}
+
+/* A task that ended while you were elsewhere pings until you open it (Antigravity's unread dot). */
+.rail-task-mark[data-unread='yes'] {
+  position: relative;
+}
+
+.rail-task-mark[data-unread='yes']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: k-unread-ping calc(var(--motion-beam) * 1.6) var(--ease-panel) infinite;
+}
+
+@keyframes k-unread-ping {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loop-station.is-idle :is(.loop-empty-frame, #loop-title, .loop-command, .loop-launchers, .loop-try, .loop-recent),
+  .rail-task-mark[data-unread='yes']::after {
+    animation: none;
+  }
+}

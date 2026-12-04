@@ -366,6 +366,8 @@ export interface KeplerBridge {
    * trial's claim records is an answer rather than an argument a surface can supply.
    */
   runExperiment(request: ExperimentRunRequest): Promise<Trial>;
+  /** Stop the run this window started; it unwinds at its next step and writes no claim. */
+  cancelExperiment(): Promise<{ readonly ok: boolean }>;
   /**
    * The same sentence, read only as far as the reachability refusal that costs nothing.
    *

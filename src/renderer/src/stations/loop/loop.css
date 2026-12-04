@@ -1232,3 +1232,22 @@
 .loop-error-line::first-letter {
   text-transform: capitalize;
 }
+
+/* K29: Stop, as Cursor's and Devin's send button turns into ■ while the agent works. */
+.loop-stop {
+  display: inline-grid;
+  place-items: center;
+}
+
+.loop-stop-square {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--space-2);
+  background: currentColor;
+}
+
+/* A run the person stopped is a neutral card, not a red one. */
+.loop-error[data-tone='stopped'] {
+  border-color: var(--hairline);
+  background: var(--surface);
+}

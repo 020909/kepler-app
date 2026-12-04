@@ -73,3 +73,19 @@ export function ensureQueueDrain(): void {
     }
   });
 }
+
+/** Stop the run in flight (Cursor's ■): the main process unwinds it at its next step. */
+export function stopRun(): void {
+  const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  if (useLoopRun.getState().runningId === null) return;
+  if (bridge?.cancelExperiment === undefined) {
+    useLoopRun.getState().failed('stopped: you stopped this run, so no claim was written');
+    return;
+  }
+  void bridge.cancelExperiment().catch(() => undefined);
+}
+
+/** A run the person stopped is not a failure, and is not drawn as one. */
+export function wasStopped(detail: string | null): boolean {
+  return detail !== null && detail.startsWith('stopped');
+}

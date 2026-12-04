@@ -432,6 +432,11 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:experiment:run', request) as Promise<Trial>;
   },
 
+  /** Stop the run this window started; it unwinds at its next step and writes no claim. */
+  cancelExperiment(): Promise<{ readonly ok: boolean }> {
+    return ipcRenderer.invoke('kepler:experiment:cancel') as Promise<{ readonly ok: boolean }>;
+  },
+
   /** The sentence, read as far as the refusal that costs nothing. */
   checkExperiment(sentence: string): Promise<ExperimentPreflight> {
     return ipcRenderer.invoke('kepler:experiment:check', { sentence }) as Promise<ExperimentPreflight>;

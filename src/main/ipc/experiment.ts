@@ -38,6 +38,10 @@ export const EXPERIMENT_CHECK = 'kepler:experiment:check';
 export const EXPERIMENT_RUN = 'kepler:experiment:run';
 export const EXPERIMENT_SIGN = 'kepler:experiment:sign';
 export const EXPERIMENT_PROGRESS = 'kepler:experiment:progress';
+export const EXPERIMENT_CANCEL = 'kepler:experiment:cancel';
+
+/** The run in flight per window, so Stop reaches the one that window started. */
+const running = new Map<number, AbortController>();
 export const EXPERIMENT_COST = 'kepler:experiment:cost';
 
 /**
@@ -112,7 +116,15 @@ export function registerExperimentIpc(ipcMain: IpcMain, profile: string, simRoot
     }
     const mode = modeArg(request.mode);
     const presence = await requestHuman({ what: 'Kepler is about to sign the claim this run writes' });
-    return runExperiment(
+    const controller = new AbortController();
+    const window = event.sender.id;
+    running.get(window)?.abort();
+    running.set(window, controller);
+    // Stop answers at once: the window hears "stopped" now, and the run unwinds at its next step.
+    const stopped = new Promise<never>((_resolve, reject) => {
+      controller.signal.addEventListener('abort', () => reject(new Error('stopped: you stopped this run, so no claim was written')), { once: true });
+    });
+    const work = runExperiment(
       {
         sentence,
         folder: typeof request.folder === 'string' && request.folder !== '' ? request.folder : experimentFolder(profile),
@@ -125,11 +137,25 @@ export function registerExperimentIpc(ipcMain: IpcMain, profile: string, simRoot
       },
       {
         onStep: (row: ExperimentStep) => {
-          if (!event.sender.isDestroyed()) event.sender.send(EXPERIMENT_PROGRESS, row);
+          if (!controller.signal.aborted && !event.sender.isDestroyed()) event.sender.send(EXPERIMENT_PROGRESS, row);
         },
+        signal: controller.signal,
         simRoot,
       },
     );
+    work.catch(() => undefined);
+    try {
+      return await Promise.race([work, stopped]);
+    } finally {
+      if (running.get(window) === controller) running.delete(window);
+    }
+  });
+
+  ipcMain.handle(EXPERIMENT_CANCEL, (event): { readonly ok: boolean } => {
+    const controller = running.get(event.sender.id);
+    if (controller === undefined) return { ok: false };
+    controller.abort();
+    return { ok: true };
   });
 
   ipcMain.handle(EXPERIMENT_SIGN, async (_event, folder: string): Promise<{ readonly verified: boolean; readonly verify: string | null; readonly bundle: string | null; readonly sentence: string }> => {

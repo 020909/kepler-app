@@ -1293,3 +1293,7 @@ samp,
     padding: 0;
   }
 }
+
+.rail-task-mark[data-status='stopped'] {
+  background: var(--ash);
+}

@@ -267,14 +267,14 @@ export function Rail(): JSX.Element {
 }
 
 /** The status a task row carries, as a word for the dot and for a screen reader. */
-function statusOf(task: LoopTask, running: boolean): 'running' | 'done' | 'failed' | 'refused' {
+function statusOf(task: LoopTask, running: boolean): 'running' | 'done' | 'failed' | 'refused' | 'stopped' {
   if (running) return 'running';
-  if (task.phase === 'failed') return 'failed';
+  if (task.phase === 'failed') return task.detail?.startsWith('stopped') === true ? 'stopped' : 'failed';
   if (task.phase === 'refused') return 'refused';
   return 'done';
 }
 
-const STATUS_WORD = { running: 'Running', done: 'Done', failed: 'Failed', refused: 'Cannot be done' } as const;
+const STATUS_WORD = { running: 'Running', done: 'Done', failed: 'Failed', refused: 'Cannot be done', stopped: 'Stopped' } as const;
 
 /**
  * One task in the sidebar, after the agent rows in Cursor's agents window and Devin's session list:
@@ -285,7 +285,7 @@ function TaskRow({ task, current, running, onOpen }: { task: LoopTask; current: 
   return (
     <div className="rail-task" data-rail-task={task.id} data-status={status} aria-current={current}>
       <button type="button" className="rail-task-open" onClick={onOpen} title={`${task.asked} · ${STATUS_WORD[status]}`}>
-        <span className="rail-task-mark" data-status={status} aria-label={STATUS_WORD[status]} />
+        <span className="rail-task-mark" data-status={status} data-unread={task.unread === true ? 'yes' : 'no'} aria-label={`${STATUS_WORD[status]}${task.unread === true ? ', new' : ''}`} />
         <span className="rail-task-title">{task.asked}</span>
         <span className="rail-task-time">{running ? '' : ago(task.at).replace(' ago', '')}</span>
       </button>

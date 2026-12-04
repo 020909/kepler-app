@@ -135,8 +135,10 @@ describe('the colour law', () => {
         const value = themeValues[theme][name as keyof typeof themeValues.dark];
         if (!value.startsWith('#')) continue;
         const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(value.slice(at, at + 2), 16)) as [number, number, number];
-        const spread = Math.max(r, g, b) - Math.min(r, g, b);
-        expect(spread, `${theme}: ${name} is ${value}`).toBeLessThanOrEqual(1);
+        // K29: a cool neutral is allowed (Antigravity's ladder); a warm or green cast is not.
+        expect(Math.abs(r - g), `${theme}: ${name} is ${value}`).toBeLessThanOrEqual(1);
+        expect(b - Math.max(r, g), `${theme}: ${name} is ${value}`).toBeGreaterThanOrEqual(0);
+        expect(b - Math.max(r, g), `${theme}: ${name} is ${value}`).toBeLessThanOrEqual(14);
       }
     }
   });

@@ -37,35 +37,35 @@ export type ColorToken = {
  */
 export const surfaceTokens = {
   canvas: {
-    value: '#0A0A0A',
+    value: '#070709',
     role: 'Window and page background, the dominant surface',
   },
   well: {
-    value: '#060606',
+    value: '#050507',
     role: 'A recess, not a rung: an inset strip or code well inside a card, darker than the surface it sits in',
   },
   surface: {
-    value: '#0F0F0F',
+    value: '#111114',
     role: 'Panels and rails, one notch above the canvas',
   },
   elevated: {
-    value: '#161616',
+    value: '#15151A',
     role: 'Raised fill: focused row, popover, input',
   },
   card: {
-    value: '#1F1F1F',
+    value: '#1E1E24',
     role: 'The top of the ladder: cards, keycaps, hovered rows',
   },
   hairline: {
-    value: '#1C1C1C',
+    value: '#1C1C21',
     role: 'The universal one pixel border, 1px, always: about 7 % white over the canvas, as T3 Code and Vercel draw it, so a frame reads as an edge and never as a box',
   },
   'hairline-soft': {
-    value: 'rgba(255, 255, 255, 0.08)',
+    value: 'rgba(255, 255, 255, 0.06)',
     role: 'Fainter border on translucent overlays',
   },
   'hairline-strong': {
-    value: 'rgba(255, 255, 255, 0.16)',
+    value: 'rgba(255, 255, 255, 0.12)',
     role: 'Divider where a hairline reads too soft, and the focus ring at rest',
   },
 } as const satisfies Record<string, ColorToken>;
@@ -79,27 +79,27 @@ export const surfaceTokens = {
  */
 export const textTokens = {
   ink: {
-    value: '#EDEDED',
+    value: '#F5F5F7',
     role: 'Primary text and headings',
   },
   body: {
-    value: '#B5B5B5',
+    value: '#BCBDC6',
     role: 'Default body and row text',
   },
   charcoal: {
-    value: '#D4D4D4',
+    value: '#D6D7DE',
     role: 'Slightly brighter body where ink reads too soft',
   },
   mute: {
-    value: '#8C8C8C',
+    value: '#87888F',
     role: 'Metadata, secondary captions, the floor for information',
   },
   ash: {
-    value: '#5C5C5C',
+    value: '#636470',
     role: 'Disabled text only. Never information',
   },
   stone: {
-    value: '#4A4A4A',
+    value: '#4B4C55',
     role: 'Least emphasis caption and disabled icon. Never information',
   },
   'on-dark': {
@@ -111,7 +111,7 @@ export const textTokens = {
     role: 'Translucent secondary text on dark',
   },
   'on-accent': {
-    value: '#0A0A0A',
+    value: '#070709',
     role: 'The label on a control filled with the neutral primary. It inverts with the theme, so a filled button is dark-on-light in the dark theme and light-on-dark in the light one',
   },
   void: {
@@ -130,19 +130,19 @@ export const textTokens = {
  */
 export const accentTokens = {
   accent: {
-    value: '#EDEDED',
+    value: '#F5F5F7',
     role: 'The neutral primary: a filled primary action and the one strong chrome mark that is not selection',
   },
   'accent-hover': {
-    value: '#E2E2E2',
+    value: '#E6E6EA',
     role: 'Hovered fill of a control filled with the neutral primary: 90 % of the way from the primary to the surface beneath it',
   },
   'accent-pressed': {
-    value: '#D4D4D4',
+    value: '#D6D7DE',
     role: 'The pressed fill of a control filled with the neutral primary, one step past the hover rung in the same direction, so a press always reads as the button going in',
   },
   'accent-soft': {
-    value: 'rgba(237, 237, 237, 0.10)',
+    value: 'rgba(245, 245, 247, 0.10)',
     role: 'A neutral wash behind a hovered row. Never selection',
   },
 } as const satisfies Record<string, ColorToken>;
@@ -163,27 +163,27 @@ export const accentTokens = {
  */
 export const interactionTokens = {
   'control-rest': {
-    value: '#161616',
+    value: '#15151A',
     role: 'The resting fill of a neutral control: a button, a field, a row a person is not standing on',
   },
   'control-hover': {
-    value: '#1F1F1F',
+    value: '#1C1C22',
     role: 'The fill of a neutral control under the pointer, one visible rung above its rest',
   },
   'control-pressed': {
-    value: '#2E2E2E',
+    value: '#26262D',
     role: 'The fill of a neutral control while it is pressed, one visible rung above its hover',
   },
   'control-border': {
-    value: 'rgba(255, 255, 255, 0.12)',
+    value: 'rgba(255, 255, 255, 0.08)',
     role: 'The resting border of a neutral control, and the first rung of the edge ladder',
   },
   'control-border-hover': {
-    value: 'rgba(255, 255, 255, 0.20)',
+    value: 'rgba(255, 255, 255, 0.14)',
     role: 'The border of a neutral control under the pointer: the edge steps up with the fill',
   },
   'control-border-pressed': {
-    value: 'rgba(255, 255, 255, 0.28)',
+    value: 'rgba(255, 255, 255, 0.22)',
     role: 'The border of a neutral control while pressed, one rung above its hover',
   },
 } as const satisfies Record<string, ColorToken>;
