@@ -816,3 +816,52 @@
 .rig-board[data-connected='no'] > .rig-cells {
   display: none;
 }
+
+/*
+ * K29: with no robot, Record is an empty state in Antigravity's manner: the headline centred and
+ * large, the one primary action under it, the reset beside it as a quiet secondary, and the
+ * recorder keys as a quiet row underneath, separated by space rather than a rule.
+ */
+.rig-board[data-connected='no'] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-32) var(--space-24);
+  text-align: center;
+}
+
+.rig-board[data-connected='no'] .rig-head {
+  order: 2;
+  justify-content: center;
+  padding: var(--space-16) 0 0;
+}
+
+.rig-board[data-connected='no'] .rig-kind:empty {
+  display: none;
+}
+
+.rig-board[data-connected='no'] .rig-verdict {
+  order: 1;
+  margin: 0;
+  font-size: var(--type-section);
+  font-weight: var(--weight-600);
+  letter-spacing: -0.01em;
+}
+
+.rig-board[data-connected='no'] .recorder {
+  order: 3;
+  margin-top: var(--space-32);
+  padding-top: 0;
+  border-top: 0;
+  opacity: 0.85;
+}
+
+.rig-board[data-connected='no'] .rig-reset {
+  border-color: transparent;
+  background: transparent;
+  color: var(--mute);
+}
+
+.rig-board[data-connected='no'] .rig-reset:hover {
+  color: var(--ink);
+}

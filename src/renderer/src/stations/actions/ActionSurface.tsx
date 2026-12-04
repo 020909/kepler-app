@@ -196,7 +196,7 @@ export function ActionSurface({
   return (
     <section className="actions" data-actions-phase={state.phase} aria-label="Actions over the open folder">
       <header className="actions-head">
-        <p className="actions-title">actions over the open folder</p>
+        <p className="actions-title">Actions</p>
         <p className="actions-key mono">Cmd K</p>
       </header>
 
@@ -233,7 +233,7 @@ export function ActionSurface({
         </ol>
 
         <div className="actions-preview" data-preview={focus === null ? 'none' : focus.id}>
-          <p className="actions-preview-label">preview</p>
+          <p className="actions-preview-label">Preview</p>
           {focus === null ? (
             <p className="actions-preview-empty">nothing is chosen</p>
           ) : focus.preview === null ? (
@@ -281,7 +281,7 @@ export function ActionSurface({
             </button>
           </>
         ) : (
-          <p className="actions-hint">arrows choose · Enter shows the confirm step · Escape closes</p>
+          <p className="actions-hint">↑↓ choose · ↵ confirm · Esc close</p>
         )}
       </footer>
     </section>

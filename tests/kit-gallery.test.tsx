@@ -604,6 +604,8 @@ describe('6. the geometry scale', () => {
         for (const corner of corners) {
           if (RADII.includes(corner)) continue;
           if (corner === 9999 && Math.abs(width - height) < 0.5 && width <= 24) continue;
+          // K29: chips are Antigravity's pills, the one shape allowed a full corner off the square.
+          if (corner === 9999 && element.classList.contains('k-badge')) continue;
           const where = `${next} ${element.tagName.toLowerCase()}.${element.className}`;
           offenders.push(`${where}: ${radius} on a ${String(width)}x${String(height)} box`);
         }
@@ -698,7 +700,8 @@ describe('7. the verdict chips', () => {
         return [computed(badge, 'height'), computed(badge, 'padding-left'), computed(badge, 'border-radius'), computed(badge, 'font-weight')].join('/');
       });
       expect(new Set(read).size, `${next}: ${read.join(' ')}`).toBe(1);
-      expect(read[0]).toBe('24px/8px/4px/500');
+      // K29: a chip is a pill (Antigravity), so its corner is full.
+      expect(read[0]).toBe('24px/8px/9999px/500');
     }
   });
 
@@ -707,6 +710,8 @@ describe('7. the verdict chips', () => {
       await renderGallery(next);
       const surface = token('--surface');
       for (const [label, tone] of CHIPS) {
+        // K29: a dot chip carries its hue in the dot alone, on a neutral fill (Antigravity's notices).
+        if (chip(label).getAttribute('data-variant') === 'dot') continue;
         const hue = token(`--${tone}`) as Rgba;
         const expected = {
           r: Math.round(hue.r * 0.12 + surface.r * 0.88),

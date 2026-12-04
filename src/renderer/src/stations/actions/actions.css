@@ -8,8 +8,10 @@
   z-index: 40;
   inset-block-start: 12vh;
   inset-inline-start: 50%;
-  transform: translateX(-50%);
-  inline-size: min(920px, calc(100vw - var(--space-24) * 2));
+  /* `translate`, not `transform`: the arrival animation owns `transform`, and sharing it pushed the
+     panel half its width to the right and off the window. */
+  translate: -50% 0;
+  inline-size: min(760px, calc(100vw - var(--space-24) * 2));
   max-block-size: 70vh;
   overflow-y: auto;
   display: flex;
@@ -17,8 +19,8 @@
   gap: var(--space-8);
   padding: var(--space-12);
   background: var(--elevated);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-soft);
+  border-radius: calc(var(--radius-lg) + var(--space-4));
   box-shadow: 0 12px 32px color-mix(in srgb, var(--void) 50%, transparent);
 }
 
@@ -32,8 +34,7 @@
   margin: 0;
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-  color: var(--ink);
-  text-transform: lowercase;
+  color: var(--mute);
 }
 
 .actions-key {
@@ -103,15 +104,13 @@
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
   color: var(--mute);
-  text-transform: lowercase;
 }
 
 .actions-preview-text {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  color: var(--ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  color: var(--body);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

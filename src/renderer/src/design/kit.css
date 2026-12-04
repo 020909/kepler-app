@@ -2393,3 +2393,30 @@ select {
 :is(.attribution-sub, .fit-bill, .fit-refusal, .fit-sentence, .queue-count, .recorder-line, .recorder-sessions, .workspace-note, .rig-refusal, .recorder-refusal, .runbar-refusal)::first-letter {
   text-transform: capitalize;
 }
+
+/*
+ * K29, after Antigravity's chips: a badge is a pill with a hairline; a dot badge keeps its colour
+ * in the dot alone, on a neutral fill, so a caveat reads as a mark rather than a block of colour.
+ */
+:root:root .k-badge {
+  border-radius: var(--radius-full);
+  padding: 0 var(--space-8);
+}
+
+:root:root .k-badge[data-variant='dot'] {
+  border: var(--border) solid var(--hairline-soft);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--body);
+}
+
+:root:root .k-badge[data-variant='dot'][data-tone='warn'] .k-badge-dot {
+  background: var(--warn);
+}
+
+:root:root .k-badge[data-variant='dot'][data-tone='fail'] .k-badge-dot {
+  background: var(--fail);
+}
+
+:root:root .k-badge[data-variant='dot'][data-tone='pass'] .k-badge-dot {
+  background: var(--pass);
+}
