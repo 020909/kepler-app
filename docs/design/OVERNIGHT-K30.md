@@ -35,7 +35,7 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - [x] Onboarding (name asked on the first launch; folder and robot already there): a 3-step welcome (name, folder, robot) setting `appearance.name`.
 - [x] Light theme pass on every page (Train, Evaluate, Code, Data, Settings checked; holds).
 - [x] Security (sender validation on every IPC channel; Filesystem connector needs an open project; CSP strict): review new IPC (`kepler:experiment:cancel`) and settings writes; CSP check.
-- [ ] Performance: episode table frame budget after the type change.
+- [x] Performance: episode table holds its frame budget alone (3/3); the gate now runs the three timing tests serially after the parallel suite, so they measure Kepler and not the machine's load.
 - [ ] Docs: update DESIGN.md and sota-gaps.md with what changed; before/after sheet at the end.
 
 ## Log
@@ -51,3 +51,4 @@ fail. Never sign in to anything, never spend money, never change the reference a
 - 04:00 Light theme checked on five pages (holds); Train's side note unboxed; Vocabulary lines in sentence case
 - 04:30 Security: every IPC channel answers only Kepler's own page (guardedIpc at the one registrar); Filesystem connector refuses without a project
 - 05:00 Visualise: Filter pill in the header row, opening as a floating panel
+- 05:20 Gate: timing tests (episode budget, MuJoCo timeout, hub resume) run serially after the suite; same 3,100 tests, no flakes
