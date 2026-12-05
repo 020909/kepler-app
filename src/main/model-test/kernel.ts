@@ -93,7 +93,7 @@ export function kernelSpecRefusal(spec: KernelSpec): string | null {
     if (model.served !== undefined) {
       if (!isServedModel(model.id)) return `"${model.id}" is not a served model address`;
       const map = model.served.obsMap ?? {};
-      if (Object.entries(map).some(([to, from]) => !/^[\w./-]{1,96}$/.test(to) || !/^[\w./-]{1,96}$/.test(from))) return 'an observation mapping is not two observation names';
+      if (Object.entries(map).some(([to, from]) => !/^[\w./-]{1,96}$/.test(to) || !/^[\w./-]{1,96}(\|(resize:\d{1,4}|uint8|chw|float32))*$/.test(from))) return 'an observation mapping is not two observation names (with optional |resize:N, |uint8, |chw, |float32 steps)';
       if (model.served.replanEvery !== undefined && (!Number.isInteger(model.served.replanEvery) || model.served.replanEvery < 1 || model.served.replanEvery > 100)) return 're-planning must be every 1 to 100 steps';
     } else if (model.local === true) {
       if (!LOCAL_PIN.test(model.revision)) return `${model.id} has no content pin, and a test never runs a checkpoint it cannot name`;

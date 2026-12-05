@@ -121,6 +121,7 @@ export function parsePolicyConfig(raw: unknown): PolicyConfig {
     ...(typeof value['prompt'] === 'string' && value['prompt'].trim() !== '' ? { prompt: value['prompt'].slice(0, 500) } : {}),
     ...(typeof value['replanEvery'] === 'number' ? { replanEvery: value['replanEvery'] } : {}),
     ...(typeof value['actionKey'] === 'string' && value['actionKey'] !== '' ? { actionKey: value['actionKey'] } : {}),
+    ...(value['nest'] === true ? { nest: true } : {}),
   };
 }
 

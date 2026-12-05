@@ -19,7 +19,7 @@ round's summary as an `eval_info.json` in LeRobot's shape, so Kepler scores both
 
 Configuration comes as JSON in KEPLER_POLICY_EVAL:
   {"label", "env": {"package", "id", "kwargs", "maxSteps"}, "policy": {"protocol", "url",
-   "apiToken", "obsMap", "prompt", "replanEvery", "actionKey"}, "episodes", "seed", "offset",
+   "apiToken", "obsMap", "prompt", "replanEvery", "actionKey", "nest"}, "episodes", "seed", "offset",
    "out", "rows"}
 """
 
@@ -172,18 +172,66 @@ def _lookup(obs, path):
     return value
 
 
+def resize_with_pad(image, height, width):
+    """openpi's image_tools.resize_with_pad: keep the aspect ratio, pad with zeros, centred."""
+    from PIL import Image
+
+    array = np.asarray(image)
+    if array.dtype != np.uint8:
+        array = (np.clip(array, 0, 1) * 255).astype(np.uint8) if array.max() <= 1.0 else array.astype(np.uint8)
+    picture = Image.fromarray(array)
+    ratio = max(picture.width / width, picture.height / height)
+    resized = picture.resize((int(picture.width / ratio), int(picture.height / ratio)), resample=Image.BILINEAR)
+    canvas = Image.new(resized.mode, (width, height), 0)
+    canvas.paste(resized, (max(0, int((width - resized.width) / 2)), max(0, int((height - resized.height) / 2))))
+    return np.asarray(canvas)
+
+
+def _transform(value, ops):
+    """`pixels/top|resize:224|uint8|chw`: the steps a camera image takes on its way to the model."""
+    out = np.asarray(value)
+    for op in ops:
+        if op.startswith("resize:"):
+            size = int(op.split(":", 1)[1])
+            out = resize_with_pad(out, size, size)
+        elif op == "uint8":
+            out = out.astype(np.uint8) if out.dtype == np.uint8 or out.max() > 1.0 else (np.clip(out, 0, 1) * 255).astype(np.uint8)
+        elif op == "chw":
+            out = np.transpose(out, (2, 0, 1))
+        elif op == "float32":
+            out = out.astype(np.float32)
+        else:
+            raise ValueError(f"unknown observation step {op!r}")
+    return out
+
+
+def _nest(flat):
+    """`images/cam_high` → {"images": {"cam_high": ...}}, for models whose inputs are nested."""
+    out = {}
+    for key, value in flat.items():
+        node = out
+        parts = key.split("/")
+        for part in parts[:-1]:
+            node = node.setdefault(part, {})
+        node[parts[-1]] = value
+    return out
+
+
 def policy_input(obs, policy):
     """The observation as the model expects it: mapped by obsMap, or passed through by name."""
     mapping = policy.get("obsMap") or {}
     if mapping:
-        out = {key: np.asarray(_lookup(obs, path)) for key, path in mapping.items()}
+        out = {}
+        for key, spec in mapping.items():
+            path, *ops = spec.split("|")
+            out[key] = _transform(_lookup(obs, path), ops)
     elif isinstance(obs, dict):
         out = {key: np.asarray(value) for key, value in obs.items() if not isinstance(value, dict)}
     else:
         out = {"observation/state": np.asarray(obs, dtype=np.float32)}
     if policy.get("prompt"):
         out[policy.get("promptKey") or "prompt"] = policy["prompt"]
-    return out
+    return _nest(out) if policy.get("nest") else out
 
 
 def actions_from(answer, policy):

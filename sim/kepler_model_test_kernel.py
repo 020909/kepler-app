@@ -155,7 +155,7 @@ def install():
     if served_only():
         # K31: the model runs on the team's server; here only the simulator and the wire are needed.
         gym = CONFIG["benchmark"].get("gym") or {}
-        packages = ["numpy", "msgpack", "msgpack-numpy", "websockets", "pyzmq", "gymnasium"]
+        packages = ["numpy", "msgpack", "msgpack-numpy", "websockets", "pyzmq", "gymnasium", "pillow"]
         if gym.get("package") and gym["package"] != "gymnasium":
             packages.append(gym["package"])
         if not step("policy-deps", ["uv", "pip", "install", "--python", python, *packages], timeout=1800):
@@ -234,7 +234,7 @@ def evaluate_served(python, model, done, count):
     config = {
         "label": model["label"],
         "env": {"package": gym["package"], "id": gym["id"], "maxSteps": gym.get("maxSteps", 500)},
-        "policy": {key: served[key] for key in ("protocol", "url", "obsMap", "prompt", "replanEvery", "actionKey") if served.get(key) is not None},
+        "policy": {key: served[key] for key in ("protocol", "url", "obsMap", "prompt", "replanEvery", "actionKey", "nest") if served.get(key) is not None},
         "episodes": count,
         "seed": CONFIG["seed"] + done,
         "offset": done,

@@ -291,7 +291,13 @@ export function isServedModel(value: string): boolean {
 
 /** How a served model is asked: which observation goes in under which name, and how often to re-plan. */
 export interface PolicyConfig {
+  /**
+   * Model input name → simulator path, with optional steps for images: `pixels/top|resize:224|uint8|chw`
+   * (openpi's resize-with-pad, uint8, channels first).
+   */
   readonly obsMap?: Readonly<Record<string, string>>;
+  /** Input names with `/` become nested dicts (`images/cam_high` → {images: {cam_high}}), as openpi's ALOHA policy expects. */
+  readonly nest?: boolean;
   readonly prompt?: string;
   readonly replanEvery?: number;
   readonly actionKey?: string;

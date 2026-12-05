@@ -20,7 +20,10 @@ import { formatHours } from '../../src/shared/quota.ts';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const BOOK = path.join(homedir(), 'Library', 'Application Support', 'kepler', 'attempts.db');
-const ESTIMATE_HOURS = 1.5;
+/** K31: the same launcher runs any probe kernel: PROBE=openpi uses openpi_probe_kernel.py. */
+const PROBE = process.env['PROBE'] ?? 'lerobot';
+if (!/^[a-z0-9]+$/.test(PROBE)) throw new Error('PROBE is a lowercase name');
+const ESTIMATE_HOURS = Number(process.env['PROBE_HOURS'] ?? 1.5);
 
 const mode = process.argv[2];
 const book = new AttemptBook({ file: BOOK });
@@ -43,26 +46,28 @@ if (process.argv[3] === undefined) {
 }
 await mkdir(out, { recursive: true });
 
-const slug = `${credential.username}/kepler-k31-lerobot-probe`;
-const kernelText = await readFile(path.join(here, 'lerobot_probe_kernel.py'), 'utf8');
+const slug = `${credential.username}/kepler-k31-${PROBE}-probe`;
+/** A kernel may carry Kepler's served-policy driver, inlined as a Python string. */
+const driverSource = await readFile(path.join(here, '..', '..', 'sim', 'kepler_policy_eval.py'), 'utf8');
+const kernelText = (await readFile(path.join(here, `${PROBE}_probe_kernel.py`), 'utf8')).replace('__KEPLER_POLICY_EVAL__', () => JSON.stringify(driverSource));
 const driver = new KaggleDriver({
   slug,
   runner: '',
   kernelText,
   gpu: true,
-  title: 'kepler-k31-lerobot-probe',
+  title: `kepler-k31-${PROBE}-probe`,
   credential: async () => credential,
 });
 let finalState = 'unknown';
 if (mode === '--go') {
   const launcher = new RemoteLauncher({ book, driver, secrets: await driver.secrets() });
-  const attemptId = `k31-lerobot-probe-${Date.now()}`;
+  const attemptId = `k31-${PROBE}-probe-${Date.now()}`;
   const configFile = path.join(out, 'probe.json');
   await writeFile(configFile, `${JSON.stringify({ slug, pin: '0.7.0', estimateHours: ESTIMATE_HOURS }, null, 2)}\n`);
 
   let record = await launcher.submit(
     attemptId,
-    { env: 'lerobot/probe', episodes: 0, seed: 1000, policy: 'probe', gpu: true, params: {} },
+    { env: `${PROBE}/probe`, episodes: 0, seed: 1000, policy: 'probe', gpu: true, params: {} },
     out,
     configFile,
   );

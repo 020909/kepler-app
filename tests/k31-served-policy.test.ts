@@ -131,4 +131,24 @@ describe('a served model on any gymnasium simulator', () => {
     const score = await scoreRun(run.folder!, 'a');
     expect([score.successes, score.episodes]).toEqual([10, 10]);
   }, 120_000);
+
+  it.skipIf(!ready)('shapes camera images and nests inputs the way openpi models expect', () => {
+    const script = [
+      'import sys, json, numpy as np',
+      `sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'sim'))})`,
+      'from kepler_policy_eval import policy_input',
+      'obs = {"agent_pos": np.zeros(14), "pixels": {"top": np.full((480, 640, 3), 200, np.uint8)}}',
+      'cfg = {"obsMap": {"state": "agent_pos", "images/cam_high": "pixels/top|resize:224|uint8|chw"}, "nest": True, "prompt": "transfer the cube"}',
+      'out = policy_input(obs, cfg)',
+      'img = out["images"]["cam_high"]',
+      'print(json.dumps({"keys": sorted(out), "shape": list(img.shape), "dtype": str(img.dtype), "pad": int(img[0, 0, 112]), "inside": int(img[0, 112, 112]), "prompt": out["prompt"]}))',
+    ].join('\n');
+    const run = spawnSync(PY, ['-c', script], { encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    const result = JSON.parse(run.stdout) as { keys: string[]; shape: number[]; dtype: string; pad: number; inside: number; prompt: string };
+    expect(result.keys).toEqual(['images', 'prompt', 'state']);
+    expect([result.shape, result.dtype]).toEqual([[3, 224, 224], 'uint8']);
+    /** 640×480 into 224×224 keeps the aspect ratio: 224×168 centred, black bands above and below. */
+    expect([result.pad, result.inside]).toEqual([0, 200]);
+  });
 });
