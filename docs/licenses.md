@@ -83,3 +83,5 @@ a model, a mesh set or a bundled dataset.
 - **Isaac Lab-Arena results format** (NVIDIA, Apache-2.0): Kepler reads the `episode_results*.jsonl` files Arena writes; no Arena code is copied or shipped.
 
 - **Zarr format 2, Blosc and LZ4 block formats**: Kepler reads them with its own code (src/main/data/zarr.ts); zstd and zlib come from Node's zlib. The test fixtures were written by zarr (MIT) and numcodecs (MIT) through scripts/fixtures/make-zarr-fixtures.py; neither is shipped.
+
+- **TensorBoard event files and W&B run files**: read with Kepler's own code (src/main/train/training-logs.ts): TFRecord framing and the tensorflow.Event message; W&B's record log and wandb_internal history items. No TensorFlow, TensorBoard or wandb code is copied or shipped; fixtures were written by tensorboardX (MIT) and wandb (MIT) offline through scripts/fixtures/make-training-log-fixtures.py, with no account and no machine details.

@@ -156,6 +156,11 @@ export function WatchList({ views, onRemove }: { readonly views: readonly WatchV
               Stop watching
             </button>
           </p>
+          {view.training === undefined || view.training === null ? null : (
+            <p className="model-test-faults" data-watch-training title={view.training.sentence}>
+              {view.training.line}
+            </p>
+          )}
           <ul>
             {view.rows.map((row) => (
               <li key={row.testId} className="model-test-row" data-watch-verdict={row.verdict} title={row.sentence}>

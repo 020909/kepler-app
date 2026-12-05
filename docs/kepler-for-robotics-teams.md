@@ -29,7 +29,7 @@ Jobs run where you choose: this machine, your GPU box over SSH (keys only), a Sl
 - **An honest range:** success rate with a 95% interval, clustered by task, so 10 tasks × 5 episodes is not treated as 50 independent tries.
 - **Same-episode comparisons:** two models on the same starts, compared pair by pair, stopping as soon as the answer is clear so you spend less GPU time.
 - **Simulator faults kept apart:** a reset that started the robot inside the object is reported separately, not blamed on the model.
-- **A checkpoint regression watch:** each new checkpoint is tested against the last on the same episodes. "Regression" appears only when the interval says so, never from one noisy number.
+- **A checkpoint regression watch:** each new checkpoint is tested against the last on the same episodes. "Regression" appears only when the interval says so, never from one noisy number. The run's own TensorBoard or W&B loss sits beside each checkpoint, and Kepler says so when loss kept falling while the robot got worse.
 - **Real-robot trials:** an operator scores each start (S, F or skip), and real results get the same interval and the same comparisons.
 - **Simulation that earns its place:** on a real-robot result, With simulation… picks a simulated run on the same starts and gives a narrower real interval that stays valid however wrong the simulator is (prediction-powered inference). Above the list, Kepler says whether simulation ranks your checkpoints the way the robot does, once two have both.
 - **Why it failed:** on the robot, one key after a fail records the mode (grasp missed, dropped, collision, timed out); the report shows which modes a new checkpoint fixed.

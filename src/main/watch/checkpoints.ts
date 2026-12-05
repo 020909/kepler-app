@@ -9,6 +9,7 @@
  * back-filled. After that each new checkpoint is a comparison, previous (a) against new (b), so the
  * difference reads new minus old. One test per watch runs at a time.
  */
+import { lossSeries, readTrainingLog, valueAt } from '../train/training-logs.ts';
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -64,8 +65,51 @@ export interface WatchRow {
 export interface WatchView extends CheckpointWatch {
   readonly name: string;
   readonly rows: readonly WatchRow[];
+  /**
+   * K31: the run's own training log (TensorBoard or W&B) beside the task results: which loss was
+   * read, and a sentence when training loss kept falling while task success fell.
+   */
+  readonly training?: { readonly line: string; readonly sentence: string } | null;
   /** The newest checkpoint on disk that has no test yet, if any. */
   readonly waiting: string | null;
+}
+
+/**
+ * K31: each tested checkpoint's training loss from the run's own log, on its row, and the one
+ * sentence that matters when they disagree: loss still falling while the robot got worse means the
+ * model is fitting the data rather than the task (overfitting, or a data problem), which no loss
+ * curve shows on its own. Runs on a remote host are not read here.
+ */
+async function lossBeside(watch: CheckpointWatch, rows: readonly WatchRow[]): Promise<{ rows: WatchRow[]; training: { line: string; sentence: string } | null }> {
+  if (watch.host !== null) return { rows: [...rows], training: null };
+  const log = await readTrainingLog(watch.runDir).catch(() => null);
+  const loss = log === null ? null : lossSeries(log);
+  if (log === null || loss === null) return { rows: [...rows], training: null };
+  const at = (step: string): number | null => (Number.isFinite(Number(step)) ? valueAt(loss, Number(step)) : null);
+  const short = (value: number): string => (Math.abs(value) >= 0.01 ? value.toFixed(3) : value.toPrecision(2));
+  const next = rows.map((row) => {
+    const value = at(row.step);
+    return value === null ? row : { ...row, line: `${row.line} · loss ${short(value)}`, sentence: `${row.sentence} Training ${loss.tag} at step ${row.step}: ${short(value)}.` };
+  });
+  const diverged = rows.find((row) => {
+    if (row.verdict !== 'regression' || row.against === null) return false;
+    const now = at(row.step);
+    const before = at(row.against);
+    return now !== null && before !== null && now < before;
+  });
+  const source = log.source === 'wandb' ? 'W&B' : 'TensorBoard';
+  if (diverged === undefined) {
+    return { rows: next, training: { line: `${source} · ${loss.tag}`, sentence: `Kepler read ${loss.tag} from the run's ${source} log (${String(loss.points.length)} points) and shows it beside each checkpoint's task result.` } };
+  }
+  const before = at(diverged.against!)!;
+  const now = at(diverged.step)!;
+  return {
+    rows: next,
+    training: {
+      line: `Loss fell, success fell · step ${diverged.step}`,
+      sentence: `From step ${diverged.against!} to ${diverged.step}, training ${loss.tag} fell from ${short(before)} to ${short(now)} while task success got worse on the same episodes. The model is fitting the training data better and the task worse: look for overfitting, or for a problem in the newest data.`,
+    },
+  };
 }
 
 /** The checkpoints a training run has written, oldest first, by numeric step. */
@@ -286,14 +330,16 @@ export class CheckpointWatcher {
   async views(): Promise<WatchView[]> {
     const views: WatchView[] = [];
     for (const watch of await this.list()) {
-      const rows: WatchRow[] = [];
-      for (const tested of watch.tested) rows.push(await this.row(tested, watch));
+      const scored: WatchRow[] = [];
+      for (const tested of watch.tested) scored.push(await this.row(tested, watch));
+      const withLoss = await lossBeside(watch, scored);
       const steps = await this.scan(watch);
       const newest = steps[steps.length - 1];
       views.push({
         ...watch,
         name: path.basename(watch.runDir),
-        rows,
+        rows: withLoss.rows,
+        training: withLoss.training,
         waiting: newest !== undefined && !watch.tested.some((one) => one.step === newest.step) ? newest.step : null,
       });
     }
