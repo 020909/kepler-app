@@ -51,7 +51,7 @@ describe('Kepler over MCP', () => {
   it('lists its tools with their inputs', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual(
-      ['kepler_audit', 'kepler_check_model', 'kepler_compare', 'kepler_data_quality', 'kepler_score', 'kepler_test_model', 'kepler_test_status', 'kepler_verify'].sort(),
+      ['kepler_audit', 'kepler_check_model', 'kepler_compare', 'kepler_data_quality', 'kepler_import_results', 'kepler_report', 'kepler_score', 'kepler_test_model', 'kepler_test_status', 'kepler_training_log', 'kepler_verify'].sort(),
     );
     expect(tools.find((tool) => tool.name === 'kepler_test_model')?.description).toMatch(/SPENDS that week's Kaggle GPU time/);
   });

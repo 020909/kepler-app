@@ -1,18 +1,18 @@
+import { anyDatasetQuality } from '../data/any.ts';
 import { isZarrDataset, readZarrDataset } from '../data/zarr.ts';
-import { existsSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import path from 'node:path';
 import type { IpcMain } from 'electron';
 import { listReferenceSets, type ReferenceSetListing } from '../data/index.ts';
 import { sliceDataset, writeSlice } from '../data/datasets.ts';
-import { datasetQuality, type DatasetQuality, type QualityFlagCode } from '../data/quality.ts';
+import type { DatasetQuality, QualityFlagCode } from '../data/quality.ts';
 import { recordExclusion } from '../exclusions/index.ts';
 import { planNewVersion, writeNewVersion, type NewVersionAnswer } from '../data/edit.ts';
 import { diffDatasets, type DatasetDiff } from '../data/diff.ts';
-import { isMcapRecording, mcapQuality, readMcapRecording } from '../data/mcap.ts';
-import { hdf5Quality, isHdf5Dataset, readHdf5Dataset } from '../data/hdf5.ts';
-import { recordingQuality, signalsOf } from '../data/recordings.ts';
-import { isRldsDataset, readRldsDataset, rldsQuality } from '../data/rlds.ts';
+import { isMcapRecording, readMcapRecording } from '../data/mcap.ts';
+import { isHdf5Dataset, readHdf5Dataset } from '../data/hdf5.ts';
+import { signalsOf } from '../data/recordings.ts';
+import { isRldsDataset, readRldsDataset } from '../data/rlds.ts';
 import { readEpisodeSignals, type EpisodeSignal } from '../data/quality.ts';
 import type { ExclusionReason } from '../../shared/exclusion.ts';
 
@@ -56,13 +56,7 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
   });
   /** K31: a folder of MCAP recordings gets the same ranking as a LeRobot dataset. */
   ipcMain.handle(DATA_QUALITY, async (_event, raw: { root?: unknown }): Promise<DatasetQuality> => {
-    const root = folder(raw?.root);
-    if (existsSync(path.join(root, 'meta', 'info.json'))) return datasetQuality(root);
-    if (await isMcapRecording(root)) return mcapQuality(root);
-    if (await isZarrDataset(root)) return recordingQuality(await readZarrDataset(root));
-    if (await isHdf5Dataset(root)) return hdf5Quality(root);
-    if (await isRldsDataset(root)) return rldsQuality(root);
-    return datasetQuality(root);
+    return anyDatasetQuality(folder(raw?.root));
   });
   /**
    * An exclusion is a row in the dataset's append-only ledger against the newest pinned reference

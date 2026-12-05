@@ -39,7 +39,7 @@ Jobs run where you choose: this machine, your GPU box over SSH (keys only), a Sl
 ## It fits how teams work
 
 - **An agent:** asks before it spends GPU time.
-- **An MCP server:** for Claude Code, Cursor and other agents.
+- **An MCP server:** for Claude Code, Cursor and other agents: data quality in every format, model tests, imports, reports and training curves.
 - **A CI gate:** `bin/kepler-gate.mjs baseline candidate` fails a build only when a checkpoint is shown to be worse, or not within a margin you set (docs/ci-gate.md).
 - **An organisation policy file:** which models, which providers, whether jobs may leave the machine, and who may arm hardware.
 - **Team results:** share a finished test into a folder your team already syncs (a drive or a git repository); teammates see it in Evaluate and compare their checkpoint against it on the same starts.

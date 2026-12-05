@@ -15,7 +15,10 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { AttemptBook } from '../attempts/index.ts';
 import { auditDataset } from '../audit/index.ts';
-import { datasetQuality } from '../data/quality.ts';
+import { anyDatasetQuality } from '../data/any.ts';
+import { importAny } from '../import/any.ts';
+import { reportMarkdown } from '../model-test/report.ts';
+import { lossSeries, readTrainingLog, valueAt } from '../train/training-logs.ts';
 import { createHubClient, inspectModel } from '../hub/client.ts';
 import { checkCompat } from '../model-test/compat.ts';
 import { KaggleModelTests } from '../model-test/kaggle-eval.ts';
@@ -28,7 +31,7 @@ import { benchmarkById, requestRefusal, type BenchmarkId } from '../../shared/mo
 export interface ServerTool {
   readonly name: string;
   readonly description: string;
-  readonly inputSchema: { readonly type: 'object'; readonly properties: Record<string, { readonly type: string; readonly description: string }>; readonly required: readonly string[] };
+  readonly inputSchema: { readonly type: 'object'; readonly properties: Record<string, { readonly type: string; readonly description: string; readonly items?: { readonly type: string } }>; readonly required: readonly string[] };
   readonly call: (args: Record<string, unknown>) => Promise<unknown>;
 }
 
@@ -67,10 +70,10 @@ export function serverTools(options: ServerOptions = {}): readonly ServerTool[] 
   return [
     {
       name: 'kepler_data_quality',
-      description: 'Rank a LeRobot v3 dataset\'s episodes worst first by idle time, frozen joints, smoothness (SPARC), shaky motion, dropped frames, clipped actions and length. Reads the dataset\'s own parquet; changes nothing.',
-      inputSchema: { type: 'object', properties: { root: { type: 'string', description: 'absolute path to the dataset folder (the one holding meta/info.json)' } }, required: ['root'] },
+      description: 'Rank a dataset\'s episodes worst first by idle time, frozen joints, smoothness (SPARC), shaky motion, dropped frames, clipped actions and length. Any format Kepler opens: LeRobot, a folder of ROS 2 bags (MCAP), HDF5 (robomimic, ALOHA, DROID), RLDS / Open X-Embodiment, or Zarr (Diffusion Policy, UMI). Reads only; changes nothing.',
+      inputSchema: { type: 'object', properties: { root: { type: 'string', description: 'absolute path to the dataset folder (or a .zarr.zip)' } }, required: ['root'] },
       call: async (args) => {
-        const quality = await datasetQuality(absolute(args['root'], 'root'));
+        const quality = await anyDatasetQuality(absolute(args['root'], 'root'));
         return {
           sentence: quality.sentence,
           worst: quality.episodes.filter((entry) => entry.flags.length > 0).slice(0, 20).map((entry) => ({ episode: entry.episode, flags: entry.flags.map((flag) => flag.sentence) })),
@@ -155,6 +158,63 @@ export function serverTools(options: ServerOptions = {}): readonly ServerTool[] 
         const first = absolute(args['first'], 'first');
         const second = absolute(args['second'], 'second');
         return first === second ? compareModelTests({ folder: first, label: 'a' }, { folder: first, label: 'b' }) : compareModelTests({ folder: first }, { folder: second });
+      },
+    },
+    {
+      name: 'kepler_import_results',
+      description:
+        "Import results an evaluation already wrote so Kepler scores them with honest intervals: kepler_rows.jsonl from any framework or simulator (one JSON object per episode: task, episode, seed, success), an Isaac Lab-Arena experiment folder, or an Inspect Robots log (.json). Returns the run id and folder; compare two with kepler_compare or kepler_report.",
+      inputSchema: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'absolute path to the results folder or file' },
+          model: { type: 'string', description: 'the checkpoint or model they are for; defaults to the folder name' },
+          eval_name: { type: 'string', description: 'for kepler_rows.jsonl: the eval they come from, so runs of the same eval compare; default rows' },
+        },
+        required: ['path'],
+      },
+      call: async (args) => {
+        const model = typeof args['model'] === 'string' && args['model'] !== '' ? args['model'] : undefined;
+        const evalName = typeof args['eval_name'] === 'string' && args['eval_name'] !== '' ? args['eval_name'] : undefined;
+        const run = await importAny(modelTests(), absolute(args['path'], 'path'), { ...(model === undefined ? {} : { model }), ...(evalName === undefined ? {} : { evalName }) });
+        return { id: run.id, folder: run.folder, sentence: run.sentence, score: (await scoreRun(run.folder!, 'a')).sentence };
+      },
+    },
+    {
+      name: 'kepler_report',
+      description: 'A finished model test, or two compared on the same starts, as Markdown for a pull request or a chat thread: verdict, each model with its 95% interval, the paired difference, per-task counts, failure modes and how to check it.',
+      inputSchema: {
+        type: 'object',
+        properties: { id: { type: 'string', description: 'the run id' }, against: { type: 'string', description: 'another finished run id to compare against; omit for one run' } },
+        required: ['id'],
+      },
+      call: async (args) => {
+        const run = await modelTests().get(text(args['id'], 'id'));
+        if (run === null) return { sentence: 'There is no model test with that id.' };
+        const againstId = typeof args['against'] === 'string' ? args['against'] : '';
+        const against = againstId === '' ? null : await modelTests().get(againstId);
+        if (againstId !== '' && against === null) return { sentence: `There is no model test ${againstId}.` };
+        return { markdown: await reportMarkdown(run, against) };
+      },
+    },
+    {
+      name: 'kepler_training_log',
+      description: "A training run's own curves, read from its TensorBoard events or W&B run file without either library: every scalar tag, and the loss at the steps asked for (the last value logged at or before each).",
+      inputSchema: {
+        type: 'object',
+        properties: { run: { type: 'string', description: 'absolute path to the training run folder' }, steps: { type: 'array', items: { type: 'number' }, description: 'checkpoint steps to read the loss at' } },
+        required: ['run'],
+      },
+      call: async (args) => {
+        const log = await readTrainingLog(absolute(args['run'], 'run'));
+        if (log === null) return { sentence: 'No TensorBoard events or W&B run file under that folder.' };
+        const loss = lossSeries(log);
+        const steps = Array.isArray(args['steps']) ? args['steps'].map(Number).filter(Number.isFinite) : [];
+        return {
+          source: log.source,
+          tags: log.series.map((series) => ({ tag: series.tag, points: series.points.length, last: series.points[series.points.length - 1] ?? null })),
+          loss: loss === null ? null : { tag: loss.tag, at: steps.map((step) => ({ step, value: valueAt(loss, step) })) },
+        };
       },
     },
     {
