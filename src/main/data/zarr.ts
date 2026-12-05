@@ -36,7 +36,7 @@ async function directoryStore(root: string): Promise<Store> {
       const key = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
       /** Metadata only: chunk files are many and are read by key, never listed. */
       if (entry.isDirectory()) found.push(...(await walk(path.join(dir, entry.name), key, depth + 1)));
-      else if (entry.name.startsWith('.z')) found.push(key);
+      else if (entry.name.startsWith('.z') || entry.name === 'zarr.json') found.push(key);
     }
     return found;
   };
@@ -128,7 +128,7 @@ async function zipStore(file: string): Promise<Store> {
       at = extraEnd + commentLength;
     }
     return {
-      keys: async () => [...entries.keys()].filter((key) => key.split('/').pop()!.startsWith('.z')),
+      keys: async () => [...entries.keys()].filter((key) => { const last = key.split('/').pop()!; return last.startsWith('.z') || last === 'zarr.json'; }),
       get: async (key) => {
         const entry = entries.get(key);
         if (entry === undefined) return null;
@@ -264,6 +264,8 @@ interface ArrayMeta {
   readonly order: string;
   readonly filters: unknown;
   readonly dimension_separator?: string;
+  /** Format 3: the chunk's key for its grid indices (`c/0/0` by default); format 2 builds `0.0`. */
+  readonly keyOf?: (indices: readonly number[]) => string;
 }
 
 const DTYPES: Record<string, { bytes: number; read: (view: DataView, at: number) => number }> = {
@@ -280,10 +282,67 @@ const DTYPES: Record<string, { bytes: number; read: (view: DataView, at: number)
   u8: { bytes: 8, read: (v, a) => Number(v.getBigUint64(a, true)) },
 };
 
+const V3_TYPES: Record<string, string> = {
+  bool: '|b1', int8: '|i1', uint8: '|u1', int16: '<i2', uint16: '<u2', int32: '<i4', uint32: '<u4', int64: '<i8', uint64: '<u8', float32: '<f4', float64: '<f8',
+};
+
+/**
+ * K31: Zarr format 3 (zarr-python 3's default): `zarr.json` holds shape, data_type, the chunk grid,
+ * the chunk key encoding and a codec chain, `bytes` (endianness) then at most one compressor. It
+ * is read into the same shape as format 2's `.zarray`; sharding and transpose are refused by name.
+ */
+function fromV3(json: Record<string, unknown>, key: string): ArrayMeta | null {
+  if (json['node_type'] !== 'array') return null;
+  const grid = json['chunk_grid'] as { name?: string; configuration?: { chunk_shape?: number[] } } | undefined;
+  if (grid?.name !== 'regular' || !Array.isArray(grid.configuration?.chunk_shape)) throw new Error(`${key} uses a ${String(grid?.name)} chunk grid, which Kepler does not read`);
+  const codecs = (json['codecs'] as { name: string; configuration?: Record<string, unknown> }[] | undefined) ?? [];
+  let endian = 'little';
+  let compressor: Record<string, unknown> | null = null;
+  for (const codec of codecs) {
+    if (codec.name === 'bytes') endian = String(codec.configuration?.['endian'] ?? 'little');
+    else if (codec.name === 'blosc' || codec.name === 'zstd' || codec.name === 'gzip') {
+      if (compressor !== null) throw new Error(`${key} chains two compressors, which Kepler does not read`);
+      compressor = { id: codec.name };
+    } else throw new Error(`${key} uses the Zarr 3 codec ${codec.name}, which Kepler does not read yet`);
+  }
+  const type = V3_TYPES[String(json['data_type'])];
+  if (type === undefined) throw new Error(`${key} has the data type ${String(json['data_type'])}, which Kepler does not read`);
+  const encoding = json['chunk_key_encoding'] as { name?: string; configuration?: { separator?: string } } | undefined;
+  const separator = encoding?.configuration?.separator ?? (encoding?.name === 'v2' ? '.' : '/');
+  const fill = json['fill_value'];
+  return {
+    shape: json['shape'] as number[],
+    chunks: grid.configuration!.chunk_shape!,
+    dtype: endian === 'big' ? `>${type.slice(1)}` : type,
+    compressor,
+    fill_value: typeof fill === 'number' ? fill : null,
+    order: 'C',
+    filters: null,
+    keyOf: (indices) => (encoding?.name === 'v2' ? indices.join(separator) : ['c', ...indices].join(separator)),
+  };
+}
+
 async function arrayMeta(store: Store, key: string): Promise<ArrayMeta | null> {
   const bytes = await store.get(`${key}/.zarray`);
-  if (bytes === null) return null;
-  return JSON.parse(Buffer.from(bytes).toString('utf8')) as ArrayMeta;
+  if (bytes !== null) return JSON.parse(Buffer.from(bytes).toString('utf8')) as ArrayMeta;
+  const v3 = await store.get(`${key}/zarr.json`);
+  if (v3 === null) return null;
+  return fromV3(JSON.parse(Buffer.from(v3).toString('utf8')) as Record<string, unknown>, key);
+}
+
+/** A chunk's key for either format: `0.0` (or with the array's separator) in 2, `c/0/0` in 3. */
+function chunkKey(key: string, meta: ArrayMeta, indices: readonly number[]): string {
+  if (meta.keyOf !== undefined) return `${key}/${meta.keyOf(indices)}`;
+  return `${key}/${indices.join(meta.dimension_separator ?? '.')}`;
+}
+
+/** A dataset-level attribute (fps), from format 2's `.zattrs` or format 3's root `zarr.json`. */
+async function rootAttribute(store: Store, name: string): Promise<unknown> {
+  const v2 = await store.get('.zattrs');
+  if (v2 !== null) return (JSON.parse(Buffer.from(v2).toString('utf8')) as Record<string, unknown>)[name];
+  const v3 = await store.get('zarr.json');
+  if (v3 === null) return undefined;
+  return ((JSON.parse(Buffer.from(v3).toString('utf8')) as { attributes?: Record<string, unknown> }).attributes ?? {})[name];
 }
 
 /** A 1-D or 2-D array as rows of numbers, time first; every chunk along time, one along columns. */
@@ -298,12 +357,10 @@ export async function readArray(store: Store, key: string, meta: ArrayMeta): Pro
   const cols = meta.shape[1] ?? 1;
   const chunkRows = meta.chunks[0] ?? rows;
   const chunkCols = meta.chunks[1] ?? cols;
-  const separator = meta.dimension_separator ?? '.';
   const out: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(meta.fill_value ?? 0));
   for (let ci = 0; ci * chunkRows < rows; ci += 1) {
     for (let cj = 0; cj * chunkCols < cols; cj += 1) {
-      const chunkKey = meta.shape.length === 1 ? `${key}/${String(ci)}` : `${key}/${String(ci)}${separator}${String(cj)}`;
-      const raw = await store.get(chunkKey);
+      const raw = await store.get(chunkKey(key, meta, meta.shape.length === 1 ? [ci] : [ci, cj]));
       if (raw === null) continue;
       const bytes = decompress(meta.compressor, raw);
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -332,9 +389,19 @@ async function locate(root: string): Promise<{ kind: 'dir' | 'zip'; path: string
   const info = await stat(root).catch(() => null);
   if (info === null) return null;
   if (info.isFile()) return /\.zarr\.zip$/i.test(root) ? { kind: 'zip', path: root } : null;
-  if ((await stat(path.join(root, '.zgroup')).catch(() => null)) !== null && (await stat(path.join(root, 'data')).catch(() => null)) !== null) return { kind: 'dir', path: root };
+  const group = (await stat(path.join(root, '.zgroup')).catch(() => null)) !== null || (await stat(path.join(root, 'zarr.json')).catch(() => null)) !== null;
+  if (group && (await stat(path.join(root, 'data')).catch(() => null)) !== null) return { kind: 'dir', path: root };
   const zips = (await readdir(root).catch(() => [] as string[])).filter((name) => /\.zarr\.zip$/i.test(name));
   return zips.length === 1 ? { kind: 'zip', path: path.join(root, zips[0]!) } : null;
+}
+
+/** The arrays directly under data/, from either format's metadata keys (groups drop out later as null). */
+function arrayNames(keys: readonly string[]): string[] {
+  const names = keys
+    .filter((key) => key.startsWith('data/') && (key.endsWith('/.zarray') || key.endsWith('/zarr.json')))
+    .map((key) => key.slice('data/'.length, key.lastIndexOf('/')))
+    .filter((name) => name !== '' && !name.includes('/'));
+  return [...new Set(names)].sort();
 }
 
 async function storeFor(root: string): Promise<Store | null> {
@@ -352,11 +419,7 @@ export async function readZarrDataset(root: string): Promise<Recording> {
   if (store === null) throw new Error(`${root} is not a Zarr dataset: give a .zarr folder or a .zarr.zip`);
   try {
     const keys = await store.keys();
-    const arrays = keys
-      .filter((key) => key.startsWith('data/') && key.endsWith('/.zarray'))
-      .map((key) => key.slice('data/'.length, -'/.zarray'.length))
-      .filter((name) => !name.includes('/'))
-      .sort();
+    const arrays = arrayNames(keys);
     const metas = new Map<string, ArrayMeta>();
     for (const name of arrays) {
       const meta = await arrayMeta(store, `data/${name}`);
@@ -377,8 +440,8 @@ export async function readZarrDataset(root: string): Promise<Recording> {
     const steps = Math.min(states?.length ?? Infinity, actions?.length ?? Infinity);
     const endsMeta = await arrayMeta(store, 'meta/episode_ends');
     const ends = endsMeta === null ? [steps] : (await readArray(store, 'meta/episode_ends', endsMeta)).map((row) => row[0]!);
-    const attrs = await store.get('.zattrs');
-    const declared = attrs === null ? null : Number((JSON.parse(Buffer.from(attrs).toString('utf8')) as { fps?: unknown }).fps);
+    const fpsAttribute = await rootAttribute(store, 'fps');
+    const declared = fpsAttribute === undefined ? null : Number(fpsAttribute);
     const umi = arrays.some((name) => name.startsWith('robot0_'));
     const usual = umi ? 60 : 10;
     const fps = declared !== null && Number.isFinite(declared) && declared > 0 ? declared : usual;
@@ -415,11 +478,7 @@ export async function zarrFrameAt(root: string, episode: number, seconds: number
   if (store === null) return null;
   try {
     const keys = await store.keys();
-    const names = keys
-      .filter((key) => key.startsWith('data/') && key.endsWith('/.zarray'))
-      .map((key) => key.slice('data/'.length, -'/.zarray'.length))
-      .filter((name) => !name.includes('/'))
-      .sort();
+    const names = arrayNames(keys);
     const cameras: { name: string; meta: ArrayMeta }[] = [];
     for (const name of names) {
       const meta = await arrayMeta(store, `data/${name}`);
@@ -432,8 +491,8 @@ export async function zarrFrameAt(root: string, episode: number, seconds: number
     const from = episode === 0 ? 0 : (ends[episode - 1] ?? 0);
     const to = ends[episode];
     if (to === undefined || to <= from) return null;
-    const attrs = await store.get('.zattrs');
-    const declared = attrs === null ? NaN : Number((JSON.parse(Buffer.from(attrs).toString('utf8')) as { fps?: unknown }).fps);
+    const fpsAttribute = await rootAttribute(store, 'fps');
+    const declared = fpsAttribute === undefined ? NaN : Number(fpsAttribute);
     const fps = Number.isFinite(declared) && declared > 0 ? declared : names.some((name) => name.startsWith('robot0_')) ? 60 : 10;
     const offset = Math.max(0, Math.min(to - from - 1, Math.round(seconds * fps)));
     const row = from + offset;
@@ -441,14 +500,26 @@ export async function zarrFrameAt(root: string, episode: number, seconds: number
     const [chunkRows, chunkH, chunkW, chunkC] = chosen.meta.chunks as [number, number, number, number];
     if (chunkH !== height || chunkW !== width || chunkC !== channels) throw new Error(`${chosen.name} is chunked inside a frame, which Kepler does not read for frames`);
     if (chosen.meta.filters !== null && chosen.meta.filters !== undefined) throw new Error(`${chosen.name} uses Zarr filters, which Kepler does not read yet`);
-    const separator = chosen.meta.dimension_separator ?? '.';
     const chunkIndex = Math.floor(row / chunkRows);
-    const raw = await store.get(`${chosen.name}/${String(chunkIndex)}${separator}0${separator}0${separator}0`);
+    const raw = await store.get(chunkKey(chosen.name, chosen.meta, [chunkIndex, 0, 0, 0]));
     if (raw === null) return null;
     const bytes = decompress(chosen.meta.compressor, raw);
     const size = height * width * channels;
     const start = (row - chunkIndex * chunkRows) * size;
     return { topic: chosen.name, cameras: cameras.map((one) => one.name), png: encodePng(width, height, channels as 1 | 3, bytes.subarray(start, start + size)), at: offset / fps };
+  } finally {
+    await store.close();
+  }
+}
+
+/** One array of a Zarr dataset (either format) as rows, for tools and tests. */
+export async function readZarrArray(root: string, key: string): Promise<number[][]> {
+  const store = await storeFor(root);
+  if (store === null) throw new Error(`${root} is not a Zarr dataset`);
+  try {
+    const meta = await arrayMeta(store, key);
+    if (meta === null) throw new Error(`${root} has no array ${key}`);
+    return await readArray(store, key, meta);
   } finally {
     await store.close();
   }

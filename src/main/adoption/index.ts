@@ -313,7 +313,7 @@ export async function readDatasets(
       if (truncated) return;
       if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
       const child = path.join(directory, entry.name);
-      if (entry.name.endsWith('.zarr') && (await exists(path.join(child, '.zgroup')))) {
+      if (entry.name.endsWith('.zarr') && ((await exists(path.join(child, '.zgroup'))) || (await exists(path.join(child, 'zarr.json'))))) {
         found.push({ root: child, name: entry.name, episodes: 0, tasks: 0, format: 'zarr' });
         continue;
       }
