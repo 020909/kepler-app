@@ -71,7 +71,7 @@ export function RecordingFrame(props: {
  */
 export function EpisodeVideos(props: { readonly root: string | null; readonly episode: number | null; readonly onTime?: (seconds: number) => void }): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
-  const [videos, setVideos] = useState<readonly { key: string; file: string }[]>([]);
+  const [videos, setVideos] = useState<readonly { key: string; file: string; from?: number; to?: number }[]>([]);
   useEffect(() => {
     setVideos([]);
     if (props.root === null || props.episode === null || typeof bridge?.dataVideos !== 'function') return undefined;
@@ -89,7 +89,27 @@ export function EpisodeVideos(props: { readonly root: string | null; readonly ep
     <div className="recording-videos" data-episode-videos={videos.length}>
       {videos.map((video) => (
         <figure key={video.key} className="recording-frame">
-          <video src={mediaUrl(video.file)} controls muted playsInline preload="metadata" onTimeUpdate={(event) => props.onTime?.(event.currentTarget.currentTime)} />
+          {/* Beta: a v3 mp4 holds many episodes; this one plays only its own span (from..to). */}
+          <video
+            src={mediaUrl(video.file)}
+            controls
+            muted
+            playsInline
+            preload="metadata"
+            onLoadedMetadata={(event) => {
+              if (video.from !== undefined) event.currentTarget.currentTime = video.from;
+            }}
+            onTimeUpdate={(event) => {
+              const player = event.currentTarget;
+              const from = video.from ?? 0;
+              if (video.to !== undefined && player.currentTime >= video.to) {
+                player.pause();
+                player.currentTime = video.to;
+              }
+              if (player.currentTime < from) player.currentTime = from;
+              props.onTime?.(player.currentTime - from);
+            }}
+          />
           <figcaption>
             <span title={video.file}>{video.key}</span>
           </figcaption>

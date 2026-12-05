@@ -1,6 +1,6 @@
 import { useMemo, useState, type JSX } from 'react';
 import type { DatasetQuality, EpisodeQuality } from '../../../../main/data/quality.ts';
-import { Database, FolderOpen, Import, Sparkles, type LucideIcon } from 'lucide-react';
+import { Database, FolderOpen, Import, Radio, Sparkles, type LucideIcon } from 'lucide-react';
 import './data.css';
 import { HubImport } from './HubImport';
 import {
@@ -39,7 +39,7 @@ const ROW_HEIGHT = 44;
 const VIEWPORT = 528;
 
 export interface DataAction {
-  readonly kind: 'open-folder' | 'generate' | 'import' | 'save-slice' | 'exclude' | 'new-version';
+  readonly kind: 'open-folder' | 'example' | 'generate' | 'import' | 'save-slice' | 'exclude' | 'new-version';
   /** The slice, when the action is saving one. */
   readonly episodes?: readonly number[];
   /** The excluded episode, when the action is an exclusion. */
@@ -65,7 +65,7 @@ export interface DataStationProps {
 }
 
 /** One glyph per way in, so the three cards read at a glance. */
-const WAY_ICONS: Readonly<Record<string, LucideIcon>> = { 'open-folder': FolderOpen, import: Import, generate: Sparkles };
+const WAY_ICONS: Readonly<Record<string, LucideIcon>> = { 'open-folder': FolderOpen, example: Radio, import: Import, generate: Sparkles };
 
 export function DataStation({ source, onAction, importFiles = null, quality = null, notice = null, onCompare, footer = null }: DataStationProps): JSX.Element {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
@@ -103,7 +103,6 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
             <Database size={20} strokeWidth={1.5} />
           </span>
           <p className="standing-label data-empty-title">{copy.headline}</p>
-          <p className="data-empty-line">Pick a way in. Every field is checked before anything is written.</p>
           <ul className="data-ways">
             {copy.ways.map((way) => {
               const Glyph = WAY_ICONS[way.action] ?? FolderOpen;
@@ -276,7 +275,8 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
           </div>
           <div
             className="data-list-window"
-            style={{ height: VIEWPORT }}
+            // Beta: a short dataset's list ends at its last row instead of leaving an empty card.
+            style={{ height: Math.min(VIEWPORT, Math.max(1, selected.length) * ROW_HEIGHT) }}
             data-window-start={window.start}
             data-window-end={window.end}
             onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}

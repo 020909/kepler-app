@@ -91,7 +91,12 @@ function bodyFor(station: Exclude<StationId, 'record'>, dataset: DatasetState): 
           // Project and the generator is the loop, so a button that says "import a rung" goes to
           // the surface that does it instead of sitting inert.
           if (action.kind === 'open-folder') void openFolderFlow();
-          else if (action.kind === 'import') useKeplerStore.getState().setStation('project');
+          else if (action.kind === 'example') {
+            void window.kepler?.exampleDatasets?.().then((found) => {
+              const ros = found.find((one) => one.name.startsWith('ros2'));
+              if (ros !== undefined) void useKeplerStore.getState().openDataset(ros.path);
+            });
+          } else if (action.kind === 'import') useKeplerStore.getState().setStation('project');
           else if (action.kind === 'generate') useKeplerStore.getState().setStation('loop');
         }}
       />

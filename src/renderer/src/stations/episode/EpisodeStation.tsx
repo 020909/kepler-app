@@ -14,7 +14,6 @@ import { assumptionsLine } from '../../../../shared/scene';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
 import { JointPlot } from './JointPlot';
-import { SpatialViewport } from '@renderer/stations/spatial/SpatialViewport';
 import { DiscriminateBar } from './DiscriminateBar';
 import { SyncBadge } from './SyncBadge';
 import { DiscriminateBuilder } from './DiscriminateBuilder';
@@ -291,7 +290,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
     let live = true;
     void read(root)
       .then((view) => {
-        if (live) setLedger(new Map(view.takes.map((take) => [take.take, judgementOf(take)])));
+        // Beta: an unjudged take carries no judgement, so a dataset nobody has judged shows no Ledger column.
+        if (live) setLedger(new Map(view.takes.filter((take) => judgementOf(take) !== 'unjudged').map((take) => [take.take, judgementOf(take)])));
       })
       .catch(() => {
         if (live) setLedger(null);
@@ -566,23 +566,10 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
             them record with; for a team's own ROS 2, HDF5, RLDS or Zarr recording it is someone else's
             robot doing someone else's motion, so those show their own joints and camera instead.
           */}
-          {isRecording ? null : (
-            <>
-              <SpatialViewport
-                {...(row === null ? {} : { frames: row.length })}
-                fps={fps}
-                {...(arrivalOffset > 0 ? { startSeconds: arrivalOffset } : {})}
-              />
-              {/* K31 (M2): the arm above plays a scripted pose; what this episode recorded is the plot. */}
-              <p className="episode-arrival" data-pose-source="scripted" title="The 3D arm plays a scripted SO-101 demonstration pose, not this recording; the recorded joints and actions are the plot below.">
-                Demo pose · the recording is plotted below
-              </p>
-            </>
-          )}
-          <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={isRecording ? frameSeconds : arrivalOffset} />
+          <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={isRecording || frameSeconds > 0 ? frameSeconds : arrivalOffset} />
           {/* K31: a recording's own camera (ROS 2 bags, HDF5, Zarr, RLDS), scrubbed beside its joints. */}
-          {isRecording && dataset.index.info.codebaseVersion === 'lerobot-v2' ? (
-            <EpisodeVideos root={dataset.index.root} episode={episodeNumber(row?.task ?? undefined)} onTime={setFrameSeconds} />
+          {!isRecording || dataset.index.info.codebaseVersion === 'lerobot-v2' ? (
+            <EpisodeVideos root={dataset.index.root} episode={isRecording ? episodeNumber(row?.task ?? undefined) : (row?.index ?? null)} onTime={setFrameSeconds} />
           ) : isRecording ? (
             <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} onTime={setFrameSeconds} />
           ) : null}

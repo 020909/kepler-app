@@ -203,11 +203,10 @@ export interface EmptyCopy {
 
 export function emptyCopy(): EmptyCopy {
   return {
-    headline: 'No dataset is open, so nothing here has been audited',
+    headline: 'Open a dataset',
     ways: [
-      { label: 'Open a folder', action: 'open-folder', sentence: 'Read a LeRobot, RLDS, rosbag2 or MCAP folder that is already on this machine' },
-      { label: 'Import a rung', action: 'import', sentence: 'Convert a foreign corpus into a LeRobot folder, with every field mapped or refused before anything is written' },
-      { label: 'Generate one', action: 'generate', sentence: 'Have this machine write a demonstration set from a scene, so the pipeline can be tried without a download' },
+      { label: 'Open a folder', action: 'open-folder', sentence: 'LeRobot, ROS 2 bags, HDF5, RLDS or Zarr, read where it is' },
+      { label: 'Open an example', action: 'example', sentence: 'eight ROS 2 recordings with a camera, ranked worst first' },
     ],
   };
 }

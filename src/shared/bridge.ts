@@ -336,7 +336,7 @@ export interface KeplerBridge {
   dataDiff(request: { readonly left: string; readonly right: string }): Promise<DatasetDiff>;
   dataEpisode(request: { readonly root: string; readonly episode: number }): Promise<EpisodeSignal | null>;
   /** K31: a LeRobot v2 episode's camera videos (one mp4 per camera), by absolute path. */
-  dataVideos?(request: { readonly root: string; readonly episode: number }): Promise<readonly { readonly key: string; readonly file: string }[]>;
+  dataVideos?(request: { readonly root: string; readonly episode: number }): Promise<readonly { readonly key: string; readonly file: string; readonly from?: number; readonly to?: number }[]>;
   /** K31: a ROS 2 recording's camera frame at a time, as recorded; null when it has no compressed camera. */
   dataFrame?(request: { readonly root: string; readonly episode: number; readonly seconds: number; readonly topic?: string }): Promise<{ readonly topic: string; readonly cameras: readonly string[]; readonly dataUrl: string; readonly at: number } | null>;
 

@@ -121,8 +121,9 @@ describe('the episode table', () => {
     expect(renderedIndices()).toContain(1692);
   });
 
-  it('carries the eight columns the station reads', () => {
-    render(table());
+  it('carries the eight columns the station reads when each has a value somewhere', () => {
+    const scored = rows.map((entry, at) => (at === 5 ? { ...entry, success: true, initialState: 'a'.repeat(64), revision: 'b'.repeat(40), judgement: 'kept' } : entry));
+    render(table({ rows: scored }));
     const headers = [...container.querySelectorAll('.episode-th')].map((cell) =>
       (cell.textContent ?? '').replace(/\s*▾$/, ''),
     );
@@ -138,8 +139,19 @@ describe('the episode table', () => {
     ]);
   });
 
+  it('draws no column that every row leaves empty (beta)', () => {
+    const empty = rows.map((entry) => ({ ...entry, success: null, initialState: null, revision: null, judgement: null }));
+    render(table({ rows: empty }));
+    const headers = [...container.querySelectorAll('.episode-th')].map((cell) => (cell.textContent ?? '').replace(/\s*▾$/, ''));
+    expect(headers).not.toContain('Ledger');
+    expect(headers).not.toContain('Revision');
+    expect(headers).not.toContain('Success');
+    expect(container.querySelector('.episode-row')?.textContent).not.toContain('unjudged');
+  });
+
   it('renders an absence as unknown rather than as a zero or a blank', () => {
-    render(table());
+    const scored = rows.map((entry, at) => (at === 5 ? { ...entry, success: true, initialState: 'a'.repeat(64), revision: 'b'.repeat(40), judgement: 'kept' } : entry));
+    render(table({ rows: scored }));
     const first = container.querySelector('.episode-row');
     expect(first?.textContent).toContain('unknown');
     expect(first?.textContent).toContain('2');

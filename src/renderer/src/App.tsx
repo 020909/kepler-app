@@ -1,5 +1,6 @@
 import { toggleSidebar, useSidebarHidden } from '@renderer/state/sidebar';
-import { STATIONS } from '@renderer/design/shell';
+import { STATIONS, shellChrome } from '@renderer/design/shell';
+import { useWorkbench } from '@renderer/state/workbench';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { goBack, goForward } from '@renderer/state/history';
 import { focusAsk } from '@renderer/state/loop-actions';
@@ -233,9 +234,12 @@ export function App(): JSX.Element {
   const currentStation = useKeplerStore((state) => state.station);
   const jobRunning = useLoopRun((state) => state.runningId !== null);
   /** The pages that use the robot, scene and run pickers keep the full bar; the rest are project / page. */
-  const fullBar = currentStation === 'record' || currentStation === 'visualise' || currentStation === 'replay' || currentStation === 'train';
+  const projectRoot = useWorkbench((state) => state.root);
+  const runsRead = useKeplerStore((state) => state.fossils.status === 'ready');
+  const chrome = shellChrome({ station: currentStation, project: projectRoot, runsRead, jobRunning });
+  const fullBar = chrome.fullBar;
   /** The bottom bar is for jobs and logs: shown where those happen, or while something runs. */
-  const showDock = jobRunning || currentStation === 'code' || currentStation === 'train' || currentStation === 'record';
+  const showDock = chrome.dock;
   const agentOpen = useKeplerStore((state) => state.operationOpen);
   /**
    * The palette, on the keystroke people already use for one.

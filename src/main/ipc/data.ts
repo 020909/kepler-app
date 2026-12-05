@@ -1,4 +1,5 @@
 import { isLerobotV2, lerobotV2Videos, readLerobotV2 } from '../data/lerobot-v2.ts';
+import { lerobotV3Videos, type VideoSegment } from '../data/lerobot-v3-videos.ts';
 import { anyDatasetQuality } from '../data/any.ts';
 import { isZarrDataset, readZarrDataset, zarrFrameAt } from '../data/zarr.ts';
 import { pngDataUrl } from '../data/png.ts';
@@ -89,10 +90,11 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
     return writeNewVersion(userData, planNewVersion(root, episodes));
   });
   /** One episode's recorded timestamps, states and actions, for the joint plot under the video. */
-  ipcMain.handle(DATA_VIDEOS, async (_event, raw: { root?: unknown; episode?: unknown }): Promise<{ key: string; file: string }[]> => {
-    if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root) || !(await isLerobotV2(raw.root))) return [];
+  ipcMain.handle(DATA_VIDEOS, async (_event, raw: { root?: unknown; episode?: unknown }): Promise<VideoSegment[]> => {
+    if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return [];
     const episode = Number(raw.episode);
-    return Number.isInteger(episode) && episode >= 0 ? lerobotV2Videos(raw.root, episode) : [];
+    if (!Number.isInteger(episode) || episode < 0) return [];
+    return (await isLerobotV2(raw.root)) ? lerobotV2Videos(raw.root, episode) : lerobotV3Videos(raw.root, episode);
   });
   ipcMain.handle(DATA_FRAME, async (_event, raw: { root?: unknown; episode?: unknown; seconds?: unknown; topic?: unknown }): Promise<{ topic: string; cameras: string[]; dataUrl: string; at: number } | null> => {
     if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;

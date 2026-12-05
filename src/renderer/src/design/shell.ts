@@ -121,3 +121,26 @@ export function isPlatform(value: unknown): value is Platform {
 }
 
 export type { KeplerBridge, Platform };
+/**
+ * Beta: the robot / scene / run bar and the bottom dock appear only when there is something for them
+ * to be about. With no project and no runs read, Record, Visualise, Replay and Train showed
+ * `so101 / Local · MuJoCo / No runs yet` and a dock of empty jobs, which tells a ROS 2 or HDF5 team
+ * the product is for someone else.
+ */
+export interface ShellChromeInput {
+  readonly station: StationId;
+  readonly project: string | null;
+  readonly runsRead: boolean;
+  readonly jobRunning: boolean;
+}
+
+const RUN_PAGES: ReadonlySet<StationId> = new Set<StationId>(['record', 'visualise', 'replay', 'train']);
+const DOCK_PAGES: ReadonlySet<StationId> = new Set<StationId>(['code', 'train']);
+
+export function shellChrome(input: ShellChromeInput): { readonly fullBar: boolean; readonly dock: boolean } {
+  const context = input.project !== null || input.runsRead;
+  return {
+    fullBar: RUN_PAGES.has(input.station) && context,
+    dock: input.jobRunning || (DOCK_PAGES.has(input.station) && input.project !== null),
+  };
+}

@@ -63,14 +63,11 @@ describe('the simultaneity badge', () => {
     expect(container.querySelector('[data-sync-deciding-stream]')).toBeNull();
   });
 
-  it('says assumed, names the picture as the reason, and prints no number', async () => {
+  it('prints nothing when sync rests on a shared frame index (the normal case)', async () => {
     bridge(contractFrom({ videoStamps: null, telemetryStamps: [0, 0.0334], sharedIndex: true, fps: 30 }));
     await render();
-    const badge = container.querySelector('[data-sync-basis]');
-    expect(badge?.getAttribute('data-sync-basis')).toBe('assumed');
-    expect(badge?.textContent).toContain('sync assumed · shared frame index');
-    expect(badge?.textContent).not.toMatch(/\d\s*ms/);
-    expect(container.querySelector('[data-sync-deciding-stream]')?.textContent).toContain('video');
+    expect(container.querySelector('[data-sync-basis]')).toBeNull();
+    expect(container.textContent).not.toContain('sync assumed');
   });
 
   it('says skew unknown when the dataset carries neither stamps nor a shared index', async () => {

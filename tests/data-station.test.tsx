@@ -167,18 +167,19 @@ describe('K11.17 the statistics always show their unit', () => {
   });
 });
 
-describe('K11.18 the empty state reads three ways in, each one action', () => {
-  it('offers three ways, each with a button and a sentence', () => {
+describe('K11.18 the empty state reads two ways in, each one action (beta)', () => {
+  it('offers two ways, each with a button and a one-line sentence', () => {
     const actions: DataAction[] = [];
     render({ status: 'empty' }, (action) => actions.push(action));
     const ways = [...container.querySelectorAll('[data-way]')];
-    expect(ways).toHaveLength(3);
+    expect(ways).toHaveLength(2);
     expect(ways.map((way) => way.getAttribute('data-way'))).toEqual(emptyCopy().ways.map((way) => way.action));
-    expect(container.textContent).toContain('No dataset is open');
+    expect(container.textContent).toContain('Open a dataset');
+    for (const way of emptyCopy().ways) expect(way.sentence.length).toBeLessThanOrEqual(64);
     act(() => {
       ways[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(actions).toEqual([{ kind: 'import' }]);
+    expect(actions).toEqual([{ kind: 'example' }]);
   });
 });
 

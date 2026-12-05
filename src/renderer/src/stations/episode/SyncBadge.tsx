@@ -41,6 +41,8 @@ export function SyncBadge({ root }: { readonly root: string }): JSX.Element | nu
     );
   }
   if (contract === null) return null;
+  /** Beta: a shared frame index is the normal LeRobot case, not news; the line is kept for measured and unknown. */
+  if (contract.basis === 'assumed') return null;
 
   /** The stream that decided the badge: the weakest basis, named when it is not the whole set. */
   const deciding = contract.basis === 'measured' ? null : contract.streams.find((stream) => stream.basis === contract.basis) ?? null;

@@ -49,8 +49,8 @@ const EMPTY: readonly SurfaceStateRow[] = [
   {
     surface: 'Data',
     kind: 'empty',
-    title: 'No dataset is open, so nothing here has been audited',
-    sentence: 'Read a LeRobot, RLDS, rosbag2 or MCAP folder that is already on this machine',
+    title: 'Open a dataset',
+    sentence: 'LeRobot, ROS 2 bags, HDF5, RLDS or Zarr, read where it is',
     action: 'Open a folder',
     owner: 'surface',
   },

@@ -79,13 +79,12 @@ describe('the data station in the rail', () => {
     expect(identity?.textContent).toContain('so101');
   });
 
-  it('stays empty, with its three ways in, when no dataset is open', async () => {
+  it('stays empty, with its two ways in, when no dataset is open', async () => {
     await act(async () => root.render(<StationSurface />));
     expect(container.querySelector('[data-data-state="empty"]')).not.toBeNull();
     expect([...container.querySelectorAll('[data-way]')].map((way) => way.getAttribute('data-way'))).toEqual([
       'open-folder',
-      'import',
-      'generate',
+      'example',
     ]);
   });
 
