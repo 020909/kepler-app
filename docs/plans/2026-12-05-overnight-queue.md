@@ -56,6 +56,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 31. [x] **Zarr format 3** (cb3fe0340): zarr.json metadata, c/0/0 chunk keys, bytes + zstd / Blosc chains (zarr-python 3's default), joints and cameras; fixtures from real zarr 3.1.
 
+32. [x] **LeRobot v2.x datasets** (5cdf81630): v2.0/v2.1 (most of the Hub) open through the recording path with episodes, ranking and joint plots instead of a refusal; videos named as not shown.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -96,3 +98,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 06:14 items 4 and 6 done (8b950179a): real openpi server run, pi0 2 of 10 on gym-aloha TransferCube, shipped as an example; Home's Test a model card points to it (Home layout unchanged). GPU hours: 0.42 (week: 1.3 of 30).
 - 06:15-06:45 review fixes: S/F keys ignored in lists (ab1e529fb); results say Real robot / Imported, not 'this machine' (e2b8c6701); training logs read mid-write and cached (6cc77b599); an unclosed ROS 2 bag, an unopenable HDF5 and a damaged RLDS shard no longer fail their folders (277dc2953 and the two before it).
 - 07:18 item 31 done (cb3fe0340): Zarr v3; gate 3321 passed. Also since 06:50: recordings hide the scripted arm (cad0def03), ROS 2 example takes carry a drawn camera (e226d5340), camera scrub moves the plot playhead (f847454d3), Cameras column dash for recordings (08db0ac22).
+- 07:25 item 32 done (5cdf81630): LeRobot v2.x via recording path; gate 3323 passed.
