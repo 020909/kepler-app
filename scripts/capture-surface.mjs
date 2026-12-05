@@ -176,6 +176,8 @@ const SCENES = {
    */
   /** K31 (M2): Data with the real PushT dataset, ranked worst first, and Visualise with the recorded joints. */
   'm2-data-quality-1280x800': { size: [1280, 800], station: 'data', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), clicks: ['wait:2500', '[data-filter-worst]'], rows: '.rail-station[data-station]', settle: 3000 },
+  /** K31: a folder of ROS 2 / MCAP recordings opened in Data, ranked worst first. */
+  'data-mcap-1280x800': { size: [1280, 800], station: 'data', dataset: path.resolve('fixtures/mcap/arm-takes'), clicks: ['wait:2500', '[data-filter-worst]'], rows: '.rail-station[data-station]', settle: 3000 },
   'm2-hub-import-1280x800': { size: [1280, 800], station: 'data', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), clicks: ['[data-hub-import] > summary', 'wait:3000', '[data-hub-dataset]', 'wait:2500'], rows: '.rail-station[data-station]', settle: 2500 },
   'm2-visualise-plot-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 5000 },
   'model-test-sheet-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', clicks: ['[data-model-test-open] > summary'], rows: '.rail-station[data-station]', settle: 6000 },

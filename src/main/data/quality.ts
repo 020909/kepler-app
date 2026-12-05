@@ -160,6 +160,14 @@ export function sparc(speeds: readonly number[], fps: number, cutoffHz = 10, thr
 export function powerAbove(signal: readonly number[], fps: number, hz: number): number | null {
   if (signal.length < 8) return null;
   const mean = signal.reduce((a, b) => a + b, 0) / signal.length;
+  /**
+   * K31: a signal with no real variation (motion at a perfectly steady speed) leaves only rounding
+   * noise after the mean is removed, and rounding noise is white, so it read as all high-frequency
+   * ("shaky"). Variation below a millionth of the signal's own size is no variation.
+   */
+  const scale = Math.max(...signal.map((value) => Math.abs(value)), 1e-12);
+  const spread = Math.sqrt(signal.reduce((sum, value) => sum + (value - mean) ** 2, 0) / signal.length);
+  if (spread <= scale * 1e-6) return 0;
   const spectrum = magnitudes(
     signal.map((value) => value - mean),
     signal.length,

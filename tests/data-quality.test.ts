@@ -66,6 +66,15 @@ describe('the signal maths', () => {
     const shaky = powerAbove(speedProfile(reach(60, { noise: 0.05 }).actions, FPS), FPS, FPS / 4)!;
     expect(shaky).toBeGreaterThan(smooth);
   });
+
+  // K31: found on MCAP recordings. Motion at a perfectly steady speed left only rounding noise in
+  // the speed profile, and rounding noise is white, so it read as 88% "shaky".
+  it('finds no high-frequency power in motion at a perfectly steady speed', () => {
+    const steady = Array.from({ length: 120 }, (_, i) => [Math.sin(i / 120), Math.cos(i / 120)]);
+    expect(powerAbove(speedProfile(steady, FPS), FPS, FPS / 4)).toBe(0);
+    const wobble = steady.map(([x, y], i) => [x! + 0.02 * Math.sin(i * 2.7), y!]);
+    expect(powerAbove(speedProfile(wobble, FPS), FPS, FPS / 4)!).toBeGreaterThan(0.1);
+  });
 });
 
 describe('ranking a dataset worst first', () => {

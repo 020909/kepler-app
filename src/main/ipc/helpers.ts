@@ -27,11 +27,14 @@ import {perform, preview} from '../actions/index.ts';
 import {readClaimLedger} from '../claim/index.ts';
 import {readDatasetIndex} from '../lerobot/index.ts';
 import {recompute} from '../loop/index.ts';
+import { isMcapRecording, mcapDatasetIndex } from '../data/mcap.ts';
 
 export async function openDataset(root: string): Promise<DatasetIndex> {
   if (typeof root !== 'string' || root.trim() === '') {
     throw new Error('Kepler needs a folder to open');
   }
+  /** K31: a folder of ROS 2 / MCAP recordings opens as a dataset, one episode per recording. */
+  if (await isMcapRecording(root)) return mcapDatasetIndex(root);
   return readDatasetIndex(root);
 }
 

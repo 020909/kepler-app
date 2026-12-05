@@ -85,7 +85,9 @@ export function applyFilter(episodes: readonly EpisodeRow[], filter: Filter): re
 
 /** Every tag the dataset's episodes carry, sorted, so a filter offers what exists rather than a list. */
 export function tagsOf(episodes: readonly EpisodeRow[]): readonly string[] {
-  return [...new Set(episodes.flatMap((episode) => episode.tags))].sort();
+  const tags = [...new Set(episodes.flatMap((episode) => episode.tags))].sort();
+  /** K31: a tag every episode has alone (one recording file each) names episodes; it filters nothing. */
+  return episodes.length > 1 && tags.length >= episodes.length ? [] : tags;
 }
 
 export interface SlicePreview {

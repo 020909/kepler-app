@@ -7,6 +7,7 @@ import { datasetQuality, type DatasetQuality, type QualityFlagCode } from '../da
 import { recordExclusion } from '../exclusions/index.ts';
 import { planNewVersion, writeNewVersion, type NewVersionAnswer } from '../data/edit.ts';
 import { diffDatasets, type DatasetDiff } from '../data/diff.ts';
+import { isMcapRecording, mcapQuality, readMcapRecording } from '../data/mcap.ts';
 import { readEpisodeSignals, type EpisodeSignal } from '../data/quality.ts';
 import type { ExclusionReason } from '../../shared/exclusion.ts';
 
@@ -48,7 +49,11 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
     }
     return listReferenceSets(root);
   });
-  ipcMain.handle(DATA_QUALITY, async (_event, raw: { root?: unknown }): Promise<DatasetQuality> => datasetQuality(folder(raw?.root)));
+  /** K31: a folder of MCAP recordings gets the same ranking as a LeRobot dataset. */
+  ipcMain.handle(DATA_QUALITY, async (_event, raw: { root?: unknown }): Promise<DatasetQuality> => {
+    const root = folder(raw?.root);
+    return (await isMcapRecording(root)) ? mcapQuality(root) : datasetQuality(root);
+  });
   /**
    * An exclusion is a row in the dataset's append-only ledger against the newest pinned reference
    * set; the files are never touched. With no pinned set there is nothing for it to apply to, and
@@ -79,7 +84,11 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
     if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;
     const root = raw.root;
     if (plotted === null || plotted.root !== root) {
-      const read = await readEpisodeSignals(root).catch(() => ({ signals: [], fps: 0, total: 0 }));
+      const read = (await isMcapRecording(root))
+        ? await readMcapRecording(root)
+            .then(({ episodes }) => ({ signals: episodes.map((episode, index) => ({ episode: index, timestamps: episode.timestamps, states: episode.states, actions: episode.actions })) }))
+            .catch(() => ({ signals: [] as EpisodeSignal[] }))
+        : await readEpisodeSignals(root).catch(() => ({ signals: [] as EpisodeSignal[], fps: 0, total: 0 }));
       plotted = { root, signals: new Map(read.signals.map((signal) => [signal.episode, signal])) };
     }
     return plotted.signals.get(Number(raw?.episode)) ?? null;
