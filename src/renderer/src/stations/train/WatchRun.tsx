@@ -4,6 +4,7 @@ import { BENCHMARKS, benchmarkById, type BenchmarkId } from '../../../../shared/
 import type { WatchView } from '../../../../main/watch/checkpoints.ts';
 import { refusalSentence } from '../../../../shared/refusal';
 import '../compare/modeltest.css';
+import { watchFromHash } from './watch-fixtures';
 
 /**
  * K31: watch a training run. Each new checkpoint is tested against the one before it on the same
@@ -14,6 +15,11 @@ export function useWatches(): { views: readonly WatchView[]; refresh: () => void
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [views, setViews] = useState<readonly WatchView[]>([]);
   const refresh = useCallback(() => {
+    const fixture = typeof window === 'undefined' ? null : watchFromHash(window.location.hash);
+    if (fixture !== null) {
+      setViews(fixture);
+      return;
+    }
     if (typeof bridge?.watchList !== 'function') return;
     void bridge.watchList().then(setViews).catch(() => undefined);
   }, [bridge]);
@@ -180,6 +186,7 @@ export function WatchList({ views, onRemove }: { readonly views: readonly WatchV
               {view.training.line}
             </p>
           )}
+          <WatchChart view={view} />
           <ul>
             {view.rows.map((row) => (
               <li key={row.testId} className="model-test-row" data-watch-verdict={row.verdict} title={row.sentence}>
@@ -199,5 +206,69 @@ export function WatchList({ views, onRemove }: { readonly views: readonly WatchV
         </div>
       ))}
     </section>
+  );
+}
+
+/** The chart's numbers: x per step, the loss line (scaled to its own range) and success with its interval. */
+export function watchChartModel(view: Pick<WatchView, 'rows' | 'lossCurve' | 'diverged'>): {
+  readonly steps: readonly number[];
+  readonly loss: readonly { readonly step: number; readonly y: number }[];
+  readonly success: readonly { readonly step: number; readonly rate: number; readonly low: number; readonly high: number; readonly label: string }[];
+  readonly best: string | null;
+  readonly diverged: string | null;
+} | null {
+  const success = view.rows
+    .filter((row) => row.rate !== undefined && Number.isFinite(Number(row.step)))
+    .map((row) => ({ step: Number(row.step), rate: row.rate!, low: row.low ?? row.rate!, high: row.high ?? row.rate!, label: row.step }))
+    .sort((a, b) => a.step - b.step);
+  const curve = view.lossCurve?.points ?? [];
+  if (success.length < 2 && curve.length === 0) return null;
+  const values = curve.map((point) => point.value);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const loss = curve.map((point) => ({ step: point.step, y: high === low ? 0.5 : (point.value - low) / (high - low) }));
+  const steps = [...curve.map((point) => point.step), ...success.map((point) => point.step)];
+  const best = success.length === 0 ? null : success.reduce((a, b) => (b.rate > a.rate ? b : a)).label;
+  return { steps, loss, success, best, diverged: view.diverged ?? null };
+}
+
+/**
+ * Launch, moment 3: "your loss curve is lying". Loss (grey) and task success with its interval
+ * (white) on one axis of steps; the checkpoint where loss kept falling and success fell is red, the
+ * best checkpoint is ringed.
+ */
+function WatchChart({ view }: { readonly view: WatchView }): JSX.Element | null {
+  const model = watchChartModel(view);
+  if (model === null) return null;
+  const W = 600;
+  const H = 150;
+  const pad = { l: 8, r: 8, t: 14, b: 18 };
+  const min = Math.min(...model.steps);
+  const max = Math.max(...model.steps);
+  const x = (step: number): number => pad.l + (max === min ? 0.5 : (step - min) / (max - min)) * (W - pad.l - pad.r);
+  const yLoss = (value: number): number => pad.t + (1 - value) * (H - pad.t - pad.b);
+  const ySuccess = (rate: number): number => pad.t + (1 - rate) * (H - pad.t - pad.b);
+  const lossPath = model.loss.map((point, i) => `${i === 0 ? 'M' : 'L'}${x(point.step).toFixed(1)},${yLoss(point.y).toFixed(1)}`).join(' ');
+  const successPath = model.success.map((point, i) => `${i === 0 ? 'M' : 'L'}${x(point.step).toFixed(1)},${ySuccess(point.rate).toFixed(1)}`).join(' ');
+  return (
+    <figure className="watch-chart" data-watch-chart={model.success.length} aria-label="Training loss and task success by checkpoint">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img">
+        {lossPath === '' ? null : <path d={lossPath} className="watch-chart-loss" />}
+        {successPath === '' ? null : <path d={successPath} className="watch-chart-success" />}
+        {model.success.map((point) => (
+          <g key={point.label} data-watch-point={point.label} data-state={point.label === model.diverged ? 'diverged' : point.label === model.best ? 'best' : 'plain'}>
+            <line x1={x(point.step)} x2={x(point.step)} y1={ySuccess(point.high)} y2={ySuccess(point.low)} className="watch-chart-interval" />
+            <circle cx={x(point.step)} cy={ySuccess(point.rate)} r={point.label === model.best || point.label === model.diverged ? 5 : 3.5} className="watch-chart-point" />
+            <title>{`step ${point.label}: ${Math.round(point.rate * 100)}% (${Math.round(point.low * 100)}–${Math.round(point.high * 100)})`}</title>
+          </g>
+        ))}
+      </svg>
+      <figcaption className="watch-chart-key">
+        <span className="watch-chart-key-loss">{view.lossCurve?.tag ?? 'loss'}</span>
+        <span className="watch-chart-key-success">task success</span>
+        {model.best === null ? null : <span className="watch-chart-key-best">{`keep step ${model.best}`}</span>}
+        {model.diverged === null ? null : <span className="watch-chart-key-diverged">{`step ${model.diverged}: loss fell, success fell`}</span>}
+      </figcaption>
+    </figure>
   );
 }

@@ -27,6 +27,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
   'episode/EpisodeStation.tsx': 'the audit and corpus are named on the capture hash (#audit=demo)',
   'train/FitPanel.tsx': 'the queue is named on the capture hash (#queue=…)',
   'train/TrainStation.tsx': 'takes are named on the capture hash (#takes=…)',
+  'train/WatchRun.tsx': 'a watched run is named on the capture hash (#watch=demo), for the loss and success chart',
 };
 
 const FIXTURE_IMPORT = /from\s+['"][^'"]*(?:-fixtures|fixtures\/[^'"]*|canned)['"]/;

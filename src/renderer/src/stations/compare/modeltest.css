@@ -675,3 +675,70 @@
   color: var(--mute);
   font-size: var(--type-caption);
 }
+
+/* Launch, moment 3: loss and task success by checkpoint, on one axis of steps. */
+.watch-chart {
+  margin: var(--space-8) 0;
+}
+
+.watch-chart > svg {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--well);
+}
+
+.watch-chart-loss {
+  fill: none;
+  stroke: var(--mute);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.watch-chart-success {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.watch-chart-interval {
+  stroke: color-mix(in srgb, var(--ink) 35%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.watch-chart-point {
+  fill: var(--ink);
+}
+
+[data-state='best'] > .watch-chart-point {
+  fill: var(--pass);
+}
+
+[data-state='diverged'] > .watch-chart-point {
+  fill: var(--fail);
+}
+
+.watch-chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+  margin-top: var(--space-8);
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.watch-chart-key-success {
+  color: var(--body);
+}
+
+.watch-chart-key-best {
+  color: var(--pass);
+}
+
+.watch-chart-key-diverged {
+  color: var(--fail);
+}

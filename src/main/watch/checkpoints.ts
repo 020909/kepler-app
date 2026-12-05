@@ -60,6 +60,12 @@ export interface WatchRow {
   readonly line: string;
   readonly sentence: string;
   readonly testId: string;
+  /** Launch, moment 3: this checkpoint's task success (0..1) and its 95% interval, when scored. */
+  readonly rate?: number;
+  readonly low?: number;
+  readonly high?: number;
+  /** The run's training loss at this checkpoint's step, when its log was read. */
+  readonly loss?: number;
 }
 
 export interface WatchView extends CheckpointWatch {
@@ -70,6 +76,10 @@ export interface WatchView extends CheckpointWatch {
    * read, and a sentence when training loss kept falling while task success fell.
    */
   readonly training?: { readonly line: string; readonly sentence: string } | null;
+  /** Launch, moment 3: the loss curve, thinned to at most 200 points, and its tag. */
+  readonly lossCurve?: { readonly tag: string; readonly points: readonly { readonly step: number; readonly value: number }[] } | null;
+  /** The step where loss fell while success fell, when that happened. */
+  readonly diverged?: string | null;
   /** The newest checkpoint on disk that has no test yet, if any. */
   readonly waiting: string | null;
 }
@@ -80,16 +90,29 @@ export interface WatchView extends CheckpointWatch {
  * model is fitting the data rather than the task (overfitting, or a data problem), which no loss
  * curve shows on its own. Runs on a remote host are not read here.
  */
-async function lossBeside(watch: CheckpointWatch, rows: readonly WatchRow[]): Promise<{ rows: WatchRow[]; training: { line: string; sentence: string } | null }> {
+type LossBeside = { rows: WatchRow[]; training: { line: string; sentence: string } | null; lossCurve?: WatchView['lossCurve']; diverged?: string | null };
+
+/** At most `limit` points, evenly spaced, the last always kept, so a chart draws a long run quickly. */
+export function thin<T>(points: readonly T[], limit = 200): T[] {
+  if (points.length <= limit) return [...points];
+  const every = points.length / limit;
+  const kept: T[] = [];
+  for (let i = 0; i < limit - 1; i += 1) kept.push(points[Math.floor(i * every)]!);
+  kept.push(points[points.length - 1]!);
+  return kept;
+}
+
+async function lossBeside(watch: CheckpointWatch, rows: readonly WatchRow[]): Promise<LossBeside> {
   if (watch.host !== null) return { rows: [...rows], training: null };
   const log = await readTrainingLog(watch.runDir).catch(() => null);
   const loss = log === null ? null : lossSeries(log);
   if (log === null || loss === null) return { rows: [...rows], training: null };
+  const lossCurve = { tag: loss.tag, points: thin(loss.points) };
   const at = (step: string): number | null => (Number.isFinite(Number(step)) ? valueAt(loss, Number(step)) : null);
   const short = (value: number): string => (Math.abs(value) >= 0.01 ? value.toFixed(3) : value.toPrecision(2));
   const next = rows.map((row) => {
     const value = at(row.step);
-    return value === null ? row : { ...row, line: `${row.line} · loss ${short(value)}`, sentence: `${row.sentence} Training ${loss.tag} at step ${row.step}: ${short(value)}.` };
+    return value === null ? row : { ...row, loss: value, line: `${row.line} · loss ${short(value)}`, sentence: `${row.sentence} Training ${loss.tag} at step ${row.step}: ${short(value)}.` };
   });
   const diverged = rows.find((row) => {
     if (row.verdict !== 'regression' || row.against === null) return false;
@@ -99,12 +122,14 @@ async function lossBeside(watch: CheckpointWatch, rows: readonly WatchRow[]): Pr
   });
   const source = log.source === 'wandb' ? 'W&B' : 'TensorBoard';
   if (diverged === undefined) {
-    return { rows: next, training: { line: `${source} · ${loss.tag}`, sentence: `Kepler read ${loss.tag} from the run's ${source} log (${String(loss.points.length)} points) and shows it beside each checkpoint's task result.` } };
+    return { rows: next, lossCurve, diverged: null, training: { line: `${source} · ${loss.tag}`, sentence: `Kepler read ${loss.tag} from the run's ${source} log (${String(loss.points.length)} points) and shows it beside each checkpoint's task result.` } };
   }
   const before = at(diverged.against!)!;
   const now = at(diverged.step)!;
   return {
     rows: next,
+    lossCurve,
+    diverged: diverged.step,
     training: {
       line: `Loss fell, success fell · step ${diverged.step}`,
       sentence: `From step ${diverged.against!} to ${diverged.step}, training ${loss.tag} fell from ${short(before)} to ${short(now)} while task success got worse on the same episodes. The model is fitting the training data better and the task worse: look for overfitting, or for a problem in the newest data.`,
@@ -340,6 +365,8 @@ export class CheckpointWatcher {
         name: path.basename(watch.runDir),
         rows: withLoss.rows,
         training: withLoss.training,
+        lossCurve: withLoss.lossCurve ?? null,
+        diverged: withLoss.diverged ?? null,
         waiting: newest !== undefined && !watch.tested.some((one) => one.step === newest.step) ? newest.step : null,
       });
     }
@@ -354,7 +381,7 @@ export class CheckpointWatcher {
     if (run.state !== 'done' || run.folder === null) return { ...base, verdict: 'failed', line: run.line, sentence: run.sentence };
     if (tested.against === null) {
       const score = await scoreRun(run.folder, 'a');
-      return { ...base, verdict: 'baseline', line: `Baseline · ${score.line}`, sentence: score.sentence };
+      return { ...base, verdict: 'baseline', line: `Baseline · ${score.line}`, sentence: score.sentence, rate: score.rate, low: score.low, high: score.high };
     }
     /** A Kepler model test holds both checkpoints in one folder; the team's own eval holds one per folder. */
     const previousRun = watch.command === undefined ? null : await this.deps.tests.get(watch.tested.find((one) => one.step === tested.against)?.testId ?? '');
@@ -366,14 +393,15 @@ export class CheckpointWatcher {
         ? await compareModelTests({ folder: run.folder, label: 'a' }, { folder: run.folder, label: 'b' })
         : await compareModelTests({ folder: previousRun.folder! }, { folder: run.folder });
     if (!compared.ok) return { ...base, verdict: 'failed', line: 'Could not compare', sentence: compared.sentence };
+    const scored = { ...base, rate: compared.second.rate, low: compared.second.low, high: compared.second.high };
     const points = `${compared.deltaPoints >= 0 ? '+' : ''}${compared.deltaPoints.toFixed(0)} points`;
     const range = `${compared.lowPoints.toFixed(0)} to ${compared.highPoints.toFixed(0)}`;
     if (compared.highPoints < 0) {
-      return { ...base, verdict: 'regression', line: `Regression · ${points} vs ${tested.against}`, sentence: `Step ${tested.step} is worse than ${tested.against} on the same episodes: ${points}, paired 95% interval ${range}. ${compared.sentence}` };
+      return { ...scored, verdict: 'regression', line: `Regression · ${points} vs ${tested.against}`, sentence: `Step ${tested.step} is worse than ${tested.against} on the same episodes: ${points}, paired 95% interval ${range}. ${compared.sentence}` };
     }
     if (compared.lowPoints > 0) {
-      return { ...base, verdict: 'better', line: `Better · ${points} vs ${tested.against}`, sentence: `Step ${tested.step} is better than ${tested.against} on the same episodes: ${points}, paired 95% interval ${range}.` };
+      return { ...scored, verdict: 'better', line: `Better · ${points} vs ${tested.against}`, sentence: `Step ${tested.step} is better than ${tested.against} on the same episodes: ${points}, paired 95% interval ${range}.` };
     }
-    return { ...base, verdict: 'same', line: `No clear change · ${points} vs ${tested.against}`, sentence: compared.sentence };
+    return { ...scored, verdict: 'same', line: `No clear change · ${points} vs ${tested.against}`, sentence: compared.sentence };
   }
 }
