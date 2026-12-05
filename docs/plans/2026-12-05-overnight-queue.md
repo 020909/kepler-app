@@ -22,6 +22,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 13. [x] **Team results folder** (0c68a15c4): share a finished test into a folder the team already syncs (drive or git repo); every teammate's Evaluate lists it, scores it and compares against it on the same starts; videos stay home.
 14. [x] **Isaac Lab-Arena results** (be1bd3aab): import Arena's evaluation output (research its format first), scored with Kepler's statistics like Inspect Robots logs.
 
+15. [x] **A report to paste** (d693914ed): Copy report gives a result (or two compared) as Markdown for a PR or Slack: verdict, intervals, per task, how to check it; also an agent tool.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -41,3 +43,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 02:00 item 12 done (b1d08ceda): Slurm via sbatch/squeue/sacct over SSH, sheet and MCP; gate 3257 passed. openpi probe still queued (~80 min), no other kernel holding a GPU.
 - 02:15 item 13 done (0c68a15c4): team folder share/list/compare, Settings row; gate 3261 passed.
 - 02:20 item 14 done (be1bd3aab): Arena episode_results*.jsonl import (format read from isaac-sim/IsaacLab-Arena source), per-task label fix; gate 3264 passed.
+- 02:35 item 15 done (d693914ed): Copy report + model_test_report; gate 3267 passed. openpi probe still queued (~110 min).
