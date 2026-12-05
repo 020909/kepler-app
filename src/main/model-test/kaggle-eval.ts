@@ -55,6 +55,7 @@ function servedSpec(id: string, config: PolicyConfig | undefined): { protocol: '
 }
 import { checkpointFolder, inspectLocalCheckpoint } from './local-checkpoint.ts';
 import { importSentence, writeInspectFolder } from '../import/inspect-robots.ts';
+import { COMMAND_BENCHMARK, runCommandEval, type CommandEval } from '../watch/command-eval.ts';
 import { localLerobotSupport } from '../../shared/environment.ts';
 
 /** A run as the store keeps it: what the screen shows, plus how to find the job again. */
@@ -375,6 +376,44 @@ export class KaggleModelTests {
     });
   }
 
+  // A team's own eval command (K31) ----------------------------------------------------------------
+
+  /** Run the team's eval for one checkpoint, here or over SSH; Kepler scores the rows it writes. */
+  async startCommand(spec: CommandEval, checkpoint: string, modelName: string, outputRoot?: string): Promise<ModelTestRecord> {
+    const now = this.now();
+    const { day, time } = stamp(now);
+    const id = `ce-${day.replaceAll('-', '')}-${time.replaceAll('-', '')}-${createHash('sha256').update(checkpoint + now.toISOString()).digest('hex').slice(0, 6)}`;
+    const folder = path.join(outputRoot ?? this.deps.outputRoot(), 'outputs', 'eval', day, `${time}_kepler-${id}`);
+    const where = spec.host ?? 'this machine';
+    const started = await this.put({
+      id,
+      request: { modelId: modelName, revision: null, benchmark: COMMAND_BENCHMARK(spec.name) as BenchmarkId, episodes: spec.episodes, seed: spec.seed, runner: spec.host === null ? 'local' : 'ssh', ...(spec.host === null ? {} : { host: spec.host }) },
+      compareWith: null,
+      state: 'running',
+      folder,
+      startedAt: now.toISOString(),
+      finishedAt: null,
+      line: `Running your eval on ${where}`,
+      sentence: `Kepler is running your eval command for ${modelName} on ${where} and will score the rows it writes.`,
+      verified: false,
+      kaggle: null,
+      revisions: [`checkpoint:${checkpoint}`],
+    });
+    const work = (async (): Promise<ModelTestRecord> => {
+      try {
+        const { rows } = await runCommandEval(spec, checkpoint, folder, id, modelName);
+        const current = (await this.get(id)) ?? started;
+        if (current.state === 'cancelled') return current;
+        return this.update(current, { state: 'done', line: 'Done', sentence: `Your eval wrote ${String(rows.length)} episodes; Kepler scored them.` });
+      } catch (error) {
+        const current = (await this.get(id)) ?? started;
+        return this.update(current, { state: 'failed', line: 'Your eval failed', sentence: `${error instanceof Error ? error.message : String(error)}.` });
+      }
+    })();
+    this.localRuns.set(id, work);
+    return started;
+  }
+
   // On a machine of your own, over SSH (K31) ------------------------------------------------------
 
   private async startSsh(
@@ -492,7 +531,7 @@ export class KaggleModelTests {
   async resumeAll(): Promise<ModelTestRecord[]> {
     const runs = await this.list();
     /** A local run this process did not start was cut off when Kepler closed; it cannot be resumed. */
-    const orphans = runs.filter((run) => !FINAL_STATES.includes(run.state) && run.request.runner === 'local' && !this.localRuns.has(run.id));
+    const orphans = runs.filter((run) => !FINAL_STATES.includes(run.state) && (run.request.runner === 'local' || run.id.startsWith('ce-')) && !this.localRuns.has(run.id));
     for (const run of orphans) {
       await this.update(run, { state: 'failed', line: 'Stopped when Kepler closed', sentence: 'This test ran on this machine and Kepler was closed before it finished; start it again.' });
     }

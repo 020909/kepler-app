@@ -122,7 +122,11 @@ export class SshDriver implements RemoteDriver {
   /** A detached job prints nothing Kepler reads until it ends, like Kaggle. */
   readonly silentWhileRunning = true;
 
-  constructor(private readonly options: SshDriverOptions) {
+  /** A plain field, not a parameter property: the MCP server runs this file under Node's type stripping. */
+  private readonly options: SshDriverOptions;
+
+  constructor(options: SshDriverOptions) {
+    this.options = options;
     const refused = sshRefusal(options.host);
     if (refused !== null) throw new Error(refused);
     if (options.python !== undefined && !/^[\w./-]+$/.test(options.python)) throw new Error(`"${options.python}" is not an interpreter path Kepler will run`);

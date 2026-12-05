@@ -12,9 +12,11 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { FINAL_STATES, isLocalCheckpoint, requestRefusal, type BenchmarkId, type ModelTestRequest } from '../../shared/model-test.ts';
 import type { KaggleModelTests, ModelTestRecord } from '../model-test/kaggle-eval.ts';
 import { compareModelTests, scoreRun } from '../model-test/score.ts';
+import { commandRefusal } from './command-eval.ts';
 
 export interface WatchSpec {
   readonly runDir: string;
@@ -23,6 +25,16 @@ export interface WatchSpec {
   readonly runner: 'local' | 'ssh';
   readonly host: string | null;
   readonly trustRemoteCode?: boolean;
+  /**
+   * K31: where checkpoints appear under the run, with `{step}` marking the step number and `*` any
+   * name: `checkpoints/{step}/pretrained_model` (LeRobot, the default), `ckpt/step_{step}`,
+   * `runs/<any>/model_{step}.pt`. Scanned over SSH when the eval command runs on a host.
+   */
+  readonly pattern?: string;
+  /** K31: the team's own eval command (see command-eval.ts); absent means a Kepler model test. */
+  readonly command?: string;
+  /** K31: the command's evaluation name, which is what makes two checkpoints' results comparable. */
+  readonly evalName?: string;
 }
 
 export interface WatchedTest {
@@ -57,21 +69,86 @@ export interface WatchView extends CheckpointWatch {
 }
 
 /** The checkpoints a training run has written, oldest first, by numeric step. */
-export async function checkpointsIn(runDir: string): Promise<{ readonly step: string; readonly folder: string }[]> {
-  const base = path.join(runDir, 'checkpoints');
-  const names = await readdir(base).catch(() => [] as string[]);
-  const found: { step: string; folder: string }[] = [];
-  for (const name of names) {
-    if (!/^\d+$/.test(name)) continue; // `last` is a link to one of the others
-    const folder = path.join(base, name, 'pretrained_model');
-    const config = await stat(path.join(folder, 'config.json')).catch(() => null);
-    if (config?.isFile() === true) found.push({ step: name, folder });
+export const DEFAULT_PATTERN = 'checkpoints/{step}/pretrained_model';
+
+/** The pattern as a regular expression on a relative path; the step is the captured number. */
+export function patternRegex(pattern: string): RegExp {
+  const parts = pattern.split('/').map((part) =>
+    part
+      .split(/(\{step\}|\*)/)
+      .map((piece) => (piece === '{step}' ? '(\\d+)' : piece === '*' ? '[^/]*' : piece.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
+      .join(''),
+  );
+  return new RegExp(`^${parts.join('/')}$`);
+}
+
+export function patternRefusal(pattern: string): string | null {
+  if ((pattern.match(/\{step\}/g) ?? []).length !== 1) return 'The checkpoint pattern needs exactly one {step}, where the step number is.';
+  if (pattern.startsWith('/') || pattern.split('/').includes('..') || /[\n\0'"`$\\]/.test(pattern)) return 'The checkpoint pattern is a path inside the run folder, such as checkpoints/{step}/pretrained_model.';
+  return null;
+}
+
+/** The checkpoints a training run has written, oldest first, by numeric step. */
+export async function checkpointsIn(
+  runDir: string,
+  options: { readonly pattern?: string; readonly requireConfig?: boolean; readonly host?: string | null; readonly ssh?: string } = {},
+): Promise<{ readonly step: string; readonly folder: string }[]> {
+  const pattern = options.pattern ?? DEFAULT_PATTERN;
+  const regex = patternRegex(pattern);
+  const glob = pattern.replace('{step}', '*');
+  let relative: string[];
+  if (options.host !== undefined && options.host !== null) {
+    /** On the host that holds the run: the shell expands the pattern, Kepler reads the step from each match. */
+    const listed = await new Promise<string>((resolve) => {
+      const child = spawn(options.ssh ?? 'ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', options.host!, `cd '${runDir.replace(/'/g, `'\\''`)}' 2>/dev/null && for p in ${glob}; do [ -e "$p" ] && echo "$p"; done`], { stdio: ['ignore', 'pipe', 'ignore'] });
+      let out = '';
+      child.stdout.on('data', (chunk: Buffer) => (out += chunk.toString('utf8')));
+      child.on('close', () => resolve(out));
+      child.on('error', () => resolve(''));
+    });
+    relative = listed.split('\n').filter((line) => line !== '');
+  } else {
+    relative = [];
+    const walk = async (folder: string, parts: readonly string[], prefix: string): Promise<void> => {
+      if (parts.length === 0) {
+        relative.push(prefix);
+        return;
+      }
+      const [head, ...rest] = parts;
+      const one = patternRegex(head!);
+      for (const name of await readdir(folder).catch(() => [] as string[])) {
+        if (!one.test(name)) continue;
+        const full = path.join(folder, name);
+        if (rest.length > 0 && (await stat(full).catch(() => null))?.isDirectory() !== true) continue;
+        await walk(full, rest, prefix === '' ? name : `${prefix}/${name}`);
+      }
+    };
+    await walk(runDir, pattern.split('/'), '');
   }
-  return found.sort((left, right) => Number(left.step) - Number(right.step));
+  const found: { step: string; folder: string }[] = [];
+  for (const entry of relative) {
+    const match = regex.exec(entry);
+    if (match === null) continue; // `last` and other names that are not a step
+    const folder = options.host ? `${runDir.replace(/\/+$/, '')}/${entry}` : path.join(runDir, entry);
+    if (options.requireConfig !== false && !options.host) {
+      const config = await stat(path.join(folder, 'config.json')).catch(() => null);
+      if (config?.isFile() !== true) continue;
+    }
+    found.push({ step: match[1]!, folder });
+  }
+  /** The same step under two names keeps the first; steps sort by number, not by text. */
+  const unique = [...new Map(found.map((one) => [one.step, one])).values()];
+  return unique.sort((left, right) => Number(left.step) - Number(right.step));
 }
 
 export function watchRefusal(spec: WatchSpec): string | null {
-  if (!isLocalCheckpoint(spec.runDir)) return `"${spec.runDir}" is not a training run folder on this machine`;
+  if (!isLocalCheckpoint(spec.runDir)) return `"${spec.runDir}" is not an absolute training run folder`;
+  if (spec.pattern !== undefined) {
+    const refused = patternRefusal(spec.pattern);
+    if (refused !== null) return refused;
+  }
+  /** K31: the team's own eval runs any framework; Kepler checks the command, not a model or benchmark. */
+  if (spec.command !== undefined) return commandRefusal({ command: spec.command, host: spec.runner === 'ssh' ? spec.host : null, name: spec.evalName ?? '' });
   const probe: ModelTestRequest = {
     modelId: spec.runDir,
     revision: null,
@@ -85,16 +162,34 @@ export function watchRefusal(spec: WatchSpec): string | null {
   return requestRefusal(probe);
 }
 
+export interface WatcherDeps {
+  readonly storeFile: string;
+  readonly tests: KaggleModelTests;
+  readonly now?: () => Date;
+  /** The `ssh` program for scanning a host; a test passes the stand-in. */
+  readonly ssh?: string;
+}
+
 export class CheckpointWatcher {
   #writing: Promise<unknown> = Promise.resolve();
 
-  constructor(
-    private readonly deps: {
-      readonly storeFile: string;
-      readonly tests: KaggleModelTests;
-      readonly now?: () => Date;
-    },
-  ) {}
+  private readonly deps: WatcherDeps;
+
+  /** A plain field, not a parameter property: Node's type stripping (the MCP server) cannot read those. */
+  constructor(deps: WatcherDeps) {
+    this.deps = deps;
+  }
+
+  /** A watch's checkpoints: by its pattern, on the host when its own eval runs there. */
+  private scan(watch: WatchSpec): Promise<{ readonly step: string; readonly folder: string }[]> {
+    const remote = watch.command !== undefined && watch.runner === 'ssh' ? watch.host : null;
+    return checkpointsIn(watch.runDir, {
+      ...(watch.pattern === undefined ? {} : { pattern: watch.pattern }),
+      requireConfig: watch.command === undefined,
+      host: remote,
+      ...(this.deps.ssh === undefined ? {} : { ssh: this.deps.ssh }),
+    });
+  }
 
   async list(): Promise<CheckpointWatch[]> {
     const text = await readFile(this.deps.storeFile, 'utf8').catch(() => null);
@@ -123,8 +218,8 @@ export class CheckpointWatcher {
   async add(spec: WatchSpec): Promise<CheckpointWatch> {
     const refused = watchRefusal(spec);
     if (refused !== null) throw new Error(refused);
-    if ((await checkpointsIn(spec.runDir)).length === 0) {
-      throw new Error(`${spec.runDir} has no checkpoints/<step>/pretrained_model yet; Kepler watches it once the first one is written`);
+    if ((await this.scan(spec)).length === 0) {
+      throw new Error(`${spec.runDir} has no ${spec.pattern ?? DEFAULT_PATTERN} yet; Kepler watches it once the first one is written`);
     }
     const at = (this.deps.now?.() ?? new Date()).toISOString();
     const watch: CheckpointWatch = {
@@ -149,11 +244,23 @@ export class CheckpointWatcher {
         const run = await this.deps.tests.get(last.testId);
         if (run !== null && !FINAL_STATES.includes(run.state)) continue;
       }
-      const steps = await checkpointsIn(watch.runDir);
+      const steps = await this.scan(watch);
       const newest = steps[steps.length - 1];
       if (newest === undefined || watch.tested.some((one) => one.step === newest.step)) continue;
       /** The baseline is the newest checkpoint at the first tick; then each new one against the last that finished. */
       const previous = [...watch.tested].reverse().find((one) => Number(one.step) < Number(newest.step));
+      if (watch.command !== undefined) {
+        /** K31: each checkpoint runs the team's eval on its own; the comparison pairs it with the previous one's rows. */
+        const run = await this.deps.tests.startCommand(
+          { command: watch.command, host: watch.runner === 'ssh' ? watch.host : null, episodes: watch.episodes, seed: 1000, name: watch.evalName ?? 'eval', ...(this.deps.ssh === undefined ? {} : { ssh: this.deps.ssh }) },
+          newest.folder,
+          `${path.basename(watch.runDir)} step ${newest.step}`,
+        );
+        await this.save((watches) =>
+          watches.map((one) => (one.id === watch.id ? { ...one, tested: [...one.tested, { step: newest.step, testId: run.id, against: previous?.step ?? null }] } : one)),
+        );
+        continue;
+      }
       const previousFolder = previous === undefined ? null : (steps.find((one) => one.step === previous.step)?.folder ?? null);
       const request: ModelTestRequest = {
         modelId: previousFolder ?? newest.folder,
@@ -180,8 +287,8 @@ export class CheckpointWatcher {
     const views: WatchView[] = [];
     for (const watch of await this.list()) {
       const rows: WatchRow[] = [];
-      for (const tested of watch.tested) rows.push(await this.row(tested));
-      const steps = await checkpointsIn(watch.runDir);
+      for (const tested of watch.tested) rows.push(await this.row(tested, watch));
+      const steps = await this.scan(watch);
       const newest = steps[steps.length - 1];
       views.push({
         ...watch,
@@ -193,7 +300,7 @@ export class CheckpointWatcher {
     return views;
   }
 
-  private async row(tested: WatchedTest): Promise<WatchRow> {
+  private async row(tested: WatchedTest, watch: CheckpointWatch): Promise<WatchRow> {
     const run: ModelTestRecord | null = await this.deps.tests.get(tested.testId);
     const base = { step: tested.step, against: tested.against, testId: tested.testId };
     if (run === null) return { ...base, verdict: 'failed', line: 'Test missing', sentence: 'Kepler has no record of this test any more.' };
@@ -203,7 +310,15 @@ export class CheckpointWatcher {
       const score = await scoreRun(run.folder, 'a');
       return { ...base, verdict: 'baseline', line: `Baseline · ${score.line}`, sentence: score.sentence };
     }
-    const compared = await compareModelTests({ folder: run.folder, label: 'a' }, { folder: run.folder, label: 'b' });
+    /** A Kepler model test holds both checkpoints in one folder; the team's own eval holds one per folder. */
+    const previousRun = watch.command === undefined ? null : await this.deps.tests.get(watch.tested.find((one) => one.step === tested.against)?.testId ?? '');
+    if (watch.command !== undefined && (previousRun === null || previousRun.state !== 'done' || previousRun.folder === null)) {
+      return { ...base, verdict: 'failed', line: `No result for ${tested.against} to compare with`, sentence: `Step ${tested.against}'s eval did not finish, so step ${tested.step} has nothing to be paired with.` };
+    }
+    const compared =
+      previousRun === null
+        ? await compareModelTests({ folder: run.folder, label: 'a' }, { folder: run.folder, label: 'b' })
+        : await compareModelTests({ folder: previousRun.folder! }, { folder: run.folder });
     if (!compared.ok) return { ...base, verdict: 'failed', line: 'Could not compare', sentence: compared.sentence };
     const points = `${compared.deltaPoints >= 0 ? '+' : ''}${compared.deltaPoints.toFixed(0)} points`;
     const range = `${compared.lowPoints.toFixed(0)} to ${compared.highPoints.toFixed(0)}`;

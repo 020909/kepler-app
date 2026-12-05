@@ -74,7 +74,11 @@ export interface FeatureValue {
 
 class Reader {
   at = 0;
-  constructor(readonly bytes: Uint8Array) {}
+  readonly bytes: Uint8Array;
+  /** A plain field, not a parameter property, so plain Node can load this file. */
+  constructor(bytes: Uint8Array) {
+    this.bytes = bytes;
+  }
   done(): boolean {
     return this.at >= this.bytes.length;
   }

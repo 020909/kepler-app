@@ -806,7 +806,18 @@ export interface KeplerBridge {
   modelTestList(): Promise<ModelTestRecord[]>;
   /** K31: the checkpoint regression watch: each new checkpoint tested against the one before. */
   watchList?(): Promise<WatchView[]>;
-  watchAdd?(request: { readonly runDir: string; readonly benchmark: string; readonly episodes: number; readonly runner: 'local' | 'ssh'; readonly host?: string; readonly trustRemoteCode?: boolean }): Promise<unknown>;
+  watchAdd?(request: {
+    readonly runDir: string;
+    readonly benchmark: string;
+    readonly episodes: number;
+    readonly runner: 'local' | 'ssh';
+    readonly host?: string;
+    readonly trustRemoteCode?: boolean;
+    /** K31: where checkpoints appear, with {step}; and the team's own eval command. */
+    readonly pattern?: string;
+    readonly command?: string;
+    readonly evalName?: string;
+  }): Promise<unknown>;
   watchRemove?(request: { readonly id: string }): Promise<void>;
   watchTick?(): Promise<WatchView[]>;
   /** K31: score an Inspect Robots log with Kepler's statistics; null when the picker is cancelled. */

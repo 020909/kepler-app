@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
-import { BENCHMARKS, type BenchmarkId } from '../../../../shared/model-test.ts';
+import { BENCHMARKS, benchmarkById, type BenchmarkId } from '../../../../shared/model-test.ts';
 import type { WatchView } from '../../../../main/watch/checkpoints.ts';
 import { refusalSentence } from '../../../../shared/refusal';
 import '../compare/modeltest.css';
@@ -33,15 +33,28 @@ export function WatchRunSheet({ onAdded }: { readonly onAdded: () => void }): JS
   const [host, setHost] = useState(() => (typeof localStorage === 'undefined' ? '' : (localStorage.getItem('kepler:ssh-host') ?? '')));
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** K31: any layout and any framework: where checkpoints appear, and the team's own eval. */
+  const [pattern, setPattern] = useState('');
+  const [command, setCommand] = useState('');
+  const [typedRun, setTypedRun] = useState('');
   if (typeof bridge?.watchAdd !== 'function') return null;
 
   const add = (): void => {
-    if (runDir === null) return;
+    const folder = runDir ?? (typedRun.trim().startsWith('/') ? typedRun.trim() : null);
+    if (folder === null) return;
     setBusy(true);
     setNote(null);
     const picked = BENCHMARKS.find((entry) => entry.id === benchmark)!;
     void bridge
-      .watchAdd!({ runDir, benchmark, episodes: picked.tasks === 1 ? 50 : 5, runner: where, ...(where === 'ssh' ? { host: host.trim() } : {}) })
+      .watchAdd!({
+        runDir: folder,
+        benchmark,
+        episodes: command.trim() === '' ? (picked.tasks === 1 ? 50 : 5) : 50,
+        runner: where,
+        ...(where === 'ssh' ? { host: host.trim() } : {}),
+        ...(pattern.trim() === '' ? {} : { pattern: pattern.trim() }),
+        ...(command.trim() === '' ? {} : { command: command.trim(), evalName: folder.split('/').filter(Boolean).pop() ?? 'eval' }),
+      })
       .then(() => {
         setOpen(false);
         setRunDir(null);
@@ -66,7 +79,38 @@ export function WatchRunSheet({ onAdded }: { readonly onAdded: () => void }): JS
           >
             {runDir === null ? 'Choose the run folder…' : runDir.split('/').filter(Boolean).slice(-2).join('/')}
           </button>
+          <input
+            className="model-test-host"
+            aria-label="Run folder on the host"
+            placeholder="or its path on your machine: /home/me/runs/exp1"
+            spellCheck={false}
+            autoComplete="off"
+            value={typedRun}
+            onChange={(event) => setTypedRun(event.target.value)}
+            title="When checkpoints live on the training machine, give the run's path there; Kepler looks for them over SSH"
+          />
+          <input
+            className="model-test-host"
+            aria-label="Checkpoint pattern"
+            placeholder="checkpoints/{step}/pretrained_model"
+            spellCheck={false}
+            autoComplete="off"
+            value={pattern}
+            onChange={(event) => setPattern(event.target.value)}
+            title="Where checkpoints appear inside the run, with {step} for the step number and * for any name: ckpt/step_{step}, runs/*/model_{step}.pt"
+          />
+          <input
+            className="model-test-host"
+            aria-label="Your eval command"
+            placeholder="Your eval: python eval.py --ckpt {checkpoint} --out {out} --episodes {episodes} --seed {seed}"
+            spellCheck={false}
+            autoComplete="off"
+            value={command}
+            onChange={(event) => setCommand(event.target.value)}
+            title="Optional. Your own eval script, any framework: it writes {out}/kepler_rows.jsonl, one line per episode {task, episode, seed, success}, and Kepler judges each checkpoint against the last"
+          />
           <div className="model-test-switches">
+            {command.trim() !== '' ? null : (
             <div className="model-test-switch" role="group" aria-label="Benchmark">
               {BENCHMARKS.filter((entry) => entry.id === 'pusht' || entry.id === 'libero-spatial').map((entry) => (
                 <button key={entry.id} type="button" aria-pressed={benchmark === entry.id} onClick={() => setBenchmark(entry.id)}>
@@ -74,6 +118,7 @@ export function WatchRunSheet({ onAdded }: { readonly onAdded: () => void }): JS
                 </button>
               ))}
             </div>
+            )}
             <div className="model-test-switch" role="group" aria-label="Where">
               <button type="button" aria-pressed={where === 'ssh'} onClick={() => setWhere('ssh')} title="A machine of your own over SSH">
                 Your machine
@@ -88,7 +133,7 @@ export function WatchRunSheet({ onAdded }: { readonly onAdded: () => void }): JS
           </div>
           <div className="model-test-run">
             <span className="model-test-budget" title="Kaggle cannot see checkpoints on this Mac, so a watch runs where they can be read.">No Kaggle time · one test at a time</span>
-            <button type="button" className="model-test-go" data-watch-add disabled={busy || runDir === null || (where === 'ssh' && host.trim() === '')} onClick={add}>
+            <button type="button" className="model-test-go" data-watch-add disabled={busy || (runDir === null && !typedRun.trim().startsWith('/')) || (where === 'ssh' && host.trim() === '')} onClick={add}>
               {busy ? 'Starting' : 'Watch'}
             </button>
           </div>
@@ -106,7 +151,7 @@ export function WatchList({ views, onRemove }: { readonly views: readonly WatchV
       {views.map((view) => (
         <div key={view.id} className="watch-run" data-watch-run={view.id}>
           <p className="model-test-label">
-            <span title={view.runDir}>{`${view.name} · ${BENCHMARKS.find((entry) => entry.id === view.benchmark)?.title ?? view.benchmark}`}</span>
+            <span title={view.runDir}>{`${view.name} · ${benchmarkById(view.benchmark)?.title ?? view.benchmark}`}</span>
             <button type="button" className="model-test-local" onClick={() => onRemove(view.id)} title="Stop watching this run; its tests stay">
               Stop watching
             </button>

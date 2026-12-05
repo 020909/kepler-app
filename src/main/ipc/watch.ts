@@ -30,11 +30,14 @@ export function registerWatchIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): void
     const runner = raw?.['runner'] === 'ssh' ? 'ssh' : 'local';
     const added = await watches.add({
       runDir: String(raw?.['runDir'] ?? ''),
-      benchmark: String(raw?.['benchmark'] ?? '') as BenchmarkId,
+      /** K31: the team's own eval names its results; its benchmark is that name. */
+      benchmark: (typeof raw?.['command'] === 'string' && raw['command'].trim() !== '' ? `custom:${String(raw?.['evalName'] ?? 'eval').trim() || 'eval'}` : String(raw?.['benchmark'] ?? '')) as BenchmarkId,
       episodes: Number(raw?.['episodes'] ?? 50),
       runner,
       host: runner === 'ssh' ? String(raw?.['host'] ?? '').trim() : null,
       ...(raw?.['trustRemoteCode'] === true ? { trustRemoteCode: true } : {}),
+      ...(typeof raw?.['pattern'] === 'string' && raw['pattern'].trim() !== '' ? { pattern: raw['pattern'].trim() } : {}),
+      ...(typeof raw?.['command'] === 'string' && raw['command'].trim() !== '' ? { command: raw['command'].trim(), evalName: String(raw?.['evalName'] ?? 'eval').trim() || 'eval' } : {}),
     });
     void watches.tick().catch(() => undefined);
     return added;
