@@ -657,7 +657,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 : run.sentence
             }
           >
-            {`${benchmark?.title ?? run.request.benchmark} · ${ranWhere(run)} · ${run.verified ? 'Verified setup' : 'Unverified setup'}`}
+            {`${benchmark?.title ?? run.request.benchmark} · ${ranWhere(run)} · ${setupLabel(run)}`}
           </p>
         </div>
         {run.state === 'done' ? (
@@ -853,6 +853,18 @@ function parseSlurmText(text: string): { partition: string; gpus: number; time: 
 function taskLabel(name: string, all: readonly { readonly task: string }[]): string {
   const groups = new Set(all.map((one) => one.task.replace(/ \d+$/, '')));
   return groups.size === 1 ? name.replace(/^.*?(\d+)$/, 'Task $1') : name.replace(/ 0$/, '');
+}
+
+/**
+ * K31: the setup label. 'Verified setup' means Kepler ran the pairing and matched a published number;
+ * that check is about simulation runs, so an operator's real-robot trials and imported results say
+ * how they were scored instead of 'Unverified setup'.
+ */
+function setupLabel(run: ModelTestRecord): string {
+  const where = ranWhere(run);
+  if (where === 'Real robot') return 'Scored by an operator';
+  if (where === 'Imported') return 'Scored by Kepler';
+  return run.verified ? 'Verified setup' : 'Unverified setup';
 }
 
 const EPISODES_SHOWN = 10;
