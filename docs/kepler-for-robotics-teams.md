@@ -38,6 +38,7 @@ Jobs run where you choose: this machine, your GPU box over SSH (keys only), a Sl
 - **An agent:** asks before it spends GPU time.
 - **An MCP server:** for Claude Code, Cursor and other agents.
 - **An organisation policy file:** which models, which providers, whether jobs may leave the machine, and who may arm hardware.
+- **Team results:** share a finished test into a folder your team already syncs (a drive or a git repository); teammates see it in Evaluate and compare their checkpoint against it on the same starts.
 - **Local-first:** nothing leaves the machine unless you send it.
 
 ## Where it is honest about its limits

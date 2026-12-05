@@ -8,6 +8,8 @@
  * Open runs are polled here once a minute (and once at launch), not by the page, so a test keeps
  * moving while the page is closed and a restart picks it up from `<userData>/model-tests.json`.
  */
+import { userInfo } from 'node:os';
+import { mergeWithTeam, readTeamFolder, setTeamFolder, shareResult, teamResults } from '../team/index.ts';
 import { statSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -46,6 +48,10 @@ export const MODEL_TEST_START = 'kepler:model-test:start';
 export const MODEL_TEST_LIST = 'kepler:model-test:list';
 /** K31: trials an operator scored on the real robot. */
 export const MODEL_TEST_REAL = 'kepler:model-test:real';
+/** K31: copy a finished test into the team's shared folder (picked the first time). */
+export const MODEL_TEST_SHARE = 'kepler:model-test:share';
+/** K31: the team folder: `{}` reads it, `{ pick: true }` asks for one, `{ clear: true }` forgets it. */
+export const TEAM_FOLDER = 'kepler:team:folder';
 /** K31: an Inspect Robots log, scored with Kepler's statistics. */
 export const MODEL_TEST_IMPORT = 'kepler:model-test:import';
 /** K31 (DX-D3): the real results Kepler ships, shown before a person has run one. */
@@ -190,8 +196,21 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
       return example;
     }
     const found = await tests.get(wanted);
-    if (found === null) throw new Error('There is no model test with that id.');
-    return found;
+    if (found !== null) return found;
+    const team = await readTeamFolder(deps.userData);
+    const shared = team === null ? undefined : (await teamResults(team)).find((one) => one.id === wanted);
+    if (shared === undefined) throw new Error('There is no model test with that id.');
+    return shared;
+  };
+  const pickTeamFolder = async (sender: Electron.WebContents): Promise<string | null> => {
+    const { dialog, BrowserWindow } = await import('electron');
+    const parent = BrowserWindow.fromWebContents(sender);
+    const options = { title: "Choose your team's shared folder (a synced drive or a git repository)", properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[] };
+    const picked = await (parent === null ? dialog.showOpenDialog(options) : dialog.showOpenDialog(parent, options));
+    const folder = picked.canceled ? undefined : picked.filePaths[0];
+    if (folder === undefined) return null;
+    await setTeamFolder(deps.userData, folder);
+    return folder;
   };
 
   ipcMain.handle(MODEL_TEST_SEARCH, async (_event, raw: { query?: unknown; limit?: unknown }): Promise<{ results: HubModelCard[]; refusal: string | null }> =>
@@ -212,7 +231,29 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
       projectFolder(raw?.project),
     ),
   );
-  ipcMain.handle(MODEL_TEST_LIST, (): Promise<ModelTestRecord[]> => tests.list());
+  ipcMain.handle(MODEL_TEST_LIST, async (): Promise<ModelTestRecord[]> => {
+    const own = await tests.list();
+    const team = await readTeamFolder(deps.userData);
+    return team === null ? own : mergeWithTeam(own, await teamResults(team));
+  });
+  ipcMain.handle(TEAM_FOLDER, async (event, raw: { pick?: unknown; clear?: unknown } | undefined): Promise<{ folder: string | null }> => {
+    if (raw?.clear === true) {
+      await setTeamFolder(deps.userData, null);
+      return { folder: null };
+    }
+    if (raw?.pick === true) return { folder: (await pickTeamFolder(event.sender)) ?? (await readTeamFolder(deps.userData)) };
+    return { folder: await readTeamFolder(deps.userData) };
+  });
+  ipcMain.handle(MODEL_TEST_SHARE, async (event, raw: { id?: unknown } | undefined): Promise<{ line: string; sentence: string; folder: string } | null> => {
+    const run = await record(raw?.id);
+    if (isExample(run.id)) throw new Error("This is Kepler's example; share a test of your own.");
+    if ('shared' in run) throw new Error('This result is already in the team folder.');
+    const team = (await readTeamFolder(deps.userData)) ?? (await pickTeamFolder(event.sender));
+    if (team === null) return null;
+    const by = userInfo().username.replace(/[^\w .@-]/g, '').slice(0, 64) || 'a teammate';
+    const shared = await shareResult(run, team, by);
+    return { line: `Shared with ${path.basename(team)}`, sentence: `Copied this result, without its videos, to ${shared.folder}; teammates who use the same folder see it in Evaluate.`, folder: shared.folder ?? team };
+  });
   ipcMain.handle(MODEL_TEST_REAL, async (_event, raw: Record<string, unknown> | undefined): Promise<ModelTestRecord> => {
     const trials = Array.isArray(raw?.['trials']) ? (raw!['trials'] as Record<string, unknown>[]) : [];
     return tests.recordReal({

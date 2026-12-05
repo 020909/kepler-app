@@ -890,6 +890,12 @@ const bridge: KeplerBridge = {
   modelTestReal(request) {
     return ipcRenderer.invoke('kepler:model-test:real', request);
   },
+  modelTestShare(request) {
+    return ipcRenderer.invoke('kepler:model-test:share', request);
+  },
+  teamFolder(request) {
+    return ipcRenderer.invoke('kepler:team:folder', request ?? {});
+  },
   modelTestImport(request) {
     return ipcRenderer.invoke('kepler:model-test:import', request);
   },

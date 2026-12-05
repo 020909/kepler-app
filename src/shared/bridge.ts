@@ -828,6 +828,10 @@ export interface KeplerBridge {
     readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null }[];
     readonly project: string | null;
   }): Promise<ModelTestRecord>;
+  /** K31: copy a finished test into the team's shared folder; null when the folder picker is cancelled. */
+  modelTestShare?(request: { readonly id: string }): Promise<{ readonly line: string; readonly sentence: string; readonly folder: string } | null>;
+  /** K31: the team's shared folder; `pick` asks for one, `clear` forgets it. */
+  teamFolder?(request?: { readonly pick?: boolean; readonly clear?: boolean }): Promise<{ readonly folder: string | null }>;
   /** K31: score an Inspect Robots log with Kepler's statistics; null when the picker is cancelled. */
   modelTestImport?(request: { readonly project: string | null }): Promise<ModelTestRecord | null>;
   /** K31: example datasets Kepler ships (ROS 2 recordings), by absolute path. */

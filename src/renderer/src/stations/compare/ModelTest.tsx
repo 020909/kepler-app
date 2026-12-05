@@ -519,12 +519,14 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   const [signed, setSigned] = useState<SignedModelTest | null>(null);
   const [signing, setSigning] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
 
   useEffect(() => {
     setView(null);
     setComparison(null);
     setNote(null);
     setSigned(null);
+    setSharing(null);
     if (run.state !== 'done' || typeof bridge?.modelTestScore !== 'function') return;
     let cancelled = false;
     void bridge
@@ -541,6 +543,21 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
       cancelled = true;
     };
   }, [bridge, run.id, run.state, run.compareWith]);
+
+  const share = async (): Promise<void> => {
+    if (typeof bridge?.modelTestShare !== 'function') return;
+    setSharing('Sharing');
+    try {
+      const answer = await bridge.modelTestShare({ id: run.id });
+      setSharing(answer === null ? null : answer.line);
+      if (answer !== null) setNote(answer.sentence);
+    } catch (error) {
+      setSharing(null);
+      setNote(refusalSentence(error));
+    }
+  };
+  /** A teammate's result, read from the team folder: it can be scored and compared, not shared again. */
+  const fromTeam = (run as { readonly shared?: unknown }).shared !== undefined;
 
   const sign = async (): Promise<void> => {
     if (typeof bridge?.modelTestSign !== 'function') return;
@@ -583,7 +600,19 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 Compare with…
               </button>
             ) : null}
-            {isExampleRun(run) ? null : (
+            {isExampleRun(run) || fromTeam || typeof bridge?.modelTestShare !== 'function' ? null : (
+              <button
+                type="button"
+                className="model-test-pill"
+                data-model-test-share
+                disabled={sharing !== null}
+                title="Copy this result, without its videos, to your team's shared folder (a synced drive or a git repository); teammates see it in Evaluate"
+                onClick={() => void share()}
+              >
+                {sharing ?? 'Share'}
+              </button>
+            )}
+            {isExampleRun(run) || fromTeam ? null : (
               <button type="button" className="model-test-pill" data-model-test-sign disabled={!run.verified || signing} title={signTitle} onClick={() => void sign()}>
                 {signed?.line ?? (signing ? 'Signing' : 'Sign')}
               </button>
