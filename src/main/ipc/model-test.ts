@@ -8,10 +8,11 @@
  * Open runs are polled here once a minute (and once at launch), not by the page, so a test keeps
  * moving while the page is closed and a restart picks it up from `<userData>/model-tests.json`.
  */
+import { reportMarkdown } from '../model-test/report.ts';
 import { userInfo } from 'node:os';
 import { mergeWithTeam, readTeamFolder, setTeamFolder, shareResult, teamResults } from '../team/index.ts';
 import { statSync } from 'node:fs';
-import { readFile, readdir } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { IpcMain } from 'electron';
 import type { AttemptBook } from '../attempts/index.ts';
@@ -48,6 +49,8 @@ export const MODEL_TEST_START = 'kepler:model-test:start';
 export const MODEL_TEST_LIST = 'kepler:model-test:list';
 /** K31: trials an operator scored on the real robot. */
 export const MODEL_TEST_REAL = 'kepler:model-test:real';
+/** K31: a finished test (or two, compared) as Markdown for a pull request or a chat thread. */
+export const MODEL_TEST_REPORT = 'kepler:model-test:report';
 /** K31: copy a finished test into the team's shared folder (picked the first time). */
 export const MODEL_TEST_SHARE = 'kepler:model-test:share';
 /** K31: the team folder: `{}` reads it, `{ pick: true }` asks for one, `{ clear: true }` forgets it. */
@@ -244,6 +247,18 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     if (raw?.pick === true) return { folder: (await pickTeamFolder(event.sender)) ?? (await readTeamFolder(deps.userData)) };
     return { folder: await readTeamFolder(deps.userData) };
   });
+  ipcMain.handle(MODEL_TEST_REPORT, async (_event, raw: { id?: unknown; against?: unknown } | undefined): Promise<{ markdown: string; file: string }> => {
+    const run = await record(raw?.id);
+    const against = typeof raw?.against === 'string' && raw.against !== '' && raw.against !== raw?.id ? await record(raw.against) : null;
+    const markdown = await reportMarkdown(run, against);
+    if (run.folder === null) throw new Error('Only a finished test has a report.');
+    /** A teammate's result is read-only here, so its report is written beside this machine's own tests. */
+    const into = 'shared' in run ? path.join(deps.userData, 'reports') : run.folder;
+    await mkdir(into, { recursive: true });
+    const file = path.join(into, 'shared' in run ? `${run.id}.md` : 'kepler-report.md');
+    await writeFile(file, markdown);
+    return { markdown, file };
+  });
   ipcMain.handle(MODEL_TEST_SHARE, async (event, raw: { id?: unknown } | undefined): Promise<{ line: string; sentence: string; folder: string } | null> => {
     const run = await record(raw?.id);
     if (isExample(run.id)) throw new Error("This is Kepler's example; share a test of your own.");
@@ -435,6 +450,28 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
         return { id: current.id, state: 'done', verdict: comparison.sentence, score: first.score.sentence, verified: current.verified };
       },
       unexpected: (detail) => `could not read the model test (${detail})`,
+    }),
+    tool({
+      name: 'model_test_report',
+      description:
+        'A finished model test as Markdown for a pull request or a chat thread: the verdict, each model with its 95% interval, the paired difference, per-task counts and how to check it. Give against to compare two single runs on the same starts.',
+      channel: MODEL_TEST_REPORT,
+      surface: 'Copy report on the Evaluate station',
+      properties: {
+        id: { type: 'string', description: 'the run id; omit for the most recent finished test' },
+        against: { type: 'string', description: 'another finished run id to compare against on the same starts; omit for one run or a comparison run' },
+      },
+      call: async (args) => {
+        const tests = modelTests(deps);
+        const id = stringArg(args, 'id');
+        const run = id === '' ? ((await tests.list()).find((one) => one.state === 'done') ?? null) : await tests.get(id);
+        if (run === null) return { sentence: 'There is no finished model test yet.' };
+        const otherId = stringArg(args, 'against');
+        const other = otherId === '' ? null : await tests.get(otherId);
+        if (otherId !== '' && other === null) return { sentence: `There is no model test ${otherId}.` };
+        return { id: run.id, markdown: await reportMarkdown(run, other) };
+      },
+      unexpected: (detail) => `could not write the report (${detail})`,
     }),
   ];
 }

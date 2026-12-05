@@ -68,13 +68,14 @@ tools: rehearse_launch, read_checkpoints, run_command
 name: test-model
 title: Test a robot model
 description: Score a Hugging Face model on a simulation benchmark, honestly.
-tools: test_model, model_test_status
+tools: test_model, model_test_status, model_test_report
 ---
 
 1. Start the test with test_model, naming the model and the benchmark the person gave; if they named a second model, pass it as compare_with so both run on the same episodes.
 2. If the tool refuses, quote its one sentence and stop; a refusal is the answer, not a reason to try another benchmark.
 3. Say the run id and that it is running on a free Kaggle T4, then check it with model_test_status until it is done or failed.
 4. Report the rate with its 95% interval, the simulator faults separately, and say plainly when the setup is unverified and so cannot be signed.
+5. When the person wants it in a pull request or a chat thread, give them model_test_report's Markdown as it comes, unedited.
 `,
   },
   {

@@ -520,6 +520,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   const [signing, setSigning] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
+  const [reported, setReported] = useState<string | null>(null);
 
   useEffect(() => {
     setView(null);
@@ -527,6 +528,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
     setNote(null);
     setSigned(null);
     setSharing(null);
+    setReported(null);
     if (run.state !== 'done' || typeof bridge?.modelTestScore !== 'function') return;
     let cancelled = false;
     void bridge
@@ -553,6 +555,18 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
       if (answer !== null) setNote(answer.sentence);
     } catch (error) {
       setSharing(null);
+      setNote(refusalSentence(error));
+    }
+  };
+  /** The result as Markdown on the clipboard, ready for a pull request or a chat thread. */
+  const report = async (): Promise<void> => {
+    if (typeof bridge?.modelTestReport !== 'function') return;
+    try {
+      const answer = await bridge.modelTestReport({ id: run.id });
+      await navigator.clipboard.writeText(answer.markdown);
+      setReported('Copied');
+      setNote(`Copied the report as Markdown; it is also saved at ${answer.file}.`);
+    } catch (error) {
       setNote(refusalSentence(error));
     }
   };
@@ -600,6 +614,17 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 Compare with…
               </button>
             ) : null}
+            {typeof bridge?.modelTestReport !== 'function' ? null : (
+              <button
+                type="button"
+                className="model-test-pill"
+                data-model-test-report
+                title="Copy this result as Markdown (verdict, intervals, per task, how to check it) for a pull request, Slack or a design review"
+                onClick={() => void report()}
+              >
+                {reported ?? 'Copy report'}
+              </button>
+            )}
             {isExampleRun(run) || fromTeam || typeof bridge?.modelTestShare !== 'function' ? null : (
               <button
                 type="button"

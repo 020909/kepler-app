@@ -1,0 +1,104 @@
+import { stat } from 'node:fs/promises';
+import path from 'node:path';
+import { benchmarkById } from '../../shared/model-test.ts';
+import type { ModelTestRecord } from './kaggle-eval.ts';
+import { compareModelTests, scoreRun, type Comparison, type Score } from './score.ts';
+
+/**
+ * K31: a result as Markdown, for the places a team decides: a pull request, a Slack thread, a
+ * design review. It says the verdict first, then the numbers behind it, the method in one line, and
+ * how to check it: the folder, the pinned revisions, the signed bundle when there is one. GitHub,
+ * Slack and Notion all render it as written.
+ */
+
+const pct = (value: number): string => `${(value * 100).toFixed(0)}%`;
+const range = (score: Score): string => `${pct(score.low)}–${pct(score.high)}`;
+
+function methodLine(score: Score): string {
+  if (/cluster/i.test(score.method)) {
+    return `95% intervals are cluster-robust Wilson, clustered by task (${String(score.perTask.length)} tasks), so episodes of one task are not counted as independent.`;
+  }
+  return score.perTask.length > 1
+    ? `95% intervals are Wilson score intervals; ${String(score.perTask.length)} tasks are too few to cluster by task, so read them as somewhat narrow.`
+    : '95% intervals are Wilson score intervals.';
+}
+
+/** Per-task rows: one model's counts, or both side by side in a comparison. */
+function taskTable(first: Score, second: Score | null): string[] {
+  if (first.perTask.length < 2) return [];
+  const label = (name: string): string => name.replace(/ 0$/, '');
+  if (second === null) {
+    return ['', '| Task | Solved |', '|---|---|', ...first.perTask.map((task) => `| ${label(task.task)} | ${String(task.successes)} of ${String(task.episodes)} |`)];
+  }
+  const theirs = new Map(second.perTask.map((task) => [task.task, task]));
+  return [
+    '',
+    `| Task | ${first.modelId} | ${second.modelId} |`,
+    '|---|---|---|',
+    ...first.perTask.map((task) => {
+      const other = theirs.get(task.task);
+      return `| ${label(task.task)} | ${String(task.successes)} of ${String(task.episodes)} | ${other === undefined ? '—' : `${String(other.successes)} of ${String(other.episodes)}`} |`;
+    }),
+  ];
+}
+
+/** The bundle signing writes at `<folder>/bundle/<label>`, when this result was signed. */
+async function signedBundle(folder: string): Promise<string | null> {
+  for (const label of ['a', 'b']) {
+    const directory = path.join(folder, 'bundle', label);
+    if (await stat(directory).then((info) => info.isDirectory()).catch(() => false)) return directory;
+  }
+  return null;
+}
+
+export async function reportMarkdown(run: ModelTestRecord, against?: ModelTestRecord | null): Promise<string> {
+  if (run.state !== 'done' || run.folder === null) throw new Error('Only a finished test has a report');
+  const benchmark = benchmarkById(run.request.benchmark)?.title ?? run.request.benchmark;
+  const where = run.request.runner === 'kaggle' ? 'a Kaggle T4' : run.request.runner === 'ssh' ? (run.request.host ?? 'your machine') : 'this machine';
+  const setup = run.verified ? 'Verified setup' : 'Unverified setup (Kepler has not matched this pairing to a published number)';
+  let comparison: Comparison | null = null;
+  if (against !== undefined && against !== null) {
+    if (against.state !== 'done' || against.folder === null) throw new Error('The other test has not finished');
+    comparison = await compareModelTests({ folder: against.folder }, { folder: run.folder });
+  } else if (run.compareWith !== null) {
+    comparison = await compareModelTests({ folder: run.folder, label: 'a' }, { folder: run.folder, label: 'b' });
+  }
+  const lines: string[] = [];
+  if (comparison !== null && comparison.ok) {
+    const { first, second } = comparison;
+    lines.push(`### ${comparison.line}`, '');
+    lines.push(`**${benchmark}** · ${String(comparison.pairs)} paired episodes · ${setup}`, '');
+    lines.push('| Model | Success | 95% interval | Episodes |', '|---|---|---|---|');
+    for (const arm of [first, second]) lines.push(`| ${arm.modelId} | **${pct(arm.rate)}** | ${range(arm)} | ${String(arm.successes)} of ${String(arm.episodes)} |`);
+    lines.push(
+      '',
+      `Difference: **${comparison.deltaPoints >= 0 ? '+' : '−'}${Math.abs(comparison.deltaPoints).toFixed(0)} points** (95% paired interval ${comparison.lowPoints.toFixed(0)} to ${comparison.highPoints.toFixed(0)}, p ${comparison.p < 0.001 ? '< 0.001' : comparison.p.toFixed(3)}). ` +
+        `On the same starts, ${String(comparison.bOnly)} episodes only ${second.modelId} solved, ${String(comparison.aOnly)} only ${first.modelId}, ${String(comparison.ties)} the same for both.`,
+    );
+    if (comparison.stoppedEarly !== null) lines.push('', `Stopped early at ${String(comparison.stoppedEarly.episodesPerTask)} of ${String(comparison.stoppedEarly.budget)} episodes per task: the answer was already decided.`);
+    lines.push(...taskTable(first, second));
+    lines.push('', `<sub>${methodLine(first)} The difference uses Tango's interval for paired proportions. Run on ${where}.</sub>`);
+  } else {
+    const score = await scoreRun(run.folder);
+    lines.push(`### ${score.modelId}: ${pct(score.rate)} on ${benchmark}`, '');
+    lines.push(`**${pct(score.rate)}** success (95% interval ${range(score)}), ${String(score.successes)} of ${String(score.episodes)} episodes · ${setup}`);
+    lines.push(...taskTable(score, null));
+    if (comparison !== null && !comparison.ok) lines.push('', `Not compared: ${comparison.sentence}`);
+    lines.push('', `<sub>${methodLine(score)} Run on ${where}.</sub>`);
+  }
+  const bundle = await signedBundle(run.folder);
+  lines.push(
+    '',
+    '<details><summary>How to check this</summary>',
+    '',
+    `- Result folder: \`${run.folder}\``,
+    `- Pinned: ${run.revisions.map((revision) => `\`${revision.length > 24 ? revision.slice(0, 24) : revision}\``).join(', ')}`,
+    bundle === null ? '- Not signed' : `- Signed: \`node bin/kepler-verify.mjs ${bundle}\``,
+    `- Test ${run.id}, finished ${run.finishedAt ?? run.startedAt}`,
+    '',
+    '</details>',
+    '',
+    '<sub>Made with Kepler</sub>',
+  );
+  return `${lines.join('\n')}\n`;
+}

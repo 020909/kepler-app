@@ -31,6 +31,7 @@ Jobs run where you choose: this machine, your GPU box over SSH (keys only), a Sl
 - **A checkpoint regression watch:** each new checkpoint is tested against the last on the same episodes. "Regression" appears only when the interval says so, never from one noisy number.
 - **Real-robot trials:** an operator scores each start (S, F or skip), and real results get the same interval and the same comparisons.
 - **Simulation that earns its place:** many simulated trials plus a few real ones on the same starts give a narrower real interval, which stays valid however wrong the simulator is (prediction-powered inference). Kepler also reports whether simulation ranks your checkpoints the way the robot does.
+- **A report to paste:** Copy report puts the verdict, both models' intervals, per-task counts and how to check it on the clipboard as Markdown, ready for a pull request or Slack.
 - **Signed results:** a bundle anyone can verify offline with `node bin/kepler-verify.mjs`.
 
 ## It fits how teams work
