@@ -568,6 +568,11 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
             them record with; for a team's own ROS 2, HDF5, RLDS or Zarr recording it is someone else's
             robot doing someone else's motion, so those show their own joints and camera instead.
           */}
+          {/* Beta: the instruction the episode was recorded against, beside its camera; a mismatched
+              instruction is only obvious next to the picture (LeRobot's viewers leave it out). */}
+          {row?.task !== null && row?.task !== undefined && !isRecording ? (
+            <p className="episode-task-line clamp-1" data-episode-task title={row.task}>{row.task}</p>
+          ) : null}
           <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={isRecording || frameSeconds > 0 ? frameSeconds : arrivalOffset} />
           {/* K31: a recording's own camera (ROS 2 bags, HDF5, Zarr, RLDS), scrubbed beside its joints. */}
           {!isRecording || dataset.index.info.codebaseVersion === 'lerobot-v2' ? (

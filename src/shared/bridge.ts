@@ -554,6 +554,7 @@ export interface KeplerBridge {
    * parameter count, the metric at that step, and whether it can be resumed.
    */
   shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport>;
+  shelfAct?(request: { readonly attemptRoot: string; readonly cell: string; readonly action: 'export' | 'delete' }): Promise<{ readonly ok: boolean; readonly sentence: string }>;
 
   /**
    * The bisect (spec 2.16): the members named in the order they happened, each read from its own

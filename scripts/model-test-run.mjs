@@ -3,6 +3,7 @@
  *
  *   node --experimental-strip-types scripts/model-test-run.mjs --check  <model> <benchmark> [--compare <model>]
  *   node --experimental-strip-types scripts/model-test-run.mjs --go     <model> <benchmark> <episodes> [--compare <model>]
+ *   ... --go <model> <benchmark> <episodes> --finetune <hub dataset> [steps]   fine-tune on a T4, then test it against the base
  *
  * It writes to the app's own store (`~/Library/Application Support/kepler/model-tests.json`) and
  * attempt book, so the run shows on Evaluate and its GPU time counts in the same week. It prints
@@ -13,7 +14,7 @@ import path from 'node:path';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { createHubClient, inspectModel } from '../src/main/hub/client.ts';
 import { readHubToken } from '../src/main/hub/index.ts';
-import { parseRequest } from '../src/main/ipc/model-test.ts';
+import { parseRequest, parseTrain } from '../src/main/ipc/model-test.ts';
 import { KaggleModelTests } from '../src/main/model-test/kaggle-eval.ts';
 import { readKernelSources } from '../src/main/model-test/kernel.ts';
 import { compareModelTests, scoreRun } from '../src/main/model-test/score.ts';
@@ -27,6 +28,8 @@ const all = [third, ...rest];
 const compareAt = all.indexOf('--compare');
 const compareWith = compareAt >= 0 ? (all[compareAt + 1] ?? null) : null;
 const episodes = mode === '--go' ? Number(third) : 0;
+const tuneAt = all.indexOf('--finetune');
+const train = tuneAt < 0 ? undefined : parseTrain({ dataset: all[tuneAt + 1], steps: all[tuneAt + 2] === undefined || all[tuneAt + 2].startsWith('--') ? undefined : Number(all[tuneAt + 2]) });
 
 const tests = new KaggleModelTests({
   storeFile: path.join(USER_DATA, 'model-tests.json'),
@@ -44,7 +47,7 @@ console.log(JSON.stringify({ compat: check.models.map((one) => ({ id: one.id, re
 for (const line of (check.compat ?? [])) console.log(line.line ?? JSON.stringify(line));
 if (mode !== '--go') process.exit(0);
 
-let run = await tests.start(request, compareWith);
+let run = await tests.start(request, compareWith, undefined, train);
 console.log(`${new Date().toISOString()} ${run.state}: ${run.line} · ${run.sentence}`);
 while (!FINAL_STATES.includes(run.state)) {
   await new Promise((resolve) => setTimeout(resolve, 120_000));

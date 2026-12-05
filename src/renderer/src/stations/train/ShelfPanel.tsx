@@ -12,10 +12,12 @@ import {
   type ShelfReport,
 } from '../../../../shared/shelf';
 import './shelf.css';
+import { refusalSentence } from '../../../../shared/refusal';
 
 type ShelfBridge =
   | {
       readonly shelf?: (request: { attemptRoot: string; budgetBytes?: number }) => Promise<ShelfReport>;
+      readonly shelfAct?: (request: { attemptRoot: string; cell: string; action: 'export' | 'delete' }) => Promise<{ readonly ok: boolean; readonly sentence: string }>;
     }
   | undefined;
 
@@ -55,6 +57,8 @@ export function ShelfPanel({
   const [report, setReport] = useState<ShelfReport | null>(null);
   const [sentence, setSentence] = useState<string | null>(null);
   const [chosen, setChosen] = useState<readonly string[]>([]);
+  /** Re-read after a delete, so the cell leaves the shelf with the files. */
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (attemptRoot === null) {
@@ -80,7 +84,7 @@ export function ShelfPanel({
     return () => {
       live = false;
     };
-  }, [attemptRoot]);
+  }, [attemptRoot, reload]);
 
   const pair = useMemo(() => {
     if (report === null || chosen.length !== 2) return null;
@@ -107,7 +111,18 @@ export function ShelfPanel({
       );
       return;
     }
-    setSentence(`${action} is not wired for ${cell.name} in this build`);
+    const run = bridge()?.shelfAct;
+    if (run === undefined || attemptRoot === null) {
+      setSentence(`${action} is not available in this window`);
+      return;
+    }
+    if (action === 'delete' && !globalThis.confirm(`Move ${cell.name} to the Trash?`)) return;
+    void run({ attemptRoot, cell: cell.path, action: action === 'export' ? 'export' : 'delete' })
+      .then((answer) => {
+        setSentence(answer.sentence);
+        if (answer.ok && action === 'delete') setReload((count) => count + 1);
+      })
+      .catch((error: unknown) => setSentence(refusalSentence(error)));
   };
 
   return (

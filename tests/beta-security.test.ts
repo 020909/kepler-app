@@ -40,3 +40,28 @@ describe('the media scheme', () => {
     }
   });
 });
+
+describe('the checkpoint shelf (beta)', () => {
+  it('reveals or trashes only a checkpoint the shelf lists for that run', async () => {
+    const { shelfAct } = await import('../src/main/ipc/shelf.ts');
+    const { mkdir } = await import('node:fs/promises');
+    const run = await mkdtemp(path.join(tmpdir(), 'kepler-shelf-'));
+    try {
+      await mkdir(path.join(run, 'checkpoints', '002000', 'pretrained_model'), { recursive: true });
+      await writeFile(path.join(run, 'checkpoints', '002000', 'pretrained_model', 'model.safetensors'), 'w');
+      const revealed: string[] = [];
+      const trashed: string[] = [];
+      const os = { reveal: (file: string) => void revealed.push(file), trash: async (file: string) => void trashed.push(file) };
+      const listed = path.join(run, 'checkpoints', '002000');
+      const shown = await shelfAct({ attemptRoot: run, cell: listed, action: 'export' }, os);
+      expect(shown.ok).toBe(true);
+      expect((await shelfAct({ attemptRoot: run, cell: '/Users/someone/.ssh', action: 'delete' }, os)).ok).toBe(false);
+      expect((await shelfAct({ attemptRoot: run, cell: listed, action: 'resume' }, os)).ok).toBe(false);
+      expect(trashed).toEqual([]);
+      expect((await shelfAct({ attemptRoot: run, cell: listed, action: 'delete' }, os)).ok).toBe(true);
+      expect(revealed.length + trashed.length).toBe(2);
+    } finally {
+      await rm(run, { recursive: true, force: true });
+    }
+  });
+});

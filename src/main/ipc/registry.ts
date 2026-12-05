@@ -389,7 +389,7 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
      * The checkpoint shelf (2.10): what an attempt left on disk, and whether any of it can carry a
      * resume. It reads a folder and returns a sentence instead of throwing when the folder is gone.
      */
-    { name: 'shelf', register: (ipcMain) => registerShelfIpc(ipcMain), tools: shelfTools() },
+    { name: 'shelf', register: (ipcMain) => registerShelfIpc(ipcMain, { reveal: (file) => shell.showItemInFolder(file), trash: (file) => shell.trashItem(file) }), tools: shelfTools() },
     /**
      * The reachability refusal: a scene and a task in, one sentence with its numbers out, answered
      * from geometry before any dataset, checkpoint or run exists.

@@ -586,9 +586,10 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
         */}
         {catalogue?.scripted === true ? (
           <div className="operation-keyless" role="status" data-operation-model="scripted" data-operation-model-sentence={catalogue.sentence}>
-            <p className="operation-keyless-title">Cloud models are coming soon</p>
-            <p className="operation-keyless-text" data-operation-coming-soon title={CLOUD_MODELS_COMING_SOON}>
-              This beta ships no cloud key. Runs stay scripted until a local model answers.
+            {/* Beta pre-launch: lead with what answers today; Kepler-hosted cloud models stay coming soon. */}
+            <p className="operation-keyless-title">Add a model to use the agent</p>
+            <p className="operation-keyless-text" data-operation-coming-soon title={`${CLOUD_MODELS_COMING_SOON}; your own key works once Privacy › Allow cloud calls is on`}>
+              Ollama or LM Studio on this Mac, or your own key (Privacy › Allow cloud calls). Kepler ships no cloud key; hosted models are coming soon.
             </p>
           </div>
         ) : catalogue === null ? null : (

@@ -484,6 +484,9 @@ const bridge: KeplerBridge = {
   shelf(request: { readonly attemptRoot: string; readonly budgetBytes?: number }): Promise<ShelfReport> {
     return ipcRenderer.invoke('kepler:shelf:read', request) as Promise<ShelfReport>;
   },
+  shelfAct(request: { readonly attemptRoot: string; readonly cell: string; readonly action: 'export' | 'delete' }): Promise<{ readonly ok: boolean; readonly sentence: string }> {
+    return ipcRenderer.invoke('kepler:shelf:act', request) as Promise<{ readonly ok: boolean; readonly sentence: string }>;
+  },
   bisect(request: {
     readonly members: readonly { readonly label: string; readonly file: string }[];
     readonly root?: string;
