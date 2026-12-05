@@ -803,6 +803,8 @@ export interface KeplerBridge {
     readonly project?: string | null;
   }): Promise<ModelTestRecord>;
   modelTestList(): Promise<ModelTestRecord[]>;
+  /** K31 (DX-D3): the real results Kepler ships; ids start with `example-`. */
+  modelTestExamples?(): Promise<ModelTestRecord[]>;
   modelTestCancel(request: { readonly id: string }): Promise<ModelTestRecord>;
   modelTestScore(request: { readonly id: string; readonly label?: 'a' | 'b' }): Promise<ModelTestScoreView>;
   modelTestCompare(request: { readonly first: string; readonly second?: string }): Promise<Comparison>;

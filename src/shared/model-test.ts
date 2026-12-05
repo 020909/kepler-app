@@ -119,8 +119,17 @@ export interface VerifiedPair {
   readonly benchmark: BenchmarkId;
 }
 
-/** Filled from the Task 1.0 probe; empty until a pair has actually run. */
-export const VERIFIED_PAIRS: readonly VerifiedPair[] = [];
+/**
+ * Pairs Kepler has run end to end and matched against a published number, with the videos checked.
+ *
+ * diffusion_pusht on PushT (5 Dec 2026): Kepler's own Kaggle job, 50 episodes, 27 of 50 = 54%
+ * [40.4, 67.0]; the model card publishes 65.4% over 500 episodes, inside that interval, and a
+ * success video shows the agent pushing the T onto its target. smolvla_libero ran (40 of 50 on
+ * LIBERO Spatial) but its card publishes no rate, so it stays unverified. See docs/probes-lerobot.md.
+ */
+export const VERIFIED_PAIRS: readonly VerifiedPair[] = [
+  { modelId: 'lerobot/diffusion_pusht', revision: '046fc281b07dcb97b191aaf3d48b457347f3dabe', benchmark: 'pusht' },
+];
 
 export function isVerified(modelId: string, revision: string | null, benchmark: BenchmarkId): boolean {
   return VERIFIED_PAIRS.some(

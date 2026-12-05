@@ -36,6 +36,14 @@ CONFIG = json.loads(__KEPLER_CONFIG__)
 DRIVER = __KEPLER_DRIVER__
 SEQ = __KEPLER_SEQ__
 AUDIT = __KEPLER_AUDIT__
+SITECUSTOMIZE = '''import os
+if os.environ.get("KEPLER_AUDIT_DIR"):
+    try:
+        import kepler_audit_pusht
+        kepler_audit_pusht.install(os.environ["KEPLER_AUDIT_DIR"])
+    except Exception as error:  # the audit is evidence, never a reason for a worker to fail
+        print(f"kepler audit not installed: {error!r}", flush=True)
+'''
 
 OUT = pathlib.Path(os.environ.get("KEPLER_OUT", "/kaggle/working"))
 WORK = pathlib.Path(os.environ.get("KEPLER_WORK", "/tmp/kepler"))
@@ -223,6 +231,7 @@ def evaluate(python, model, done, count):
         env.update({"MUJOCO_GL": "egl", "PYOPENGL_PLATFORM": "egl"})
     if benchmark["envType"] == "pusht":
         env["KEPLER_AUDIT_DIR"] = str(OUT / "audit" / model["label"])
+        env["PYTHONPATH"] = os.pathsep.join(part for part in (str(WORK), os.environ.get("PYTHONPATH", "")) if part)
     return step(f"eval-{model['label']}-{done}", argv, env=env, timeout=4 * 3600)
 
 
@@ -311,6 +320,10 @@ def main():
     (WORK / "kepler_lerobot_eval.py").write_text(DRIVER)
     (WORK / "kepler_seq.py").write_text(SEQ)
     (WORK / "kepler_audit_pusht.py").write_text(AUDIT)
+    # LeRobot 0.7.0 steps PushT in worker processes (use_async_envs=True), which a patch made in the
+    # driver never reaches. sitecustomize runs at every interpreter's start, workers included, so the
+    # audit is installed wherever a PushTEnv is made (found by the first real run, 5 Dec 2026).
+    (WORK / "sitecustomize.py").write_text(SITECUSTOMIZE)
     sys.path.insert(0, str(WORK))
     import kepler_seq
 

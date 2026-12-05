@@ -8,7 +8,7 @@
  * are tested on synthetic logs.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -87,5 +87,43 @@ describe('reading audit logs', () => {
     ];
     expect(withoutFaults(rows, audit)).toEqual({ successes: 1, episodes: 1, removed: 1, removedFailures: 1 });
     expect(audit.sentence).toMatch(/score is given both with and without them/);
+  });
+
+  /**
+   * The first real run (5 Dec 2026) came back with no audit: LeRobot 0.7.0 steps PushT in worker
+   * processes, which the driver's patch never reached. The job now installs the audit from
+   * sitecustomize, so a spawned worker records its episodes too.
+   */
+  it.skipIf(!hasPushT)('records episodes made in a spawned worker process', () => {
+    const work = mkdtempSync(path.join(tmpdir(), 'kepler-audit-work-'));
+    const kernel = readFileSync(path.join(ROOT, 'sim', 'kepler_model_test_kernel.py'), 'utf8');
+    const site = /SITECUSTOMIZE = '''([\s\S]*?)'''/.exec(kernel)?.[1];
+    expect(site).toBeDefined();
+    writeFileSync(path.join(work, 'sitecustomize.py'), site!);
+    copyFileSync(path.join(ROOT, 'sim', 'kepler_audit_pusht.py'), path.join(work, 'kepler_audit_pusht.py'));
+    const audit = path.join(work, 'audit', 'a');
+    const script = [
+      'import multiprocessing as mp',
+      'def child():',
+      '    import gymnasium as gym, gym_pusht',
+      "    env = gym.make('gym_pusht/PushT-v0', obs_type='pixels_agent_pos')",
+      '    env.reset(seed=7)',
+      '    env.step(env.action_space.sample())',
+      '    env.close()',
+      "if __name__ == '__main__':",
+      "    process = mp.get_context('spawn').Process(target=child)",
+      '    process.start(); process.join()',
+      '    raise SystemExit(process.exitcode)',
+    ].join('\n');
+    writeFileSync(path.join(work, 'spawn_child.py'), script);
+    const run = spawnSync(VENV_PYTHON, [path.join(work, 'spawn_child.py')], {
+      encoding: 'utf8',
+      cwd: work,
+      env: { ...process.env, PYTHONPATH: work, KEPLER_AUDIT_DIR: audit },
+    });
+    expect(run.status, run.stderr).toBe(0);
+    const lines = readFileSync(path.join(audit, 'pusht-7.jsonl'), 'utf8').trim().split('\n');
+    expect(JSON.parse(lines[0]!).t).toBe('reset');
+    expect(lines.length).toBeGreaterThanOrEqual(2);
   });
 });

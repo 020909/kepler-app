@@ -14,6 +14,7 @@ import {
   MODEL_TEST_CANCEL,
   MODEL_TEST_CHECK,
   MODEL_TEST_COMPARE,
+  MODEL_TEST_EXAMPLES,
   MODEL_TEST_FINETUNE,
   MODEL_TEST_LIST,
   MODEL_TEST_SCORE,
@@ -31,12 +32,12 @@ const folder = mkdtempSync(path.join(tmpdir(), 'kepler-model-test-ipc-'));
 const deps = { userData: folder, simRoot: path.join(__dirname, '..'), attempts: new AttemptBook({ file: path.join(folder, 'attempts.db') }) };
 
 describe('the model-test channels', () => {
-  it('mounts all nine, and each refuses a page that is not Kepler’s', async () => {
+  it('mounts all ten, and each refuses a page that is not Kepler’s', async () => {
     const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>();
     const ipc = { handle: (channel: string, fn: (event: unknown, ...args: unknown[]) => unknown) => handlers.set(channel, fn), on: vi.fn() };
     registerModelTestIpc(guardedIpc(ipc as never, (url) => url === 'kepler'), deps);
     expect([...handlers.keys()].sort()).toEqual(
-      [MODEL_TEST_CANCEL, MODEL_TEST_CHECK, MODEL_TEST_COMPARE, MODEL_TEST_FINETUNE, MODEL_TEST_LIST, MODEL_TEST_SCORE, MODEL_TEST_SEARCH, MODEL_TEST_SIGN, MODEL_TEST_START].sort(),
+      [MODEL_TEST_CANCEL, MODEL_TEST_CHECK, MODEL_TEST_COMPARE, MODEL_TEST_EXAMPLES, MODEL_TEST_FINETUNE, MODEL_TEST_LIST, MODEL_TEST_SCORE, MODEL_TEST_SEARCH, MODEL_TEST_SIGN, MODEL_TEST_START].sort(),
     );
     for (const handler of handlers.values()) {
       expect(() => handler({ senderFrame: { url: 'https://example.com' } }, {})).toThrow(/refused/);

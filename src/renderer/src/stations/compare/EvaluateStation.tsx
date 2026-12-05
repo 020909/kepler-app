@@ -57,7 +57,9 @@ export function EvaluateStation(): JSX.Element {
   const [compareWith, setCompareWith] = useState<string | null>(null);
   const [testId, setTestId] = useState<string | null>(null);
   /** The newest test is open until another is picked, so a finished test is the first thing seen. */
-  const shownTest = tests.runs.find((run) => run.id === testId) ?? tests.runs[0] ?? null;
+  /** A person's own tests, or, until they have one, Kepler's shipped real example. */
+  const listed = tests.runs.length > 0 ? tests.runs : tests.examples;
+  const shownTest = listed.find((run) => run.id === testId) ?? listed[0] ?? null;
   const testPill = (
     <details
       className="model-test-open"
@@ -88,7 +90,7 @@ export function EvaluateStation(): JSX.Element {
   );
   const testSection = (
     <>
-      <ModelTestRuns runs={tests.runs} selected={shownTest?.id ?? null} onSelect={setTestId} />
+      <ModelTestRuns runs={listed} selected={shownTest?.id ?? null} onSelect={setTestId} />
       {shownTest === null ? null : (
         <ModelTestResult
           run={shownTest}
@@ -194,7 +196,7 @@ export function EvaluateStation(): JSX.Element {
           <h1 className="station-title">Evaluate</h1>
           {testPill}
         </header>
-        {tests.runs.length > 0 ? (
+        {listed.length > 0 ? (
           testSection
         ) : (
           /* A station with no folder still says what it is for, in the shared shape: a title, one

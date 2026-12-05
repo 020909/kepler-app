@@ -33,6 +33,7 @@ import {
   type ModelTestRequest,
   type ModelTestRun,
   type ModelTestState,
+  isVerified,
 } from '../../shared/model-test.ts';
 import { localLerobotSupport } from '../../shared/environment.ts';
 
@@ -45,6 +46,17 @@ export interface ModelTestRecord extends ModelTestRun {
   readonly kaggle: { readonly slug: string; readonly foreignId: string | null; readonly attemptId: string } | null;
   /** The request with its commits resolved, which is what the job was actually told. */
   readonly revisions: readonly string[];
+}
+
+/**
+ * A run recorded before its pair joined the verified list is verified now: the list is checked at
+ * every read, by the commits the job actually ran.
+ */
+export function reverified(run: ModelTestRecord): ModelTestRecord {
+  if (run.verified) return run;
+  const models = [run.request.modelId, ...(run.compareWith === null ? [] : [run.compareWith])];
+  const now = models.length === run.revisions.length && models.every((model, index) => isVerified(model, run.revisions[index] ?? null, run.request.benchmark));
+  return now ? { ...run, verified: true } : run;
 }
 
 export interface ModelTestDeps {
@@ -114,7 +126,7 @@ export class KaggleModelTests {
     if (text === null) return [];
     try {
       const parsed = JSON.parse(text) as { runs?: ModelTestRecord[] };
-      return Array.isArray(parsed.runs) ? parsed.runs : [];
+      return Array.isArray(parsed.runs) ? parsed.runs.map(reverified) : [];
     } catch {
       /** Read once more: another process may have been replacing it. Then a store that does not parse is kept aside, never overwritten blind. */
       const again = await readFile(this.deps.storeFile, 'utf8').catch(() => null);

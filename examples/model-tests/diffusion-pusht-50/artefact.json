@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "run": "mt-20261204-200428-ceb1cc",
+  "layout": "kepler-model-test",
+  "state": "complete",
+  "entries": [
+    {
+      "path": "episodes.jsonl",
+      "bytes": 12056,
+      "digest": "sha256:e70a57d6080cd0f0f52789b52445fe57f49246c5a963cf6c24c0661667ee835f",
+      "present": true,
+      "bytesOnDisk": 12056
+    },
+    {
+      "path": "kepler_episodes.json",
+      "bytes": 13379,
+      "digest": "sha256:357349b90ab285d4af10760195271bf6b23ee2c9e2150eb19968f9163c518f8d",
+      "present": true,
+      "bytesOnDisk": 13379
+    },
+    {
+      "path": "lock.txt",
+      "bytes": 1613,
+      "digest": "sha256:22fdcc772cbffbc79726dded68fd1036e18bf1020ae4fe85111bd448c7e2d9ab",
+      "present": true,
+      "bytesOnDisk": 1613
+    },
+    {
+      "path": "logs/eval-a-0.txt",
+      "bytes": 265391,
+      "digest": "sha256:d951d06ae9fca816429f551942487697103d3a507fcc5401aaca633918ed4550",
+      "present": true,
+      "bytesOnDisk": 265391
+    },
+    {
+      "path": "logs/lerobot.txt",
+      "bytes": 2025,
+      "digest": "sha256:d27ae71b0b5c906eb66bb3e300cc802684e2bbc72f69d873cb3c3747bb824d59",
+      "present": true,
+      "bytesOnDisk": 2025
+    },
+    {
+      "path": "logs/torch.txt",
+      "bytes": 2315,
+      "digest": "sha256:fc543e20ae210e4163b48098932d380392c734af2c9ea49c2a2b8a5c819f6d21",
+      "present": true,
+      "bytesOnDisk": 2315
+    },
+    {
+      "path": "logs/uv.txt",
+      "bytes": 16,
+      "digest": "sha256:d8760763be63067f00789fcf42648cb7e89259b37690e733415676ec0b8b6596",
+      "present": true,
+      "bytesOnDisk": 16
+    },
+    {
+      "path": "logs/venv.txt",
+      "bytes": 336,
+      "digest": "sha256:358e70bb0065990be2b14a4c0b2d0cd8ed5c6f776a5570358ab685e7131d9585",
+      "present": true,
+      "bytesOnDisk": 336
+    },
+    {
+      "path": "run.json",
+      "bytes": 9425,
+      "digest": "sha256:012265e9b77002f2a1fe4ed1487136842824dbfb43758bcc7beff6bce7065639",
+      "present": true,
+      "bytesOnDisk": 9425
+    },
+    {
+      "path": "runs/a/round-0/eval_info.json",
+      "bytes": 16540,
+      "digest": "sha256:349027399ad3672a5466e0fabb7c3aeb119c4ec76ef75ba3b68647b42c349e05",
+      "present": true,
+      "bytesOnDisk": 16540
+    },
+    {
+      "path": "runs/a/round-0/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_0.mp4",
+      "bytes": 30915,
+      "digest": "sha256:31dd1cfc9fc46f5bd227c541646c04b8d763fccf3623be10abd1b87e39f043c3",
+      "present": true,
+      "bytesOnDisk": 30915
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_1.mp4",
+      "bytes": 35622,
+      "digest": "sha256:a16e773d79065254da81fbb72c542d4347899f0f91266ae54912dd54aaa4231d",
+      "present": true,
+      "bytesOnDisk": 35622
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_10.mp4",
+      "bytes": 30928,
+      "digest": "sha256:788c50460cf7660939994302586c7b022701a424a4576decd455ba15aa5d3595",
+      "present": true,
+      "bytesOnDisk": 30928
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_11.mp4",
+      "bytes": 29503,
+      "digest": "sha256:1b3c3276833da67c22b773881f2f883cb3d94fc2a6ee6e52db66ce48c51ca3aa",
+      "present": true,
+      "bytesOnDisk": 29503
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_13.mp4",
+      "bytes": 23447,
+      "digest": "sha256:c73a18f04b8fbe640c6731ef8c26f229a12a93bddf0a5a46dab3eae535d335f0",
+      "present": true,
+      "bytesOnDisk": 23447
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_14.mp4",
+      "bytes": 24145,
+      "digest": "sha256:0e43c6c07c56367c8e6629b68c4981a06e2d715f44c3fdc799697af02f83989a",
+      "present": true,
+      "bytesOnDisk": 24145
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_2.mp4",
+      "bytes": 12287,
+      "digest": "sha256:f7327d4dc81e9ba145b9c8e7e03a0e65ba6d062df4762eaee1245d4d49ea6221",
+      "present": true,
+      "bytesOnDisk": 12287
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_21.mp4",
+      "bytes": 34531,
+      "digest": "sha256:1bd0372a70ee0688c13f9073c5e52c5b55b3d1e53b2925a42ea72e75fdbbc4ea",
+      "present": true,
+      "bytesOnDisk": 34531
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_23.mp4",
+      "bytes": 33424,
+      "digest": "sha256:58f94a3c067abf14892047095dc75571b00d3f3719c08191d0e1248c0793668a",
+      "present": true,
+      "bytesOnDisk": 33424
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_26.mp4",
+      "bytes": 27393,
+      "digest": "sha256:50f8e8cfcfc9059792ab1044f2c7b3b9a77d6d4a240018de1d8f6c96ef56fa50",
+      "present": true,
+      "bytesOnDisk": 27393
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_3.mp4",
+      "bytes": 14287,
+      "digest": "sha256:69a39e1acab5e95965d32da344444cb9440f9295310de0be1cff9f344e97e96e",
+      "present": true,
+      "bytesOnDisk": 14287
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_30.mp4",
+      "bytes": 24940,
+      "digest": "sha256:6b92bdedb0f198515e46982d22159f1f787bdab4dea0c476b49d9933a4020ef7",
+      "present": true,
+      "bytesOnDisk": 24940
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_32.mp4",
+      "bytes": 28886,
+      "digest": "sha256:fed0505e91fb9bde41fea8751495212b77c9795f11d6bbefa1094dd928ad2484",
+      "present": true,
+      "bytesOnDisk": 28886
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_33.mp4",
+      "bytes": 31331,
+      "digest": "sha256:cfcf2a9b9c748ba40b2bd7c2074c5c846bc07e59375997e0afc5971e5041e29b",
+      "present": true,
+      "bytesOnDisk": 31331
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_34.mp4",
+      "bytes": 37129,
+      "digest": "sha256:34649e8cbc63d9fbfa4b386ce8c9a60872f1a956598e165222dd700a1e0723a7",
+      "present": true,
+      "bytesOnDisk": 37129
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_37.mp4",
+      "bytes": 26553,
+      "digest": "sha256:826eb00627693d65e46a3daf93395b1ebec9d0801d25232103eefcd2da94f97d",
+      "present": true,
+      "bytesOnDisk": 26553
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_39.mp4",
+      "bytes": 29686,
+      "digest": "sha256:5ce51b3e85de0027a7d784627968b3d8cc945ca53c9a52380c7aba4233661aed",
+      "present": true,
+      "bytesOnDisk": 29686
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_4.mp4",
+      "bytes": 21949,
+      "digest": "sha256:885ace39a520f63443c5d321a85a61c5caf032d1dade72fb342b8946557d4f18",
+      "present": true,
+      "bytesOnDisk": 21949
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_42.mp4",
+      "bytes": 29919,
+      "digest": "sha256:ae336fb8fc7d48d44fabd571eb310c4dd86d7ad4047b8ca4a9f7e8fc5dd45655",
+      "present": true,
+      "bytesOnDisk": 29919
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_43.mp4",
+      "bytes": 28906,
+      "digest": "sha256:8f6029d874fd91b11779039c226ee58dbaf36a5c25cb9ef811fac1f5778302c9",
+      "present": true,
+      "bytesOnDisk": 28906
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_48.mp4",
+      "bytes": 35384,
+      "digest": "sha256:2baf0a9850e2d8c33010470c53a69f913a23073dcda2a43421f8e697fdea6e5f",
+      "present": true,
+      "bytesOnDisk": 35384
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_49.mp4",
+      "bytes": 29260,
+      "digest": "sha256:2fdc6b4c302569c3f47d54aac196725d48cbc3a710a7e55466b9fa0197cfe453",
+      "present": true,
+      "bytesOnDisk": 29260
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_5.mp4",
+      "bytes": 33420,
+      "digest": "sha256:41b028535fea76664a9fe444de8392522056100592af3ead301009d4f98566b1",
+      "present": true,
+      "bytesOnDisk": 33420
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_6.mp4",
+      "bytes": 29094,
+      "digest": "sha256:91ebd6ed899d496799b6c1f9553c7dd9236696c5e43f3057f2b858a6648e7f84",
+      "present": true,
+      "bytesOnDisk": 29094
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_8.mp4",
+      "bytes": 36051,
+      "digest": "sha256:4a5405b792a2f1d8c9e7df3824056fe1827dfabb95ed49c18237ee3d87f80d50",
+      "present": true,
+      "bytesOnDisk": 36051
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_9.mp4",
+      "bytes": 32076,
+      "digest": "sha256:10ea1e5d746eec212523a1482a08e4b720cdf6585263127334a5bade272f4355",
+      "present": true,
+      "bytesOnDisk": 32076
+    }
+  ],
+  "refusals": []
+}

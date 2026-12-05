@@ -39,6 +39,10 @@ def install(audit_dir, env_class=None):
         from gym_pusht.envs.pusht import PushTEnv as env_class  # noqa: N813
     folder = pathlib.Path(audit_dir)
     folder.mkdir(parents=True, exist_ok=True)
+    # Installed once per process: the driver and sitecustomize may both ask in the same interpreter.
+    if getattr(env_class, "_kepler_audited", False):
+        return
+    env_class._kepler_audited = True
     original_reset = env_class.reset
     original_step = env_class.step
 

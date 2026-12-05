@@ -27,6 +27,7 @@ import { findVerifier } from '../verifier/index.ts';
 import { tool, stringArg, type AgentTool } from '../operation/tools.ts';
 import { KaggleDriver, readKaggleCredential } from '../remote/kaggle.ts';
 import { readOrgPolicy, remoteRefusal } from '../org/index.ts';
+import { isExample, readExamples } from '../model-test/examples.ts';
 import {
   benchmarkById,
   FINAL_STATES,
@@ -40,6 +41,8 @@ export const MODEL_TEST_SEARCH = 'kepler:model-test:search';
 export const MODEL_TEST_CHECK = 'kepler:model-test:check';
 export const MODEL_TEST_START = 'kepler:model-test:start';
 export const MODEL_TEST_LIST = 'kepler:model-test:list';
+/** K31 (DX-D3): the real results Kepler ships, shown before a person has run one. */
+export const MODEL_TEST_EXAMPLES = 'kepler:model-test:examples';
 export const MODEL_TEST_CANCEL = 'kepler:model-test:cancel';
 export const MODEL_TEST_SCORE = 'kepler:model-test:score';
 export const MODEL_TEST_COMPARE = 'kepler:model-test:compare';
@@ -134,7 +137,13 @@ async function scoreView(record: ModelTestRecord, label: string): Promise<ModelT
 export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): void {
   const tests = modelTests(deps);
   const record = async (id: unknown): Promise<ModelTestRecord> => {
-    const found = await tests.get(String(id ?? ''));
+    const wanted = String(id ?? '');
+    if (isExample(wanted)) {
+      const example = (await readExamples(deps.simRoot)).find((one) => one.id === wanted);
+      if (example === undefined) throw new Error('There is no example with that id.');
+      return example;
+    }
+    const found = await tests.get(wanted);
     if (found === null) throw new Error('There is no model test with that id.');
     return found;
   };
@@ -158,6 +167,7 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     ),
   );
   ipcMain.handle(MODEL_TEST_LIST, (): Promise<ModelTestRecord[]> => tests.list());
+  ipcMain.handle(MODEL_TEST_EXAMPLES, (): Promise<ModelTestRecord[]> => readExamples(deps.simRoot));
   ipcMain.handle(MODEL_TEST_CANCEL, (_event, raw: { id?: unknown }): Promise<ModelTestRecord> => tests.cancel(String(raw?.id ?? '')));
   ipcMain.handle(MODEL_TEST_SCORE, async (_event, raw: { id?: unknown; label?: unknown }): Promise<ModelTestScoreView> =>
     scoreView(await record(raw?.id), raw?.label === 'b' ? 'b' : 'a'),
@@ -175,6 +185,7 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
    */
   ipcMain.handle(MODEL_TEST_SIGN, async (_event, raw: { id?: unknown; label?: unknown }): Promise<SignedModelTest> => {
     const run = await record(raw?.id);
+    if (isExample(run.id)) throw new Error("This is Kepler's example; it ships already signed. Sign your own tests.");
     if (run.state !== 'done' || run.folder === null) throw new Error('Only a finished test can be signed.');
     if (!run.verified) {
       return signModelTest({ folder: run.folder, verified: false, key: (await signingKey()).key, human: { present: false, how: 'not asked' }, verifier: null });

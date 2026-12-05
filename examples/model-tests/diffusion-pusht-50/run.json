@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "run": "mt-20261204-200428-ceb1cc",
+  "config": {
+    "runId": "mt-20261204-200428-ceb1cc",
+    "pin": "0.7.0",
+    "python": "3.12",
+    "extras": [
+      "evaluation",
+      "diffusion",
+      "pusht"
+    ],
+    "benchmark": {
+      "id": "pusht",
+      "envType": "pusht",
+      "envTask": null,
+      "needsEgl": false
+    },
+    "models": [
+      {
+        "label": "a",
+        "id": "lerobot/diffusion_pusht",
+        "revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "renameMap": {}
+      }
+    ],
+    "episodesPerTask": 50,
+    "seed": 1000,
+    "roundSize": 50,
+    "confidence": null,
+    "train": null,
+    "keepSuccessVideos": 3,
+    "device": "cuda"
+  },
+  "status": "done",
+  "steps": [
+    {
+      "name": "uv",
+      "argv": [
+        "/usr/bin/python3",
+        "-m",
+        "pip",
+        "install",
+        "-q",
+        "uv"
+      ],
+      "code": 0,
+      "seconds": 4.9,
+      "tail": "\n--- stderr ---\n"
+    },
+    {
+      "name": "venv",
+      "argv": [
+        "uv",
+        "venv",
+        "--python",
+        "3.12",
+        "/tmp/kepler/venv"
+      ],
+      "code": 0,
+      "seconds": 0.3,
+      "tail": "\n--- stderr ---\nwarning: The `--system` flag has no effect, `uv venv` always ignores virtual environments when finding a Python interpreter; did you mean `--no-managed-python`?\nUsing CPython 3.12.3 interpreter at: /usr/bin/python3.12\nCreating virtual environment at: /tmp/kepler/venv\nActivate with: source /tmp/kepler/venv/bin/activate\n"
+    },
+    {
+      "name": "torch",
+      "argv": [
+        "uv",
+        "pip",
+        "install",
+        "--python",
+        "/tmp/kepler/venv/bin/python",
+        "torch>=2.7,<2.16",
+        "torchvision>=0.22,<0.30"
+      ],
+      "code": 0,
+      "seconds": 37.6,
+      "tail": "wnloading nvidia-cusolver (217.4MiB)\nDownloading nvidia-cudnn-cu13 (495.1MiB)\nDownloading triton (272.4MiB)\nDownloading nvidia-cuda-runtime (2.2MiB)\nDownloading nvidia-cuda-cccl (3.9MiB)\nDownloading pillow (6.8MiB)\nDownloading numpy (15.0MiB)\nDownloading nvidia-cuda-cupti (11.4MiB)\nDownloading nvidia-nvjitlink (44.5MiB)\nDownloading nvidia-nvshmem-cu13 (129.1MiB)\nDownloading torchvision (7.2MiB)\nDownloading nvidia-cusparse (144.0MiB)\nDownloading cuda-bindings (8.0MiB)\nDownloading torch (514.2MiB)\nDownloading nvidia-cublas (386.1MiB)\nDownloading nvidia-cuda-nvrtc (44.8MiB)\n Downloaded nvidia-cufile\n Downloaded networkx\n Downloaded nvidia-cuda-runtime\n Downloaded nvidia-cuda-cccl\n Downloaded sympy\n Downloaded pillow\n Downloaded torchvision\n Downloaded cuda-bindings\n Downloaded nvidia-cuda-cupti\n Downloaded numpy\n Downloaded nvidia-cuda-nvrtc\n Downloaded nvidia-nvjitlink\n Downloaded nvidia-nvshmem-cu13\n Downloaded nvidia-cusparse\n Downloaded nvidia-cusparselt-cu13\n Downloaded nvidia-cufft\n Downloaded nvidia-nccl-cu13\n Downloaded nvidia-cusolver\n Downloaded triton\n Downloaded nvidia-cublas\n Downloaded nvidia-cudnn-cu13\n Downloaded torch\nPrepared 32 packages in 36.95s\nInstalled 32 packages in 299ms\n + cuda-bindings==13.5.0\n + cuda-pathfinder==1.9.1\n + cuda-toolkit==13.2.2\n + filelock==4.3.3\n + fsspec==2026.9.0\n + jinja2==3.1.6\n + markupsafe==3.0.4\n + mpmath==1.3.0\n + networkx==3.7\n + numpy==2.5.5\n + nvidia-cublas==13.4.1.3\n + nvidia-cuda-cccl==13.3.5.0.6\n + nvidia-cuda-cupti==13.2.86\n + nvidia-cuda-nvrtc==13.2.86\n + nvidia-cuda-runtime==13.2.86\n + nvidia-cudnn-cu13==9.26.0.51\n + nvidia-cufft==12.2.0.57\n + nvidia-cufile==1.17.1.22\n + nvidia-cusolver==12.2.0.11\n + nvidia-cusparse==12.7.10.12\n + nvidia-cusparselt-cu13==0.8.1\n + nvidia-nccl-cu13==2.30.7\n + nvidia-nvjitlink==13.5.37\n + nvidia-nvshmem-cu13==3.7.2\n + nvidia-nvtx==13.2.86\n + pillow==13.0.0\n + setuptools==84.2.1\n + sympy==1.14.0\n + torch==2.15.0\n + torchvision==0.29.2\n + triton==3.9.0\n + typing-extensions==4.16.0\n"
+    },
+    {
+      "name": "lerobot",
+      "argv": [
+        "uv",
+        "pip",
+        "install",
+        "--python",
+        "/tmp/kepler/venv/bin/python",
+        "lerobot[evaluation,diffusion,pusht]==0.7.0"
+      ],
+      "code": 0,
+      "seconds": 9.7,
+      "tail": "hon 3.12.3 environment at: /tmp/kepler/venv\nResolved 86 packages in 600ms\nDownloading pandas (11.8MiB)\nDownloading av (38.1MiB)\nDownloading cmake (28.3MiB)\nDownloading hf-xet (4.1MiB)\nDownloading pymunk (1.0MiB)\nDownloading shapely (2.2MiB)\nDownloading lerobot (2.5MiB)\nDownloading pyarrow (52.5MiB)\nDownloading opencv-python-headless (57.6MiB)\nDownloading numpy (15.8MiB)\nDownloading torchcodec (9.5MiB)\nDownloading pygame (13.3MiB)\nDownloading opencv-python (73.8MiB)\nDownloading diffusers (5.4MiB)\n Downloaded pymunk\n Downloaded shapely\n Downloaded lerobot\n Downloaded hf-xet\n Downloaded diffusers\n Downloaded torchcodec\n Downloaded pandas\n Downloaded pygame\n Downloaded numpy\n Downloaded cmake\n Downloaded av\n Downloaded pyarrow\n Downloaded opencv-python-headless\n Downloaded opencv-python\nPrepared 55 packages in 8.58s\nUninstalled 1 package in 18ms\nInstalled 55 packages in 439ms\n + anyio==4.16.0\n + attrs==26.1.0\n + av==15.1.0\n + certifi==2026.11.20\n + cffi==2.1.1\n + charset-normalizer==3.5.3\n + click==8.5.1\n + cloudpickle==3.1.3\n + cmake==4.1.3\n + datasets==5.2.0\n + diffusers==0.39.0\n + dill==0.4.1\n + draccus==0.11.6\n + einops==0.8.2\n + farama-notifications==0.0.6\n + gym-pusht==0.1.8\n + gymnasium==1.4.0\n + h11==0.16.0\n + hf-xet==1.8.0\n + httpcore==1.0.9\n + httpx==0.29.0\n + huggingface-hub==1.33.0\n + idna==3.21\n + importlib-metadata==10.2.0\n + jsonlines==4.0.0\n + lazy-importer==0.1.0\n + lerobot==0.7.0\n + mergedeep==1.3.4\n + multiprocess==0.70.19\n + mypy-extensions==1.2.0\n - numpy==2.5.5\n + numpy==2.2.6\n + opencv-python==4.14.0.94\n + opencv-python-headless==4.13.0.92\n + packaging==26.4\n + pandas==2.3.3\n + pyarrow==26.0.1\n + pycparser==3.12\n + pygame==2.6.1\n + pymunk==6.11.1\n + python-dateutil==4.0.0\n + pytz==2026.6\n + pyyaml==6.0.4\n + regex==2026.12.2\n + requests==2.34.2\n + safetensors==0.8.0\n + shapely==2.2.0\n + termcolor==3.3.0\n + toml==0.10.2\n + torchcodec==0.17.0\n + tqdm==4.70.1\n + typing-inspect==0.9.0\n + tzdata==2026.6\n + urllib3==2.8.0\n + xxhash==4.1.0\n + zipp==4.1.2\n"
+    },
+    {
+      "name": "eval-a-0",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/diffusion_pusht",
+        "--policy.pretrained_revision=046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "--env.type=pusht",
+        "--eval.n_episodes=50",
+        "--eval.batch_size=10",
+        "--seed=1000",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/a/round-0"
+      ],
+      "code": 0,
+      "seconds": 598.1,
+      "tail": "nd-0/videos/PushT-v0_0/eval_episode_23.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_24.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_25.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_26.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_27.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_28.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_29.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_30.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_31.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_32.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_33.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_34.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_35.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_36.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_37.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_38.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_39.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_40.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_41.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_42.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_43.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_44.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_45.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_46.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_47.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_48.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_49.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:15:23 bot_eval.py:941 End of eval\n"
+    }
+  ],
+  "rounds": [
+    {
+      "episodesPerTask": 50,
+      "reading": null
+    }
+  ],
+  "stop": null,
+  "started": "2026-12-05T01:04:33Z",
+  "machine": {
+    "python": "3.13.16",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "driver_cuda": "13.0",
+    "gpu": "Tesla T4",
+    "kaggle_image": "gcr.io/kaggle-gpu-images/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf"
+  },
+  "lock_sha256": "22fdcc772cbffbc79726dded68fd1036e18bf1020ae4fe85111bd448c7e2d9ab",
+  "device": "cuda",
+  "episodesPerTask": 50,
+  "finished": "2026-12-05T01:15:24Z",
+  "episodes": 50
+}

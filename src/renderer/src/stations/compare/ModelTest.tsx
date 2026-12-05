@@ -242,9 +242,15 @@ export function ModelTestSheet(props: {
 // The runs and the result -------------------------------------------------------------------------
 
 /** The tests this machine has run or is running, newest first, kept fresh while any is open. */
-export function useModelTests(): { runs: readonly ModelTestRecord[]; refresh: () => void } {
+export function useModelTests(): { runs: readonly ModelTestRecord[]; examples: readonly ModelTestRecord[]; refresh: () => void } {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [runs, setRuns] = useState<readonly ModelTestRecord[]>([]);
+  /** K31 (DX-D3): Kepler's shipped real results, shown while a person has none of their own. */
+  const [examples, setExamples] = useState<readonly ModelTestRecord[]>([]);
+  useEffect(() => {
+    if (typeof bridge?.modelTestExamples !== 'function') return;
+    void bridge.modelTestExamples().then(setExamples).catch(() => undefined);
+  }, [bridge]);
   const refresh = useCallback(() => {
     if (typeof bridge?.modelTestList !== 'function') return;
     /** At launch the page can ask before main has registered the channel; try again soon rather than in 5 s. */
@@ -260,8 +266,11 @@ export function useModelTests(): { runs: readonly ModelTestRecord[]; refresh: ()
     const timer = setInterval(refresh, 5000);
     return () => clearInterval(timer);
   }, [refresh]);
-  return { runs, refresh };
+  return { runs, examples, refresh };
 }
+
+/** Whether a record is one of Kepler's shipped examples rather than the person's own test. */
+export const isExampleRun = (run: ModelTestRecord): boolean => run.id.startsWith('example-');
 
 export function ModelTestRuns(props: {
   readonly runs: readonly ModelTestRecord[];
@@ -271,7 +280,7 @@ export function ModelTestRuns(props: {
   if (props.runs.length === 0) return null;
   return (
     <section className="model-test-runs" aria-label="Model tests">
-      <p className="model-test-label">Model tests</p>
+      <p className="model-test-label">{props.runs.every(isExampleRun) ? 'Example · a real run on a Kaggle T4' : 'Model tests'}</p>
       <ul>
         {props.runs.slice(0, 6).map((run) => (
           <li key={run.id}>
@@ -352,9 +361,11 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 Compare with…
               </button>
             ) : null}
-            <button type="button" className="model-test-pill" data-model-test-sign disabled={!run.verified || signing} title={signTitle} onClick={() => void sign()}>
-              {signed?.line ?? (signing ? 'Signing' : 'Sign')}
-            </button>
+            {isExampleRun(run) ? null : (
+              <button type="button" className="model-test-pill" data-model-test-sign disabled={!run.verified || signing} title={signTitle} onClick={() => void sign()}>
+                {signed?.line ?? (signing ? 'Signing' : 'Sign')}
+              </button>
+            )}
           </div>
         ) : null}
       </header>

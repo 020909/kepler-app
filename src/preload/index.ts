@@ -874,6 +874,9 @@ const bridge: KeplerBridge = {
   modelTestStart(request) {
     return ipcRenderer.invoke('kepler:model-test:start', request);
   },
+  modelTestExamples() {
+    return ipcRenderer.invoke('kepler:model-test:examples');
+  },
   modelTestList() {
     return ipcRenderer.invoke('kepler:model-test:list');
   },

@@ -150,6 +150,8 @@ async function main() {
    * nothing, and the person holding it has no way to know why.
    */
   await cp(path.join(root, 'sim'), path.join(resources, 'sim'), { recursive: true });
+  /** K31 (DX-D3): the real model-test results Evaluate shows before a person has run one. */
+  await cp(path.join(root, 'examples'), path.join(resources, 'examples'), { recursive: true });
   /**
    * The verifier travels too, because **ask this machine to sign it** runs it: it is the program that
    * answers whether the claim a run signed is the claim the bundle carries. It sits beside `out/` and
