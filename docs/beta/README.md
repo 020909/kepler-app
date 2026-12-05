@@ -35,6 +35,7 @@ The zip holds your line, the page you were on, the build and Mac versions, Keple
 
 ## What to expect
 
+- **Run for real:** opening data in every format, Evaluate's model tests on Kaggle (LeRobot policies, pi0 through openpi), Compare with, Copy report. **New and only tested against stand-ins**, so you may be the first real user: your own machine over SSH, Slurm clusters, GR00T servers, real-robot trials, the team results folder. Please report what happens with these.
 - Opening a dataset takes under 2 seconds for most real public datasets we measured, and about 6 seconds for all of DROID-100 (2.1 GB). Numbers: `docs/beta/datasets.md`.
 - A model test runs on your own Kaggle quota, your own machine or your own cluster; Kepler has no servers of its own.
 - Known gaps are listed in `KNOWN-DEFECTS.md`.

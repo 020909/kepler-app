@@ -1,0 +1,46 @@
+# Is Kepler ready for the private beta? (5 Dec 2026, evening)
+
+**Verdict:** ready for 2–3 friendly labs this week. It is not yet the S-tier, post-it-on-X product, and inviting 10 people now would spend first impressions on rough edges that are listed below. Plan: first wave of 2–3 → fix what they hit → second wave of 5–7 with the shareable pieces in place.
+
+## What is proven, and how
+
+| Level | Features |
+|---|---|
+| **Run for real, on real data or real hardware** | Data on 8 public datasets in every format (`datasets.md`); Evaluate › Test a model on a free Kaggle T4 (diffusion_pusht verified against its card; smolvla on LIBERO; pi0 through a real openpi server); Compare with; Copy report; a clean clone installs and runs; Report a problem; security review fixes; accessibility (axe: 0 serious across 20 surfaces); full test suite (3,380). |
+| **Running now** | Fine-tune: diffusion_pusht on `lerobot/pusht`, 2,000 steps on a Kaggle T4, then tested against the base on 50 PushT episodes. Until it finishes, Fine-tune is the one headline flow never run end to end. |
+| **Built and tested against stand-ins only** | SSH runner and Slurm (a fake `ssh` that plays Slurm), GR00T (a stand-in server), real-robot trials (no robot), Record (a simulated arm), team results folder, Isaac Lab-Arena import (format read from its source), CI gate (fixtures). A tester who uses one of these is the first real user of it. |
+
+## Found and fixed today
+
+- **Security (static /cso review, partial: scanners need Docker):** links left the app with any URL scheme (a `file://…app` link in the code editor would launch it); no navigation guard; the media scheme served any file on disk with CORS open. All three fixed with tests. Slurm/SSH command building checked: every field is validated.
+- **Dependencies:** DOMPurify (high, via Monaco) and yaml (moderate) patched; `pnpm audit`: no known vulnerabilities; Rust sidecar advisories clean.
+- **Accessibility:** two contrast failures (Record's dimmed totals, Home's run estimate) fixed.
+- **Half-working controls:** the checkpoint shelf's Export and Delete said "not wired in this build" (now Finder and Trash); the agent said "Cloud models are coming soon" though a tester's own key or a local model works (now says so).
+- **Earlier today:** 7 real-data bugs (Zarr, MCAP raw cameras, RLDS speed and memory, false quality flags), clean-install failure, UI leftovers from the old demo.
+
+## What still keeps it from S-tier, ranked
+
+**Before the first invite (owner):**
+1. Fill the repository link and the reports address in `README.md`; add the first testers to the private GitHub repository.
+
+**During the first wave (me):**
+2. Label stand-in-only features "Unverified" in the app, as model tests already are, so nobody mistakes a fake-tested path for a proven one.
+3. LeRobot v3 video controls show the whole shared mp4 (42:45) though playback stays in the episode.
+4. Home's "so101" chip and Train's Deploy tab (a simulated SO-101 target) still lean LeRobot.
+5. The agent needs a model the tester supplies; a one-click "use Ollama" check would make it work on first open for most researchers.
+
+**For the second wave and a public moment:**
+6. **Something to post.** People share what the product made, not the product. A result card from Evaluate (model, benchmark, success with interval, a strip of frames) saved as an image in one click is the natural post for X and Reddit.
+7. **A public page and a 60-second video** (the repository has `site/`; Vercel hosts it free): what Kepler decides, the real numbers, a waitlist.
+8. **Invite-only with a few invites each.** The access constraint is real (GPU time is the tester's own Kaggle quota), so scarcity is honest, and each tester can bring their labmates.
+9. **Seed with credible people.** 5–10 robot-learning researchers who post about LeRobot, openpi or datasets, each with a real use, before any public post.
+10. Apple Silicon build (a dmg), signing (needs the $99 account, owner's call), native checksum for very large RLDS.
+
+## What the research says (sources at the end)
+
+- Launches that spread had **a real constraint plus a product people want to show**: invite-only with a handful of invites each turned users into the distribution.
+- **Users posting their own results** carried the products that spread (each post lands in that user's network). Kepler's version: post a model's success rate with its interval.
+- On X, launches that worked had **10–30 developer voices** post in their own words and the team answered technical replies for two days; on Reddit, **weeks of genuine participation** came before any mention of the tool. These are practitioner reports, not measured studies.
+- What robotics users complain about in today's tools: the **task instruction is missing next to the video** (now shown in Visualise), custom columns are hidden, v3 datasets broke drag-and-drop in Rerun, and viewers run out of memory. Kepler's measured strengths answer the last two.
+
+Sources: [viral AI product launch components](https://knowledge.gtmstrategist.com/p/viral-ai-product-launch), [launching a developer tool on X](https://www.infrasity.com/blog/x-twitter-product-launch-developer-tool), [channel playbook for developer marketing](https://business.daily.dev/resources/ai-tool-marketing-developers-channel-by-channel-playbook/), [viral launch lessons](https://www.volanea.com/blog/viral-product-launch-lessons), [LeRobot: task text missing in the Rerun viewer](https://github.com/huggingface/lerobot/issues/4321), [LeRobot: custom columns in Rerun](https://github.com/huggingface/lerobot/pull/5126), [Rerun: can't load LeRobot v3](https://github.com/rerun-io/rerun/issues/11678), [LeRobot viz memory](https://github.com/huggingface/lerobot/issues/3054).

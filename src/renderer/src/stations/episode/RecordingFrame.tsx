@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { mediaUrl } from '../../../../shared/media';
 
 /**
@@ -88,33 +88,77 @@ export function EpisodeVideos(props: { readonly root: string | null; readonly ep
   return (
     <div className="recording-videos" data-episode-videos={videos.length}>
       {videos.map((video) => (
-        <figure key={video.key} className="recording-frame">
-          {/* Beta: a v3 mp4 holds many episodes; this one plays only its own span (from..to). */}
-          <video
-            src={mediaUrl(video.file)}
-            controls
-            muted
-            playsInline
-            preload="metadata"
-            onLoadedMetadata={(event) => {
-              if (video.from !== undefined) event.currentTarget.currentTime = video.from;
-            }}
-            onTimeUpdate={(event) => {
-              const player = event.currentTarget;
-              const from = video.from ?? 0;
-              if (video.to !== undefined && player.currentTime >= video.to) {
-                player.pause();
-                player.currentTime = video.to;
-              }
-              if (player.currentTime < from) player.currentTime = from;
-              props.onTime?.(player.currentTime - from);
-            }}
-          />
-          <figcaption>
-            <span title={video.file}>{video.key}</span>
-          </figcaption>
-        </figure>
+        <SpanVideo key={video.key} video={video} {...(props.onTime === undefined ? {} : { onTime: props.onTime })} />
       ))}
     </div>
+  );
+}
+
+/**
+ * Beta: one camera of one episode. A LeRobot v3 mp4 holds many episodes, so the native controls
+ * showed the whole file (42:45 for PushT). This plays the episode's own span with its own play
+ * button and timeline; a v2 file (one episode, no span) keeps the native controls.
+ */
+function SpanVideo(props: { readonly video: { key: string; file: string; from?: number; to?: number }; readonly onTime?: (seconds: number) => void }): JSX.Element {
+  const { video } = props;
+  const player = useRef<HTMLVideoElement>(null);
+  const span = video.from !== undefined && video.to !== undefined ? { from: video.from, to: video.to } : null;
+  const [at, setAt] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const length = span === null ? 0 : Math.max(0, span.to - span.from);
+  const seek = (seconds: number): void => {
+    if (player.current !== null && span !== null) player.current.currentTime = span.from + seconds;
+  };
+  return (
+    <figure className="recording-frame" data-episode-video={video.key}>
+      <video
+        ref={player}
+        src={mediaUrl(video.file)}
+        controls={span === null}
+        muted
+        playsInline
+        preload="metadata"
+        onLoadedMetadata={(event) => {
+          if (span !== null) event.currentTarget.currentTime = span.from;
+        }}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onTimeUpdate={(event) => {
+          const element = event.currentTarget;
+          const from = span?.from ?? 0;
+          if (span !== null && element.currentTime >= span.to) {
+            element.pause();
+            element.currentTime = span.to;
+          }
+          if (element.currentTime < from) element.currentTime = from;
+          setAt(element.currentTime - from);
+          props.onTime?.(element.currentTime - from);
+        }}
+      />
+      <figcaption>
+        <span title={video.file}>{video.key}</span>
+        {span === null ? null : (
+          <>
+            <button
+              type="button"
+              className="recording-play"
+              aria-label={playing ? 'Pause' : 'Play'}
+              onClick={() => {
+                const element = player.current;
+                if (element === null) return;
+                if (element.paused) {
+                  if (at >= length - 0.05) seek(0);
+                  void element.play();
+                } else element.pause();
+              }}
+            >
+              {playing ? 'Pause' : 'Play'}
+            </button>
+            <input type="range" aria-label="Time in the episode" min={0} max={Math.max(length, 0.1)} step={0.05} value={Math.min(at, length)} onChange={(event) => seek(Number(event.target.value))} />
+            <span className="recording-frame-time">{`${at.toFixed(1)} of ${length.toFixed(1)} s`}</span>
+          </>
+        )}
+      </figcaption>
+    </figure>
   );
 }

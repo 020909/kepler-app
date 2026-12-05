@@ -705,6 +705,7 @@
 
 .recording-frame-time {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .recording-videos {
@@ -724,4 +725,21 @@
   margin: var(--space-8) 0 0;
   color: var(--body);
   font-size: var(--type-body, 13px);
+}
+
+/* Beta: play / pause for an episode's own span of a shared v3 video. */
+.recording-play {
+  flex: none;
+  height: 24px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  cursor: pointer;
+}
+
+.recording-play:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }

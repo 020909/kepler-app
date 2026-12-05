@@ -229,7 +229,7 @@ export function ModelTestSheet(props: {
           <button type="button" aria-pressed={serverProtocol === 'openpi'} onClick={() => setServerProtocol('openpi')} title="openpi's WebSocket server: pi0, pi05 and models wrapped with policy-websocket">
             openpi
           </button>
-          <button type="button" aria-pressed={serverProtocol === 'gr00t'} onClick={() => setServerProtocol('gr00t')} title="NVIDIA Isaac GR00T's ZeroMQ policy server">
+          <button type="button" aria-pressed={serverProtocol === 'gr00t'} onClick={() => setServerProtocol('gr00t')} title="NVIDIA Isaac GR00T's ZeroMQ policy server. New in this beta: tested against a stand-in server, not yet a real GR00T; please report what happens.">
             GR00T
           </button>
         </div>
@@ -398,7 +398,7 @@ export function ModelTestSheet(props: {
                 type="button"
                 aria-pressed={runner === 'ssh'}
                 data-model-test-runner="ssh"
-                title="A machine of your own over SSH (a campus GPU box, a lab workstation): keys from ~/.ssh, no Kaggle time"
+                title="A machine of your own over SSH (a campus GPU box, a lab workstation): keys from ~/.ssh, no Kaggle time. New in this beta: tested against a stand-in, not yet on a real lab machine; please report what happens."
                 onClick={() => setRunner('ssh')}
               >
                 Your machine
