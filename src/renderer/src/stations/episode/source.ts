@@ -44,7 +44,7 @@ export type EpisodeOrder = 'index' | 'length' | 'evidence';
 const NONE: ReadonlySet<number> = new Set();
 
 function camerasOf(index: DatasetIndex, episode: Episode): number | null {
-  if (['mcap', 'hdf5', 'rlds', 'zarr'].includes(index.info.codebaseVersion)) return null;
+  if (['mcap', 'hdf5', 'rlds', 'zarr', 'lerobot-v2'].includes(index.info.codebaseVersion)) return null;
   const inEpisode = Object.keys(episode.videos).length;
   return inEpisode > 0 ? inEpisode : index.info.videoKeys.length;
 }

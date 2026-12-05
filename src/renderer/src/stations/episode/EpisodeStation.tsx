@@ -187,7 +187,7 @@ function Nothing(): JSX.Element {
   return (
     <EmptyState icon={Database}
       title="No dataset open"
-      line="Open a dataset folder to see its episodes: LeRobot, ROS 2 bags (MCAP), HDF5, RLDS or Zarr. Kepler lists every episode with its length and ranks them worst first for idle time, frozen joints and shaky motion."
+      line="Open a dataset folder to see its episodes: LeRobot (v3, or v2.x), ROS 2 bags (MCAP), HDF5, RLDS or Zarr. Kepler lists every episode with its length and ranks them worst first for idle time, frozen joints and shaky motion."
       actionLabel="Open a folder"
       onAction={() => void openFolderFlow()}
     />
@@ -477,7 +477,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
 
   const arrivalOffset = arrivalFrame !== null && fps > 0 ? arrivalFrame / fps : 0;
   /** K31: a team's own recording (ROS 2, HDF5, RLDS, Zarr), as opposed to a LeRobot dataset. */
-  const isRecording = dataset.status === 'ready' && ['mcap', 'hdf5', 'rlds', 'zarr'].includes(dataset.index.info.codebaseVersion);
+  const isRecording = dataset.status === 'ready' && ['mcap', 'hdf5', 'rlds', 'zarr', 'lerobot-v2'].includes(dataset.index.info.codebaseVersion);
   /** K31: the recording's camera time, where the joint plot's playhead stands for a recording. */
   const [frameSeconds, setFrameSeconds] = useState(0);
   useEffect(() => setFrameSeconds(0), [row?.index]);

@@ -10,7 +10,7 @@ Kepler is the place a robot-learning team decides which model ships. It reads th
 | HDF5: robomimic, LIBERO, ALOHA / ACT, DROID | demos or one file per episode; actions and joint state found by name; camera arrays shown frame by frame |
 | RLDS / Open X-Embodiment | TFDS shards read directly, no TensorFlow; each step's camera image shown as stored |
 | Zarr: Diffusion Policy, UMI (format 2 and zarr-python 3's format 3) | a `.zarr` folder or `.zarr.zip`; episodes from `meta/episode_ends`, read by offset; raw uint8 camera arrays shown frame by frame |
-| LeRobot datasets | natively |
+| LeRobot datasets | v3 natively, with videos; v2.0 / v2.1 (most of the Hub) with episodes, ranking and joint plots |
 
 Every dataset is ranked worst first for idle time, frozen joints, jerky or shaky motion, dropped frames and clipped commands. You can then leave episodes out of a new version and compare two versions.
 

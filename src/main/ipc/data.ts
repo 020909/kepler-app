@@ -1,3 +1,4 @@
+import { isLerobotV2, readLerobotV2 } from '../data/lerobot-v2.ts';
 import { anyDatasetQuality } from '../data/any.ts';
 import { isZarrDataset, readZarrDataset, zarrFrameAt } from '../data/zarr.ts';
 import { pngDataUrl } from '../data/png.ts';
@@ -115,7 +116,9 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
     if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;
     const root = raw.root;
     if (plotted === null || plotted.root !== root) {
-      const read = (await isZarrDataset(root))
+      const read = (await isLerobotV2(root))
+        ? await readLerobotV2(root).then((recording) => ({ signals: signalsOf(recording) })).catch(() => ({ signals: [] as EpisodeSignal[] }))
+        : (await isZarrDataset(root))
         ? await readZarrDataset(root).then((recording) => ({ signals: signalsOf(recording) })).catch(() => ({ signals: [] as EpisodeSignal[] }))
         : (await isRldsDataset(root))
         ? await readRldsDataset(root).then((recording) => ({ signals: signalsOf(recording) })).catch(() => ({ signals: [] as EpisodeSignal[] }))

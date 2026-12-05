@@ -22,7 +22,7 @@ export interface RecordedEpisode {
 }
 
 export interface Recording {
-  readonly kind: 'mcap' | 'hdf5' | 'rlds' | 'zarr';
+  readonly kind: 'mcap' | 'hdf5' | 'rlds' | 'zarr' | 'lerobot-v2';
   readonly root: string;
   readonly episodes: readonly RecordedEpisode[];
   /** Episodes on disk, read or not (a time budget may stop short). */
@@ -43,7 +43,7 @@ export function recordingQuality(recording: Recording): DatasetQuality {
   const flagged = ranked.filter((episode) => episode.flags.length > 0).length;
   const unread = Math.max(0, recording.total - recording.episodes.length);
   const motionOnly = recording.episodes.filter((episode) => episode.motionOnly).length;
-  const label = recording.kind === 'mcap' ? 'MCAP recordings' : recording.kind === 'rlds' ? 'RLDS episodes' : recording.kind === 'zarr' ? 'Zarr episodes' : 'HDF5 episodes';
+  const label = recording.kind === 'mcap' ? 'MCAP recordings' : recording.kind === 'rlds' ? 'RLDS episodes' : recording.kind === 'zarr' ? 'Zarr episodes' : recording.kind === 'lerobot-v2' ? 'LeRobot v2 episodes' : 'HDF5 episodes';
   return {
     root: recording.root,
     fps: recording.fps,
@@ -75,7 +75,7 @@ export function recordingIndex(recording: Recording): DatasetIndex {
       totalTasks: rows.length,
       chunksSize: rows.length,
       fps: recording.fps,
-      dataPath: recording.kind === 'mcap' ? '{episode}.mcap' : recording.kind === 'rlds' ? '{shard}.tfrecord' : recording.kind === 'zarr' ? 'data/{array}' : '{episode}.hdf5',
+      dataPath: recording.kind === 'mcap' ? '{episode}.mcap' : recording.kind === 'rlds' ? '{shard}.tfrecord' : recording.kind === 'zarr' ? 'data/{array}' : recording.kind === 'lerobot-v2' ? 'data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet' : '{episode}.hdf5',
       videoPath: null,
       splits: {},
       features: {

@@ -1,3 +1,4 @@
+import { isLerobotV2, readLerobotV2 } from '../data/lerobot-v2.ts';
 import { recordingIndex } from '../data/recordings.ts';
 import { isZarrDataset, readZarrDataset } from '../data/zarr.ts';
 import path from 'node:path';
@@ -39,6 +40,8 @@ export async function openDataset(root: string): Promise<DatasetIndex> {
   if (typeof root !== 'string' || root.trim() === '') {
     throw new Error('Kepler needs a folder to open');
   }
+  /** K31: a LeRobot v2.x dataset opens through the recording path (ranking and plots, no videos). */
+  if (await isLerobotV2(root)) return recordingIndex(await readLerobotV2(root, 60_000));
   /** A LeRobot dataset is read as one, whatever else lies in its folder. */
   if (existsSync(path.join(root, 'meta', 'info.json'))) return readDatasetIndex(root);
   /** K31: a folder of ROS 2 / MCAP recordings opens as a dataset, one episode per recording. */
