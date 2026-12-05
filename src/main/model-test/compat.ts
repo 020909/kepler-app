@@ -108,6 +108,21 @@ export function checkCompat(model: ModelInspection, benchmark: Benchmark, runner
     );
   }
 
+  /**
+   * K31: an EnvHub simulator declares its shapes only when it runs, so Kepler cannot check them
+   * here. The policy is still checked; the rest is LeRobot's to refuse, and the result is never
+   * verified.
+   */
+  if (benchmark.envType === 'envhub') {
+    return {
+      ok: true,
+      line: 'Unverified setup',
+      sentence: `Kepler can't read ${benchmark.title}'s cameras, state or actions before it runs, so LeRobot will refuse a mismatch at the first step and the result is labelled unverified.`,
+      extras: [...new Set(['evaluation', ...extras])],
+      renameMap: {},
+      verified: false,
+    };
+  }
   const state = model.inputs.find((feature) => feature.kind === 'STATE');
   if (state !== undefined && state.shape[0] !== benchmark.stateDim) {
     return refused(

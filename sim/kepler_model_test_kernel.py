@@ -227,6 +227,9 @@ def evaluate(python, model, done, count):
         argv.insert(3, f"--policy.pretrained_revision={model['revision']}")
     if benchmark["envTask"]:
         argv.insert(5 if pinned else 4, f"--env.task={benchmark['envTask']}")
+    if benchmark.get("hubPath"):
+        # K31: a lab's own simulator from EnvHub, pinned to a commit; the person consented to its code.
+        argv += [f"--env.hub_path={benchmark['hubPath']}", "--trust_remote_code=true"]
     if model["renameMap"]:
         argv.append(f"--rename_map={json.dumps(model['renameMap'])}")
     env = {"KEPLER_ROWS": str(ROWS), "KEPLER_LABEL": model["label"], "KEPLER_EPISODE_OFFSET": str(done)}

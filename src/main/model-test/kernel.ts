@@ -133,6 +133,7 @@ export function kernelConfig(spec: KernelSpec): Record<string, unknown> {
       envType: spec.benchmark.envType,
       envTask: spec.benchmark.envTask,
       needsEgl: spec.benchmark.needsEgl,
+      hubPath: spec.benchmark.hubPath ?? null,
     },
     models: spec.models.map((model) => ({ label: model.label, id: model.id, revision: model.revision, renameMap: { ...model.renameMap }, local: model.local === true })),
     episodesPerTask: spec.episodesPerTask,

@@ -17,7 +17,7 @@ import { KaggleModelTests } from '../src/main/model-test/kaggle-eval.ts';
 import { readKernelSources } from '../src/main/model-test/kernel.ts';
 import { scoreRun } from '../src/main/model-test/score.ts';
 import { SshDriver, sshRefusal } from '../src/main/remote/ssh.ts';
-import { FINAL_STATES, modelLabel, requestRefusal, type ModelTestRequest } from '../src/shared/model-test.ts';
+import { benchmarkById, FINAL_STATES, modelLabel, requestRefusal, type ModelTestRequest } from '../src/shared/model-test.ts';
 
 const ROOT = path.join(__dirname, '..');
 const FAKE_SSH = path.join(ROOT, 'fixtures', 'ssh', 'fake-ssh');
@@ -134,5 +134,27 @@ describe('a model test over SSH', () => {
     expect(receipt.steps.find((step) => step.argv.some((arg) => arg.startsWith('--policy.path=')))?.argv.find((arg) => arg.startsWith('--policy.path='))).toMatch(/\/models\/a$/);
     expect(receipt.steps.flatMap((step) => step.argv).some((arg) => arg.startsWith('--policy.pretrained_revision'))).toBe(false);
     expect(modelLabel(given)).toBe(`${path.basename(checkpoint)}/020000`);
+  }, 90_000);
+
+  it("runs a lab's own simulator from EnvHub, pinned, only with consent", async () => {
+    const env = `envhub:acme/warehouse-pick@${'a'.repeat(40)}` as const;
+    expect(benchmarkById(env)?.hubPath).toBe(`acme/warehouse-pick@${'a'.repeat(40)}`);
+    expect(benchmarkById('envhub:acme/warehouse-pick@main')).toBeNull();
+    expect(requestRefusal({ ...request, benchmark: env })).toMatch(/runs that repository's own Python code/);
+    const folder = mkdtempSync(path.join(tmpdir(), 'kepler-ssh-tests-'));
+    const tests = service(folder);
+    let run = await tests.start({ ...request, benchmark: env, trustRemoteCode: true, episodes: 3 });
+    expect(run.state, run.sentence).toBe('running');
+    expect(run.verified).toBe(false);
+    const deadline = Date.now() + 60_000;
+    while (!FINAL_STATES.includes(run.state) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      run = await tests.poll(run.id);
+    }
+    expect(run.state, run.sentence).toBe('done');
+    const argv = (JSON.parse(readFileSync(path.join(run.folder!, 'run.json'), 'utf8')) as { steps: { argv: string[] }[] }).steps.flatMap((step) => step.argv);
+    expect(argv).toContain('--env.type=envhub');
+    expect(argv).toContain(`--env.hub_path=acme/warehouse-pick@${'a'.repeat(40)}`);
+    expect(argv).toContain('--trust_remote_code=true');
   }, 90_000);
 });

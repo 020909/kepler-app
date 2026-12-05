@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { mediaUrl } from '../../../../shared/media.ts';
 import { refusalSentence } from '../../../../shared/refusal.ts';
-import { BENCHMARKS, isLocalCheckpoint, modelLabel, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
+import { BENCHMARKS, benchmarkById, isLocalCheckpoint, modelLabel, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
 import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-test/kaggle-eval.ts';
 import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
 import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
@@ -25,7 +25,7 @@ function halfWidth(episodes: number): string {
 }
 
 function episodeChoices(benchmark: BenchmarkId): readonly number[] {
-  return BENCHMARKS.find((entry) => entry.id === benchmark)?.tasks === 1 ? [10, 50, 100] : [1, 5, 10];
+  return benchmarkById(benchmark)?.tasks === 1 ? [10, 50, 100] : [1, 5, 10];
 }
 
 function downloads(count: number): string {
@@ -50,6 +50,10 @@ export function ModelTestSheet(props: {
   const [benchmark, setBenchmark] = useState<BenchmarkId | null>(null);
   const [episodes, setEpisodes] = useState(5);
   const [runner, setRunner] = useState<'kaggle' | 'local' | 'ssh'>('kaggle');
+  /** K31: a lab's own simulator from EnvHub, and the person's consent to run its code. */
+  const [simPath, setSimPath] = useState('');
+  const [simTrusted, setSimTrusted] = useState(false);
+  const [customs, setCustoms] = useState<readonly BenchmarkId[]>([]);
   /** K31: the SSH host a person ran on last, kept on this machine only. */
   const [host, setHost] = useState(() => (typeof localStorage === 'undefined' ? '' : (localStorage.getItem('kepler:ssh-host') ?? '')));
   const [starting, setStarting] = useState(false);
@@ -122,7 +126,16 @@ export function ModelTestSheet(props: {
     setNote(null);
     try {
       const run = await bridge.modelTestStart({
-        request: { modelId: model, revision: null, benchmark, episodes, seed: 1000, runner, ...(runner === 'ssh' ? { host: host.trim() } : {}) },
+        request: {
+          modelId: model,
+          revision: null,
+          benchmark,
+          episodes,
+          seed: 1000,
+          runner,
+          ...(runner === 'ssh' ? { host: host.trim() } : {}),
+          ...(benchmark.startsWith('envhub:') ? { trustRemoteCode: true } : {}),
+        },
         compareWith: props.compareWith ?? null,
         project: props.project,
       });
@@ -189,7 +202,7 @@ export function ModelTestSheet(props: {
         <>
           <p className="model-test-label">Benchmark</p>
           <ul className="model-test-benchmarks" aria-label="Benchmarks">
-            {BENCHMARKS.map((entry) => {
+            {[...BENCHMARKS, ...customs.map((id) => benchmarkById(id)).filter((entry): entry is NonNullable<typeof entry> => entry !== null)].map((entry) => {
               const answer = checks[entry.id];
               const compat: readonly Compatibility[] = typeof answer === 'object' ? answer.compat : [];
               const refusal = typeof answer === 'string' ? { line: "Couldn't check", sentence: answer } : compat.find((one) => !one.ok);
@@ -218,6 +231,49 @@ export function ModelTestSheet(props: {
               );
             })}
           </ul>
+          {/* K31: your own simulator, packaged for LeRobot's EnvHub and pinned to a commit. */}
+          <form
+            className="model-test-sim"
+            data-model-test-sim
+            onSubmit={(event) => {
+              event.preventDefault();
+              const id = `envhub:${simPath.trim()}` as BenchmarkId;
+              const entry = benchmarkById(id);
+              if (entry === null) {
+                setNote('Give the simulator as owner/repo@<40-character commit>: a moving branch is never a benchmark.');
+                return;
+              }
+              if (typeof bridge?.modelTestCheck !== 'function' || model === null) return;
+              setNote(null);
+              const request: ModelTestRequest = { modelId: model, revision: null, benchmark: id, episodes: 50, seed: 1000, runner: isLocalCheckpoint(model) ? 'local' : 'kaggle', trustRemoteCode: true };
+              void bridge
+                .modelTestCheck({ request, compareWith: props.compareWith ?? null })
+                .then((answer) => {
+                  setChecks((current) => ({ ...current, [id]: answer }));
+                  setCustoms((current) => (current.includes(id) ? current : [...current, id]));
+                  setBenchmark(id);
+                  setEpisodes(50);
+                })
+                .catch((error: unknown) => setNote(refusalSentence(error)));
+            }}
+          >
+            <input
+              className="model-test-host"
+              aria-label="Your simulator on EnvHub"
+              placeholder="Your simulator: owner/repo@commit"
+              spellCheck={false}
+              autoComplete="off"
+              value={simPath}
+              onChange={(event) => setSimPath(event.target.value)}
+            />
+            <label className="model-test-trust" title="EnvHub runs the repository's own Python code on the machine that tests (LeRobot's trust_remote_code). Only for repositories you trust, pinned to a commit.">
+              <input type="checkbox" checked={simTrusted} onChange={(event) => setSimTrusted(event.target.checked)} />
+              Run its code
+            </label>
+            <button type="submit" className="model-test-pill" disabled={!simTrusted || simPath.trim() === ''}>
+              Add
+            </button>
+          </form>
         </>
       )}
 
@@ -226,7 +282,7 @@ export function ModelTestSheet(props: {
           <div className="model-test-switches">
             <div className="model-test-switch" role="group" aria-label="Episodes">
               {episodeChoices(benchmark).map((count) => {
-                const total = count * (BENCHMARKS.find((entry) => entry.id === benchmark)?.tasks ?? 1);
+                const total = count * (benchmarkById(benchmark)?.tasks ?? 1);
                 return (
                   <button key={count} type="button" aria-pressed={episodes === count} title={`${total} episodes in all; the interval at 50% would be about ${halfWidth(total)}`} onClick={() => setEpisodes(count)}>
                     {total === count ? `${count}` : `${count} per task`}
@@ -339,7 +395,7 @@ export function ModelTestRuns(props: {
             <button type="button" className="model-test-row" aria-pressed={props.selected === run.id} data-model-test-run-row={run.state} onClick={() => props.onSelect(run.id)} title={run.sentence}>
               <span className="model-test-dot" data-state={run.state} aria-hidden="true" />
               <span className="model-test-row-model">{run.compareWith === null ? modelLabel(run.request.modelId) : `${modelLabel(run.request.modelId)} vs ${modelLabel(run.compareWith)}`}</span>
-              <span className="model-test-row-line">{`${BENCHMARKS.find((entry) => entry.id === run.request.benchmark)?.title ?? run.request.benchmark} · ${run.line}`}</span>
+              <span className="model-test-row-line">{`${benchmarkById(run.request.benchmark)?.title ?? run.request.benchmark} · ${run.line}`}</span>
             </button>
           </li>
         ))}
@@ -392,7 +448,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
     }
   };
 
-  const benchmark = BENCHMARKS.find((entry) => entry.id === run.request.benchmark);
+  const benchmark = benchmarkById(run.request.benchmark);
   const episodes = useMemo(() => view?.score.perEpisode ?? [], [view]);
   const faulted = new Set((view?.faults.faults ?? []).map((fault) => fault.seed));
   const signTitle = run.verified ? 'Sign this result so anyone can check it offline' : "This setup is unverified, so Kepler won't sign it: its score may come from a setup mismatch rather than the model.";

@@ -462,3 +462,20 @@
 .model-test-model-local {
   margin: 0;
 }
+
+/* K31: your own simulator (EnvHub), one quiet row under the benchmarks. */
+.model-test-sim {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.model-test-trust {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--mute);
+  font-size: var(--type-caption);
+  white-space: nowrap;
+}

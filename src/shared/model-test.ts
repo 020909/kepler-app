@@ -20,7 +20,8 @@ export const LEROBOT_PYTHON_MIN = '3.12';
 /** Measured by the K31 probe (5 Dec 2026): about 1.5 min for Kaggle to start the T4, 80 s to install torch and LeRobot with uv, plus model download. */
 export const KAGGLE_SETUP_MINUTES_ESTIMATE = 4;
 
-export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10';
+/** K31: `envhub:owner/repo@<commit>` is a lab's own simulator, packaged for LeRobot's EnvHub. */
+export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10' | `envhub:${string}`;
 
 export interface Benchmark {
   readonly id: BenchmarkId;
@@ -34,10 +35,10 @@ export interface Benchmark {
   readonly extras: readonly string[];
   /** The image keys the environment produces, as LeRobot names them. */
   readonly cameras: readonly string[];
-  /** The length of `observation.state`. */
-  readonly stateDim: number;
-  /** The length of `action`. */
-  readonly actionDim: number;
+  /** The length of `observation.state`; null when Kepler cannot know it before running (EnvHub). */
+  readonly stateDim: number | null;
+  /** The length of `action`; null when Kepler cannot know it before running (EnvHub). */
+  readonly actionDim: number | null;
   /** How many tasks one evaluation covers; episodes are asked for per task. */
   readonly tasks: number;
   /**
@@ -53,6 +54,8 @@ export interface Benchmark {
    * An estimate built on a null is null, because a guessed rate is how a quota runs out unannounced.
    */
   readonly secondsPerEpisodeT4: number | null;
+  /** K31: an EnvHub simulator's `owner/repo@commit`, which `lerobot-eval --env.hub_path` loads. */
+  readonly hubPath?: string;
 }
 
 /**
@@ -102,7 +105,28 @@ export const BENCHMARKS: readonly Benchmark[] = [
   ),
 ];
 
+/** An EnvHub simulator, pinned: a moving branch is never a benchmark. */
+export const ENVHUB_ID = /^envhub:([A-Za-z0-9][\w.-]{0,95}\/[A-Za-z0-9][\w.-]{0,95})@([0-9a-f]{40})$/;
+
 export function benchmarkById(id: string): Benchmark | null {
+  const hub = ENVHUB_ID.exec(id);
+  if (hub !== null && !id.includes('..')) {
+    return {
+      id: id as BenchmarkId,
+      title: `${hub[1]!} (EnvHub)`,
+      envType: 'envhub',
+      envTask: null,
+      extras: [],
+      cameras: [],
+      stateDim: null,
+      actionDim: null,
+      tasks: 1,
+      maxEpisodesPerTask: 500,
+      needsEgl: true,
+      secondsPerEpisodeT4: null,
+      hubPath: `${hub[1]!}@${hub[2]!}`,
+    };
+  }
   return BENCHMARKS.find((benchmark) => benchmark.id === id) ?? null;
 }
 
@@ -153,6 +177,8 @@ export interface ModelTestRequest {
   readonly runner: ModelTestRunner;
   /** For runner 'ssh': an alias from ~/.ssh/config or user@name. */
   readonly host?: string | null;
+  /** K31: the person's consent to run an EnvHub simulator's own code (LeRobot's trust_remote_code). */
+  readonly trustRemoteCode?: boolean;
 }
 
 export type ModelTestState = 'checking' | 'queued' | 'running' | 'collecting' | 'done' | 'refused' | 'failed' | 'cancelled';
@@ -230,7 +256,10 @@ export function requestRefusal(request: ModelTestRequest): string | null {
   }
   if (request.revision !== null && !isRevision(request.revision)) return `"${request.revision}" is not a Hub commit.`;
   const benchmark = benchmarkById(request.benchmark);
-  if (benchmark === null) return `Kepler has no benchmark called "${request.benchmark}".`;
+  if (benchmark === null) return `Kepler has no benchmark called "${request.benchmark}". A simulator of your own is envhub:owner/repo@<40-character commit>.`;
+  if (benchmark.envType === 'envhub' && request.trustRemoteCode !== true) {
+    return `${benchmark.title} runs that repository's own Python code on the machine that tests; say you trust it to go ahead.`;
+  }
   const most = benchmark.maxEpisodesPerTask;
   if (!Number.isInteger(request.episodes) || request.episodes < 1 || request.episodes > most) {
     return most < 500
