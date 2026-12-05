@@ -8,7 +8,7 @@
  *     the pooled spread), flagged at |d| ≥ 0.5, the conventional "medium" shift;
  *   - how many episodes the quality check flags on each side.
  */
-import { rankQuality, readEpisodeSignals, type EpisodeSignal } from './quality.ts';
+import { rankQuality, type EpisodeSignal } from './quality.ts';
 
 export interface FeatureShift {
   readonly feature: string;
@@ -99,6 +99,8 @@ export function diffSignals(leftRoot: string, left: readonly EpisodeSignal[], ri
 }
 
 export async function diffDatasets(leftRoot: string, rightRoot: string): Promise<DatasetDiff> {
-  const [a, b] = await Promise.all([readEpisodeSignals(leftRoot), readEpisodeSignals(rightRoot)]);
+  /** K31: any format on either side (LeRobot, ROS 2 bags, HDF5, RLDS, Zarr), read as the ranking reads it. */
+  const { anyEpisodeSignals } = await import('./any.ts');
+  const [a, b] = await Promise.all([anyEpisodeSignals(leftRoot), anyEpisodeSignals(rightRoot)]);
   return diffSignals(leftRoot, a.signals, rightRoot, b.signals, a.fps || b.fps);
 }

@@ -123,3 +123,14 @@ describe('first launch finds work in every format', () => {
     expect(await one('lerobot')).toEqual([['lerobot', 12, 'pick']]);
   });
 });
+
+describe('comparing two datasets in any format', () => {
+  it('diffs two Zarr datasets and a ROS 2 folder against itself', async () => {
+    const { diffDatasets } = await import('../src/main/data/diff.ts');
+    const zarrDiff = await diffDatasets(path.join(FIX, 'pusht.zarr'), path.join(__dirname, '..', 'fixtures', 'zarr3', 'pusht3.zarr'));
+    expect(zarrDiff).toBeDefined();
+    const takes = path.join(__dirname, '..', 'examples', 'datasets', 'ros2-arm-takes');
+    const same = await diffDatasets(takes, takes);
+    expect(JSON.stringify(same)).toMatch(/8/);
+  });
+});
