@@ -1,0 +1,313 @@
+/**
+ * RLDS / Open X-Embodiment datasets (K31), read without TensorFlow.
+ *
+ * On disk an RLDS dataset is a TFDS folder: `dataset_info.json`, `features.json` and shards named
+ * `<name>-<split>.tfrecord-00000-of-000NN`. A shard is TFRecord framing (a little-endian uint64
+ * length, its masked CRC32C, the bytes, their masked CRC32C) around serialized `tf.train.Example`
+ * protos, one per episode, with each step's fields flattened and concatenated:
+ * `steps/action`, `steps/observation/state`, `steps/is_first`, ...
+ *
+ * Kepler decodes the framing and the three Feature kinds (bytes, float, int64 lists, packed or not)
+ * by hand, checks every record's CRC, and takes:
+ *
+ *   steps     the length of `steps/is_first` (every RLDS episode carries it)
+ *   action    `steps/action`, or the `steps/action/*` parts joined in name order
+ *   state     the `steps/observation/*` float field whose name says state, joint, qpos or proprio
+ *
+ * Images (bytes lists) are skipped. RLDS carries no frame rate, so Open X-Embodiment's common
+ * 10 Hz is assumed unless `dataset_info.json` names one, and the sentence says so.
+ */
+import { readdir, readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import type { DatasetIndex } from '../../shared/lerobot.ts';
+import type { DatasetQuality } from './quality.ts';
+import { recordingIndex, recordingQuality, type RecordedEpisode, type Recording } from './recordings.ts';
+
+// CRC32C (Castagnoli), masked as TFRecord does ---------------------------------------------------
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0x82f63b78 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+export function crc32c(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff]! ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+export function maskedCrc(bytes: Uint8Array): number {
+  const crc = crc32c(bytes);
+  return ((((crc >>> 15) | (crc << 17)) >>> 0) + 0xa282ead8) >>> 0;
+}
+
+/** Every record in a TFRecord buffer; a record whose checksum does not match is refused by name. */
+export function* tfrecords(buffer: Uint8Array, file = 'shard'): Generator<Uint8Array> {
+  const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+  let at = 0;
+  let index = 0;
+  while (at + 12 <= buffer.length) {
+    const length = Number(view.getBigUint64(at, true));
+    const header = buffer.subarray(at, at + 8);
+    if (view.getUint32(at + 8, true) !== maskedCrc(header)) throw new Error(`${file}: record ${String(index)}'s length is corrupt`);
+    const start = at + 12;
+    const data = buffer.subarray(start, start + length);
+    if (data.length !== length || view.getUint32(start + length, true) !== maskedCrc(data)) throw new Error(`${file}: record ${String(index)} is corrupt or cut short`);
+    yield data;
+    at = start + length + 4;
+    index += 1;
+  }
+}
+
+// tf.train.Example, by hand ---------------------------------------------------------------------
+
+export interface FeatureValue {
+  readonly floats?: number[];
+  readonly ints?: number[];
+  readonly bytes?: Uint8Array[];
+}
+
+class Reader {
+  at = 0;
+  constructor(readonly bytes: Uint8Array) {}
+  done(): boolean {
+    return this.at >= this.bytes.length;
+  }
+  varint(): number {
+    let result = 0;
+    let shift = 0;
+    for (;;) {
+      const byte = this.bytes[this.at++]!;
+      result += (byte & 0x7f) * 2 ** shift;
+      if ((byte & 0x80) === 0) return result;
+      shift += 7;
+    }
+  }
+  /** int64 as protobuf writes it; a negative value comes back as its two's-complement number. */
+  int64(): number {
+    const value = this.varint();
+    return value >= 2 ** 63 ? value - 2 ** 64 : value;
+  }
+  slice(): Uint8Array {
+    const length = this.varint();
+    const out = this.bytes.subarray(this.at, this.at + length);
+    this.at += length;
+    return out;
+  }
+  skip(wire: number): void {
+    if (wire === 0) this.varint();
+    else if (wire === 1) this.at += 8;
+    else if (wire === 2) this.slice();
+    else if (wire === 5) this.at += 4;
+    else throw new Error(`unknown protobuf wire type ${String(wire)}`);
+  }
+}
+
+function floats(bytes: Uint8Array): number[] {
+  const out: number[] = [];
+  const reader = new Reader(bytes);
+  while (!reader.done()) {
+    const tag = reader.varint();
+    const field = Math.floor(tag / 8);
+    const wire = tag & 7;
+    if (field === 1 && wire === 2) {
+      const packed = reader.slice();
+      const view = new DataView(packed.buffer, packed.byteOffset, packed.byteLength);
+      for (let i = 0; i + 4 <= packed.length; i += 4) out.push(view.getFloat32(i, true));
+    } else if (field === 1 && wire === 5) {
+      out.push(new DataView(reader.bytes.buffer, reader.bytes.byteOffset + reader.at, 4).getFloat32(0, true));
+      reader.at += 4;
+    } else reader.skip(wire);
+  }
+  return out;
+}
+
+function ints(bytes: Uint8Array): number[] {
+  const out: number[] = [];
+  const reader = new Reader(bytes);
+  while (!reader.done()) {
+    const tag = reader.varint();
+    const field = Math.floor(tag / 8);
+    const wire = tag & 7;
+    if (field === 1 && wire === 2) {
+      const packed = new Reader(reader.slice());
+      while (!packed.done()) out.push(packed.int64());
+    } else if (field === 1 && wire === 0) out.push(reader.int64());
+    else reader.skip(wire);
+  }
+  return out;
+}
+
+function byteList(bytes: Uint8Array): Uint8Array[] {
+  const out: Uint8Array[] = [];
+  const reader = new Reader(bytes);
+  while (!reader.done()) {
+    const tag = reader.varint();
+    if (Math.floor(tag / 8) === 1 && (tag & 7) === 2) out.push(reader.slice());
+    else reader.skip(tag & 7);
+  }
+  return out;
+}
+
+function featureValue(bytes: Uint8Array): FeatureValue {
+  const reader = new Reader(bytes);
+  while (!reader.done()) {
+    const tag = reader.varint();
+    const field = Math.floor(tag / 8);
+    const wire = tag & 7;
+    if (wire !== 2) {
+      reader.skip(wire);
+      continue;
+    }
+    const inner = reader.slice();
+    if (field === 1) return { bytes: byteList(inner) };
+    if (field === 2) return { floats: floats(inner) };
+    if (field === 3) return { ints: ints(inner) };
+  }
+  return {};
+}
+
+/** A serialized tf.train.Example as its feature map. */
+export function parseExample(bytes: Uint8Array): Map<string, FeatureValue> {
+  const features = new Map<string, FeatureValue>();
+  const example = new Reader(bytes);
+  while (!example.done()) {
+    const tag = example.varint();
+    if (Math.floor(tag / 8) !== 1 || (tag & 7) !== 2) {
+      example.skip(tag & 7);
+      continue;
+    }
+    const map = new Reader(example.slice());
+    while (!map.done()) {
+      const entryTag = map.varint();
+      if (Math.floor(entryTag / 8) !== 1 || (entryTag & 7) !== 2) {
+        map.skip(entryTag & 7);
+        continue;
+      }
+      const entry = new Reader(map.slice());
+      let key = '';
+      let value: FeatureValue = {};
+      while (!entry.done()) {
+        const fieldTag = entry.varint();
+        const field = Math.floor(fieldTag / 8);
+        if (field === 1 && (fieldTag & 7) === 2) key = new TextDecoder().decode(entry.slice());
+        else if (field === 2 && (fieldTag & 7) === 2) value = featureValue(entry.slice());
+        else entry.skip(fieldTag & 7);
+      }
+      features.set(key, value);
+    }
+  }
+  return features;
+}
+
+// The dataset -------------------------------------------------------------------------------------
+
+const SHARD = /\.tfrecord(-\d+-of-\d+)?$/;
+
+/** The shards of a TFDS folder (dataset_info.json beside them), searched two levels down. */
+export async function rldsShards(root: string): Promise<string[]> {
+  const found: string[] = [];
+  const visit = async (folder: string, depth: number): Promise<void> => {
+    const names = (await readdir(folder).catch(() => [] as string[])).sort();
+    if (names.includes('dataset_info.json')) for (const name of names) if (SHARD.test(name)) found.push(path.join(folder, name));
+    if (depth < 2) {
+      for (const name of names) {
+        if (name.startsWith('.')) continue;
+        const full = path.join(folder, name);
+        if ((await stat(full).catch(() => null))?.isDirectory() === true) await visit(full, depth + 1);
+      }
+    }
+  };
+  const info = await stat(root).catch(() => null);
+  if (info?.isDirectory() === true) await visit(root, 0);
+  return found;
+}
+
+export async function isRldsDataset(root: string): Promise<boolean> {
+  return (await rldsShards(root)).length > 0;
+}
+
+const STATE_NAME = /state|joint|qpos|proprio/i;
+
+function asRows(values: readonly number[], steps: number): number[][] {
+  const width = Math.floor(values.length / steps);
+  return Array.from({ length: steps }, (_, i) => values.slice(i * width, (i + 1) * width));
+}
+
+function episodeOf(features: Map<string, FeatureValue>, name: string, fps: number): { episode: RecordedEpisode; source: string } | null {
+  const steps = features.get('steps/is_first')?.ints?.length ?? features.get('steps/is_last')?.ints?.length ?? 0;
+  if (steps === 0) return null;
+  const direct = features.get('steps/action')?.floats;
+  const parts = [...features.keys()].filter((key) => key.startsWith('steps/action/') && features.get(key)?.floats !== undefined).sort();
+  let action: number[][] | null = null;
+  let actionName = '';
+  if (direct !== undefined && direct.length >= steps) {
+    action = asRows(direct, steps);
+    actionName = 'steps/action';
+  } else if (parts.length > 0) {
+    const split = parts.map((key) => asRows(features.get(key)!.floats!, steps));
+    action = Array.from({ length: steps }, (_, i) => split.flatMap((rows) => rows[i]!));
+    actionName = parts.join(' + ');
+  }
+  const stateKey = [...features.keys()]
+    .filter((key) => key.startsWith('steps/observation/') && features.get(key)?.floats !== undefined && STATE_NAME.test(key.slice('steps/observation/'.length)))
+    .sort((a, b) => Number(/joint/i.test(b)) - Number(/joint/i.test(a)))[0];
+  const state = stateKey === undefined ? null : asRows(features.get(stateKey)!.floats!, steps);
+  if (action === null && state === null) return null;
+  const states = state ?? action!;
+  return {
+    episode: { name, timestamps: Array.from({ length: steps }, (_, i) => i / fps), states, actions: action ?? states, motionOnly: action === null },
+    source: `state ${stateKey ?? actionName}${action === null ? '' : `, action ${actionName}`}`,
+  };
+}
+
+export async function readRldsDataset(root: string, budgetMs = 20_000): Promise<Recording> {
+  const started = Date.now();
+  const shards = await rldsShards(root);
+  let fps: number | null = null;
+  const info = shards[0] === undefined ? null : await readFile(path.join(path.dirname(shards[0]), 'dataset_info.json'), 'utf8').catch(() => null);
+  if (info !== null) {
+    const match = /"(?:control_frequency|fps|frequency_hz)"\s*:\s*"?([\d.]+)/.exec(info);
+    if (match !== null && Number(match[1]) > 0) fps = Number(match[1]);
+  }
+  const rate = fps ?? 10;
+  const episodes: RecordedEpisode[] = [];
+  let source = '';
+  let total = 0;
+  for (const shard of shards) {
+    if (Date.now() - started > budgetMs) break;
+    const buffer = new Uint8Array(await readFile(shard));
+    let index = 0;
+    for (const record of tfrecords(buffer, path.basename(shard))) {
+      total += 1;
+      const read = episodeOf(parseExample(record), `${path.basename(shard).replace(SHARD, '')}#${String(index)}`, rate);
+      if (read !== null) {
+        episodes.push(read.episode);
+        source ||= read.source;
+      }
+      index += 1;
+    }
+  }
+  return {
+    kind: 'rlds',
+    root,
+    episodes,
+    total,
+    fps: rate,
+    source: source || 'no action or state found',
+    assumedFps: fps === null ? "RLDS carries no frame rate, so Open X-Embodiment's common 10 Hz was assumed." : null,
+  };
+}
+
+export async function rldsQuality(root: string, budgetMs = 20_000): Promise<DatasetQuality> {
+  return recordingQuality(await readRldsDataset(root, budgetMs));
+}
+
+export async function rldsDatasetIndex(root: string): Promise<DatasetIndex> {
+  return recordingIndex(await readRldsDataset(root, 60_000));
+}

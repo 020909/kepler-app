@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import path from 'node:path';
 import type { IpcMain } from 'electron';
@@ -10,6 +11,7 @@ import { diffDatasets, type DatasetDiff } from '../data/diff.ts';
 import { isMcapRecording, mcapQuality, readMcapRecording } from '../data/mcap.ts';
 import { hdf5Quality, isHdf5Dataset, readHdf5Dataset } from '../data/hdf5.ts';
 import { signalsOf } from '../data/recordings.ts';
+import { isRldsDataset, readRldsDataset, rldsQuality } from '../data/rlds.ts';
 import { readEpisodeSignals, type EpisodeSignal } from '../data/quality.ts';
 import type { ExclusionReason } from '../../shared/exclusion.ts';
 
@@ -54,8 +56,10 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
   /** K31: a folder of MCAP recordings gets the same ranking as a LeRobot dataset. */
   ipcMain.handle(DATA_QUALITY, async (_event, raw: { root?: unknown }): Promise<DatasetQuality> => {
     const root = folder(raw?.root);
+    if (existsSync(path.join(root, 'meta', 'info.json'))) return datasetQuality(root);
     if (await isMcapRecording(root)) return mcapQuality(root);
     if (await isHdf5Dataset(root)) return hdf5Quality(root);
+    if (await isRldsDataset(root)) return rldsQuality(root);
     return datasetQuality(root);
   });
   /**
@@ -88,7 +92,9 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
     if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;
     const root = raw.root;
     if (plotted === null || plotted.root !== root) {
-      const read = (await isHdf5Dataset(root))
+      const read = (await isRldsDataset(root))
+        ? await readRldsDataset(root).then((recording) => ({ signals: signalsOf(recording) })).catch(() => ({ signals: [] as EpisodeSignal[] }))
+        : (await isHdf5Dataset(root))
         ? await readHdf5Dataset(root).then((recording) => ({ signals: signalsOf(recording) })).catch(() => ({ signals: [] as EpisodeSignal[] }))
         : (await isMcapRecording(root))
         ? await readMcapRecording(root)

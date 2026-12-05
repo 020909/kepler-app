@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { existsSync } from 'node:fs';
 import type {ActionContext} from '../actions/index.ts';
 import type {ActionPreview, ActionReceipt, WorkspaceActionId} from '../../shared/actions.ts';
 import type {AllocateRequest, BudgetReport} from '../../shared/governor.ts';
@@ -29,15 +31,20 @@ import {readDatasetIndex} from '../lerobot/index.ts';
 import {recompute} from '../loop/index.ts';
 import { isMcapRecording, mcapDatasetIndex } from '../data/mcap.ts';
 import { hdf5DatasetIndex, isHdf5Dataset } from '../data/hdf5.ts';
+import { isRldsDataset, rldsDatasetIndex } from '../data/rlds.ts';
 
 export async function openDataset(root: string): Promise<DatasetIndex> {
   if (typeof root !== 'string' || root.trim() === '') {
     throw new Error('Kepler needs a folder to open');
   }
+  /** A LeRobot dataset is read as one, whatever else lies in its folder. */
+  if (existsSync(path.join(root, 'meta', 'info.json'))) return readDatasetIndex(root);
   /** K31: a folder of ROS 2 / MCAP recordings opens as a dataset, one episode per recording. */
   if (await isMcapRecording(root)) return mcapDatasetIndex(root);
   /** K31: robomimic, LIBERO, ALOHA and DROID HDF5 open the same way. */
   if (await isHdf5Dataset(root)) return hdf5DatasetIndex(root);
+  /** K31: RLDS / Open X-Embodiment shards, read without TensorFlow. */
+  if (await isRldsDataset(root)) return rldsDatasetIndex(root);
   return readDatasetIndex(root);
 }
 

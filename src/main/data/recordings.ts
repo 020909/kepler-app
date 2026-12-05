@@ -4,6 +4,7 @@
  *
  *   mcap   ROS 2 / Isaac ROS recordings (src/main/data/mcap.ts)
  *   hdf5   robomimic, LIBERO, ALOHA and DROID datasets (src/main/data/hdf5.ts)
+ *   rlds   RLDS / Open X-Embodiment TFDS shards (src/main/data/rlds.ts)
  */
 import path from 'node:path';
 import type { DatasetIndex } from '../../shared/lerobot.ts';
@@ -20,7 +21,7 @@ export interface RecordedEpisode {
 }
 
 export interface Recording {
-  readonly kind: 'mcap' | 'hdf5';
+  readonly kind: 'mcap' | 'hdf5' | 'rlds';
   readonly root: string;
   readonly episodes: readonly RecordedEpisode[];
   /** Episodes on disk, read or not (a time budget may stop short). */
@@ -41,7 +42,7 @@ export function recordingQuality(recording: Recording): DatasetQuality {
   const flagged = ranked.filter((episode) => episode.flags.length > 0).length;
   const unread = Math.max(0, recording.total - recording.episodes.length);
   const motionOnly = recording.episodes.filter((episode) => episode.motionOnly).length;
-  const label = recording.kind === 'mcap' ? 'MCAP recordings' : 'HDF5 episodes';
+  const label = recording.kind === 'mcap' ? 'MCAP recordings' : recording.kind === 'rlds' ? 'RLDS episodes' : 'HDF5 episodes';
   return {
     root: recording.root,
     fps: recording.fps,
@@ -73,7 +74,7 @@ export function recordingIndex(recording: Recording): DatasetIndex {
       totalTasks: rows.length,
       chunksSize: rows.length,
       fps: recording.fps,
-      dataPath: recording.kind === 'mcap' ? '{episode}.mcap' : '{episode}.hdf5',
+      dataPath: recording.kind === 'mcap' ? '{episode}.mcap' : recording.kind === 'rlds' ? '{shard}.tfrecord' : '{episode}.hdf5',
       videoPath: null,
       splits: {},
       features: {
