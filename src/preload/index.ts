@@ -890,6 +890,9 @@ const bridge: KeplerBridge = {
   modelTestImport(request) {
     return ipcRenderer.invoke('kepler:model-test:import', request);
   },
+  exampleDatasets() {
+    return ipcRenderer.invoke('kepler:examples:datasets');
+  },
   modelTestExamples() {
     return ipcRenderer.invoke('kepler:model-test:examples');
   },

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge } from 'lucide-react';
+import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge, Radio } from 'lucide-react';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
@@ -636,6 +636,30 @@ export function LoopStation(): JSX.Element {
                   </span>
                   <span className="loop-card-title">Test a model</span>
                   <span className="loop-card-line">see a real run: diffusion_pusht on PushT</span>
+                </button>
+              )}
+              {/* K31: robotics teams record in ROS 2; one click opens real MCAP recordings, ranked worst first. */}
+              {intent === 'ask' || typeof window === 'undefined' || typeof window.kepler?.exampleDatasets !== 'function' ? null : (
+                <button
+                  type="button"
+                  role="listitem"
+                  className="loop-chip loop-card"
+                  data-loop-example="ros2-recording"
+                  title="Eight ROS 2 recordings (MCAP: joint states and arm commands). Kepler ranks them for idle time, shaky motion and frozen joints, worst first. Your own .mcap, HDF5 or RLDS folders open the same way."
+                  onClick={() => {
+                    void window.kepler!.exampleDatasets!().then((found) => {
+                      const ros = found.find((one) => one.name.startsWith('ros2'));
+                      if (ros === undefined) return;
+                      setStation('data');
+                      void useKeplerStore.getState().openDataset(ros.path);
+                    });
+                  }}
+                >
+                  <span className="loop-card-icon" aria-hidden="true">
+                    <Radio size={16} strokeWidth={1.6} />
+                  </span>
+                  <span className="loop-card-title">Open a ROS 2 recording</span>
+                  <span className="loop-card-line">eight arm takes in MCAP, ranked worst first</span>
                 </button>
               )}
               {(intent === 'ask' ? QUESTIONS : EXAMPLES).map((example) => (

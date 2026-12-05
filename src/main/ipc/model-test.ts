@@ -9,7 +9,7 @@
  * moving while the page is closed and a restart picks it up from `<userData>/model-tests.json`.
  */
 import { statSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { IpcMain } from 'electron';
 import type { AttemptBook } from '../attempts/index.ts';
@@ -47,6 +47,8 @@ export const MODEL_TEST_LIST = 'kepler:model-test:list';
 export const MODEL_TEST_IMPORT = 'kepler:model-test:import';
 /** K31 (DX-D3): the real results Kepler ships, shown before a person has run one. */
 export const MODEL_TEST_EXAMPLES = 'kepler:model-test:examples';
+/** K31: the example datasets Kepler ships (ROS 2 recordings), by absolute path, for one-click opening. */
+export const EXAMPLE_DATASETS = 'kepler:examples:datasets';
 export const MODEL_TEST_CANCEL = 'kepler:model-test:cancel';
 export const MODEL_TEST_SCORE = 'kepler:model-test:score';
 export const MODEL_TEST_COMPARE = 'kepler:model-test:compare';
@@ -198,6 +200,11 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     return file === undefined ? null : tests.importInspect(file, projectFolder(raw?.project));
   });
   ipcMain.handle(MODEL_TEST_EXAMPLES, (): Promise<ModelTestRecord[]> => readExamples(deps.simRoot));
+  ipcMain.handle(EXAMPLE_DATASETS, async (): Promise<{ name: string; path: string }[]> => {
+    const base = path.join(deps.simRoot, 'examples', 'datasets');
+    const names = await readdir(base).catch(() => [] as string[]);
+    return names.filter((name) => !name.startsWith('.')).sort().map((name) => ({ name, path: path.join(base, name) }));
+  });
   ipcMain.handle(MODEL_TEST_CANCEL, (_event, raw: { id?: unknown }): Promise<ModelTestRecord> => tests.cancel(String(raw?.id ?? '')));
   ipcMain.handle(MODEL_TEST_SCORE, async (_event, raw: { id?: unknown; label?: unknown }): Promise<ModelTestScoreView> =>
     scoreView(await record(raw?.id), raw?.label === 'b' ? 'b' : 'a'),
