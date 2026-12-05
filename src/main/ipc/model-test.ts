@@ -8,6 +8,7 @@
  * Open runs are polled here once a minute (and once at launch), not by the page, so a test keeps
  * moving while the page is closed and a restart picks it up from `<userData>/model-tests.json`.
  */
+import { agreementFromRuns } from '../model-test/sim-real.ts';
 import { failureCounts } from '../model-test/failures.ts';
 import type { FailureCount } from '../../shared/failures.ts';
 import { liveReal, type LiveReading } from '../model-test/live.ts';
@@ -24,7 +25,7 @@ import { readHubToken } from '../hub/index.ts';
 import { KaggleModelTests, type ModelTestCheck, type ModelTestRecord } from '../model-test/kaggle-eval.ts';
 import { readKernelSources, type FineTuneSpec } from '../model-test/kernel.ts';
 import { localRunner } from '../model-test/local-eval.ts';
-import { compareModelTests, scoreRun, type Comparison, type Score } from '../model-test/score.ts';
+import { compareModelTests, realFromSimulation, scoreRun, type Comparison, type Score } from '../model-test/score.ts';
 import { auditSimFaults, withoutFaults, type SimFaultAudit } from '../model-test/sim-faults.ts';
 import { signModelTest, type SignedModelTest } from '../model-test/sign.ts';
 import { requestHuman } from '../attestation/presence.ts';
@@ -52,6 +53,10 @@ export const MODEL_TEST_START = 'kepler:model-test:start';
 export const MODEL_TEST_LIST = 'kepler:model-test:list';
 /** K31: trials an operator scored on the real robot. */
 export const MODEL_TEST_REAL = 'kepler:model-test:real';
+/** K31: a real-robot rate tightened by a simulation run on the same starts (prediction-powered inference). */
+export const MODEL_TEST_PPI = 'kepler:model-test:ppi';
+/** K31: whether simulation ranks the team's checkpoints the way the robot does, from runs already there. */
+export const MODEL_TEST_AGREEMENT = 'kepler:model-test:agreement';
 /** K31: the Real robot sheet's reading so far: the interval, or a paired decision against an earlier run. */
 export const MODEL_TEST_REAL_LIVE = 'kepler:model-test:real-live';
 /** K31: a finished test (or two, compared) as Markdown for a pull request or a chat thread. */
@@ -275,6 +280,19 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     }
     if (raw?.pick === true) return { folder: (await pickTeamFolder(event.sender)) ?? (await readTeamFolder(deps.userData)) };
     return { folder: await readTeamFolder(deps.userData) };
+  });
+  ipcMain.handle(MODEL_TEST_PPI, async (_event, raw: { real?: unknown; sim?: unknown } | undefined): Promise<{ line: string; sentence: string }> => {
+    const real = await record(raw?.real);
+    const sim = await record(raw?.sim);
+    if (!real.request.benchmark.startsWith('real:')) throw new Error('Choose a real-robot run to tighten.');
+    if (real.folder === null || sim.folder === null || real.state !== 'done' || sim.state !== 'done') throw new Error('Both runs need to have finished.');
+    const answer = await realFromSimulation(sim.folder, real.folder);
+    return { line: `${answer.line} with simulation`, sentence: answer.sentence };
+  });
+  ipcMain.handle(MODEL_TEST_AGREEMENT, async (): Promise<{ line: string; sentence: string; checkpoints: number } | null> => {
+    const own = await tests.list();
+    const team = await readTeamFolder(deps.userData);
+    return agreementFromRuns(team === null ? own : mergeWithTeam(own, await teamResults(team)));
   });
   ipcMain.handle(MODEL_TEST_REAL_LIVE, async (_event, raw: { trials?: unknown; against?: unknown } | undefined): Promise<LiveReading> => {
     const trials = (Array.isArray(raw?.trials) ? (raw!.trials as Record<string, unknown>[]) : []).slice(0, 5000).map((trial) => ({
@@ -517,6 +535,32 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
         return { id: run.id, line: run.line, sentence: run.sentence, score: score.sentence };
       },
       unexpected: (detail) => `could not import those results (${detail})`,
+    }),
+    tool({
+      name: 'sim_to_real',
+      description:
+        "How simulation relates to the real robot, from runs already finished. With real and sim: the real-robot success rate tightened by a simulation run on the same starts (prediction-powered inference; unbiased however wrong the simulator is). With neither: whether simulation ranks the team's checkpoints the way the robot does (Kendall's tau over checkpoints with both a real and a simulation run under the same model name).",
+      channel: MODEL_TEST_AGREEMENT,
+      surface: 'With simulation… on a real-robot result, and the line above Model tests',
+      properties: {
+        real: { type: 'string', description: 'a finished real-robot run id (Real robot… or recordReal)' },
+        sim: { type: 'string', description: 'a finished simulation run id on the same tasks and seeds' },
+      },
+      call: async (args) => {
+        const tests = modelTests(deps);
+        const realId = stringArg(args, 'real');
+        const simId = stringArg(args, 'sim');
+        if (realId !== '' || simId !== '') {
+          const real = await tests.get(realId);
+          const sim = await tests.get(simId);
+          if (real === null || sim === null || real.folder === null || sim.folder === null) return { sentence: 'Give a finished real-robot run and a finished simulation run.' };
+          const answer = await realFromSimulation(sim.folder, real.folder);
+          return { line: answer.line, sentence: answer.sentence };
+        }
+        const agreement = await agreementFromRuns(await tests.list());
+        return agreement ?? { sentence: 'Fewer than two checkpoints have both a real-robot run and a simulation run under the same model name.' };
+      },
+      unexpected: (detail) => `could not relate simulation to the robot (${detail})`,
     }),
     tool({
       name: 'model_test_report',

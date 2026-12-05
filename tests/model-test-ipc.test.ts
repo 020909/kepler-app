@@ -20,6 +20,8 @@ import {
   MODEL_TEST_FINETUNE,
   MODEL_TEST_LIST,
   MODEL_TEST_REAL,
+  MODEL_TEST_PPI,
+  MODEL_TEST_AGREEMENT,
   MODEL_TEST_REAL_LIVE,
   MODEL_TEST_REPORT,
   MODEL_TEST_SHARE,
@@ -39,12 +41,12 @@ const folder = mkdtempSync(path.join(tmpdir(), 'kepler-model-test-ipc-'));
 const deps = { userData: folder, simRoot: path.join(__dirname, '..'), attempts: new AttemptBook({ file: path.join(folder, 'attempts.db') }) };
 
 describe('the model-test channels', () => {
-  it('mounts all seventeen, and each refuses a page that is not Kepler’s', async () => {
+  it('mounts all nineteen, and each refuses a page that is not Kepler’s', async () => {
     const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>();
     const ipc = { handle: (channel: string, fn: (event: unknown, ...args: unknown[]) => unknown) => handlers.set(channel, fn), on: vi.fn() };
     registerModelTestIpc(guardedIpc(ipc as never, (url) => url === 'kepler'), deps);
     expect([...handlers.keys()].sort()).toEqual(
-      [EXAMPLE_DATASETS, MODEL_TEST_CANCEL, MODEL_TEST_CHECK, MODEL_TEST_COMPARE, MODEL_TEST_EXAMPLES, MODEL_TEST_FINETUNE, MODEL_TEST_IMPORT, MODEL_TEST_LIST, MODEL_TEST_REAL, MODEL_TEST_REAL_LIVE, MODEL_TEST_REPORT, MODEL_TEST_SCORE, MODEL_TEST_SEARCH, MODEL_TEST_SHARE, MODEL_TEST_SIGN, MODEL_TEST_START, TEAM_FOLDER].sort(),
+      [EXAMPLE_DATASETS, MODEL_TEST_CANCEL, MODEL_TEST_CHECK, MODEL_TEST_COMPARE, MODEL_TEST_EXAMPLES, MODEL_TEST_FINETUNE, MODEL_TEST_IMPORT, MODEL_TEST_LIST, MODEL_TEST_REAL, MODEL_TEST_PPI, MODEL_TEST_AGREEMENT, MODEL_TEST_REAL_LIVE, MODEL_TEST_REPORT, MODEL_TEST_SCORE, MODEL_TEST_SEARCH, MODEL_TEST_SHARE, MODEL_TEST_SIGN, MODEL_TEST_START, TEAM_FOLDER].sort(),
     );
     for (const handler of handlers.values()) {
       expect(() => handler({ senderFrame: { url: 'https://example.com' } }, {})).toThrow(/refused/);
@@ -94,7 +96,7 @@ describe('the agent tools and the skill over them', () => {
     expect(test.spec.input.required).toEqual(['model', 'benchmark']);
     expect(Object.keys(test.spec.input.properties).sort()).toEqual(['benchmark', 'compare_with', 'episodes', 'host', 'model', 'slurm']);
     expect(test.spec.channel).toBe(MODEL_TEST_START);
-    expect(tools.map((entry) => entry.spec.name)).toEqual(['test_model', 'fine_tune_and_test', 'model_test_status', 'import_results', 'model_test_report']);
+    expect(tools.map((entry) => entry.spec.name)).toEqual(['test_model', 'fine_tune_and_test', 'model_test_status', 'import_results', 'sim_to_real', 'model_test_report']);
   });
 
   it('refuses a bad tool call in one sentence without starting anything', async () => {

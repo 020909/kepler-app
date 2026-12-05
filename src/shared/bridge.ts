@@ -828,6 +828,10 @@ export interface KeplerBridge {
     readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null; readonly mode?: string | null }[];
     readonly project: string | null;
   }): Promise<ModelTestRecord>;
+  /** K31: a real-robot rate tightened by a simulation run on the same starts. */
+  modelTestPpi?(request: { readonly real: string; readonly sim: string }): Promise<{ readonly line: string; readonly sentence: string }>;
+  /** K31: whether simulation ranks the checkpoints as the robot does; null until two have both. */
+  modelTestAgreement?(): Promise<{ readonly line: string; readonly sentence: string; readonly checkpoints: number } | null>;
   /** K31: the Real robot sheet's live reading: the interval so far, or a paired decision against an earlier run. */
   modelTestRealLive?(request: {
     readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null }[];

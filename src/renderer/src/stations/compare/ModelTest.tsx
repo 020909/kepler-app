@@ -492,10 +492,30 @@ export function ModelTestRuns(props: {
   readonly selected: string | null;
   readonly onSelect: (id: string) => void;
 }): JSX.Element | null {
+  const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  /** K31: whether simulation ranks these checkpoints as the robot does, once two have both. */
+  const [agreement, setAgreement] = useState<{ line: string; sentence: string } | null>(null);
+  const finished = props.runs.filter((run) => run.state === 'done').length;
+  useEffect(() => {
+    if (typeof bridge?.modelTestAgreement !== 'function') return undefined;
+    let cancelled = false;
+    void bridge
+      .modelTestAgreement()
+      .then((answer) => !cancelled && setAgreement(answer))
+      .catch(() => !cancelled && setAgreement(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [bridge, finished]);
   if (props.runs.length === 0) return null;
   return (
     <section className="model-test-runs" aria-label="Model tests">
       <p className="model-test-label">{props.runs.every(isExampleRun) ? 'Example · a real run on a Kaggle T4' : 'Model tests'}</p>
+      {agreement === null ? null : (
+        <p className="model-test-faults" data-model-test-agreement title={agreement.sentence}>
+          {agreement.line}
+        </p>
+      )}
       <ul>
         {props.runs.slice(0, 6).map((run) => (
           <li key={run.id}>
@@ -530,6 +550,18 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
     (other) => other.id !== run.id && other.state === 'done' && other.compareWith === null && other.request.benchmark === run.request.benchmark,
   );
   const againstRun = candidates.find((other) => other.id === against) ?? null;
+  /** K31: a real-robot run tightened by a simulation run on the same starts. */
+  const isReal = run.request.benchmark.startsWith('real:');
+  const simRuns = (props.others ?? []).filter((other) => other.state === 'done' && other.compareWith === null && !other.request.benchmark.startsWith('real:'));
+  const [ppi, setPpi] = useState<{ line: string; sentence: string } | null>(null);
+  const [simPicking, setSimPicking] = useState(false);
+  const tighten = (simId: string): void => {
+    setSimPicking(false);
+    void bridge
+      ?.modelTestPpi?.({ real: run.id, sim: simId })
+      .then(setPpi)
+      .catch((error: unknown) => setNote(refusalSentence(error)));
+  };
 
   useEffect(() => {
     setView(null);
@@ -563,6 +595,8 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   useEffect(() => {
     setAgainst(null);
     setPicking(false);
+    setPpi(null);
+    setSimPicking(false);
   }, [run.id]);
 
   const share = async (): Promise<void> => {
@@ -678,6 +712,23 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 ) : null}
               </details>
             ) : null}
+            {!isReal || simRuns.length === 0 || typeof bridge?.modelTestPpi !== 'function' ? null : (
+              <details className="model-test-open" data-model-test-ppi-pick open={simPicking} onToggle={(event) => setSimPicking(event.currentTarget.open)}>
+                <summary title="Tighten this real-robot rate with a simulation run on the same starts: still unbiased however wrong the simulator is">With simulation…</summary>
+                {simPicking ? (
+                  <ul className="model-test-sheet model-test-runs" aria-label="Simulation runs">
+                    {simRuns.map((other) => (
+                      <li key={other.id}>
+                        <button type="button" className="model-test-row" data-model-test-sim={other.id} title={other.sentence} onClick={() => tighten(other.id)}>
+                          <span className="model-test-row-model">{modelLabel(other.request.modelId)}</span>
+                          <span className="model-test-row-line">{`${benchmarkById(other.request.benchmark)?.title ?? other.request.benchmark} · ${other.line}`}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </details>
+            )}
             {typeof bridge?.modelTestReport !== 'function' ? null : (
               <button
                 type="button"
@@ -751,6 +802,9 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                   : `${percent(view.withoutFaults.successes / view.withoutFaults.episodes)} without ${view.withoutFaults.removed} simulator fault${view.withoutFaults.removed === 1 ? '' : 's'}`}
               </p>
             </div>
+          )}
+          {ppi === null ? null : (
+            <p className="model-test-faults" data-model-test-ppi title={ppi.sentence}>{ppi.line}</p>
           )}
           {view.failures === undefined || view.failures === null || view.failures.length === 0 || (comparison !== null && comparison.ok) ? null : (
             <p className="model-test-faults" data-model-test-failures title="Why trials failed, as the operator recorded them on the robot">{`Failures: ${failureLine(view.failures)}`}</p>
