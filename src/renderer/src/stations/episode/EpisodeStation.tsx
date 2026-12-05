@@ -478,6 +478,9 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   const arrivalOffset = arrivalFrame !== null && fps > 0 ? arrivalFrame / fps : 0;
   /** K31: a team's own recording (ROS 2, HDF5, RLDS, Zarr), as opposed to a LeRobot dataset. */
   const isRecording = dataset.status === 'ready' && ['mcap', 'hdf5', 'rlds', 'zarr'].includes(dataset.index.info.codebaseVersion);
+  /** K31: the recording's camera time, where the joint plot's playhead stands for a recording. */
+  const [frameSeconds, setFrameSeconds] = useState(0);
+  useEffect(() => setFrameSeconds(0), [row?.index]);
 
   // The corpus the query is scored over. The capture harness names one; the application
   // A capture may bring a corpus AND a condition; otherwise the builder below states the condition
@@ -570,10 +573,10 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
               </p>
             </>
           )}
-          <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={arrivalOffset} />
+          <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={isRecording ? frameSeconds : arrivalOffset} />
           {/* K31: a recording's own camera (ROS 2 bags, HDF5, Zarr, RLDS), scrubbed beside its joints. */}
           {isRecording ? (
-            <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} />
+            <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} onTime={setFrameSeconds} />
           ) : null}
           {streams.length > 0 ? (
             <div className="station-split">

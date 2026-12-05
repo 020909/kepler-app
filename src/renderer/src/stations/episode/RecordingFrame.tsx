@@ -5,7 +5,13 @@ import { useEffect, useState, type JSX } from 'react';
  * holds at the scrubbed time, shown as recorded (JPEG or PNG), with nothing re-encoded. Renders
  * nothing for a dataset without a compressed camera topic.
  */
-export function RecordingFrame(props: { readonly root: string | null; readonly episode: number | null; readonly seconds: number }): JSX.Element | null {
+export function RecordingFrame(props: {
+  readonly root: string | null;
+  readonly episode: number | null;
+  readonly seconds: number;
+  /** The time of the frame on screen, so the joint plot's playhead can stand at the same moment. */
+  readonly onTime?: (seconds: number) => void;
+}): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [at, setAt] = useState(0);
   const [topic, setTopic] = useState<string | null>(null);
@@ -21,7 +27,11 @@ export function RecordingFrame(props: { readonly root: string | null; readonly e
     let cancelled = false;
     const timer = setTimeout(() => {
       void bridge.dataFrame!({ root: props.root!, episode: props.episode!, seconds: at, ...(topic === null ? {} : { topic }) })
-        .then((answer) => !cancelled && setFrame(answer))
+        .then((answer) => {
+          if (cancelled) return;
+          setFrame(answer);
+          if (answer !== null) props.onTime?.(answer.at);
+        })
         .catch(() => !cancelled && setFrame(null));
     }, 60);
     return () => {
