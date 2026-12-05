@@ -40,6 +40,8 @@ export interface McapEpisode {
   readonly states: readonly (readonly number[])[];
   readonly actions: readonly (readonly number[])[];
   readonly rateHz: number;
+  /** K31: why this recording could not be read; it keeps its place so episode i stays file i. */
+  readonly error?: string;
 }
 
 const ACTION_NAME = /command|cmd|action|target|leader|teleop|goal/i;
@@ -236,7 +238,16 @@ export async function readMcapRecording(root: string, budgetMs = 20_000): Promis
   const episodes: McapEpisode[] = [];
   for (const file of files) {
     if (Date.now() - started > budgetMs) break;
-    episodes.push(await readMcapEpisode(file));
+    /**
+     * A bag the recorder never closed (a crash, a pulled cable, a recording still running) has no
+     * summary or index. It stays in the list, empty and named, rather than failing the folder.
+     */
+    try {
+      episodes.push(await readMcapEpisode(file));
+    } catch (error) {
+      const said = error instanceof Error ? error.message : String(error);
+      episodes.push({ file, stateTopic: null, actionTopic: null, timestamps: [], states: [], actions: [], rateHz: 0, error: said });
+    }
   }
   return { episodes, total: files.length };
 }
@@ -249,19 +260,20 @@ function median(values: readonly number[]): number {
 /** The same quality ranking a LeRobot dataset gets, on a folder of MCAP recordings. */
 export async function mcapQuality(root: string, budgetMs = 20_000): Promise<DatasetQuality> {
   const { episodes, total } = await readMcapRecording(root, budgetMs);
-  const fps = Math.round(median(episodes.map((episode) => episode.rateHz)));
+  const fps = Math.round(median(episodes.filter((episode) => episode.error === undefined).map((episode) => episode.rateHz)));
+  const broken = episodes.filter((episode) => episode.error !== undefined);
   const signals: EpisodeSignal[] = episodes.map((episode, index) => ({ episode: index, timestamps: episode.timestamps, states: episode.states, actions: episode.actions }));
   const ranked = rankQuality(signals.filter((signal) => signal.actions.length > 0), fps);
   const flagged = ranked.filter((episode) => episode.flags.length > 0).length;
   const unread = Math.max(0, total - episodes.length);
-  const noAction = episodes.filter((episode) => episode.actionTopic === null).length;
+  const noAction = episodes.filter((episode) => episode.actionTopic === null && episode.error === undefined).length;
   return {
     root,
     fps,
     episodes: ranked,
     unread,
     line: flagged === 0 ? `No quality flags in ${String(ranked.length)} recordings` : `${String(flagged)} of ${String(ranked.length)} recordings flagged`,
-    sentence: `Kepler read ${String(ranked.length)} MCAP recordings (state ${episodes[0]?.stateTopic ?? 'none'}${episodes[0]?.actionTopic ? `, action ${episodes[0].actionTopic}` : ''}) at about ${String(fps)} Hz and ranked them for idle time, frozen joints, smoothness, shaky motion, dropped frames, clipped commands and length.${noAction > 0 ? ` ${String(noAction)} had no command topic, so their recorded motion was ranked instead.` : ''}${unread > 0 ? ` ${String(unread)} were not read within the time budget.` : ''}`,
+    sentence: `Kepler read ${String(ranked.length)} MCAP recordings (state ${episodes[0]?.stateTopic ?? 'none'}${episodes[0]?.actionTopic ? `, action ${episodes[0].actionTopic}` : ''}) at about ${String(fps)} Hz and ranked them for idle time, frozen joints, smoothness, shaky motion, dropped frames, clipped commands and length.${noAction > 0 ? ` ${String(noAction)} had no command topic, so their recorded motion was ranked instead.` : ''}${unread > 0 ? ` ${String(unread)} were not read within the time budget.` : ''}${broken.length > 0 ? ` ${String(broken.length)} could not be read (${broken.map((episode) => path.basename(episode.file)).slice(0, 3).join(', ')}${broken.length > 3 ? ', …' : ''}): a recording the recorder never closed has no index; \`mcap recover\` repairs it.` : ''}`,
   };
 }
 
@@ -269,7 +281,8 @@ export async function mcapQuality(root: string, budgetMs = 20_000): Promise<Data
 export async function mcapDatasetIndex(root: string): Promise<DatasetIndex> {
   const { episodes } = await readMcapRecording(root, 60_000);
   if (episodes.length === 0) throw new Error(`there is no .mcap recording under ${root}`);
-  const fps = Math.round(median(episodes.map((episode) => episode.rateHz)));
+  if (episodes.every((episode) => episode.error !== undefined)) throw new Error(`no recording under ${root} could be read: ${episodes[0]!.error!}`);
+  const fps = Math.round(median(episodes.filter((episode) => episode.error === undefined).map((episode) => episode.rateHz)));
   let from = 0;
   const rows = episodes.map((episode, index) => {
     const length = episode.timestamps.length;

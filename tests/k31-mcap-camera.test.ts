@@ -53,3 +53,23 @@ describe('a ROS 2 recording’s camera', () => {
     expect(await mcapFrameAt(path.join(__dirname, '..', 'fixtures', 'mcap', 'arm-takes', 'take-01.mcap'), 1)).toBeNull();
   });
 });
+
+describe('a bag the recorder never closed', () => {
+  it('keeps its place, empty and named, and the folder still opens', async () => {
+    const { copyFileSync, mkdtempSync, readFileSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { mcapQuality, mcapDatasetIndex } = await import('../src/main/data/mcap.ts');
+    const root = mkdtempSync(path.join(tmpdir(), 'kepler-mcap-broken-'));
+    const takes = path.join(__dirname, '..', 'fixtures', 'mcap', 'arm-takes');
+    copyFileSync(path.join(takes, 'take-01.mcap'), path.join(root, 'a-take.mcap'));
+    const whole = readFileSync(path.join(takes, 'take-02.mcap'));
+    /** Cut before the summary: what a crashed recorder leaves behind. */
+    writeFileSync(path.join(root, 'b-crashed.mcap'), whole.subarray(0, Math.floor(whole.length * 0.6)));
+    copyFileSync(path.join(takes, 'take-03.mcap'), path.join(root, 'c-take.mcap'));
+    const index = await mcapDatasetIndex(root);
+    expect(index.episodes.map((episode) => [episode.tasks[0], episode.length])).toEqual([['a-take', 150], ['b-crashed', 0], ['c-take', 150]]);
+    const quality = await mcapQuality(root);
+    expect(quality.episodes).toHaveLength(2);
+    expect(quality.sentence).toMatch(/1 could not be read \(b-crashed\.mcap\).*mcap recover/);
+  });
+});
