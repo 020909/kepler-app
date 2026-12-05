@@ -197,6 +197,7 @@
 
 .model-test-switch > button {
   height: 24px;
+  white-space: nowrap;
   padding: 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-full);
@@ -561,4 +562,24 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
+}
+
+/*
+ * K31: Watch a run sits at the left of Train's header, so its sheet opens from its left edge;
+ * opened from the right, as Evaluate's do, it ran off the station and lost its first half.
+ */
+.model-test-sheet[data-watch-sheet] {
+  right: auto;
+  left: 0;
+}
+
+/* Three controls on one row in the Watch sheet: the host field takes what is left, never more. */
+.model-test-sheet[data-watch-sheet] .model-test-switches {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.model-test-sheet[data-watch-sheet] .model-test-switches > .model-test-host {
+  flex: 1 1 140px;
+  min-width: 140px;
 }

@@ -291,6 +291,15 @@ const SCENES = {
     rows: '.rail-station[data-station]',
     settle: 3000,
   },
+  /** K31: Train's Watch a run sheet open, with the framework presets. */
+  'watch-sheet-1280x800': {
+    size: [1280, 800],
+    station: 'train',
+    params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') },
+    clicks: ['[data-watch] > summary'],
+    rows: '.rail-station[data-station]',
+    settle: 3000,
+  },
   /** The hover hint over Train's shortened run folder. */
   'hint-train-1280x800': {
     size: [1280, 800],
