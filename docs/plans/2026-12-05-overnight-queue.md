@@ -40,6 +40,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 23. [x] **Zarr datasets** (f6b0acd61): Diffusion Policy's ReplayBuffer (.zarr) and UMI's ZipStore (.zarr.zip) open in Data with quality ranking and joint plot; Blosc lz4/zstd/zlib with byte shuffle, zlib, none; tested against files real zarr wrote.
 
+24. [x] **Training loss beside task success** (7f15a5df9): the checkpoint watch reads the run's TensorBoard or W&B log (no TF, no wandb), shows each checkpoint's loss, and flags loss falling while success fell.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -69,3 +71,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 04:42 item 4 still open: the openpi T4 job has been queued since 00:41 (4 h). A one-line CPU kernel pushed now ran at once, so Kaggle is up and the wait is GPU-side (T4 capacity, or the account's weekly GPU quota spent outside Kepler, which Kepler cannot see). GPU hours spent tonight: 0.
 - 04:50 item 22 done (feae8b43f): queued-for wording from tonight's 4 h wait; gate 3279 passed.
 - 04:59 item 23 done (f6b0acd61): Zarr reader, fixtures from real zarr; gate 3286 passed.
+- 05:08 item 24 done (7f15a5df9): TensorBoard + W&B readers, loss on watch rows, divergence call-out; gate 3290 passed.
