@@ -8,6 +8,7 @@ mod intervals;
 mod multiplicity;
 mod normal;
 mod power;
+mod ppi;
 mod seq;
 
 use serde::Serialize;
@@ -98,6 +99,40 @@ fn handle(request: &Value) -> Result<Response, String> {
                     "difference": result.difference,
                     "low": result.low,
                     "high": result.high,
+                }),
+                ok: true,
+            })
+        }
+        "ppi" => {
+            // K31: a real success rate tightened by simulation on the same seeds.
+            let list = |key: &str| -> Result<Vec<f64>, String> {
+                request
+                    .get(key)
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| format!("the request needs a list called {key}"))?
+                    .iter()
+                    .map(|v| v.as_f64().filter(|x| (0.0..=1.0).contains(x)).ok_or_else(|| format!("{key} holds outcomes from 0 to 1")))
+                    .collect()
+            };
+            let real = list("real")?;
+            let paired = list("pairedSim")?;
+            let unlabeled = list("unlabeledSim")?;
+            let confidence = confidence_of(request)?;
+            if real.len() < 2 || real.len() != paired.len() {
+                return Err("ppi needs at least two real trials, each with its simulation outcome on the same seed".to_string());
+            }
+            let result = ppi::ppi(&real, &paired, &unlabeled, confidence);
+            Ok(Response {
+                method: "prediction-powered-inference-ppi++",
+                values: json!({
+                    "confidence": confidence,
+                    "estimate": result.estimate,
+                    "low": result.low,
+                    "high": result.high,
+                    "lambda": result.lambda,
+                    "gain": result.gain,
+                    "realOnlyLow": result.real_only_low,
+                    "realOnlyHigh": result.real_only_high,
                 }),
                 ok: true,
             })

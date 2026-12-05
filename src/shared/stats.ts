@@ -53,6 +53,7 @@ export interface StatsRequest {
     | 'wilson'
     | 'newcombe'
     | 'tango'
+    | 'ppi'
     | 'mcnemar'
     | 'fisher'
     | 'power'

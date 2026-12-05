@@ -16,7 +16,7 @@
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { clusterWilson, mcnemar, sequence, tango, wilson } from '../stats/index.ts';
+import { clusterWilson, mcnemar, ppi, sequence, tango, wilson } from '../stats/index.ts';
 import { benchmarkById, type BenchmarkId } from '../../shared/model-test.ts';
 
 export interface EpisodeRow {
@@ -321,5 +321,47 @@ export async function compareModelTests(
     stoppedEarly,
     line,
     sentence: `${verdict} on the same ${String(pairs)} episodes (${points(delta)} points, 95% paired interval ${points(lowPoints)} to ${points(highPoints)}, McNemar p = ${test.p.toPrecision(2)}). ${String(bOnly)} episodes only ${second.modelId} solved and ${String(aOnly)} only ${first.modelId} solved; the other ${String(ties)} went the same way for both.${stoppedEarly !== null ? ` The job stopped after ${String(stoppedEarly.episodesPerTask)} of ${String(stoppedEarly.budget)} episodes per task because the answer was already clear.` : ''}`,
+  };
+}
+
+/**
+ * K31: the real robot's success rate, tightened by a simulation run of the same model on the same
+ * seeds. The real run's episodes are paired with the simulation's by (task, seed); the simulation's
+ * other episodes are the cheap, many trials. Unbiased however wrong the simulator is.
+ */
+export async function realFromSimulation(simFolder: string, realFolder: string, labels: { sim?: string; real?: string } = {}): Promise<{
+  readonly estimate: number;
+  readonly low: number;
+  readonly high: number;
+  readonly realOnlyLow: number;
+  readonly realOnlyHigh: number;
+  readonly gain: number;
+  readonly lambda: number;
+  readonly paired: number;
+  readonly simOnly: number;
+  readonly line: string;
+  readonly sentence: string;
+}> {
+  const sim = (await readModelTestFolder(simFolder)).rows.filter((row) => row.label === (labels.sim ?? 'a'));
+  const real = (await readModelTestFolder(realFolder)).rows.filter((row) => row.label === (labels.real ?? 'a'));
+  const simByKey = new Map(sim.map((row) => [episodeKey(row), row.success ? 1 : 0]));
+  const pairs = real.filter((row) => simByKey.has(episodeKey(row)));
+  if (pairs.length < 2) throw new Error('fewer than two real episodes share a task and seed with the simulation run, so there is nothing to pair');
+  const used = new Set(pairs.map(episodeKey));
+  const unlabeled = sim.filter((row) => !used.has(episodeKey(row))).map((row) => (row.success ? 1 : 0));
+  const answer = await ppi({ real: pairs.map((row) => (row.success ? 1 : 0)), pairedSim: pairs.map((row) => simByKey.get(episodeKey(row))!), unlabeledSim: unlabeled });
+  const pct = (value: number): string => `${(value * 100).toFixed(0)}%`;
+  return {
+    estimate: answer.estimate,
+    low: answer.low,
+    high: answer.high,
+    realOnlyLow: answer.realOnlyLow,
+    realOnlyHigh: answer.realOnlyHigh,
+    gain: answer.gain,
+    lambda: answer.lambda,
+    paired: pairs.length,
+    simOnly: unlabeled.length,
+    line: `Real ${pct(answer.estimate)} · ${pct(answer.low)}–${pct(answer.high)}`,
+    sentence: `On the real robot: ${pct(answer.estimate)}, 95% interval ${pct(answer.low)} to ${pct(answer.high)}, from ${String(pairs.length)} real episodes paired with simulation and ${String(unlabeled.length)} more in simulation. The real episodes alone give ${pct(answer.realOnlyLow)} to ${pct(answer.realOnlyHigh)}; the simulation made the interval ${answer.gain.toFixed(1)}× narrower and is weighted ${answer.lambda.toFixed(2)} (0 means it was not trusted). The estimate stays unbiased however wrong the simulator is.`,
   };
 }

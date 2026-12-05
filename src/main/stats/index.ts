@@ -160,6 +160,39 @@ export async function tango(input: {
   };
 }
 
+/**
+ * K31: a real success rate tightened by simulation (prediction-powered inference, PPI++): a few
+ * real trials, their simulation outcomes on the same seeds, and many simulation-only trials.
+ */
+export interface PpiEstimate {
+  readonly estimate: number;
+  readonly low: number;
+  readonly high: number;
+  readonly confidence: number;
+  /** 0 ignores the simulator; 1 trusts it fully. Chosen to minimise the variance. */
+  readonly lambda: number;
+  /** The real-only interval's width over this one's. */
+  readonly gain: number;
+  readonly realOnlyLow: number;
+  readonly realOnlyHigh: number;
+  readonly method: string;
+}
+
+export async function ppi(input: {
+  readonly real: readonly number[];
+  readonly pairedSim: readonly number[];
+  readonly unlabeledSim: readonly number[];
+  readonly confidence?: number;
+}): Promise<PpiEstimate> {
+  return runStats<Omit<PpiEstimate, 'method'>>({
+    method: 'ppi',
+    real: [...input.real],
+    pairedSim: [...input.pairedSim],
+    unlabeledSim: [...input.unlabeledSim],
+    confidence: input.confidence ?? 0.95,
+  });
+}
+
 export async function mcnemar(only1: number, only2: number): Promise<PValue> {
   const answer = await runStats<{ p: number; only1: number; only2: number }>({
     method: 'mcnemar',
