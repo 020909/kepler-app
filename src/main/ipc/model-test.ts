@@ -43,6 +43,8 @@ export const MODEL_TEST_SEARCH = 'kepler:model-test:search';
 export const MODEL_TEST_CHECK = 'kepler:model-test:check';
 export const MODEL_TEST_START = 'kepler:model-test:start';
 export const MODEL_TEST_LIST = 'kepler:model-test:list';
+/** K31: an Inspect Robots log, scored with Kepler's statistics. */
+export const MODEL_TEST_IMPORT = 'kepler:model-test:import';
 /** K31 (DX-D3): the real results Kepler ships, shown before a person has run one. */
 export const MODEL_TEST_EXAMPLES = 'kepler:model-test:examples';
 export const MODEL_TEST_CANCEL = 'kepler:model-test:cancel';
@@ -186,6 +188,14 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     ),
   );
   ipcMain.handle(MODEL_TEST_LIST, (): Promise<ModelTestRecord[]> => tests.list());
+  ipcMain.handle(MODEL_TEST_IMPORT, async (event, raw: { project?: unknown } | undefined): Promise<ModelTestRecord | null> => {
+    const { dialog, BrowserWindow } = await import('electron');
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    const options = { title: 'Import an Inspect Robots log', properties: ['openFile'] as ('openFile')[], filters: [{ name: 'Inspect Robots log', extensions: ['json'] }] };
+    const picked = await (parent === null ? dialog.showOpenDialog(options) : dialog.showOpenDialog(parent, options));
+    const file = picked.canceled ? undefined : picked.filePaths[0];
+    return file === undefined ? null : tests.importInspect(file, projectFolder(raw?.project));
+  });
   ipcMain.handle(MODEL_TEST_EXAMPLES, (): Promise<ModelTestRecord[]> => readExamples(deps.simRoot));
   ipcMain.handle(MODEL_TEST_CANCEL, (_event, raw: { id?: unknown }): Promise<ModelTestRecord> => tests.cancel(String(raw?.id ?? '')));
   ipcMain.handle(MODEL_TEST_SCORE, async (_event, raw: { id?: unknown; label?: unknown }): Promise<ModelTestScoreView> =>

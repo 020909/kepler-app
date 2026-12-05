@@ -523,3 +523,10 @@
 .model-test-sim .model-test-host {
   flex: 1;
 }
+
+/* K31: Import results… beside Test a model. */
+.evaluate-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}

@@ -244,6 +244,13 @@ function comparabilityRefusal(a: ModelTestFolder, b: ModelTestFolder, first: str
   const keysA = new Set(a.rows.filter((row) => row.label === first).map(episodeKey));
   const keysB = new Set(b.rows.filter((row) => row.label === second).map(episodeKey));
   const missing = [...keysA].filter((key) => !keysB.has(key)).length + [...keysB].filter((key) => !keysA.has(key)).length;
+  /**
+   * K31: imported Inspect Robots logs may each leave out errored trials; they are paired on the
+   * trials both scored, and the sentence says how many were left out. Kepler's own runs stay strict.
+   */
+  const imported = ca.pin === 'inspect-robots' && cb.pin === 'inspect-robots';
+  const shared = [...keysA].filter((key) => keysB.has(key)).length;
+  if (imported && shared > 0) return null;
   if (missing > 0) return `${String(missing)} episodes ran in one and not the other (${String(keysA.size)} and ${String(keysB.size)} episodes)`;
   return null;
 }
@@ -270,6 +277,8 @@ export async function compareModelTests(
   let ties = 0;
   for (const row of b.rows.filter((entry) => entry.label === secondLabel)) {
     const theirs = outcome.get(episodeKey(row));
+    /** An episode only one side has is not a pair, never a tie. */
+    if (theirs === undefined) continue;
     if (row.success && theirs === false) bOnly += 1;
     else if (!row.success && theirs === true) aOnly += 1;
     else ties += 1;

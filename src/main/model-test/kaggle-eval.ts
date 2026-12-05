@@ -38,6 +38,7 @@ import {
   isServedModel,
   SERVED_ID,
   type PolicyConfig,
+  type BenchmarkId,
 } from '../../shared/model-test.ts';
 
 /**
@@ -53,6 +54,7 @@ function servedSpec(id: string, config: PolicyConfig | undefined): { protocol: '
   return { protocol: match[1] as 'openpi' | 'gr00t', url: match[2]!, ...(config ?? {}) };
 }
 import { checkpointFolder, inspectLocalCheckpoint } from './local-checkpoint.ts';
+import { importSentence, writeInspectFolder } from '../import/inspect-robots.ts';
 import { localLerobotSupport } from '../../shared/environment.ts';
 
 /** A run as the store keeps it: what the screen shows, plus how to find the job again. */
@@ -345,6 +347,32 @@ export class KaggleModelTests {
       this.deps.book.refused(attemptId, said);
       return this.update(run, { state: 'failed', line: 'Kaggle refused the job', sentence: `${said}.` });
     }
+  }
+
+  // Imported results (K31) -------------------------------------------------------------------------
+
+  /** An Inspect Robots log, scored by Kepler: it lands as a finished test beside the person's own. */
+  async importInspect(file: string, outputRoot?: string): Promise<ModelTestRecord> {
+    const now = this.now();
+    const { day, time } = stamp(now);
+    const id = `ir-${day.replaceAll('-', '')}-${time.replaceAll('-', '')}-${createHash('sha256').update(file + now.toISOString()).digest('hex').slice(0, 6)}`;
+    const into = path.join(outputRoot ?? this.deps.outputRoot(), 'outputs', 'eval', day);
+    const { folder, reading } = await writeInspectFolder(file, into, `${time}_kepler-${id}`);
+    const said = importSentence(reading);
+    return this.put({
+      id,
+      request: { modelId: reading.policy, revision: null, benchmark: `inspect:${reading.task}` as BenchmarkId, episodes: reading.rows.length, seed: 0, runner: 'local' },
+      compareWith: null,
+      state: 'done',
+      folder,
+      startedAt: now.toISOString(),
+      finishedAt: now.toISOString(),
+      line: said.line,
+      sentence: said.sentence,
+      verified: false,
+      kaggle: null,
+      revisions: [reading.checkpoint ?? `log:${reading.sha256.slice(0, 16)}`],
+    });
   }
 
   // On a machine of your own, over SSH (K31) ------------------------------------------------------

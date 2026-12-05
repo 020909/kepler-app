@@ -60,6 +60,30 @@ export function EvaluateStation(): JSX.Element {
   /** A person's own tests, or, until they have one, Kepler's shipped real example. */
   const listed = tests.runs.length > 0 ? tests.runs : tests.examples;
   const shownTest = listed.find((run) => run.id === testId) ?? listed[0] ?? null;
+  /** K31: an Inspect Robots log, scored with Kepler's statistics, lands beside the person's own tests. */
+  const [importNote, setImportNote] = useState<string | null>(null);
+  const importPill =
+    typeof bridge?.modelTestImport !== 'function' ? null : (
+      <button
+        type="button"
+        className="model-test-pill"
+        data-model-test-import
+        title={importNote ?? 'Score an Inspect Robots evaluation log with honest intervals, and compare it trial by trial with another'}
+        onClick={() => {
+          setImportNote(null);
+          void bridge
+            .modelTestImport!({ project: root })
+            .then((run) => {
+              if (run === null) return;
+              setTestId(run.id);
+              tests.refresh();
+            })
+            .catch((error: unknown) => setImportNote(refusalSentence(error)));
+        }}
+      >
+        Import results…
+      </button>
+    );
   const testPill = (
     <details
       className="model-test-open"
@@ -194,7 +218,10 @@ export function EvaluateStation(): JSX.Element {
       <section className="station evaluate" data-evaluate="absent" aria-label="Evaluate">
         <header className="evaluate-head">
           <h1 className="station-title">Evaluate</h1>
-          {testPill}
+          <span className="evaluate-pills">
+            {importPill}
+            {testPill}
+          </span>
         </header>
         {listed.length > 0 ? (
           testSection
@@ -224,7 +251,10 @@ export function EvaluateStation(): JSX.Element {
           <button type="button" className="evaluate-action" data-evaluate-read disabled={state === 'reading'} onClick={() => void read()}>
             Load
           </button>
-          {testPill}
+          <span className="evaluate-pills">
+            {importPill}
+            {testPill}
+          </span>
         </div>
       </header>
 

@@ -809,6 +809,8 @@ export interface KeplerBridge {
   watchAdd?(request: { readonly runDir: string; readonly benchmark: string; readonly episodes: number; readonly runner: 'local' | 'ssh'; readonly host?: string; readonly trustRemoteCode?: boolean }): Promise<unknown>;
   watchRemove?(request: { readonly id: string }): Promise<void>;
   watchTick?(): Promise<WatchView[]>;
+  /** K31: score an Inspect Robots log with Kepler's statistics; null when the picker is cancelled. */
+  modelTestImport?(request: { readonly project: string | null }): Promise<ModelTestRecord | null>;
   /** K31 (DX-D3): the real results Kepler ships; ids start with `example-`. */
   modelTestExamples?(): Promise<ModelTestRecord[]>;
   modelTestCancel(request: { readonly id: string }): Promise<ModelTestRecord>;

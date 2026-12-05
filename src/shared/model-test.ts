@@ -21,7 +21,7 @@ export const LEROBOT_PYTHON_MIN = '3.12';
 export const KAGGLE_SETUP_MINUTES_ESTIMATE = 4;
 
 /** K31: `envhub:owner/repo@<commit>` is a lab's own simulator, packaged for LeRobot's EnvHub. */
-export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10' | `envhub:${string}` | `gym:${string}`;
+export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10' | `envhub:${string}` | `gym:${string}` | `inspect:${string}`;
 
 export interface Benchmark {
   readonly id: BenchmarkId;
@@ -113,7 +113,27 @@ export const ENVHUB_ID = /^envhub:([A-Za-z0-9][\w.-]{0,95}\/[A-Za-z0-9][\w.-]{0,
 /** Any gymnasium simulator: `gym:<pip package>/<EnvId-vN>`; the package is imported to register it. */
 export const GYM_ID = /^gym:([a-z0-9][a-z0-9_.-]{0,63})\/([A-Za-z][\w.:-]{0,95}-v\d+)$/;
 
+/** K31: results imported from an Inspect Robots log, named by its task. */
+export const INSPECT_ID = /^inspect:([\w.:/-]{1,128})$/;
+
 export function benchmarkById(id: string): Benchmark | null {
+  const inspect = INSPECT_ID.exec(id);
+  if (inspect !== null && !id.includes('..')) {
+    return {
+      id: id as BenchmarkId,
+      title: `${inspect[1]!} (Inspect Robots)`,
+      envType: 'inspect',
+      envTask: null,
+      extras: [],
+      cameras: [],
+      stateDim: null,
+      actionDim: null,
+      tasks: 1,
+      maxEpisodesPerTask: 100_000,
+      needsEgl: false,
+      secondsPerEpisodeT4: null,
+    };
+  }
   const gym = GYM_ID.exec(id);
   if (gym !== null) {
     return {
