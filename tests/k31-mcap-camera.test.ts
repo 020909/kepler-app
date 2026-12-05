@@ -50,7 +50,32 @@ describe('a ROS 2 recording’s camera', () => {
   });
 
   it('answers nothing for a recording without a camera', async () => {
-    expect(await mcapFrameAt(path.join(__dirname, '..', 'fixtures', 'mcap', 'arm-takes', 'take-01.mcap'), 1)).toBeNull();
+    const { mkdtempSync } = await import('node:fs');
+    const { open } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { McapWriter } = await import('@mcap/core');
+    const { FileHandleWritable } = await import('@mcap/nodejs');
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'kepler-no-camera-')), 'joints.mcap');
+    const handle = await open(file, 'w');
+    const writer = new McapWriter({ writable: new FileHandleWritable(handle) });
+    await writer.start({ profile: '', library: 'test' });
+    const channel = await writer.registerChannel({ topic: '/joint_states', schemaId: 0, messageEncoding: 'json', metadata: new Map() });
+    for (let i = 0; i < 5; i += 1) await writer.addMessage({ channelId: channel, sequence: i, logTime: BigInt(i * 1e8), publishTime: BigInt(i * 1e8), data: new TextEncoder().encode(JSON.stringify({ position: [i] })) });
+    await writer.end();
+    await handle.close();
+    expect(await mcapCameras(file)).toEqual([]);
+    expect(await mcapFrameAt(file, 1)).toBeNull();
+  });
+
+  it('shows the example takes’ camera, drawn from their own joint angles', async () => {
+    const takes = path.join(__dirname, '..', 'examples', 'datasets', 'ros2-arm-takes');
+    expect(await mcapCameras(path.join(takes, 'take-06.mcap'))).toEqual(['/camera/image_raw/compressed']);
+    /** take-06 sits still for its first 3.7 s, so its first frames are the same picture. */
+    const a = (await mcapFrameAt(path.join(takes, 'take-06.mcap'), 0.5))!;
+    const b = (await mcapFrameAt(path.join(takes, 'take-06.mcap'), 2.5))!;
+    expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
+    const moving = (await mcapFrameAt(path.join(takes, 'take-01.mcap'), 4))!;
+    expect(Buffer.from(moving.bytes).equals(Buffer.from((await mcapFrameAt(path.join(takes, 'take-01.mcap'), 0))!.bytes))).toBe(false);
   });
 });
 

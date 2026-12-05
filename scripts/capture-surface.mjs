@@ -181,6 +181,8 @@ const SCENES = {
   'm2-hub-import-1280x800': { size: [1280, 800], station: 'data', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), clicks: ['[data-hub-import] > summary', 'wait:3000', '[data-hub-dataset]', 'wait:2500'], rows: '.rail-station[data-station]', settle: 2500 },
   /** K31: a ROS 2 recording's camera frame beside its joint plot. */
   'mcap-camera-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.resolve('fixtures/mcap/camera'), rows: '.rail-station[data-station]', settle: 5000 },
+  /** K31: the Home example's ROS 2 takes, with their drawn camera beside the joints. */
+  'ros2-example-camera-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.resolve('examples/datasets/ros2-arm-takes'), rows: '.rail-station[data-station]', settle: 6000 },
   /** K31: a robomimic HDF5 camera frame beside its joints. */
   'hdf5-camera-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.resolve('fixtures/camera-arrays/robomimic.hdf5'), rows: '.rail-station[data-station]', settle: 5000 },
   'm2-visualise-plot-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 5000 },
