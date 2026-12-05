@@ -19,7 +19,7 @@ Every dataset is ranked worst first for idle time, frozen joints, jerky or shaky
 - **A model you serve:** openpi's WebSocket server (pi0, pi05, anything wrapped with `policy-websocket`) or NVIDIA GR00T's ZeroMQ server. Kepler connects as a client and runs it on any gymnasium simulator: MuJoCo, ManiSkill, gym-aloha, or your own package.
 - **A checkpoint on disk:** a LeRobot checkpoint folder, pinned by a hash of its files.
 - **A model on the Hugging Face Hub:** pinned to the exact commit.
-- **Your own eval script:** any framework and any simulator. It writes one line per episode (`task, episode, seed, success`) to `kepler_rows.jsonl`; Kepler runs it for you, or imports rows it already wrote (Import results…, or the `import_results` agent tool).
+- **Your own eval script:** any framework and any simulator. It writes one line per episode (`task, episode, seed, success`) to `kepler_rows.jsonl` (a ten-line writer and Isaac Lab / ManiSkill examples: [your-eval.md](your-eval.md)); Kepler runs it for you, or imports rows it already wrote (Import results…, or the `import_results` agent tool).
 - **Results from Inspect Robots or NVIDIA Isaac Lab-Arena:** import an Inspect log or an Arena experiment folder (its per-episode results), then compare checkpoints episode by episode.
 
 Jobs run where you choose: this machine, your GPU box over SSH (keys only), a Slurm cluster through its login node (partition, GPUs and time limit; `squeue` and `sacct` followed, a time-out named as one), or a free Kaggle T4. Kaggle use is counted against the week's quota.
