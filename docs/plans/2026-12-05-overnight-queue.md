@@ -44,6 +44,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 25. [x] **Framework presets in the watch** (59d9fe7e4): LeRobot, Isaac Lab (rsl_rl), Diffusion Policy, openpi and robomimic checkpoint layouts, one pick each, tested on each framework's file names.
 
+26. [x] **First launch finds every format** (3dbb58178): the adoption scan lists ROS 2 bags, Zarr, HDF5 and RLDS datasets (each opens in Data) and training runs with TensorBoard or W&B logs, not only LeRobot; stale "MCAP refused" sentences corrected.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -76,3 +78,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 05:08 item 24 done (7f15a5df9): TensorBoard + W&B readers, loss on watch rows, divergence call-out; gate 3290 passed.
 - 05:14 item 25 done (59d9fe7e4): checkpoint layout presets; gate passed.
 - 05:20 design fix (e231ca565): the Watch sheet was half off screen (opened right-aligned under a left button); fixed and captured.
+- 05:28 item 26 done (3dbb58178): adoption scan finds MCAP/Zarr/HDF5/RLDS and training logs; gate 3296 passed.
