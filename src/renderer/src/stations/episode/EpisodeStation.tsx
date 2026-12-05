@@ -484,6 +484,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   const arrivalOffset = arrivalFrame !== null && fps > 0 ? arrivalFrame / fps : 0;
   /** K31: a team's own recording (ROS 2, HDF5, RLDS, Zarr), as opposed to a LeRobot dataset. */
   const isRecording = dataset.status === 'ready' && ['mcap', 'hdf5', 'rlds', 'zarr', 'lerobot-v2'].includes(dataset.index.info.codebaseVersion);
+  /** Every ready dataset now shows its own camera above the table (v2/v3 videos, recordings' frames). */
+  const datasetCameraShown = dataset.status === 'ready';
   /** K31: the recording's camera time, where the joint plot's playhead stands for a recording. */
   const [frameSeconds, setFrameSeconds] = useState(0);
   useEffect(() => setFrameSeconds(0), [row?.index]);
@@ -573,7 +575,9 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           ) : isRecording ? (
             <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} onTime={setFrameSeconds} />
           ) : null}
-          {streams.length > 0 ? (
+          {/* Beta: a dataset's own cameras play above (EpisodeVideos / RecordingFrame), one episode at a
+              time; the wall beside the table drew the same camera a second time with a decode readout. */}
+          {streams.length > 0 && !datasetCameraShown ? (
             <div className="station-split">
               <div className="station-pane is-list">
                 <EpisodeTable

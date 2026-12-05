@@ -241,7 +241,9 @@ function rawMetrics(signal: EpisodeSignal, fps: number, bounds: { min: number[];
 
   let gaps = 0;
   for (let i = 1; i < signal.timestamps.length; i += 1) {
-    if (fps > 0 && signal.timestamps[i]! - signal.timestamps[i - 1]! > 1.5 / fps) gaps += 1;
+    // Beta (Isaac ROS r2b, 476 Hz joint states): a few milliseconds of jitter at a high rate is not a
+    // dropped frame. A gap also has to outlast one camera frame at 30 fps (50 ms).
+    if (fps > 0 && signal.timestamps[i]! - signal.timestamps[i - 1]! > Math.max(1.5 / fps, 0.05)) gaps += 1;
   }
 
   let saturated = 0;
@@ -385,6 +387,34 @@ export function rankQuality(signals: readonly EpisodeSignal[], fps: number): Epi
         const value = action[d] ?? 0;
         if (value < min[d]!) min[d] = value;
         if (value > max[d]!) max[d] = value;
+      }
+    }
+  }
+  /**
+   * Beta (DROID, measured): a gripper that is open or closed sits at its own minimum or maximum on
+   * most frames, which is its normal state, not clipping; robomimic's actions are normalised to ±1
+   * and touch it routinely. A channel with three or fewer distinct values, or one the dataset as a
+   * whole sits at a bound of on 2 % of frames or more, is its operating range rather than a clip, and
+   * is not checked: a flag then means an episode clips unusually often for this dataset.
+   */
+  if (width > 0) {
+    let frames = 0;
+    const atBound = new Array<number>(width).fill(0);
+    const seen = Array.from({ length: width }, () => new Set<number>());
+    for (const signal of signals) {
+      for (const action of signal.actions) {
+        frames += 1;
+        for (let d = 0; d < width; d += 1) {
+          const value = action[d] ?? 0;
+          if (seen[d]!.size <= 3) seen[d]!.add(value);
+          if (Math.abs(value - min[d]!) < 1e-9 || Math.abs(value - max[d]!) < 1e-9) atBound[d]! += 1;
+        }
+      }
+    }
+    for (let d = 0; d < width; d += 1) {
+      if (seen[d]!.size <= 3 || (frames > 0 && atBound[d]! / frames >= 0.02)) {
+        min[d] = Number.NEGATIVE_INFINITY;
+        max[d] = Number.POSITIVE_INFINITY;
       }
     }
   }

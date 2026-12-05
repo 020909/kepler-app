@@ -166,9 +166,41 @@ const GALLERY_SCENES = Object.fromEntries(
   ]),
 );
 
+/**
+ * Beta checklist (5 Dec 2026): every station at both sizes in dark and light, empty, and the full
+ * states on real public datasets (downloaded to ~/Desktop/kepler-refs/beta-data; see
+ * docs/beta/datasets.md). `--beta` takes them all.
+ */
+const BETA_DATA = path.join(os.homedir(), 'Desktop/kepler-refs/beta-data');
+const BETA_SIZES = [['1280x800', 1280, 800], ['1440x900', 1440, 900]];
+const BETA_THEMES = ['dark', 'light'];
+const BETA_FULL = {
+  'data-mcap': { station: 'data', dataset: path.join(BETA_DATA, 'mcap-r2b-robotarm'), clicks: ['wait:2500'], settle: 3000 },
+  'data-rlds': { station: 'data', dataset: path.join(BETA_DATA, 'droid_100'), clicks: ['wait:3000'], settle: 3000 },
+  'data-zarr': { station: 'data', dataset: path.join(BETA_DATA, 'zarr/pusht/pusht_cchi_v7_replay.zarr'), clicks: ['wait:2500'], settle: 3000 },
+  'visualise-mcap': { station: 'visualise', dataset: path.join(BETA_DATA, 'mcap-r2b-robotarm'), settle: 7000 },
+  'visualise-hdf5': { station: 'visualise', dataset: path.join(BETA_DATA, 'aloha-hdf5'), settle: 6000 },
+  'visualise-v3': { station: 'visualise', dataset: path.join(BETA_DATA, 'lerobot-v3-pusht'), settle: 6000 },
+  'evaluate-result': { station: 'evaluate', modelTests: 'result', settle: 4000 },
+  'train-project': { station: 'train', params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') }, settle: 2500 },
+  'settings': { station: 'loop', clicks: ['[data-rail-settings]'], settle: 1500 },
+  'agent': { station: 'loop', clicks: ['[data-rail-agent]'], settle: 1800 },
+};
+const BETA_SCENES = Object.fromEntries([
+  ...STATION_IDS.flatMap((id) => BETA_SIZES.flatMap(([label, width, height]) => BETA_THEMES.map((theme) => [
+    `beta-${id}-empty-${label}-${theme}`,
+    { size: [width, height], station: id, theme, rows: '.rail-station[data-station]', expect: { station: id }, settle: 1800, ...(id === 'evaluate' ? { modelTests: 'none' } : {}) },
+  ]))),
+  ...Object.entries(BETA_FULL).flatMap(([key, scene]) => BETA_SIZES.flatMap(([label, width, height]) => BETA_THEMES.map((theme) => [
+    `beta-${key}-full-${label}-${theme}`,
+    { size: [width, height], theme, rows: '.rail-station[data-station]', ...scene },
+  ]))),
+]);
+
 const SCENES = {
   ...STATION_SCENES,
   ...GALLERY_SCENES,
+  ...BETA_SCENES,
   /**
    * K31 Task 1.8: Test a model. The store is seeded per scene (`modelTests`) with stand-in run
    * folders (fixtures/model-test/standin-*, written by the job against the LeRobot stand-in with a
@@ -1029,6 +1061,14 @@ async function capture(name) {
   webContents.setFrameRate(30);
   webContents.stopPainting();
 
+  /** Beta checklist: the renderer's console errors in this scene, written into its probe. */
+  const consoleErrors = [];
+  webContents.on('console-message', (details, legacyLevel, legacyMessage) => {
+    const level = typeof details?.level === 'string' ? details.level : legacyLevel === 3 ? 'error' : String(legacyLevel);
+    const message = typeof details?.message === 'string' ? details.message : String(legacyMessage ?? '');
+    if (level === 'error' || level === 3) consoleErrors.push(message.replace(/\s+/g, ' ').slice(0, 240));
+  });
+
   let paints = 0;
   let frame = null;
   webContents.on('paint', (_event, _dirty, image) => {
@@ -1338,6 +1378,8 @@ async function capture(name) {
       `gallery islands: ${probe.gallery === null ? 'none' : probe.gallery.islands.join(' + ')}`,
       `gallery scrolled: ${probe.gallery === null ? 'none' : String(probe.gallery.scrolled)}`,
       `horizontal overflow: ${probe.overflowX}px`,
+      `console errors: ${consoleErrors.length}`,
+      ...consoleErrors.map((message) => `  ${message}`),
       '',
     ];
     if (probe.glyphs !== null) {
