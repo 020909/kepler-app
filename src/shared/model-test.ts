@@ -22,7 +22,7 @@ export const LEROBOT_PYTHON_MIN = '3.12';
 export const KAGGLE_SETUP_MINUTES_ESTIMATE = 4;
 
 /** K31: `envhub:owner/repo@<commit>` is a lab's own simulator, packaged for LeRobot's EnvHub. */
-export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10' | `envhub:${string}` | `gym:${string}` | `inspect:${string}` | `custom:${string}` | `real:${string}`;
+export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10' | `envhub:${string}` | `gym:${string}` | `inspect:${string}` | `arena:${string}` | `custom:${string}` | `real:${string}`;
 
 export interface Benchmark {
   readonly id: BenchmarkId;
@@ -116,6 +116,8 @@ export const GYM_ID = /^gym:([a-z0-9][a-z0-9_.-]{0,63})\/([A-Za-z][\w.:-]{0,95}-
 
 /** K31: results imported from an Inspect Robots log, named by its task. */
 export const INSPECT_ID = /^inspect:([\w.:/-]{1,128})$/;
+/** K31: results imported from an Isaac Lab-Arena experiment, named by its jobs. */
+export const ARENA_ID = /^arena:([\w.:+-]{1,128})$/;
 
 /** K31: a team's own evaluation command, named by the team; `real:` is trials scored on the robot. */
 export const CUSTOM_ID = /^(?:custom|real):([\w.:-]{1,64})$/;
@@ -127,6 +129,23 @@ export function benchmarkById(id: string): Benchmark | null {
       id: id as BenchmarkId,
       title: id.startsWith('real:') ? `${custom[1]!} (real robot)` : custom[1]!,
       envType: id.startsWith('real:') ? 'real' : 'custom',
+      envTask: null,
+      extras: [],
+      cameras: [],
+      stateDim: null,
+      actionDim: null,
+      tasks: 1,
+      maxEpisodesPerTask: 100_000,
+      needsEgl: false,
+      secondsPerEpisodeT4: null,
+    };
+  }
+  const arena = ARENA_ID.exec(id);
+  if (arena !== null && !id.includes('..')) {
+    return {
+      id: id as BenchmarkId,
+      title: `${arena[1]!} (Isaac Lab-Arena)`,
+      envType: 'arena',
       envTask: null,
       extras: [],
       cameras: [],

@@ -19,7 +19,7 @@ Every dataset is ranked worst first for idle time, frozen joints, jerky or shaky
 - **A checkpoint on disk:** a LeRobot checkpoint folder, pinned by a hash of its files.
 - **A model on the Hugging Face Hub:** pinned to the exact commit.
 - **Your own eval script:** any framework and any simulator. It writes one line per episode (`task, episode, seed, success`), and Kepler judges the results.
-- **Results from Inspect Robots:** import its logs.
+- **Results from Inspect Robots or NVIDIA Isaac Lab-Arena:** import an Inspect log or an Arena experiment folder (its per-episode results), then compare checkpoints episode by episode.
 
 Jobs run where you choose: this machine, your GPU box over SSH (keys only), a Slurm cluster through its login node (partition, GPUs and time limit; `squeue` and `sacct` followed, a time-out named as one), or a free Kaggle T4. Kaggle use is counted against the week's quota.
 

@@ -670,7 +670,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
             <ul className="model-test-tasks" aria-label="Per task">
               {view.score.perTask.map((task) => (
                 <li key={task.task} title={`${task.task}: ${task.successes} of ${task.episodes} episodes`}>
-                  <span>{task.task.replace(/^.*?(\d+)$/, 'Task $1')}</span>
+                  <span>{taskLabel(task.task, view.score.perTask)}</span>
                   <span className="model-test-row-line">{`${task.successes} of ${task.episodes}`}</span>
                 </li>
               ))}
@@ -698,6 +698,15 @@ function parseSlurmText(text: string): { partition: string; gpus: number; time: 
   const [partition, gpus, time, account] = text.trim().split(/\s+/);
   if (partition === undefined || partition === '') return null;
   return { partition, gpus: gpus === undefined ? 1 : Number(gpus), time: time ?? '2:00:00', ...(account === undefined ? {} : { account }) };
+}
+
+/**
+ * A LeRobot suite is one group with numbered tasks ("libero_spatial 3" reads as Task 3); imported
+ * and real results name each task by its group ("lift_cube 0" reads as lift_cube).
+ */
+function taskLabel(name: string, all: readonly { readonly task: string }[]): string {
+  const groups = new Set(all.map((one) => one.task.replace(/ \d+$/, '')));
+  return groups.size === 1 ? name.replace(/^.*?(\d+)$/, 'Task $1') : name.replace(/ 0$/, '');
 }
 
 const EPISODES_SHOWN = 10;

@@ -13,6 +13,7 @@
  * What lands is a LeRobot-style folder, `<project>/outputs/eval/<date>/<time>_kepler-<run>/`, with
  * every file the job declared verified against its size and sha256 before the run is called done.
  */
+import { arenaBenchmark, arenaSentence, writeArenaFolder } from '../import/isaac-arena.ts';
 import type { SlurmOptions } from '../../shared/slurm.ts';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile, symlink } from 'node:fs/promises';
@@ -374,6 +375,30 @@ export class KaggleModelTests {
       verified: false,
       kaggle: null,
       revisions: [reading.checkpoint ?? `log:${reading.sha256.slice(0, 16)}`],
+    });
+  }
+
+  /** K31: an Isaac Lab-Arena experiment's episode results, scored like any other finished test. */
+  async importArena(target: string, outputRoot?: string, modelName?: string): Promise<ModelTestRecord> {
+    const now = this.now();
+    const { day, time } = stamp(now);
+    const id = `ar-${day.replaceAll('-', '')}-${time.replaceAll('-', '')}-${createHash('sha256').update(target + now.toISOString()).digest('hex').slice(0, 6)}`;
+    const into = path.join(outputRoot ?? this.deps.outputRoot(), 'outputs', 'eval', day);
+    const { folder, reading } = await writeArenaFolder(target, into, `${time}_kepler-${id}`, modelName ?? null);
+    const said = arenaSentence(reading);
+    return this.put({
+      id,
+      request: { modelId: modelName ?? reading.experiment, revision: null, benchmark: arenaBenchmark(reading) as BenchmarkId, episodes: reading.rows.length, seed: reading.seed, runner: 'local' },
+      compareWith: null,
+      state: 'done',
+      folder,
+      startedAt: now.toISOString(),
+      finishedAt: now.toISOString(),
+      line: said.line,
+      sentence: said.sentence,
+      verified: false,
+      kaggle: null,
+      revisions: [`results:${reading.sha256.slice(0, 16)}`],
     });
   }
 

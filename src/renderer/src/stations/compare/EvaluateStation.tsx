@@ -69,7 +69,7 @@ export function EvaluateStation(): JSX.Element {
         type="button"
         className="model-test-pill"
         data-model-test-import
-        title={importNote ?? 'Score an Inspect Robots evaluation log with honest intervals, and compare it trial by trial with another'}
+        title={importNote ?? 'Score an Inspect Robots log or an Isaac Lab-Arena experiment folder with honest intervals, and compare it episode by episode with another'}
         onClick={() => {
           setImportNote(null);
           void bridge

@@ -79,3 +79,5 @@ not install on Intel macOS, and K0 found that it does not.
 
 This file is an inventory, not legal advice. Update it in the same commit that adds a dependency,
 a model, a mesh set or a bundled dataset.
+
+- **Isaac Lab-Arena results format** (NVIDIA, Apache-2.0): Kepler reads the `episode_results*.jsonl` files Arena writes; no Arena code is copied or shipped.

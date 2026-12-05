@@ -271,10 +271,16 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
   ipcMain.handle(MODEL_TEST_IMPORT, async (event, raw: { project?: unknown } | undefined): Promise<ModelTestRecord | null> => {
     const { dialog, BrowserWindow } = await import('electron');
     const parent = BrowserWindow.fromWebContents(event.sender);
-    const options = { title: 'Import an Inspect Robots log', properties: ['openFile'] as ('openFile')[], filters: [{ name: 'Inspect Robots log', extensions: ['json'] }] };
+    /** One picker for both: an Inspect Robots log (.json), or an Isaac Lab-Arena experiment folder or results file. */
+    const options = {
+      title: 'Import results: an Inspect Robots log, or an Isaac Lab-Arena experiment folder',
+      properties: ['openFile', 'openDirectory'] as ('openFile' | 'openDirectory')[],
+      filters: [{ name: 'Inspect Robots log or Arena results', extensions: ['json', 'jsonl'] }],
+    };
     const picked = await (parent === null ? dialog.showOpenDialog(options) : dialog.showOpenDialog(parent, options));
     const file = picked.canceled ? undefined : picked.filePaths[0];
-    return file === undefined ? null : tests.importInspect(file, projectFolder(raw?.project));
+    if (file === undefined) return null;
+    return file.endsWith('.json') ? tests.importInspect(file, projectFolder(raw?.project)) : tests.importArena(file, projectFolder(raw?.project));
   });
   ipcMain.handle(MODEL_TEST_EXAMPLES, (): Promise<ModelTestRecord[]> => readExamples(deps.simRoot));
   ipcMain.handle(EXAMPLE_DATASETS, async (): Promise<{ name: string; path: string }[]> => {

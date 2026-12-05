@@ -249,7 +249,7 @@ function comparabilityRefusal(a: ModelTestFolder, b: ModelTestFolder, first: str
    * trials both scored, and the sentence says how many were left out. So are real-robot trials, where
    * an operator may skip a start on one checkpoint. Kepler's own simulated runs stay strict.
    */
-  const imported = (ca.pin === 'inspect-robots' && cb.pin === 'inspect-robots') || (ca.pin === 'real' && cb.pin === 'real');
+  const imported = (ca.pin === cb.pin && (ca.pin === 'inspect-robots' || ca.pin === 'isaac-lab-arena')) || (ca.pin === 'real' && cb.pin === 'real');
   const shared = [...keysA].filter((key) => keysB.has(key)).length;
   if (imported && shared > 0) return null;
   if (missing > 0) return `${String(missing)} episodes ran in one and not the other (${String(keysA.size)} and ${String(keysB.size)} episodes)`;
