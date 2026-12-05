@@ -13,6 +13,7 @@
  * What lands is a LeRobot-style folder, `<project>/outputs/eval/<date>/<time>_kepler-<run>/`, with
  * every file the job declared verified against its size and sha256 before the run is called done.
  */
+import type { SlurmOptions } from '../../shared/slurm.ts';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile, symlink } from 'node:fs/promises';
 import path from 'node:path';
@@ -88,7 +89,7 @@ export interface ModelTestDeps {
   /** A driver for one job; `kernelText` is absent when only polling a job already pushed. */
   readonly driverFor: (slug: string, kernelText?: string) => RemoteDriver;
   /** K31: a machine of your own over SSH; absent means this build offers no SSH runner. */
-  readonly sshDriverFor?: (host: string, kernelText?: string, uploads?: readonly { label: string; folder: string }[]) => RemoteDriver;
+  readonly sshDriverFor?: (host: string, kernelText?: string, uploads?: readonly { label: string; folder: string }[], slurm?: SlurmOptions | null) => RemoteDriver;
   readonly inspect: (id: string, revision: string | null) => Promise<ModelInspection>;
   readonly sources: () => Promise<KernelSources>;
   /** Where results land: the open project's folder, or Kepler's own when none is open. */
@@ -482,18 +483,20 @@ export class KaggleModelTests {
       revisions: job.revisions,
       kaggle: { slug, foreignId: null, attemptId },
       line: `Sending to ${job.host}`,
-      sentence: `Copying the job to ${job.host} and starting it there; it builds its own LeRobot 0.7.0 environment the first time.`,
+      sentence: `Copying the job to ${job.host} and ${run.request.slurm ? "submitting it to Slurm's queue" : 'starting it there'}; it builds its own LeRobot 0.7.0 environment the first time.`,
     });
     try {
-      const pushed = await this.deps.sshDriverFor(job.host, job.kernelText, job.uploads).submit(
+      const slurm = run.request.slurm ?? null;
+      const pushed = await this.deps.sshDriverFor(job.host, job.kernelText, job.uploads, slurm).submit(
         { env: run.request.benchmark, episodes: run.request.episodes, seed: run.request.seed, policy: run.request.modelId, params: {}, gpu: false },
         job.folder,
       );
-      this.deps.book.observed(attemptId, 'running', pushed.report.note ?? null);
+      const queued = pushed.report.state === 'queued';
+      this.deps.book.observed(attemptId, queued ? 'starting' : 'running', pushed.report.note ?? null);
       return this.update(sending, {
-        state: 'running',
+        state: queued ? 'queued' : 'running',
         kaggle: { slug, foreignId: pushed.foreignId, attemptId },
-        line: `Running on ${job.host}`,
+        line: queued ? `Queued on ${job.host}` : `Running on ${job.host}`,
         sentence: `${pushed.report.note ?? `Started on ${job.host}`}; Kepler checks on it every minute and brings the files home when it ends.`,
       });
     } catch (error) {
@@ -624,7 +627,7 @@ export class KaggleModelTests {
       const state: ModelTestState = report.state;
       return this.update(run, {
         state,
-        line: state === 'queued' ? 'Waiting for a Kaggle GPU' : `Running on ${where} · seen ${clock}`,
+        line: state === 'queued' ? (where === 'Kaggle' ? 'Waiting for a Kaggle GPU' : `Queued on ${where} · seen ${clock}`) : `Running on ${where} · seen ${clock}`,
         sentence: report.note ?? (state === 'queued' ? 'The job is queued for a free T4.' : 'The job is running on a free T4.'),
       });
     }

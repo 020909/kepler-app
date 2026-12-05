@@ -1,0 +1,6 @@
+#!/bin/bash
+# A stand-in for squeue -h -j ID -o %T: the job's state while it is queued or running, else nothing.
+id=""
+while [ $# -gt 0 ]; do case "$1" in -j) id="$2"; shift ;; esac; shift; done
+[ -f "$HOME/.fake-slurm/$id" ] && cat "$HOME/.fake-slurm/$id"
+exit 0

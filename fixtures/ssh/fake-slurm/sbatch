@@ -1,0 +1,38 @@
+#!/bin/bash
+# A stand-in for Slurm's sbatch in tests: takes the options Kepler passes, queues the job as
+# PENDING, then runs it in the background as RUNNING, and records how it ended for sacct.
+# FAKE_SLURM_END=TIMEOUT makes the job end at its time limit without writing anything.
+chdir=""; output=""; exports=""; parsable=0
+while [ $# -gt 1 ]; do
+  case "$1" in
+    --parsable) parsable=1 ;;
+    --chdir=*) chdir="${1#--chdir=}" ;;
+    --output=*) output="${1#--output=}" ;;
+    --export=*) exports="${1#--export=}" ;;
+    --partition=*|--time=*|--gres=*|--account=*|--job-name=*) echo "$1" >> "$HOME/.fake-slurm-flags" ;;
+    *) echo "sbatch: unrecognized option '$1'" >&2; exit 1 ;;
+  esac
+  shift
+done
+script="$1"
+[ "$parsable" = 1 ] || { echo "Kepler must ask for --parsable" >&2; exit 1; }
+mkdir -p "$HOME/.fake-slurm"
+id=$(( 4000 + $(ls "$HOME/.fake-slurm" | wc -l) ))
+state="$HOME/.fake-slurm/$id"
+echo PENDING > "$state"
+(
+  sleep 1
+  echo RUNNING > "$state"
+  cd "${chdir:-.}" || exit 1
+  IFS=',' read -ra pairs <<< "$exports"
+  for pair in "${pairs[@]}"; do [ "$pair" = ALL ] || export "$pair"; done
+  if [ "${FAKE_SLURM_END:-}" = TIMEOUT ]; then
+    echo "slurmstepd: error: *** JOB $id CANCELLED DUE TO TIME LIMIT ***" > "${output:-slurm-$id.out}"
+    echo TIMEOUT > "$state.end"
+  else
+    sh "$script" > "${output:-slurm-$id.out}" 2>&1
+    if [ $? = 0 ]; then echo COMPLETED > "$state.end"; else echo FAILED > "$state.end"; fi
+  fi
+  rm -f "$state"
+) > /dev/null 2>&1 < /dev/null &
+echo "$id"

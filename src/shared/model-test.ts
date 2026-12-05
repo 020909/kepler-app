@@ -1,3 +1,4 @@
+import { slurmRefusal, type SlurmOptions } from './slurm.ts';
 /**
  * Testing a robot model someone else trained (K31, M1).
  *
@@ -244,6 +245,8 @@ export interface ModelTestRequest {
   readonly trustRemoteCode?: boolean;
   /** K31: for a served model, how its observations are named and how often it re-plans. */
   readonly policyConfig?: PolicyConfig;
+  /** K31: for runner 'ssh', submit through the host's Slurm scheduler with these resources. */
+  readonly slurm?: SlurmOptions | null;
 }
 
 export type ModelTestState = 'checking' | 'queued' | 'running' | 'collecting' | 'done' | 'refused' | 'failed' | 'cancelled';
@@ -371,6 +374,11 @@ export function requestRefusal(request: ModelTestRequest): string | null {
   }
   if (request.runner === 'ssh' && !/^(?:[\w.-]+@)?[\w.-]+$/.test(request.host ?? '')) {
     return 'Name the machine to run on: an alias from ~/.ssh/config or user@name.';
+  }
+  if (request.slurm !== undefined && request.slurm !== null) {
+    if (request.runner !== 'ssh') return "Slurm runs through a cluster's login node: choose Your machine and name it.";
+    const slurm = slurmRefusal(request.slurm);
+    if (slurm !== null) return `${slurm}.`;
   }
   return null;
 }

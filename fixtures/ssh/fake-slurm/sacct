@@ -1,0 +1,6 @@
+#!/bin/bash
+# A stand-in for sacct -n -X -P -j ID -o State: how a job that left the queue ended.
+id=""
+while [ $# -gt 0 ]; do case "$1" in -j) id="$2"; shift ;; esac; shift; done
+[ -f "$HOME/.fake-slurm/$id.end" ] && cat "$HOME/.fake-slurm/$id.end"
+exit 0

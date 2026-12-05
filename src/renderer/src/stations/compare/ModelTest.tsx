@@ -61,6 +61,9 @@ export function ModelTestSheet(props: {
   const [customs, setCustoms] = useState<readonly BenchmarkId[]>([]);
   /** K31: the SSH host a person ran on last, kept on this machine only. */
   const [host, setHost] = useState(() => (typeof localStorage === 'undefined' ? '' : (localStorage.getItem('kepler:ssh-host') ?? '')));
+  /** K31: optional Slurm resources, `partition [gpus] [time] [account]`, kept on this machine only. */
+  const [slurmText, setSlurmText] = useState(() => (typeof localStorage === 'undefined' ? '' : (localStorage.getItem('kepler:slurm') ?? '')));
+  const slurm = parseSlurmText(slurmText);
   const [starting, setStarting] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
@@ -144,6 +147,7 @@ export function ModelTestSheet(props: {
           seed: 1000,
           runner,
           ...(runner === 'ssh' ? { host: host.trim() } : {}),
+          ...(runner === 'ssh' && slurm !== null ? { slurm } : {}),
           ...(benchmark.startsWith('envhub:') ? { trustRemoteCode: true } : {}),
           ...(isServedModel(model) ? { policyConfig: policyConfig() } : {}),
         },
@@ -413,10 +417,26 @@ export function ModelTestSheet(props: {
                 }}
               />
             ) : null}
+            {runner === 'ssh' ? (
+              <input
+                className="model-test-host"
+                aria-label="Slurm resources"
+                data-model-test-slurm
+                placeholder="Slurm, optional: partition GPUs time"
+                title="On a cluster, the job goes through Slurm: partition, then GPUs (default 1), time limit (default 2:00:00) and account, such as: gpu 1 4:00:00. Leave empty to run directly on the machine."
+                spellCheck={false}
+                autoComplete="off"
+                value={slurmText}
+                onChange={(event) => {
+                  setSlurmText(event.target.value);
+                  try { localStorage.setItem('kepler:slurm', event.target.value.trim()); } catch { /* private mode */ }
+                }}
+              />
+            ) : null}
           </div>
           <div className="model-test-run">
             <span className="model-test-budget" title={check.budgetLine}>
-              {runner === 'kaggle' ? check.budgetLine : runner === 'ssh' ? `On ${host.trim() || 'your machine'} · no Kaggle time` : 'On this machine · no Kaggle time'}
+              {runner === 'kaggle' ? check.budgetLine : runner === 'ssh' ? `On ${host.trim() || 'your machine'}${slurm === null ? '' : ` · Slurm ${slurm.partition}, ${String(slurm.gpus)} GPU${slurm.gpus === 1 ? '' : 's'}, ${slurm.time}`} · no Kaggle time` : 'On this machine · no Kaggle time'}
             </span>
             <button type="button" className="model-test-go" data-model-test-run disabled={starting || (runner === 'ssh' && host.trim() === '')} onClick={() => void start()}>
               {starting ? 'Starting' : 'Run'}
@@ -642,6 +662,13 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
       {note === null ? null : <p className="model-test-note" title={note}>{note}</p>}
     </section>
   );
+}
+
+/** `gpu`, `gpu 2`, `gpu 2 4:00:00`, `gpu 2 4:00:00 robotics`; the main process checks every field. */
+function parseSlurmText(text: string): { partition: string; gpus: number; time: string; account?: string } | null {
+  const [partition, gpus, time, account] = text.trim().split(/\s+/);
+  if (partition === undefined || partition === '') return null;
+  return { partition, gpus: gpus === undefined ? 1 : Number(gpus), time: time ?? '2:00:00', ...(account === undefined ? {} : { account }) };
 }
 
 const EPISODES_SHOWN = 10;

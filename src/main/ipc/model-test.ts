@@ -27,6 +27,7 @@ import { findVerifier } from '../verifier/index.ts';
 import { tool, stringArg, type AgentTool } from '../operation/tools.ts';
 import { KaggleDriver, readKaggleCredential } from '../remote/kaggle.ts';
 import { readOrgPolicy, remoteRefusal } from '../org/index.ts';
+import type { SlurmOptions } from '../../shared/slurm.ts';
 import { SshDriver } from '../remote/ssh.ts';
 import { isExample, readExamples } from '../model-test/examples.ts';
 import {
@@ -86,7 +87,8 @@ export function modelTests(deps: ModelTestIpcDeps): KaggleModelTests {
     /** The kernel is private and on a T4; the credential is read the same way every Kaggle job reads it. */
     driverFor: (slug, kernelText) => new KaggleDriver({ slug, runner: '', kernelText, gpu: true, private: true, title: slug.split('/')[1] }),
     /** K31: a machine of your own; keys from ~/.ssh, never a password. */
-    sshDriverFor: (host, kernelText, uploads) => new SshDriver({ host, ...(kernelText === undefined ? {} : { kernelText }), ...(uploads === undefined ? {} : { uploads }) }),
+    sshDriverFor: (host, kernelText, uploads, slurm) =>
+      new SshDriver({ host, ...(kernelText === undefined ? {} : { kernelText }), ...(uploads === undefined ? {} : { uploads }), ...(slurm === undefined || slurm === null ? {} : { slurm }) }),
     /** The Hub token, when there is one, is used for reads from this Mac only; it never goes into a job. */
     inspect: async (id, revision) => inspectModel(createHubClient({ token: await readHubToken() }), id, revision),
     sources: () => readKernelSources(path.join(deps.simRoot, 'sim')),
@@ -129,6 +131,23 @@ export function parsePolicyConfig(raw: unknown): PolicyConfig {
   };
 }
 
+/** An agent's `partition [gpus] [time] [account]`, in the shape parseSlurm reads. */
+function slurmFromWords(text: string): Record<string, unknown> {
+  const [partition, gpus, time, account] = text.trim().split(/\s+/);
+  return { partition, ...(gpus === undefined ? {} : { gpus: Number(gpus) }), ...(time === undefined ? {} : { time }), ...(account === undefined ? {} : { account }) };
+}
+
+function parseSlurm(raw: unknown): SlurmOptions {
+  const value = raw as Record<string, unknown>;
+  const account = String(value['account'] ?? '').trim();
+  return {
+    partition: String(value['partition'] ?? '').trim(),
+    gpus: value['gpus'] === undefined ? 1 : Number(value['gpus']),
+    time: String(value['time'] ?? '2:00:00').trim(),
+    ...(account === '' ? {} : { account }),
+  };
+}
+
 /** The request as the page or the agent sent it, checked field by field; a refusal is thrown as a sentence. */
 export function parseRequest(raw: unknown): ModelTestRequest {
   const value = (raw ?? {}) as Record<string, unknown>;
@@ -140,6 +159,7 @@ export function parseRequest(raw: unknown): ModelTestRequest {
     seed: value['seed'] === undefined ? 1000 : Number(value['seed']),
     runner: value['runner'] === 'local' ? 'local' : value['runner'] === 'ssh' ? 'ssh' : 'kaggle',
     ...(value['runner'] === 'ssh' ? { host: String(value['host'] ?? '').trim() } : {}),
+    ...(typeof value['slurm'] === 'object' && value['slurm'] !== null ? { slurm: parseSlurm(value['slurm']) } : {}),
     ...(value['trustRemoteCode'] === true ? { trustRemoteCode: true } : {}),
     ...(typeof value['policyConfig'] === 'object' && value['policyConfig'] !== null ? { policyConfig: parsePolicyConfig(value['policyConfig']) } : {}),
   };
@@ -298,6 +318,7 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
         episodes: { type: 'number', description: 'episodes per task; omit for 50 on pusht and 5 per task on LIBERO' },
         compare_with: { type: 'string', description: 'a second Hub model id to compare on the same episodes; omit for one model' },
         host: { type: 'string', description: "an SSH host (alias from ~/.ssh/config or user@name) to run on the person's own machine instead of Kaggle; omit for Kaggle" },
+        slurm: { type: 'string', description: "with host, a cluster login node: submit through Slurm as 'partition [gpus] [time] [account]', such as 'gpu 1 4:00:00'; omit to run directly on the host" },
       },
       required: ['model', 'benchmark'],
       call: async (args, context) => {
@@ -309,6 +330,7 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
           episodes: typeof args['episodes'] === 'number' ? args['episodes'] : defaultEpisodes(benchmark),
           runner: host === '' ? 'kaggle' : 'ssh',
           ...(host === '' ? {} : { host }),
+          ...(stringArg(args, 'slurm') === '' ? {} : { slurm: slurmFromWords(stringArg(args, 'slurm')) }),
         });
         const compare = stringArg(args, 'compare_with');
         const run = await guardedStart(modelTests(deps), request, compare === '' ? null : compare, projectFolder(context.root));

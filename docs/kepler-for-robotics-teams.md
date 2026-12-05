@@ -21,7 +21,7 @@ Every dataset is ranked worst first for idle time, frozen joints, jerky or shaky
 - **Your own eval script:** any framework and any simulator. It writes one line per episode (`task, episode, seed, success`), and Kepler judges the results.
 - **Results from Inspect Robots:** import its logs.
 
-Jobs run where you choose: this machine, your GPU box over SSH (keys only), or a free Kaggle T4. Kaggle use is counted against the week's quota.
+Jobs run where you choose: this machine, your GPU box over SSH (keys only), a Slurm cluster through its login node (partition, GPUs and time limit; `squeue` and `sacct` followed, a time-out named as one), or a free Kaggle T4. Kaggle use is counted against the week's quota.
 
 ## It tells you what changed
 
@@ -29,6 +29,8 @@ Jobs run where you choose: this machine, your GPU box over SSH (keys only), or a
 - **Same-episode comparisons:** two models on the same starts, compared pair by pair, stopping as soon as the answer is clear so you spend less GPU time.
 - **Simulator faults kept apart:** a reset that started the robot inside the object is reported separately, not blamed on the model.
 - **A checkpoint regression watch:** each new checkpoint is tested against the last on the same episodes. "Regression" appears only when the interval says so, never from one noisy number.
+- **Real-robot trials:** an operator scores each start (S, F or skip), and real results get the same interval and the same comparisons.
+- **Simulation that earns its place:** many simulated trials plus a few real ones on the same starts give a narrower real interval, which stays valid however wrong the simulator is (prediction-powered inference). Kepler also reports whether simulation ranks your checkpoints the way the robot does.
 - **Signed results:** a bundle anyone can verify offline with `node bin/kepler-verify.mjs`.
 
 ## It fits how teams work
@@ -42,4 +44,4 @@ Jobs run where you choose: this machine, your GPU box over SSH (keys only), or a
 
 - **Unverified setups:** a pairing Kepler has not run end to end and matched against a published number is labelled *Unverified setup* and can't be signed.
 - **Real-world checks so far:** LeRobot models on Kaggle, and the served-model path against stand-ins for openpi and GR00T. A test against a real openpi server is running now.
-- **Not built yet:** training over SSH, and Slurm clusters.
+- **Not built yet:** training over SSH or Slurm (tests and evals run there today).

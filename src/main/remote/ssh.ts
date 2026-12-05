@@ -1,6 +1,9 @@
 import { spawn } from 'node:child_process';
 import { artefactPathRefusal, parseArtefactManifest, type ArtefactEntry } from '../../shared/artefact.ts';
 import type { RemoteDriver, RemoteJob, RemoteReport } from '../../shared/remote.ts';
+import { slurmRefusal, type SlurmOptions } from '../../shared/slurm.ts';
+
+export { slurmRefusal, type SlurmOptions };
 
 /**
  * The SSH target's contract (K10.19), and since K31 the transport itself (SshDriver, below).
@@ -69,13 +72,13 @@ export function probeSshTarget(config: Partial<Record<SshField, unknown>>): SshP
   return {
     ok: true,
     code: 'READY',
-    sentence: 'the SSH target is configured: model tests can run there (choose Your machine); fits still train on Kaggle',
+    sentence: 'the SSH target is configured: model tests can run there, directly or through Slurm (choose Your machine); fits still train on Kaggle',
   };
 }
 
 /** The line a surface shows beside the rung, so `later` is visible before anyone configures it. */
 export function sshStatusSentence(): string {
-  return 'Model tests run over SSH on a machine of your own; training a fit over SSH, and Slurm, are later';
+  return 'Model tests run over SSH on a machine of your own or through Slurm on a cluster; training a fit over SSH is later';
 }
 
 /**
@@ -104,7 +107,22 @@ export interface SshDriverOptions {
   readonly timeoutMs?: number;
   /** K31: checkpoint folders on this machine to send with the job, one per model label. */
   readonly uploads?: readonly { readonly label: string; readonly folder: string }[];
+  /** K31: submit through the host's Slurm scheduler instead of starting the job directly. */
+  readonly slurm?: SlurmOptions | null;
 }
+
+/** How a job that left Slurm's queue ended, in words, from sacct's state. */
+const SLURM_ENDINGS: Readonly<Record<string, string>> = {
+  TIMEOUT: 'hit its time limit',
+  OUT_OF_MEMORY: 'ran out of memory',
+  CANCELLED: 'was cancelled',
+  PREEMPTED: 'was preempted by a higher-priority job',
+  NODE_FAIL: 'lost its node',
+  FAILED: 'failed',
+  BOOT_FAIL: 'could not boot its node',
+  DEADLINE: 'passed its deadline',
+  COMPLETED: 'ended without writing its manifest',
+};
 
 interface Answer {
   readonly code: number;
@@ -130,6 +148,10 @@ export class SshDriver implements RemoteDriver {
     const refused = sshRefusal(options.host);
     if (refused !== null) throw new Error(refused);
     if (options.python !== undefined && !/^[\w./-]+$/.test(options.python)) throw new Error(`"${options.python}" is not an interpreter path Kepler will run`);
+    if (options.slurm !== undefined && options.slurm !== null) {
+      const slurm = slurmRefusal(options.slurm);
+      if (slurm !== null) throw new Error(slurm);
+    }
   }
 
   private run(command: string, input?: string): Promise<Answer> {
@@ -198,6 +220,25 @@ export class SshDriver implements RemoteDriver {
       if (sent.code !== 0) throw new Error(`the checkpoint did not reach ${this.options.host}: ${sent.stderr.trim().split('\n').pop() ?? `exit ${String(sent.code)}`}`);
     }
     const python = this.options.python ?? 'python3';
+    const slurm = this.options.slurm ?? null;
+    if (slurm !== null) {
+      /** Options on the command line, not #SBATCH lines, so the shell expands $HOME in the paths. */
+      const flags = [
+        '--parsable',
+        '--job-name=kepler',
+        `--partition=${slurm.partition}`,
+        `--time=${slurm.time}`,
+        ...(slurm.gpus > 0 ? [`--gres=gpu:${String(slurm.gpus)}`] : []),
+        ...(slurm.account ? [`--account=${slurm.account}`] : []),
+        `--chdir="${dir}"`,
+        `--output="${dir}/job.log"`,
+        `--export=ALL,KEPLER_OUT="${dir}/out",KEPLER_WORK="${dir}/work",KEPLER_MODELS="${dir}/models"`,
+      ];
+      const queued = await this.run(`cd "${dir}" && printf '#!/bin/sh\\nexec ${python} kepler-job.py\\n' > kepler-job.sbatch && sbatch ${flags.join(' ')} kepler-job.sbatch > jobid && cat jobid`);
+      if (queued.code !== 0) throw new Error(`Slurm on ${this.options.host} refused the job: ${queued.stderr.trim().split('\n').pop() ?? `exit ${String(queued.code)}`}`);
+      const jobId = queued.stdout.toString('utf8').trim().split(';')[0] ?? '';
+      return { foreignId: dir, report: { state: 'queued', note: `queued on ${this.options.host}'s ${slurm.partition} partition (Slurm job ${jobId})` } };
+    }
     const started = await this.run(
       `cd "${dir}" && KEPLER_OUT="${dir}/out" KEPLER_WORK="${dir}/work" KEPLER_MODELS="${dir}/models" nohup ${python} kepler-job.py > job.log 2>&1 < /dev/null & echo $! > "${dir}/pid" && cat "${dir}/pid"`,
     );
@@ -209,13 +250,32 @@ export class SshDriver implements RemoteDriver {
     if (!foreignId.startsWith('$HOME/.kepler-jobs/') || !NAME_PATTERN.test(foreignId.slice('$HOME/.kepler-jobs/'.length))) {
       throw new Error(`"${foreignId}" is not a job Kepler started`);
     }
+    /**
+     * A Slurm job leaves a `jobid` file where a direct one leaves `pid`, so the follower needs no
+     * more than the host to tell them apart after a restart.
+     */
     const asked = await this.run(
-      `cd "${foreignId}" 2>/dev/null || { echo GONE; exit 0; }; if [ -f out/artefact.json ] && ! kill -0 "$(cat pid)" 2>/dev/null; then echo DONE; cat out/artefact.json; elif kill -0 "$(cat pid)" 2>/dev/null; then echo RUNNING; else echo DEAD; tail -5 job.log; fi`,
+      `cd "${foreignId}" 2>/dev/null || { echo GONE; exit 0; }; ` +
+        `if [ -f jobid ]; then id=$(cut -d';' -f1 jobid); s=$(squeue -h -j "$id" -o %T 2>/dev/null | head -1); ` +
+        `if [ -n "$s" ]; then echo "SLURM $s"; elif [ -f out/artefact.json ]; then echo DONE; cat out/artefact.json; ` +
+        `else echo "ENDED $(sacct -n -X -P -j "$id" -o State 2>/dev/null | head -1 | cut -d' ' -f1)"; tail -5 job.log 2>/dev/null; fi; ` +
+        `elif [ -f out/artefact.json ] && ! kill -0 "$(cat pid)" 2>/dev/null; then echo DONE; cat out/artefact.json; elif kill -0 "$(cat pid)" 2>/dev/null; then echo RUNNING; else echo DEAD; tail -5 job.log; fi`,
     );
     if (asked.code !== 0) throw new Error(`could not reach ${this.options.host}: ${asked.stderr.trim().split('\n').pop() ?? `exit ${String(asked.code)}`}`);
     const text = asked.stdout.toString('utf8');
     const [word, ...rest] = text.split('\n');
     if (word === 'RUNNING') return { state: 'running', note: `running on ${this.options.host}` };
+    if (word?.startsWith('SLURM ')) {
+      const state = word.slice('SLURM '.length).trim();
+      return state === 'PENDING' || state === 'CONFIGURING' || state === 'REQUEUED' || state === 'SUSPENDED'
+        ? { state: 'queued', note: `waiting in Slurm's queue on ${this.options.host} (${state.toLowerCase()})` }
+        : { state: 'running', note: `running under Slurm on ${this.options.host}` };
+    }
+    if (word?.startsWith('ENDED')) {
+      const state = word.slice('ENDED'.length).trim();
+      const ending = SLURM_ENDINGS[state] ?? (state === '' ? 'left the queue and Slurm keeps no record of it' : `ended as ${state}`);
+      return { state: 'failed', note: `the Slurm job on ${this.options.host} ${ending}: ${rest.join(' ').trim().slice(-300)}` };
+    }
     if (word === 'GONE') return { state: 'lost', note: `${this.options.host} has no folder for this job any more` };
     if (word === 'DEAD') return { state: 'failed', note: `the job stopped on ${this.options.host} without its manifest: ${rest.join(' ').trim().slice(-300)}` };
     const reading = parseArtefactManifest(rest.join('\n'));
