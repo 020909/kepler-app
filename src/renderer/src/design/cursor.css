@@ -312,3 +312,8 @@
     animation: none;
   }
 }
+
+/* K31 (Home is the bar): the code bar keeps Cursor's panel inset, so the title never touches the sidebar's edge. */
+:root:root .station.code > .code-bar {
+  padding: 0 var(--space-16);
+}

@@ -128,8 +128,10 @@ describe('the expectation on the brief', () => {
       root.render(<ExpectationGate attemptId="413" observed={observed(71, 68, 74)} state="finished" />),
     );
     await settle();
-    expect(container.querySelector('[data-expectation-absent="413"]')?.textContent).toBe(
-      'no expectation is recorded for #413, so this number stands beside no prediction',
+    // K31: one short line on screen, the full sentence on hover.
+    expect(container.querySelector('[data-expectation-absent="413"]')?.textContent).toBe('No prediction for #413');
+    expect(container.querySelector('[data-expectation-absent="413"]')?.getAttribute('title')).toBe(
+      'No expectation is recorded for #413, so this number stands beside no prediction',
     );
     expect(container.querySelector('[data-expectation-accept]')).toBeNull();
   });

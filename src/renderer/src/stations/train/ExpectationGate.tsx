@@ -128,8 +128,13 @@ export function ExpectationGate({
    */
   if (record === null) {
     return (
-      <p className="expectation-row-absent" data-expectation-absent={attemptId}>
-        {`no expectation is recorded for #${attemptId}, so this number stands beside no prediction`}
+      <p
+        className="expectation-row-absent"
+        data-expectation-absent={attemptId}
+        title={`No expectation is recorded for #${attemptId}, so this number stands beside no prediction`}
+      >
+        {/* K31 (Home is the bar): one short line on screen, the reason on hover. */}
+        {`No prediction for #${attemptId}`}
       </p>
     );
   }
