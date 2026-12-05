@@ -21,7 +21,7 @@ export const LEROBOT_PYTHON_MIN = '3.12';
 export const KAGGLE_SETUP_MINUTES_ESTIMATE = 4;
 
 /** K31: `envhub:owner/repo@<commit>` is a lab's own simulator, packaged for LeRobot's EnvHub. */
-export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10' | `envhub:${string}`;
+export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10' | `envhub:${string}` | `gym:${string}`;
 
 export interface Benchmark {
   readonly id: BenchmarkId;
@@ -56,6 +56,8 @@ export interface Benchmark {
   readonly secondsPerEpisodeT4: number | null;
   /** K31: an EnvHub simulator's `owner/repo@commit`, which `lerobot-eval --env.hub_path` loads. */
   readonly hubPath?: string;
+  /** K31: any gymnasium simulator, run by Kepler's own driver against a served policy. */
+  readonly gym?: { readonly package: string; readonly id: string; readonly maxSteps: number };
 }
 
 /**
@@ -108,7 +110,28 @@ export const BENCHMARKS: readonly Benchmark[] = [
 /** An EnvHub simulator, pinned: a moving branch is never a benchmark. */
 export const ENVHUB_ID = /^envhub:([A-Za-z0-9][\w.-]{0,95}\/[A-Za-z0-9][\w.-]{0,95})@([0-9a-f]{40})$/;
 
+/** Any gymnasium simulator: `gym:<pip package>/<EnvId-vN>`; the package is imported to register it. */
+export const GYM_ID = /^gym:([a-z0-9][a-z0-9_.-]{0,63})\/([A-Za-z][\w.:-]{0,95}-v\d+)$/;
+
 export function benchmarkById(id: string): Benchmark | null {
+  const gym = GYM_ID.exec(id);
+  if (gym !== null) {
+    return {
+      id: id as BenchmarkId,
+      title: gym[2]!,
+      envType: 'gym',
+      envTask: null,
+      extras: [],
+      cameras: [],
+      stateDim: null,
+      actionDim: null,
+      tasks: 1,
+      maxEpisodesPerTask: 500,
+      needsEgl: false,
+      secondsPerEpisodeT4: null,
+      gym: { package: gym[1]!, id: gym[2]!, maxSteps: 500 },
+    };
+  }
   const hub = ENVHUB_ID.exec(id);
   if (hub !== null && !id.includes('..')) {
     return {
@@ -179,6 +202,8 @@ export interface ModelTestRequest {
   readonly host?: string | null;
   /** K31: the person's consent to run an EnvHub simulator's own code (LeRobot's trust_remote_code). */
   readonly trustRemoteCode?: boolean;
+  /** K31: for a served model, how its observations are named and how often it re-plans. */
+  readonly policyConfig?: PolicyConfig;
 }
 
 export type ModelTestState = 'checking' | 'queued' | 'running' | 'collecting' | 'done' | 'refused' | 'failed' | 'cancelled';
@@ -214,11 +239,35 @@ export function isLocalCheckpoint(value: string): boolean {
   return value.startsWith('/') && !value.split('/').includes('..') && !/[\0\n"'`$\\]/.test(value) && value.length < 1024;
 }
 
+/**
+ * K31: a model a team already serves, reached over its own protocol: `served:openpi:ws://host:8000`
+ * (pi0/pi05 and everything on openpi's WebSocket) or `served:gr00t:tcp://host:5555` (Isaac GR00T).
+ */
+export const SERVED_ID = /^served:(openpi|gr00t):((?:wss?|tcp):\/\/[A-Za-z0-9.-]+(?::\d{1,5})?(?:\/[\w./-]*)?)$/;
+
+export function isServedModel(value: string): boolean {
+  return SERVED_ID.test(value);
+}
+
+/** How a served model is asked: which observation goes in under which name, and how often to re-plan. */
+export interface PolicyConfig {
+  readonly obsMap?: Readonly<Record<string, string>>;
+  readonly prompt?: string;
+  readonly replanEvery?: number;
+  readonly actionKey?: string;
+}
+
 /** A short name for a model on screen: the Hub id, or a checkpoint's run and step. */
 export function modelLabel(id: string): string {
+  const served = SERVED_ID.exec(id);
+  if (served !== null) return `${served[1]!} at ${served[2]!.replace(/^\w+:\/\//, '')}`;
   if (!isLocalCheckpoint(id)) return id;
   const parts = id.replace(/\/+$/, '').split('/').filter((part) => part !== '' && part !== 'pretrained_model' && part !== 'checkpoints');
   return parts.slice(-2).join('/');
+}
+
+function benchmarkIsGym(id: string): boolean {
+  return GYM_ID.test(id);
 }
 
 /** The pin a local checkpoint carries in place of a Hub commit. */
@@ -250,7 +299,12 @@ export function estimateGpuMinutes(benchmark: Benchmark, episodesPerTask: number
 
 /** Why a request cannot be run as written, or null when it can. One sentence. */
 export function requestRefusal(request: ModelTestRequest): string | null {
-  if (!isModelId(request.modelId) && !isLocalCheckpoint(request.modelId)) return `"${request.modelId}" is not a Hugging Face model id (owner/name) or a checkpoint folder on this machine.`;
+  if (isServedModel(request.modelId) !== benchmarkIsGym(request.benchmark)) {
+    return isServedModel(request.modelId)
+      ? 'A served model runs on a gymnasium simulator (gym:<package>/<EnvId>); the LeRobot benchmarks need a LeRobot policy.'
+      : 'A gymnasium simulator runs a served model (served:openpi:ws://… or served:gr00t:tcp://…).';
+  }
+  if (!isModelId(request.modelId) && !isLocalCheckpoint(request.modelId) && !isServedModel(request.modelId)) return `"${request.modelId}" is not a Hugging Face model id (owner/name) or a checkpoint folder on this machine.`;
   if (isLocalCheckpoint(request.modelId) && request.runner === 'kaggle') {
     return "Kaggle can't see a checkpoint on this machine: run it on Your machine (SSH) or this machine, or push it to the Hub first.";
   }

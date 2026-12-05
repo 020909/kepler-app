@@ -88,6 +88,17 @@ export function checkCompat(model: ModelInspection, benchmark: Benchmark, runner
       `${name} is ${model.gated ? 'gated' : 'private'}, so it needs your Hugging Face token, and Kaggle runs only public models for now so the token never leaves this Mac.`,
     );
   }
+  /** K31: a served model is asked over its protocol; its shapes are the server's to enforce. */
+  if (model.policyType === 'served') {
+    return {
+      ok: true,
+      line: 'Unverified setup',
+      sentence: `${name} is served by its team, so Kepler can't read its inputs and outputs before the run: the observation mapping decides what it is shown, a mismatch fails at the first step, and the result is labelled unverified.`,
+      extras: [],
+      renameMap: {},
+      verified: false,
+    };
+  }
   if (model.configProblem !== null || model.policyType === null) {
     return refused(
       'Not a LeRobot policy',

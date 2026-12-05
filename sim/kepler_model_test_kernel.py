@@ -36,6 +36,8 @@ CONFIG = json.loads(__KEPLER_CONFIG__)
 DRIVER = __KEPLER_DRIVER__
 SEQ = __KEPLER_SEQ__
 AUDIT = __KEPLER_AUDIT__
+# K31: the served-policy driver: any gymnasium simulator against a model served over openpi or GR00T.
+POLICY_EVAL = __KEPLER_POLICY_EVAL__
 SITECUSTOMIZE = '''import os
 if os.environ.get("KEPLER_AUDIT_DIR"):
     try:
@@ -136,6 +138,11 @@ def torch_index(driver_cuda):
     return "https://download.pytorch.org/whl/cu124"
 
 
+def served_only():
+    """Every model is served by its team, so the job needs no torch and no LeRobot."""
+    return all(model.get("served") for model in CONFIG["models"])
+
+
 def install():
     """A Python 3.12 environment with the pinned LeRobot and the extras this test needs."""
     if os.environ.get("KEPLER_SKIP_INSTALL") == "1":
@@ -145,6 +152,18 @@ def install():
     if not step("venv", ["uv", "venv", "--python", CONFIG["python"], VENV], timeout=900):
         return None
     python = VENV / "bin" / "python"
+    if served_only():
+        # K31: the model runs on the team's server; here only the simulator and the wire are needed.
+        gym = CONFIG["benchmark"].get("gym") or {}
+        packages = ["numpy", "msgpack", "msgpack-numpy", "websockets", "pyzmq", "gymnasium"]
+        if gym.get("package") and gym["package"] != "gymnasium":
+            packages.append(gym["package"])
+        if not step("policy-deps", ["uv", "pip", "install", "--python", python, *packages], timeout=1800):
+            return None
+        lock = subprocess.run(["uv", "pip", "freeze", "--python", str(python)], capture_output=True, text=True).stdout
+        (OUT / "lock.txt").write_text(lock)
+        RECEIPT["lock_sha256"] = hashlib.sha256(lock.encode()).hexdigest()
+        return str(python)
     torch = ["uv", "pip", "install", "--python", python, "torch>=2.7,<2.16", "torchvision>=0.22,<0.30"]
     index = torch_index(RECEIPT["machine"]["driver_cuda"])
     if index is not None:
@@ -207,7 +226,32 @@ def pick_device(python):
     return found if found in ("cuda", "mps", "cpu") else "cpu"
 
 
+def evaluate_served(python, model, done, count):
+    """One round of a served model on a gymnasium simulator, through kepler_policy_eval.py."""
+    gym = CONFIG["benchmark"]["gym"]
+    folder = OUT / "runs" / model["label"] / f"round-{done // CONFIG['roundSize']}"
+    served = model["served"]
+    config = {
+        "label": model["label"],
+        "env": {"package": gym["package"], "id": gym["id"], "maxSteps": gym.get("maxSteps", 500)},
+        "policy": {key: served[key] for key in ("protocol", "url", "obsMap", "prompt", "replanEvery", "actionKey") if served.get(key) is not None},
+        "episodes": count,
+        "seed": CONFIG["seed"] + done,
+        "offset": done,
+        "out": str(folder),
+        "rows": str(ROWS),
+    }
+    return step(
+        f"eval-{model['label']}-{done}",
+        [python, WORK / "kepler_policy_eval.py"],
+        env={"KEPLER_POLICY_EVAL": json.dumps(config)},
+        timeout=4 * 3600,
+    )
+
+
 def evaluate(python, model, done, count):
+    if model.get("served"):
+        return evaluate_served(python, model, done, count)
     benchmark = CONFIG["benchmark"]
     folder = OUT / "runs" / model["label"] / f"round-{done // CONFIG['roundSize']}"
     argv = [
@@ -330,6 +374,7 @@ def main():
     # driver never reaches. sitecustomize runs at every interpreter's start, workers included, so the
     # audit is installed wherever a PushTEnv is made (found by the first real run, 5 Dec 2026).
     (WORK / "sitecustomize.py").write_text(SITECUSTOMIZE)
+    (WORK / "kepler_policy_eval.py").write_text(POLICY_EVAL)
     sys.path.insert(0, str(WORK))
     import kepler_seq
 

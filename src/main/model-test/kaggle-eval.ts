@@ -35,7 +35,23 @@ import {
   type ModelTestState,
   isVerified,
   isLocalCheckpoint,
+  isServedModel,
+  SERVED_ID,
+  type PolicyConfig,
 } from '../../shared/model-test.ts';
+
+/**
+ * K31: a served model has no weights for Kepler to read. The job asks the server, which reports
+ * its own metadata; the run is pinned by that metadata's digest, written by the driver.
+ */
+function servedInspection(id: string): ModelInspection {
+  return { id, revision: 'served', gated: false, private: false, licence: null, downloads: 0, policyType: 'served', inputs: [], outputs: [], weightBytes: 0, configProblem: null };
+}
+
+function servedSpec(id: string, config: PolicyConfig | undefined): { protocol: 'openpi' | 'gr00t'; url: string } & PolicyConfig {
+  const match = SERVED_ID.exec(id)!;
+  return { protocol: match[1] as 'openpi' | 'gr00t', url: match[2]!, ...(config ?? {}) };
+}
 import { checkpointFolder, inspectLocalCheckpoint } from './local-checkpoint.ts';
 import { localLerobotSupport } from '../../shared/environment.ts';
 
@@ -182,7 +198,13 @@ export class KaggleModelTests {
     const ids = compareWith === null ? [request.modelId] : [request.modelId, compareWith];
     /** K31: a checkpoint on this machine is read from its folder; a Hub id from the Hub. */
     const models = await Promise.all(
-      ids.map((id, index) => (isLocalCheckpoint(id) ? inspectLocalCheckpoint(id) : this.deps.inspect(id, index === 0 ? request.revision : null))),
+      ids.map((id, index) =>
+        isServedModel(id)
+          ? Promise.resolve(servedInspection(id))
+          : isLocalCheckpoint(id)
+            ? inspectLocalCheckpoint(id)
+            : this.deps.inspect(id, index === 0 ? request.revision : null),
+      ),
     );
     const compat = models.map((model) => checkCompat(model, benchmark, request.runner));
     const gpuMinutes = estimateGpuMinutes(benchmark, request.episodes, ids.length);
@@ -200,11 +222,14 @@ export class KaggleModelTests {
   async start(request: ModelTestRequest, compareWith: string | null = null, outputRoot?: string, train?: FineTuneSpec): Promise<ModelTestRecord> {
     const refusedFor = requestRefusal(request);
     if (refusedFor !== null) throw new Error(refusedFor);
-    if (request.runner === 'local') {
+    /** K31: a served model needs no PyTorch here, so even a machine LeRobot can't run on can test it. */
+    const servedOnly = isServedModel(request.modelId) && (compareWith === null || isServedModel(compareWith));
+    if (request.runner === 'local' && !servedOnly) {
       const support = localLerobotSupport(this.deps.local?.platform ?? `${process.platform}-${process.arch}`);
       if (!support.ok) throw new Error(support.sentence);
       if (this.deps.local === undefined) throw new Error('This build has no local runner; use Kaggle.');
     }
+    if (request.runner === 'local' && this.deps.local === undefined) throw new Error('This build has no local runner; use Kaggle.');
     /** M3: a fine-tune is the base against itself fine-tuned, named so in the list. */
     if (train !== undefined) compareWith = `${request.modelId.split('/').pop() ?? request.modelId} fine-tuned on ${train.dataset}`;
     const key = requestKey(request, compareWith);
@@ -261,6 +286,7 @@ export class KaggleModelTests {
         revision: model.revision,
         renameMap: answer.ok ? answer.renameMap : {},
         ...(isLocalCheckpoint(model.id) ? { local: true } : {}),
+        ...(isServedModel(model.id) ? { served: servedSpec(model.id, request.policyConfig) } : {}),
       };
     });
     const extras = [...new Set(check.compat.flatMap((answer) => (answer.ok ? answer.extras : [])))];
@@ -282,7 +308,7 @@ export class KaggleModelTests {
     /** K31: checkpoints from this machine travel with the job, under their model's label. */
     const uploads = await Promise.all(models.filter((model) => model.local === true).map(async (model) => ({ label: model.label, folder: await checkpointFolder(model.id) })));
     if (request.runner === 'local') {
-      return this.startLocal(run, { kernelText, extras, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title, uploads });
+      return this.startLocal(run, { kernelText, extras, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title, uploads, servedOnly: models.every((model) => model.served !== undefined) });
     }
     if (request.runner === 'ssh') {
       return this.startSsh(run, { kernelText, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title, host: request.host ?? '', id, uploads });
@@ -380,7 +406,7 @@ export class KaggleModelTests {
 
   private async startLocal(
     run: ModelTestRecord,
-    job: { kernelText: string; extras: readonly string[]; folder: string; verified: boolean; revisions: readonly string[]; title: string; uploads: readonly { label: string; folder: string }[] },
+    job: { kernelText: string; extras: readonly string[]; folder: string; verified: boolean; revisions: readonly string[]; title: string; uploads: readonly { label: string; folder: string }[]; servedOnly: boolean },
   ): Promise<ModelTestRecord> {
     const local = this.deps.local!;
     await mkdir(job.folder, { recursive: true });
@@ -393,7 +419,8 @@ export class KaggleModelTests {
     });
     const work = (async (): Promise<ModelTestRecord> => {
       try {
-        const python = await local.prepare(job.extras);
+        /** K31: served models bring only the simulator and the wire; the job builds that light venv itself. */
+        const python = job.servedOnly ? 'python3' : await local.prepare(job.extras);
         const kernelFile = path.join(job.folder, 'kepler-job.py');
         await writeFile(kernelFile, job.kernelText);
         /** K31: a local checkpoint is used where it lies, through a link under its label. */
@@ -403,8 +430,7 @@ export class KaggleModelTests {
         await local.run(python, kernelFile, {
           KEPLER_OUT: job.folder,
           KEPLER_WORK: path.join(job.folder, '.work'),
-          KEPLER_SKIP_INSTALL: '1',
-          KEPLER_PYTHON: python,
+          ...(job.servedOnly ? {} : { KEPLER_SKIP_INSTALL: '1', KEPLER_PYTHON: python }),
           KEPLER_MODELS: modelsDir,
         });
         const receipt = JSON.parse(await readFile(path.join(job.folder, 'run.json'), 'utf8')) as { status?: string; reason?: string };

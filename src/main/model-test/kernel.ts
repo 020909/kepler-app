@@ -13,7 +13,7 @@ import {
   isRevision,
   LEROBOT_PIN,
   LEROBOT_PYTHON_MIN,
-  type Benchmark, LOCAL_PIN } from '../../shared/model-test.ts';
+  type Benchmark, LOCAL_PIN, isServedModel, type PolicyConfig } from '../../shared/model-test.ts';
 
 export interface KernelModel {
   /** `a` for the first model, `b` for the one compared against it. */
@@ -24,6 +24,8 @@ export interface KernelModel {
   readonly renameMap: Readonly<Record<string, string>>;
   /** K31: a checkpoint shipped with the job (under KEPLER_MODELS/<label>) rather than read from the Hub. */
   readonly local?: boolean;
+  /** K31: a model the team serves; the job asks it over its protocol instead of loading weights. */
+  readonly served?: { readonly protocol: 'openpi' | 'gr00t'; readonly url: string } & PolicyConfig;
 }
 
 export interface KernelSpec {
@@ -59,6 +61,8 @@ export interface KernelSources {
   readonly driver: string;
   readonly seq: string;
   readonly audit: string;
+  /** K31: the served-policy driver for gymnasium simulators. */
+  readonly policyEval: string;
 }
 
 /** Episodes per task in one round of a comparison; a stop can only happen between rounds. */
@@ -70,13 +74,14 @@ const EXTRA = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Read the three source files from the repository's `sim` folder (or the packaged copy). */
 export async function readKernelSources(simRoot: string): Promise<KernelSources> {
-  const [template, driver, seq, audit] = await Promise.all([
+  const [template, driver, seq, audit, policyEval] = await Promise.all([
     readFile(path.join(simRoot, 'kepler_model_test_kernel.py'), 'utf8'),
     readFile(path.join(simRoot, 'kepler_lerobot_eval.py'), 'utf8'),
     readFile(path.join(simRoot, 'kepler_seq.py'), 'utf8'),
     readFile(path.join(simRoot, 'kepler_audit_pusht.py'), 'utf8'),
+    readFile(path.join(simRoot, 'kepler_policy_eval.py'), 'utf8'),
   ]);
-  return { template, driver, seq, audit };
+  return { template, driver, seq, audit, policyEval };
 }
 
 /** Why a spec cannot become a job, or null. Checked again here, whatever the caller checked. */
@@ -85,7 +90,12 @@ export function kernelSpecRefusal(spec: KernelSpec): string | null {
   if (spec.models.length < 1 || spec.models.length > 2) return 'a test runs one model, or two to compare';
   if (spec.models.length === 2 && spec.models[0]!.label === spec.models[1]!.label) return 'the two models need different labels';
   for (const model of spec.models) {
-    if (model.local === true) {
+    if (model.served !== undefined) {
+      if (!isServedModel(model.id)) return `"${model.id}" is not a served model address`;
+      const map = model.served.obsMap ?? {};
+      if (Object.entries(map).some(([to, from]) => !/^[\w./-]{1,96}$/.test(to) || !/^[\w./-]{1,96}$/.test(from))) return 'an observation mapping is not two observation names';
+      if (model.served.replanEvery !== undefined && (!Number.isInteger(model.served.replanEvery) || model.served.replanEvery < 1 || model.served.replanEvery > 100)) return 're-planning must be every 1 to 100 steps';
+    } else if (model.local === true) {
       if (!LOCAL_PIN.test(model.revision)) return `${model.id} has no content pin, and a test never runs a checkpoint it cannot name`;
     } else {
       if (!isModelId(model.id)) return `"${model.id}" is not a Hugging Face model id`;
@@ -134,8 +144,9 @@ export function kernelConfig(spec: KernelSpec): Record<string, unknown> {
       envTask: spec.benchmark.envTask,
       needsEgl: spec.benchmark.needsEgl,
       hubPath: spec.benchmark.hubPath ?? null,
+      gym: spec.benchmark.gym ?? null,
     },
-    models: spec.models.map((model) => ({ label: model.label, id: model.id, revision: model.revision, renameMap: { ...model.renameMap }, local: model.local === true })),
+    models: spec.models.map((model) => ({ label: model.label, id: model.id, revision: model.revision, renameMap: { ...model.renameMap }, local: model.local === true, served: model.served ?? null })),
     episodesPerTask: spec.episodesPerTask,
     seed: spec.seed,
     /** One model runs its whole budget at once; a comparison runs in rounds so it can stop early. */
@@ -153,5 +164,6 @@ export function buildEvalKernel(spec: KernelSpec, sources: KernelSources): strin
   let text = fill(sources.template, '__KEPLER_CONFIG__', pythonString(JSON.stringify(kernelConfig(spec))));
   text = fill(text, '__KEPLER_DRIVER__', pythonString(sources.driver));
   text = fill(text, '__KEPLER_SEQ__', pythonString(sources.seq));
-  return fill(text, '__KEPLER_AUDIT__', pythonString(sources.audit));
+  text = fill(text, '__KEPLER_AUDIT__', pythonString(sources.audit));
+  return fill(text, '__KEPLER_POLICY_EVAL__', pythonString(sources.policyEval));
 }

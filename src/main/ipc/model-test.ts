@@ -36,6 +36,7 @@ import {
   type BenchmarkId,
   type HubModelCard,
   type ModelTestRequest,
+  type PolicyConfig,
 } from '../../shared/model-test.ts';
 
 export const MODEL_TEST_SEARCH = 'kepler:model-test:search';
@@ -109,6 +110,18 @@ function projectFolder(value: unknown): string | undefined {
   return found?.isDirectory() === true ? value : undefined;
 }
 
+/** K31: how a served model is asked, as the page or the agent sent it; the job builder checks it again. */
+export function parsePolicyConfig(raw: unknown): PolicyConfig {
+  const value = (raw ?? {}) as Record<string, unknown>;
+  const map = typeof value['obsMap'] === 'object' && value['obsMap'] !== null ? (value['obsMap'] as Record<string, unknown>) : {};
+  return {
+    obsMap: Object.fromEntries(Object.entries(map).filter(([, from]) => typeof from === 'string').map(([to, from]) => [to, String(from)])),
+    ...(typeof value['prompt'] === 'string' && value['prompt'].trim() !== '' ? { prompt: value['prompt'].slice(0, 500) } : {}),
+    ...(typeof value['replanEvery'] === 'number' ? { replanEvery: value['replanEvery'] } : {}),
+    ...(typeof value['actionKey'] === 'string' && value['actionKey'] !== '' ? { actionKey: value['actionKey'] } : {}),
+  };
+}
+
 /** The request as the page or the agent sent it, checked field by field; a refusal is thrown as a sentence. */
 export function parseRequest(raw: unknown): ModelTestRequest {
   const value = (raw ?? {}) as Record<string, unknown>;
@@ -120,6 +133,8 @@ export function parseRequest(raw: unknown): ModelTestRequest {
     seed: value['seed'] === undefined ? 1000 : Number(value['seed']),
     runner: value['runner'] === 'local' ? 'local' : value['runner'] === 'ssh' ? 'ssh' : 'kaggle',
     ...(value['runner'] === 'ssh' ? { host: String(value['host'] ?? '').trim() } : {}),
+    ...(value['trustRemoteCode'] === true ? { trustRemoteCode: true } : {}),
+    ...(typeof value['policyConfig'] === 'object' && value['policyConfig'] !== null ? { policyConfig: parsePolicyConfig(value['policyConfig']) } : {}),
   };
   const refused = requestRefusal(request);
   if (refused !== null) throw new Error(refused);
