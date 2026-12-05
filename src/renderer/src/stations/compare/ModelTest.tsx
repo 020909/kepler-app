@@ -2,7 +2,7 @@ import { failureLine } from '../../../../shared/failures';
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { mediaUrl } from '../../../../shared/media.ts';
 import { refusalSentence } from '../../../../shared/refusal.ts';
-import { BENCHMARKS, benchmarkById, isLocalCheckpoint, isServedModel, modelLabel, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
+import { BENCHMARKS, benchmarkById, isLocalCheckpoint, isServedModel, modelLabel, ranWhere, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
 import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-test/kaggle-eval.ts';
 import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
 import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
@@ -657,7 +657,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 : run.sentence
             }
           >
-            {`${benchmark?.title ?? run.request.benchmark} · ${run.request.runner === 'kaggle' ? 'Kaggle T4' : run.request.runner === 'ssh' ? (run.request.host ?? 'your machine') : 'this machine'} · ${run.verified ? 'Verified setup' : 'Unverified setup'}`}
+            {`${benchmark?.title ?? run.request.benchmark} · ${ranWhere(run)} · ${run.verified ? 'Verified setup' : 'Unverified setup'}`}
           </p>
         </div>
         {run.state === 'done' ? (

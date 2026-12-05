@@ -2,7 +2,7 @@ import { failureCounts } from './failures.ts';
 import { failureLine, type FailureCount } from '../../shared/failures.ts';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { benchmarkById } from '../../shared/model-test.ts';
+import { benchmarkById, ranWhere } from '../../shared/model-test.ts';
 import type { ModelTestRecord } from './kaggle-eval.ts';
 import { compareModelTests, scoreRun, type Comparison, type Score } from './score.ts';
 
@@ -56,7 +56,8 @@ async function signedBundle(folder: string): Promise<string | null> {
 export async function reportMarkdown(run: ModelTestRecord, against?: ModelTestRecord | null): Promise<string> {
   if (run.state !== 'done' || run.folder === null) throw new Error('Only a finished test has a report');
   const benchmark = benchmarkById(run.request.benchmark)?.title ?? run.request.benchmark;
-  const where = run.request.runner === 'kaggle' ? 'a Kaggle T4' : run.request.runner === 'ssh' ? (run.request.host ?? 'your machine') : 'this machine';
+  const place = ranWhere(run);
+  const where = place === 'Kaggle T4' ? 'Run on a Kaggle T4.' : place === 'Real robot' ? 'Scored by an operator on the real robot.' : place === 'Imported' ? 'Imported from its own eval and scored by Kepler.' : `Run on ${place}.`;
   const setup = run.verified ? 'Verified setup' : 'Unverified setup (Kepler has not matched this pairing to a published number)';
   let comparison: Comparison | null = null;
   if (against !== undefined && against !== null) {
@@ -79,14 +80,14 @@ export async function reportMarkdown(run: ModelTestRecord, against?: ModelTestRe
     );
     if (comparison.stoppedEarly !== null) lines.push('', `Stopped early at ${String(comparison.stoppedEarly.episodesPerTask)} of ${String(comparison.stoppedEarly.budget)} episodes per task: the answer was already decided.`);
     lines.push(...taskTable(first, second));
-    lines.push('', `<sub>${methodLine(first)} The difference uses Tango's interval for paired proportions. Run on ${where}.</sub>`);
+    lines.push('', `<sub>${methodLine(first)} The difference uses Tango's interval for paired proportions. ${where}</sub>`);
   } else {
     const score = await scoreRun(run.folder);
     lines.push(`### ${score.modelId}: ${pct(score.rate)} on ${benchmark}`, '');
     lines.push(`**${pct(score.rate)}** success (95% interval ${range(score)}), ${String(score.successes)} of ${String(score.episodes)} episodes · ${setup}`);
     lines.push(...taskTable(score, null));
     if (comparison !== null && !comparison.ok) lines.push('', `Not compared: ${comparison.sentence}`);
-    lines.push('', `<sub>${methodLine(score)} Run on ${where}.</sub>`);
+    lines.push('', `<sub>${methodLine(score)} ${where}</sub>`);
   }
   /** Why trials failed, when an operator recorded it: one line per run, the earlier one first. */
   const mine = await failureCounts(run.folder);

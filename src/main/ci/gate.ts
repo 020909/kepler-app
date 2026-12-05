@@ -106,7 +106,7 @@ export async function gate(baseline: string, candidate: string, rule: GateRule =
     exit = comparison.lowPoints < -rule.points ? 1 : 0;
     verdict = exit === 1 ? `FAIL: not shown to be within ${String(rule.points)} points of the baseline` : `PASS: within ${String(rule.points)} points of the baseline, or better`;
   }
-  const report = await reportMarkdown(await record(candidateFolder, 'candidate'), await record(baseFolder, 'baseline'));
+  const report = await reportMarkdown(await record(candidateFolder, 'ci-candidate'), await record(baseFolder, 'ci-baseline'));
   const rules = rule.kind === 'regression' ? 'fails when the candidate is worse with 95% confidence' : `fails unless the candidate is shown to be no more than ${String(rule.points)} points worse`;
   return {
     exit,

@@ -82,3 +82,24 @@ describe('the Markdown report', () => {
     await expect(reportMarkdown({ ...run, state: 'running' })).rejects.toThrow(/Only a finished test/);
   });
 });
+
+describe('where a result came from', () => {
+  it('names the robot, an import, a CI gate input and the runners plainly', async () => {
+    const { ranWhere } = await import('../src/shared/model-test.ts');
+    const base = { id: 'mt-1', request: { runner: 'local' as const, host: null, benchmark: 'pusht' }, revisions: ['046fc28'] };
+    expect(ranWhere(base)).toBe('this machine');
+    expect(ranWhere({ ...base, request: { ...base.request, runner: 'kaggle' as const } })).toBe('Kaggle T4');
+    expect(ranWhere({ ...base, request: { ...base.request, runner: 'ssh' as const, host: 'lab-gpu' } })).toBe('lab-gpu');
+    expect(ranWhere({ ...base, request: { ...base.request, benchmark: 'real:cubes' } })).toBe('Real robot');
+    expect(ranWhere({ ...base, id: 'rw-20261205' })).toBe('Imported');
+    expect(ranWhere({ ...base, id: 'ci-candidate' })).toBe('Imported');
+    expect(ranWhere({ ...base, request: { ...base.request, benchmark: 'arena:lift' } })).toBe('Imported');
+  });
+
+  it('does not say a real-robot result ran on this machine', async () => {
+    const run = await service().recordReal({ modelName: 'step 20000', taskSet: 'cubes', seed: 1000, trials: trials(0.6, 'where') });
+    const markdown = await reportMarkdown(run);
+    expect(markdown).toContain('Scored by an operator on the real robot.');
+    expect(markdown).not.toContain('this machine');
+  });
+});

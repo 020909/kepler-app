@@ -452,3 +452,18 @@ export type Compatibility =
       readonly sentence: string;
     }
   | { readonly ok: false; readonly line: string; readonly sentence: string };
+
+/**
+ * K31: where a result came from, in the words a reader needs. Imported results and real-robot trials
+ * are stored with runner 'local' (nothing ran remotely), so the runner alone would say "this
+ * machine" for an eval that ran elsewhere or on the robot.
+ */
+export function ranWhere(run: { readonly id: string; readonly request: { readonly runner: ModelTestRunner; readonly host?: string | null; readonly benchmark: string }; readonly revisions: readonly string[] }): string {
+  if (run.request.benchmark.startsWith('real:')) return 'Real robot';
+  const first = run.revisions[0] ?? '';
+  if (/^(?:rw|ar|ir|ci)-/.test(run.id) || /^(?:rows|results|log):/.test(first)) return 'Imported';
+  if (run.request.benchmark.startsWith('arena:') || run.request.benchmark.startsWith('inspect:')) return 'Imported';
+  if (run.request.runner === 'kaggle') return 'Kaggle T4';
+  if (run.request.runner === 'ssh') return run.request.host ?? 'your machine';
+  return 'this machine';
+}
