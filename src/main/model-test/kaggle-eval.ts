@@ -212,7 +212,8 @@ export class KaggleModelTests {
     const left = `${formatHours(quota.remainingHours)} h left this week by Kepler's count`;
     const budgetLine =
       gpuMinutes === null ? `GPU time not measured yet for ${benchmark.title} · ${left}` : `About ${String(gpuMinutes)} GPU minutes · ${left}`;
-    const local = localLerobotSupport(this.deps.local?.platform ?? `${process.platform}-${process.arch}`);
+    /** K31: served models need no PyTorch here, so this machine can always run their simulator. */
+    const local = ids.every((id) => isServedModel(id)) ? ({ ok: true } as const) : localLerobotSupport(this.deps.local?.platform ?? `${process.platform}-${process.arch}`);
     return { models, compat, gpuMinutes, budgetLine, local };
   }
 

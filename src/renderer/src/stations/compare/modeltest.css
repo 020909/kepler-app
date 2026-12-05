@@ -494,3 +494,32 @@
 .model-test-row[data-watch-verdict='regression'] .model-test-row-line {
   color: var(--fail);
 }
+
+/* K31: how a served model is shown observations. */
+.model-test-mapping {
+  width: 100%;
+  padding: var(--space-8);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--type-caption);
+  resize: vertical;
+}
+
+.model-test-replan {
+  min-width: 0;
+  width: 56px;
+}
+
+.model-test-local {
+  justify-self: start;
+  width: fit-content;
+  text-align: left;
+}
+
+.model-test-sim .model-test-host {
+  flex: 1;
+}

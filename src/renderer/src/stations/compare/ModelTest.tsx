@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { mediaUrl } from '../../../../shared/media.ts';
 import { refusalSentence } from '../../../../shared/refusal.ts';
-import { BENCHMARKS, benchmarkById, isLocalCheckpoint, modelLabel, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
+import { BENCHMARKS, benchmarkById, isLocalCheckpoint, isServedModel, modelLabel, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
 import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-test/kaggle-eval.ts';
 import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
 import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
@@ -52,6 +52,11 @@ export function ModelTestSheet(props: {
   const [runner, setRunner] = useState<'kaggle' | 'local' | 'ssh'>('kaggle');
   /** K31: a lab's own simulator from EnvHub, and the person's consent to run its code. */
   const [simPath, setSimPath] = useState('');
+  /** K31: a model the team serves (openpi WebSocket or GR00T ZeroMQ), and how it is shown observations. */
+  const [serverProtocol, setServerProtocol] = useState<'openpi' | 'gr00t'>('openpi');
+  const [serverAddress, setServerAddress] = useState('');
+  const [mapping, setMapping] = useState('');
+  const [replanEvery, setReplanEvery] = useState(4);
   const [simTrusted, setSimTrusted] = useState(false);
   const [customs, setCustoms] = useState<readonly BenchmarkId[]>([]);
   /** K31: the SSH host a person ran on last, kept on this machine only. */
@@ -88,6 +93,11 @@ export function ModelTestSheet(props: {
       setModel(id);
       if (isLocalCheckpoint(id)) setRunner('ssh');
       setChecks({});
+      /** A served model runs on a gymnasium simulator only; the LeRobot benchmarks are not asked. */
+      if (isServedModel(id)) {
+        setBenchmark(null);
+        return;
+      }
       setBenchmark(null);
       setNote(null);
       if (typeof bridge?.modelTestCheck !== 'function') return;
@@ -135,6 +145,7 @@ export function ModelTestSheet(props: {
           runner,
           ...(runner === 'ssh' ? { host: host.trim() } : {}),
           ...(benchmark.startsWith('envhub:') ? { trustRemoteCode: true } : {}),
+          ...(isServedModel(model) ? { policyConfig: policyConfig() } : {}),
         },
         compareWith: props.compareWith ?? null,
         project: props.project,
@@ -146,6 +157,18 @@ export function ModelTestSheet(props: {
       setStarting(false);
     }
   };
+
+  /** `model input = simulator key`, one per line, as the policy config the job reads. */
+  const policyConfig = (): { obsMap: Record<string, string>; replanEvery: number } => ({
+    obsMap: Object.fromEntries(
+      mapping
+        .split('\n')
+        .map((line) => line.split('=').map((part) => part.trim()))
+        .filter((parts): parts is [string, string] => parts.length === 2 && parts[0] !== '' && parts[1] !== ''),
+    ),
+    replanEvery,
+  });
+  const served = model !== null && isServedModel(model);
 
   return (
     <div className="model-test-sheet" data-model-test-sheet>
@@ -180,6 +203,58 @@ export function ModelTestSheet(props: {
           Checkpoint on this Mac…
         </button>
       )}
+      {/* K31: a model your team already serves: openpi's WebSocket (pi0, pi05…) or GR00T's ZeroMQ. */}
+      <form
+        className="model-test-sim"
+        data-model-test-server
+        onSubmit={(event) => {
+          event.preventDefault();
+          const address = serverAddress.trim();
+          const url = /^(wss?|tcp):\/\//.test(address) ? address : `${serverProtocol === 'openpi' ? 'ws' : 'tcp'}://${address}`;
+          const id = `served:${serverProtocol}:${url}`;
+          if (!isServedModel(id)) {
+            setNote('Give the server as host:port, such as gpu-box:8000.');
+            return;
+          }
+          setQuery('');
+          void pick(id);
+        }}
+      >
+        <div className="model-test-switch" role="group" aria-label="Server protocol">
+          <button type="button" aria-pressed={serverProtocol === 'openpi'} onClick={() => setServerProtocol('openpi')} title="openpi's WebSocket server: pi0, pi05 and models wrapped with policy-websocket">
+            openpi
+          </button>
+          <button type="button" aria-pressed={serverProtocol === 'gr00t'} onClick={() => setServerProtocol('gr00t')} title="NVIDIA Isaac GR00T's ZeroMQ policy server">
+            GR00T
+          </button>
+        </div>
+        <input className="model-test-host" aria-label="Model server address" placeholder="Your model server: host:port" spellCheck={false} autoComplete="off" value={serverAddress} onChange={(event) => setServerAddress(event.target.value)} />
+        <button type="submit" className="model-test-pill" disabled={serverAddress.trim() === ''}>
+          Use
+        </button>
+      </form>
+      {served ? (
+        <>
+          <p className="model-test-model model-test-model-local" aria-pressed="true" data-model-test-model={model} title={model ?? ''}>
+            <span className="model-test-model-id">{modelLabel(model!)}</span>
+            <span className="model-test-model-line">served by your team · runs on a gymnasium simulator</span>
+          </p>
+          <textarea
+            className="model-test-mapping"
+            aria-label="Observation mapping"
+            rows={3}
+            spellCheck={false}
+            placeholder={'model input = simulator key, one per line\nobservation/state = agent_pos\nobservation/image = pixels/top'}
+            value={mapping}
+            onChange={(event) => setMapping(event.target.value)}
+          />
+          <label className="model-test-trust" title="Actions from one answer are played in order before the model is asked again">
+            Re-plan every
+            <input className="model-test-host model-test-replan" type="number" min={1} max={100} value={replanEvery} onChange={(event) => setReplanEvery(Math.max(1, Math.min(100, Number(event.target.value) || 1)))} />
+            steps
+          </label>
+        </>
+      ) : null}
       {model !== null && isLocalCheckpoint(model) ? (
         <p className="model-test-model model-test-model-local" aria-pressed="true" data-model-test-model={model} title={model}>
           <span className="model-test-model-id">{modelLabel(model)}</span>
@@ -202,7 +277,7 @@ export function ModelTestSheet(props: {
         <>
           <p className="model-test-label">Benchmark</p>
           <ul className="model-test-benchmarks" aria-label="Benchmarks">
-            {[...BENCHMARKS, ...customs.map((id) => benchmarkById(id)).filter((entry): entry is NonNullable<typeof entry> => entry !== null)].map((entry) => {
+            {[...(served ? [] : BENCHMARKS), ...customs.map((id) => benchmarkById(id)).filter((entry): entry is NonNullable<typeof entry> => entry !== null)].map((entry) => {
               const answer = checks[entry.id];
               const compat: readonly Compatibility[] = typeof answer === 'object' ? answer.compat : [];
               const refusal = typeof answer === 'string' ? { line: "Couldn't check", sentence: answer } : compat.find((one) => !one.ok);
@@ -237,15 +312,24 @@ export function ModelTestSheet(props: {
             data-model-test-sim
             onSubmit={(event) => {
               event.preventDefault();
-              const id = `envhub:${simPath.trim()}` as BenchmarkId;
+              const typed = simPath.trim();
+              const id = (served ? (typed.startsWith('gym:') ? typed : `gym:${typed}`) : `envhub:${typed}`) as BenchmarkId;
               const entry = benchmarkById(id);
               if (entry === null) {
-                setNote('Give the simulator as owner/repo@<40-character commit>: a moving branch is never a benchmark.');
+                setNote(served ? 'Give the simulator as package/EnvId-vN, such as gymnasium-robotics/FetchReach-v4.' : 'Give the simulator as owner/repo@<40-character commit>: a moving branch is never a benchmark.');
                 return;
               }
               if (typeof bridge?.modelTestCheck !== 'function' || model === null) return;
               setNote(null);
-              const request: ModelTestRequest = { modelId: model, revision: null, benchmark: id, episodes: 50, seed: 1000, runner: isLocalCheckpoint(model) ? 'local' : 'kaggle', trustRemoteCode: true };
+              const request: ModelTestRequest = {
+                modelId: model,
+                revision: null,
+                benchmark: id,
+                episodes: 50,
+                seed: 1000,
+                runner: isLocalCheckpoint(model) || served ? 'local' : 'kaggle',
+                ...(served ? { policyConfig: policyConfig() } : { trustRemoteCode: true }),
+              };
               void bridge
                 .modelTestCheck({ request, compareWith: props.compareWith ?? null })
                 .then((answer) => {
@@ -260,17 +344,19 @@ export function ModelTestSheet(props: {
             <input
               className="model-test-host"
               aria-label="Your simulator on EnvHub"
-              placeholder="Your simulator: owner/repo@commit"
+              placeholder={served ? 'Your simulator: package/EnvId-vN' : 'Your simulator: owner/repo@commit'}
               spellCheck={false}
               autoComplete="off"
               value={simPath}
               onChange={(event) => setSimPath(event.target.value)}
             />
-            <label className="model-test-trust" title="EnvHub runs the repository's own Python code on the machine that tests (LeRobot's trust_remote_code). Only for repositories you trust, pinned to a commit.">
-              <input type="checkbox" checked={simTrusted} onChange={(event) => setSimTrusted(event.target.checked)} />
-              Run its code
-            </label>
-            <button type="submit" className="model-test-pill" disabled={!simTrusted || simPath.trim() === ''}>
+            {served ? null : (
+              <label className="model-test-trust" title="EnvHub runs the repository's own Python code on the machine that tests (LeRobot's trust_remote_code). Only for repositories you trust, pinned to a commit.">
+                <input type="checkbox" checked={simTrusted} onChange={(event) => setSimTrusted(event.target.checked)} />
+                Run its code
+              </label>
+            )}
+            <button type="submit" className="model-test-pill" disabled={(!served && !simTrusted) || simPath.trim() === ''}>
               Add
             </button>
           </form>
