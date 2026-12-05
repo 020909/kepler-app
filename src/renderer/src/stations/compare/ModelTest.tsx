@@ -510,7 +510,7 @@ export function ModelTestRuns(props: {
   );
 }
 
-export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly onCompare: (modelId: string) => void }): JSX.Element {
+export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly onCompare: (modelId: string) => void; readonly others?: readonly ModelTestRecord[] }): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const { run } = props;
   const [view, setView] = useState<ModelTestScoreView | null>(null);
@@ -521,6 +521,14 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   const [playing, setPlaying] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [reported, setReported] = useState<string | null>(null);
+  /** K31: a finished run this one is compared against on the same starts, without running anything. */
+  const [against, setAgainst] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  /** Finished single runs on the same benchmark: an import, a real-robot run, a teammate's result. */
+  const candidates = (props.others ?? []).filter(
+    (other) => other.id !== run.id && other.state === 'done' && other.compareWith === null && other.request.benchmark === run.request.benchmark,
+  );
+  const againstRun = candidates.find((other) => other.id === against) ?? null;
 
   useEffect(() => {
     setView(null);
@@ -535,7 +543,12 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
       .modelTestScore({ id: run.id })
       .then((answer) => !cancelled && setView(answer))
       .catch((error: unknown) => !cancelled && setNote(refusalSentence(error)));
-    if (run.compareWith !== null && typeof bridge.modelTestCompare === 'function') {
+    if (against !== null && run.compareWith === null && typeof bridge.modelTestCompare === 'function') {
+      void bridge
+        .modelTestCompare({ first: against, second: run.id })
+        .then((answer) => !cancelled && setComparison(answer))
+        .catch((error: unknown) => !cancelled && setNote(refusalSentence(error)));
+    } else if (run.compareWith !== null && typeof bridge.modelTestCompare === 'function') {
       void bridge
         .modelTestCompare({ first: run.id })
         .then((answer) => !cancelled && setComparison(answer))
@@ -544,7 +557,12 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
     return () => {
       cancelled = true;
     };
-  }, [bridge, run.id, run.state, run.compareWith]);
+  }, [bridge, run.id, run.state, run.compareWith, against]);
+  /** A new run on screen starts uncompared. */
+  useEffect(() => {
+    setAgainst(null);
+    setPicking(false);
+  }, [run.id]);
 
   const share = async (): Promise<void> => {
     if (typeof bridge?.modelTestShare !== 'function') return;
@@ -562,7 +580,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   const report = async (): Promise<void> => {
     if (typeof bridge?.modelTestReport !== 'function') return;
     try {
-      const answer = await bridge.modelTestReport({ id: run.id });
+      const answer = await bridge.modelTestReport({ id: run.id, ...(against === null ? {} : { against }) });
       await navigator.clipboard.writeText(answer.markdown);
       setReported('Copied');
       setNote(`Copied the report as Markdown; it is also saved at ${answer.file}.`);
@@ -610,9 +628,54 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
         {run.state === 'done' ? (
           <div className="model-test-actions">
             {run.compareWith === null ? (
-              <button type="button" className="model-test-pill" onClick={() => props.onCompare(run.request.modelId)} title="Run a second model on the same episodes and compare them pair by pair">
-                Compare with…
-              </button>
+              <details className="model-test-open" data-model-test-compare-pick open={picking} onToggle={(event) => setPicking(event.currentTarget.open)}>
+                <summary title={againstRun === null ? 'Compare with a finished run on the same starts, or run a second model' : `Compared with ${againstRun.request.modelId} on the same starts`}>
+                  {againstRun === null ? 'Compare with…' : `vs ${modelLabel(againstRun.request.modelId)}`}
+                </summary>
+                {picking ? (
+                  <ul className="model-test-sheet model-test-runs" aria-label="Compare with">
+                    <li>
+                      <button
+                        type="button"
+                        className="model-test-row"
+                        onClick={() => {
+                          setPicking(false);
+                          props.onCompare(run.request.modelId);
+                        }}
+                        title="Run a second model on the same episodes and compare them pair by pair"
+                      >
+                        <span className="model-test-row-model">A new model…</span>
+                        <span className="model-test-row-line">Runs on the same starts</span>
+                      </button>
+                    </li>
+                    {against === null ? null : (
+                      <li>
+                        <button type="button" className="model-test-row" onClick={() => { setAgainst(null); setPicking(false); }} title="Show this run on its own">
+                          <span className="model-test-row-model">No comparison</span>
+                        </button>
+                      </li>
+                    )}
+                    {candidates.map((other) => (
+                      <li key={other.id}>
+                        <button
+                          type="button"
+                          className="model-test-row"
+                          aria-pressed={other.id === against}
+                          data-model-test-against={other.id}
+                          title={other.sentence}
+                          onClick={() => {
+                            setAgainst(other.id);
+                            setPicking(false);
+                          }}
+                        >
+                          <span className="model-test-row-model">{modelLabel(other.request.modelId)}</span>
+                          <span className="model-test-row-line">{other.line}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </details>
             ) : null}
             {typeof bridge?.modelTestReport !== 'function' ? null : (
               <button

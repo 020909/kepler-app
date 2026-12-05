@@ -119,6 +119,7 @@ export function EvaluateStation(): JSX.Element {
       {shownTest === null ? null : (
         <ModelTestResult
           run={shownTest}
+          others={tests.runs}
           onCompare={(modelId) => {
             setCompareWith(modelId);
             setSheetOpen(true);
