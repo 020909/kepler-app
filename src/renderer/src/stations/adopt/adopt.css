@@ -532,3 +532,46 @@
 .adopt-name-input:focus-visible {
   border-color: color-mix(in srgb, var(--ink) 28%, transparent);
 }
+
+/* Launch: "What do you work with?" — pills measured from Antigravity's segmented control (28 px,
+   a 6 % edge, the chosen pill at 7.5 % white with full-strength text). */
+.adopt-stacks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+}
+
+.adopt-stack-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.adopt-stack {
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  font-size: var(--type-body);
+  cursor: pointer;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.adopt-stack:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.adopt-stack[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--ink) 7.5%, transparent);
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.adopt-stack:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

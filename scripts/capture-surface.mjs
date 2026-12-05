@@ -186,6 +186,14 @@ const BETA_FULL = {
   'settings': { station: 'loop', clicks: ['[data-rail-settings]'], settle: 1500 },
   'agent': { station: 'loop', clicks: ['[data-rail-agent]'], settle: 1800 },
 };
+/** Launch: Home for three answers to "What do you work with?", and first launch asking it. */
+const LAUNCH_SCENES = {
+  'launch-home-ros2-isaac-1280x800': { size: [1280, 800], station: 'loop', storage: { 'kepler:stacks': '["ros2","isaac"]' }, rows: '.rail-station[data-station]', settle: 1800 },
+  'launch-home-datasets-1440x900': { size: [1440, 900], station: 'loop', storage: { 'kepler:stacks': '["robomimic","diffusion","rlds"]' }, rows: '.rail-station[data-station]', settle: 1800 },
+  'launch-home-lerobot-1280x800-light': { size: [1280, 800], station: 'loop', theme: 'light', storage: { 'kepler:stacks': '["lerobot","openpi"]' }, rows: '.rail-station[data-station]', settle: 1800 },
+  'launch-first-launch-1280x800': { size: [1280, 800], rows: '[data-adopt] li', heading: '.adopt-title', adopt: true, settle: 4000 },
+};
+
 const BETA_SCENES = Object.fromEntries([
   ...STATION_IDS.flatMap((id) => BETA_SIZES.flatMap(([label, width, height]) => BETA_THEMES.map((theme) => [
     `beta-${id}-empty-${label}-${theme}`,
@@ -201,6 +209,7 @@ const SCENES = {
   ...STATION_SCENES,
   ...GALLERY_SCENES,
   ...BETA_SCENES,
+  ...LAUNCH_SCENES,
   /**
    * K31 Task 1.8: Test a model. The store is seeded per scene (`modelTests`) with stand-in run
    * folders (fixtures/model-test/standin-*, written by the job against the LeRobot stand-in with a
@@ -1086,6 +1095,15 @@ async function capture(name) {
     if (scene.adopt !== true) params.push('adopt=none');
     const hash = params.join('&');
     await window.loadFile(indexFile, hash === '' ? {} : { hash });
+    /** Launch: a scene can preset the window's own storage (such as the stack answer) and reload into it. */
+    if (scene.storage !== undefined) {
+      await webContents.executeJavaScript(`localStorage.clear(); ${Object.entries(scene.storage).map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`).join(' ')} true`);
+      // A load of the same URL is a same-document navigation; a real reload re-reads storage.
+      await new Promise((resolve) => {
+        webContents.once('did-finish-load', resolve);
+        webContents.reload();
+      });
+    }
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
     /**
      * How long the page is given to mount before the scene drives it. It is separate from `settle`

@@ -1,4 +1,5 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
+import { readStacks, saveStacks, STACKS, stacksFromScan, type StackId } from '@renderer/design/stacks';
 import { useSettingValue, writeSettingValue } from '@renderer/state/appearance';
 import {
   STAYS_LOCAL,
@@ -58,6 +59,27 @@ export function FirstLaunch({
   /** Whether a row already carries the one useful action, so the footer does not repeat it. */
   const openable = rows.some((row) => row.openRoot !== undefined);
 
+  /**
+   * Launch plan: what this person works with, ticked from what the scan found until they change it.
+   * Home's examples follow the answer; nothing is hidden.
+   */
+  const [stacks, setStacks] = useState<readonly StackId[]>(() => readStacks(globalThis.localStorage) ?? []);
+  const [touched, setTouched] = useState(() => readStacks(globalThis.localStorage) !== null);
+  useEffect(() => {
+    if (touched || report === null) return;
+    const found = stacksFromScan(rows.map((row) => row.source), rows.map((row) => `${row.label} ${row.detail}`));
+    setStacks(found);
+    saveStacks(globalThis.localStorage, found);
+  }, [touched, report, rows]);
+  const toggleStack = (id: StackId): void => {
+    setTouched(true);
+    setStacks((current) => {
+      const next = current.includes(id) ? current.filter((one) => one !== id) : [...current, id];
+      saveStacks(globalThis.localStorage, next);
+      return next;
+    });
+  };
+
   const remove = (id: string): void => {
     setRemoved((current) => (current.includes(id) ? current : [...current, id]));
     onRemove?.(id);
@@ -92,6 +114,24 @@ export function FirstLaunch({
             }}
           />
         </label>
+        <div className="adopt-stacks" role="group" aria-label="What do you work with?" data-adopt-stacks={stacks.join(',')}>
+          <span className="adopt-name-label">What do you work with?</span>
+          <div className="adopt-stack-chips">
+            {STACKS.map((stack) => (
+              <button
+                key={stack.id}
+                type="button"
+                className="adopt-stack"
+                aria-pressed={stacks.includes(stack.id)}
+                data-adopt-stack={stack.id}
+                title={stack.hint}
+                onClick={() => toggleStack(stack.id)}
+              >
+                {stack.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </header>
 
       {/*

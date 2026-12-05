@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge, Radio } from 'lucide-react';
+import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge, Radio, ScanSearch, Server, FileInput, LineChart } from 'lucide-react';
+import { homeCards, readStacks, type HomeCard } from '@renderer/design/stacks';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
@@ -142,6 +143,19 @@ export function LoopStation(): JSX.Element {
   const [copied, setCopied] = useState(false);
   const { iterations } = useSelection();
   const setStation = useKeplerStore((state) => state.setStation);
+  /** Launch plan: what this person works with (asked on first launch); null keeps Home as it was. */
+  const stacks = useMemo(() => readStacks(globalThis.localStorage), []);
+  const tailored = stacks === null ? null : homeCards(stacks);
+  /** Open a station, then the sheet or control on it a card names, once the station has drawn. */
+  const openOn = (station: 'evaluate' | 'train' | 'data', selector: string | null): void => {
+    setStation(station);
+    if (selector === null) return;
+    window.setTimeout(() => {
+      const target = document.querySelector<HTMLElement>(selector);
+      if (target instanceof HTMLDetailsElement) target.open = true;
+      else target?.click();
+    }, 120);
+  };
   const setIteration = useKeplerStore((state) => state.setIteration);
 
   const [sentence, setSentence] = useState('');
@@ -446,10 +460,12 @@ export function LoopStation(): JSX.Element {
             <span>{contextRoot == null ? "No project" : (contextRoot.split('/').filter(Boolean).pop() ?? contextRoot)}</span>
             <ChevronDown size={12} strokeWidth={1.75} aria-hidden="true" />
           </button>
-          <span className="loop-context-pill is-quiet" title="The robot this task is planned for">
-            <Bot size={13} strokeWidth={1.75} aria-hidden="true" />
-            <span>{robotName ?? 'SO-101'}</span>
-          </span>
+          {tailored !== null && !tailored.simDemos && contextRoot == null ? null : (
+            <span className="loop-context-pill is-quiet" title="The robot this task is planned for">
+              <Bot size={13} strokeWidth={1.75} aria-hidden="true" />
+              <span>{robotName ?? 'SO-101'}</span>
+            </span>
+          )}
         </div>
         <div className="loop-command">
           <input
@@ -618,8 +634,26 @@ export function LoopStation(): JSX.Element {
           <section className="loop-try" data-loop-try aria-label="Examples">
             <p className="loop-try-label">Start from an example</p>
             <div className="loop-try-cards" role="list">
+              {tailored !== null && intent !== 'ask' ? (
+                <>
+                  {(tailored.simDemos ? tailored.cards.slice(0, 2) : tailored.cards).map((card) => (
+                    <StackCard key={card} card={card} onOpen={openOn} />
+                  ))}
+                  {tailored.simDemos
+                    ? EXAMPLES.map((example) => (
+                        <button key={example.id} type="button" role="listitem" className="loop-chip loop-card" data-loop-chip={example.id} onClick={() => fill(example.sentence)}>
+                          <span className="loop-card-icon" aria-hidden="true">
+                            <example.Glyph size={16} strokeWidth={1.6} />
+                          </span>
+                          <span className="loop-card-title">{example.title}</span>
+                          <span className="loop-card-line">{example.sentence}</span>
+                        </button>
+                      ))
+                    : null}
+                </>
+              ) : null}
               {/* K31 (DX-D3): the first card is a real result, not a sentence to try. */}
-              {intent === 'ask' ? null : (
+              {intent === 'ask' || tailored !== null ? null : (
                 <button
                   type="button"
                   role="listitem"
@@ -635,11 +669,11 @@ export function LoopStation(): JSX.Element {
                     <Gauge size={16} strokeWidth={1.6} />
                   </span>
                   <span className="loop-card-title">Test a model</span>
-                  <span className="loop-card-line">real runs: a LeRobot policy, and pi0 on openpi</span>
+                  <span className="loop-card-line">real runs: Diffusion Policy on PushT, pi0 on openpi</span>
                 </button>
               )}
               {/* K31: robotics teams record in ROS 2; one click opens real MCAP recordings, ranked worst first. */}
-              {intent === 'ask' || typeof window === 'undefined' || typeof window.kepler?.exampleDatasets !== 'function' ? null : (
+              {intent === 'ask' || tailored !== null || typeof window === 'undefined' || typeof window.kepler?.exampleDatasets !== 'function' ? null : (
                 <button
                   type="button"
                   role="listitem"
@@ -662,7 +696,7 @@ export function LoopStation(): JSX.Element {
                   <span className="loop-card-line">eight arm takes with a camera, ranked worst first</span>
                 </button>
               )}
-              {(intent === 'ask' ? QUESTIONS : EXAMPLES).map((example) => (
+              {(intent === 'ask' ? QUESTIONS : tailored !== null ? [] : EXAMPLES).map((example) => (
                 <button
                   key={example.id}
                   type="button"
@@ -966,5 +1000,49 @@ export function LoopStation(): JSX.Element {
         </p>
       )}
     </section>
+  );
+}
+
+/** Launch plan: the example cards a person's stack gets first; each opens something real. */
+const STACK_CARDS: Readonly<Record<HomeCard, { readonly title: string; readonly line: string; readonly hint: string; readonly Glyph: typeof Gauge }>> = {
+  'real-model-test': { title: 'Test a model', line: 'real runs: Diffusion Policy on PushT, pi0 on openpi', hint: 'Real runs on a free Kaggle T4, every episode with its video and an honest interval. Your own checkpoint or model server runs the same way.', Glyph: Gauge },
+  'ros2-recording': { title: 'Open a ROS 2 recording', line: 'eight arm takes with a camera, ranked worst first', hint: 'Eight ROS 2 recordings (MCAP): joint states, commands and a camera. Your own .mcap folders open the same way.', Glyph: Radio },
+  'bad-episodes': { title: 'Find bad episodes', line: 'your dataset, any format, worst first', hint: 'LeRobot, ROS 2 bags, HDF5, RLDS or Zarr: every episode ranked for hesitation, frozen joints, jerky motion, dropouts and clipped commands.', Glyph: ScanSearch },
+  'served-model': { title: 'Test your model server', line: 'openpi or GR00T, on a simulator you pick', hint: 'Kepler connects to a policy you already serve and runs it on a gymnasium simulator, with the same starts every time.', Glyph: Server },
+  'import-results': { title: 'Import eval results', line: 'Isaac Lab-Arena, Inspect or any eval', hint: 'Score results your own eval wrote (kepler_rows.jsonl, an Arena experiment, an Inspect log) with honest intervals, and compare runs episode by episode.', Glyph: FileInput },
+  'watch-run': { title: 'Watch a training run', line: 'each new checkpoint tested against the last', hint: 'Kepler tests every checkpoint a run writes on the same episodes, beside its loss, and says when one got worse.', Glyph: LineChart },
+};
+
+function StackCard({ card, onOpen }: { readonly card: HomeCard; readonly onOpen: (station: 'evaluate' | 'train' | 'data', selector: string | null) => void }): JSX.Element {
+  const copy = STACK_CARDS[card];
+  const open = (): void => {
+    if (card === 'real-model-test') {
+      try { localStorage.setItem('kepler:seen-example', 'yes'); } catch { /* private mode */ }
+      onOpen('evaluate', null);
+    } else if (card === 'ros2-recording') {
+      void window.kepler?.exampleDatasets?.().then((found) => {
+        const ros = found.find((one) => one.name.startsWith('ros2'));
+        if (ros === undefined) return;
+        onOpen('data', null);
+        void useKeplerStore.getState().openDataset(ros.path);
+      });
+    } else if (card === 'bad-episodes') {
+      onOpen('data', '[data-way="open-folder"]');
+    } else if (card === 'served-model') {
+      onOpen('evaluate', '[data-model-test-open]');
+    } else if (card === 'import-results') {
+      onOpen('evaluate', '[data-model-test-import]');
+    } else {
+      onOpen('train', '[data-watch]');
+    }
+  };
+  return (
+    <button type="button" role="listitem" className="loop-chip loop-card" data-loop-example={card} title={copy.hint} onClick={open}>
+      <span className="loop-card-icon" aria-hidden="true">
+        <copy.Glyph size={16} strokeWidth={1.6} />
+      </span>
+      <span className="loop-card-title">{copy.title}</span>
+      <span className="loop-card-line">{copy.line}</span>
+    </button>
   );
 }
