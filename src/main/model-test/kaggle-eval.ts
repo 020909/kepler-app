@@ -63,6 +63,26 @@ import { importSentence, writeInspectFolder } from '../import/inspect-robots.ts'
 import { COMMAND_BENCHMARK, runCommandEval, type CommandEval } from '../watch/command-eval.ts';
 import { localLerobotSupport } from '../../shared/environment.ts';
 
+/**
+ * K31: how long a Kaggle job has waited for a T4, in the words a person needs. A wait of hours is
+ * not an error Kaggle reports: the queue simply holds the job. After half an hour the sentence says
+ * the two likely reasons (T4s busy, or the account's weekly GPU quota spent in notebooks Kepler
+ * cannot see) and what else can run it, rather than "waiting" forever.
+ */
+export function queuedFor(startedAt: string, now: Date): { readonly line: string; readonly sentence: string } {
+  const minutes = Math.max(0, Math.round((now.getTime() - new Date(startedAt).getTime()) / 60_000));
+  const span = minutes < 60 ? `${String(minutes)} min` : `${String(Math.floor(minutes / 60))} h ${String(minutes % 60)} min`;
+  if (minutes < 30) {
+    return { line: `Waiting for a Kaggle GPU · ${span}`, sentence: `Kaggle accepted the job ${span} ago; it starts when a free T4 is available, usually within minutes.` };
+  }
+  return {
+    line: `Waiting for a Kaggle GPU · ${span}`,
+    sentence:
+      `Kaggle has held this job for ${span} without starting it. Kaggle reports no error for this: either its free T4s are busy, or this account's weekly GPU quota was spent in notebooks outside Kepler, which Kepler cannot see (check kaggle.com, Settings). ` +
+      'It will start on its own if a T4 frees up; to run it now, cancel it and choose Your machine (SSH or Slurm) or This Mac.',
+  };
+}
+
 /** A run as the store keeps it: what the screen shows, plus how to find the job again. */
 export interface ModelTestRecord extends ModelTestRun {
   /** The model compared against the first, when this is a comparison. */
@@ -682,9 +702,13 @@ export class KaggleModelTests {
     if (report.state === 'queued' || report.state === 'running') {
       this.deps.book.observed(attemptId, report.state === 'queued' ? 'starting' : 'running', report.note ?? null);
       const state: ModelTestState = report.state;
+      if (state === 'queued' && where === 'Kaggle') {
+        const waited = queuedFor(run.startedAt, at);
+        return this.update(run, { state, line: waited.line, sentence: waited.sentence });
+      }
       return this.update(run, {
         state,
-        line: state === 'queued' ? (where === 'Kaggle' ? 'Waiting for a Kaggle GPU' : `Queued on ${where} · seen ${clock}`) : `Running on ${where} · seen ${clock}`,
+        line: state === 'queued' ? `Queued on ${where} · seen ${clock}` : `Running on ${where} · seen ${clock}`,
         sentence: report.note ?? (state === 'queued' ? 'The job is queued for a free T4.' : 'The job is running on a free T4.'),
       });
     }
