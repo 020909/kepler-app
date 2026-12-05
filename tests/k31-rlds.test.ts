@@ -137,4 +137,15 @@ describe('RLDS / Open X-Embodiment', () => {
     expect((await rldsFrameAt(root, 0, 0, 'steps/observation/wrist_image'))!.topic).toBe('steps/observation/wrist_image');
     expect(await rldsFrameAt(root, 5, 0)).toBeNull();
   });
+
+  it('reads a shard up to a damaged record instead of failing the dataset', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'kepler-rlds-damaged-'));
+    writeFileSync(path.join(root, 'dataset_info.json'), JSON.stringify({ name: 'x' }));
+    const whole = shard([episode('smooth', 1), episode('smooth', 0.9), episode('idle', 1)]);
+    /** Cut inside the third record: what a copy interrupted half way leaves. */
+    writeFileSync(path.join(root, 'x-train.tfrecord-00000-of-00001'), whole.subarray(0, whole.length - 200));
+    const recording = await readRldsDataset(root);
+    expect(recording.episodes).toHaveLength(2);
+    expect(recording.source).toMatch(/1 shard read up to a damaged record/);
+  });
 });

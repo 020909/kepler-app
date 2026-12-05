@@ -64,6 +64,25 @@ export function* tfrecords(buffer: Uint8Array, file = 'shard'): Generator<Uint8A
   }
 }
 
+/**
+ * K31: every whole record of a shard, stopping at the first corrupt or cut-short one instead of
+ * failing the dataset; `stopped` says whether it had to.
+ */
+export function readableRecords(buffer: Uint8Array, file: string): { records: Uint8Array[]; stopped: boolean } {
+  const records: Uint8Array[] = [];
+  const iterator = tfrecords(buffer, file);
+  for (;;) {
+    let next: IteratorResult<Uint8Array>;
+    try {
+      next = iterator.next();
+    } catch {
+      return { records, stopped: true };
+    }
+    if (next.done === true) return { records, stopped: false };
+    records.push(next.value);
+  }
+}
+
 // tf.train.Example, by hand ---------------------------------------------------------------------
 
 export interface FeatureValue {
@@ -288,7 +307,7 @@ export async function rldsFrameAt(root: string, episode: number, seconds: number
   let index = 0;
   for (const shard of shards) {
     const buffer = new Uint8Array(await readFile(shard));
-    for (const record of tfrecords(buffer, path.basename(shard))) {
+    for (const record of readableRecords(buffer, path.basename(shard)).records) {
       const features = parseExample(record);
       if (episodeOf(features, '', rate) === null) continue;
       if (index !== episode) {
@@ -316,11 +335,14 @@ export async function readRldsDataset(root: string, budgetMs = 20_000): Promise<
   const episodes: RecordedEpisode[] = [];
   let source = '';
   let total = 0;
+  const damaged: string[] = [];
   for (const shard of shards) {
     if (Date.now() - started > budgetMs) break;
     const buffer = new Uint8Array(await readFile(shard));
     let index = 0;
-    for (const record of tfrecords(buffer, path.basename(shard))) {
+    const readable = readableRecords(buffer, path.basename(shard));
+    if (readable.stopped) damaged.push(path.basename(shard));
+    for (const record of readable.records) {
       total += 1;
       const read = episodeOf(parseExample(record), `${path.basename(shard).replace(SHARD, '')}#${String(index)}`, rate);
       if (read !== null) {
@@ -336,7 +358,7 @@ export async function readRldsDataset(root: string, budgetMs = 20_000): Promise<
     episodes,
     total,
     fps: rate,
-    source: source || 'no action or state found',
+    source: `${source || 'no action or state found'}${damaged.length > 0 ? `; ${String(damaged.length)} shard${damaged.length === 1 ? '' : 's'} read up to a damaged record (${damaged.slice(0, 2).join(', ')}${damaged.length > 2 ? ', …' : ''})` : ''}`,
     assumedFps: fps === null ? "RLDS carries no frame rate, so Open X-Embodiment's common 10 Hz was assumed." : null,
   };
 }
