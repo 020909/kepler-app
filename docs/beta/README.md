@@ -1,0 +1,40 @@
+# Kepler private beta
+
+Thank you for trying Kepler. It is free, it runs on your Mac, and nothing leaves your machine unless you send it. This is an early build: please tell us what breaks, what is slow and what confuses you.
+
+## Install (macOS, from source, about 5 minutes)
+
+You need Node 20.19 or newer, pnpm, and Rust (for the small statistics helper).
+
+```sh
+# Rust, once, if you do not have it (https://rustup.rs)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+
+git clone <the repository link in your invite> kepler
+cd kepler
+pnpm install
+pnpm stats:build
+pnpm dev
+```
+
+The first `pnpm dev` downloads Electron (about 100 MB) and takes a minute; later starts take seconds. Linux and Windows are not supported in this beta.
+
+If you were sent `Kepler.dmg` instead: drag Kepler to Applications and open it. The build is not signed, so macOS refuses it the first time; open **System Settings → Privacy & Security**, press **Open Anyway** next to Kepler, and confirm.
+
+## Three things to try
+
+1. **Open your own data.** Data → Open a folder. Kepler reads LeRobot (v2.1 and v3), ROS 2 bags (MCAP), HDF5 (robomimic, ALOHA, DROID), RLDS / Open X-Embodiment and Zarr (Diffusion Policy, UMI) where they are, and ranks episodes worst first. No data at hand? Open an example.
+2. **See a real model test.** Evaluate opens on a real run: a LeRobot policy tested on a free Kaggle T4, with its success rate and an honest interval. Try Compare with… and Copy report.
+3. **Test your own model.** Evaluate → Test a model: a Hugging Face model, a checkpoint on your disk, or a model you serve (openpi or GR00T), on a simulator you choose; your own Kaggle account, an SSH machine or a Slurm cluster runs it.
+
+## Report a problem
+
+Settings → About → **Report a problem** (or ⌘K, then "Report a problem"). Write one line about what happened and press Save report. Kepler saves a zip in `Kepler Reports` in your home folder and opens that folder. Attach the zip to an email to the address in your invite.
+
+The zip holds your line, the page you were on, the build and Mac versions, Kepler's own log (keys removed, your home folder written as `~`) and any crash reports. It holds no dataset, no file contents and no keys, and nothing is sent until you send the email yourself.
+
+## What to expect
+
+- Opening a dataset takes under 2 seconds for most real public datasets we measured, and about 6 seconds for all of DROID-100 (2.1 GB). Numbers: `docs/beta/datasets.md`.
+- A model test runs on your own Kaggle quota, your own machine or your own cluster; Kepler has no servers of its own.
+- Known gaps are listed in `KNOWN-DEFECTS.md`.
