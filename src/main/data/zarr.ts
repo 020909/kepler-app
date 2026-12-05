@@ -14,7 +14,7 @@ import type { RecordedEpisode, Recording } from './recordings.ts';
  * camera frames costs only its joint data.
  *
  * Codecs: Blosc with lz4, zstd or zlib inside and byte shuffle (zarr's and numcodecs' defaults),
- * plain zlib or gzip, zstd, and none. Anything else (blosclz, snappy, bit shuffle, filters) is
+ * plain zlib or gzip, zstd, and none; byte and (beta) bit shuffle. Anything else (blosclz, snappy, filters) is
  * refused by name rather than read wrong.
  */
 
@@ -206,7 +206,6 @@ export function blosc(frame: Uint8Array): Uint8Array {
   const blocksize = view.getUint32(8, true);
   const codec = BLOSC_CODECS[flags >> 5] ?? `codec ${String(flags >> 5)}`;
   if ((flags & 0x02) !== 0) return frame.slice(16, 16 + nbytes);
-  if ((flags & 0x04) !== 0) throw new Error('this Zarr array uses Blosc bit shuffle, which Kepler does not read yet; byte shuffle and no shuffle are read');
   if (codec !== 'lz4' && codec !== 'zstd' && codec !== 'zlib') throw new Error(`this Zarr array uses Blosc with ${codec}, which Kepler does not read yet; lz4, zstd and zlib are read`);
   const out = new Uint8Array(nbytes);
   const blocks = Math.ceil(nbytes / blocksize);
@@ -227,6 +226,7 @@ export function blosc(frame: Uint8Array): Uint8Array {
       else out.set(codec === 'lz4' ? lz4Block(piece, neblock) : codec === 'zstd' ? zstd(piece) : new Uint8Array(zlib.inflateSync(piece)), target);
     }
   }
+  if ((flags & 0x04) !== 0) return bitUnshuffle(out, typesize, blocksize, frame[0]!);
   if ((flags & 0x01) === 0 || typesize <= 1) return out;
   /** Byte shuffle, undone per block: byte j of every element was stored together. */
   const unshuffled = new Uint8Array(nbytes);
@@ -241,6 +241,40 @@ export function blosc(frame: Uint8Array): Uint8Array {
     unshuffled.set(out.subarray(tailStart, start + bsize), tailStart);
   }
   return unshuffled;
+}
+
+/**
+ * Beta: Blosc bit shuffle undone, per block (Diffusion Policy's own PushT replay buffer is written so).
+ *
+ * Bitshuffle stores bit plane p (byte p >> 3 of each element, bit p & 7) of every element as one row
+ * of `elements / 8` bytes, element i at bit i & 7 of byte i >> 3. Only whole groups of eight elements
+ * are shuffled; the bytes after them are stored as they are. Blosc format 2 shuffled a block only when
+ * its element count was a multiple of eight and copied it otherwise.
+ */
+export function bitUnshuffle(input: Uint8Array, typesize: number, blocksize: number, version: number): Uint8Array {
+  const out = new Uint8Array(input.length);
+  for (let start = 0; start < input.length; start += blocksize) {
+    const bsize = Math.min(blocksize, input.length - start);
+    const all = Math.floor(bsize / typesize);
+    const elements = version <= 2 ? (all % 8 === 0 ? all : 0) : all - (all % 8);
+    const rowBytes = elements >> 3;
+    for (let plane = 0; plane < 8 * typesize; plane += 1) {
+      const byteInElement = plane >> 3;
+      const bitMask = 1 << (plane & 7);
+      const row = start + plane * rowBytes;
+      for (let group = 0; group < rowBytes; group += 1) {
+        const packed = input[row + group]!;
+        if (packed === 0) continue;
+        const base = start + group * 8 * typesize + byteInElement;
+        for (let bit = 0; bit < 8; bit += 1) {
+          if ((packed >> bit) & 1) out[base + bit * typesize]! |= bitMask;
+        }
+      }
+    }
+    const done = elements * typesize;
+    out.set(input.subarray(start + done, start + bsize), start + done);
+  }
+  return out;
 }
 
 function decompress(compressor: Record<string, unknown> | null, bytes: Uint8Array): Uint8Array {
@@ -482,7 +516,7 @@ export async function zarrFrameAt(root: string, episode: number, seconds: number
     const cameras: { name: string; meta: ArrayMeta }[] = [];
     for (const name of names) {
       const meta = await arrayMeta(store, `data/${name}`);
-      if (meta !== null && meta.shape.length === 4 && (meta.shape[3] === 3 || meta.shape[3] === 1) && /^[|<]u1$/.test(meta.dtype)) cameras.push({ name: `data/${name}`, meta });
+      if (meta !== null && meta.shape.length === 4 && (meta.shape[3] === 3 || meta.shape[3] === 1) && /^([|<]u1|<f4)$/.test(meta.dtype)) cameras.push({ name: `data/${name}`, meta });
     }
     const chosen = cameras.find((one) => one.name === camera) ?? cameras[0];
     if (chosen === undefined) return null;
@@ -505,11 +539,29 @@ export async function zarrFrameAt(root: string, episode: number, seconds: number
     if (raw === null) return null;
     const bytes = decompress(chosen.meta.compressor, raw);
     const size = height * width * channels;
-    const start = (row - chunkIndex * chunkRows) * size;
-    return { topic: chosen.name, cameras: cameras.map((one) => one.name), png: encodePng(width, height, channels as 1 | 3, bytes.subarray(start, start + size)), at: offset / fps };
+    const itemsize = chosen.meta.dtype === '<f4' ? 4 : 1;
+    const start = (row - chunkIndex * chunkRows) * size * itemsize;
+    const pixels = toPixels(bytes.subarray(start, start + size * itemsize), chosen.meta.dtype);
+    return { topic: chosen.name, cameras: cameras.map((one) => one.name), png: encodePng(width, height, channels as 1 | 3, pixels), at: offset / fps };
   } finally {
     await store.close();
   }
+}
+
+/**
+ * Beta: a frame's bytes as 8-bit pixels. Diffusion Policy's PushT keeps its frames as float32 0..255;
+ * other writers use 0..1. Values are rounded and clamped; uint8 is returned as it is.
+ */
+export function toPixels(bytes: Uint8Array, dtype: string): Uint8Array {
+  if (dtype !== '<f4') return bytes;
+  const count = bytes.byteLength >> 2;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let max = 0;
+  for (let i = 0; i < count; i += 1) max = Math.max(max, view.getFloat32(i * 4, true));
+  const scale = max <= 1 ? 255 : 1;
+  const out = new Uint8Array(count);
+  for (let i = 0; i < count; i += 1) out[i] = Math.max(0, Math.min(255, Math.round(view.getFloat32(i * 4, true) * scale)));
+  return out;
 }
 
 /** One array of a Zarr dataset (either format) as rows, for tools and tests. */

@@ -43,7 +43,15 @@ export interface DiagnosticsInput {
   readonly runtime: { readonly electron: string | null; readonly chrome: string | null; readonly node: string };
   readonly safeMode: { readonly on: boolean; readonly sentence: string };
   readonly now: number;
+  /** Beta, Report a problem: what the tester wrote, and the page they were on. */
+  readonly note?: string;
+  readonly station?: string;
+  /** The home folder, written as `~` wherever it appears, so a report does not carry a username. */
+  readonly home?: string;
 }
+
+/** The tester's report, as the first thing a reader of the bundle sees. */
+export const DIAGNOSTICS_REPORT_ENTRY = 'report.txt';
 
 export interface DiagnosticsBundle {
   readonly entries: readonly ZipEntry[];
@@ -55,10 +63,12 @@ export interface DiagnosticsBundle {
 
 export function buildDiagnostics(input: DiagnosticsInput): DiagnosticsBundle {
   let redacted = 0;
+  const home = input.home !== undefined && input.home.length > 1 ? input.home.replace(/\/+$/, '') : null;
   const scrub = (line: string): string => {
     const hits = (line.match(SECRET) ?? []).length;
     redacted += hits;
-    return hits === 0 ? line : line.replace(SECRET, '[redacted]');
+    const kept = hits === 0 ? line : line.replace(SECRET, '[redacted]');
+    return home === null ? kept : kept.split(home).join('~');
   };
 
   const log = readLogTail(input.userData, LOG_LIMIT).map(scrub);
@@ -80,7 +90,24 @@ export function buildDiagnostics(input: DiagnosticsInput): DiagnosticsBundle {
     crashReports: crashes.map((one) => one.name),
   };
 
+  const note = input.note?.trim() ?? '';
+  const report: ZipEntry[] =
+    note === '' && input.station === undefined
+      ? []
+      : [{
+          name: DIAGNOSTICS_REPORT_ENTRY,
+          data: `${[
+            'What happened (in the tester\'s words):',
+            note === '' ? '(nothing written)' : scrub(note),
+            '',
+            `Page: ${input.station ?? 'unknown'}`,
+            `Build: ${input.version} (${input.commit}) on ${input.platform}`,
+            `Written: ${new Date(input.now).toISOString()}`,
+          ].join('\n')}\n`,
+        }];
+
   const entries: ZipEntry[] = [
+    ...report,
     { name: DIAGNOSTICS_FIXED_ENTRIES[0]!, data: readmeOf(input, log.length, crashes.map((one) => one.name)) },
     { name: DIAGNOSTICS_FIXED_ENTRIES[1]!, data: `${JSON.stringify(buildInfo, null, 2)}\n` },
     {

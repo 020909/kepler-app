@@ -725,7 +725,7 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:diagnostics:open-logs') as Promise<LogsFolderView>;
   },
 
-  exportDiagnostics(request?: { readonly path?: string }): Promise<DiagnosticsExportView> {
+  exportDiagnostics(request?: { readonly path?: string; readonly quick?: boolean; readonly note?: string; readonly station?: string }): Promise<DiagnosticsExportView> {
     return ipcRenderer.invoke('kepler:diagnostics:export', request) as Promise<DiagnosticsExportView>;
   },
 

@@ -48,6 +48,16 @@ export interface DiagnosticsDeps {
    */
   readonly choosePath: (suggestedName: string, startIn: string) => Promise<string | null>;
   readonly now?: () => number;
+  /** The home folder, for `~/Kepler Reports` and for writing `~` in place of it. Defaults to the OS's. */
+  readonly home?: string;
+}
+
+/** `path` names the zip; `quick` writes to ~/Kepler Reports with no dialog; `note` and `station` are the tester's. */
+export interface DiagnosticsExportRequest {
+  readonly path?: string;
+  readonly quick?: boolean;
+  readonly note?: string;
+  readonly station?: string;
 }
 
 /** `kepler-diagnostics-2026-12-02-1735.zip`, from the instant the export was asked for. */
@@ -85,8 +95,11 @@ export function registerDiagnosticsIpc(ipcMain: IpcMain, deps: DiagnosticsDeps):
     }
   });
 
-  ipcMain.handle(DIAGNOSTICS_EXPORT, async (_event, request?: { readonly path?: string }): Promise<DiagnosticsExportView> => {
+  ipcMain.handle(DIAGNOSTICS_EXPORT, async (_event, request?: DiagnosticsExportRequest): Promise<DiagnosticsExportView> => {
     const at = now();
+    const quick = request?.quick === true;
+    const note = typeof request?.note === 'string' ? request.note.slice(0, 4000) : undefined;
+    const station = typeof request?.station === 'string' ? request.station.slice(0, 40) : undefined;
     const bundle = buildDiagnostics({
       userData: deps.userData,
       version: deps.version,
@@ -97,11 +110,16 @@ export function registerDiagnosticsIpc(ipcMain: IpcMain, deps: DiagnosticsDeps):
       runtime: deps.runtime,
       safeMode: deps.safeMode,
       now: at,
+      home: deps.home ?? homedir(),
+      ...(note === undefined ? {} : { note }),
+      ...(station === undefined ? {} : { station }),
     });
     const entries = bundle.entries.map((entry) => entry.name);
 
     const named = typeof request?.path === 'string' && request.path.trim() !== '' ? request.path.trim() : null;
-    const chosen = named ?? (await deps.choosePath(diagnosticsName(at), homedir()));
+    // Beta, Report a problem: no dialog; the report goes to ~/Kepler Reports and that folder opens.
+    const reports = path.join(deps.home ?? homedir(), 'Kepler Reports');
+    const chosen = named ?? (quick ? path.join(reports, diagnosticsName(at).replace('kepler-diagnostics-', 'kepler-report-')) : await deps.choosePath(diagnosticsName(at), homedir()));
     if (chosen === null) {
       return { ok: false, path: null, bytes: 0, entries, sentence: 'no bundle was written: the save dialog was closed' };
     }
@@ -110,6 +128,13 @@ export function registerDiagnosticsIpc(ipcMain: IpcMain, deps: DiagnosticsDeps):
       const bytes = zipOf(bundle.entries, new Date(at));
       mkdirSync(path.dirname(target), { recursive: true });
       writeFileSync(target, bytes, { mode: 0o600 });
+      if (quick) {
+        try {
+          deps.openFolder(path.dirname(target));
+        } catch {
+          // The file is written either way; the sentence names where.
+        }
+      }
       const crashNote = bundle.crashReports.length === 0 ? 'no crash report in this profile' : `${bundle.crashReports.length} crash report${bundle.crashReports.length === 1 ? '' : 's'}`;
       return {
         ok: true,

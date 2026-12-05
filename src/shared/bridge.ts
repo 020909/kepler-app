@@ -748,7 +748,7 @@ export interface KeplerBridge {
    * Write one diagnostics zip — the build, the recent log and the crash reports — where the person
    * chooses. Null `path` on a cancelled dialog, and the sentence says so.
    */
-  exportDiagnostics(request?: { readonly path?: string }): Promise<DiagnosticsExportView>;
+  exportDiagnostics(request?: { readonly path?: string; readonly quick?: boolean; readonly note?: string; readonly station?: string }): Promise<DiagnosticsExportView>;
   /** What this boot is running without, decided before the app was ready. */
   safeMode(): Promise<{ readonly on: boolean; readonly sentence: string }>;
   /**

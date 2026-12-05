@@ -262,6 +262,7 @@ export function App(): JSX.Element {
       { id: 'new-task', label: 'New task', detail: '⌘N', run: () => { useLoopRun.getState().newTask(); useKeplerStore.getState().setStation('loop'); } },
       { id: 'open-folder', label: 'Open folder', detail: '⌘O', run: () => void openFolderFlow() },
       { id: 'settings', label: 'Open settings', detail: 'Settings', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings')) },
+      { id: 'report', label: 'Report a problem…', detail: 'Saves a report to attach to an email', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-about' } })) },
       { id: 'shortcuts', label: 'Keyboard shortcuts', detail: '?', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-shortcuts' } })) },
       { id: 'sidebar', label: 'Show or hide the sidebar', detail: '⌘B', run: () => toggleSidebar() },
       { id: 'agent', label: 'Ask the agent', detail: '⌘J', run: () => focusAsk() },

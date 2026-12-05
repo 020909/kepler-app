@@ -7,6 +7,7 @@ import { recordingQuality, signalsOf, type Recording } from './recordings.ts';
 import { isRldsDataset, readRldsDataset, rldsQuality } from './rlds.ts';
 import { isZarrDataset, readZarrDataset } from './zarr.ts';
 import { isLerobotV2, readLerobotV2 } from './lerobot-v2.ts';
+import { notADatasetSentence } from './not-a-dataset.ts';
 
 /**
  * K31: the quality ranking for a dataset in any format Kepler opens, chosen by what the folder
@@ -20,7 +21,7 @@ export async function anyDatasetQuality(root: string): Promise<DatasetQuality> {
   if (await isZarrDataset(root)) return recordingQuality(await readZarrDataset(root));
   if (await isHdf5Dataset(root)) return hdf5Quality(root);
   if (await isRldsDataset(root)) return rldsQuality(root);
-  return datasetQuality(root);
+  throw new Error(await notADatasetSentence(root));
 }
 
 /**

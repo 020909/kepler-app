@@ -36,8 +36,10 @@ const CRC_TABLE = (() => {
 })();
 
 export function crc32c(bytes: Uint8Array): number {
+  // Beta: an indexed loop over a typed table; the iterator form was most of a DROID shard's read time.
+  const table = CRC_TABLE as unknown as Uint32Array | readonly number[];
   let crc = 0xffffffff;
-  for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff]! ^ (crc >>> 8);
+  for (let i = 0, n = bytes.length; i < n; i += 1) crc = (table[(crc ^ bytes[i]!) & 0xff] as number) ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
 
@@ -301,44 +303,79 @@ async function declaredRate(shards: readonly string[]): Promise<number | null> {
  * K31: an RLDS episode's camera frame at `seconds`. RLDS stores each step's image as encoded bytes
  * (JPEG or PNG) under steps/observation/<camera>, so the frame is returned exactly as stored.
  */
-export async function rldsFrameAt(root: string, episode: number, seconds: number, camera?: string): Promise<{ topic: string; cameras: string[]; mime: 'image/jpeg' | 'image/png'; bytes: Uint8Array; at: number } | null> {
-  const shards = await rldsShards(root);
-  const rate = (await declaredRate(shards)) ?? 10;
-  let index = 0;
-  for (const shard of shards) {
-    const buffer = new Uint8Array(await readFile(shard));
-    for (const record of readableRecords(buffer, path.basename(shard)).records) {
-      const features = parseExample(record);
-      if (episodeOf(features, '', rate) === null) continue;
-      if (index !== episode) {
-        index += 1;
-        continue;
-      }
-      const steps = features.get('steps/is_first')?.ints?.length ?? features.get('steps/is_last')?.ints?.length ?? 0;
-      const looksLikeImage = (bytes: Uint8Array | undefined): boolean => bytes !== undefined && bytes.length > 4 && ((bytes[0] === 0xff && bytes[1] === 0xd8) || (bytes[0] === 0x89 && bytes[1] === 0x50));
-      const cameras = [...features.keys()].filter((key) => key.startsWith('steps/observation/') && (features.get(key)?.bytes?.length ?? 0) === steps && looksLikeImage(features.get(key)?.bytes?.[0])).sort();
-      const chosen = cameras.find((key) => key === camera) ?? cameras.find((key) => /image$|rgb$/.test(key)) ?? cameras[0];
-      if (chosen === undefined) return null;
-      const row = Math.max(0, Math.min(steps - 1, Math.round(seconds * rate)));
-      const bytes = features.get(chosen)!.bytes![row]!;
-      return { topic: chosen, cameras, mime: bytes[0] === 0x89 ? 'image/png' : 'image/jpeg', bytes, at: row / rate };
-    }
-  }
-  return null;
+/** Where one episode's record sits, so a frame reads that record and not the shards before it. */
+interface RecordAt {
+  readonly shard: string;
+  readonly offset: number;
+  readonly length: number;
 }
 
-export async function readRldsDataset(root: string, budgetMs = 20_000): Promise<Recording> {
+/** Beta: one read of a dataset shared by open, ranking, plot and frames, until a shard changes. */
+let cached: { key: string; recording: Recording; places: readonly RecordAt[] } | null = null;
+
+async function cacheKey(root: string, shards: readonly string[]): Promise<string> {
+  const stamps = await Promise.all(shards.map(async (shard) => {
+    const info = await stat(shard).catch(() => null);
+    return `${shard}:${info?.size ?? 0}:${info?.mtimeMs ?? 0}`;
+  }));
+  return `${root}|${stamps.join('|')}`;
+}
+
+/** One record, read by position and checked against its own checksum. */
+async function readRecord(place: RecordAt): Promise<Uint8Array> {
+  const { open } = await import('node:fs/promises');
+  const handle = await open(place.shard, 'r');
+  try {
+    const bytes = new Uint8Array(place.length + 4);
+    await handle.read(bytes, 0, bytes.length, place.offset);
+    const data = bytes.subarray(0, place.length);
+    if (new DataView(bytes.buffer).getUint32(place.length, true) !== maskedCrc(data)) throw new Error(`${path.basename(place.shard)}: a record is corrupt`);
+    return data;
+  } finally {
+    await handle.close();
+  }
+}
+
+/**
+ * K31: an RLDS episode's camera frame at `seconds`. RLDS stores each step's image as encoded bytes
+ * (JPEG or PNG) under steps/observation/<camera>, so the frame is returned exactly as stored.
+ */
+export async function rldsFrameAt(root: string, episode: number, seconds: number, camera?: string): Promise<{ topic: string; cameras: string[]; mime: 'image/jpeg' | 'image/png'; bytes: Uint8Array; at: number } | null> {
+  const recording = await readRldsDataset(root);
+  const place = cached?.recording === recording ? cached.places[episode] : undefined;
+  if (place === undefined) return null;
+  const rate = recording.fps;
+  const features = parseExample(await readRecord(place));
+  const steps = features.get('steps/is_first')?.ints?.length ?? features.get('steps/is_last')?.ints?.length ?? 0;
+  const looksLikeImage = (bytes: Uint8Array | undefined): boolean => bytes !== undefined && bytes.length > 4 && ((bytes[0] === 0xff && bytes[1] === 0xd8) || (bytes[0] === 0x89 && bytes[1] === 0x50));
+  const cameras = [...features.keys()].filter((key) => key.startsWith('steps/observation/') && (features.get(key)?.bytes?.length ?? 0) === steps && looksLikeImage(features.get(key)?.bytes?.[0])).sort();
+  const chosen = cameras.find((key) => key === camera) ?? cameras.find((key) => /image$|rgb$/.test(key)) ?? cameras[0];
+  if (chosen === undefined) return null;
+  const row = Math.max(0, Math.min(steps - 1, Math.round(seconds * rate)));
+  const bytes = features.get(chosen)!.bytes![row]!;
+  return { topic: chosen, cameras, mime: bytes[0] === 0x89 ? 'image/png' : 'image/jpeg', bytes, at: row / rate };
+}
+
+/** Beta: one budget for every caller, so the table and the ranking always count the same episodes. */
+const READ_BUDGET_MS = 60_000;
+
+export async function readRldsDataset(root: string, budgetMs = READ_BUDGET_MS): Promise<Recording> {
   const started = Date.now();
   const shards = await rldsShards(root);
+  const key = await cacheKey(root, shards);
+  if (cached?.key === key) return cached.recording;
   const fps = await declaredRate(shards);
   const rate = fps ?? 10;
   const episodes: RecordedEpisode[] = [];
+  const places: RecordAt[] = [];
   let source = '';
   let total = 0;
+  let shardsRead = 0;
   const damaged: string[] = [];
   for (const shard of shards) {
     if (Date.now() - started > budgetMs) break;
     const buffer = new Uint8Array(await readFile(shard));
+    shardsRead += 1;
     let index = 0;
     const readable = readableRecords(buffer, path.basename(shard));
     if (readable.stopped) damaged.push(path.basename(shard));
@@ -347,26 +384,30 @@ export async function readRldsDataset(root: string, budgetMs = 20_000): Promise<
       const read = episodeOf(parseExample(record), `${path.basename(shard).replace(SHARD, '')}#${String(index)}`, rate);
       if (read !== null) {
         episodes.push(read.episode);
+        places.push({ shard, offset: record.byteOffset - buffer.byteOffset, length: record.length });
         source ||= read.source;
       }
       index += 1;
     }
   }
-  return {
+  const unread = shards.length - shardsRead;
+  const recording: Recording = {
     kind: 'rlds',
     root,
     episodes,
     total,
     fps: rate,
-    source: `${source || 'no action or state found'}${damaged.length > 0 ? `; ${String(damaged.length)} shard${damaged.length === 1 ? '' : 's'} read up to a damaged record (${damaged.slice(0, 2).join(', ')}${damaged.length > 2 ? ', …' : ''})` : ''}`,
+    source: `${source || 'no action or state found'}${damaged.length > 0 ? `; ${String(damaged.length)} shard${damaged.length === 1 ? '' : 's'} read up to a damaged record (${damaged.slice(0, 2).join(', ')}${damaged.length > 2 ? ', …' : ''})` : ''}${unread > 0 ? `; read ${String(shardsRead)} of ${String(shards.length)} shards within ${String(Math.round(budgetMs / 1000))} s` : ''}`,
     assumedFps: fps === null ? "RLDS carries no frame rate, so Open X-Embodiment's common 10 Hz was assumed." : null,
   };
+  cached = { key, recording, places };
+  return recording;
 }
 
-export async function rldsQuality(root: string, budgetMs = 20_000): Promise<DatasetQuality> {
+export async function rldsQuality(root: string, budgetMs = READ_BUDGET_MS): Promise<DatasetQuality> {
   return recordingQuality(await readRldsDataset(root, budgetMs));
 }
 
 export async function rldsDatasetIndex(root: string): Promise<DatasetIndex> {
-  return recordingIndex(await readRldsDataset(root, 60_000));
+  return recordingIndex(await readRldsDataset(root));
 }

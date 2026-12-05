@@ -1,5 +1,6 @@
 import { isLerobotV2, readLerobotV2 } from '../data/lerobot-v2.ts';
 import { recordingIndex } from '../data/recordings.ts';
+import { notADatasetSentence } from '../data/not-a-dataset.ts';
 import { isZarrDataset, readZarrDataset } from '../data/zarr.ts';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
@@ -52,7 +53,8 @@ export async function openDataset(root: string): Promise<DatasetIndex> {
   if (await isHdf5Dataset(root)) return hdf5DatasetIndex(root);
   /** K31: RLDS / Open X-Embodiment shards, read without TensorFlow. */
   if (await isRldsDataset(root)) return rldsDatasetIndex(root);
-  return readDatasetIndex(root);
+  /** Beta: no reader takes it; say so for every format, and name a dataset one level down. */
+  throw new Error(await notADatasetSentence(root));
 }
 
 export function allocateBudget(request: AllocateRequest): BudgetReport {

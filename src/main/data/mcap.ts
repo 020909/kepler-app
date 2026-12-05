@@ -23,6 +23,7 @@ import { loadDecompressHandlers } from '@mcap/support';
 import { parse } from '@foxglove/rosmsg';
 import { MessageReader } from '@foxglove/rosmsg2-serialization';
 import type { DatasetIndex } from '../../shared/lerobot.ts';
+import { encodePng } from './png.ts';
 import { rankQuality, type DatasetQuality, type EpisodeSignal } from './quality.ts';
 
 export interface McapTopic {
@@ -63,7 +64,7 @@ async function withReader<T>(file: string, use: (reader: McapIndexedReader) => P
 /**
  * K31: the camera in a recording. ROS 2 cameras usually publish `sensor_msgs/CompressedImage`, whose
  * `data` is a whole JPEG or PNG and whose `format` says which, so a frame is shown as it was
- * recorded, with nothing re-encoded. Raw `sensor_msgs/Image` topics are listed but not shown.
+ * recorded, with nothing re-encoded. Raw `sensor_msgs/Image` frames (beta) are encoded to PNG.
  */
 export interface McapFrame {
   readonly topic: string;
@@ -74,9 +75,85 @@ export interface McapFrame {
 }
 
 const COMPRESSED = /CompressedImage$/;
+/** Beta: raw `sensor_msgs/Image` (Isaac ROS and most drivers publish it uncompressed), shown as PNG. */
+const RAW_IMAGE = /^sensor_msgs\/(msg\/)?Image$/;
 
 export async function mcapCameras(file: string): Promise<string[]> {
-  return (await mcapTopics(file)).filter((one) => COMPRESSED.test(one.schema) && one.messages > 0).map((one) => one.topic).sort();
+  const topics = (await mcapTopics(file)).filter((one) => one.messages > 0);
+  const compressed = topics.filter((one) => COMPRESSED.test(one.schema)).map((one) => one.topic).sort();
+  const raw = topics.filter((one) => RAW_IMAGE.test(one.schema)).map((one) => one.topic).sort();
+  /** Colour before depth, so the first camera shown is the one a person would look at. */
+  const colourFirst = (a: string, b: string): number => Number(/depth/i.test(a)) - Number(/depth/i.test(b));
+  return [...compressed.sort(colourFirst), ...raw.sort(colourFirst)];
+}
+
+/** The widest a raw frame is drawn; wider frames are sampled down so a 1920 px camera stays quick. */
+const RAW_MAX_WIDTH = 960;
+
+/**
+ * Beta: a raw `sensor_msgs/Image` as a PNG. rgb8, bgr8, rgba8, bgra8 and mono8 are read as they are;
+ * mono16 / 16UC1 (depth) is scaled to its own range. Anything else (Bayer, YUV, float depth) is null.
+ */
+export type RawImage = { width?: number; height?: number; encoding?: string; step?: number; is_bigendian?: number; data?: Uint8Array };
+
+export function rawImagePng(image: RawImage): Uint8Array | null {
+  const pixels = rawImagePixels(image);
+  return pixels === null ? null : encodePng(pixels.width, pixels.height, pixels.channels, pixels.pixels);
+}
+
+/** The pixels of a raw image, RGB or grey, sampled down past RAW_MAX_WIDTH. */
+export function rawImagePixels(image: RawImage): { width: number; height: number; channels: 1 | 3; pixels: Uint8Array } | null {
+  const width = Number(image.width);
+  const height = Number(image.height);
+  const data = image.data;
+  if (!(width > 0) || !(height > 0) || !(data instanceof Uint8Array)) return null;
+  const encoding = String(image.encoding ?? '').toLowerCase();
+  const layout: Record<string, { bytes: number; order: readonly number[] | null }> = {
+    rgb8: { bytes: 3, order: [0, 1, 2] },
+    bgr8: { bytes: 3, order: [2, 1, 0] },
+    rgba8: { bytes: 4, order: [0, 1, 2] },
+    bgra8: { bytes: 4, order: [2, 1, 0] },
+    mono8: { bytes: 1, order: null },
+    '8uc1': { bytes: 1, order: null },
+    mono16: { bytes: 2, order: null },
+    '16uc1': { bytes: 2, order: null },
+  };
+  const read = layout[encoding];
+  if (read === undefined) return null;
+  const step = Number(image.step) > 0 ? Number(image.step) : width * read.bytes;
+  if (data.length < step * (height - 1) + width * read.bytes) return null;
+  const every = Math.max(1, Math.ceil(width / RAW_MAX_WIDTH));
+  const outW = Math.floor(width / every);
+  const outH = Math.floor(height / every);
+  const channels = read.order === null ? 1 : 3;
+  const out = new Uint8Array(outW * outH * channels);
+  let low = 65535;
+  let high = 0;
+  if (read.bytes === 2) {
+    for (let y = 0; y < height; y += every) for (let x = 0; x < width; x += every) {
+      const at = y * step + x * 2;
+      const value = image.is_bigendian ? (data[at]! << 8) | data[at + 1]! : data[at]! | (data[at + 1]! << 8);
+      if (value > 0) { low = Math.min(low, value); high = Math.max(high, value); }
+    }
+  }
+  const span = Math.max(1, high - low);
+  for (let oy = 0; oy < outH; oy += 1) {
+    for (let ox = 0; ox < outW; ox += 1) {
+      const at = oy * every * step + ox * every * read.bytes;
+      const to = (oy * outW + ox) * channels;
+      if (read.order !== null) {
+        out[to] = data[at + read.order[0]!]!;
+        out[to + 1] = data[at + read.order[1]!]!;
+        out[to + 2] = data[at + read.order[2]!]!;
+      } else if (read.bytes === 1) {
+        out[to] = data[at]!;
+      } else {
+        const value = image.is_bigendian ? (data[at]! << 8) | data[at + 1]! : data[at]! | (data[at + 1]! << 8);
+        out[to] = value === 0 ? 0 : Math.round(((value - low) / span) * 255);
+      }
+    }
+  }
+  return { width: outW, height: outH, channels: channels as 1 | 3, pixels: out };
 }
 
 /** The frame on a camera topic in force at `seconds` into the recording (the latest at or before it). */
@@ -91,7 +168,7 @@ export async function mcapFrameAt(file: string, seconds: number, topic?: string)
     const schema = reader.schemasById.get(channel.schemaId);
     const decode =
       channel.messageEncoding === 'cdr' && schema?.encoding === 'ros2msg'
-        ? ((decoder) => (data: Uint8Array) => decoder.readMessage(data) as { format?: string; data?: Uint8Array })(new MessageReader(parse(new TextDecoder().decode(schema.data), { ros2: true })))
+        ? ((decoder) => (data: Uint8Array) => decoder.readMessage(data) as { format?: string; data?: Uint8Array; width?: number; height?: number; encoding?: string; step?: number; is_bigendian?: number })(new MessageReader(parse(new TextDecoder().decode(schema.data), { ros2: true })))
         : null;
     if (decode === null) return null;
     /** Past the end means the last frame, not the first: the target stops at the recording's end. */
@@ -112,6 +189,10 @@ export async function mcapFrameAt(file: string, seconds: number, topic?: string)
     }
     if (best === null) return null;
     const image = decode(best.data);
+    if (RAW_IMAGE.test(schema?.name ?? '')) {
+      const png = rawImagePng(image);
+      return png === null ? null : { topic: chosen, mime: 'image/png' as const, bytes: png, at: Number(best.logTime - start) / 1e9 };
+    }
     const bytes = image.data instanceof Uint8Array ? image.data : null;
     if (bytes === null || bytes.length < 4) return null;
     /** The format string is free text ("jpeg", "png", "rgb8; jpeg compressed bgr8"); the bytes decide. */
@@ -232,9 +313,25 @@ export async function readMcapEpisode(file: string): Promise<McapEpisode> {
   });
 }
 
-export async function readMcapRecording(root: string, budgetMs = 20_000): Promise<{ episodes: McapEpisode[]; total: number }> {
-  const started = Date.now();
+/** Beta: one budget for the table and the ranking, and one read shared by both until a file changes. */
+const READ_BUDGET_MS = 60_000;
+let cachedRead: { key: string; read: { episodes: McapEpisode[]; total: number } } | null = null;
+
+export async function readMcapRecording(root: string, budgetMs = READ_BUDGET_MS): Promise<{ episodes: McapEpisode[]; total: number }> {
   const files = await mcapFiles(root);
+  const stamps = await Promise.all(files.map(async (file) => {
+    const info = await stat(file).catch(() => null);
+    return `${file}:${info?.size ?? 0}:${info?.mtimeMs ?? 0}`;
+  }));
+  const key = `${root}|${budgetMs}|${stamps.join('|')}`;
+  if (cachedRead?.key === key) return cachedRead.read;
+  const read = await readMcapFiles(files, budgetMs);
+  cachedRead = { key, read };
+  return read;
+}
+
+async function readMcapFiles(files: readonly string[], budgetMs: number): Promise<{ episodes: McapEpisode[]; total: number }> {
+  const started = Date.now();
   const episodes: McapEpisode[] = [];
   for (const file of files) {
     if (Date.now() - started > budgetMs) break;
@@ -258,7 +355,7 @@ function median(values: readonly number[]): number {
 }
 
 /** The same quality ranking a LeRobot dataset gets, on a folder of MCAP recordings. */
-export async function mcapQuality(root: string, budgetMs = 20_000): Promise<DatasetQuality> {
+export async function mcapQuality(root: string, budgetMs = READ_BUDGET_MS): Promise<DatasetQuality> {
   const { episodes, total } = await readMcapRecording(root, budgetMs);
   const fps = Math.round(median(episodes.filter((episode) => episode.error === undefined).map((episode) => episode.rateHz)));
   const broken = episodes.filter((episode) => episode.error !== undefined);
@@ -279,7 +376,7 @@ export async function mcapQuality(root: string, budgetMs = 20_000): Promise<Data
 
 /** A folder of MCAP recordings in the shape the Data screen reads, one episode per file. */
 export async function mcapDatasetIndex(root: string): Promise<DatasetIndex> {
-  const { episodes } = await readMcapRecording(root, 60_000);
+  const { episodes } = await readMcapRecording(root);
   if (episodes.length === 0) throw new Error(`there is no .mcap recording under ${root}`);
   if (episodes.every((episode) => episode.error !== undefined)) throw new Error(`no recording under ${root} could be read: ${episodes[0]!.error!}`);
   const fps = Math.round(median(episodes.filter((episode) => episode.error === undefined).map((episode) => episode.rateHz)));

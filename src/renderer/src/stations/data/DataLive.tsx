@@ -18,6 +18,8 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const base = dataSourceOf(props.dataset);
   const root = base.status === 'ready' ? base.root : null;
+  /** Beta: the frame audit reads LeRobot v3; other formats are judged by the quality ranking alone. */
+  const audited = props.dataset.status === 'ready' && /^v3/.test(props.dataset.index.info.codebaseVersion);
   const [findings, setFindings] = useState<readonly DataFinding[]>([]);
   const [quality, setQuality] = useState<DatasetQuality | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
     setNotice(null);
     if (root === null) return;
     let cancelled = false;
-    if (typeof bridge?.audit === 'function') {
+    if (audited && typeof bridge?.audit === 'function') {
       void bridge
         .audit({ root, budgetMs: 10_000 })
         .then((report) => {
@@ -102,5 +104,5 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
     </>
   );
 
-  return <DataStation source={source} quality={quality} notice={notice} footer={footer} onAction={(action) => void act(action)} onCompare={root === null ? undefined : () => void compare()} />;
+  return <DataStation source={source} quality={quality} notice={notice} footer={footer} audited={audited} onAction={(action) => void act(action)} onCompare={root === null ? undefined : () => void compare()} />;
 }

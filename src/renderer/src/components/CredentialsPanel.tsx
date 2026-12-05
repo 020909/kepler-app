@@ -1,6 +1,7 @@
 import { ModelRow } from './ModelRow';
 import { Icon } from './kit/icons';
 import { UpdatePanel } from './UpdatePanel';
+import { ReportProblem } from './ReportProblem';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
@@ -372,6 +373,9 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
           </SettingsSection>
 
           <SettingsSection id="settings-about" title="About">
+            <SettingsRow title="Report a problem">
+              <ReportProblem write={bridge?.exportDiagnostics === undefined ? undefined : (request) => bridge.exportDiagnostics(request)} />
+            </SettingsRow>
             <SettingsRow title="This build">
               <AboutBuild reading={channel} />
             </SettingsRow>

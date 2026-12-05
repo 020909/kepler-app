@@ -62,12 +62,14 @@ export interface DataStationProps {
   readonly onCompare?: (() => void) | undefined;
   /** What the page adds under the station: the dataset diff, when one was asked for. */
   readonly footer?: JSX.Element | null;
+  /** Beta: false when the frame audit does not read this format (it reads LeRobot v3); the section is then not drawn. */
+  readonly audited?: boolean;
 }
 
 /** One glyph per way in, so the three cards read at a glance. */
 const WAY_ICONS: Readonly<Record<string, LucideIcon>> = { 'open-folder': FolderOpen, example: Radio, import: Import, generate: Sparkles };
 
-export function DataStation({ source, onAction, importFiles = null, quality = null, notice = null, onCompare, footer = null }: DataStationProps): JSX.Element {
+export function DataStation({ source, onAction, importFiles = null, quality = null, notice = null, onCompare, footer = null, audited = true }: DataStationProps): JSX.Element {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [worstFirst, setWorstFirst] = useState(false);
   const ranked = useMemo(() => new Map<number, { rank: number; quality: EpisodeQuality }>((quality?.episodes ?? []).map((entry, rank) => [entry.episode, { rank, quality: entry }])), [quality]);
@@ -321,7 +323,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
         </div>
 
         <div className="data-audit" data-audit-rows={audit.length}>
-          <h2 className="data-heading">Audit</h2>
+          {!audited ? null : <><h2 className="data-heading">Audit</h2>
           {audit.length === 0 ? (
             <p className="data-none" title="No finding fired on this dataset. A clean audit is a hygiene result, not a sampling guarantee.">No findings</p>
           ) : (
@@ -347,7 +349,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                 ))}
               </tbody>
             </table>
-          )}
+          )}</>}
 
           <h2 className="data-heading">Slice</h2>
           <p className="data-slice" data-slice-count={slice.episodes.length}>
