@@ -46,6 +46,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 26. [x] **First launch finds every format** (3dbb58178): the adoption scan lists ROS 2 bags, Zarr, HDF5 and RLDS datasets (each opens in Data) and training runs with TensorBoard or W&B logs, not only LeRobot; stale "MCAP refused" sentences corrected.
 
+27. [x] **MCP server level with the app** (08d4d95b1): kepler_data_quality reads every format (one shared router with Data), plus kepler_import_results, kepler_report and kepler_training_log; smoke-tested over stdio.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -79,3 +81,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 05:14 item 25 done (59d9fe7e4): checkpoint layout presets; gate passed.
 - 05:20 design fix (e231ca565): the Watch sheet was half off screen (opened right-aligned under a left button); fixed and captured.
 - 05:28 item 26 done (3dbb58178): adoption scan finds MCAP/Zarr/HDF5/RLDS and training logs; gate 3296 passed.
+- 05:45 item 27 done (08d4d95b1): MCP data quality any format + import/report/training-log tools; gate passed. Also 6e538c1c6: Data's empty state names every format.
