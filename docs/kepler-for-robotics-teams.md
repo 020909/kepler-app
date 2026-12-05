@@ -6,7 +6,7 @@ Kepler is the place a robot-learning team decides which model ships. It reads th
 
 | You record | Kepler opens it |
 |---|---|
-| ROS 2 bags in MCAP (the ROS 2 and Isaac ROS default) | one episode per recording; joint states and commands found by topic |
+| ROS 2 bags in MCAP (the ROS 2 and Isaac ROS default) | one episode per recording; joint states and commands found by topic; the camera (CompressedImage) shown as recorded beside the joints |
 | HDF5: robomimic, LIBERO, ALOHA / ACT, DROID | demos or one file per episode; actions and joint state found by name |
 | RLDS / Open X-Embodiment | TFDS shards read directly, no TensorFlow |
 | Zarr: Diffusion Policy, UMI | a `.zarr` folder or `.zarr.zip`; episodes from `meta/episode_ends`, joint arrays only, read by offset |

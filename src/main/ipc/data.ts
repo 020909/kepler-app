@@ -9,7 +9,7 @@ import type { DatasetQuality, QualityFlagCode } from '../data/quality.ts';
 import { recordExclusion } from '../exclusions/index.ts';
 import { planNewVersion, writeNewVersion, type NewVersionAnswer } from '../data/edit.ts';
 import { diffDatasets, type DatasetDiff } from '../data/diff.ts';
-import { isMcapRecording, readMcapRecording } from '../data/mcap.ts';
+import { isMcapRecording, mcapCameras, mcapFiles, mcapFrameAt, readMcapRecording } from '../data/mcap.ts';
 import { isHdf5Dataset, readHdf5Dataset } from '../data/hdf5.ts';
 import { signalsOf } from '../data/recordings.ts';
 import { isRldsDataset, readRldsDataset } from '../data/rlds.ts';
@@ -24,6 +24,8 @@ export const DATA_SAVE_SLICE = 'kepler:data:save-slice';
 export const DATA_NEW_VERSION = 'kepler:data:new-version';
 export const DATA_DIFF = 'kepler:data:diff';
 export const DATA_EPISODE = 'kepler:data:episode';
+/** K31: a ROS 2 recording's camera frame at a time, as recorded (JPEG or PNG), for Data's frame view. */
+export const DATA_FRAME = 'kepler:data:frame';
 
 function folder(root: unknown): string {
   if (typeof root !== 'string' || root.trim() === '' || !path.isAbsolute(root)) {
@@ -83,6 +85,17 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
     return writeNewVersion(userData, planNewVersion(root, episodes));
   });
   /** One episode's recorded timestamps, states and actions, for the joint plot under the video. */
+  ipcMain.handle(DATA_FRAME, async (_event, raw: { root?: unknown; episode?: unknown; seconds?: unknown; topic?: unknown }): Promise<{ topic: string; cameras: string[]; dataUrl: string; at: number } | null> => {
+    if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;
+    if (!(await isMcapRecording(raw.root))) return null;
+    const files = await mcapFiles(raw.root);
+    const file = files[Number(raw.episode)];
+    if (file === undefined) return null;
+    const seconds = Number(raw.seconds);
+    const frame = await mcapFrameAt(file, Number.isFinite(seconds) ? seconds : 0, typeof raw.topic === 'string' ? raw.topic : undefined).catch(() => null);
+    if (frame === null) return null;
+    return { topic: frame.topic, cameras: await mcapCameras(file), dataUrl: `data:${frame.mime};base64,${Buffer.from(frame.bytes).toString('base64')}`, at: frame.at };
+  });
   ipcMain.handle(DATA_EPISODE, async (_event, raw: { root?: unknown; episode?: unknown }): Promise<EpisodeSignal | null> => {
     /** A plot is optional: a root this cannot read answers nothing rather than an error per row. */
     if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;

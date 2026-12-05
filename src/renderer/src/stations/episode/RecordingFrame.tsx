@@ -1,0 +1,55 @@
+import { useEffect, useState, type JSX } from 'react';
+
+/**
+ * K31: a ROS 2 recording's own camera, beside its joint plot. The frame is the one the recording
+ * holds at the scrubbed time, shown as recorded (JPEG or PNG), with nothing re-encoded. Renders
+ * nothing for a dataset without a compressed camera topic.
+ */
+export function RecordingFrame(props: { readonly root: string | null; readonly episode: number | null; readonly seconds: number }): JSX.Element | null {
+  const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  const [at, setAt] = useState(0);
+  const [topic, setTopic] = useState<string | null>(null);
+  const [frame, setFrame] = useState<{ topic: string; cameras: readonly string[]; dataUrl: string; at: number } | null>(null);
+
+  useEffect(() => {
+    setAt(0);
+    setFrame(null);
+  }, [props.root, props.episode]);
+
+  useEffect(() => {
+    if (props.root === null || props.episode === null || typeof bridge?.dataFrame !== 'function') return undefined;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void bridge.dataFrame!({ root: props.root!, episode: props.episode!, seconds: at, ...(topic === null ? {} : { topic }) })
+        .then((answer) => !cancelled && setFrame(answer))
+        .catch(() => !cancelled && setFrame(null));
+    }, 60);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [bridge, props.root, props.episode, at, topic]);
+
+  if (frame === null) return null;
+  const length = Math.max(props.seconds, at, 1);
+  return (
+    <figure className="recording-frame" data-recording-frame={frame.topic}>
+      <img src={frame.dataUrl} alt={`${frame.topic} at ${frame.at.toFixed(2)} s`} />
+      <figcaption>
+        {frame.cameras.length > 1 ? (
+          <select aria-label="Camera" value={frame.topic} onChange={(event) => setTopic(event.target.value)}>
+            {frame.cameras.map((camera) => (
+              <option key={camera} value={camera}>
+                {camera}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span title={frame.topic}>{frame.topic}</span>
+        )}
+        <input type="range" aria-label="Time in the recording" min={0} max={length} step={0.05} value={at} onChange={(event) => setAt(Number(event.target.value))} />
+        <span className="recording-frame-time">{`${frame.at.toFixed(2)} s`}</span>
+      </figcaption>
+    </figure>
+  );
+}

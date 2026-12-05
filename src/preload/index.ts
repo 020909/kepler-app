@@ -860,6 +860,9 @@ const bridge: KeplerBridge = {
   dataDiff(request) {
     return ipcRenderer.invoke('kepler:data:diff', request);
   },
+  dataFrame(request) {
+    return ipcRenderer.invoke('kepler:data:frame', request);
+  },
   dataEpisode(request) {
     return ipcRenderer.invoke('kepler:data:episode', request);
   },

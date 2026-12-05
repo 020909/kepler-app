@@ -58,6 +58,68 @@ async function withReader<T>(file: string, use: (reader: McapIndexedReader) => P
   }
 }
 
+/**
+ * K31: the camera in a recording. ROS 2 cameras usually publish `sensor_msgs/CompressedImage`, whose
+ * `data` is a whole JPEG or PNG and whose `format` says which, so a frame is shown as it was
+ * recorded, with nothing re-encoded. Raw `sensor_msgs/Image` topics are listed but not shown.
+ */
+export interface McapFrame {
+  readonly topic: string;
+  readonly mime: 'image/jpeg' | 'image/png';
+  readonly bytes: Uint8Array;
+  /** Seconds from the recording's first message to this frame's. */
+  readonly at: number;
+}
+
+const COMPRESSED = /CompressedImage$/;
+
+export async function mcapCameras(file: string): Promise<string[]> {
+  return (await mcapTopics(file)).filter((one) => COMPRESSED.test(one.schema) && one.messages > 0).map((one) => one.topic).sort();
+}
+
+/** The frame on a camera topic in force at `seconds` into the recording (the latest at or before it). */
+export async function mcapFrameAt(file: string, seconds: number, topic?: string): Promise<McapFrame | null> {
+  const cameras = await mcapCameras(file);
+  const chosen = topic !== undefined && cameras.includes(topic) ? topic : cameras[0];
+  if (chosen === undefined) return null;
+  return withReader(file, async (reader) => {
+    const start = reader.statistics?.messageStartTime ?? null;
+    if (start === null) return null;
+    const channel = [...reader.channelsById.values()].find((one) => one.topic === chosen)!;
+    const schema = reader.schemasById.get(channel.schemaId);
+    const decode =
+      channel.messageEncoding === 'cdr' && schema?.encoding === 'ros2msg'
+        ? ((decoder) => (data: Uint8Array) => decoder.readMessage(data) as { format?: string; data?: Uint8Array })(new MessageReader(parse(new TextDecoder().decode(schema.data), { ros2: true })))
+        : null;
+    if (decode === null) return null;
+    /** Past the end means the last frame, not the first: the target stops at the recording's end. */
+    const end = reader.statistics?.messageEndTime ?? null;
+    const asked = start + BigInt(Math.max(0, Math.round(seconds * 1e9)));
+    const target = end !== null && asked > end ? end : asked;
+    /** A window behind the target, so a seek reads a second or two of frames, not the whole bag. */
+    const from = target > start + 2_000_000_000n ? target - 2_000_000_000n : start;
+    let best: { logTime: bigint; data: Uint8Array } | null = null;
+    for await (const message of reader.readMessages({ topics: [chosen], startTime: from, endTime: target })) {
+      best = { logTime: message.logTime, data: message.data };
+    }
+    if (best === null) {
+      for await (const message of reader.readMessages({ topics: [chosen], startTime: start })) {
+        best = { logTime: message.logTime, data: message.data };
+        break;
+      }
+    }
+    if (best === null) return null;
+    const image = decode(best.data);
+    const bytes = image.data instanceof Uint8Array ? image.data : null;
+    if (bytes === null || bytes.length < 4) return null;
+    /** The format string is free text ("jpeg", "png", "rgb8; jpeg compressed bgr8"); the bytes decide. */
+    const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+    const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
+    if (!png && !jpeg) return null;
+    return { topic: chosen, mime: png ? 'image/png' : 'image/jpeg', bytes, at: Number(best.logTime - start) / 1e9 };
+  });
+}
+
 /** Every `.mcap` under a folder (two levels: a folder of bag folders), or the file itself. */
 export async function mcapFiles(root: string): Promise<string[]> {
   const info = await stat(root).catch(() => null);

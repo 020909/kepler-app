@@ -1,3 +1,4 @@
+import { RecordingFrame } from './RecordingFrame';
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { Database, ListVideo } from 'lucide-react';
 import type { BudgetReport } from '../../../../shared/governor';
@@ -536,7 +537,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
         <>
           <DatasetFacts dataset={dataset} order={order} evidence={evidence} />
           {/* The playhead's footing: measured, assumed or unknown, decided by the weakest stream. */}
-          <SyncBadge root={dataset.index.root} />
+          {/* The video-telemetry contract is a LeRobot dataset's; a recording is timed by its own stamps. */}
+          {['mcap', 'hdf5', 'rlds', 'zarr'].includes(dataset.index.info.codebaseVersion) ? null : <SyncBadge root={dataset.index.root} />}
           {/* The four facts before any click: where this episode is, what the evaluation said,
               how rare that is, and whether another run agreed. */}
           {row === null ? null : (
@@ -558,6 +560,10 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
             Demo pose · the recording is plotted below
           </p>
           <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={arrivalOffset} />
+          {/* K31: a ROS 2 recording's own camera, scrubbed beside its joints. */}
+          {dataset.status === 'ready' && dataset.index.info.codebaseVersion === 'mcap' ? (
+            <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} />
+          ) : null}
           {streams.length > 0 ? (
             <div className="station-split">
               <div className="station-pane is-list">

@@ -675,3 +675,34 @@
   color: var(--mute);
   font-size: var(--type-caption);
 }
+
+/* K31: a ROS 2 recording's camera frame under its joint plot, scrubbed by its own slider. */
+.recording-frame {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  width: min(480px, 100%);
+}
+
+.recording-frame > img {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--well);
+  image-rendering: auto;
+}
+
+.recording-frame > figcaption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.recording-frame > figcaption > input[type='range'] {
+  flex: 1;
+}
+
+.recording-frame-time {
+  font-variant-numeric: tabular-nums;
+}

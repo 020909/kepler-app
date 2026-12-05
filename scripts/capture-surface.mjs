@@ -179,6 +179,8 @@ const SCENES = {
   /** K31: a folder of ROS 2 / MCAP recordings opened in Data, ranked worst first. */
   'data-mcap-1280x800': { size: [1280, 800], station: 'data', dataset: path.resolve('fixtures/mcap/arm-takes'), clicks: ['wait:2500', '[data-filter-worst]'], rows: '.rail-station[data-station]', settle: 3000 },
   'm2-hub-import-1280x800': { size: [1280, 800], station: 'data', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), clicks: ['[data-hub-import] > summary', 'wait:3000', '[data-hub-dataset]', 'wait:2500'], rows: '.rail-station[data-station]', settle: 2500 },
+  /** K31: a ROS 2 recording's camera frame beside its joint plot. */
+  'mcap-camera-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.resolve('fixtures/mcap/camera'), rows: '.rail-station[data-station]', settle: 5000 },
   'm2-visualise-plot-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 5000 },
   'model-test-sheet-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', clicks: ['[data-model-test-open] > summary'], rows: '.rail-station[data-station]', settle: 6000 },
   'model-test-pick-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', clicks: ['[data-model-test-open] > summary', 'wait:3000', '[data-model-test-model="lerobot/smolvla_libero"]'], rows: '.rail-station[data-station]', settle: 9000 },
