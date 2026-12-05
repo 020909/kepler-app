@@ -1,0 +1,16 @@
+{
+  "request": {
+    "modelId": "lerobot/diffusion_pusht",
+    "revision": null,
+    "benchmark": "pusht",
+    "episodes": 50,
+    "seed": 1000,
+    "runner": "kaggle"
+  },
+  "compareWith": "lerobot/vqbet_pusht",
+  "revisions": [
+    "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+    "7ce0176df21f24097fec4f1d3ffbb95573eaffc3"
+  ],
+  "slug": "kaggle-user/kepler-mt-20261204-202255-88f533"
+}

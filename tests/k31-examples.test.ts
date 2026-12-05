@@ -24,6 +24,15 @@ describe('the shipped example', () => {
     expect(score.high).toBeGreaterThan(0.654);
   });
 
+  it('ships the real comparison too, labelled unverified, with the simulator faults it found', async () => {
+    const comparison = (await readExamples(ROOT)).find((one) => one.compareWith !== null);
+    expect(comparison?.compareWith).toBe('lerobot/vqbet_pusht');
+    expect(comparison?.verified).toBe(false);
+    const a = await scoreRun(comparison!.folder!, 'a');
+    const b = await scoreRun(comparison!.folder!, 'b');
+    expect([a.successes, b.successes, a.episodes, b.episodes]).toEqual([30, 26, 50, 50]);
+  });
+
   it('reads nothing from a folder without examples', async () => {
     expect(await readExamples(path.join(ROOT, 'fixtures'))).toEqual([]);
   });

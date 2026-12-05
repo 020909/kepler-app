@@ -1,0 +1,1325 @@
+{
+  "version": 1,
+  "run": "mt-20261204-202255-88f533",
+  "layout": "kepler-model-test",
+  "state": "complete",
+  "entries": [
+    {
+      "path": "audit/a/pusht-1000.jsonl",
+      "bytes": 61912,
+      "digest": "sha256:03fe352dd4d3f86d632537f7ef0f0bed4836122861d7e843f0c1ad6d69ea7651",
+      "present": true,
+      "bytesOnDisk": 61912
+    },
+    {
+      "path": "audit/a/pusht-1001.jsonl",
+      "bytes": 63049,
+      "digest": "sha256:4372c9fcf720ece2ac30006f034bfedd9190a855662913368d7d66b4aa1ebf22",
+      "present": true,
+      "bytesOnDisk": 63049
+    },
+    {
+      "path": "audit/a/pusht-1002.jsonl",
+      "bytes": 21649,
+      "digest": "sha256:8fdca6c828b80261e834769176b5dc40ea375d68b21f7330642ff8812ff17d9b",
+      "present": true,
+      "bytesOnDisk": 21649
+    },
+    {
+      "path": "audit/a/pusht-1003.jsonl",
+      "bytes": 26463,
+      "digest": "sha256:0c729d5431a00bc827648e6bce87d6a47268f8605ed3028f65cc7f1fee6a4989",
+      "present": true,
+      "bytesOnDisk": 26463
+    },
+    {
+      "path": "audit/a/pusht-1004.jsonl",
+      "bytes": 39988,
+      "digest": "sha256:ef6f43ecf9ed2538b950d426d29a0ec62e28dad780e6f122fa4e62f685f52e8a",
+      "present": true,
+      "bytesOnDisk": 39988
+    },
+    {
+      "path": "audit/a/pusht-1005.jsonl",
+      "bytes": 62629,
+      "digest": "sha256:2a777acfd1cc3d5648f1d3ecf92e11c65dae7601e439955eb93b501b3513c223",
+      "present": true,
+      "bytesOnDisk": 62629
+    },
+    {
+      "path": "audit/a/pusht-1006.jsonl",
+      "bytes": 61978,
+      "digest": "sha256:2e6a63e02b14130a0cecec301e0ceb7e2d80ec618ab8afe44c81b1b2453bc270",
+      "present": true,
+      "bytesOnDisk": 61978
+    },
+    {
+      "path": "audit/a/pusht-1007.jsonl",
+      "bytes": 26805,
+      "digest": "sha256:fcb2e52c2bd91aa371a9fcb25ec275ce6a901cf5021f976631b17bca3de5ce66",
+      "present": true,
+      "bytesOnDisk": 26805
+    },
+    {
+      "path": "audit/a/pusht-1008.jsonl",
+      "bytes": 62657,
+      "digest": "sha256:294c72928501207defa3087732794d87796a6a78db2c9c33c0f4d3c517147ac4",
+      "present": true,
+      "bytesOnDisk": 62657
+    },
+    {
+      "path": "audit/a/pusht-1009.jsonl",
+      "bytes": 62461,
+      "digest": "sha256:607f4a3bc2ff659bafdb74d14db57bf684738d71eb0f5e8ffe2c24ebe8202ea3",
+      "present": true,
+      "bytesOnDisk": 62461
+    },
+    {
+      "path": "audit/a/pusht-1010.jsonl",
+      "bytes": 43007,
+      "digest": "sha256:1389b12cc9d65a594fe05b691101c1bad75c56becf9ed734a10487a97680f329",
+      "present": true,
+      "bytesOnDisk": 43007
+    },
+    {
+      "path": "audit/a/pusht-1011.jsonl",
+      "bytes": 51809,
+      "digest": "sha256:354e995250e757ae27b0e4abc631ad6daee4466dba7af059acc513c2731f8879",
+      "present": true,
+      "bytesOnDisk": 51809
+    },
+    {
+      "path": "audit/a/pusht-1012.jsonl",
+      "bytes": 38377,
+      "digest": "sha256:09a204ffacaf4514a35de0a91e9ec3b4e0aa799377fd1f0647276e202a3162ee",
+      "present": true,
+      "bytesOnDisk": 38377
+    },
+    {
+      "path": "audit/a/pusht-1013.jsonl",
+      "bytes": 61965,
+      "digest": "sha256:237238a637086b854af5984131ce171aafd3663c79afb55e7e8d84734b18407d",
+      "present": true,
+      "bytesOnDisk": 61965
+    },
+    {
+      "path": "audit/a/pusht-1014.jsonl",
+      "bytes": 38235,
+      "digest": "sha256:21a1e84366056b427ccfab3f6d605c03cb1085643a6fd23abcc2f222c2a96b9f",
+      "present": true,
+      "bytesOnDisk": 38235
+    },
+    {
+      "path": "audit/a/pusht-1015.jsonl",
+      "bytes": 20197,
+      "digest": "sha256:c53e5425388226ad092c9abb863c4c518c9161faae6b700ad1d446e77283efdd",
+      "present": true,
+      "bytesOnDisk": 20197
+    },
+    {
+      "path": "audit/a/pusht-1016.jsonl",
+      "bytes": 20314,
+      "digest": "sha256:c68f032502483cbf286599313601c63adcc16abc6d93442f6d82d2f3167651fd",
+      "present": true,
+      "bytesOnDisk": 20314
+    },
+    {
+      "path": "audit/a/pusht-1017.jsonl",
+      "bytes": 41268,
+      "digest": "sha256:c7122aeb0a20bc0ffd0db180d43a27b5326cbe4b13d9200cf1aa382d9df77b73",
+      "present": true,
+      "bytesOnDisk": 41268
+    },
+    {
+      "path": "audit/a/pusht-1018.jsonl",
+      "bytes": 23441,
+      "digest": "sha256:7094bf9619a356a7fab7887b558c383a32e580bde8a7bc4fd6c0e1b7784521bc",
+      "present": true,
+      "bytesOnDisk": 23441
+    },
+    {
+      "path": "audit/a/pusht-1019.jsonl",
+      "bytes": 36542,
+      "digest": "sha256:f5ebb815b17750d4e9cd4c47fd4fd9a166bf2360cd23066e2603b08251c8e728",
+      "present": true,
+      "bytesOnDisk": 36542
+    },
+    {
+      "path": "audit/a/pusht-1020.jsonl",
+      "bytes": 62561,
+      "digest": "sha256:fafa3718b736a7d63058f9e8262c1d4e2883c9059a54b993014be4648fa8ddf5",
+      "present": true,
+      "bytesOnDisk": 62561
+    },
+    {
+      "path": "audit/a/pusht-1021.jsonl",
+      "bytes": 46962,
+      "digest": "sha256:e62ed445ebc36f737f7c68c540121036b6a8479dad2b92ec77078f9cefa91763",
+      "present": true,
+      "bytesOnDisk": 46962
+    },
+    {
+      "path": "audit/a/pusht-1022.jsonl",
+      "bytes": 23576,
+      "digest": "sha256:e441d2a0f8664cea2bff42a5a815e1daa738d909d320db85dd314855d6ba8c83",
+      "present": true,
+      "bytesOnDisk": 23576
+    },
+    {
+      "path": "audit/a/pusht-1023.jsonl",
+      "bytes": 61253,
+      "digest": "sha256:356895a91835aaf53ad49ffe3585b20ae9c3b503e2d1abe33523fd0dfb7f8546",
+      "present": true,
+      "bytesOnDisk": 61253
+    },
+    {
+      "path": "audit/a/pusht-1024.jsonl",
+      "bytes": 21996,
+      "digest": "sha256:84b43ef2288ebb531df40bac8a8bc5a2692d10f16643948bce63f39d43c19159",
+      "present": true,
+      "bytesOnDisk": 21996
+    },
+    {
+      "path": "audit/a/pusht-1025.jsonl",
+      "bytes": 51232,
+      "digest": "sha256:7a55f54e2d272ad8e10646fa97e66cc58d3bbfbda83235a26573f7893f19aae2",
+      "present": true,
+      "bytesOnDisk": 51232
+    },
+    {
+      "path": "audit/a/pusht-1026.jsonl",
+      "bytes": 62005,
+      "digest": "sha256:216a1e0cc7bb3d2ca182fb5c9479a273eda4c51c9b45ddcb43e551e7801ca741",
+      "present": true,
+      "bytesOnDisk": 62005
+    },
+    {
+      "path": "audit/a/pusht-1027.jsonl",
+      "bytes": 62671,
+      "digest": "sha256:e9ad8d3baa1e0107f5b16b0db2b1b14f23f4df196d298114849115424c9121dd",
+      "present": true,
+      "bytesOnDisk": 62671
+    },
+    {
+      "path": "audit/a/pusht-1028.jsonl",
+      "bytes": 51805,
+      "digest": "sha256:24ae07c702389e8a5463d7cdcec979deada4513f9a7e8258d27e13f89f695d42",
+      "present": true,
+      "bytesOnDisk": 51805
+    },
+    {
+      "path": "audit/a/pusht-1029.jsonl",
+      "bytes": 42227,
+      "digest": "sha256:aad689a0bda3835a7dd681c2826c14a65cd3fff4311f4a6c65d0e663fe3f471b",
+      "present": true,
+      "bytesOnDisk": 42227
+    },
+    {
+      "path": "audit/a/pusht-1030.jsonl",
+      "bytes": 49447,
+      "digest": "sha256:5888ca341025235dedf774eace2f94fad6310b70456ad32e8cc27c367b483237",
+      "present": true,
+      "bytesOnDisk": 49447
+    },
+    {
+      "path": "audit/a/pusht-1031.jsonl",
+      "bytes": 62690,
+      "digest": "sha256:f57eca6668e9f35bb39e95a7b1e7fee4bc84c31eb646bba340d9925a9b8a8b86",
+      "present": true,
+      "bytesOnDisk": 62690
+    },
+    {
+      "path": "audit/a/pusht-1032.jsonl",
+      "bytes": 62498,
+      "digest": "sha256:8262c4db14482bc7341456d1427b518e59db71236d8b6f01ae47f5687637465d",
+      "present": true,
+      "bytesOnDisk": 62498
+    },
+    {
+      "path": "audit/a/pusht-1033.jsonl",
+      "bytes": 62735,
+      "digest": "sha256:1a1ad2e59d73d069322908d3cbabb2e5dd53c5a714b545b721fcefce7d9843fb",
+      "present": true,
+      "bytesOnDisk": 62735
+    },
+    {
+      "path": "audit/a/pusht-1034.jsonl",
+      "bytes": 62905,
+      "digest": "sha256:abd186f618f5eb9b5512ec1893d54b4145631fb673342e815de048062478a73a",
+      "present": true,
+      "bytesOnDisk": 62905
+    },
+    {
+      "path": "audit/a/pusht-1035.jsonl",
+      "bytes": 36450,
+      "digest": "sha256:60dc7d0b1a6e3192a0e161d1169ddcc7274515e41de5329f2b1b55a95c295581",
+      "present": true,
+      "bytesOnDisk": 36450
+    },
+    {
+      "path": "audit/a/pusht-1036.jsonl",
+      "bytes": 62292,
+      "digest": "sha256:c9d17d7da2b714cf08c36efca3b2b86af4c65dae71fb81d4670677760ca0b901",
+      "present": true,
+      "bytesOnDisk": 62292
+    },
+    {
+      "path": "audit/a/pusht-1037.jsonl",
+      "bytes": 24576,
+      "digest": "sha256:4606751359e1f0ef9a8f0c080751376d60c14fc7faef6d912eae3d3ec3716e0a",
+      "present": true,
+      "bytesOnDisk": 24576
+    },
+    {
+      "path": "audit/a/pusht-1038.jsonl",
+      "bytes": 45299,
+      "digest": "sha256:cb4a5f8009b33789a6ec369f61c86fabdc1ba476d1f1eff35ed8556c2f1394ae",
+      "present": true,
+      "bytesOnDisk": 45299
+    },
+    {
+      "path": "audit/a/pusht-1039.jsonl",
+      "bytes": 56205,
+      "digest": "sha256:fb1ad5bc2df1d22eed2bfc1c67f097bc69e49485dcdabe52f736faabe35af112",
+      "present": true,
+      "bytesOnDisk": 56205
+    },
+    {
+      "path": "audit/a/pusht-1040.jsonl",
+      "bytes": 34941,
+      "digest": "sha256:8957527981ff5e97edddfeebc9f0da4a2e2d1e7332166c6a0abb9dee30b389d8",
+      "present": true,
+      "bytesOnDisk": 34941
+    },
+    {
+      "path": "audit/a/pusht-1041.jsonl",
+      "bytes": 27387,
+      "digest": "sha256:6e74032b10985bae301ff46de9fd52319cc9f30773b1c62a125a70727680c4e4",
+      "present": true,
+      "bytesOnDisk": 27387
+    },
+    {
+      "path": "audit/a/pusht-1042.jsonl",
+      "bytes": 62106,
+      "digest": "sha256:558bb4969653d526e0d64a05aa351542242acfdac6d032bf7e650ec1cf855bfd",
+      "present": true,
+      "bytesOnDisk": 62106
+    },
+    {
+      "path": "audit/a/pusht-1043.jsonl",
+      "bytes": 61920,
+      "digest": "sha256:362a7832c695bee8d32d26db8bdec6981e6722aacb6c14895e6ada2e53538ab0",
+      "present": true,
+      "bytesOnDisk": 61920
+    },
+    {
+      "path": "audit/a/pusht-1044.jsonl",
+      "bytes": 62001,
+      "digest": "sha256:e555c2b41159d89af1026ba131740b7b19ae2247ec9c434079962dbfb8f67994",
+      "present": true,
+      "bytesOnDisk": 62001
+    },
+    {
+      "path": "audit/a/pusht-1045.jsonl",
+      "bytes": 37571,
+      "digest": "sha256:73948d5c1c2495b6b7497d0fb0b76ffccebc03d9d5e124e792327911b65e0305",
+      "present": true,
+      "bytesOnDisk": 37571
+    },
+    {
+      "path": "audit/a/pusht-1046.jsonl",
+      "bytes": 61634,
+      "digest": "sha256:dba64f93b63cc35b8cf4b08a5c58bb574f3fde60c6b1bd5430ac971c6c2c4c31",
+      "present": true,
+      "bytesOnDisk": 61634
+    },
+    {
+      "path": "audit/a/pusht-1047.jsonl",
+      "bytes": 46546,
+      "digest": "sha256:9d27e34304a9932471a65ae754c6ca5251ce939ab3744ac9a3ee10fdf986e50f",
+      "present": true,
+      "bytesOnDisk": 46546
+    },
+    {
+      "path": "audit/a/pusht-1048.jsonl",
+      "bytes": 48031,
+      "digest": "sha256:7104b737ba09a3e25d4886b823b3b30d648400824981c7cb11e7c8d81e9ef2a7",
+      "present": true,
+      "bytesOnDisk": 48031
+    },
+    {
+      "path": "audit/a/pusht-1049.jsonl",
+      "bytes": 20692,
+      "digest": "sha256:3eef4deef35613e6aa643696651653696fe7127c5e44f3405afb6c681b067e2a",
+      "present": true,
+      "bytesOnDisk": 20692
+    },
+    {
+      "path": "audit/b/pusht-1000.jsonl",
+      "bytes": 61010,
+      "digest": "sha256:5ba84f0684eee736cef143708499dac17ce26276aaf3d83164e67fb4d7342618",
+      "present": true,
+      "bytesOnDisk": 61010
+    },
+    {
+      "path": "audit/b/pusht-1001.jsonl",
+      "bytes": 62743,
+      "digest": "sha256:7c052f913de4f9fb70b68615c8e48f7f64e66f2e5ad54637b241210dd1270208",
+      "present": true,
+      "bytesOnDisk": 62743
+    },
+    {
+      "path": "audit/b/pusht-1002.jsonl",
+      "bytes": 61371,
+      "digest": "sha256:ffe490dbdf394842345fe6a92b90042d5ec311f6b544cf0598716bfbbea4fd76",
+      "present": true,
+      "bytesOnDisk": 61371
+    },
+    {
+      "path": "audit/b/pusht-1003.jsonl",
+      "bytes": 35945,
+      "digest": "sha256:7d4a84ec8dc5686b134cfe24f8f18ed6b1b9ed5a6b291ad957ce8b6d8472c378",
+      "present": true,
+      "bytesOnDisk": 35945
+    },
+    {
+      "path": "audit/b/pusht-1004.jsonl",
+      "bytes": 63358,
+      "digest": "sha256:093ca521788fa2d9a6377a34266dbb6539a4e78ac6eb6fa01e20c4644dff3b35",
+      "present": true,
+      "bytesOnDisk": 63358
+    },
+    {
+      "path": "audit/b/pusht-1005.jsonl",
+      "bytes": 57825,
+      "digest": "sha256:a86ad261eb74e9e451c107b9b4261d7cef7513a9c2717d201033a88b6a8f0f57",
+      "present": true,
+      "bytesOnDisk": 57825
+    },
+    {
+      "path": "audit/b/pusht-1006.jsonl",
+      "bytes": 60920,
+      "digest": "sha256:13440bf6997a949e3a902b75467f2546a9fd9494f2e60ab91b1d3be8afdfc01d",
+      "present": true,
+      "bytesOnDisk": 60920
+    },
+    {
+      "path": "audit/b/pusht-1007.jsonl",
+      "bytes": 40118,
+      "digest": "sha256:3bd1d879b6360e58c4d654b2bbe538fcb81147696957252f2988a82e582aeace",
+      "present": true,
+      "bytesOnDisk": 40118
+    },
+    {
+      "path": "audit/b/pusht-1008.jsonl",
+      "bytes": 50008,
+      "digest": "sha256:3a5e75a38b29e7cf123c1e9a0af87fa71129154667817f2decdff6ad09dad286",
+      "present": true,
+      "bytesOnDisk": 50008
+    },
+    {
+      "path": "audit/b/pusht-1009.jsonl",
+      "bytes": 60608,
+      "digest": "sha256:0de89fb9c8ca0b70dec3b3f44c511cf8276861a6cd618bb6e68d3f41b9c03e68",
+      "present": true,
+      "bytesOnDisk": 60608
+    },
+    {
+      "path": "audit/b/pusht-1010.jsonl",
+      "bytes": 23373,
+      "digest": "sha256:da800b512035b030c1bd0cf6494a3b9dfc6c719bce06cf7fc6a1218a1de85f57",
+      "present": true,
+      "bytesOnDisk": 23373
+    },
+    {
+      "path": "audit/b/pusht-1011.jsonl",
+      "bytes": 56980,
+      "digest": "sha256:11e5d444b2d53e42602b680eb9a68d0d3d9f96ae384d771abfa83a21f8ffde01",
+      "present": true,
+      "bytesOnDisk": 56980
+    },
+    {
+      "path": "audit/b/pusht-1012.jsonl",
+      "bytes": 62404,
+      "digest": "sha256:2ed5fcef357bc91840b5b92de145ab5df85a7dfbedeb8c79cf070e1b1aab6591",
+      "present": true,
+      "bytesOnDisk": 62404
+    },
+    {
+      "path": "audit/b/pusht-1013.jsonl",
+      "bytes": 61265,
+      "digest": "sha256:701e78f91722c5920e83e22664718feb0d1143571bff8c6fd48cd4d4efd07b0f",
+      "present": true,
+      "bytesOnDisk": 61265
+    },
+    {
+      "path": "audit/b/pusht-1014.jsonl",
+      "bytes": 61064,
+      "digest": "sha256:15da510e4a1d6b388f85a0b9f6d3fcf7ed68da2ba90bb912d3da48a419793ee2",
+      "present": true,
+      "bytesOnDisk": 61064
+    },
+    {
+      "path": "audit/b/pusht-1015.jsonl",
+      "bytes": 20242,
+      "digest": "sha256:49c40bd88ded0da7f5656e30554bb543017b4a71d8a11ec735862f1d35c00692",
+      "present": true,
+      "bytesOnDisk": 20242
+    },
+    {
+      "path": "audit/b/pusht-1016.jsonl",
+      "bytes": 35902,
+      "digest": "sha256:14552ad95dd07cdba56dea616ac5ba4eafd9f4a1cdaba9b3acc7a989861f692e",
+      "present": true,
+      "bytesOnDisk": 35902
+    },
+    {
+      "path": "audit/b/pusht-1017.jsonl",
+      "bytes": 61233,
+      "digest": "sha256:2065f36039e031f590682b56c66cfc0c5014849656ffaa73046666b8a77507f5",
+      "present": true,
+      "bytesOnDisk": 61233
+    },
+    {
+      "path": "audit/b/pusht-1018.jsonl",
+      "bytes": 23032,
+      "digest": "sha256:dd1118dd8bdc2fd500b05661d1793f3495b6f5c65db2e1da07a97ec641e24699",
+      "present": true,
+      "bytesOnDisk": 23032
+    },
+    {
+      "path": "audit/b/pusht-1019.jsonl",
+      "bytes": 62133,
+      "digest": "sha256:fec2ecc58e4361c91bb1e91e8eb3fd0f8e386a921372e88e4dfff2bf627642f1",
+      "present": true,
+      "bytesOnDisk": 62133
+    },
+    {
+      "path": "audit/b/pusht-1020.jsonl",
+      "bytes": 46513,
+      "digest": "sha256:43175328712c298206e219acd8cc6867f887fe958b94b476fc6991b8ce8b3b41",
+      "present": true,
+      "bytesOnDisk": 46513
+    },
+    {
+      "path": "audit/b/pusht-1021.jsonl",
+      "bytes": 61611,
+      "digest": "sha256:e38e20fbd1105130ddd8a49c13a09e4169ae7a489c0dfed017a00be390fb2d6e",
+      "present": true,
+      "bytesOnDisk": 61611
+    },
+    {
+      "path": "audit/b/pusht-1022.jsonl",
+      "bytes": 62043,
+      "digest": "sha256:6802a1e5bc21748b57400960e23312a5a178353d83008c01a324e86178a74c4d",
+      "present": true,
+      "bytesOnDisk": 62043
+    },
+    {
+      "path": "audit/b/pusht-1023.jsonl",
+      "bytes": 37064,
+      "digest": "sha256:0537acd7d826763621caf1e9d0e73e04884aaba6dfac96709459ed29a85d0d7c",
+      "present": true,
+      "bytesOnDisk": 37064
+    },
+    {
+      "path": "audit/b/pusht-1024.jsonl",
+      "bytes": 26103,
+      "digest": "sha256:21361234e1687133f2273aff45673d62daeba3fa46f2c6b6547aac8cdcf2d54f",
+      "present": true,
+      "bytesOnDisk": 26103
+    },
+    {
+      "path": "audit/b/pusht-1025.jsonl",
+      "bytes": 61839,
+      "digest": "sha256:227eb888b9e4fc9abc5a5cd203e9a4e1eeb586c2916d2db6aff40db3a8d29e01",
+      "present": true,
+      "bytesOnDisk": 61839
+    },
+    {
+      "path": "audit/b/pusht-1026.jsonl",
+      "bytes": 62150,
+      "digest": "sha256:b5e09683605e9cf527ab668b15a56833d9022231e72a8e4bccb325f6fee21048",
+      "present": true,
+      "bytesOnDisk": 62150
+    },
+    {
+      "path": "audit/b/pusht-1027.jsonl",
+      "bytes": 35140,
+      "digest": "sha256:029da93f4e29a641a511122e2792897d2566fc5752411b380f5e46011c62b5bc",
+      "present": true,
+      "bytesOnDisk": 35140
+    },
+    {
+      "path": "audit/b/pusht-1028.jsonl",
+      "bytes": 52960,
+      "digest": "sha256:937a634b198ec0d5eb0d5b90198a14f64b26d7a6ca70b04c84d8392d33a47d8f",
+      "present": true,
+      "bytesOnDisk": 52960
+    },
+    {
+      "path": "audit/b/pusht-1029.jsonl",
+      "bytes": 60688,
+      "digest": "sha256:8c864df7daadee7ef5faf18976efa7dc5c781fd006a1db9cdeabd5bf56b5ea56",
+      "present": true,
+      "bytesOnDisk": 60688
+    },
+    {
+      "path": "audit/b/pusht-1030.jsonl",
+      "bytes": 41210,
+      "digest": "sha256:79f1cc6cd2ace744e2965242e3e150123649509acb000739dfb611b856090ddd",
+      "present": true,
+      "bytesOnDisk": 41210
+    },
+    {
+      "path": "audit/b/pusht-1031.jsonl",
+      "bytes": 41826,
+      "digest": "sha256:ffae66c88416ef4693f9a7f190a3078f44e967f46c8bbd467caf40309770b3c0",
+      "present": true,
+      "bytesOnDisk": 41826
+    },
+    {
+      "path": "audit/b/pusht-1032.jsonl",
+      "bytes": 34698,
+      "digest": "sha256:b83cc00a23b3979a54ccc1cd7c6dea7c24ab931698fadd350fd65d7f1c738cf9",
+      "present": true,
+      "bytesOnDisk": 34698
+    },
+    {
+      "path": "audit/b/pusht-1033.jsonl",
+      "bytes": 64814,
+      "digest": "sha256:9fc03bcc153ca1ed975b2c219dd9250f0d180dc1e3bd7023061ad99c1f42488f",
+      "present": true,
+      "bytesOnDisk": 64814
+    },
+    {
+      "path": "audit/b/pusht-1034.jsonl",
+      "bytes": 51047,
+      "digest": "sha256:0484313334e11e9a2e4e184df9cbdc842e72d3fb33fd098f81ff26b74af58b5e",
+      "present": true,
+      "bytesOnDisk": 51047
+    },
+    {
+      "path": "audit/b/pusht-1035.jsonl",
+      "bytes": 62265,
+      "digest": "sha256:cd21240b5f9433cec1b94d80423587989d80478f4884820f667840d5da392ccd",
+      "present": true,
+      "bytesOnDisk": 62265
+    },
+    {
+      "path": "audit/b/pusht-1036.jsonl",
+      "bytes": 61268,
+      "digest": "sha256:47a1fb95b0dfcc8f2ff67d9a9c7301a5c81690c534b3b941fc131a7987d1161d",
+      "present": true,
+      "bytesOnDisk": 61268
+    },
+    {
+      "path": "audit/b/pusht-1037.jsonl",
+      "bytes": 61882,
+      "digest": "sha256:2dbe4333568a9ea32f9107c62048390bb16fcb2e5d64195d9ee541b2d00af656",
+      "present": true,
+      "bytesOnDisk": 61882
+    },
+    {
+      "path": "audit/b/pusht-1038.jsonl",
+      "bytes": 26522,
+      "digest": "sha256:902021bc447eeff0b2dbc7b53fa409de4daccf66044118c82a98ae603fed1955",
+      "present": true,
+      "bytesOnDisk": 26522
+    },
+    {
+      "path": "audit/b/pusht-1039.jsonl",
+      "bytes": 41796,
+      "digest": "sha256:62e9f7b7edac840c24a066e8ce2c692c6d4cba2429f5a6ecd6b4609c0202e303",
+      "present": true,
+      "bytesOnDisk": 41796
+    },
+    {
+      "path": "audit/b/pusht-1040.jsonl",
+      "bytes": 25770,
+      "digest": "sha256:e394ffa1eab326c64b352700a7b4eaffbbeb68419bfe8c7029db5b6faa3add6d",
+      "present": true,
+      "bytesOnDisk": 25770
+    },
+    {
+      "path": "audit/b/pusht-1041.jsonl",
+      "bytes": 60533,
+      "digest": "sha256:82d99ac81fc1a6edc154915d05233c187b736b1f09bbbdb6a5db6075ed36624c",
+      "present": true,
+      "bytesOnDisk": 60533
+    },
+    {
+      "path": "audit/b/pusht-1042.jsonl",
+      "bytes": 61927,
+      "digest": "sha256:823d93b9cb8ea1283fd212642afad2075567a9611780d8924508f7815d099f5f",
+      "present": true,
+      "bytesOnDisk": 61927
+    },
+    {
+      "path": "audit/b/pusht-1043.jsonl",
+      "bytes": 32762,
+      "digest": "sha256:2d42fee6804ffdada0bea03ac27bd5389994c3e861544ae955ce3d5b9abeab6e",
+      "present": true,
+      "bytesOnDisk": 32762
+    },
+    {
+      "path": "audit/b/pusht-1044.jsonl",
+      "bytes": 62453,
+      "digest": "sha256:e307f6cb8c6384f8e4dac945cb92ffd1de5d735bd474c9b6c190b62464ebf58b",
+      "present": true,
+      "bytesOnDisk": 62453
+    },
+    {
+      "path": "audit/b/pusht-1045.jsonl",
+      "bytes": 16824,
+      "digest": "sha256:15115291295cefd61192ff440af0a9a9312384f690f5931a4b91499aaa1c401b",
+      "present": true,
+      "bytesOnDisk": 16824
+    },
+    {
+      "path": "audit/b/pusht-1046.jsonl",
+      "bytes": 28749,
+      "digest": "sha256:e6fdd76a33f30aa845df628369c95dc19335a9839f34d8783566a3756738c3fb",
+      "present": true,
+      "bytesOnDisk": 28749
+    },
+    {
+      "path": "audit/b/pusht-1047.jsonl",
+      "bytes": 31473,
+      "digest": "sha256:7c4d9311f01599cea2d184cea999b17b33e1ce60914a24ad7d78e87e21564c88",
+      "present": true,
+      "bytesOnDisk": 31473
+    },
+    {
+      "path": "audit/b/pusht-1048.jsonl",
+      "bytes": 60872,
+      "digest": "sha256:9e8d3a1d218c09146e56959bd329f4949ba6111c19b45c3f37eb3655cf14e86a",
+      "present": true,
+      "bytesOnDisk": 60872
+    },
+    {
+      "path": "audit/b/pusht-1049.jsonl",
+      "bytes": 44050,
+      "digest": "sha256:7332b316a8171dbace042a26a4c4988a38d5be5451915793226f22a59e000918",
+      "present": true,
+      "bytesOnDisk": 44050
+    },
+    {
+      "path": "episodes.jsonl",
+      "bytes": 23956,
+      "digest": "sha256:d9b59d6557096623ca3d260cd4ba0f39378540085150a3919e42ab3c55e2a971",
+      "present": true,
+      "bytesOnDisk": 23956
+    },
+    {
+      "path": "kepler_episodes.json",
+      "bytes": 26478,
+      "digest": "sha256:7f767c9a5461d9a79d373f442469c67e81405c32c24d589ddae03f0c02553eb5",
+      "present": true,
+      "bytesOnDisk": 26478
+    },
+    {
+      "path": "lock.txt",
+      "bytes": 1613,
+      "digest": "sha256:22fdcc772cbffbc79726dded68fd1036e18bf1020ae4fe85111bd448c7e2d9ab",
+      "present": true,
+      "bytesOnDisk": 1613
+    },
+    {
+      "path": "logs/eval-a-0.txt",
+      "bytes": 57835,
+      "digest": "sha256:5dd660bd9a9b3bafccdac0ae54060e042be4d67e91016f9dbc5ae37494e5af62",
+      "present": true,
+      "bytesOnDisk": 57835
+    },
+    {
+      "path": "logs/eval-a-10.txt",
+      "bytes": 56341,
+      "digest": "sha256:ead4c3c98120145a94e5d51f8b34e63248405e57fa7a1e0ee9e00662c8cb7b98",
+      "present": true,
+      "bytesOnDisk": 56341
+    },
+    {
+      "path": "logs/eval-a-20.txt",
+      "bytes": 57342,
+      "digest": "sha256:9fa57a0fd8fb5b1af34f85156fdcc63dff1631a5a5932532b3aa4ac64ed2e1d0",
+      "present": true,
+      "bytesOnDisk": 57342
+    },
+    {
+      "path": "logs/eval-a-30.txt",
+      "bytes": 57870,
+      "digest": "sha256:0ef9486f15bab0da9cadf2b7bf1fdcabe038ab78bbe01d711cb803cbd348b015",
+      "present": true,
+      "bytesOnDisk": 57870
+    },
+    {
+      "path": "logs/eval-a-40.txt",
+      "bytes": 57058,
+      "digest": "sha256:0df958fe13b9279fa0e990d19c9ff84758f5a45eaa6c17c6187798f8fb2b5511",
+      "present": true,
+      "bytesOnDisk": 57058
+    },
+    {
+      "path": "logs/eval-b-0.txt",
+      "bytes": 56928,
+      "digest": "sha256:a5ab3ab00c932dd944ae9262931c812d90f3a41f1d3771c048390a803e242cb3",
+      "present": true,
+      "bytesOnDisk": 56928
+    },
+    {
+      "path": "logs/eval-b-10.txt",
+      "bytes": 56408,
+      "digest": "sha256:38497e159b41661c08c12fe56a29aa9a88b0abbb708c6c5cdc841ffe8a8d12c8",
+      "present": true,
+      "bytesOnDisk": 56408
+    },
+    {
+      "path": "logs/eval-b-20.txt",
+      "bytes": 56772,
+      "digest": "sha256:a4e7068030fae1426154cf667ff0ffa56e29822410479c44059e834ac4fb5430",
+      "present": true,
+      "bytesOnDisk": 56772
+    },
+    {
+      "path": "logs/eval-b-30.txt",
+      "bytes": 56496,
+      "digest": "sha256:923935a543c99012682e258416ced2c174387169e1f0ca2382d0df546f8c4d85",
+      "present": true,
+      "bytesOnDisk": 56496
+    },
+    {
+      "path": "logs/eval-b-40.txt",
+      "bytes": 55714,
+      "digest": "sha256:b53cea1117be46d93666720b8949bebe9fdc4196e909788aa8b0dd5c466e73e5",
+      "present": true,
+      "bytesOnDisk": 55714
+    },
+    {
+      "path": "logs/lerobot.txt",
+      "bytes": 2025,
+      "digest": "sha256:3baefda4d3f9703f0c6e7b0b349728718e81851c4acec363bde97acdf1d8b42e",
+      "present": true,
+      "bytesOnDisk": 2025
+    },
+    {
+      "path": "logs/torch.txt",
+      "bytes": 2315,
+      "digest": "sha256:bc4ec371131dd36dddcef8f94d07ec112d9063b61e6c872b09c3d082da466f8f",
+      "present": true,
+      "bytesOnDisk": 2315
+    },
+    {
+      "path": "logs/uv.txt",
+      "bytes": 16,
+      "digest": "sha256:d8760763be63067f00789fcf42648cb7e89259b37690e733415676ec0b8b6596",
+      "present": true,
+      "bytesOnDisk": 16
+    },
+    {
+      "path": "logs/venv.txt",
+      "bytes": 336,
+      "digest": "sha256:358e70bb0065990be2b14a4c0b2d0cd8ed5c6f776a5570358ab685e7131d9585",
+      "present": true,
+      "bytesOnDisk": 336
+    },
+    {
+      "path": "run.json",
+      "bytes": 33961,
+      "digest": "sha256:8306093350105f0078dd8aaedcda945574a777b7b3fc12e7ae024f11b7756d20",
+      "present": true,
+      "bytesOnDisk": 33961
+    },
+    {
+      "path": "runs/a/round-0/eval_info.json",
+      "bytes": 4253,
+      "digest": "sha256:5e8152e67a30716b2713a4353951627fd2404b6cdcd934534a90fe885e3e654a",
+      "present": true,
+      "bytesOnDisk": 4253
+    },
+    {
+      "path": "runs/a/round-0/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_0.mp4",
+      "bytes": 30915,
+      "digest": "sha256:31dd1cfc9fc46f5bd227c541646c04b8d763fccf3623be10abd1b87e39f043c3",
+      "present": true,
+      "bytesOnDisk": 30915
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_1.mp4",
+      "bytes": 35622,
+      "digest": "sha256:a16e773d79065254da81fbb72c542d4347899f0f91266ae54912dd54aaa4231d",
+      "present": true,
+      "bytesOnDisk": 35622
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_2.mp4",
+      "bytes": 12287,
+      "digest": "sha256:f7327d4dc81e9ba145b9c8e7e03a0e65ba6d062df4762eaee1245d4d49ea6221",
+      "present": true,
+      "bytesOnDisk": 12287
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_3.mp4",
+      "bytes": 14287,
+      "digest": "sha256:69a39e1acab5e95965d32da344444cb9440f9295310de0be1cff9f344e97e96e",
+      "present": true,
+      "bytesOnDisk": 14287
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_4.mp4",
+      "bytes": 21949,
+      "digest": "sha256:885ace39a520f63443c5d321a85a61c5caf032d1dade72fb342b8946557d4f18",
+      "present": true,
+      "bytesOnDisk": 21949
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_5.mp4",
+      "bytes": 33420,
+      "digest": "sha256:41b028535fea76664a9fe444de8392522056100592af3ead301009d4f98566b1",
+      "present": true,
+      "bytesOnDisk": 33420
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_6.mp4",
+      "bytes": 29094,
+      "digest": "sha256:91ebd6ed899d496799b6c1f9553c7dd9236696c5e43f3057f2b858a6648e7f84",
+      "present": true,
+      "bytesOnDisk": 29094
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_8.mp4",
+      "bytes": 36051,
+      "digest": "sha256:4a5405b792a2f1d8c9e7df3824056fe1827dfabb95ed49c18237ee3d87f80d50",
+      "present": true,
+      "bytesOnDisk": 36051
+    },
+    {
+      "path": "runs/a/round-0/videos/PushT-v0_0/eval_episode_9.mp4",
+      "bytes": 32076,
+      "digest": "sha256:10ea1e5d746eec212523a1482a08e4b720cdf6585263127334a5bade272f4355",
+      "present": true,
+      "bytesOnDisk": 32076
+    },
+    {
+      "path": "runs/a/round-1/eval_info.json",
+      "bytes": 4173,
+      "digest": "sha256:a991aabdcd7b6548a9eac2d2b69071f2b495c46ccd6683495c8ae16045bbd20f",
+      "present": true,
+      "bytesOnDisk": 4173
+    },
+    {
+      "path": "runs/a/round-1/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/a/round-1/videos/PushT-v0_0/eval_episode_3.mp4",
+      "bytes": 29371,
+      "digest": "sha256:0528ba5250819f5274cee70298bd4148db82481f1d984cddb00c84cff0b6cffa",
+      "present": true,
+      "bytesOnDisk": 29371
+    },
+    {
+      "path": "runs/a/round-2/eval_info.json",
+      "bytes": 4229,
+      "digest": "sha256:1527afc1503959015f9feb6cacfd44fe69a6c8ef13eceef4f5f0eea4f0ac49b4",
+      "present": true,
+      "bytesOnDisk": 4229
+    },
+    {
+      "path": "runs/a/round-2/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/a/round-2/videos/PushT-v0_0/eval_episode_0.mp4",
+      "bytes": 31849,
+      "digest": "sha256:0d493ef936967ae65ad941573a58dd8d19d6018863f30efd24ecc9caaca8d2b3",
+      "present": true,
+      "bytesOnDisk": 31849
+    },
+    {
+      "path": "runs/a/round-2/videos/PushT-v0_0/eval_episode_3.mp4",
+      "bytes": 26338,
+      "digest": "sha256:05311d5727093b73f7bed1bef025826ebcb12d41a6fecad47c685f7c31e3aae4",
+      "present": true,
+      "bytesOnDisk": 26338
+    },
+    {
+      "path": "runs/a/round-2/videos/PushT-v0_0/eval_episode_6.mp4",
+      "bytes": 23472,
+      "digest": "sha256:cfa6661006e6e94d5f3a76c1cf25baee12d086e46b3ff23dd8a5587cdfaa4bc6",
+      "present": true,
+      "bytesOnDisk": 23472
+    },
+    {
+      "path": "runs/a/round-2/videos/PushT-v0_0/eval_episode_7.mp4",
+      "bytes": 33995,
+      "digest": "sha256:0a0e3d065ac1ddc89321669dcd7972a94533c8a8b0bcca68c32fffd496f3d95a",
+      "present": true,
+      "bytesOnDisk": 33995
+    },
+    {
+      "path": "runs/a/round-3/eval_info.json",
+      "bytes": 4235,
+      "digest": "sha256:153ca0392338561385b8fc39c28fa8e9cebc61529d25a61f91eac2cc85570187",
+      "present": true,
+      "bytesOnDisk": 4235
+    },
+    {
+      "path": "runs/a/round-3/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/a/round-3/videos/PushT-v0_0/eval_episode_1.mp4",
+      "bytes": 33548,
+      "digest": "sha256:33cae9bd86403a16ab8e4c38dbd2b2b771b558db10929206b630fa6640ad8784",
+      "present": true,
+      "bytesOnDisk": 33548
+    },
+    {
+      "path": "runs/a/round-3/videos/PushT-v0_0/eval_episode_2.mp4",
+      "bytes": 33086,
+      "digest": "sha256:543980813e002875c8897313fc4b2cde92103bacd1b1c33575459b1997eebaf2",
+      "present": true,
+      "bytesOnDisk": 33086
+    },
+    {
+      "path": "runs/a/round-3/videos/PushT-v0_0/eval_episode_3.mp4",
+      "bytes": 36343,
+      "digest": "sha256:05f72d3640feee342c80068ece8b845ef0098cc60a5795d653d632d156402ee7",
+      "present": true,
+      "bytesOnDisk": 36343
+    },
+    {
+      "path": "runs/a/round-3/videos/PushT-v0_0/eval_episode_4.mp4",
+      "bytes": 34468,
+      "digest": "sha256:4232bb6d9dac54b45ffee837cd3bd4d8f22fefccb8274414f49127da1d72717b",
+      "present": true,
+      "bytesOnDisk": 34468
+    },
+    {
+      "path": "runs/a/round-3/videos/PushT-v0_0/eval_episode_6.mp4",
+      "bytes": 30499,
+      "digest": "sha256:746af20dd31ca6eb7e4e856120a89ab6bbb9b470c4251d66c25ca31fba3eafe8",
+      "present": true,
+      "bytesOnDisk": 30499
+    },
+    {
+      "path": "runs/a/round-4/eval_info.json",
+      "bytes": 4223,
+      "digest": "sha256:506a064eff17ce32acc9753750f0ca0364ead46eade35a101b2a84ba7d6fe15d",
+      "present": true,
+      "bytesOnDisk": 4223
+    },
+    {
+      "path": "runs/a/round-4/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/a/round-4/videos/PushT-v0_0/eval_episode_2.mp4",
+      "bytes": 30734,
+      "digest": "sha256:d0ce0cb5d05ec67af44f34435e4722f4de70da87070e16e1a1a1e138c655e3f7",
+      "present": true,
+      "bytesOnDisk": 30734
+    },
+    {
+      "path": "runs/a/round-4/videos/PushT-v0_0/eval_episode_3.mp4",
+      "bytes": 28097,
+      "digest": "sha256:fc8b585ed525aba823d3d8a42c534905d3238121cd8cf18130230bef3f9d9f53",
+      "present": true,
+      "bytesOnDisk": 28097
+    },
+    {
+      "path": "runs/a/round-4/videos/PushT-v0_0/eval_episode_4.mp4",
+      "bytes": 31067,
+      "digest": "sha256:9daa529d474f2a85cbb80f574513b5bfa24dffbce398f836e4aa2468ccce1792",
+      "present": true,
+      "bytesOnDisk": 31067
+    },
+    {
+      "path": "runs/a/round-4/videos/PushT-v0_0/eval_episode_6.mp4",
+      "bytes": 25909,
+      "digest": "sha256:6911711e802984b2684ab880e12de818735283bfb818d858d3df59e9435129be",
+      "present": true,
+      "bytesOnDisk": 25909
+    },
+    {
+      "path": "runs/b/round-0/eval_info.json",
+      "bytes": 4231,
+      "digest": "sha256:92a491a44593cfb6dd5fd7724c4f7702e610fdff6a031eb150efed6f09cc3b39",
+      "present": true,
+      "bytesOnDisk": 4231
+    },
+    {
+      "path": "runs/b/round-0/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/b/round-0/videos/PushT-v0_0/eval_episode_0.mp4",
+      "bytes": 21442,
+      "digest": "sha256:32737ea629ba3bdc00f19a3d1c415a1c313b2b17dbe7057286bfc9948469209a",
+      "present": true,
+      "bytesOnDisk": 21442
+    },
+    {
+      "path": "runs/b/round-0/videos/PushT-v0_0/eval_episode_1.mp4",
+      "bytes": 26946,
+      "digest": "sha256:b50da71ae44e9fe2f0d113801bd7aa6b1bbfbb69e2acd0d3dff672ab20ee7e07",
+      "present": true,
+      "bytesOnDisk": 26946
+    },
+    {
+      "path": "runs/b/round-0/videos/PushT-v0_0/eval_episode_2.mp4",
+      "bytes": 28201,
+      "digest": "sha256:3b14bc818815c1ec4bfedf1854c6605442bf656aa65b52121bc4ccdf271d3ec2",
+      "present": true,
+      "bytesOnDisk": 28201
+    },
+    {
+      "path": "runs/b/round-0/videos/PushT-v0_0/eval_episode_3.mp4",
+      "bytes": 20656,
+      "digest": "sha256:ecb860019cf06738f88fb3718d0507ee2ee0e8f53b259bd90896a75051d0d916",
+      "present": true,
+      "bytesOnDisk": 20656
+    },
+    {
+      "path": "runs/b/round-0/videos/PushT-v0_0/eval_episode_4.mp4",
+      "bytes": 39092,
+      "digest": "sha256:d34a2dd6101e2f7dd1509a5fade7d8f64ca26069d12186a239b7d263d48d07c8",
+      "present": true,
+      "bytesOnDisk": 39092
+    },
+    {
+      "path": "runs/b/round-0/videos/PushT-v0_0/eval_episode_5.mp4",
+      "bytes": 38655,
+      "digest": "sha256:1217e3505ac47d6ffc96c71a2072efd2ce7f3fa5bb370f665a44e95a5d8cc9f7",
+      "present": true,
+      "bytesOnDisk": 38655
+    },
+    {
+      "path": "runs/b/round-0/videos/PushT-v0_0/eval_episode_6.mp4",
+      "bytes": 21104,
+      "digest": "sha256:30b4f8ed67aee47f367dd8992cca3264305d91d8f452ff5ca09c1f4b695c040c",
+      "present": true,
+      "bytesOnDisk": 21104
+    },
+    {
+      "path": "runs/b/round-0/videos/PushT-v0_0/eval_episode_7.mp4",
+      "bytes": 19256,
+      "digest": "sha256:80a7189eab4a6e3b6459c0d46c730d98d34ac440668841315e457014a7536e92",
+      "present": true,
+      "bytesOnDisk": 19256
+    },
+    {
+      "path": "runs/b/round-0/videos/PushT-v0_0/eval_episode_9.mp4",
+      "bytes": 18903,
+      "digest": "sha256:734f145543b1b3f434d312e6b5dfecf23f9ff9336222d3bc3acc458a870695b0",
+      "present": true,
+      "bytesOnDisk": 18903
+    },
+    {
+      "path": "runs/b/round-1/eval_info.json",
+      "bytes": 4238,
+      "digest": "sha256:1fa56942a485d0193482a9e2770e8dea8eca9adc318f1225abbd215a4e1cca4b",
+      "present": true,
+      "bytesOnDisk": 4238
+    },
+    {
+      "path": "runs/b/round-1/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/b/round-1/videos/PushT-v0_0/eval_episode_2.mp4",
+      "bytes": 31520,
+      "digest": "sha256:a012e31aa1f2957b6f53f4d26012b7c7b7f400a25ed7cc62b24f2cc2e13a08d2",
+      "present": true,
+      "bytesOnDisk": 31520
+    },
+    {
+      "path": "runs/b/round-1/videos/PushT-v0_0/eval_episode_3.mp4",
+      "bytes": 21156,
+      "digest": "sha256:e5240b88c0bb2c54a884b3fc55407f742540ba6b567f03fca9c3172f89a06587",
+      "present": true,
+      "bytesOnDisk": 21156
+    },
+    {
+      "path": "runs/b/round-1/videos/PushT-v0_0/eval_episode_4.mp4",
+      "bytes": 21575,
+      "digest": "sha256:c53e5757d415bfb6e05fafb86b36a258ff3151fda29938593a91c24d2fe36aea",
+      "present": true,
+      "bytesOnDisk": 21575
+    },
+    {
+      "path": "runs/b/round-1/videos/PushT-v0_0/eval_episode_7.mp4",
+      "bytes": 23325,
+      "digest": "sha256:68716cc3cd225805205fc00ff8d0cae5b081f429678af39c9add61995302a00d",
+      "present": true,
+      "bytesOnDisk": 23325
+    },
+    {
+      "path": "runs/b/round-1/videos/PushT-v0_0/eval_episode_9.mp4",
+      "bytes": 23082,
+      "digest": "sha256:e69ec46234ce0f776ea3c9d6146f32ea12e0d90e12d13fc163b1a84bff20a053",
+      "present": true,
+      "bytesOnDisk": 23082
+    },
+    {
+      "path": "runs/b/round-2/eval_info.json",
+      "bytes": 4241,
+      "digest": "sha256:944e54f21fda1a0be4de22c4b346157b6b18fa9654daff40ce8d4d49705de1de",
+      "present": true,
+      "bytesOnDisk": 4241
+    },
+    {
+      "path": "runs/b/round-2/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/b/round-2/videos/PushT-v0_0/eval_episode_1.mp4",
+      "bytes": 24906,
+      "digest": "sha256:f4b68d85e4b53d930bb101a528d7aff9c8222127886c62c8ea6d64fa94472fdf",
+      "present": true,
+      "bytesOnDisk": 24906
+    },
+    {
+      "path": "runs/b/round-2/videos/PushT-v0_0/eval_episode_2.mp4",
+      "bytes": 28738,
+      "digest": "sha256:6bbcd656fcac96ddf47827c2b34f18e93288108520e93f3141c29b9e6f2dc655",
+      "present": true,
+      "bytesOnDisk": 28738
+    },
+    {
+      "path": "runs/b/round-2/videos/PushT-v0_0/eval_episode_5.mp4",
+      "bytes": 28782,
+      "digest": "sha256:5e430bc47b60157dab156c0a3100898632153254f36fb2f82973acce3a62661a",
+      "present": true,
+      "bytesOnDisk": 28782
+    },
+    {
+      "path": "runs/b/round-2/videos/PushT-v0_0/eval_episode_6.mp4",
+      "bytes": 29115,
+      "digest": "sha256:d9a47ae478c725acb761ca2e64ce0d04f307b751a737857a4b7ede99ba16db25",
+      "present": true,
+      "bytesOnDisk": 29115
+    },
+    {
+      "path": "runs/b/round-2/videos/PushT-v0_0/eval_episode_9.mp4",
+      "bytes": 24160,
+      "digest": "sha256:224279feae0b9ab5129f67a0cb89dc6a650d6884c76cb7dbaebd3e6bbffdb8d1",
+      "present": true,
+      "bytesOnDisk": 24160
+    },
+    {
+      "path": "runs/b/round-3/eval_info.json",
+      "bytes": 4234,
+      "digest": "sha256:dc83e05e0cb85f6cfdc1e4339efa9dab85ae52d4e38a3b4b56498abc421f012f",
+      "present": true,
+      "bytesOnDisk": 4234
+    },
+    {
+      "path": "runs/b/round-3/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/b/round-3/videos/PushT-v0_0/eval_episode_3.mp4",
+      "bytes": 24601,
+      "digest": "sha256:3355fad66d87ce86dc73c10df58602ba7f43a4b2167d5ef8dbfaa200f0f8dfda",
+      "present": true,
+      "bytesOnDisk": 24601
+    },
+    {
+      "path": "runs/b/round-3/videos/PushT-v0_0/eval_episode_5.mp4",
+      "bytes": 33942,
+      "digest": "sha256:2b3a7dc332b86adc406f3b741dc46225fc546d9107bd35001c98fe160b3b3987",
+      "present": true,
+      "bytesOnDisk": 33942
+    },
+    {
+      "path": "runs/b/round-3/videos/PushT-v0_0/eval_episode_6.mp4",
+      "bytes": 25369,
+      "digest": "sha256:8d77e4bd0caac91282ef28eb613f4dbf3476055c0183d8b834a4da23dac3852c",
+      "present": true,
+      "bytesOnDisk": 25369
+    },
+    {
+      "path": "runs/b/round-3/videos/PushT-v0_0/eval_episode_7.mp4",
+      "bytes": 28237,
+      "digest": "sha256:2f4da75fdb8c42771c795d00064913cf03e3a432cb61c4a548412087644c445a",
+      "present": true,
+      "bytesOnDisk": 28237
+    },
+    {
+      "path": "runs/b/round-4/eval_info.json",
+      "bytes": 4195,
+      "digest": "sha256:71336a6c2343fd2029d2f0cccce197952ba8de44faa752f07973293963583fdc",
+      "present": true,
+      "bytesOnDisk": 4195
+    },
+    {
+      "path": "runs/b/round-4/task_descriptions.json",
+      "bytes": 30,
+      "digest": "sha256:cee8ecc50669e8915973ea7808fb712a4f0115c1e4ee78ca8922fdbbd1cfc067",
+      "present": true,
+      "bytesOnDisk": 30
+    },
+    {
+      "path": "runs/b/round-4/videos/PushT-v0_0/eval_episode_1.mp4",
+      "bytes": 25934,
+      "digest": "sha256:95607db04877a06ae355a44b8662bd372a5dbd31afd61bce28c134c6250e88da",
+      "present": true,
+      "bytesOnDisk": 25934
+    },
+    {
+      "path": "runs/b/round-4/videos/PushT-v0_0/eval_episode_2.mp4",
+      "bytes": 27761,
+      "digest": "sha256:9c2f5d9fe638a96432e00758835d346fe9fd8ad341a3432e893b4e12788305a3",
+      "present": true,
+      "bytesOnDisk": 27761
+    },
+    {
+      "path": "runs/b/round-4/videos/PushT-v0_0/eval_episode_4.mp4",
+      "bytes": 33872,
+      "digest": "sha256:9ef988be490fb5fa1219af7e29f1c1261e46e3c277f1d411efa66cd9e7abcc03",
+      "present": true,
+      "bytesOnDisk": 33872
+    },
+    {
+      "path": "runs/b/round-4/videos/PushT-v0_0/eval_episode_8.mp4",
+      "bytes": 24026,
+      "digest": "sha256:03a3f23aca6157e3fb08fe4daaacc7906b3340cce44d08e72dd6eb551eb4ce03",
+      "present": true,
+      "bytesOnDisk": 24026
+    }
+  ],
+  "refusals": []
+}

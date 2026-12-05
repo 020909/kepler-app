@@ -1,0 +1,24 @@
+{
+  "id": "mt-20261204-202255-88f533",
+  "request": {
+    "modelId": "lerobot/diffusion_pusht",
+    "revision": null,
+    "benchmark": "pusht",
+    "episodes": 50,
+    "seed": 1000,
+    "runner": "kaggle"
+  },
+  "compareWith": "lerobot/vqbet_pusht",
+  "state": "done",
+  "startedAt": "2026-12-05T01:22:55.369Z",
+  "finishedAt": "2026-12-05T01:39:37.651Z",
+  "line": "Done",
+  "sentence": "Every episode ran and every file arrived intact.",
+  "verified": false,
+  "revisions": [
+    "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+    "7ce0176df21f24097fec4f1d3ffbb95573eaffc3"
+  ],
+  "kaggle": null,
+  "folder": null
+}

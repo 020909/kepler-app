@@ -1,0 +1,118 @@
+{
+  "per_task": [
+    {
+      "task_group": "PushT-v0",
+      "task_id": 0,
+      "metrics": {
+        "sum_rewards": [
+          50.89635467529297,
+          111.79527282714844,
+          72.42499542236328,
+          46.139183044433594,
+          190.7603759765625,
+          57.46827697753906,
+          94.41190338134766,
+          156.4775848388672,
+          20.67633056640625,
+          49.109066009521484
+        ],
+        "max_rewards": [
+          1.0,
+          1.0,
+          0.5560562014579773,
+          0.179508775472641,
+          0.7247477769851685,
+          1.0,
+          1.0,
+          0.6014347672462463,
+          1.0,
+          0.18699957430362701
+        ],
+        "successes": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false
+        ],
+        "video_paths": [
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_0.mp4",
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_1.mp4",
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_2.mp4",
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_3.mp4",
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_4.mp4",
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_5.mp4",
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_6.mp4",
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_7.mp4",
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_8.mp4",
+          "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_9.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 10,
+      "n_success": 5,
+      "pc_success": 50.0,
+      "pc_success_ci95": [
+        23.659309051256404,
+        76.3406909487436
+      ]
+    }
+  ],
+  "per_group": {
+    "PushT-v0": {
+      "avg_sum_reward": 85.01593437194825,
+      "avg_max_reward": 0.724874709546566,
+      "pc_success": 50.0,
+      "n_episodes": 10,
+      "n_success": 5,
+      "pc_success_ci95": [
+        23.659309051256404,
+        76.3406909487436
+      ],
+      "video_paths": [
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_0.mp4",
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_1.mp4",
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_2.mp4",
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_3.mp4",
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_4.mp4",
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_5.mp4",
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_6.mp4",
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_7.mp4",
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_8.mp4",
+        "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_9.mp4"
+      ],
+      "predicted_video_paths": []
+    }
+  },
+  "overall": {
+    "avg_sum_reward": 85.01593437194825,
+    "avg_max_reward": 0.724874709546566,
+    "pc_success": 50.0,
+    "n_episodes": 10,
+    "n_success": 5,
+    "pc_success_ci95": [
+      23.659309051256404,
+      76.3406909487436
+    ],
+    "eval_s": 8.795721530914307,
+    "eval_ep_s": 0.8795722007751465,
+    "video_paths": [
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_0.mp4",
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_1.mp4",
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_2.mp4",
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_3.mp4",
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_4.mp4",
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_5.mp4",
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_6.mp4",
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_7.mp4",
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_8.mp4",
+      "/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_9.mp4"
+    ],
+    "predicted_video_paths": []
+  }
+}

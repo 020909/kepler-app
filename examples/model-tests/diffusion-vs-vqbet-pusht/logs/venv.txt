@@ -1,0 +1,6 @@
+
+--- stderr ---
+warning: The `--system` flag has no effect, `uv venv` always ignores virtual environments when finding a Python interpreter; did you mean `--no-managed-python`?
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: /tmp/kepler/venv
+Activate with: source /tmp/kepler/venv/bin/activate

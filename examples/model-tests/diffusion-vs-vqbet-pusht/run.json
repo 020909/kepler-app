@@ -1,0 +1,371 @@
+{
+  "version": 1,
+  "run": "mt-20261204-202255-88f533",
+  "config": {
+    "runId": "mt-20261204-202255-88f533",
+    "pin": "0.7.0",
+    "python": "3.12",
+    "extras": [
+      "evaluation",
+      "diffusion",
+      "pusht"
+    ],
+    "benchmark": {
+      "id": "pusht",
+      "envType": "pusht",
+      "envTask": null,
+      "needsEgl": false
+    },
+    "models": [
+      {
+        "label": "a",
+        "id": "lerobot/diffusion_pusht",
+        "revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "renameMap": {}
+      },
+      {
+        "label": "b",
+        "id": "lerobot/vqbet_pusht",
+        "revision": "7ce0176df21f24097fec4f1d3ffbb95573eaffc3",
+        "renameMap": {}
+      }
+    ],
+    "episodesPerTask": 50,
+    "seed": 1000,
+    "roundSize": 10,
+    "confidence": 0.95,
+    "train": null,
+    "keepSuccessVideos": 3,
+    "device": "cuda"
+  },
+  "status": "done",
+  "steps": [
+    {
+      "name": "uv",
+      "argv": [
+        "/usr/bin/python3",
+        "-m",
+        "pip",
+        "install",
+        "-q",
+        "uv"
+      ],
+      "code": 0,
+      "seconds": 8.3,
+      "tail": "\n--- stderr ---\n"
+    },
+    {
+      "name": "venv",
+      "argv": [
+        "uv",
+        "venv",
+        "--python",
+        "3.12",
+        "/tmp/kepler/venv"
+      ],
+      "code": 0,
+      "seconds": 0.5,
+      "tail": "\n--- stderr ---\nwarning: The `--system` flag has no effect, `uv venv` always ignores virtual environments when finding a Python interpreter; did you mean `--no-managed-python`?\nUsing CPython 3.12.3 interpreter at: /usr/bin/python3.12\nCreating virtual environment at: /tmp/kepler/venv\nActivate with: source /tmp/kepler/venv/bin/activate\n"
+    },
+    {
+      "name": "torch",
+      "argv": [
+        "uv",
+        "pip",
+        "install",
+        "--python",
+        "/tmp/kepler/venv/bin/python",
+        "torch>=2.7,<2.16",
+        "torchvision>=0.22,<0.30"
+      ],
+      "code": 0,
+      "seconds": 51.8,
+      "tail": " nvidia-cudnn-cu13 (495.1MiB)\nDownloading nvidia-cuda-cupti (11.4MiB)\nDownloading nvidia-cufile (1.3MiB)\nDownloading cuda-bindings (8.0MiB)\nDownloading nvidia-nvjitlink (44.5MiB)\nDownloading pillow (6.8MiB)\nDownloading torchvision (7.2MiB)\nDownloading nvidia-cusparse (144.0MiB)\nDownloading nvidia-cufft (208.1MiB)\nDownloading numpy (15.0MiB)\nDownloading nvidia-cusolver (217.4MiB)\nDownloading nvidia-cublas (386.1MiB)\nDownloading nvidia-cusparselt-cu13 (162.3MiB)\nDownloading nvidia-nccl-cu13 (206.0MiB)\nDownloading triton (272.4MiB)\nDownloading nvidia-nvshmem-cu13 (129.1MiB)\n Downloaded nvidia-cufile\n Downloaded networkx\n Downloaded nvidia-cuda-runtime\n Downloaded nvidia-cuda-cccl\n Downloaded sympy\n Downloaded pillow\n Downloaded torchvision\n Downloaded cuda-bindings\n Downloaded nvidia-cuda-cupti\n Downloaded numpy\n Downloaded nvidia-nvjitlink\n Downloaded nvidia-cuda-nvrtc\n Downloaded nvidia-nvshmem-cu13\n Downloaded nvidia-cusparse\n Downloaded nvidia-cusparselt-cu13\n Downloaded nvidia-nccl-cu13\n Downloaded nvidia-cufft\n Downloaded nvidia-cusolver\n Downloaded triton\n Downloaded nvidia-cublas\n Downloaded nvidia-cudnn-cu13\n Downloaded torch\nPrepared 32 packages in 51.02s\nInstalled 32 packages in 315ms\n + cuda-bindings==13.5.0\n + cuda-pathfinder==1.9.1\n + cuda-toolkit==13.2.2\n + filelock==4.3.3\n + fsspec==2026.9.0\n + jinja2==3.1.6\n + markupsafe==3.0.4\n + mpmath==1.3.0\n + networkx==3.7\n + numpy==2.5.5\n + nvidia-cublas==13.4.1.3\n + nvidia-cuda-cccl==13.3.5.0.6\n + nvidia-cuda-cupti==13.2.86\n + nvidia-cuda-nvrtc==13.2.86\n + nvidia-cuda-runtime==13.2.86\n + nvidia-cudnn-cu13==9.26.0.51\n + nvidia-cufft==12.2.0.57\n + nvidia-cufile==1.17.1.22\n + nvidia-cusolver==12.2.0.11\n + nvidia-cusparse==12.7.10.12\n + nvidia-cusparselt-cu13==0.8.1\n + nvidia-nccl-cu13==2.30.7\n + nvidia-nvjitlink==13.5.37\n + nvidia-nvshmem-cu13==3.7.2\n + nvidia-nvtx==13.2.86\n + pillow==13.0.0\n + setuptools==84.2.1\n + sympy==1.14.0\n + torch==2.15.0\n + torchvision==0.29.2\n + triton==3.9.0\n + typing-extensions==4.16.0\n"
+    },
+    {
+      "name": "lerobot",
+      "argv": [
+        "uv",
+        "pip",
+        "install",
+        "--python",
+        "/tmp/kepler/venv/bin/python",
+        "lerobot[evaluation,diffusion,pusht]==0.7.0"
+      ],
+      "code": 0,
+      "seconds": 6.7,
+      "tail": "hon 3.12.3 environment at: /tmp/kepler/venv\nResolved 86 packages in 679ms\nDownloading hf-xet (4.1MiB)\nDownloading pyarrow (52.5MiB)\nDownloading av (38.1MiB)\nDownloading cmake (28.3MiB)\nDownloading opencv-python (73.8MiB)\nDownloading numpy (15.8MiB)\nDownloading diffusers (5.4MiB)\nDownloading pandas (11.8MiB)\nDownloading pymunk (1.0MiB)\nDownloading shapely (2.2MiB)\nDownloading opencv-python-headless (57.6MiB)\nDownloading torchcodec (9.5MiB)\nDownloading lerobot (2.5MiB)\nDownloading pygame (13.3MiB)\n Downloaded pymunk\n Downloaded shapely\n Downloaded lerobot\n Downloaded hf-xet\n Downloaded diffusers\n Downloaded torchcodec\n Downloaded pandas\n Downloaded pygame\n Downloaded numpy\n Downloaded cmake\n Downloaded av\n Downloaded pyarrow\n Downloaded opencv-python-headless\n Downloaded opencv-python\nPrepared 55 packages in 5.77s\nUninstalled 1 package in 21ms\nInstalled 55 packages in 214ms\n + anyio==4.16.0\n + attrs==26.1.0\n + av==15.1.0\n + certifi==2026.11.20\n + cffi==2.1.1\n + charset-normalizer==3.5.3\n + click==8.5.1\n + cloudpickle==3.1.3\n + cmake==4.1.3\n + datasets==5.2.0\n + diffusers==0.39.0\n + dill==0.4.1\n + draccus==0.11.6\n + einops==0.8.2\n + farama-notifications==0.0.6\n + gym-pusht==0.1.8\n + gymnasium==1.4.0\n + h11==0.16.0\n + hf-xet==1.8.0\n + httpcore==1.0.9\n + httpx==0.29.0\n + huggingface-hub==1.33.0\n + idna==3.21\n + importlib-metadata==10.2.0\n + jsonlines==4.0.0\n + lazy-importer==0.1.0\n + lerobot==0.7.0\n + mergedeep==1.3.4\n + multiprocess==0.70.19\n + mypy-extensions==1.2.0\n - numpy==2.5.5\n + numpy==2.2.6\n + opencv-python==4.14.0.94\n + opencv-python-headless==4.13.0.92\n + packaging==26.4\n + pandas==2.3.3\n + pyarrow==26.0.1\n + pycparser==3.12\n + pygame==2.6.1\n + pymunk==6.11.1\n + python-dateutil==4.0.0\n + pytz==2026.6\n + pyyaml==6.0.4\n + regex==2026.12.2\n + requests==2.34.2\n + safetensors==0.8.0\n + shapely==2.2.0\n + termcolor==3.3.0\n + toml==0.10.2\n + torchcodec==0.17.0\n + tqdm==4.70.1\n + typing-inspect==0.9.0\n + tzdata==2026.6\n + urllib3==2.8.0\n + xxhash==4.1.0\n + zipp==4.1.2\n"
+    },
+    {
+      "name": "eval-a-0",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/diffusion_pusht",
+        "--policy.pretrained_revision=046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1000",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/a/round-0"
+      ],
+      "code": 0,
+      "seconds": 151.4,
+      "tail": "s': 4, 'pc_success_ci95': [16.81803297062362, 68.73262302663417], 'video_paths': ['/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:26:40 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:26:40 bot_eval.py:923 {'avg_sum_reward': 109.65477714538574, 'avg_max_reward': 0.9389219999313354, 'pc_success': 40.0, 'n_episodes': 10, 'n_success': 4, 'pc_success_ci95': [16.81803297062362, 68.73262302663417], 'eval_s': 110.78034806251526, 'eval_ep_s': 11.078034853935241, 'video_paths': ['/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-0/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:26:40 bot_eval.py:941 End of eval\n"
+    },
+    {
+      "name": "eval-b-0",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/vqbet_pusht",
+        "--policy.pretrained_revision=7ce0176df21f24097fec4f1d3ffbb95573eaffc3",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1000",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/b/round-0"
+      ],
+      "code": 0,
+      "seconds": 23.8,
+      "tail": "ess': 4, 'pc_success_ci95': [16.81803297062362, 68.73262302663417], 'video_paths': ['/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:27:04 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:27:04 bot_eval.py:923 {'avg_sum_reward': 55.17405729293823, 'avg_max_reward': 0.5369522616267204, 'pc_success': 40.0, 'n_episodes': 10, 'n_success': 4, 'pc_success_ci95': [16.81803297062362, 68.73262302663417], 'eval_s': 9.815563917160034, 'eval_ep_s': 0.9815564393997193, 'video_paths': ['/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-0/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:27:04 bot_eval.py:941 End of eval\n"
+    },
+    {
+      "name": "eval-a-10",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/diffusion_pusht",
+        "--policy.pretrained_revision=046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1010",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/a/round-1"
+      ],
+      "code": 0,
+      "seconds": 126.2,
+      "tail": "cess': 9, 'pc_success_ci95': [59.58499732047616, 98.2123786904927], 'video_paths': ['/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:29:10 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:29:10 bot_eval.py:923 {'avg_sum_reward': 88.21252708435058, 'avg_max_reward': 0.9997053027153016, 'pc_success': 90.0, 'n_episodes': 10, 'n_success': 9, 'pc_success_ci95': [59.58499732047616, 98.2123786904927], 'eval_s': 112.74891948699951, 'eval_ep_s': 11.274891996383667, 'video_paths': ['/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-1/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:29:10 bot_eval.py:941 End of eval\n"
+    },
+    {
+      "name": "eval-b-10",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/vqbet_pusht",
+        "--policy.pretrained_revision=7ce0176df21f24097fec4f1d3ffbb95573eaffc3",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1010",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/b/round-1"
+      ],
+      "code": 0,
+      "seconds": 19.7,
+      "tail": "cess': 5, 'pc_success_ci95': [23.659309051256404, 76.3406909487436], 'video_paths': ['/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:29:30 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:29:30 bot_eval.py:923 {'avg_sum_reward': 85.01593437194825, 'avg_max_reward': 0.724874709546566, 'pc_success': 50.0, 'n_episodes': 10, 'n_success': 5, 'pc_success_ci95': [23.659309051256404, 76.3406909487436], 'eval_s': 8.795721530914307, 'eval_ep_s': 0.8795722007751465, 'video_paths': ['/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-1/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:29:30 bot_eval.py:941 End of eval\n"
+    },
+    {
+      "name": "eval-a-20",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/diffusion_pusht",
+        "--policy.pretrained_revision=046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1020",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/a/round-2"
+      ],
+      "code": 0,
+      "seconds": 128.2,
+      "tail": ": 6, 'pc_success_ci95': [31.267376973365828, 83.18196702937637], 'video_paths': ['/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:31:38 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:31:38 bot_eval.py:923 {'avg_sum_reward': 105.08839206695556, 'avg_max_reward': 0.8904596328735351, 'pc_success': 60.0, 'n_episodes': 10, 'n_success': 6, 'pc_success_ci95': [31.267376973365828, 83.18196702937637], 'eval_s': 114.49137425422668, 'eval_ep_s': 11.449137473106385, 'video_paths': ['/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-2/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:31:38 bot_eval.py:941 End of eval\n"
+    },
+    {
+      "name": "eval-b-20",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/vqbet_pusht",
+        "--policy.pretrained_revision=7ce0176df21f24097fec4f1d3ffbb95573eaffc3",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1020",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/b/round-2"
+      ],
+      "code": 0,
+      "seconds": 20.3,
+      "tail": "ess': 5, 'pc_success_ci95': [23.659309051256404, 76.3406909487436], 'video_paths': ['/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:31:59 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:31:59 bot_eval.py:923 {'avg_sum_reward': 94.46206498146057, 'avg_max_reward': 0.7935136118903756, 'pc_success': 50.0, 'n_episodes': 10, 'n_success': 5, 'pc_success_ci95': [23.659309051256404, 76.3406909487436], 'eval_s': 9.364338397979736, 'eval_ep_s': 0.9364339113235474, 'video_paths': ['/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-2/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:31:59 bot_eval.py:941 End of eval\n"
+    },
+    {
+      "name": "eval-a-30",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/diffusion_pusht",
+        "--policy.pretrained_revision=046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1030",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/a/round-3"
+      ],
+      "code": 0,
+      "seconds": 128.5,
+      "tail": "ccess': 5, 'pc_success_ci95': [23.659309051256404, 76.3406909487436], 'video_paths': ['/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:34:07 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:34:07 bot_eval.py:923 {'avg_sum_reward': 111.45185546875, 'avg_max_reward': 0.9045992791652679, 'pc_success': 50.0, 'n_episodes': 10, 'n_success': 5, 'pc_success_ci95': [23.659309051256404, 76.3406909487436], 'eval_s': 114.7889609336853, 'eval_ep_s': 11.478896117210388, 'video_paths': ['/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-3/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:34:07 bot_eval.py:941 End of eval\n"
+    },
+    {
+      "name": "eval-b-30",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/vqbet_pusht",
+        "--policy.pretrained_revision=7ce0176df21f24097fec4f1d3ffbb95573eaffc3",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1030",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/b/round-3"
+      ],
+      "code": 0,
+      "seconds": 19.8,
+      "tail": "s': 6, 'pc_success_ci95': [31.267376973365828, 83.18196702937637], 'video_paths': ['/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:34:27 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:34:27 bot_eval.py:923 {'avg_sum_reward': 92.13160466477275, 'avg_max_reward': 0.7892649555578828, 'pc_success': 60.0, 'n_episodes': 10, 'n_success': 6, 'pc_success_ci95': [31.267376973365828, 83.18196702937637], 'eval_s': 8.937025308609009, 'eval_ep_s': 0.8937025785446167, 'video_paths': ['/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-3/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:34:27 bot_eval.py:941 End of eval\n"
+    },
+    {
+      "name": "eval-a-40",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/diffusion_pusht",
+        "--policy.pretrained_revision=046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1040",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/a/round-4"
+      ],
+      "code": 0,
+      "seconds": 127.2,
+      "tail": "ess': 6, 'pc_success_ci95': [31.267376973365828, 83.18196702937637], 'video_paths': ['/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:36:34 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:36:34 bot_eval.py:923 {'avg_sum_reward': 125.37353515625, 'avg_max_reward': 0.9852080345153809, 'pc_success': 60.0, 'n_episodes': 10, 'n_success': 6, 'pc_success_ci95': [31.267376973365828, 83.18196702937637], 'eval_s': 113.7817952632904, 'eval_ep_s': 11.378179574012757, 'video_paths': ['/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/a/round-4/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:36:34 bot_eval.py:941 End of eval\n"
+    },
+    {
+      "name": "eval-b-40",
+      "argv": [
+        "/tmp/kepler/venv/bin/python",
+        "/tmp/kepler/kepler_lerobot_eval.py",
+        "--policy.path=lerobot/vqbet_pusht",
+        "--policy.pretrained_revision=7ce0176df21f24097fec4f1d3ffbb95573eaffc3",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1040",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/runs/b/round-4"
+      ],
+      "code": 0,
+      "seconds": 18.8,
+      "tail": "s': 6, 'pc_success_ci95': [31.267376973365828, 83.18196702937637], 'video_paths': ['/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}}\nINFO 2026-12-05 01:36:53 bot_eval.py:922 \nAggregated Metrics for overall:\nINFO 2026-12-05 01:36:53 bot_eval.py:923 {'avg_sum_reward': 77.65582275390625, 'avg_max_reward': 0.8209000527858734, 'pc_success': 60.0, 'n_episodes': 10, 'n_success': 6, 'pc_success_ci95': [31.267376973365828, 83.18196702937637], 'eval_s': 8.013211727142334, 'eval_ep_s': 0.8013212203979492, 'video_paths': ['/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_0.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_1.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_2.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_3.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_4.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_5.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_6.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_7.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_8.mp4', '/kaggle/working/runs/b/round-4/videos/PushT-v0_0/eval_episode_9.mp4'], 'predicted_video_paths': []}\nINFO 2026-12-05 01:36:53 bot_eval.py:941 End of eval\n"
+    }
+  ],
+  "rounds": [
+    {
+      "episodesPerTask": 10,
+      "reading": {
+        "wins": 2,
+        "losses": 2,
+        "low": 0.0,
+        "high": 1.0,
+        "decided": false,
+        "side": null,
+        "ties": 6,
+        "episodesPerTask": 10
+      }
+    },
+    {
+      "episodesPerTask": 20,
+      "reading": {
+        "wins": 2,
+        "losses": 6,
+        "low": 0.0,
+        "high": 1.0,
+        "decided": false,
+        "side": null,
+        "ties": 12,
+        "episodesPerTask": 20
+      }
+    },
+    {
+      "episodesPerTask": 30,
+      "reading": {
+        "wins": 5,
+        "losses": 10,
+        "low": 0.0,
+        "high": 0.775,
+        "decided": false,
+        "side": null,
+        "ties": 15,
+        "episodesPerTask": 30
+      }
+    },
+    {
+      "episodesPerTask": 40,
+      "reading": {
+        "wins": 8,
+        "losses": 12,
+        "low": 0.0155,
+        "high": 0.7495,
+        "decided": false,
+        "side": null,
+        "ties": 20,
+        "episodesPerTask": 40
+      }
+    },
+    {
+      "episodesPerTask": 50,
+      "reading": {
+        "wins": 10,
+        "losses": 14,
+        "low": 0.101,
+        "high": 0.7225,
+        "decided": false,
+        "side": null,
+        "ties": 26,
+        "episodesPerTask": 50
+      }
+    }
+  ],
+  "stop": null,
+  "started": "2026-12-05T01:23:02Z",
+  "machine": {
+    "python": "3.13.16",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "driver_cuda": "13.0",
+    "gpu": "Tesla T4",
+    "kaggle_image": "gcr.io/kaggle-gpu-images/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf"
+  },
+  "lock_sha256": "22fdcc772cbffbc79726dded68fd1036e18bf1020ae4fe85111bd448c7e2d9ab",
+  "device": "cuda",
+  "episodesPerTask": 50,
+  "finished": "2026-12-05T01:36:54Z",
+  "episodes": 100
+}
