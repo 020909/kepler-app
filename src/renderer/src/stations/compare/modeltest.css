@@ -333,6 +333,32 @@
   grid-template-columns: 1fr;
 }
 
+.model-test-verdict-head {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--type-section);
+  font-weight: var(--weight-600);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-test-more {
+  justify-self: start;
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--body);
+  font-size: var(--type-caption);
+  cursor: pointer;
+}
+
+.model-test-more:hover {
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+
 .model-test-big {
   color: var(--ink);
   font-size: var(--type-stat);

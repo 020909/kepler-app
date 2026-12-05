@@ -582,8 +582,8 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
       {comparison !== null ? (
         comparison.ok ? (
           <div className="model-test-verdict" data-model-test-verdict={comparison.lowPoints > 0 ? 'b' : comparison.highPoints < 0 ? 'a' : 'none'}>
-            <span className="model-test-big">{comparison.line}</span>
-            <span className="model-test-facts">{`${comparison.deltaPoints >= 0 ? '+' : '−'}${Math.abs(comparison.deltaPoints).toFixed(0)} pts · ${comparison.lowPoints.toFixed(0)} to ${comparison.highPoints.toFixed(0)} · p ${comparison.p < 0.001 ? '< 0.001' : comparison.p.toFixed(3)} · ${comparison.pairs} pairs`}</span>
+            <span className="model-test-verdict-head" title={comparison.line}>{comparison.line.split(' · ')[0]}</span>
+            <span className="model-test-facts">{`${comparison.line.split(' · ').slice(1).map((part) => `${part} · `).join('')}${comparison.deltaPoints >= 0 ? '+' : '−'}${Math.abs(comparison.deltaPoints).toFixed(0)} pts · ${comparison.lowPoints.toFixed(0)} to ${comparison.highPoints.toFixed(0)} · p ${comparison.p < 0.001 ? '< 0.001' : comparison.p.toFixed(3)} · ${comparison.pairs} pairs`}</span>
             <ul className="model-test-arms" aria-label="Both models">
               {[comparison.first, comparison.second].map((arm) => (
                 <li key={arm.label} title={arm.sentence}>
@@ -617,7 +617,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
           {view.withoutFaults === null && !view.faults.checked ? null : (
             <p className="model-test-faults" title={view.faults.sentence}>{view.faults.sentence}</p>
           )}
-          {view.score.perTask.length > 1 ? (
+          {view.score.perTask.length > 1 && !(comparison !== null && comparison.ok) ? (
             <ul className="model-test-tasks" aria-label="Per task">
               {view.score.perTask.map((task) => (
                 <li key={task.task} title={`${task.task}: ${task.successes} of ${task.episodes} episodes`}>
@@ -644,6 +644,8 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   );
 }
 
+const EPISODES_SHOWN = 10;
+
 function EpisodeGrid(props: {
   readonly rows: readonly EpisodeRow[];
   readonly folder: string | null;
@@ -651,9 +653,13 @@ function EpisodeGrid(props: {
   readonly playing: string | null;
   readonly onPlay: (video: string | null) => void;
 }): JSX.Element {
+  /** Failures come first, so the first two rows are the ones worth watching; the rest on request. */
+  const [all, setAll] = useState(false);
+  const shown = all ? props.rows : props.rows.slice(0, EPISODES_SHOWN);
   return (
+    <>
     <ul className="model-test-episodes" aria-label="Episodes, failures first">
-      {props.rows.map((row) => {
+      {shown.map((row) => {
         const fault = row.seed !== null && props.faulted.has(row.seed);
         const outcome = fault ? 'fault' : row.success ? 'pass' : 'fail';
         const label = `${row.task_id === null ? '' : `Task ${row.task_id} · `}seed ${row.seed ?? row.episode} · ${fault ? 'simulator fault' : row.success ? 'solved' : 'failed'}`;
@@ -674,5 +680,11 @@ function EpisodeGrid(props: {
         );
       })}
     </ul>
+    {props.rows.length > EPISODES_SHOWN ? (
+      <button type="button" className="model-test-more" data-model-test-more onClick={() => setAll(!all)} title={all ? 'Show only the first episodes, failures first' : 'Show every episode, failures first'}>
+        {all ? 'Fewer episodes' : `All ${String(props.rows.length)} episodes`}
+      </button>
+    ) : null}
+    </>
   );
 }
