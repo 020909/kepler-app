@@ -92,3 +92,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 06:01 item 29 done (73f855e39): HDF5/Zarr camera frames; gate passed.
 - 06:07 item 30 done (553ba17fe): RLDS frames; gate passed.
 - 06:14 items 4 and 6 done (8b950179a): real openpi server run, pi0 2 of 10 on gym-aloha TransferCube, shipped as an example; Home's Test a model card points to it (Home layout unchanged). GPU hours: 0.42 (week: 1.3 of 30).
+- 06:15-06:45 review fixes: S/F keys ignored in lists (ab1e529fb); results say Real robot / Imported, not 'this machine' (e2b8c6701); training logs read mid-write and cached (6cc77b599); an unclosed ROS 2 bag, an unopenable HDF5 and a damaged RLDS shard no longer fail their folders (277dc2953 and the two before it).
