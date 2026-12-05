@@ -10,7 +10,7 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 2. [x] **RLDS / Open X-Embodiment** (b7e86ff11): read the TFRecord shards without TensorFlow (tfrecord framing plus protobuf `tf.train.Example`), map `steps/observation/state` and `steps/action`. Tests with generated shards.
 3. [x] **Regression watch for any layout** (21b552b4d): a glob pattern for checkpoints (such as `outputs/**/step_*`) and a served-model or command template, not only LeRobot's `checkpoints/<step>/pretrained_model`.
 4. [ ] **Real openpi server on Kaggle**: pi0/pi05 policy server on a free T4 (fits? if not, record why), tested through Kepler's served-model path. About 1 GPU hour; log it.
-5. [ ] **Design pass on Evaluate and Data** to Home's bar: capture, compare against docs/design/sota-frames/antigravity, fix, recapture.
+5. [x] **Design pass on Evaluate and Data** (9a20111d0, with 4db60a9cf) to Home's bar: capture, compare against docs/design/sota-frames/antigravity, fix, recapture.
 6. [ ] **Onboarding for robotics teams**: Home's examples include "Open a ROS 2 recording" and "Test your model server", each one click to a real result with the shipped fixtures.
 7. [x] **docs** (e18fa6e90): a one-page "Kepler for robotics teams" (what it reads, what it runs, what it decides), in plain words.
 8. [x] **Research refresh** if time is left: what robotics teams complain about in evaluation and data tooling this month; adjust the queue.
@@ -34,3 +34,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 01:31 EST · 11 PPI · real success rate tightened by simulation on the same seeds, PPI++ in the Rust sidecar; a faithful simulator narrows the interval about 1.5×, a misleading one is ignored · 0c1e60be2
 - 01:31 EST · 10 Sim-real agreement · Kendall's tau-b across checkpoints and whether sim picks the robot's best · 3927d410f
 - 01:40 item 9 done (cd95c61b6): Evaluate's Real robot… sheet, recordReal, real runs pair on shared starts; gate 3253 passed. openpi probe still queued for a T4 (53 min).
+- 02:05 item 5 done (9a20111d0): Evaluate verdict one line, ten episodes then All N, per-task hidden in comparisons; Data's outcome column earlier (4db60a9cf).
