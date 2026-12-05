@@ -820,6 +820,14 @@ export interface KeplerBridge {
   }): Promise<unknown>;
   watchRemove?(request: { readonly id: string }): Promise<void>;
   watchTick?(): Promise<WatchView[]>;
+  /** K31: save trials an operator scored on the real robot as a finished test. */
+  modelTestReal?(request: {
+    readonly modelName: string;
+    readonly taskSet: string;
+    readonly seed: number;
+    readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null }[];
+    readonly project: string | null;
+  }): Promise<ModelTestRecord>;
   /** K31: score an Inspect Robots log with Kepler's statistics; null when the picker is cancelled. */
   modelTestImport?(request: { readonly project: string | null }): Promise<ModelTestRecord | null>;
   /** K31: example datasets Kepler ships (ROS 2 recordings), by absolute path. */

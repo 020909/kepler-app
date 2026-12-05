@@ -246,9 +246,10 @@ function comparabilityRefusal(a: ModelTestFolder, b: ModelTestFolder, first: str
   const missing = [...keysA].filter((key) => !keysB.has(key)).length + [...keysB].filter((key) => !keysA.has(key)).length;
   /**
    * K31: imported Inspect Robots logs may each leave out errored trials; they are paired on the
-   * trials both scored, and the sentence says how many were left out. Kepler's own runs stay strict.
+   * trials both scored, and the sentence says how many were left out. So are real-robot trials, where
+   * an operator may skip a start on one checkpoint. Kepler's own simulated runs stay strict.
    */
-  const imported = ca.pin === 'inspect-robots' && cb.pin === 'inspect-robots';
+  const imported = (ca.pin === 'inspect-robots' && cb.pin === 'inspect-robots') || (ca.pin === 'real' && cb.pin === 'real');
   const shared = [...keysA].filter((key) => keysB.has(key)).length;
   if (imported && shared > 0) return null;
   if (missing > 0) return `${String(missing)} episodes ran in one and not the other (${String(keysA.size)} and ${String(keysB.size)} episodes)`;

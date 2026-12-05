@@ -18,6 +18,7 @@ import {
   type SealedComparison,
 } from './evaluate';
 import { ModelTestResult, ModelTestRuns, ModelTestSheet, useModelTests } from './ModelTest';
+import { RealTrialsSheet } from './RealTrials';
 import './evaluate.css';
 
 /**
@@ -219,6 +220,13 @@ export function EvaluateStation(): JSX.Element {
         <header className="evaluate-head">
           <h1 className="station-title">Evaluate</h1>
           <span className="evaluate-pills">
+            <RealTrialsSheet
+              project={root}
+              onSaved={(run) => {
+                setTestId(run.id);
+                tests.refresh();
+              }}
+            />
             {importPill}
             {testPill}
           </span>
@@ -252,6 +260,13 @@ export function EvaluateStation(): JSX.Element {
             Load
           </button>
           <span className="evaluate-pills">
+            <RealTrialsSheet
+              project={root}
+              onSaved={(run) => {
+                setTestId(run.id);
+                tests.refresh();
+              }}
+            />
             {importPill}
             {testPill}
           </span>

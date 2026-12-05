@@ -43,6 +43,8 @@ export const MODEL_TEST_SEARCH = 'kepler:model-test:search';
 export const MODEL_TEST_CHECK = 'kepler:model-test:check';
 export const MODEL_TEST_START = 'kepler:model-test:start';
 export const MODEL_TEST_LIST = 'kepler:model-test:list';
+/** K31: trials an operator scored on the real robot. */
+export const MODEL_TEST_REAL = 'kepler:model-test:real';
 /** K31: an Inspect Robots log, scored with Kepler's statistics. */
 export const MODEL_TEST_IMPORT = 'kepler:model-test:import';
 /** K31 (DX-D3): the real results Kepler ships, shown before a person has run one. */
@@ -191,6 +193,20 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     ),
   );
   ipcMain.handle(MODEL_TEST_LIST, (): Promise<ModelTestRecord[]> => tests.list());
+  ipcMain.handle(MODEL_TEST_REAL, async (_event, raw: Record<string, unknown> | undefined): Promise<ModelTestRecord> => {
+    const trials = Array.isArray(raw?.['trials']) ? (raw!['trials'] as Record<string, unknown>[]) : [];
+    return tests.recordReal({
+      modelName: String(raw?.['modelName'] ?? '').trim(),
+      taskSet: String(raw?.['taskSet'] ?? '').trim(),
+      seed: Number(raw?.['seed'] ?? 0),
+      trials: trials.slice(0, 5000).map((trial) => ({
+        task: String(trial['task'] ?? 'task').slice(0, 100),
+        seed: Number(trial['seed']),
+        success: trial['success'] === true ? true : trial['success'] === false ? false : null,
+      })),
+      ...(projectFolder(raw?.['project']) === undefined ? {} : { outputRoot: projectFolder(raw?.['project'])! }),
+    });
+  });
   ipcMain.handle(MODEL_TEST_IMPORT, async (event, raw: { project?: unknown } | undefined): Promise<ModelTestRecord | null> => {
     const { dialog, BrowserWindow } = await import('electron');
     const parent = BrowserWindow.fromWebContents(event.sender);

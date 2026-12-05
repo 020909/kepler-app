@@ -887,6 +887,9 @@ const bridge: KeplerBridge = {
   watchTick() {
     return ipcRenderer.invoke('kepler:watch:tick');
   },
+  modelTestReal(request) {
+    return ipcRenderer.invoke('kepler:model-test:real', request);
+  },
   modelTestImport(request) {
     return ipcRenderer.invoke('kepler:model-test:import', request);
   },

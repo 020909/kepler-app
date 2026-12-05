@@ -376,6 +376,55 @@ export class KaggleModelTests {
     });
   }
 
+  // Real-robot trials (K31) ------------------------------------------------------------------------
+
+  /**
+   * Trials an operator scored on the real robot, saved as a finished test: one row per (task, seed),
+   * skipped trials left out and counted. Two real runs with the same task set and seeds compare
+   * trial by trial; a real run and a simulation run on the same seeds tighten the real rate (PPI).
+   */
+  async recordReal(input: {
+    readonly modelName: string;
+    readonly taskSet: string;
+    readonly seed: number;
+    readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null }[];
+    readonly outputRoot?: string;
+  }): Promise<ModelTestRecord> {
+    if (!/^[\w.:-]{1,64}$/.test(input.taskSet)) throw new Error('Name the task set with letters, digits, dots, colons or dashes.');
+    if (input.modelName.trim() === '' || input.modelName.length > 200) throw new Error('Name the checkpoint or model these trials ran.');
+    const scored = input.trials.filter((trial) => trial.success !== null);
+    if (scored.length === 0) throw new Error('No trial was scored.');
+    const now = this.now();
+    const { day, time } = stamp(now);
+    const id = `rt-${day.replaceAll('-', '')}-${time.replaceAll('-', '')}-${createHash('sha256').update(input.modelName + now.toISOString()).digest('hex').slice(0, 6)}`;
+    const folder = path.join(input.outputRoot ?? this.deps.outputRoot(), 'outputs', 'eval', day, `${time}_kepler-${id}`);
+    await mkdir(path.join(folder, 'runs', 'a', 'round-0'), { recursive: true });
+    const rows = scored.map((trial, episode) => ({ label: 'a', task_group: trial.task, task_id: 0, episode, seed: trial.seed, success: trial.success === true, sum_reward: trial.success ? 1 : 0, max_reward: trial.success ? 1 : 0, video: null }));
+    const successes = rows.filter((row) => row.success).length;
+    const benchmark = `real:${input.taskSet}`;
+    await writeFile(
+      path.join(folder, 'run.json'),
+      `${JSON.stringify({ run: id, status: 'done', config: { pin: 'real', seed: input.seed, episodesPerTask: rows.length, benchmark: { id: benchmark }, models: [{ label: 'a', id: input.modelName, revision: 'real-robot', name: input.modelName }] }, stop: null, source: { kind: 'real-robot', scoredAt: now.toISOString(), skipped: input.trials.length - scored.length } }, null, 2)}\n`,
+    );
+    await writeFile(path.join(folder, 'kepler_episodes.json'), `${JSON.stringify({ version: 1, run: id, rows }, null, 2)}\n`);
+    await writeFile(path.join(folder, 'runs', 'a', 'round-0', 'eval_info.json'), `${JSON.stringify({ overall: { n_success: successes, n_episodes: rows.length }, source: 'real-robot' }, null, 2)}\n`);
+    const skipped = input.trials.length - scored.length;
+    return this.put({
+      id,
+      request: { modelId: input.modelName, revision: null, benchmark: benchmark as BenchmarkId, episodes: rows.length, seed: input.seed, runner: 'local' },
+      compareWith: null,
+      state: 'done',
+      folder,
+      startedAt: now.toISOString(),
+      finishedAt: now.toISOString(),
+      line: `Real robot · ${String(successes)} of ${String(rows.length)}`,
+      sentence: `Scored by an operator on the real robot: ${String(successes)} of ${String(rows.length)} trials succeeded${skipped === 0 ? '' : `; ${String(skipped)} were skipped and left out`}.`,
+      verified: false,
+      kaggle: null,
+      revisions: ['real-robot'],
+    });
+  }
+
   // A team's own eval command (K31) ----------------------------------------------------------------
 
   /** Run the team's eval for one checkpoint, here or over SSH; Kepler scores the rows it writes. */
