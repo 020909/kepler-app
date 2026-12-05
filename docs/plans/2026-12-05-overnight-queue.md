@@ -50,6 +50,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 28. [x] **ROS 2 camera in Data** (183ca638f): a recording's CompressedImage topic shown as recorded beside its joint plot, scrubbed by time; the LeRobot-only sync line no longer misreports other formats.
 
+29. [x] **Camera frames for HDF5 and Zarr** (73f855e39): robomimic, ALOHA and Diffusion Policy camera arrays encoded to PNG one frame at a time beside the joint plot; fixtures from real h5py and zarr.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -85,3 +87,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 05:28 item 26 done (3dbb58178): adoption scan finds MCAP/Zarr/HDF5/RLDS and training logs; gate 3296 passed.
 - 05:45 item 27 done (08d4d95b1): MCP data quality any format + import/report/training-log tools; gate passed. Also 6e538c1c6: Data's empty state names every format.
 - 05:53 item 28 done (183ca638f): MCAP CompressedImage frames beside the joint plot; gate 3303 passed. openpi probe got a T4 at 05:44 after a 5 h wait and is running.
+- 06:01 item 29 done (73f855e39): HDF5/Zarr camera frames; gate passed.
