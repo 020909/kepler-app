@@ -62,3 +62,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 04:22 item 19 done (ce44ad162): import routing + import_results tool; gate 3276 passed. Also 7c4814ce8: capture scenes for the Real robot sheet and Compare with, seed field widened. openpi probe still queued (3.5 h), no GPU time spent.
 - 04:29 item 20 done (95390446b): failure modes on real trials, counts and report table; gate 3277 passed.
 - 04:36 item 21 done (e6419ae8b): With simulation… (PPI), agreement line, sim_to_real tool; gate 3278 passed.
+- 04:42 item 4 still open: the openpi T4 job has been queued since 00:41 (4 h). A one-line CPU kernel pushed now ran at once, so Kaggle is up and the wait is GPU-side (T4 capacity, or the account's weekly GPU quota spent outside Kepler, which Kepler cannot see). GPU hours spent tonight: 0.
