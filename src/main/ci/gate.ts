@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, stat, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { writeArenaFolder } from '../import/isaac-arena.ts';
@@ -6,7 +6,7 @@ import { writeInspectFolder } from '../import/inspect-robots.ts';
 import type { ModelTestRecord } from '../model-test/kaggle-eval.ts';
 import { reportMarkdown } from '../model-test/report.ts';
 import { compareModelTests, type Comparison } from '../model-test/score.ts';
-import { rowsFrom } from '../watch/command-eval.ts';
+import { writeRowsFolder } from '../import/rows.ts';
 import type { BenchmarkId } from '../../shared/model-test.ts';
 
 /**
@@ -48,17 +48,7 @@ async function hasArenaResults(folder: string, depth = 0): Promise<boolean> {
 }
 
 async function rowsFolder(file: string, into: string, name: string): Promise<string> {
-  const rows = rowsFrom(await readFile(file, 'utf8'));
-  const folder = path.join(into, name);
-  await mkdir(path.join(folder, 'runs', 'a', 'round-0'), { recursive: true });
-  const successes = rows.filter((row) => row.success).length;
-  await writeFile(
-    path.join(folder, 'run.json'),
-    `${JSON.stringify({ run: name, status: 'done', config: { pin: 'command', seed: 0, episodesPerTask: rows.length, benchmark: { id: 'custom:ci' }, models: [{ label: 'a', id: name, revision: `rows:${path.basename(path.dirname(file))}`, name }] }, stop: null, source: { kind: 'rows', file } }, null, 2)}\n`,
-  );
-  await writeFile(path.join(folder, 'kepler_episodes.json'), `${JSON.stringify({ version: 1, run: name, rows }, null, 2)}\n`);
-  await writeFile(path.join(folder, 'runs', 'a', 'round-0', 'eval_info.json'), `${JSON.stringify({ overall: { n_success: successes, n_episodes: rows.length }, source: 'rows' }, null, 2)}\n`);
-  return folder;
+  return (await writeRowsFolder(file, into, name, { model: name, evalName: 'ci' })).folder;
 }
 
 /** Any accepted input as a Kepler result folder, imported into `into` when it is not one already. */

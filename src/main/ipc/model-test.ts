@@ -13,7 +13,7 @@ import { reportMarkdown } from '../model-test/report.ts';
 import { userInfo } from 'node:os';
 import { mergeWithTeam, readTeamFolder, setTeamFolder, shareResult, teamResults } from '../team/index.ts';
 import { statSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { IpcMain } from 'electron';
 import type { AttemptBook } from '../attempts/index.ts';
@@ -160,6 +160,28 @@ function parseSlurm(raw: unknown): SlurmOptions {
   };
 }
 
+/**
+ * K31: any evaluation's results, by what is there: an Inspect Robots log (.json), rows any eval
+ * wrote (kepler_rows.jsonl, or a folder holding it), or an Isaac Lab-Arena experiment.
+ */
+export async function importAny(
+  tests: KaggleModelTests,
+  target: string,
+  options: { readonly outputRoot?: string | undefined; readonly model?: string; readonly evalName?: string } = {},
+): Promise<ModelTestRecord> {
+  const info = await stat(target).catch(() => null);
+  if (info === null) throw new Error(`${target} does not exist`);
+  const rowsFile = info.isDirectory() ? path.join(target, 'kepler_rows.jsonl') : target;
+  const isArenaFile = /^episode_results(?:_rebuild\d+)?(?:_rank\d+)?\.jsonl$/.test(path.basename(target));
+  const hasRows = info.isDirectory() ? (await stat(rowsFile).catch(() => null))?.isFile() === true : target.endsWith('.jsonl') && !isArenaFile;
+  if (hasRows) {
+    const model = options.model ?? path.basename(info.isDirectory() ? target : path.dirname(target));
+    return tests.importRows(rowsFile, { model: model.slice(0, 200), evalName: options.evalName ?? 'rows' }, options.outputRoot);
+  }
+  if (!info.isDirectory() && target.endsWith('.json')) return tests.importInspect(target, options.outputRoot);
+  return tests.importArena(target, options.outputRoot, options.model);
+}
+
 /** The request as the page or the agent sent it, checked field by field; a refusal is thrown as a sentence. */
 export function parseRequest(raw: unknown): ModelTestRequest {
   const value = (raw ?? {}) as Record<string, unknown>;
@@ -301,14 +323,14 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     const parent = BrowserWindow.fromWebContents(event.sender);
     /** One picker for both: an Inspect Robots log (.json), or an Isaac Lab-Arena experiment folder or results file. */
     const options = {
-      title: 'Import results: an Inspect Robots log, or an Isaac Lab-Arena experiment folder',
+      title: 'Import results: kepler_rows.jsonl from any eval, an Isaac Lab-Arena experiment folder, or an Inspect Robots log',
       properties: ['openFile', 'openDirectory'] as ('openFile' | 'openDirectory')[],
-      filters: [{ name: 'Inspect Robots log or Arena results', extensions: ['json', 'jsonl'] }],
+      filters: [{ name: 'Evaluation results', extensions: ['json', 'jsonl'] }],
     };
     const picked = await (parent === null ? dialog.showOpenDialog(options) : dialog.showOpenDialog(parent, options));
     const file = picked.canceled ? undefined : picked.filePaths[0];
     if (file === undefined) return null;
-    return file.endsWith('.json') ? tests.importInspect(file, projectFolder(raw?.project)) : tests.importArena(file, projectFolder(raw?.project));
+    return importAny(tests, file, { outputRoot: projectFolder(raw?.project) });
   });
   ipcMain.handle(MODEL_TEST_EXAMPLES, (): Promise<ModelTestRecord[]> => readExamples(deps.simRoot));
   ipcMain.handle(EXAMPLE_DATASETS, async (): Promise<{ name: string; path: string }[]> => {
@@ -384,7 +406,7 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
     tool({
       name: 'test_model',
       description:
-        'Test a LeRobot policy from the Hugging Face Hub on a simulation benchmark (pusht, libero-spatial, libero-object, libero-goal, libero-10) on a free Kaggle T4, and optionally compare it with a second model on the same seeds. Kepler checks the model fits the benchmark first and refuses in one sentence when it does not; it starts a private Kaggle job and returns the run id and its state. A result is ready when model_test_status says done. Models not on Kepler\'s verified list are scored as unverified and cannot be signed.',
+        'Test a robot policy on a simulation benchmark and optionally compare it with a second model on the same seeds. The model is a LeRobot policy on the Hugging Face Hub, a checkpoint folder on this machine, or a model the team serves (served:openpi:ws://host:port or served:gr00t:tcp://host:port); the benchmark is pusht, libero-spatial, libero-object, libero-goal, libero-10, a gymnasium env (gym:package/EnvId-v0) or an EnvHub simulator. It runs on a free Kaggle T4, or on the team\'s own machine or Slurm cluster with host. Kepler checks the model fits the benchmark first and refuses in one sentence when it does not; it starts a private Kaggle job and returns the run id and its state. A result is ready when model_test_status says done. Models not on Kepler\'s verified list are scored as unverified and cannot be signed.',
       channel: MODEL_TEST_START,
       surface: 'the Test a model sheet on the Evaluate station',
       properties: {
@@ -463,6 +485,33 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
         return { id: current.id, state: 'done', verdict: comparison.sentence, score: first.score.sentence, verified: current.verified };
       },
       unexpected: (detail) => `could not read the model test (${detail})`,
+    }),
+    tool({
+      name: 'import_results',
+      description:
+        "Import results any evaluation already wrote, so Kepler scores them with honest intervals and can compare runs episode by episode: a folder or file of kepler_rows.jsonl (one JSON object per episode with task, episode, seed, success, from any framework or simulator), an Isaac Lab-Arena experiment folder (its episode_results*.jsonl), or an Inspect Robots log (.json). Returns the run id; compare two with model_test_report's against.",
+      channel: MODEL_TEST_IMPORT,
+      surface: 'Import results… on the Evaluate station',
+      properties: {
+        path: { type: 'string', description: 'the results folder or file, absolute or relative to the project' },
+        model: { type: 'string', description: 'the checkpoint or model these results are for; defaults to the folder name' },
+        eval_name: { type: 'string', description: 'for kepler_rows.jsonl: the eval these rows come from, so runs of the same eval compare; default rows' },
+      },
+      required: ['path'],
+      call: async (args, context) => {
+        const given = stringArg(args, 'path');
+        const target = path.isAbsolute(given) ? given : path.resolve(context.root ?? process.cwd(), given);
+        const model = stringArg(args, 'model');
+        const evalName = stringArg(args, 'eval_name');
+        const run = await importAny(modelTests(deps), target, {
+          outputRoot: projectFolder(context.root),
+          ...(model === '' ? {} : { model }),
+          ...(evalName === '' ? {} : { evalName }),
+        });
+        const score = await scoreRun(run.folder!);
+        return { id: run.id, line: run.line, sentence: run.sentence, score: score.sentence };
+      },
+      unexpected: (detail) => `could not import those results (${detail})`,
     }),
     tool({
       name: 'model_test_report',

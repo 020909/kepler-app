@@ -13,6 +13,7 @@
  * What lands is a LeRobot-style folder, `<project>/outputs/eval/<date>/<time>_kepler-<run>/`, with
  * every file the job declared verified against its size and sha256 before the run is called done.
  */
+import { writeRowsFolder } from '../import/rows.ts';
 import { arenaBenchmark, arenaSentence, writeArenaFolder } from '../import/isaac-arena.ts';
 import type { SlurmOptions } from '../../shared/slurm.ts';
 import { createHash } from 'node:crypto';
@@ -399,6 +400,29 @@ export class KaggleModelTests {
       verified: false,
       kaggle: null,
       revisions: [`results:${reading.sha256.slice(0, 16)}`],
+    });
+  }
+
+  /** K31: rows any eval wrote (kepler_rows.jsonl), filed under the eval's name so its runs compare. */
+  async importRows(file: string, names: { readonly model: string; readonly evalName: string }, outputRoot?: string): Promise<ModelTestRecord> {
+    const now = this.now();
+    const { day, time } = stamp(now);
+    const id = `rw-${day.replaceAll('-', '')}-${time.replaceAll('-', '')}-${createHash('sha256').update(file + now.toISOString()).digest('hex').slice(0, 6)}`;
+    const into = path.join(outputRoot ?? this.deps.outputRoot(), 'outputs', 'eval', day);
+    const written = await writeRowsFolder(file, into, `${time}_kepler-${id}`, names);
+    return this.put({
+      id,
+      request: { modelId: names.model, revision: null, benchmark: `custom:${names.evalName}` as BenchmarkId, episodes: written.episodes, seed: 0, runner: 'local' },
+      compareWith: null,
+      state: 'done',
+      folder: written.folder,
+      startedAt: now.toISOString(),
+      finishedAt: now.toISOString(),
+      line: `Imported rows · ${String(written.successes)} of ${String(written.episodes)}`,
+      sentence: `${String(written.episodes)} episodes across ${String(written.tasks)} task${written.tasks === 1 ? '' : 's'} read from ${path.basename(file)} and scored by Kepler, each task a cluster.`,
+      verified: false,
+      kaggle: null,
+      revisions: [`rows:${path.basename(path.dirname(file))}`],
     });
   }
 

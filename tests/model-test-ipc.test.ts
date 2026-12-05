@@ -94,7 +94,7 @@ describe('the agent tools and the skill over them', () => {
     expect(test.spec.input.required).toEqual(['model', 'benchmark']);
     expect(Object.keys(test.spec.input.properties).sort()).toEqual(['benchmark', 'compare_with', 'episodes', 'host', 'model', 'slurm']);
     expect(test.spec.channel).toBe(MODEL_TEST_START);
-    expect(tools.map((entry) => entry.spec.name)).toEqual(['test_model', 'fine_tune_and_test', 'model_test_status', 'model_test_report']);
+    expect(tools.map((entry) => entry.spec.name)).toEqual(['test_model', 'fine_tune_and_test', 'model_test_status', 'import_results', 'model_test_report']);
   });
 
   it('refuses a bad tool call in one sentence without starting anything', async () => {
