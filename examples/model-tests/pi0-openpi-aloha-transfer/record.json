@@ -1,0 +1,32 @@
+{
+  "id": "openpi-probe-20261205",
+  "request": {
+    "modelId": "served:openpi:ws://127.0.0.1:8000",
+    "revision": null,
+    "benchmark": "gym:gym_aloha/AlohaTransferCube-v0",
+    "episodes": 10,
+    "seed": 0,
+    "runner": "kaggle",
+    "policyConfig": {
+      "protocol": "openpi",
+      "obsMap": {
+        "state": "agent_pos",
+        "images/cam_high": "pixels/top|resize:224|uint8|chw"
+      },
+      "nest": true,
+      "replanEvery": 10
+    }
+  },
+  "compareWith": null,
+  "state": "done",
+  "startedAt": "2026-12-05T10:44:00.000Z",
+  "finishedAt": "2026-12-05T11:06:41.000Z",
+  "line": "Real openpi server \u00b7 2 of 10",
+  "sentence": "pi0 served by openpi's own policy server on a Kaggle T4, driven by Kepler's served-model client on gym-aloha TransferCube: 2 of 10 episodes succeeded. No published number exists for this setup, so it is unverified.",
+  "verified": false,
+  "revisions": [
+    "served"
+  ],
+  "kaggle": null,
+  "folder": null
+}

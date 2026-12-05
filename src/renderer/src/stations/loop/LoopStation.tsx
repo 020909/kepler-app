@@ -625,7 +625,7 @@ export function LoopStation(): JSX.Element {
                   role="listitem"
                   className="loop-chip loop-card"
                   data-loop-example="real-model-test"
-                  title="lerobot/diffusion_pusht on PushT, 50 episodes on a free Kaggle T4: the score with its interval, every episode's video, and simulator faults counted apart"
+                  title="Real runs on a free Kaggle T4: lerobot/diffusion_pusht on PushT (50 episodes, every video, simulator faults counted apart), and pi0 served by a real openpi server, driven by Kepler on gym-aloha. Your own model server or checkpoint runs the same way."
                   onClick={() => {
                     try { localStorage.setItem('kepler:seen-example', 'yes'); } catch { /* private mode */ }
                     setStation('evaluate');
@@ -635,7 +635,7 @@ export function LoopStation(): JSX.Element {
                     <Gauge size={16} strokeWidth={1.6} />
                   </span>
                   <span className="loop-card-title">Test a model</span>
-                  <span className="loop-card-line">see a real run: diffusion_pusht on PushT</span>
+                  <span className="loop-card-line">real runs: a LeRobot policy, and pi0 on openpi</span>
                 </button>
               )}
               {/* K31: robotics teams record in ROS 2; one click opens real MCAP recordings, ranked worst first. */}

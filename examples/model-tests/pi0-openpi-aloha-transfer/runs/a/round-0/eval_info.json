@@ -1,0 +1,37 @@
+{
+  "per_task": [
+    {
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "metrics": {
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          true,
+          false
+        ]
+      }
+    }
+  ],
+  "per_group": {
+    "gym_aloha/AlohaTransferCube-v0": {
+      "pc_success": 20.0,
+      "n_episodes": 10
+    }
+  },
+  "overall": {
+    "n_success": 2,
+    "n_episodes": 10,
+    "pc_success": 20.0
+  },
+  "kepler": {
+    "protocol": "openpi",
+    "server": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  }
+}

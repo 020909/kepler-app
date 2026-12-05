@@ -1,0 +1,16 @@
+[10:40:04] step nvidia-smi: nvidia-smi
+[10:40:04] step nvidia-smi: code 0 in 0.4 s
+[10:40:04] step uv-install: /usr/bin/python3 -m pip install -q uv
+[10:40:10] step uv-install: code 0 in 6.0 s
+[10:40:10] step clone: git clone --depth 1 https://github.com/Physical-Intelligence/openpi.git /tmp/openpi
+[10:40:11] step clone: code 0 in 0.7 s
+[10:40:11] step openpi-sync: uv sync
+[10:41:05] step openpi-sync: code 0 in 53.8 s
+[10:41:05] starting the openpi server: pi0 on ALOHA_SIM
+[10:41:05] step kepler-venv: uv venv --python 3.11 /tmp/kvenv
+[10:41:05] step kepler-venv: code 0 in 0.1 s
+[10:41:05] step kepler-deps: uv pip install --python /tmp/kvenv/bin/python numpy msgpack msgpack-numpy websockets pyzmq gymnasium gym-aloha pillow
+[10:41:11] step kepler-deps: code 0 in 6.3 s
+[10:43:21] step kepler-eval: /tmp/kvenv/bin/python /kaggle/working/kepler_policy_eval.py
+[11:05:19] step kepler-eval: code 0 in 1317.6 s
+[11:05:20] done

@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "run": "openpi-probe-20261205",
+  "rows": [
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 0,
+      "seed": 0,
+      "success": false,
+      "sum_reward": 8.0,
+      "max_reward": 2.0,
+      "video": null
+    },
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 1,
+      "seed": 1,
+      "success": false,
+      "sum_reward": 25.0,
+      "max_reward": 2.0,
+      "video": null
+    },
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 2,
+      "seed": 2,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "video": null
+    },
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 3,
+      "seed": 3,
+      "success": false,
+      "sum_reward": 31.0,
+      "max_reward": 2.0,
+      "video": null
+    },
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 4,
+      "seed": 4,
+      "success": true,
+      "sum_reward": 232.0,
+      "max_reward": 4.0,
+      "video": null
+    },
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 5,
+      "seed": 5,
+      "success": false,
+      "sum_reward": 124.0,
+      "max_reward": 2.0,
+      "video": null
+    },
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 6,
+      "seed": 6,
+      "success": false,
+      "sum_reward": 140.0,
+      "max_reward": 2.0,
+      "video": null
+    },
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 7,
+      "seed": 7,
+      "success": false,
+      "sum_reward": 203.0,
+      "max_reward": 2.0,
+      "video": null
+    },
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 8,
+      "seed": 8,
+      "success": true,
+      "sum_reward": 223.0,
+      "max_reward": 4.0,
+      "video": null
+    },
+    {
+      "label": "a",
+      "task_group": "gym_aloha/AlohaTransferCube-v0",
+      "task_id": 0,
+      "episode": 9,
+      "seed": 9,
+      "success": false,
+      "sum_reward": 32.0,
+      "max_reward": 2.0,
+      "video": null
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "label": "a",
+  "env": {
+    "package": "gym_aloha",
+    "id": "gym_aloha/AlohaTransferCube-v0",
+    "kwargs": {
+      "obs_type": "pixels_agent_pos"
+    },
+    "maxSteps": 400
+  },
+  "policy": {
+    "protocol": "openpi",
+    "url": "ws://127.0.0.1:8000",
+    "obsMap": {
+      "state": "agent_pos",
+      "images/cam_high": "pixels/top|resize:224|uint8|chw"
+    },
+    "nest": true,
+    "replanEvery": 10
+  },
+  "episodes": 10,
+  "seed": 0,
+  "out": "/kaggle/working/eval",
+  "rows": "/kaggle/working/rows.jsonl"
+}

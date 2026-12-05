@@ -48,5 +48,5 @@ Jobs run where you choose: this machine, your GPU box over SSH (keys only), a Sl
 ## Where it is honest about its limits
 
 - **Unverified setups:** a pairing Kepler has not run end to end and matched against a published number is labelled *Unverified setup* and can't be signed.
-- **Real-world checks so far:** LeRobot models on Kaggle, and the served-model path against stand-ins for openpi and GR00T. A test against a real openpi server is running now.
+- **Real-world checks so far:** LeRobot models on Kaggle, and the served-model path against a real openpi server: pi0 (ALOHA sim checkpoint) served by openpi on a Kaggle T4 and driven by Kepler on gym-aloha TransferCube, 2 of 10 (it ships as an example; openpi publishes no number for this setup, so it is unverified). GR00T is checked against a stand-in only.
 - **Not built yet:** training over SSH or Slurm (tests and evals run there today).

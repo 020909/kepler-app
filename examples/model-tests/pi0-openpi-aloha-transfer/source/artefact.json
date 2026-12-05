@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "run": "k31-openpi-probe",
+  "layout": "kepler-probe",
+  "entries": [
+    {
+      "path": "clone.txt",
+      "bytes": 46,
+      "digest": "sha256:dd5e6889cf895bfc35d7dd6a8dacb37b736247a50d09b874eeb7e4d011986b61"
+    },
+    {
+      "path": "eval/eval_info.json",
+      "bytes": 671,
+      "digest": "sha256:4fe539c9244a2edd6bcf7cdd1847a411cb6d6c5e5a947a35449e2fb85eb4cd9d"
+    },
+    {
+      "path": "eval-config.json",
+      "bytes": 519,
+      "digest": "sha256:d1c4e01c0de3a7e4fc895342bb083eb60e97b296d30cb67b660413cb476a0bd9"
+    },
+    {
+      "path": "kepler-deps.txt",
+      "bytes": 1295,
+      "digest": "sha256:838a2af92abbd969f81a2d329676b767eaa9ea8cfb1033850dfe4803937a010e"
+    },
+    {
+      "path": "kepler-eval.txt",
+      "bytes": 71,
+      "digest": "sha256:549f6d32d88611fcd37e34e78bcd9cadaab2ca637e97fdfadba3198a912f2b77"
+    },
+    {
+      "path": "kepler-venv.txt",
+      "bytes": 289,
+      "digest": "sha256:239a1e86b4e59e1b7bc755aabffb854126d8f78340ba94276f873fba4b16816a"
+    },
+    {
+      "path": "kepler_policy_eval.py",
+      "bytes": 13299,
+      "digest": "sha256:d3f646f59827045d8520ad4999302ef422bbfa25c7ef3edfc1b7262ec527890d"
+    },
+    {
+      "path": "log.txt",
+      "bytes": 914,
+      "digest": "sha256:a7748ea7f554e6809981bb8eda101b1071faca89b617bb8ed1079b9bf1fd9477"
+    },
+    {
+      "path": "nvidia-smi.txt",
+      "bytes": 2073,
+      "digest": "sha256:7e7b1326fc489b7ea5534514e7be2b89a16f71d0afe709d096d5a1a126b23c23"
+    },
+    {
+      "path": "openpi-sync.txt",
+      "bytes": 10100,
+      "digest": "sha256:b721a477c3b41799d88ecb6a96aaad650ef08ecb6d838c101dd1aeb12764d383"
+    },
+    {
+      "path": "report.json",
+      "bytes": 5103,
+      "digest": "sha256:e8652cccf936bca91755a07309df408788424c33b6eeb829a49cb99568868b9f"
+    },
+    {
+      "path": "rows.jsonl",
+      "bytes": 1741,
+      "digest": "sha256:32636d7e53af763b3e6ade4743639b177745adf2e066d5116a2b09c527628219"
+    },
+    {
+      "path": "server.txt",
+      "bytes": 18977,
+      "digest": "sha256:3db8b3ecbd791ff313f712638fc32166b431016ba0e7a7965ebec1e9b1cefbda"
+    },
+    {
+      "path": "uv-install.txt",
+      "bytes": 16,
+      "digest": "sha256:d8760763be63067f00789fcf42648cb7e89259b37690e733415676ec0b8b6596"
+    }
+  ]
+}

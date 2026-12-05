@@ -37,3 +37,16 @@ Per task (SmolVLA): tasks 0–9 each ran 5 episodes; the `per_task[].metrics.suc
 ## A bug the probe found
 
 Kepler's launcher called a job a stall after 20 identical "running" answers. Kaggle shows nothing while a kernel runs, so the probe was marked lost after 32 minutes of honest progress. Kaggle's driver now declares `silentWhileRunning`, and the stall rule leaves such jobs to the caller's deadline (commit 5ba2b78c8). The outputs were then fetched with `lerobot-probe.mjs --collect`. Kepler's own GPU count recorded 0.5 h for the probe; the real use was about 0.8 h.
+
+## openpi: a real policy server (5 Dec 2026)
+
+`PROBE=openpi scripts/probes/lerobot-probe.mjs --go <out>` pushed `scripts/probes/openpi_probe_kernel.py` to a free Kaggle T4. It waited 5 h 2 min in Kaggle's GPU queue (a one-line CPU kernel pushed meanwhile ran in 15 s, so the wait was GPU-side), then ran in 25 min:
+
+| Step | Result | Seconds |
+|---|---|---|
+| openpi clone + `uv sync` | ok | 54 |
+| openpi server, `serve_policy.py --env ALOHA_SIM` (pi0, `gs://openpi-assets/checkpoints/pi0_aloha_sim`, 11.2 GiB) | port 8000 open | 136 |
+| Kepler's driver env (gym-aloha, msgpack, websockets, pillow) | ok | 6 |
+| Kepler's served-model client, 10 episodes of `gym_aloha/AlohaTransferCube-v0`, image resize-with-pad 224 uint8 CHW, re-plan every 10 | **2 of 10** (95% 6%–51%) | 1318 |
+
+Most failures reached reward 2 of 4 (cube grasped, not transferred). openpi publishes no success rate for this exact setup, so the pairing stays unverified. GPU time: about 0.42 h. The run ships as `examples/model-tests/pi0-openpi-aloha-transfer` (`scripts/make-openpi-example.py`); the one partial file was `log.txt`, appended after the manifest was written.

@@ -1,0 +1,81 @@
+{
+  "run": "openpi-probe-20261205",
+  "status": "done",
+  "config": {
+    "pin": "0.7.0",
+    "seed": 0,
+    "episodesPerTask": 10,
+    "benchmark": {
+      "id": "gym:gym_aloha/AlohaTransferCube-v0"
+    },
+    "models": [
+      {
+        "label": "a",
+        "id": "served:openpi:ws://127.0.0.1:8000",
+        "revision": "served",
+        "name": "pi0 (openpi, ALOHA sim checkpoint)"
+      }
+    ]
+  },
+  "stop": null,
+  "source": {
+    "kind": "openpi-probe",
+    "server": "openpi scripts/serve_policy.py --env ALOHA_SIM (checkpoint gs://openpi-assets/checkpoints/pi0_aloha_sim)",
+    "policy": {
+      "protocol": "openpi",
+      "url": "ws://127.0.0.1:8000",
+      "obsMap": {
+        "state": "agent_pos",
+        "images/cam_high": "pixels/top|resize:224|uint8|chw"
+      },
+      "nest": true,
+      "replanEvery": 10
+    },
+    "env": {
+      "package": "gym_aloha",
+      "id": "gym_aloha/AlohaTransferCube-v0",
+      "kwargs": {
+        "obs_type": "pixels_agent_pos"
+      },
+      "maxSteps": 400
+    },
+    "steps": [
+      {
+        "name": "nvidia-smi",
+        "code": 0,
+        "seconds": 0.4
+      },
+      {
+        "name": "uv-install",
+        "code": 0,
+        "seconds": 6.0
+      },
+      {
+        "name": "clone",
+        "code": 0,
+        "seconds": 0.7
+      },
+      {
+        "name": "openpi-sync",
+        "code": 0,
+        "seconds": 53.8
+      },
+      {
+        "name": "kepler-venv",
+        "code": 0,
+        "seconds": 0.1
+      },
+      {
+        "name": "kepler-deps",
+        "code": 0,
+        "seconds": 6.3
+      },
+      {
+        "name": "kepler-eval",
+        "code": 0,
+        "seconds": 1317.6
+      }
+    ],
+    "serverReadySeconds": 136.4
+  }
+}

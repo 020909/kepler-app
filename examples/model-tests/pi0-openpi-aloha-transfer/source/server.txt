@@ -1,0 +1,138 @@
+INFO:openpi.shared.download:Downloading gs://openpi-assets/checkpoints/pi0_aloha_sim to /tmp/openpi-data/openpi-assets/checkpoints/pi0_aloha_sim
+Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/assets/lerobot/aloha_sim_transfer_cube_human/norm_stats.json...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/_METADATA...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/d/491a2b69f630cb1af7c1eb31784147f8...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/3492325ff87f75fe731e3f0e1568a284...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/89c4de373fec21a170a2c1e8260887d1...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   ==> NOTE: You are downloading one or more large file(s), which would
+run significantly faster if you enabled sliced object downloads. This
+feature is enabled by default but requires that compiled crcmod be
+installed (see "gsutil help crcmod").
+
+Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/_sharding...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/manifest.ocdbt...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/3454ef21b44daf9a80117d2205930dfc...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/ff7729acbdf8e670028ac31100202c9f...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/30c0844499e9a74b299b4acf1d892b16...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/04e1abe7d7bee0b72bc2ccc4acd51e6d...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/a2581300d76d041a128b3655b355e2e0...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/manifest.ocdbt...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/b7ffa1e5fe2c4d883c7630d8eab57645...
+Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/38f5f89a89ba4de6f36dae38afb812df...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   / [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/a0854df81ac9825231de7438b7f190e0...
+Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/07397b65b4ed727ba7a208778725168a...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/d526dfedf24bfc5e856a5c9dce64f4dc...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   / [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/4bf4bb1583b53cf4763eb2c076cfe909...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   Copying gs://openpi-assets/checkpoints/pi0_aloha_sim/params/ocdbt.process_0/d/5a69fee77c2cf84d3a2b35d9ea1d024b...
+/ [0/22 files][    0.0 B/ 11.2 GiB]   0% Done                                   / [1/22 files][ 20.6 KiB/ 11.2 GiB]   0% Done                                   / [2/22 files][ 25.9 KiB/ 11.2 GiB]   0% Done                                   / [3/22 files][ 38.0 KiB/ 11.2 GiB]   0% Done                                   / [4/22 files][ 40.2 KiB/ 11.2 GiB]   0% Done                                   / [5/22 files][ 40.8 KiB/ 11.2 GiB]   0% Done                                   / [6/22 files][ 41.0 KiB/ 11.2 GiB]   0% Done                                   / [7/22 files][695.7 KiB/ 11.2 GiB]   0% Done                                   / [8/22 files][695.9 KiB/ 11.2 GiB]   0% Done                                   / [9/22 files][  3.8 MiB/ 11.2 GiB]   0% Done                                   / [10/22 files][  4.0 MiB/ 11.2 GiB]   0% Done                                  -\\ [10/22 files][266.8 MiB/ 11.2 GiB]   2% Done                                  || [11/22 files][484.4 MiB/ 11.2 GiB]   4% Done                                  /-- [11/22 files][726.5 MiB/ 11.2 GiB]   6% Done                                  \\ [11/22 files][953.1 MiB/ 11.2 GiB]   8% Done                                  |// [11/22 files][  1.2 GiB/ 11.2 GiB]  10% Done                                  -- [12/22 files][  1.4 GiB/ 11.2 GiB]  12% Done                                  \|| [12/22 files][  1.7 GiB/ 11.2 GiB]  15% Done                                  /-- [12/22 files][  2.0 GiB/ 11.2 GiB]  17% Done                                  \\ [12/22 files][  2.2 GiB/ 11.2 GiB]  19% Done                                  |// [12/22 files][  2.4 GiB/ 11.2 GiB]  21% Done                                  -\\ [12/22 files][  2.6 GiB/ 11.2 GiB]  23% Done                                  || [12/22 files][  2.8 GiB/ 11.2 GiB]  24% Done 225.4 MiB/s ETA 00:00:38         /-- [13/22 files][  3.0 GiB/ 11.2 GiB]  26% Done 215.8 MiB/s ETA 00:00:39         \\ [13/22 files][  3.2 GiB/ 11.2 GiB]  28% Done 203.1 MiB/s ETA 00:00:40         |// [13/22 files][  3.4 GiB/ 11.2 GiB]  30% Done 206.6 MiB/s ETA 00:00:39         -\\ [13/22 files][  3.6 GiB/ 11.2 GiB]  31% Done 205.0 MiB/s ETA 00:00:38         || [13/22 files][  3.7 GiB/ 11.2 GiB]  33% Done 197.6 MiB/s ETA 00:00:39         /-- [13/22 files][  3.9 GiB/ 11.2 GiB]  35% Done 198.1 MiB/s ETA 00:00:37         \|| [13/22 files][  4.2 GiB/ 11.2 GiB]  37% Done 202.5 MiB/s ETA 00:00:36         // [13/22 files][  4.4 GiB/ 11.2 GiB]  39% Done 204.6 MiB/s ETA 00:00:34         -\\ [13/22 files][  4.6 GiB/ 11.2 GiB]  41% Done 217.1 MiB/s ETA 00:00:31         |// [13/22 files][  4.8 GiB/ 11.2 GiB]  43% Done 228.8 MiB/s ETA 00:00:28         -- [13/22 files][  5.1 GiB/ 11.2 GiB]  45% Done 232.6 MiB/s ETA 00:00:27         \|| [13/22 files][  5.2 GiB/ 11.2 GiB]  46% Done 225.5 MiB/s ETA 00:00:27         | [14/22 files][  5.3 GiB/ 11.2 GiB]  47% Done 225.3 MiB/s ETA 00:00:27         /-- [14/22 files][  5.4 GiB/ 11.2 GiB]  48% Done 216.4 MiB/s ETA 00:00:27         \\ [14/22 files][  5.6 GiB/ 11.2 GiB]  50% Done 203.5 MiB/s ETA 00:00:28         |// [14/22 files][  5.8 GiB/ 11.2 GiB]  51% Done 187.5 MiB/s ETA 00:00:30         -- [14/22 files][  5.9 GiB/ 11.2 GiB]  52% Done     0.0 B/s                      \\ [15/22 files][  5.9 GiB/ 11.2 GiB]  53% Done 197.3 MiB/s ETA 00:00:27         || [15/22 files][  6.0 GiB/ 11.2 GiB]  54% Done 123.5 MiB/s ETA 00:00:43         /-- [15/22 files][  6.2 GiB/ 11.2 GiB]  55% Done 120.2 MiB/s ETA 00:00:43         \|| [15/22 files][  6.3 GiB/ 11.2 GiB]  56% Done 130.9 MiB/s ETA 00:00:38         // [15/22 files][  6.5 GiB/ 11.2 GiB]  57% Done 140.5 MiB/s ETA 00:00:34         -\\ [15/22 files][  6.6 GiB/ 11.2 GiB]  59% Done 144.3 MiB/s ETA 00:00:32         |// [15/22 files][  6.8 GiB/ 11.2 GiB]  60% Done 155.6 MiB/s ETA 00:00:29         -- [15/22 files][  7.0 GiB/ 11.2 GiB]  62% Done 162.2 MiB/s ETA 00:00:27         \|| [15/22 files][  7.1 GiB/ 11.2 GiB]  63% Done 167.9 MiB/s ETA 00:00:25         /-- [15/22 files][  7.3 GiB/ 11.2 GiB]  65% Done 173.1 MiB/s ETA 00:00:23         \\ [15/22 files][  7.5 GiB/ 11.2 GiB]  66% Done 171.7 MiB/s ETA 00:00:22         |// [15/22 files][  7.7 GiB/ 11.2 GiB]  68% Done 176.9 MiB/s ETA 00:00:20         -\\ [15/22 files][  7.8 GiB/ 11.2 GiB]  70% Done 183.4 MiB/s ETA 00:00:19         || [15/22 files][  8.0 GiB/ 11.2 GiB]  71% Done 186.8 MiB/s ETA 00:00:17         /-- [15/22 files][  8.2 GiB/ 11.2 GiB]  73% Done 183.7 MiB/s ETA 00:00:17         \|| [15/22 files][  8.4 GiB/ 11.2 GiB]  74% Done 188.0 MiB/s ETA 00:00:15         // [15/22 files][  8.6 GiB/ 11.2 GiB]  76% Done 184.7 MiB/s ETA 00:00:15         -\\ [15/22 files][  8.8 GiB/ 11.2 GiB]  78% Done 183.8 MiB/s ETA 00:00:14         |// [15/22 files][  8.9 GiB/ 11.2 GiB]  79% Done 171.8 MiB/s ETA 00:00:14         -- [15/22 files][  9.0 GiB/ 11.2 GiB]  80% Done 155.8 MiB/s ETA 00:00:15         \|| [15/22 files][  9.1 GiB/ 11.2 GiB]  81% Done 139.3 MiB/s ETA 00:00:15         /-- [15/22 files][  9.2 GiB/ 11.2 GiB]  82% Done 123.4 MiB/s ETA 00:00:17         - [16/22 files][  9.2 GiB/ 11.2 GiB]  82% Done 123.2 MiB/s ETA 00:00:17         \\ [16/22 files][  9.3 GiB/ 11.2 GiB]  82% Done 104.0 MiB/s ETA 00:00:19         |// [16/22 files][  9.4 GiB/ 11.2 GiB]  83% Done  99.5 MiB/s ETA 00:00:19         -\\ [16/22 files][  9.5 GiB/ 11.2 GiB]  84% Done  99.1 MiB/s ETA 00:00:18         \ [16/22 files][  9.5 GiB/ 11.2 GiB]  84% Done  18.3 MiB/s ETA 00:01:35         |// [16/22 files][  9.6 GiB/ 11.2 GiB]  85% Done  94.7 MiB/s ETA 00:00:17         -\\ [16/22 files][  9.7 GiB/ 11.2 GiB]  86% Done 104.1 MiB/s ETA 00:00:15         |// [16/22 files][  9.8 GiB/ 11.2 GiB]  87% Done 105.5 MiB/s ETA 00:00:13         / [17/22 files][  9.8 GiB/ 11.2 GiB]  87% Done 105.8 MiB/s ETA 00:00:13         / [18/22 files][  9.8 GiB/ 11.2 GiB]  87% Done 105.6 MiB/s ETA 00:00:13         -- [18/22 files][ 10.0 GiB/ 11.2 GiB]  88% Done 116.5 MiB/s ETA 00:00:11         \|| [18/22 files][ 10.1 GiB/ 11.2 GiB]  90% Done 123.6 MiB/s ETA 00:00:09         // [18/22 files][ 10.2 GiB/ 11.2 GiB]  91% Done 127.5 MiB/s ETA 00:00:08         -\\ [18/22 files][ 10.4 GiB/ 11.2 GiB]  92% Done 135.8 MiB/s ETA 00:00:06         |// [18/22 files][ 10.6 GiB/ 11.2 GiB]  94% Done 145.1 MiB/s ETA 00:00:05         / [19/22 files][ 10.6 GiB/ 11.2 GiB]  94% Done 144.9 MiB/s ETA 00:00:04         -\\ [19/22 files][ 10.7 GiB/ 11.2 GiB]  95% Done 132.8 MiB/s ETA 00:00:04         || [19/22 files][ 10.8 GiB/ 11.2 GiB]  96% Done 120.7 MiB/s ETA 00:00:04         /-- [19/22 files][ 10.9 GiB/ 11.2 GiB]  97% Done 126.2 MiB/s ETA 00:00:02         \\ [19/22 files][ 11.0 GiB/ 11.2 GiB]  98% Done 125.8 MiB/s ETA 00:00:01         |// [19/22 files][ 11.2 GiB/ 11.2 GiB]  99% Done 117.5 MiB/s ETA 00:00:00         -- [20/22 files][ 11.2 GiB/ 11.2 GiB]  99% Done  96.4 MiB/s ETA 00:00:00         INFO:root:Loading model...
+INFO:2026-12-05 10:42:55,143:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:jax._src.xla_bridge:Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-05 10:42:55,166:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:jax._src.xla_bridge:Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:absl:orbax-checkpoint version: 0.11.13
+INFO:absl:Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x7e04c0532850>
+INFO:absl:Restoring checkpoint from /tmp/openpi-data/openpi-assets/checkpoints/pi0_aloha_sim/params.
+INFO:absl:[thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID.
+INFO:absl:[process=0][thread=MainThread] No metadata found for any process_index, checkpoint_dir=/tmp/openpi-data/openpi-assets/checkpoints/pi0_aloha_sim/params. time elapsed=0.0010251998901367188 seconds. If the checkpoint does not contain jax.Array then it is expected. If checkpoint contains jax.Array then it should lead to an error eventually; if no error is raised then it is a bug.
+INFO:absl:[process=0] /jax/checkpoint/read/bytes_per_sec: 621.5 MiB/s (total bytes: 12.1 GiB) (time elapsed: 19 seconds) (per-host)
+INFO:absl:Finished restoring checkpoint in 19.88 seconds from /tmp/openpi-data/openpi-assets/checkpoints/pi0_aloha_sim/params.
+INFO:openpi.shared.download:Downloading gs://big_vision/paligemma_tokenizer.model to /tmp/openpi-data/big_vision/paligemma_tokenizer.model
+INFO:tqdm_loggable.tqdm_logging:Progress on: -/4264023 rate:- remaining:? elapsed:00:00 postfix:-
+INFO:tqdm_loggable.tqdm_logging:Progress on: 4.07MiB/4.07MiB rate:2,466,868.6iB/s remaining:00:00 elapsed:00:02 postfix:-
+INFO:root:Norm stats not found in /tmp/openpi/assets/pi0_aloha_sim/lerobot/aloha_sim_transfer_cube_human, skipping.
+INFO:root:Loaded norm stats from /tmp/openpi-data/openpi-assets/checkpoints/pi0_aloha_sim/assets/lerobot/aloha_sim_transfer_cube_human
+INFO:root:Creating server (host: 649963d06ea7, ip: 172.19.2.2)
+INFO:websockets.server:server listening on 0.0.0.0:8000
+ERROR:websockets.server:opening handshake failed
+Traceback (most recent call last):
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/http11.py", line 138, in parse
+    request_line = yield from parse_line(read_line)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/http11.py", line 309, in parse_line
+    line = yield from read_line(MAX_LINE_LENGTH)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/streams.py", line 46, in read_line
+    raise EOFError(f"stream ends after {p} bytes, before end of line")
+EOFError: stream ends after 0 bytes, before end of line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/server.py", line 545, in parse
+    request = yield from Request.parse(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/http11.py", line 140, in parse
+    raise EOFError("connection closed while reading HTTP request line") from exc
+EOFError: connection closed while reading HTTP request line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+    await connection.handshake(
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 207, in handshake
+    raise self.protocol.handshake_exc
+websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
+ERROR:websockets.server:opening handshake failed
+Traceback (most recent call last):
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/http11.py", line 138, in parse
+    request_line = yield from parse_line(read_line)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/http11.py", line 309, in parse_line
+    line = yield from read_line(MAX_LINE_LENGTH)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/streams.py", line 46, in read_line
+    raise EOFError(f"stream ends after {p} bytes, before end of line")
+EOFError: stream ends after 0 bytes, before end of line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/server.py", line 545, in parse
+    request = yield from Request.parse(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/http11.py", line 140, in parse
+    raise EOFError("connection closed while reading HTTP request line") from exc
+EOFError: connection closed while reading HTTP request line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+    await connection.handshake(
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 207, in handshake
+    raise self.protocol.handshake_exc
+websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
+ERROR:websockets.server:opening handshake failed
+Traceback (most recent call last):
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/http11.py", line 138, in parse
+    request_line = yield from parse_line(read_line)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/http11.py", line 309, in parse_line
+    line = yield from read_line(MAX_LINE_LENGTH)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/streams.py", line 46, in read_line
+    raise EOFError(f"stream ends after {p} bytes, before end of line")
+EOFError: stream ends after 0 bytes, before end of line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/server.py", line 545, in parse
+    request = yield from Request.parse(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/http11.py", line 140, in parse
+    raise EOFError("connection closed while reading HTTP request line") from exc
+EOFError: connection closed while reading HTTP request line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+    await connection.handshake(
+  File "/tmp/openpi/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 207, in handshake
+    raise self.protocol.handshake_exc
+websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('127.0.0.1', 60486) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('127.0.0.1', 60486) closed
