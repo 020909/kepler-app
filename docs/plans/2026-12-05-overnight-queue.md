@@ -30,6 +30,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 18. [x] **Live real-robot reading** (8f27dd4d7): the Real robot sheet shows the interval after every trial and, against an earlier real run on the same starts, says when the sequential rule has decided so the operator can stop.
 
+19. [x] **Import any results** (ce44ad162): Import results… and an `import_results` agent tool take kepler_rows.jsonl (any eval), an Arena experiment or an Inspect log, routed by what is there; test_model's description covers served models, gym envs and SSH/Slurm.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -53,3 +55,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 02:40 item 16 done (ebb78cc85): compare picker over finished runs; gate 3268 passed.
 - 02:48 item 17 done (67e01a449): kepler-gate CLI + docs/ci-gate.md; gate 3272 passed.
 - 02:56 item 18 done (8f27dd4d7): live interval + sequential decision in Real robot sheet; gate 3273 passed.
+- 04:22 item 19 done (ce44ad162): import routing + import_results tool; gate 3276 passed. Also 7c4814ce8: capture scenes for the Real robot sheet and Compare with, seed field widened. openpi probe still queued (3.5 h), no GPU time spent.
