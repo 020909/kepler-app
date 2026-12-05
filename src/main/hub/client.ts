@@ -466,8 +466,10 @@ export async function inspectDataset(client: HubClient, id: string): Promise<Hub
 
   const features = info === null ? [] : featuresFrom(info['features']);
   const codebase = info === null ? null : String(info['codebase_version'] ?? '') || null;
-  if (codebase !== null && !codebase.startsWith('v3')) {
-    notes.push(`this dataset declares codebase_version ${codebase}, and this build reads v3 only`);
+  if (codebase !== null && codebase.startsWith('v2')) {
+    notes.push(`this dataset is LeRobot ${codebase}: Kepler opens it with its episodes, quality ranking, joint plots and videos; choosing episodes before download and reference sets need v3`);
+  } else if (codebase !== null && !codebase.startsWith('v3')) {
+    notes.push(`this dataset declares codebase_version ${codebase}, which Kepler does not read`);
   }
   if (info !== null && features.length === 0) notes.push('info.json declares no features, so the corpus has no schema to check against');
   const videos = features.filter((feature) => feature.video).map((feature) => feature.name);
