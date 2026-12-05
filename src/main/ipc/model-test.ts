@@ -8,6 +8,7 @@
  * Open runs are polled here once a minute (and once at launch), not by the page, so a test keeps
  * moving while the page is closed and a restart picks it up from `<userData>/model-tests.json`.
  */
+import { liveReal, type LiveReading } from '../model-test/live.ts';
 import { reportMarkdown } from '../model-test/report.ts';
 import { userInfo } from 'node:os';
 import { mergeWithTeam, readTeamFolder, setTeamFolder, shareResult, teamResults } from '../team/index.ts';
@@ -49,6 +50,8 @@ export const MODEL_TEST_START = 'kepler:model-test:start';
 export const MODEL_TEST_LIST = 'kepler:model-test:list';
 /** K31: trials an operator scored on the real robot. */
 export const MODEL_TEST_REAL = 'kepler:model-test:real';
+/** K31: the Real robot sheet's reading so far: the interval, or a paired decision against an earlier run. */
+export const MODEL_TEST_REAL_LIVE = 'kepler:model-test:real-live';
 /** K31: a finished test (or two, compared) as Markdown for a pull request or a chat thread. */
 export const MODEL_TEST_REPORT = 'kepler:model-test:report';
 /** K31: copy a finished test into the team's shared folder (picked the first time). */
@@ -246,6 +249,16 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     }
     if (raw?.pick === true) return { folder: (await pickTeamFolder(event.sender)) ?? (await readTeamFolder(deps.userData)) };
     return { folder: await readTeamFolder(deps.userData) };
+  });
+  ipcMain.handle(MODEL_TEST_REAL_LIVE, async (_event, raw: { trials?: unknown; against?: unknown } | undefined): Promise<LiveReading> => {
+    const trials = (Array.isArray(raw?.trials) ? (raw!.trials as Record<string, unknown>[]) : []).slice(0, 5000).map((trial) => ({
+      task: String(trial['task'] ?? 'task').slice(0, 100),
+      seed: Number(trial['seed']),
+      success: trial['success'] === true ? true : trial['success'] === false ? false : null,
+    }));
+    const against = typeof raw?.against === 'string' && raw.against !== '' ? await record(raw.against) : null;
+    if (against !== null && (against.state !== 'done' || against.folder === null)) throw new Error('The earlier run has not finished.');
+    return liveReal(trials, against === null ? null : { folder: against.folder!, modelId: against.request.modelId });
   });
   ipcMain.handle(MODEL_TEST_REPORT, async (_event, raw: { id?: unknown; against?: unknown } | undefined): Promise<{ markdown: string; file: string }> => {
     const run = await record(raw?.id);

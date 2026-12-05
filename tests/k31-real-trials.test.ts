@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { KaggleModelTests } from '../src/main/model-test/kaggle-eval.ts';
 import { readKernelSources } from '../src/main/model-test/kernel.ts';
+import { liveReal } from '../src/main/model-test/live.ts';
 import { compareModelTests, realFromSimulation, scoreRun } from '../src/main/model-test/score.ts';
 
 const ROOT = path.join(__dirname, '..');
@@ -92,5 +93,28 @@ describe('real-robot trials', () => {
     const answer = await realFromSimulation(sim, run.folder!);
     expect(answer.paired).toBe(40);
     expect(answer.high - answer.low).toBeLessThan(answer.realOnlyHigh - answer.realOnlyLow);
+  });
+
+  it('reads live while scoring: the interval alone, and says when a comparison is decided', async () => {
+    const alone = await liveReal(trials(10, 0.6, 'live'), null);
+    expect(alone.line).toMatch(/^\d+ of 10 · \d+%–\d+%$/);
+    expect(alone.decided).toBe(false);
+    expect((await liveReal([{ task: 'pick-cube', seed: 1, success: null }], null)).line).toBe('No trials scored yet');
+
+    const tests = store();
+    const old = await tests.recordReal({ modelName: 'step 10000', taskSet: 'pick-cube', seed: 1000, trials: trials(60, 0.15, 'old') });
+    const earlier = { folder: old.folder!, modelId: 'step 10000' };
+    /** A few trials in, a much better checkpoint is not decided yet... */
+    const strong = trials(60, 0.95, 'strong');
+    const early = await liveReal(strong.map((trial, i) => (i < 4 ? trial : { ...trial, success: null })), earlier);
+    expect(early.decided).toBe(false);
+    expect(early.line).toMatch(/not decided yet/);
+    /** ...and with all of them it is, so the operator can stop. */
+    const done = await liveReal(strong, earlier);
+    expect(done.decided).toBe(true);
+    expect(done.line).toBe('Decided: this checkpoint is better · you can stop');
+    /** Starts the earlier run never had pair with nothing, and it says so. */
+    const elsewhere = await liveReal([{ task: 'pick-cube', seed: 99_999, success: true }], earlier);
+    expect(elsewhere.line).toMatch(/no shared starts with step 10000/);
   });
 });

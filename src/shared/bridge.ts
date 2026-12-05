@@ -828,6 +828,11 @@ export interface KeplerBridge {
     readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null }[];
     readonly project: string | null;
   }): Promise<ModelTestRecord>;
+  /** K31: the Real robot sheet's live reading: the interval so far, or a paired decision against an earlier run. */
+  modelTestRealLive?(request: {
+    readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null }[];
+    readonly against?: string;
+  }): Promise<{ readonly line: string; readonly sentence: string; readonly decided: boolean }>;
   /** K31: a finished test, or it against another, as Markdown; also written as kepler-report.md. */
   modelTestReport?(request: { readonly id: string; readonly against?: string }): Promise<{ readonly markdown: string; readonly file: string }>;
   /** K31: copy a finished test into the team's shared folder; null when the folder picker is cancelled. */

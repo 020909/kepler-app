@@ -10,7 +10,16 @@ import './modeltest.css';
  */
 type Outcome = boolean | null | undefined;
 
-export function RealTrialsSheet({ project, onSaved }: { readonly project: string | null; readonly onSaved: (run: ModelTestRecord) => void }): JSX.Element | null {
+export function RealTrialsSheet({
+  project,
+  onSaved,
+  earlier = [],
+}: {
+  readonly project: string | null;
+  readonly onSaved: (run: ModelTestRecord) => void;
+  /** Finished real-robot runs this one can be compared against, start by start, while scoring. */
+  readonly earlier?: readonly ModelTestRecord[];
+}): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [open, setOpen] = useState(false);
   const [modelName, setModelName] = useState('');
@@ -21,6 +30,9 @@ export function RealTrialsSheet({ project, onSaved }: { readonly project: string
   const [at, setAt] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [against, setAgainst] = useState('');
+  const [live, setLive] = useState<{ line: string; sentence: string; decided: boolean } | null>(null);
+  const realRuns = earlier.filter((run) => run.state === 'done' && run.request.benchmark.startsWith('real:'));
 
   const trials = useMemo(() => {
     const names = tasks.split(',').map((name) => name.trim()).filter((name) => /^[\w.:-]{1,64}$/.test(name));
@@ -52,6 +64,32 @@ export function RealTrialsSheet({ project, onSaved }: { readonly project: string
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, mark]);
+
+  /** The reading after every trial: the interval so far, or whether the comparison is decided. */
+  useEffect(() => {
+    if (!open || typeof bridge?.modelTestRealLive !== 'function') return undefined;
+    let cancelled = false;
+    void bridge
+      .modelTestRealLive({ trials: trials.map((trial) => ({ task: trial.task, seed: trial.seed, success: outcomes[trial.key] ?? null })), ...(against === '' ? {} : { against }) })
+      .then((answer) => !cancelled && setLive(answer))
+      .catch(() => !cancelled && setLive(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [bridge, open, trials, outcomes, against]);
+
+  /** Comparing against an earlier run starts from its tasks and seeds, so every trial pairs. */
+  const pickEarlier = (id: string): void => {
+    setAgainst(id);
+    const run = realRuns.find((one) => one.id === id);
+    if (run === undefined) return;
+    const names = run.request.benchmark.slice('real:'.length).split('+').filter((name) => name !== '');
+    if (names.length > 0) {
+      setTasks(names.join(', '));
+      setPerTask(Math.max(1, Math.min(200, Math.round(run.request.episodes / names.length) || 1)));
+    }
+    setSeed(run.request.seed);
+  };
 
   if (typeof bridge?.modelTestReal !== 'function') return null;
   const scored = trials.filter((trial) => outcomes[trial.key] === true || outcomes[trial.key] === false);
@@ -96,6 +134,14 @@ export function RealTrialsSheet({ project, onSaved }: { readonly project: string
               <input className="model-test-host model-test-replan" type="number" min={0} value={seed} onChange={(event) => setSeed(Math.max(0, Number(event.target.value) || 0))} />
             </label>
           </div>
+          {realRuns.length === 0 ? null : (
+            <select className="model-test-host" aria-label="Compare with an earlier real run" data-real-against value={against} onChange={(event) => pickEarlier(event.target.value)}>
+              <option value="">No comparison</option>
+              {realRuns.map((run) => (
+                <option key={run.id} value={run.id}>{`Compare with ${run.request.modelId} (${run.line})`}</option>
+              ))}
+            </select>
+          )}
           <p className="model-test-label" data-real-current aria-live="polite">
             {current === undefined ? `All ${String(trials.length)} starts done` : `${current.task} · start ${String(current.seed)} · ${String(at + 1)} of ${String(trials.length)}`}
           </p>
@@ -105,7 +151,9 @@ export function RealTrialsSheet({ project, onSaved }: { readonly project: string
             <button type="button" onClick={() => mark(null)} disabled={current === undefined} title="Skip: left out, not counted as a failure (N)">Skip N</button>
           </div>
           <div className="model-test-run">
-            <span className="model-test-budget" data-real-tally>{`${String(wins)} of ${String(scored.length)} succeeded · Backspace goes back`}</span>
+            <span className="model-test-budget" data-real-tally data-real-decided={live?.decided === true ? 'yes' : 'no'} title={live?.sentence ?? 'Backspace goes back one start'}>
+              {live?.line ?? `${String(wins)} of ${String(scored.length)} succeeded`}
+            </span>
             <button type="button" className="model-test-go" data-real-save disabled={busy || scored.length === 0 || modelName.trim() === ''} onClick={save}>
               {busy ? 'Saving' : 'Save trials'}
             </button>

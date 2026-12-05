@@ -223,6 +223,7 @@ export function EvaluateStation(): JSX.Element {
           <span className="evaluate-pills">
             <RealTrialsSheet
               project={root}
+              earlier={tests.runs}
               onSaved={(run) => {
                 setTestId(run.id);
                 tests.refresh();
