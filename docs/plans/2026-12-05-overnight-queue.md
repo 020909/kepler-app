@@ -26,6 +26,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 16. [x] **Compare with a finished run** (ebb78cc85): Compare with… lists finished runs on the same benchmark (imports, real-robot runs, teammates' results) and compares on the same starts without running anything.
 
+17. [x] **CI gate** (67e01a449): `bin/kepler-gate.mjs baseline candidate` over Kepler folders, Arena folders, kepler_rows.jsonl or Inspect logs; fails on a shown regression or a non-inferiority margin; report to GITHUB_STEP_SUMMARY.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -47,3 +49,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 02:20 item 14 done (be1bd3aab): Arena episode_results*.jsonl import (format read from isaac-sim/IsaacLab-Arena source), per-task label fix; gate 3264 passed.
 - 02:35 item 15 done (d693914ed): Copy report + model_test_report; gate 3267 passed. openpi probe still queued (~110 min).
 - 02:50 item 16 done (ebb78cc85): compare picker over finished runs; gate 3268 passed.
+- 03:05 item 17 done (67e01a449): kepler-gate CLI + docs/ci-gate.md; gate 3272 passed.
