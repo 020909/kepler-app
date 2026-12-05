@@ -52,6 +52,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 29. [x] **Camera frames for HDF5 and Zarr** (73f855e39): robomimic, ALOHA and Diffusion Policy camera arrays encoded to PNG one frame at a time beside the joint plot; fixtures from real h5py and zarr.
 
+30. [x] **RLDS camera frames** (553ba17fe): each step's encoded image (JPEG/PNG) under steps/observation shown as stored; every format Data opens now has a camera view.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -88,3 +90,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 05:45 item 27 done (08d4d95b1): MCP data quality any format + import/report/training-log tools; gate passed. Also 6e538c1c6: Data's empty state names every format.
 - 05:53 item 28 done (183ca638f): MCAP CompressedImage frames beside the joint plot; gate 3303 passed. openpi probe got a T4 at 05:44 after a 5 h wait and is running.
 - 06:01 item 29 done (73f855e39): HDF5/Zarr camera frames; gate passed.
+- 06:07 item 30 done (553ba17fe): RLDS frames; gate passed.
