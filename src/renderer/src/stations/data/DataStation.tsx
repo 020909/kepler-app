@@ -76,6 +76,8 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
 
   const episodes = source.status === 'ready' ? source.episodes.filter((episode) => !excluded.includes(episode.index)) : [];
   const filtered = useMemo(() => applyFilter(episodes, filter), [episodes, filter]);
+  /** K31: with no outcome recorded anywhere, an Outcome column and its filters would show nothing but dashes. */
+  const hasOutcomes = useMemo(() => episodes.some((episode) => episode.success !== null), [episodes]);
   /** One task for every episode is said once in the filter chip, not again on every row. */
   const oneTask = useMemo(() => new Set(episodes.map((episode) => episode.tags.join(' · '))).size <= 1, [episodes]);
   /** Worst first: the quality ranking's order, flagged episodes on top, the rest as they were. */
@@ -201,7 +203,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
       </header>
 
       <div className="data-filters" role="group" aria-label="Filter episodes">
-        {(['all', 'success', 'failure'] as const).map((outcome) => (
+        {(hasOutcomes ? (['all', 'success', 'failure'] as const) : ([] as const)).map((outcome) => (
           <button
             key={outcome}
             type="button"
@@ -265,11 +267,11 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
       </div>
 
       <div className="data-columns">
-        <div className="data-list" data-rows={selected.length}>
+        <div className="data-list" data-rows={selected.length} data-outcomes={hasOutcomes ? 'some' : 'none'}>
           <div className="data-list-head">
             <span>Episode</span>
             <span>Length</span>
-            <span>Outcome</span>
+            {hasOutcomes ? <span>Outcome</span> : null}
             <span>Quality</span>
           </div>
           <div
@@ -298,6 +300,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                     <span className="data-row-strong">{episode.length}</span>
                     <span className="data-row-unit">{source.dataset.fps === null ? 'frames' : `${(episode.length / source.dataset.fps).toFixed(1)} s`}</span>
                   </span>
+                  {!hasOutcomes ? null : (
                   <span className="data-row-outcome">
                     {episode.success === null ? (
                       <span className="unmeasured" title="Outcome not recorded">
@@ -309,6 +312,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                       </span>
                     )}
                   </span>
+                  )}
                   <QualityCell entry={ranked.get(episode.index)?.quality ?? null} measured={quality !== null} onExclude={(flag) => onAction?.({ kind: 'exclude', episode: episode.index, flag })} />
                 </div>
               ))}

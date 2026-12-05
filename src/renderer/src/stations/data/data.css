@@ -760,3 +760,9 @@
   color: var(--body);
   font-size: var(--type-caption);
 }
+
+/* K31: no outcomes recorded (MCAP, HDF5, RLDS, most teleoperation): three columns, no dashes. */
+.data-list[data-outcomes='none'] .data-list-head,
+.data-list[data-outcomes='none'] .data-row {
+  grid-template-columns: minmax(180px, 2fr) 120px minmax(0, 1.4fr);
+}
