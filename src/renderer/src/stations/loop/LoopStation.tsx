@@ -645,7 +645,7 @@ export function LoopStation(): JSX.Element {
                   role="listitem"
                   className="loop-chip loop-card"
                   data-loop-example="ros2-recording"
-                  title="Eight ROS 2 recordings (MCAP: joint states and arm commands). Kepler ranks them for idle time, shaky motion and frozen joints, worst first. Your own .mcap, HDF5 or RLDS folders open the same way."
+                  title="Eight ROS 2 recordings (MCAP: joint states, arm commands and a camera drawn from the joints). Kepler ranks them for idle time, shaky motion and frozen joints, worst first. Your own .mcap, HDF5 or RLDS folders open the same way."
                   onClick={() => {
                     void window.kepler!.exampleDatasets!().then((found) => {
                       const ros = found.find((one) => one.name.startsWith('ros2'));
@@ -659,7 +659,7 @@ export function LoopStation(): JSX.Element {
                     <Radio size={16} strokeWidth={1.6} />
                   </span>
                   <span className="loop-card-title">Open a ROS 2 recording</span>
-                  <span className="loop-card-line">eight arm takes in MCAP, ranked worst first</span>
+                  <span className="loop-card-line">eight arm takes with a camera, ranked worst first</span>
                 </button>
               )}
               {(intent === 'ask' ? QUESTIONS : EXAMPLES).map((example) => (
