@@ -24,6 +24,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 15. [x] **A report to paste** (d693914ed): Copy report gives a result (or two compared) as Markdown for a PR or Slack: verdict, intervals, per task, how to check it; also an agent tool.
 
+16. [x] **Compare with a finished run** (ebb78cc85): Compare with… lists finished runs on the same benchmark (imports, real-robot runs, teammates' results) and compares on the same starts without running anything.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -44,3 +46,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 02:15 item 13 done (0c68a15c4): team folder share/list/compare, Settings row; gate 3261 passed.
 - 02:20 item 14 done (be1bd3aab): Arena episode_results*.jsonl import (format read from isaac-sim/IsaacLab-Arena source), per-task label fix; gate 3264 passed.
 - 02:35 item 15 done (d693914ed): Copy report + model_test_report; gate 3267 passed. openpi probe still queued (~110 min).
+- 02:50 item 16 done (ebb78cc85): compare picker over finished runs; gate 3268 passed.
