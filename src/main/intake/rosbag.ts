@@ -5,8 +5,8 @@
  * ordinary SQLite: a `topics` table and a `messages` table whose rows are topic id, receipt time in
  * nanoseconds, and a CDR-encoded payload. That is readable with the SQLite the application already
  * links, which is what makes this rung honest without installing ROS — and it is also the limit of
- * the rung: MCAP is a different container and this build refuses it by name rather than guessing at
- * its index.
+ * the rung: MCAP is a different container, which this importer refuses by name; Data opens MCAP
+ * folders directly with its own reader (src/main/data/mcap.ts) instead of converting them.
  *
  * What is reconstructed is only what the topics say. `/joint_states` is a documented message with a
  * decodable layout, so its positions become `observation.state`; a command topic becomes `action`

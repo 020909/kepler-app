@@ -26,7 +26,8 @@ import {
  * A URDF is read as XML and becomes a shared `Embodiment`; an MJCF is read as XML for its model,
  * body and joint counts and never compiled; Xacro and USD are reported as `needs executable-load`;
  * a LeRobot `meta/info.json` is read through the existing reader, and a Parquet data file's columns
- * through the existing parquet reader. An MCAP is refused by name because this build has no reader.
+ * through the existing parquet reader. An MCAP is listed, not indexed here: Data opens a folder of
+ * them with its own reader (src/main/data/mcap.ts).
  *
  * Nothing is executed and nothing is written into the project. The walk is asynchronous and bounded,
  * with the same four limits as stage 1.
@@ -264,7 +265,7 @@ export async function discoverAssets(request: AssetRequest): Promise<AssetDiscov
         const id = `unknown:${relative}#mcap`;
         if (!seen.has(id)) {
           seen.add(id);
-          unknowns.push(unknown({ id, path: relative, file: relative, needed: 'adapter', reason: 'MCAP needs its summary, chunk index and schema records; this build refuses it by name' }));
+          unknowns.push(unknown({ id, path: relative, file: relative, needed: 'adapter', reason: 'an MCAP recording: this walk does not index it; open its folder in Data, which reads MCAP and ranks every recording' }));
         }
         continue;
       }

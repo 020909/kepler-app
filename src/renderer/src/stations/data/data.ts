@@ -302,7 +302,7 @@ export function readImport(files: readonly string[]): ImportReading {
     return {
       format: 'mcap',
       fields: [{ from: 'topics', to: 'observation.state and action' }],
-      refusal: 'an MCAP bag is a different container and this build refuses it by name rather than guessing at its index: convert it to rosbag2 or LeRobot first',
+      refusal: 'converting an MCAP bag to LeRobot is not built, so this import refuses it by name; open the folder of .mcap files directly instead (Open a dataset), where Kepler reads MCAP itself and ranks every recording',
       sentence: 'an MCAP bag, which this build cannot read',
     };
   }

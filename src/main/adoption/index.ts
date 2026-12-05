@@ -267,13 +267,16 @@ export async function readDatasets(
   maxEntries = DEFAULT_MAX_ENTRIES,
   maxDepth = DEFAULT_MAX_DEPTH,
 ): Promise<{
-  readonly datasets: readonly { readonly root: string; readonly name: string; readonly episodes: number; readonly tasks: number }[];
+  readonly datasets: readonly FoundDataset[];
   readonly total: number;
   readonly skipped: string | null;
+  /** K31: training runs with their own logs (TensorBoard events or a W&B run file), by folder. */
+  readonly trainingRuns: readonly string[];
 }> {
   let visited = 0;
   let truncated = false;
-  const found: { root: string; name: string; episodes: number; tasks: number }[] = [];
+  const found: FoundDataset[] = [];
+  const trainingRuns = new Set<string>();
 
   const walk = async (directory: string, depth: number): Promise<void> => {
     if (truncated || depth > maxDepth) return;
@@ -283,10 +286,37 @@ export async function readDatasets(
     } catch {
       return;
     }
+    /**
+     * K31: the formats robotics teams record in, told apart by what a folder holds: ROS 2 bags
+     * (.mcap), HDF5 demos (.hdf5), RLDS shards (.tfrecord beside dataset_info.json), a Zarr replay
+     * buffer (.zarr.zip), and a training run's own logs. One listing, no file opened.
+     */
+    const files = entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
+    const count = (test: (name: string) => boolean): number => files.filter(test).length;
+    const name = path.basename(directory);
+    const mcap = count((file) => file.endsWith('.mcap'));
+    if (mcap > 0) found.push({ root: directory, name, episodes: mcap, tasks: 0, format: 'mcap' });
+    const hdf5 = count((file) => file.endsWith('.hdf5'));
+    if (hdf5 > 0) found.push({ root: directory, name, episodes: hdf5, tasks: 0, format: 'hdf5' });
+    const shards = count((file) => /\.tfrecord(-\d{5}-of-\d{5})?$/.test(file));
+    if (shards > 0 && files.includes('dataset_info.json')) found.push({ root: directory, name, episodes: shards, tasks: 0, format: 'rlds' });
+    const zarrZips = files.filter((file) => file.endsWith('.zarr.zip'));
+    if (zarrZips.length === 1) found.push({ root: directory, name: zarrZips[0]!, episodes: 0, tasks: 0, format: 'zarr' });
+    else for (const zip of zarrZips) found.push({ root: path.join(directory, zip), name: zip, episodes: 0, tasks: 0, format: 'zarr' });
+    if (files.some((file) => file.startsWith('events.out.tfevents.'))) trainingRuns.add(directory);
+    if (files.some((file) => /^run-[\w-]+\.wandb$/.test(file))) {
+      /** A W&B run sits at <run>/wandb/<offline-run-...>/; the training run is the folder above wandb/. */
+      const above = path.dirname(path.dirname(directory));
+      trainingRuns.add(path.basename(path.dirname(directory)) === 'wandb' ? above : directory);
+    }
     for (const entry of entries) {
       if (truncated) return;
       if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
       const child = path.join(directory, entry.name);
+      if (entry.name.endsWith('.zarr') && (await exists(path.join(child, '.zgroup')))) {
+        found.push({ root: child, name: entry.name, episodes: 0, tasks: 0, format: 'zarr' });
+        continue;
+      }
       if (entry.name === 'meta' && (await exists(path.join(child, 'info.json')))) {
         const parent = path.dirname(child);
         const info = await readFile(path.join(child, 'info.json'), 'utf8')
@@ -298,6 +328,7 @@ export async function readDatasets(
             name: path.basename(parent),
             episodes: info.total_episodes,
             tasks: typeof info.total_tasks === 'number' ? info.total_tasks : 0,
+            format: 'lerobot',
           });
         }
         continue;
@@ -315,6 +346,7 @@ export async function readDatasets(
 
   const unique = [...new Map(found.map((one) => [one.root, one])).values()];
   return {
+    trainingRuns: [...trainingRuns].sort(),
     datasets: unique.slice(0, 3),
     total: unique.length,
     skipped: truncated
@@ -323,6 +355,33 @@ export async function readDatasets(
         ? `listed 3 of ${formatCount(unique.length)} datasets found`
         : null,
   };
+}
+
+/** A dataset the scan found, in any format Kepler opens. */
+export interface FoundDataset {
+  readonly root: string;
+  readonly name: string;
+  /** Episodes for LeRobot; for the others, the files that hold them (recordings, demo files, shards). */
+  readonly episodes: number;
+  readonly tasks: number;
+  readonly format: 'lerobot' | 'mcap' | 'hdf5' | 'rlds' | 'zarr';
+}
+
+/** The row's label: LeRobot as before; the others by what a person would call them. */
+function datasetLabel(dataset: FoundDataset): string {
+  const n = formatCount(dataset.episodes);
+  switch (dataset.format) {
+    case 'lerobot':
+      return `${n} episodes · ${formatCount(dataset.tasks)} ${dataset.tasks === 1 ? 'task' : 'tasks'} · ${dataset.name}`;
+    case 'mcap':
+      return `${n} ROS 2 ${dataset.episodes === 1 ? 'recording' : 'recordings'} · ${dataset.name}`;
+    case 'hdf5':
+      return `${n} HDF5 ${dataset.episodes === 1 ? 'file' : 'files'} · ${dataset.name}`;
+    case 'rlds':
+      return `RLDS · ${n} ${dataset.episodes === 1 ? 'shard' : 'shards'} · ${dataset.name}`;
+    case 'zarr':
+      return `Zarr replay buffer · ${dataset.name}`;
+  }
 }
 
 export function formatCount(value: number): string {
@@ -436,7 +495,7 @@ export async function scanAdoption(
   const datasets = await readDatasets([hub, home, ...roots], maxEntries, maxDepth + 1);
   settle(
     'datasets',
-    datasets.total === 0 ? 'no LeRobot dataset found' : `${formatCount(datasets.total)} datasets`,
+    datasets.total === 0 ? 'no dataset found' : `${formatCount(datasets.total)} datasets`,
     datasets.skipped,
   );
   if (datasets.skipped !== null && datasets.total > 0) skipped.push(datasets.skipped);
@@ -444,12 +503,22 @@ export async function scanAdoption(
     rows.push({
       id: `datasets/${dataset.root}`,
       source: 'datasets',
-      label: `${formatCount(dataset.episodes)} episodes · ${formatCount(dataset.tasks)} ${
-        dataset.tasks === 1 ? 'task' : 'tasks'
-      } · ${dataset.name}`,
+      label: datasetLabel(dataset),
       detail: dataset.root,
-      inference: 'open it here and the episodes, the tasks and the config are read from your own disk',
+      inference:
+        dataset.format === 'lerobot'
+          ? 'open it here and the episodes, the tasks and the config are read from your own disk'
+          : 'open it here and every episode is ranked worst first for idle time, frozen joints and shaky motion',
       openRoot: dataset.root,
+    });
+  }
+  if (datasets.trainingRuns.length > 0) {
+    rows.push({
+      id: 'outputs/training-logs',
+      source: 'outputs',
+      label: `${formatCount(datasets.trainingRuns.length)} training ${datasets.trainingRuns.length === 1 ? 'run' : 'runs'} with TensorBoard or W&B logs`,
+      detail: datasets.trainingRuns[0]!,
+      inference: 'watch one and each new checkpoint is tested on the same episodes, its loss beside its task result',
     });
   }
 

@@ -90,3 +90,36 @@ describe('Zarr datasets', () => {
     expect(Buffer.from(lz4Block(new Uint8Array([0x22, 0x61, 0x62, 0x02, 0x00]), 8)).toString()).toBe('abababab');
   });
 });
+
+describe('first launch finds work in every format', () => {
+  it('lists ROS 2 bags, Zarr, HDF5 and RLDS datasets and training runs with logs, LeRobot as before', async () => {
+    const { readDatasets } = await import('../src/main/adoption/index.ts');
+    const { cpSync, mkdirSync: mk, writeFileSync: write } = await import('node:fs');
+    const home = mkdtempSync(path.join(tmpdir(), 'kepler-first-launch-'));
+    mk(path.join(home, 'bags', 'warehouse'), { recursive: true });
+    for (const name of ['take_0.mcap', 'take_1.mcap']) write(path.join(home, 'bags', 'warehouse', name), 'x');
+    cpSync(path.join(FIX, 'pusht.zarr'), path.join(home, 'dp', 'pusht.zarr'), { recursive: true });
+    mk(path.join(home, 'umi'), { recursive: true });
+    copyFileSync(path.join(FIX, 'umi.zarr.zip'), path.join(home, 'umi', 'dataset.zarr.zip'));
+    mk(path.join(home, 'robomimic', 'lift'), { recursive: true });
+    write(path.join(home, 'robomimic', 'lift', 'demo.hdf5'), 'x');
+    mk(path.join(home, 'oxe', 'bridge'), { recursive: true });
+    write(path.join(home, 'oxe', 'bridge', 'dataset_info.json'), '{}');
+    write(path.join(home, 'oxe', 'bridge', 'bridge-train.tfrecord-00000-of-00002'), 'x');
+    mk(path.join(home, 'lerobot', 'pick', 'meta'), { recursive: true });
+    write(path.join(home, 'lerobot', 'pick', 'meta', 'info.json'), JSON.stringify({ total_episodes: 12, total_tasks: 1 }));
+    cpSync(path.join(__dirname, '..', 'fixtures', 'training-logs', 'tensorboard'), path.join(home, 'logs', 'rsl_rl', 'run1'), { recursive: true });
+    cpSync(path.join(__dirname, '..', 'fixtures', 'training-logs', 'wandb'), path.join(home, 'outputs', 'train', 'act', 'wandb'), { recursive: true });
+    const found = await readDatasets([home], 2000, 6);
+    expect(found.total).toBe(6);
+    expect(found.trainingRuns).toEqual([path.join(home, 'logs', 'rsl_rl', 'run1'), path.join(home, 'outputs', 'train', 'act')].sort());
+    /** The scan lists three and counts the rest; one folder at a time shows what each became. */
+    const one = async (folder: string) => (await readDatasets([path.join(home, folder)], 2000, 6)).datasets.map((dataset) => [dataset.format, dataset.episodes, dataset.name]);
+    expect(await one('bags')).toEqual([['mcap', 2, 'warehouse']]);
+    expect(await one('dp')).toEqual([['zarr', 0, 'pusht.zarr']]);
+    expect(await one('umi')).toEqual([['zarr', 0, 'dataset.zarr.zip']]);
+    expect(await one('robomimic')).toEqual([['hdf5', 1, 'lift']]);
+    expect(await one('oxe')).toEqual([['rlds', 1, 'bridge']]);
+    expect(await one('lerobot')).toEqual([['lerobot', 12, 'pick']]);
+  });
+});
