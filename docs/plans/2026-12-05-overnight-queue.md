@@ -9,9 +9,9 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 1. [x] **HDF5 datasets** (f1952483d): robomimic / ALOHA / DROID-style `.hdf5` (episodes as `data/demo_N` or one file per episode; `obs/qpos` or `observations/qpos`, `action`). Open in Data, quality ranking, joint plot. Tests with generated files.
 2. [x] **RLDS / Open X-Embodiment** (b7e86ff11): read the TFRecord shards without TensorFlow (tfrecord framing plus protobuf `tf.train.Example`), map `steps/observation/state` and `steps/action`. Tests with generated shards.
 3. [x] **Regression watch for any layout** (21b552b4d): a glob pattern for checkpoints (such as `outputs/**/step_*`) and a served-model or command template, not only LeRobot's `checkpoints/<step>/pretrained_model`.
-4. [ ] **Real openpi server on Kaggle**: pi0/pi05 policy server on a free T4 (fits? if not, record why), tested through Kepler's served-model path. About 1 GPU hour; log it.
+4. [x] **Real openpi server on Kaggle** (8b950179a): pi0/pi05 policy server on a free T4 (fits? if not, record why), tested through Kepler's served-model path. About 1 GPU hour; log it.
 5. [x] **Design pass on Evaluate and Data** (9a20111d0, with 4db60a9cf) to Home's bar: capture, compare against docs/design/sota-frames/antigravity, fix, recapture.
-6. [ ] **Onboarding for robotics teams**: Home's examples include "Open a ROS 2 recording" and "Test your model server", each one click to a real result with the shipped fixtures.
+6. [x] **Onboarding for robotics teams** (8b950179a, ROS 2 card earlier): Home's examples include "Open a ROS 2 recording" and "Test your model server", each one click to a real result with the shipped fixtures.
 7. [x] **docs** (e18fa6e90): a one-page "Kepler for robotics teams" (what it reads, what it runs, what it decides), in plain words.
 8. [x] **Research refresh** if time is left: what robotics teams complain about in evaluation and data tooling this month; adjust the queue.
 
@@ -91,3 +91,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 05:53 item 28 done (183ca638f): MCAP CompressedImage frames beside the joint plot; gate 3303 passed. openpi probe got a T4 at 05:44 after a 5 h wait and is running.
 - 06:01 item 29 done (73f855e39): HDF5/Zarr camera frames; gate passed.
 - 06:07 item 30 done (553ba17fe): RLDS frames; gate passed.
+- 06:14 items 4 and 6 done (8b950179a): real openpi server run, pi0 2 of 10 on gym-aloha TransferCube, shipped as an example; Home's Test a model card points to it (Home layout unchanged). GPU hours: 0.42 (week: 1.3 of 30).
