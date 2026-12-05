@@ -1,6 +1,6 @@
 # Real public datasets, measured (5 Dec 2026)
 
-Each folder was opened the way Data opens it (`pnpm beta:measure <folder>`: open and list episodes, rank quality, read the first episode's plot, read one camera frame), one process per folder, on the owner's 2020 Intel MacBook Pro (16 GB). Times are milliseconds; memory is the process's peak resident size. The downloads are public and were deleted after measuring; only these numbers are kept.
+Each folder was opened the way Data opens it (`pnpm beta:measure <folder>`: open and list episodes, rank quality, read the first episode's plot, read one camera frame), one process per folder, on the owner's 2020 Intel MacBook Pro (16 GB). Times are milliseconds; memory is the process's peak resident size. The downloads are public and were deleted after measuring; `scripts/beta-fetch-datasets.sh` fetches them again.
 
 | Dataset (source) | Format | Size | Episodes | Open | Rank | Camera frame | Peak memory |
 |---|---|---|---|---|---|---|---|
