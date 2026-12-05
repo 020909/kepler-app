@@ -70,3 +70,20 @@ describe('camera frames from arrays', () => {
     expect(await zarrFrameAt(path.join(__dirname, '..', 'fixtures', 'zarr', 'umi.zarr.zip'), 0, 0)).toBeNull();
   });
 });
+
+describe('an HDF5 folder with a file that will not open', () => {
+  it('reads the rest, names the broken one, and finds frames by the same episode numbers', async () => {
+    const { copyFileSync, mkdtempSync, readFileSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { readHdf5Dataset } = await import('../src/main/data/hdf5.ts');
+    const root = mkdtempSync(path.join(tmpdir(), 'kepler-h5-broken-'));
+    const whole = readFileSync(path.join(FIX, 'aloha', 'episode_0.hdf5'));
+    writeFileSync(path.join(root, 'episode_0.hdf5'), whole.subarray(0, 2048));
+    copyFileSync(path.join(FIX, 'aloha', 'episode_0.hdf5'), path.join(root, 'episode_1.hdf5'));
+    const recording = await readHdf5Dataset(root);
+    expect(recording.episodes).toHaveLength(1);
+    expect(recording.source).toMatch(/1 file could not be opened \(episode_0\.hdf5\)/);
+    expect((await hdf5FrameAt(root, 0, 0.5))!.topic).toBe('observations/images/cam_high');
+    expect(await hdf5FrameAt(root, 1, 0)).toBeNull();
+  });
+});

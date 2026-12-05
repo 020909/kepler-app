@@ -152,9 +152,18 @@ export async function readHdf5Dataset(root: string, budgetMs = 20_000): Promise<
   let source = '';
   let fps: number | null = null;
   let layout: 'robomimic' | 'aloha' | 'droid' = 'aloha';
+  const broken: string[] = [];
   for (const file of files) {
     if (Date.now() - started > budgetMs) break;
-    const handle = new library.File(file, 'r') as unknown as H5Group & { close(): void };
+    /** A file HDF5 cannot open (cut short, still being written) is named and skipped, not fatal. */
+    let handle: H5Group & { close(): void };
+    try {
+      handle = new library.File(file, 'r') as unknown as H5Group & { close(): void };
+      handle.keys();
+    } catch {
+      broken.push(path.basename(file));
+      continue;
+    }
     try {
       const data = child(handle, 'data');
       const demos = isGroup(data) ? data.keys().filter((key) => /^demo_?\d+$/.test(key)).sort((a, b) => Number(a.replace(/\D/g, '')) - Number(b.replace(/\D/g, ''))) : [];
@@ -194,7 +203,7 @@ export async function readHdf5Dataset(root: string, budgetMs = 20_000): Promise<
     episodes: timed,
     total,
     fps: rate,
-    source: source || 'no action or state found',
+    source: `${source || 'no action or state found'}${broken.length > 0 ? `; ${String(broken.length)} file${broken.length === 1 ? '' : 's'} could not be opened (${broken.slice(0, 3).join(', ')}${broken.length > 3 ? ', …' : ''})` : ''}`,
     assumedFps: fps === null ? `The files carry no frame rate, so ${layout === 'robomimic' ? "robomimic's" : layout === 'droid' ? "DROID's" : "ALOHA's"} usual ${String(usual)} Hz was assumed.` : null,
   };
 }
@@ -233,16 +242,28 @@ function cameraDatasets(group: H5Group): { name: string; data: H5Dataset & { sli
 async function withEpisode<T>(root: string, episode: number, use: (group: H5Group, fps: number) => T): Promise<T | null> {
   const library = await h5();
   let index = 0;
+  /** Counted exactly as readHdf5Dataset counts: only groups with joint data, only files that open. */
+  const counts = (group: H5Group): boolean => actionOf(group) !== null || stateOf(group, null) !== null;
   for (const file of await hdf5Files(root)) {
-    const handle = new library.File(file, 'r') as unknown as H5Group & { close(): void };
+    let handle: H5Group & { close(): void };
+    try {
+      handle = new library.File(file, 'r') as unknown as H5Group & { close(): void };
+      handle.keys();
+    } catch {
+      continue;
+    }
     try {
       const data = child(handle, 'data');
       const demos = isGroup(data) ? data.keys().filter((key) => /^demo_?\d+$/.test(key)).sort((a, b) => Number(a.replace(/\D/g, '')) - Number(b.replace(/\D/g, ''))) : [];
       if (demos.length > 0) {
-        /** The layout's usual rate when the file declares none, as readHdf5Dataset assumes. */
-        if (episode < index + demos.length) return use((data as H5Group).get(demos[episode - index]!) as H5Group, attributeRate(data, handle) ?? 20);
-        index += demos.length;
-      } else {
+        for (const demo of demos) {
+          const group = (data as H5Group).get(demo) as H5Group;
+          if (!counts(group)) continue;
+          /** The layout's usual rate when the file declares none, as readHdf5Dataset assumes. */
+          if (index === episode) return use(group, attributeRate(data, handle) ?? 20);
+          index += 1;
+        }
+      } else if (counts(handle)) {
         if (episode === index) return use(handle, attributeRate(handle) ?? (child(handle, 'observation') !== null ? 15 : 50));
         index += 1;
       }
