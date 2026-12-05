@@ -41,6 +41,8 @@ export interface QualityFlag {
   readonly sentence: string;
   /** How bad, 0 to 1, so flags of one kind can be ranked against each other. */
   readonly weight: number;
+  /** Launch: seconds into the episode where the problem is first seen, so a click opens it there. */
+  readonly at?: number;
 }
 
 export interface EpisodeQuality {
@@ -210,6 +212,11 @@ interface RawMetrics {
   highFreqShare: number | null;
   gaps: number;
   saturatedShare: number;
+  /** Launch: when each problem is first seen, in seconds from the episode's start. */
+  idleTailStart: number;
+  roughestAt: number | null;
+  gapAt: number | null;
+  saturatedAt: number | null;
 }
 
 function rawMetrics(signal: EpisodeSignal, fps: number, bounds: { min: number[]; max: number[] } | null): RawMetrics {
@@ -240,16 +247,33 @@ function rawMetrics(signal: EpisodeSignal, fps: number, bounds: { min: number[];
   const frozenJoints = moving ? ranges.map((range, index) => (range <= 1e-9 ? index : -1)).filter((index) => index >= 0) : [];
 
   let gaps = 0;
+  let gapAt: number | null = null;
+  const t0 = signal.timestamps[0] ?? 0;
   for (let i = 1; i < signal.timestamps.length; i += 1) {
+    if (gapAt === null && fps > 0 && signal.timestamps[i]! - signal.timestamps[i - 1]! > Math.max(1.5 / fps, 0.05)) gapAt = signal.timestamps[i - 1]! - t0;
     // Beta (Isaac ROS r2b, 476 Hz joint states): a few milliseconds of jitter at a high rate is not a
     // dropped frame. A gap also has to outlast one camera frame at 30 fps (50 ms).
     if (fps > 0 && signal.timestamps[i]! - signal.timestamps[i - 1]! > Math.max(1.5 / fps, 0.05)) gaps += 1;
   }
 
   let saturated = 0;
+  let saturatedAt: number | null = null;
   if (bounds !== null) {
-    for (const action of signal.actions) {
-      if (action.some((value, d) => Math.abs(value - bounds.min[d]!) < 1e-9 || Math.abs(value - bounds.max[d]!) < 1e-9)) saturated += 1;
+    signal.actions.forEach((action, i) => {
+      if (action.some((value, d) => Math.abs(value - bounds.min[d]!) < 1e-9 || Math.abs(value - bounds.max[d]!) < 1e-9)) {
+        saturated += 1;
+        if (saturatedAt === null && fps > 0) saturatedAt = i / fps;
+      }
+    });
+  }
+  /** The roughest moment: where the speed changes fastest (a jerk or a correction). */
+  let roughestAt: number | null = null;
+  let roughest = 0;
+  for (let i = 1; i < speeds.length; i += 1) {
+    const change = Math.abs(speeds[i]! - speeds[i - 1]!);
+    if (change > roughest && fps > 0) {
+      roughest = change;
+      roughestAt = i / fps;
     }
   }
   const velocity = speeds;
@@ -264,6 +288,10 @@ function rawMetrics(signal: EpisodeSignal, fps: number, bounds: { min: number[];
     highFreqShare: powerAbove(velocity, fps, fps / 4),
     gaps,
     saturatedShare: frames === 0 ? 0 : saturated / frames,
+    idleTailStart: fps > 0 ? Math.max(0, speeds.length - tail) / fps : 0,
+    roughestAt,
+    gapAt,
+    saturatedAt,
   };
 }
 
@@ -277,6 +305,7 @@ function flagsFor(metrics: RawMetrics, all: readonly RawMetrics[]): QualityFlag[
       line: `${idle.toFixed(1)} s idle`,
       sentence: `The action barely moves for ${metrics.idleHeadSeconds.toFixed(1)} s at the start and ${metrics.idleTailSeconds.toFixed(1)} s at the end (${Math.round((idle / Math.max(metrics.seconds, 1e-9)) * 100)}% of the episode); trimming it removes frames that teach the policy to wait.`,
       weight: Math.min(1, idle / Math.max(metrics.seconds, 1e-9)),
+      at: metrics.idleHeadSeconds >= metrics.idleTailSeconds ? 0 : metrics.idleTailStart,
     });
   }
   if (metrics.frozenJoints.length > 0) {
@@ -285,6 +314,7 @@ function flagsFor(metrics: RawMetrics, all: readonly RawMetrics[]): QualityFlag[
       line: `${metrics.frozenJoints.length} frozen joint${metrics.frozenJoints.length === 1 ? '' : 's'}`,
       sentence: `State dimension${metrics.frozenJoints.length === 1 ? '' : 's'} ${metrics.frozenJoints.join(', ')} never change in this episode while others do: usually a dead encoder or an unplugged motor.`,
       weight: 1,
+      at: 0,
     });
   }
   const sparcs = all.map((entry) => entry.sparc).filter((value): value is number => value !== null);
@@ -296,6 +326,7 @@ function flagsFor(metrics: RawMetrics, all: readonly RawMetrics[]): QualityFlag[
         line: 'Jerky',
         sentence: `The action's smoothness (SPARC ${metrics.sparc.toFixed(2)}) is ${Math.abs(z).toFixed(1)} robust deviations worse than this dataset's median (${median(sparcs).toFixed(2)}): corrections and tremor the policy will copy.`,
         weight: Math.min(1, Math.abs(z) / 6),
+        ...(metrics.roughestAt === null ? {} : { at: metrics.roughestAt }),
       });
     }
   }
@@ -308,6 +339,7 @@ function flagsFor(metrics: RawMetrics, all: readonly RawMetrics[]): QualityFlag[
         line: 'Shaky',
         sentence: `${Math.round(metrics.highFreqShare * 100)}% of the action's motion is above a quarter of the frame rate, ${z.toFixed(1)} robust deviations over this dataset's median: shaky teleoperation.`,
         weight: Math.min(1, z / 6),
+        ...(metrics.roughestAt === null ? {} : { at: metrics.roughestAt }),
       });
     }
   }
@@ -317,6 +349,7 @@ function flagsFor(metrics: RawMetrics, all: readonly RawMetrics[]): QualityFlag[
       line: `${metrics.gaps} dropped frame${metrics.gaps === 1 ? '' : 's'}`,
       sentence: `${metrics.gaps} timestamp step${metrics.gaps === 1 ? ' is' : 's are'} longer than 1.5 frame periods: frames were dropped while recording, so the action and the cameras are out of step there.`,
       weight: Math.min(1, metrics.gaps / 10),
+      ...(metrics.gapAt === null ? {} : { at: metrics.gapAt }),
     });
   }
   if (metrics.saturatedShare >= 0.05) {
@@ -325,6 +358,7 @@ function flagsFor(metrics: RawMetrics, all: readonly RawMetrics[]): QualityFlag[
       line: `${Math.round(metrics.saturatedShare * 100)}% at the limit`,
       sentence: `${Math.round(metrics.saturatedShare * 100)}% of frames have an action at this dataset's own minimum or maximum: the command was clipped, so the recorded action is not what the operator asked for.`,
       weight: Math.min(1, metrics.saturatedShare),
+      ...(metrics.saturatedAt === null ? {} : { at: metrics.saturatedAt }),
     });
   }
   const lengths = all.map((entry) => entry.frames);
@@ -335,6 +369,7 @@ function flagsFor(metrics: RawMetrics, all: readonly RawMetrics[]): QualityFlag[
       line: 'Short',
       sentence: `${metrics.frames} frames against a median of ${Math.round(typical)}: usually an aborted take.`,
       weight: 1 - metrics.frames / typical,
+      at: 0,
     });
   }
   return flags;

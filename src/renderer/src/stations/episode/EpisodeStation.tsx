@@ -1,5 +1,5 @@
 import { EpisodeVideos, RecordingFrame } from './RecordingFrame';
-import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Database, ListVideo } from 'lucide-react';
 import type { BudgetReport } from '../../../../shared/governor';
 import { stationById } from '@renderer/design/shell';
@@ -10,6 +10,7 @@ import { capturedDataset, capturedRoot } from './capture';
 import { listKeyOf } from './keyboard';
 import { AuditStrip } from '@renderer/stations/audit/AuditStrip';
 import { judgementOf } from '../../../../shared/take-ledger';
+import { takeArrival } from '@renderer/state/arrival';
 import { assumptionsLine } from '../../../../shared/scene';
 import { DEMO_AUDIT } from '@renderer/stations/audit/canned';
 import { CameraWall } from '@renderer/stations/cameras/CameraWall';
@@ -376,7 +377,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
     // The bridge's name for this is `audit`, and it scans the folder it is given.
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
     const scan = bridge?.audit;
-    if (typeof scan !== 'function' || dataset.status !== 'ready') {
+    // Beta: the frame audit reads LeRobot v3; other formats have the quality ranking, not this scan.
+    if (typeof scan !== 'function' || dataset.status !== 'ready' || !/^v3/.test(dataset.index.info.codebaseVersion)) {
       return;
     }
     let cancelled = false;
@@ -477,8 +479,11 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
 
   // A new selection ends the arrival: the frame belonged to the episode the audit
   // named, not to whichever episode is open now.
+  /** Launch: a second asked for with a selection survives that selection's own clearing. */
+  const pendingFrame = useRef<number | null>(null);
   useEffect(() => {
-    setArrivalFrame(null);
+    setArrivalFrame(pendingFrame.current);
+    pendingFrame.current = null;
   }, [selection]);
 
   const arrivalOffset = arrivalFrame !== null && fps > 0 ? arrivalFrame / fps : 0;
@@ -488,6 +493,20 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   const datasetCameraShown = dataset.status === 'ready';
   /** K31: the recording's camera time, where the joint plot's playhead stands for a recording. */
   const [frameSeconds, setFrameSeconds] = useState(0);
+  /**
+   * Launch, moment 1: Data's quality line asked for an episode at a second. Select it, then stand
+   * the playhead there once the selection has settled (a new selection clears the old arrival).
+   */
+  useEffect(() => {
+    if (rows.length === 0) return undefined;
+    const asked = takeArrival();
+    if (asked === null) return undefined;
+    const frame = fps > 0 ? Math.round(asked.seconds * fps) : 0;
+    pendingFrame.current = frame;
+    arrive(asked.episode, frame);
+    setFrameSeconds(asked.seconds);
+    return undefined;
+  }, [rows.length, arrive, fps]);
   useEffect(() => setFrameSeconds(0), [row?.index]);
 
   // The corpus the query is scored over. The capture harness names one; the application
@@ -576,9 +595,9 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={isRecording || frameSeconds > 0 ? frameSeconds : arrivalOffset} />
           {/* K31: a recording's own camera (ROS 2 bags, HDF5, Zarr, RLDS), scrubbed beside its joints. */}
           {!isRecording || dataset.index.info.codebaseVersion === 'lerobot-v2' ? (
-            <EpisodeVideos root={dataset.index.root} episode={isRecording ? episodeNumber(row?.task ?? undefined) : (row?.index ?? null)} onTime={setFrameSeconds} />
+            <EpisodeVideos root={dataset.index.root} episode={isRecording ? episodeNumber(row?.task ?? undefined) : (row?.index ?? null)} onTime={setFrameSeconds} startAt={arrivalOffset} />
           ) : isRecording ? (
-            <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} onTime={setFrameSeconds} />
+            <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} onTime={setFrameSeconds} startAt={arrivalOffset} />
           ) : null}
           {/* Beta: a dataset's own cameras play above (EpisodeVideos / RecordingFrame), one episode at a
               time; the wall beside the table drew the same camera a second time with a decode readout. */}

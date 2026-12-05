@@ -12,6 +12,8 @@ export function RecordingFrame(props: {
   readonly seconds: number;
   /** The time of the frame on screen, so the joint plot's playhead can stand at the same moment. */
   readonly onTime?: (seconds: number) => void;
+  /** Launch: where to start, when a quality flag opened this episode at the second it names. */
+  readonly startAt?: number;
 }): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [at, setAt] = useState(0);
@@ -19,9 +21,9 @@ export function RecordingFrame(props: {
   const [frame, setFrame] = useState<{ topic: string; cameras: readonly string[]; dataUrl: string; at: number } | null>(null);
 
   useEffect(() => {
-    setAt(0);
+    setAt(props.startAt ?? 0);
     setFrame(null);
-  }, [props.root, props.episode]);
+  }, [props.root, props.episode, props.startAt]);
 
   useEffect(() => {
     if (props.root === null || props.episode === null || typeof bridge?.dataFrame !== 'function') return undefined;
@@ -69,7 +71,7 @@ export function RecordingFrame(props: {
  * K31: a LeRobot v2 episode's cameras: one mp4 per camera per episode, played as stored. Playing or
  * seeking one moves the joint plot's playhead to the same time.
  */
-export function EpisodeVideos(props: { readonly root: string | null; readonly episode: number | null; readonly onTime?: (seconds: number) => void }): JSX.Element | null {
+export function EpisodeVideos(props: { readonly root: string | null; readonly episode: number | null; readonly onTime?: (seconds: number) => void; readonly startAt?: number }): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [videos, setVideos] = useState<readonly { key: string; file: string; from?: number; to?: number }[]>([]);
   useEffect(() => {
@@ -88,7 +90,7 @@ export function EpisodeVideos(props: { readonly root: string | null; readonly ep
   return (
     <div className="recording-videos" data-episode-videos={videos.length}>
       {videos.map((video) => (
-        <SpanVideo key={video.key} video={video} {...(props.onTime === undefined ? {} : { onTime: props.onTime })} />
+        <SpanVideo key={video.key} video={video} startAt={props.startAt ?? 0} {...(props.onTime === undefined ? {} : { onTime: props.onTime })} />
       ))}
     </div>
   );
@@ -99,7 +101,7 @@ export function EpisodeVideos(props: { readonly root: string | null; readonly ep
  * showed the whole file (42:45 for PushT). This plays the episode's own span with its own play
  * button and timeline; a v2 file (one episode, no span) keeps the native controls.
  */
-function SpanVideo(props: { readonly video: { key: string; file: string; from?: number; to?: number }; readonly onTime?: (seconds: number) => void }): JSX.Element {
+function SpanVideo(props: { readonly video: { key: string; file: string; from?: number; to?: number }; readonly onTime?: (seconds: number) => void; readonly startAt?: number }): JSX.Element {
   const { video } = props;
   const player = useRef<HTMLVideoElement>(null);
   const span = video.from !== undefined && video.to !== undefined ? { from: video.from, to: video.to } : null;
@@ -119,7 +121,8 @@ function SpanVideo(props: { readonly video: { key: string; file: string; from?: 
         playsInline
         preload="metadata"
         onLoadedMetadata={(event) => {
-          if (span !== null) event.currentTarget.currentTime = span.from;
+          // Launch: a flag opens the episode at its second; otherwise the episode's first frame.
+          event.currentTarget.currentTime = (span?.from ?? 0) + (props.startAt ?? 0);
         }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}

@@ -39,7 +39,9 @@ const ROW_HEIGHT = 44;
 const VIEWPORT = 528;
 
 export interface DataAction {
-  readonly kind: 'open-folder' | 'example' | 'generate' | 'import' | 'save-slice' | 'exclude' | 'new-version';
+  readonly kind: 'open-folder' | 'example' | 'generate' | 'import' | 'save-slice' | 'exclude' | 'new-version' | 'open-at';
+  /** Launch: seconds into the episode, when the action opens it there. */
+  readonly seconds?: number;
   /** The slice, when the action is saving one. */
   readonly episodes?: readonly number[];
   /** The excluded episode, when the action is an exclusion. */
@@ -315,7 +317,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                     )}
                   </span>
                   )}
-                  <QualityCell entry={ranked.get(episode.index)?.quality ?? null} measured={quality !== null} onExclude={(flag) => onAction?.({ kind: 'exclude', episode: episode.index, flag })} />
+                  <QualityCell entry={ranked.get(episode.index)?.quality ?? null} measured={quality !== null} onExclude={(flag) => onAction?.({ kind: 'exclude', episode: episode.index, flag })} onOpen={(seconds) => onAction?.({ kind: 'open-at', episode: episode.index, seconds })} />
                 </div>
               ))}
             </div>
@@ -469,7 +471,7 @@ function ExcludeControl({ findings, onExclude }: { readonly findings: readonly D
  * One row's quality: its worst flag in one line, every flag's sentence on hover, and Exclude beside
  * it. An unflagged episode says nothing; one not yet measured says so.
  */
-function QualityCell(props: { readonly entry: EpisodeQuality | null; readonly measured: boolean; readonly onExclude: (flag: string) => void }): JSX.Element {
+function QualityCell(props: { readonly entry: EpisodeQuality | null; readonly measured: boolean; readonly onExclude: (flag: string) => void; readonly onOpen?: (seconds: number) => void }): JSX.Element {
   if (props.entry === null) {
     return <span className="data-row-skew unmeasured">{props.measured ? '' : 'measuring'}</span>;
   }
@@ -477,7 +479,17 @@ function QualityCell(props: { readonly entry: EpisodeQuality | null; readonly me
   if (worst === undefined) return <span className="data-row-skew" />;
   return (
     <span className="data-row-skew data-quality" data-quality-flag={worst.code} title={props.entry.flags.map((flag) => flag.sentence).join('\n')}>
-      <span className="data-quality-line">{rest.length === 0 ? worst.line : `${worst.line} +${rest.length}`}</span>
+      {/* Launch, moment 1: the flag opens the episode in Visualise at the second it is first seen. */}
+      <button
+        type="button"
+        className="data-quality-line data-quality-open"
+        data-quality-open={props.entry.episode}
+        aria-label={`Open episode ${props.entry.episode} at ${(worst.at ?? 0).toFixed(1)} s: ${worst.line}`}
+        onClick={() => props.onOpen?.(worst.at ?? 0)}
+      >
+        {rest.length === 0 ? worst.line : `${worst.line} +${rest.length}`}
+        {worst.at === undefined || worst.at < 0.05 ? null : <span className="data-quality-at">{` at ${worst.at.toFixed(1)} s`}</span>}
+      </button>
       <button type="button" className="data-quality-exclude" data-exclude-episode={props.entry.episode} onClick={() => props.onExclude(worst.code)}>
         Exclude
       </button>

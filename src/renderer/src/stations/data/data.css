@@ -766,3 +766,29 @@
 .data-list[data-outcomes='none'] .data-row {
   grid-template-columns: minmax(180px, 2fr) 120px minmax(0, 1.4fr);
 }
+
+/* Launch, moment 1: the quality line is the door to the moment it names. */
+.data-quality-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.data-quality-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.data-quality-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.data-quality-at {
+  color: var(--mute);
+}

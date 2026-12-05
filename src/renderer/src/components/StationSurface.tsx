@@ -10,6 +10,7 @@ import { TrainStation } from '@renderer/stations/train/TrainStation';
 import { LoopStation } from '@renderer/stations/loop/LoopStation';
 import { RigBoard } from '@renderer/stations/record/RigPanel';
 import { ProjectStation } from '@renderer/stations/project/ProjectStation';
+import { requestArrival } from '@renderer/state/arrival';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import type { DatasetState } from '@renderer/state/episodes';
 
@@ -91,7 +92,10 @@ function bodyFor(station: Exclude<StationId, 'record'>, dataset: DatasetState): 
           // Project and the generator is the loop, so a button that says "import a rung" goes to
           // the surface that does it instead of sitting inert.
           if (action.kind === 'open-folder') void openFolderFlow();
-          else if (action.kind === 'example') {
+          else if (action.kind === 'open-at' && action.episode !== undefined) {
+            requestArrival(action.episode, action.seconds ?? 0);
+            useKeplerStore.getState().setStation('visualise');
+          } else if (action.kind === 'example') {
             void window.kepler?.exampleDatasets?.().then((found) => {
               const ros = found.find((one) => one.name.startsWith('ros2'));
               if (ros !== undefined) void useKeplerStore.getState().openDataset(ros.path);

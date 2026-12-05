@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react';
 import type { EpisodeSelection } from '@renderer/state/episodes';
 import { formatCount, secondsOf, shortDigest, type EpisodeOrder, type EpisodeRow } from './source';
 import { scrollExtent, scrollTopFor, visibleRange, type Viewport } from './virtual';
@@ -93,6 +93,7 @@ interface RowProps {
   readonly selected: boolean;
   readonly onSelect: (position: number) => void;
   readonly columns: ReadonlySet<OptionalColumn>;
+  readonly grid: string;
 }
 
 function rowSeconds(frames: number, fps: number): string {
@@ -108,6 +109,7 @@ const EpisodeTableRow = memo(function EpisodeTableRow({
   selected,
   onSelect,
   columns,
+  grid,
 }: RowProps): JSX.Element {
   const digest = shortDigest(row.initialState);
   const revision = shortDigest(row.revision, 7);
@@ -120,7 +122,7 @@ const EpisodeTableRow = memo(function EpisodeTableRow({
       className="episode-row"
       data-episode={row.index}
       data-selected={selected ? 'true' : 'false'}
-      style={{ top, height, gridTemplateColumns: gridFor(columns) }}
+      style={{ top, height, gridTemplateColumns: grid }}
       onClick={() => onSelect(position)}
     >
       <span className="episode-cell episode-index">{row.index}</span>
@@ -192,13 +194,14 @@ export function EpisodeTable({
     }
   }, [measured, rows.length, selection]);
 
-  const columns = visibleColumns(rows);
+  const columns = useMemo(() => visibleColumns(rows), [rows]);
+  const grid = useMemo(() => gridFor(columns), [columns]);
   const first = range.start + 1;
   const last = range.end;
 
   return (
     <div className="episode-table">
-      <div className="episode-thead" style={{ gridTemplateColumns: gridFor(columns) }}>
+      <div className="episode-thead" style={{ gridTemplateColumns: grid }}>
         <button
           type="button"
           className="episode-th episode-th-sort"
@@ -259,6 +262,7 @@ export function EpisodeTable({
                     selected={selection?.episodeIndex === row.index}
                     onSelect={onSelect}
                     columns={columns}
+                    grid={grid}
                   />
                 );
               })
