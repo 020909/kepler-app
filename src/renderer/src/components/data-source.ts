@@ -43,7 +43,7 @@ export function dataSourceOf(dataset: DatasetState): DataSource {
     dataset: {
       id: index.root,
       /** K31: a folder of ROS 2 recordings says so, rather than borrowing LeRobot's name. */
-      format: index.info.codebaseVersion === 'mcap' ? 'mcap' : 'lerobot',
+      format: index.info.codebaseVersion === 'mcap' ? 'mcap' : index.info.codebaseVersion === 'hdf5' ? 'hdf5' : 'lerobot',
       episodes: index.episodes.length,
       fps: index.info.fps,
       robot: index.info.robotType === '' ? null : index.info.robotType,

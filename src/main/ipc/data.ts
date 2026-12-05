@@ -8,6 +8,8 @@ import { recordExclusion } from '../exclusions/index.ts';
 import { planNewVersion, writeNewVersion, type NewVersionAnswer } from '../data/edit.ts';
 import { diffDatasets, type DatasetDiff } from '../data/diff.ts';
 import { isMcapRecording, mcapQuality, readMcapRecording } from '../data/mcap.ts';
+import { hdf5Quality, isHdf5Dataset, readHdf5Dataset } from '../data/hdf5.ts';
+import { signalsOf } from '../data/recordings.ts';
 import { readEpisodeSignals, type EpisodeSignal } from '../data/quality.ts';
 import type { ExclusionReason } from '../../shared/exclusion.ts';
 
@@ -52,7 +54,9 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
   /** K31: a folder of MCAP recordings gets the same ranking as a LeRobot dataset. */
   ipcMain.handle(DATA_QUALITY, async (_event, raw: { root?: unknown }): Promise<DatasetQuality> => {
     const root = folder(raw?.root);
-    return (await isMcapRecording(root)) ? mcapQuality(root) : datasetQuality(root);
+    if (await isMcapRecording(root)) return mcapQuality(root);
+    if (await isHdf5Dataset(root)) return hdf5Quality(root);
+    return datasetQuality(root);
   });
   /**
    * An exclusion is a row in the dataset's append-only ledger against the newest pinned reference
@@ -84,7 +88,9 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
     if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;
     const root = raw.root;
     if (plotted === null || plotted.root !== root) {
-      const read = (await isMcapRecording(root))
+      const read = (await isHdf5Dataset(root))
+        ? await readHdf5Dataset(root).then((recording) => ({ signals: signalsOf(recording) })).catch(() => ({ signals: [] as EpisodeSignal[] }))
+        : (await isMcapRecording(root))
         ? await readMcapRecording(root)
             .then(({ episodes }) => ({ signals: episodes.map((episode, index) => ({ episode: index, timestamps: episode.timestamps, states: episode.states, actions: episode.actions })) }))
             .catch(() => ({ signals: [] as EpisodeSignal[] }))

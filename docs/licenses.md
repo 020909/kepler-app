@@ -14,6 +14,10 @@ isolation, not compliance.
 | Runtime | `yaml` | ISC | `package.json` |
 | Runtime | `@modelcontextprotocol/sdk` 1.32.2, pinned exactly | MIT | `package.json`; `node_modules/@modelcontextprotocol/sdk/package.json` read on 3 December 2026 |
 | Runtime | `hyparquet` | MIT | `package.json` |
+| Runtime | `@mcap/core` 2.4.0, `@mcap/nodejs` 1.1.1, `@mcap/support` 1.1.1 (MCAP reading, K31) | MIT | `node_modules/@mcap/*/package.json` read on 5 December 2026 |
+| Runtime | `@foxglove/rosmsg` 5.0.5, `@foxglove/rosmsg2-serialization` 3.1.2 (ROS 2 message decoding, K31) | MIT | `node_modules/@foxglove/*/package.json` read on 5 December 2026 |
+| Runtime | `h5wasm` 0.10.3 (HDF5 reading, K31). Software developed by the National Institute of Standards and Technology (NIST), used unmodified | NIST licence statement (public service; keep the notice, acknowledge NIST) | `node_modules/h5wasm/LICENSE.txt` read on 5 December 2026 |
+| Job code | Wire format of the openpi and Isaac GR00T policy clients, re-implemented in `sim/kepler_policy_eval.py` (K31) | Apache-2.0 (openpi; NVIDIA Isaac-GR00T) | `openpi_client/msgpack_numpy.py`, `websocket_client_policy.py`; `gr00t/policy/server_client.py`, read on 5 December 2026 |
 | Interface font | Geist and Geist Mono | SIL Open Font License 1.1 | `src/renderer/src/design/tokens.ts` |
 | Icons | Lucide, nine paths vendored (refresh, close, settings, folder, file, caret-right, caret-down, check, play) | ISC, Copyright (c) 2026 Lucide Icons and Contributors | `src/renderer/src/components/kit/icons.tsx`; the licence text read at `https://raw.githubusercontent.com/lucide-icons/lucide/main/LICENSE` on 2 December 2026 |
 | Icons | The four Lucide paths that come from Feather — `close` (`x`), `check`, `caret-right` (`chevron-right`), `caret-down` (`chevron-down`) | MIT, Copyright (c) 2013-present Cole Bemis | the same file, under the "Lucide icons derived from the Feather project" list in that LICENSE |

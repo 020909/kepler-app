@@ -28,6 +28,7 @@ import {readClaimLedger} from '../claim/index.ts';
 import {readDatasetIndex} from '../lerobot/index.ts';
 import {recompute} from '../loop/index.ts';
 import { isMcapRecording, mcapDatasetIndex } from '../data/mcap.ts';
+import { hdf5DatasetIndex, isHdf5Dataset } from '../data/hdf5.ts';
 
 export async function openDataset(root: string): Promise<DatasetIndex> {
   if (typeof root !== 'string' || root.trim() === '') {
@@ -35,6 +36,8 @@ export async function openDataset(root: string): Promise<DatasetIndex> {
   }
   /** K31: a folder of ROS 2 / MCAP recordings opens as a dataset, one episode per recording. */
   if (await isMcapRecording(root)) return mcapDatasetIndex(root);
+  /** K31: robomimic, LIBERO, ALOHA and DROID HDF5 open the same way. */
+  if (await isHdf5Dataset(root)) return hdf5DatasetIndex(root);
   return readDatasetIndex(root);
 }
 
