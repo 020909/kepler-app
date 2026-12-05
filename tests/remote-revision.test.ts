@@ -202,7 +202,7 @@ describe('K10.18 what a run cost', () => {
   });
 });
 
-describe('K10.19 the SSH rung, which is later', () => {
+describe('K10.19 the SSH rung (K31: built for model tests)', () => {
   it('refuses an empty target by naming the first missing field', () => {
     const probe = probeSshTarget({});
     expect(probe.ok).toBe(false);
@@ -222,14 +222,16 @@ describe('K10.19 the SSH rung, which is later', () => {
     if (!python.ok && python.code === 'NOT_CONFIGURED') expect(python.field).toBe('workspace');
   });
 
-  it('still refuses a configured target, because the rung is later rather than merely empty', () => {
+  // K31: the transport exists now (tests/k31-ssh-runner.test.ts runs a model test over it), so a
+  // configured target is ready for model tests; fits and Slurm are still later, and the line says so.
+  it('calls a configured target ready for model tests, and says fits and Slurm are later', () => {
     const probe = probeSshTarget({ host: 'lab.example.edu', user: 'kepler', python: '/usr/bin/python3', workspace: '/home/kepler' });
-    expect(probe.ok).toBe(false);
-    if (probe.ok) return;
-    expect(probe.code).toBe('LATER');
-    expect(probe.sentence).toContain('later');
-    expect(SSH_STATUS).toBe('later');
+    expect(probe.ok).toBe(true);
+    expect(probe.code).toBe('READY');
+    expect(probe.sentence).toContain('model tests');
+    expect(SSH_STATUS).toBe('model-tests');
     expect(sshStatusSentence()).toContain('Slurm');
+    expect(sshStatusSentence()).toContain('later');
   });
 });
 

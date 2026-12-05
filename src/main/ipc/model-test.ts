@@ -27,6 +27,7 @@ import { findVerifier } from '../verifier/index.ts';
 import { tool, stringArg, type AgentTool } from '../operation/tools.ts';
 import { KaggleDriver, readKaggleCredential } from '../remote/kaggle.ts';
 import { readOrgPolicy, remoteRefusal } from '../org/index.ts';
+import { SshDriver } from '../remote/ssh.ts';
 import { isExample, readExamples } from '../model-test/examples.ts';
 import {
   benchmarkById,
@@ -77,6 +78,8 @@ export function modelTests(deps: ModelTestIpcDeps): KaggleModelTests {
     username: async () => (await readKaggleCredential()).username,
     /** The kernel is private and on a T4; the credential is read the same way every Kaggle job reads it. */
     driverFor: (slug, kernelText) => new KaggleDriver({ slug, runner: '', kernelText, gpu: true, private: true, title: slug.split('/')[1] }),
+    /** K31: a machine of your own; keys from ~/.ssh, never a password. */
+    sshDriverFor: (host, kernelText) => new SshDriver({ host, ...(kernelText === undefined ? {} : { kernelText }) }),
     /** The Hub token, when there is one, is used for reads from this Mac only; it never goes into a job. */
     inspect: async (id, revision) => inspectModel(createHubClient({ token: await readHubToken() }), id, revision),
     sources: () => readKernelSources(path.join(deps.simRoot, 'sim')),
@@ -115,7 +118,8 @@ export function parseRequest(raw: unknown): ModelTestRequest {
     benchmark: String(value['benchmark'] ?? '') as BenchmarkId,
     episodes: Number(value['episodes']),
     seed: value['seed'] === undefined ? 1000 : Number(value['seed']),
-    runner: value['runner'] === 'local' ? 'local' : 'kaggle',
+    runner: value['runner'] === 'local' ? 'local' : value['runner'] === 'ssh' ? 'ssh' : 'kaggle',
+    ...(value['runner'] === 'ssh' ? { host: String(value['host'] ?? '').trim() } : {}),
   };
   const refused = requestRefusal(request);
   if (refused !== null) throw new Error(refused);
@@ -244,15 +248,18 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
         benchmark: { type: 'string', description: 'pusht, libero-spatial, libero-object, libero-goal or libero-10' },
         episodes: { type: 'number', description: 'episodes per task; omit for 50 on pusht and 5 per task on LIBERO' },
         compare_with: { type: 'string', description: 'a second Hub model id to compare on the same episodes; omit for one model' },
+        host: { type: 'string', description: "an SSH host (alias from ~/.ssh/config or user@name) to run on the person's own machine instead of Kaggle; omit for Kaggle" },
       },
       required: ['model', 'benchmark'],
       call: async (args, context) => {
         const benchmark = stringArg(args, 'benchmark') as BenchmarkId;
+        const host = stringArg(args, 'host');
         const request = parseRequest({
           modelId: stringArg(args, 'model'),
           benchmark,
           episodes: typeof args['episodes'] === 'number' ? args['episodes'] : defaultEpisodes(benchmark),
-          runner: 'kaggle',
+          runner: host === '' ? 'kaggle' : 'ssh',
+          ...(host === '' ? {} : { host }),
         });
         const compare = stringArg(args, 'compare_with');
         const run = await guardedStart(modelTests(deps), request, compare === '' ? null : compare, projectFolder(context.root));

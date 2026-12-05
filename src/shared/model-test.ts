@@ -137,7 +137,8 @@ export function isVerified(modelId: string, revision: string | null, benchmark: 
   );
 }
 
-export type ModelTestRunner = 'kaggle' | 'local';
+/** K31: 'ssh' is a machine of your own (a campus GPU box, a lab workstation), named by `host`. */
+export type ModelTestRunner = 'kaggle' | 'local' | 'ssh';
 
 export interface ModelTestRequest {
   /** `owner/name` on the Hugging Face Hub. */
@@ -150,6 +151,8 @@ export interface ModelTestRequest {
   /** The first seed; episode i of a task uses seed + i, in every task. */
   readonly seed: number;
   readonly runner: ModelTestRunner;
+  /** For runner 'ssh': an alias from ~/.ssh/config or user@name. */
+  readonly host?: string | null;
 }
 
 export type ModelTestState = 'checking' | 'queued' | 'running' | 'collecting' | 'done' | 'refused' | 'failed' | 'cancelled';
@@ -215,6 +218,9 @@ export function requestRefusal(request: ModelTestRequest): string | null {
   }
   if (!Number.isInteger(request.seed) || request.seed < 0 || request.seed > 2 ** 31 - 1) {
     return 'The seed must be a whole number from 0 to 2147483647.';
+  }
+  if (request.runner === 'ssh' && !/^(?:[\w.-]+@)?[\w.-]+$/.test(request.host ?? '')) {
+    return 'Name the machine to run on: an alias from ~/.ssh/config or user@name.';
   }
   return null;
 }

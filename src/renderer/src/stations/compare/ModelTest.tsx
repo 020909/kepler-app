@@ -49,7 +49,9 @@ export function ModelTestSheet(props: {
   const [checks, setChecks] = useState<Partial<Record<BenchmarkId, ModelTestCheck | string>>>({});
   const [benchmark, setBenchmark] = useState<BenchmarkId | null>(null);
   const [episodes, setEpisodes] = useState(5);
-  const [runner, setRunner] = useState<'kaggle' | 'local'>('kaggle');
+  const [runner, setRunner] = useState<'kaggle' | 'local' | 'ssh'>('kaggle');
+  /** K31: the SSH host a person ran on last, kept on this machine only. */
+  const [host, setHost] = useState(() => (typeof localStorage === 'undefined' ? '' : (localStorage.getItem('kepler:ssh-host') ?? '')));
   const [starting, setStarting] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
@@ -118,7 +120,7 @@ export function ModelTestSheet(props: {
     setNote(null);
     try {
       const run = await bridge.modelTestStart({
-        request: { modelId: model, revision: null, benchmark, episodes, seed: 1000, runner },
+        request: { modelId: model, revision: null, benchmark, episodes, seed: 1000, runner, ...(runner === 'ssh' ? { host: host.trim() } : {}) },
         compareWith: props.compareWith ?? null,
         project: props.project,
       });
@@ -218,13 +220,36 @@ export function ModelTestSheet(props: {
               >
                 This Mac
               </button>
+              <button
+                type="button"
+                aria-pressed={runner === 'ssh'}
+                data-model-test-runner="ssh"
+                title="A machine of your own over SSH (a campus GPU box, a lab workstation): keys from ~/.ssh, no Kaggle time"
+                onClick={() => setRunner('ssh')}
+              >
+                Your machine
+              </button>
             </div>
+            {runner === 'ssh' ? (
+              <input
+                className="model-test-host"
+                aria-label="SSH host"
+                placeholder="host from ~/.ssh/config"
+                spellCheck={false}
+                autoComplete="off"
+                value={host}
+                onChange={(event) => {
+                  setHost(event.target.value);
+                  try { localStorage.setItem('kepler:ssh-host', event.target.value.trim()); } catch { /* private mode */ }
+                }}
+              />
+            ) : null}
           </div>
           <div className="model-test-run">
             <span className="model-test-budget" title={check.budgetLine}>
-              {runner === 'kaggle' ? check.budgetLine : 'On this machine · no Kaggle time'}
+              {runner === 'kaggle' ? check.budgetLine : runner === 'ssh' ? `On ${host.trim() || 'your machine'} · no Kaggle time` : 'On this machine · no Kaggle time'}
             </span>
-            <button type="button" className="model-test-go" data-model-test-run disabled={starting} onClick={() => void start()}>
+            <button type="button" className="model-test-go" data-model-test-run disabled={starting || (runner === 'ssh' && host.trim() === '')} onClick={() => void start()}>
               {starting ? 'Starting' : 'Run'}
             </button>
           </div>
@@ -359,7 +384,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 : run.sentence
             }
           >
-            {`${benchmark?.title ?? run.request.benchmark} · ${run.request.runner === 'kaggle' ? 'Kaggle T4' : 'this machine'} · ${run.verified ? 'Verified setup' : 'Unverified setup'}`}
+            {`${benchmark?.title ?? run.request.benchmark} · ${run.request.runner === 'kaggle' ? 'Kaggle T4' : run.request.runner === 'ssh' ? (run.request.host ?? 'your machine') : 'this machine'} · ${run.verified ? 'Verified setup' : 'Unverified setup'}`}
           </p>
         </div>
         {run.state === 'done' ? (

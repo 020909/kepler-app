@@ -429,3 +429,16 @@
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+/* K31: the SSH host, beside the runner choice. */
+.model-test-host {
+  height: 28px;
+  min-width: 180px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  font-size: var(--type-caption);
+}

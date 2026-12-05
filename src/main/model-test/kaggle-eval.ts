@@ -66,6 +66,8 @@ export interface ModelTestDeps {
   readonly username: () => Promise<string>;
   /** A driver for one job; `kernelText` is absent when only polling a job already pushed. */
   readonly driverFor: (slug: string, kernelText?: string) => RemoteDriver;
+  /** K31: a machine of your own over SSH; absent means this build offers no SSH runner. */
+  readonly sshDriverFor?: (host: string, kernelText?: string) => RemoteDriver;
   readonly inspect: (id: string, revision: string | null) => Promise<ModelInspection>;
   readonly sources: () => Promise<KernelSources>;
   /** Where results land: the open project's folder, or Kepler's own when none is open. */
@@ -260,13 +262,17 @@ export class KaggleModelTests {
         episodesPerTask: request.episodes,
         seed: request.seed,
         extras: train === undefined ? extras : [...new Set([...extras, 'training'])],
-        device: request.runner === 'local' ? 'auto' : 'cuda',
+        /** Kaggle is always a T4; this machine and an SSH host may be CUDA, Apple or CPU, so the job picks. */
+        device: request.runner === 'kaggle' ? 'cuda' : 'auto',
         ...(train === undefined ? {} : { train }),
       },
       await this.deps.sources(),
     );
     if (request.runner === 'local') {
       return this.startLocal(run, { kernelText, extras, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title });
+    }
+    if (request.runner === 'ssh') {
+      return this.startSsh(run, { kernelText, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title, host: request.host ?? '', id });
     }
     const slug = `${await this.deps.username()}/kepler-${id}`;
     const attemptId = `model-test-${id}`;
@@ -299,6 +305,55 @@ export class KaggleModelTests {
       this.deps.book.refused(attemptId, said);
       return this.update(run, { state: 'failed', line: 'Kaggle refused the job', sentence: `${said}.` });
     }
+  }
+
+  // On a machine of your own, over SSH (K31) ------------------------------------------------------
+
+  private async startSsh(
+    run: ModelTestRecord,
+    job: { kernelText: string; folder: string; verified: boolean; revisions: readonly string[]; title: string; host: string; id: string },
+  ): Promise<ModelTestRecord> {
+    if (this.deps.sshDriverFor === undefined) return this.update(run, { state: 'refused', line: 'No SSH runner in this build', sentence: 'This build cannot run a test over SSH; use Kaggle.' });
+    const slug = `ssh:${job.host}`;
+    const attemptId = `model-test-${job.id}`;
+    await mkdir(job.folder, { recursive: true });
+    const configFile = path.join(job.folder, 'request.json');
+    await writeFile(configFile, `${JSON.stringify({ request: run.request, compareWith: run.compareWith, revisions: job.revisions, host: job.host }, null, 2)}\n`);
+    /** Your own machine spends no Kaggle quota, so the attempt is not counted as GPU time. */
+    this.deps.book.plan({ attemptId, argv: ['ssh:model-test', job.id, '--host', job.host], cwd: job.folder, configFile, gpu: false });
+    const sending = await this.update(run, {
+      verified: job.verified,
+      revisions: job.revisions,
+      kaggle: { slug, foreignId: null, attemptId },
+      line: `Sending to ${job.host}`,
+      sentence: `Copying the job to ${job.host} and starting it there; it builds its own LeRobot 0.7.0 environment the first time.`,
+    });
+    try {
+      const pushed = await this.deps.sshDriverFor(job.host, job.kernelText).submit(
+        { env: run.request.benchmark, episodes: run.request.episodes, seed: run.request.seed, policy: run.request.modelId, params: {}, gpu: false },
+        job.folder,
+      );
+      this.deps.book.observed(attemptId, 'running', pushed.report.note ?? null);
+      return this.update(sending, {
+        state: 'running',
+        kaggle: { slug, foreignId: pushed.foreignId, attemptId },
+        line: `Running on ${job.host}`,
+        sentence: `${pushed.report.note ?? `Started on ${job.host}`}; Kepler checks on it every minute and brings the files home when it ends.`,
+      });
+    } catch (error) {
+      const said = error instanceof Error ? error.message : String(error);
+      this.deps.book.refused(attemptId, said);
+      return this.update(sending, { state: 'failed', line: `${job.host} refused the job`, sentence: `${said}.` });
+    }
+  }
+
+  /** The driver that follows a job already sent, by where it was sent. */
+  private followerFor(slug: string): RemoteDriver {
+    if (slug.startsWith('ssh:')) {
+      if (this.deps.sshDriverFor === undefined) throw new Error('this build has no SSH runner to follow the job with');
+      return this.deps.sshDriverFor(slug.slice('ssh:'.length));
+    }
+    return this.deps.driverFor(slug);
   }
 
   // On this machine (Task 1.4) ---------------------------------------------------------------------
@@ -389,7 +444,9 @@ export class KaggleModelTests {
     if (run === null) throw new Error(`there is no model test ${id}`);
     if (FINAL_STATES.includes(run.state) || run.kaggle === null || run.kaggle.foreignId === null || run.folder === null) return run;
     const { foreignId, attemptId } = run.kaggle;
-    const driver = this.deps.driverFor(run.kaggle.slug);
+    const driver = this.followerFor(run.kaggle.slug);
+    /** Where the job runs, in the lines a person reads: Kaggle, or the host's name. */
+    const where = run.kaggle.slug.startsWith('ssh:') ? run.kaggle.slug.slice('ssh:'.length) : 'Kaggle';
     let report: RemoteReport;
     try {
       report = await driver.poll(foreignId, run.folder);
@@ -399,20 +456,20 @@ export class KaggleModelTests {
     const at = this.now();
     const clock = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
     if (report.state === 'lost') {
-      return this.update(run, { line: `Kaggle unreachable at ${clock}`, sentence: `Kepler could not ask Kaggle about the job at ${clock}: ${report.note ?? 'no answer'}. It will ask again.` });
+      return this.update(run, { line: `${where} unreachable at ${clock}`, sentence: `Kepler could not ask ${where} about the job at ${clock}: ${report.note ?? 'no answer'}. It will ask again.` });
     }
     if (report.state === 'queued' || report.state === 'running') {
       this.deps.book.observed(attemptId, report.state === 'queued' ? 'starting' : 'running', report.note ?? null);
       const state: ModelTestState = report.state;
       return this.update(run, {
         state,
-        line: state === 'queued' ? 'Waiting for a Kaggle GPU' : `Running on Kaggle · seen ${clock}`,
+        line: state === 'queued' ? 'Waiting for a Kaggle GPU' : `Running on ${where} · seen ${clock}`,
         sentence: report.note ?? (state === 'queued' ? 'The job is queued for a free T4.' : 'The job is running on a free T4.'),
       });
     }
     if (report.state === 'failed') {
       this.deps.book.exited(attemptId, 1);
-      return this.update(run, { state: 'failed', line: 'The run failed', sentence: `${report.note ?? 'Kaggle reported an error'}.` });
+      return this.update(run, { state: 'failed', line: 'The run failed', sentence: `${report.note ?? `${where} reported an error`}.` });
     }
 
     const collecting = await this.update(run, { state: 'collecting', line: 'Bringing the results home', sentence: 'The job finished; Kepler is downloading and checking every file it declared.' });

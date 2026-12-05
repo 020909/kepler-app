@@ -71,6 +71,8 @@ export function askLine(tool: string, args: Record<string, unknown>): string {
     const minutes = benchmark === null ? null : estimateGpuMinutes(benchmark, episodes, models);
     const cost = minutes === null ? 'GPU time not measured yet' : `about ${String(minutes)} free GPU min`;
     const verb = tool === 'test_model' ? `Test ${text('model')}${text('compare_with') === '' ? '' : ` vs ${text('compare_with')}`}` : `Fine-tune ${text('model')}`;
+    /** K31: a test on the person's own machine spends no Kaggle time. */
+    if (text('host') !== '') return `${verb} on ${benchmark?.title ?? text('benchmark')} on ${text('host')} · no Kaggle time`;
     return `${verb} on ${benchmark?.title ?? text('benchmark')} on Kaggle · ${cost}`;
   }
   if (tool === 'fetch_dataset') return `Download ${text('repo') || text('dataset') || 'a dataset'} from the Hub`;

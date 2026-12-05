@@ -1,0 +1,8 @@
+#!/bin/bash
+# A stand-in for `ssh` in tests: drops the options and the host, then runs the command on this
+# machine with HOME set to FAKE_SSH_HOME, so a test exercises Kepler's whole SSH path offline.
+while [ "$1" = "-o" ]; do shift 2; done
+host="$1"; shift
+[ "$host" = "unreachable" ] && { echo "ssh: connect to host unreachable port 22: Connection refused" >&2; exit 255; }
+export HOME="${FAKE_SSH_HOME:?set FAKE_SSH_HOME}"
+exec bash -c "$*"

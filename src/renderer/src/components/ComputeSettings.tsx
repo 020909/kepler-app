@@ -10,7 +10,7 @@ import { SettingsRow, SettingsSection } from './ui/settings-layout';
 const PAID = [
   { id: 'hf-jobs', name: 'Hugging Face Jobs', sentence: 'Paid per minute on Hugging Face hardware. Off: Kepler spends no money until you approve it.' },
   { id: 'modal', name: 'Modal', sentence: 'Paid serverless GPUs. Off: Kepler spends no money until you approve it.' },
-  { id: 'ssh', name: 'Your own machine over SSH', sentence: 'A GPU box you own, reached over SSH. Not in this build yet.' },
+  { id: 'ssh', name: 'Your own machine over SSH', sentence: 'A campus GPU box or lab workstation, reached with your ~/.ssh keys (never a password). Choose "Your machine" when testing a model; the job builds its own LeRobot environment there and spends no Kaggle time.' },
 ] as const;
 
 export function ComputeSection({ kaggleReady }: { readonly kaggleReady: boolean | null }): JSX.Element {
@@ -37,8 +37,8 @@ export function ComputeSection({ kaggleReady }: { readonly kaggleReady: boolean 
       {PAID.map((target) => (
         <SettingsRow
           key={target.id}
-          title={<span className="tools-name"><span className="tools-dot" data-on="no" aria-hidden="true" />{target.name}</span>}
-          description={<span className="clamp-1" title={target.sentence} data-compute-target={target.id}>{target.id === 'ssh' ? 'Not in this build' : 'Paid · off'}</span>}
+          title={<span className="tools-name"><span className="tools-dot" data-on={target.id === 'ssh' ? 'yes' : 'no'} aria-hidden="true" />{target.name}</span>}
+          description={<span className="clamp-1" title={target.sentence} data-compute-target={target.id}>{target.id === 'ssh' ? 'Ready · pick "Your machine" in Test a model' : 'Paid · off'}</span>}
         />
       ))}
     </SettingsSection>

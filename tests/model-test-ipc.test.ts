@@ -85,7 +85,7 @@ describe('the agent tools and the skill over them', () => {
     const tools = modelTestTools(deps);
     const test = tools.find((entry) => entry.spec.name === 'test_model')!;
     expect(test.spec.input.required).toEqual(['model', 'benchmark']);
-    expect(Object.keys(test.spec.input.properties).sort()).toEqual(['benchmark', 'compare_with', 'episodes', 'model']);
+    expect(Object.keys(test.spec.input.properties).sort()).toEqual(['benchmark', 'compare_with', 'episodes', 'host', 'model']);
     expect(test.spec.channel).toBe(MODEL_TEST_START);
     expect(tools.map((entry) => entry.spec.name)).toEqual(['test_model', 'fine_tune_and_test', 'model_test_status']);
   });
