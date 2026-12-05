@@ -188,6 +188,17 @@ const SCENES = {
   'model-test-running-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'running', rows: '.rail-station[data-station]', settle: 3000 },
   /** K31 (DX-D3): no tests of one's own yet, so Evaluate shows the shipped real run. */
   'model-test-example-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', rows: '.rail-station[data-station]', settle: 5000 },
+  /** K31: the Real robot sheet with three starts scored, the live interval beside Save. */
+  'real-trials-sheet-1280x800': {
+    size: [1280, 800],
+    station: 'evaluate',
+    modelTests: 'result',
+    clicks: ['[data-real-trials] > summary', 'wait:500', 'button[title="Success (S)"]', 'button[title="Success (S)"]', 'button[title="Fail (F)"]'],
+    rows: '.rail-station[data-station]',
+    settle: 4000,
+  },
+  /** K31: Compare with… open on a finished result. */
+  'compare-pick-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'result', clicks: ['[data-model-test-compare-pick] > summary'], rows: '.rail-station[data-station]', settle: 4000 },
   'model-test-refused-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'refused', rows: '.rail-station[data-station]', settle: 3000 },
   /**
    * The shell at 200%, which is the width question the zoom asks. The shell at 1280 and 1440 is

@@ -540,6 +540,12 @@
   width: 56px;
 }
 
+/* A start seed is up to ten digits wide; 1000 must read whole. */
+.model-test-seed {
+  width: 88px;
+  font-variant-numeric: tabular-nums;
+}
+
 .model-test-local {
   justify-self: start;
   width: fit-content;

@@ -131,7 +131,7 @@ export function RealTrialsSheet({
             </label>
             <label className="model-test-trust" title="The first start's seed; use the same one on every checkpoint so trials pair">
               from
-              <input className="model-test-host model-test-replan" type="number" min={0} value={seed} onChange={(event) => setSeed(Math.max(0, Number(event.target.value) || 0))} />
+              <input className="model-test-host model-test-replan model-test-seed" aria-label="First seed" type="number" min={0} value={seed} onChange={(event) => setSeed(Math.max(0, Number(event.target.value) || 0))} />
             </label>
           </div>
           {realRuns.length === 0 ? null : (
