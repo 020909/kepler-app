@@ -1,0 +1,67 @@
+scene: beta-data-rlds-full-1440x900-light
+image: docs/design/sota-frames/kepler/beta-after/beta-data-rlds-full-1440x900-light.png
+pixels: 1440x900
+sha256: 895cb51a5bf33d3a16d2ef2bf7b30c95a6316cb7555fb14220c25ec37da479c7
+frame: 225 distinct colours, 75.6% dominant
+taken: 2026-12-05T16:52:25.302Z
+
+title: Kepler
+station: data
+surface-state: null
+heading: Data
+subheading: Slice
+rows: 9
+dataset id: /Users/alymaknojiya/Desktop/kepler-refs/beta-data/droid_100
+error file: null
+error sentence: 
+text length: 1057
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Data
+canvas: 896x854 at 388,44
+data state: ready
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: null × null
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
+horizontal overflow: 0px
+console errors: 0

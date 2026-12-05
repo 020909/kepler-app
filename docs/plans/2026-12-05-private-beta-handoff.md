@@ -71,3 +71,19 @@ Owner's decisions:
 - One line on screen, the full sentence on hover; no generic icons; never record secrets or personal details (scrub fixtures).
 - Fixtures from real libraries go through scratch venvs (`scripts/fixtures/*.py`).
 - Kepler is for all of physical AI, not a LeRobot tool.
+
+## Beta checklist, verified (5 Dec 2026, afternoon)
+
+| Item | Evidence | Status |
+|---|---|---|
+| UI to Home's bar, screen by screen | `docs/design/sota-frames/kepler/beta-before` → `beta-after`; leftovers removed (robot bar and dock with nothing open, Visualise debug chips and scripted SO-101 arm, Data's "Import a rung" / "Generate one", Train's form with nothing open, Replay's "Second engine soon", first launch reading shell history) | done |
+| Every screen at 1280×800 and 1440×900, light and dark, empty and full | 76 frames, `beta-after/` (`beta-*` scenes in `scripts/capture-surface.mjs`); full states on real public data | done |
+| No console errors | each probe records them: 76 of 76 say `console errors: 0`; 76 of 76 `horizontal overflow: 0px` | done |
+| Real public data in every format | `docs/beta/datasets.md`: LeRobot v3 and v2.1, robomimic and ALOHA HDF5, DROID RLDS (2.1 GB), Diffusion Policy Zarr, NVIDIA r2b MCAP (1.4 GB) all open; 7 bugs fixed | done |
+| Fresh install | clean clone: `pnpm install` failed (protobufjs build ignored) → fixed; install 9 s, `stats:build` 19 s, `build` 23 s, app opens to first launch, Home, Data and Evaluate's real examples | done |
+| Report a problem | Settings › About and ⌘K; zip to `~/Kepler Reports` (note, page, build, log with keys removed and home as `~`, crash reports); nothing sent | done |
+| Tester guide | `docs/beta/README.md` | done |
+| `pnpm gate` / `pnpm test` | gate 3,351 passed; full suite 465 files, 3,380 passed, 0 failed | done |
+
+Still open (small, known): LeRobot v3 video controls show the shared mp4's full length though playback stays in the episode; Home's composer still shows the "so101" context chip; full DROID-100 opens in 6.5 s (CRC32C in JavaScript); robomimic camera files were unreachable (HTTP 503), so they are tested on generated files only; testers from source need Rust for the stats sidecar.
+

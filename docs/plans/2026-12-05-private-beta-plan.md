@@ -135,6 +135,15 @@
 
 (time · task · result · commit)
 
+- 10:20 · plan · Antigravity values re-read live; 22 baseline frames; plan + design review · 80d3107f1
+- 10:55 · Tasks 1–3 · robot bar and dock only with a project/runs; Visualise without the scripted arm or debug chips, v3 plays its own camera span, empty columns dropped; Data two ways in · f0614abc2
+- 11:25 · Tasks 4–5 · Train starter cards; first launch reads no shell history, one line per find; Replay pair sections hidden until runs are read · 7b64bf5ed
+- 11:30 · Task 6 · Evaluate, sheets, Settings, Agent pane, light and 1440×900 checked; no change needed
+- 12:20 · Tasks 7–8 · 8 real public datasets measured; fixed Zarr bit shuffle + float frames, MCAP raw Image, RLDS caching/streaming, LeRobot-only refusal and audit; Report a problem · ec00d86c9, 189e89368
+- 13:40 · Task 7 (more) · quality flags judged against the dataset (DROID 100/100 → 33/100, robomimic 192/200 → 16/200), high-rate jitter not dropped frames, one camera in Visualise · a9ee3292b
+- 14:10 · Task 10 · 76 frames, 0 console errors, 0 overflow; pnpm test 3,380 passed; checklist in the handoff
+- 12:45 · Task 9 · clean clone: install failed (protobufjs ignored build) → fixed; stats 19 s, build 23 s, boots to first launch/Home/Data/Evaluate; docs/beta/README.md · 60ee5178b
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
