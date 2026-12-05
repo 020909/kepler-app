@@ -12,7 +12,7 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 4. [ ] **Real openpi server on Kaggle**: pi0/pi05 policy server on a free T4 (fits? if not, record why), tested through Kepler's served-model path. About 1 GPU hour; log it.
 5. [ ] **Design pass on Evaluate and Data** to Home's bar: capture, compare against docs/design/sota-frames/antigravity, fix, recapture.
 6. [ ] **Onboarding for robotics teams**: Home's examples include "Open a ROS 2 recording" and "Test your model server", each one click to a real result with the shipped fixtures.
-7. [ ] **docs**: a one-page "Kepler for robotics teams" (what it reads, what it runs, what it decides), in plain words.
+7. [x] **docs** (e18fa6e90): a one-page "Kepler for robotics teams" (what it reads, what it runs, what it decides), in plain words.
 8. [ ] **Research refresh** if time is left: what robotics teams complain about in evaluation and data tooling this month; adjust the queue.
 
 ## Log
@@ -24,3 +24,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 00:34 EST · 3 Watch any layout · checkpoint patterns ({step}, *), scanned over SSH; the team's own eval command with Kepler's row contract; regression called across result folders · 21b552b4d
 - 01:05 EST · 6 Onboarding (part) · Home's second example opens shipped ROS 2 recordings in Data; four examples two by two · 57399eee5. Note: that commit went in after a gate run whose only failure was the 60 fps timing test under load (23% slow frames vs 20%); it passed alone and the full gate passed on rerun.
 - 01:05 EST · 4 openpi on Kaggle · launched, about 1 free GPU hour; queued for a T4 for 17+ min so far.
+- 01:11 EST · 7 Docs · docs/kepler-for-robotics-teams.md · e18fa6e90
