@@ -101,11 +101,12 @@ export function FirstLaunch({
         leaving a person to search for it. The same words are in `INSTALL.md`, which is the copy a
         person reads before they ever open the dmg.
       */}
-      <p className="adopt-unsigned" data-adopt-unsigned>
-        This build is unsigned. If macOS said it could not verify Kepler, open{' '}
-        <strong>System Settings → Privacy &amp; Security</strong>, find the line naming Kepler and press{' '}
-        <strong>Open Anyway</strong>. It is unsigned because code signing is an owner decision and
-        this beta has none; nothing about your files is affected.
+      <p
+        className="adopt-unsigned"
+        data-adopt-unsigned
+        title="This beta build has no code signing (that needs a paid developer account). If macOS said it could not verify Kepler, open System Settings → Privacy & Security, find the line naming Kepler and press Open Anyway. Nothing about your files is affected."
+      >
+        Unsigned beta: if macOS blocked it, <strong>Privacy &amp; Security → Open Anyway</strong>.
       </p>
 
       <div className="adopt-line">
@@ -132,9 +133,10 @@ export function FirstLaunch({
         <ul className="adopt-rows">
           {rows.map((row) => (
             <li className="adopt-row" key={row.id} data-source={row.source}>
-              <p className="adopt-row-label">{row.label}</p>
-              <p className="adopt-row-detail mono">{row.detail}</p>
-              <p className="adopt-row-inference">{row.inference}</p>
+              {/* Beta: one line per find; where it is and what Kepler makes of it are on hover. */}
+              <p className="adopt-row-label" title={`${row.detail}\n${row.inference}`}>{row.label}</p>
+              <p className="adopt-row-detail mono k-visually-hidden">{row.detail}</p>
+              <p className="adopt-row-inference k-visually-hidden">{row.inference}</p>
               <div className="adopt-row-acts">
                 {row.openRoot === undefined || onOpenDataset === undefined ? null : (
                   <button

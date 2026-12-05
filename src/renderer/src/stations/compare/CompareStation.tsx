@@ -571,11 +571,17 @@ export function CompareStation(): JSX.Element {
       {/* `V`: two episodes of the open folder held as one and stepped by event. */}
       <DivergencePanel request={divergenceRequest} />
 
-      {/* Where the two part, and why: the divergence marker, the ranked causes and the evidence. */}
-      <AttributionPanel request={attributionRequest} />
+      {/* Beta: attribution and the cross-simulator door are about a pair; with nothing read they were
+          two empty sections under the empty state (one saying "Second engine soon"). */}
+      {fossils.status !== 'ready' ? null : (
+        <>
+          {/* Where the two part, and why: the divergence marker, the ranked causes and the evidence. */}
+          <AttributionPanel request={attributionRequest} />
 
-      {/* One model under two solver regimes: built and labelled since K8, and reachable from here. */}
-      <CrossSimDoor />
+          {/* One model under two solver regimes: built and labelled since K8, and reachable from here. */}
+          <CrossSimDoor />
+        </>
+      )}
 
       {/* `X`: the paired trial, one row per state per arm, blind until the row is scored. */}
       <TrialPanel request={trialRequest} />

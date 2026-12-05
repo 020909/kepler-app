@@ -32,7 +32,8 @@ const DEMO: readonly Step[] = [
   { station: 'project', needs: 'the way into a folder', control: '[data-open-project], [data-empty-action]' },
   { station: 'data', needs: 'a way into a dataset', control: '[data-way], [data-empty-action]' },
   { station: 'visualise', needs: 'the episodes of what is open', control: '[data-empty-action], [data-empty-state]' },
-  { station: 'train', needs: 'a rehearsal before a launch', control: '[data-fit-rehearse]' },
+  // Beta: with nothing open Train starts on Fine-tune and Watch a run; the rehearsal is there once a project is.
+  { station: 'train', needs: 'a way to start training', control: '[data-train-start], [data-fit-rehearse]' },
   { station: 'evaluate', needs: 'the way to read a comparison', control: '[data-evaluate-open], [data-evaluate-read], [data-empty-action]' },
 ];
 

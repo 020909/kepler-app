@@ -15,6 +15,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { StationSurface } from '../src/renderer/src/components/StationSurface.tsx';
 import { useKeplerStore } from '../src/renderer/src/state/store.ts';
+import { useWorkbench } from '../src/renderer/src/state/workbench.ts';
 import { applyIntent, envelopeFor, initialState, NO_DRY_RUN } from '../src/renderer/src/stations/deploy/live.ts';
 import { SO101_EMBODIMENT } from '../src/shared/embodiment/so101.ts';
 
@@ -34,6 +35,7 @@ describe('the rail reaches both, and both say what they are not', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    useWorkbench.setState({ root: null } as never);
   });
 
   it('shows Evaluate from the rail with its own limit on the number', async () => {
@@ -47,6 +49,8 @@ describe('the rail reaches both, and both say what they are not', () => {
   });
 
   it('shows Deploy one switch from the fit, and it calls itself a simulated deployment', async () => {
+    // Beta: Fit / Deploy belong to a project; with nothing open Train shows its two starting cards.
+    useWorkbench.setState({ root: '/lab/project' } as never);
     useKeplerStore.setState({ station: 'train' } as never);
     await act(async () => root.render(<StationSurface />));
     expect(container.querySelector('[data-train-view="deploy"]'), 'the deploy view has a control').not.toBeNull();

@@ -166,6 +166,15 @@ describe('the whole scan', () => {
     expect(report.scannedAt).toBe('2026-11-25T00:00:00Z');
   });
 
+  it('never opens shell history when asked for none, as the app asks (beta)', async () => {
+    await put('.zsh_history', 'lerobot-train --a\nlerobot-train --b');
+    const report = await scanAdoption({ home, repository: null, now: '2026-11-25T00:00:00Z', historyLines: 0 });
+    expect(report.historyLines).toBe(0);
+    expect(report.rows.some((row) => row.source === 'shell-history')).toBe(false);
+    expect(report.progress.some((entry) => entry.id === 'shell-history')).toBe(false);
+    expect(report.skipped.join(' ')).not.toContain('history');
+  });
+
   it('finds nothing on an empty machine and says so instead of inventing rows', async () => {
     const report = await scanAdoption({ home, repository: null, now: '2026-11-25T00:00:00Z' });
     expect(report.rows).toEqual([]);

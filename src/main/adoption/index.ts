@@ -400,9 +400,10 @@ export async function scanAdoption(
   const maxEntries = request.maxEntries ?? DEFAULT_MAX_ENTRIES;
   const maxDepth = request.maxDepth ?? DEFAULT_MAX_DEPTH;
 
+  const readsHistory = limit > 0;
   const progress: SourceProgress[] = [
     progressOf('repository', 'reading the repository'),
-    progressOf('shell-history', 'reading shell history'),
+    ...(readsHistory ? [progressOf('shell-history', 'reading shell history')] : []),
     progressOf('model-cache', 'reading the model cache'),
     progressOf('outputs', 'reading outputs'),
     progressOf('datasets', 'looking for datasets'),
@@ -430,10 +431,13 @@ export async function scanAdoption(
 
   // The shell history, first, because it is the source that carries the most and the
   // number the progress line shows while it runs.
-  markReading('shell-history');
-  say();
-  const history = await readHistory(home, limit);
-  settle('shell-history', `${formatCount(history.lines)} lines`, history.skipped);
+  const history = readsHistory ? await (async () => {
+    markReading('shell-history');
+    say();
+    const read = await readHistory(home, limit);
+    settle('shell-history', `${formatCount(read.lines)} lines`, read.skipped);
+    return read;
+  })() : { lines: 0, skipped: null, rows: [] as AdoptionRow[] };
   if (history.skipped !== null) skipped.push(history.skipped);
   rows.push(...history.rows);
 
@@ -475,7 +479,7 @@ export async function scanAdoption(
     rows.push({
       id: 'outputs/attempts',
       source: 'outputs',
-      label: `${formatCount(outputs.attempts)} attempts reconstructed from outputs/`,
+      label: `${formatCount(outputs.attempts)} training ${outputs.attempts === 1 ? "run" : "runs"} in outputs/`,
       detail: outputs.folders[0] ?? 'outputs/',
       inference: 'your finished fits, as attempts with their config, their timing and their exit codes',
     });

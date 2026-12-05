@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
+import { Eye, SlidersHorizontal } from 'lucide-react';
+import { useWorkbench } from '@renderer/state/workbench';
 import { stationById } from '@renderer/design/shell';
 import { entryFromHash } from './expectation-fixtures';
 import { useKeplerStore } from '@renderer/state/store';
@@ -46,6 +48,7 @@ const NO_EPISODES: readonly number[] = [];
 export function TrainStation(): JSX.Element {
   /** K31: watched training runs, each new checkpoint tested against the one before. */
   const watches = useWatches();
+  const projectRoot = useWorkbench((state) => state.root);
   /** A resume from the shelf is a fit that carries the checkpoint's own path. */
   const resumeFrom = (cell: { readonly path: string }): void => {
     setResumed(cell.path);
@@ -229,6 +232,18 @@ export function TrainStation(): JSX.Element {
       .catch((error: unknown) => setCheckRefusal(refusalSentence(error)));
   };
 
+  /**
+   * Beta: with no project, no run, no watch and nothing launched, Train opens on its two actions as
+   * Home's cards, with the plain command under them. The hypothesis form, Fit / Deploy, the service
+   * fit, the shelf and the lanes are about a run, so they wait for one.
+   */
+  const starter =
+    projectRoot === null && selected === null && watches.views.length === 0 && attempt === null && takes === null && !streamed.running && streamed.takes.length === 0;
+  const openSheet = (selector: string): void => {
+    const sheet = document.querySelector<HTMLDetailsElement>(selector);
+    if (sheet !== null) sheet.open = true;
+  };
+
   return (
     <section className="station train" aria-labelledby="station-title" data-station-body="train">
       <div className="station-head">
@@ -245,6 +260,48 @@ export function TrainStation(): JSX.Element {
         }}
       />
 
+      {starter ? (
+        <div className="train-starter" data-train-starter>
+          <div className="loop-try-cards" role="list">
+            <button
+              type="button"
+              role="listitem"
+              className="loop-chip loop-card"
+              data-train-start="finetune"
+              title="Fine-tune a Hub model on a few demonstrations on a free Kaggle T4, then test it against the base on the same episodes"
+              onClick={() => openSheet('[data-finetune]')}
+            >
+              <span className="loop-card-icon" aria-hidden="true">
+                <SlidersHorizontal size={16} strokeWidth={1.6} />
+              </span>
+              <span className="loop-card-title">Fine-tune a model</span>
+              <span className="loop-card-line">a Hub model on your demonstrations, on a free T4</span>
+            </button>
+            <button
+              type="button"
+              role="listitem"
+              className="loop-chip loop-card"
+              data-train-start="watch"
+              title="Test every new checkpoint of a training run against the one before it, on the same episodes; a regression is called only when the interval says so"
+              onClick={() => openSheet('[data-watch]')}
+            >
+              <span className="loop-card-icon" aria-hidden="true">
+                <Eye size={16} strokeWidth={1.6} />
+              </span>
+              <span className="loop-card-title">Watch a training run</span>
+              <span className="loop-card-line">each new checkpoint tested against the last</span>
+            </button>
+          </div>
+          <RunBar />
+          <div className="train-beside k-visually-hidden">
+            <p className="fit-bill clamp-1" data-train-bill="unpriced">
+              the bill for knowing is priced from a change, not from a launch · compose one in Code and its strip is
+              priced over this folder's own attempts
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
       <div className="code-views" role="tablist" aria-label="Train views">
         <button
           type="button"
@@ -361,6 +418,8 @@ export function TrainStation(): JSX.Element {
       {/* 2.9: the run's own numbers and this machine's, on one axis, marks only. */}
       <LanesPanel attemptRoot={shelfRoot} />
         </div>
+      )}
+        </>
       )}
     </section>
   );
