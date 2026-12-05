@@ -186,7 +186,7 @@ function Nothing(): JSX.Element {
   return (
     <EmptyState icon={Database}
       title="No dataset open"
-      line="Open a LeRobot v3 folder to see its episodes. Kepler lists every episode in a LeRobot v3 folder with its task, its length and the revision it was read from."
+      line="Open a dataset folder to see its episodes: LeRobot, ROS 2 bags (MCAP), HDF5, RLDS or Zarr. Kepler lists every episode with its length and ranks them worst first for idle time, frozen joints and shaky motion."
       actionLabel="Open a folder"
       onAction={() => void openFolderFlow()}
     />

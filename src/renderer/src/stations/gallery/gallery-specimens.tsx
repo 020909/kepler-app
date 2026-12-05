@@ -358,7 +358,7 @@ export const SPECIMENS: Readonly<Record<KitName, readonly Specimen[]>> = {
   'empty-state': [
     {
       state: 'default',
-      node: <EmptyState title="Nothing is open" line="Kepler reads a LeRobot folder. Open one and the episodes arrive here." />,
+      node: <EmptyState title="Nothing is open" line="Kepler reads LeRobot, ROS 2 bags, HDF5, RLDS and Zarr. Open one and the episodes arrive here." />,
     },
     {
       state: 'with-action',
