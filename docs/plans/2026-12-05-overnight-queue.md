@@ -6,7 +6,7 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 ## Queue
 
-1. [ ] **HDF5 datasets**: robomimic / ALOHA / DROID-style `.hdf5` (episodes as `data/demo_N` or one file per episode; `obs/qpos` or `observations/qpos`, `action`). Open in Data, quality ranking, joint plot. Tests with generated files.
+1. [x] **HDF5 datasets** (f1952483d): robomimic / ALOHA / DROID-style `.hdf5` (episodes as `data/demo_N` or one file per episode; `obs/qpos` or `observations/qpos`, `action`). Open in Data, quality ranking, joint plot. Tests with generated files.
 2. [ ] **RLDS / Open X-Embodiment**: read the TFRecord shards without TensorFlow (tfrecord framing plus protobuf `tf.train.Example`), map `steps/observation/state` and `steps/action`. Tests with generated shards.
 3. [ ] **Regression watch for any layout**: a glob pattern for checkpoints (such as `outputs/**/step_*`) and a served-model or command template, not only LeRobot's `checkpoints/<step>/pretrained_model`.
 4. [ ] **Real openpi server on Kaggle**: pi0/pi05 policy server on a free T4 (fits? if not, record why), tested through Kepler's served-model path. About 1 GPU hour; log it.
@@ -18,3 +18,5 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
+
+- 00:45 EST · 1 HDF5 · robomimic/LIBERO, ALOHA and DROID layouts open, rank and plot in Data; frame rate from attributes or an assumed layout rate, said · f1952483d
