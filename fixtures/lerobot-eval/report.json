@@ -1,0 +1,195 @@
+{
+  "pin": "0.7.0",
+  "seed": 1000,
+  "steps": [
+    {
+      "name": "uv-install",
+      "argv": [
+        "/usr/bin/python3",
+        "-m",
+        "pip",
+        "install",
+        "-q",
+        "uv"
+      ],
+      "code": 0,
+      "seconds": 5.2
+    },
+    {
+      "name": "venv",
+      "argv": [
+        "uv",
+        "venv",
+        "--python",
+        "3.12",
+        "/tmp/kvenv"
+      ],
+      "code": 0,
+      "seconds": 0.3
+    },
+    {
+      "name": "torch",
+      "argv": [
+        "uv",
+        "pip",
+        "install",
+        "--python",
+        "/tmp/kvenv/bin/python",
+        "torch>=2.7,<2.16",
+        "torchvision>=0.22,<0.30"
+      ],
+      "code": 0,
+      "seconds": 43.4
+    },
+    {
+      "name": "lerobot",
+      "argv": [
+        "uv",
+        "pip",
+        "install",
+        "--python",
+        "/tmp/kvenv/bin/python",
+        "lerobot[evaluation,diffusion,pusht,smolvla,libero]==0.7.0"
+      ],
+      "code": 0,
+      "seconds": 25.0
+    },
+    {
+      "name": "freeze",
+      "argv": [
+        "uv",
+        "pip",
+        "freeze",
+        "--python",
+        "/tmp/kvenv/bin/python"
+      ],
+      "code": 0,
+      "seconds": 0.0
+    },
+    {
+      "name": "torch-check",
+      "argv": [
+        "/tmp/kvenv/bin/python",
+        "-c",
+        "import torch,json;print(json.dumps({'torch':torch.__version__,'cuda':torch.version.cuda,'available':torch.cuda.is_available(),'device':torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}))"
+      ],
+      "code": 0,
+      "seconds": 5.1
+    },
+    {
+      "name": "eval-pusht",
+      "argv": [
+        "/tmp/kvenv/bin/lerobot-eval",
+        "--policy.path=lerobot/diffusion_pusht",
+        "--env.type=pusht",
+        "--eval.n_episodes=10",
+        "--eval.batch_size=10",
+        "--seed=1000",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--output_dir=/kaggle/working/pusht-diffusion"
+      ],
+      "code": 0,
+      "seconds": 190.4
+    },
+    {
+      "name": "eval-libero",
+      "argv": [
+        "/tmp/kvenv/bin/lerobot-eval",
+        "--policy.path=lerobot/smolvla_libero",
+        "--env.type=libero",
+        "--env.task=libero_spatial",
+        "--eval.n_episodes=5",
+        "--eval.batch_size=5",
+        "--seed=1000",
+        "--policy.device=cuda",
+        "--policy.use_amp=false",
+        "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
+        "--output_dir=/kaggle/working/libero-smolvla"
+      ],
+      "code": 0,
+      "seconds": 2617.0
+    }
+  ],
+  "started": 1796429112.6444986,
+  "machine": {
+    "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "driver_cuda": "13.0",
+    "disk_tmp_free_gb": 2698.4,
+    "disk_working_free_gb": 20.9
+  },
+  "seconds": 2886.8,
+  "torch_index": null,
+  "egl_libs_before": "1",
+  "layout": {
+    "pusht": [
+      "pusht-diffusion/eval_info.json",
+      "pusht-diffusion/task_descriptions.json",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_0.mp4",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_1.mp4",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_2.mp4",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_3.mp4",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_4.mp4",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_5.mp4",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_6.mp4",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_7.mp4",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_8.mp4",
+      "pusht-diffusion/videos/PushT-v0_0/eval_episode_9.mp4"
+    ],
+    "libero": [
+      "libero-smolvla/eval_info.json",
+      "libero-smolvla/task_descriptions.json",
+      "libero-smolvla/videos/libero_spatial_0/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_0/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_0/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_0/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_0/eval_episode_4.mp4",
+      "libero-smolvla/videos/libero_spatial_1/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_1/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_1/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_1/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_1/eval_episode_4.mp4",
+      "libero-smolvla/videos/libero_spatial_2/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_2/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_2/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_2/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_2/eval_episode_4.mp4",
+      "libero-smolvla/videos/libero_spatial_3/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_3/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_3/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_3/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_3/eval_episode_4.mp4",
+      "libero-smolvla/videos/libero_spatial_4/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_4/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_4/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_4/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_4/eval_episode_4.mp4",
+      "libero-smolvla/videos/libero_spatial_5/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_5/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_5/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_5/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_5/eval_episode_4.mp4",
+      "libero-smolvla/videos/libero_spatial_6/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_6/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_6/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_6/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_6/eval_episode_4.mp4",
+      "libero-smolvla/videos/libero_spatial_7/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_7/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_7/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_7/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_7/eval_episode_4.mp4",
+      "libero-smolvla/videos/libero_spatial_8/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_8/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_8/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_8/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_8/eval_episode_4.mp4",
+      "libero-smolvla/videos/libero_spatial_9/eval_episode_0.mp4",
+      "libero-smolvla/videos/libero_spatial_9/eval_episode_1.mp4",
+      "libero-smolvla/videos/libero_spatial_9/eval_episode_2.mp4",
+      "libero-smolvla/videos/libero_spatial_9/eval_episode_3.mp4",
+      "libero-smolvla/videos/libero_spatial_9/eval_episode_4.mp4"
+    ]
+  }
+}

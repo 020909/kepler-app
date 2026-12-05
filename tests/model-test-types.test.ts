@@ -54,7 +54,9 @@ describe('the benchmark catalogue', () => {
 
 describe('the GPU estimate', () => {
   it('is null for a benchmark nobody has timed, never a guess', () => {
-    expect(estimateGpuMinutes(benchmarkById('pusht')!, 50)).toBeNull();
+    // K31 probe (5 Dec): PushT and LIBERO Spatial are now timed on a T4; LIBERO Long is not.
+    expect(estimateGpuMinutes(benchmarkById('libero-10')!, 5)).toBeNull();
+    expect(estimateGpuMinutes(benchmarkById('libero-goal')!, 5)).toBeNull();
   });
 
   it('is setup plus every episode of every model, rounded up', () => {

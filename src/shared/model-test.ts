@@ -17,7 +17,8 @@ export const LEROBOT_PIN = '0.7.0';
 export const LEROBOT_PYTHON_MIN = '3.12';
 
 /** The minutes a Kaggle job spends before the first episode: a Python 3.12 env, torch, LeRobot and the extras. */
-export const KAGGLE_SETUP_MINUTES_ESTIMATE = 8;
+/** Measured by the K31 probe (5 Dec 2026): about 1.5 min for Kaggle to start the T4, 80 s to install torch and LeRobot with uv, plus model download. */
+export const KAGGLE_SETUP_MINUTES_ESTIMATE = 4;
 
 export type BenchmarkId = 'pusht' | 'libero-spatial' | 'libero-object' | 'libero-goal' | 'libero-10';
 
@@ -72,7 +73,8 @@ export const BENCHMARKS: readonly Benchmark[] = [
     tasks: 1,
     maxEpisodesPerTask: 500,
     needsEgl: false,
-    secondsPerEpisodeT4: null,
+    /** Measured: diffusion_pusht, 10 episodes in one batch on a T4, 114 s (docs/probes-lerobot.md). */
+    secondsPerEpisodeT4: 11.5,
   },
   ...(
     [
@@ -94,7 +96,8 @@ export const BENCHMARKS: readonly Benchmark[] = [
       tasks: 10,
       maxEpisodesPerTask: 50,
       needsEgl: true,
-      secondsPerEpisodeT4: null,
+      /** Measured only for Spatial: smolvla_libero, 50 episodes in batches of 5, 2546 s. The other suites have longer horizons and stay unmeasured. */
+      secondsPerEpisodeT4: id === 'libero-spatial' ? 51 : null,
     }),
   ),
 ];

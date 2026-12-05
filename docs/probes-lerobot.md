@@ -1,0 +1,37 @@
+# What LeRobot 0.7.0 does on a free Kaggle T4 (K31 Task 1.0)
+
+Probe run on 5 Dec 2026, 00:05 UTC: `scripts/probes/lerobot_probe_kernel.py`, pushed by `scripts/probes/lerobot-probe.mjs`. Total job time was 48 min on one T4. The real outputs are in `fixtures/lerobot-eval/` (both `eval_info.json` files, one video each, the step report, and the key package versions).
+
+## Machine and install
+
+| | Measured |
+|---|---|
+| GPU / driver CUDA | Tesla T4 / 13.0 |
+| Image Python | 3.13 (a uv 3.12 venv was made anyway) |
+| torch | 2.15.0+cu132 from PyPI's default index (CUDA 13 driver), `cuda.is_available()` true |
+| Install with uv | uv 5 s, venv 0.3 s, torch 43 s, `lerobot[evaluation,diffusion,pusht,smolvla,libero]==0.7.0` 25 s |
+| EGL | already in the image (`libEGL.so` found); MuJoCo 3.8.1 rendered LIBERO headless with `MUJOCO_GL=egl` |
+| Kaggle start | about 1.5 min from push to "running" |
+
+So `KAGGLE_SETUP_MINUTES_ESTIMATE` is now 4 (it was a guess of 8).
+
+## The two runs
+
+| Run | Command | Result | Interval (LeRobot's) | Time |
+|---|---|---|---|---|
+| `lerobot/diffusion_pusht` on PushT | 10 episodes, batch 10, seed 1000 | 4 of 10 (40%) | 17–69% | 114 s eval, **11.4 s per episode** |
+| `lerobot/smolvla_libero` on LIBERO Spatial | 5 per task × 10 tasks, batch 5, rename `image→camera1`, `image2→camera2` | 40 of 50 (80%) | 67–89% | 2546 s eval, **51 s per episode** |
+
+Per task (SmolVLA): tasks 0–9 each ran 5 episodes; the `per_task[].metrics.successes` arrays are in the fixture.
+
+## What it settles
+
+- **The output shape.** `eval_info.json` is `{per_task, per_group, overall}`. `overall` carries `n_success`, `n_episodes`, `pc_success`, `pc_success_ci95`, `eval_s` and `eval_ep_s`. `per_task[].metrics` carries `successes`, `sum_rewards`, `max_rewards` and `video_paths`. There are no seeds, which is why Kepler's driver writes its own rows. Videos land in `videos/<task_group>_<task_id>/eval_episode_<n>.mp4`, one per episode. `tests/lerobot-eval-real.test.ts` reads the real files.
+- **Rates.** PushT is 11.5 s per episode and LIBERO Spatial is 51 s. The other LIBERO suites (Object, Goal, Long) have longer horizons and stay unmeasured, so Kepler shows no GPU estimate for them rather than a guess.
+- **Verified pairs: none yet.**
+  - diffusion_pusht's card publishes 65.4% over 500 episodes. This run's 10-episode interval (17–69%) contains that, but 10 episodes cannot confirm it. The M1 checkpoint run (50 episodes) decides.
+  - smolvla_libero's card publishes no success rate, so there is nothing to match it against. It stays *Unverified setup*.
+
+## A bug the probe found
+
+Kepler's launcher called a job a stall after 20 identical "running" answers. Kaggle shows nothing while a kernel runs, so the probe was marked lost after 32 minutes of honest progress. Kaggle's driver now declares `silentWhileRunning`, and the stall rule leaves such jobs to the caller's deadline (commit 5ba2b78c8). The outputs were then fetched with `lerobot-probe.mjs --collect`. Kepler's own GPU count recorded 0.5 h for the probe; the real use was about 0.8 h.
