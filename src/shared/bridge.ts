@@ -32,6 +32,7 @@ import type { Comparison } from '../main/model-test/score.ts';
 import type { SignedModelTest } from '../main/model-test/sign.ts';
 import type { DatasetQuality, EpisodeSignal } from '../main/data/quality.ts';
 import type { OrgReading } from '../main/org/index.ts';
+import type { WatchView } from '../main/watch/checkpoints.ts';
 import type { ProfileDeletion, ProfileExport } from '../main/profile/index.ts';
 import type { ExcludeAnswer } from '../main/ipc/data.ts';
 import type { NewVersionAnswer } from '../main/data/edit.ts';
@@ -803,6 +804,11 @@ export interface KeplerBridge {
     readonly project?: string | null;
   }): Promise<ModelTestRecord>;
   modelTestList(): Promise<ModelTestRecord[]>;
+  /** K31: the checkpoint regression watch: each new checkpoint tested against the one before. */
+  watchList?(): Promise<WatchView[]>;
+  watchAdd?(request: { readonly runDir: string; readonly benchmark: string; readonly episodes: number; readonly runner: 'local' | 'ssh'; readonly host?: string; readonly trustRemoteCode?: boolean }): Promise<unknown>;
+  watchRemove?(request: { readonly id: string }): Promise<void>;
+  watchTick?(): Promise<WatchView[]>;
   /** K31 (DX-D3): the real results Kepler ships; ids start with `example-`. */
   modelTestExamples?(): Promise<ModelTestRecord[]>;
   modelTestCancel(request: { readonly id: string }): Promise<ModelTestRecord>;

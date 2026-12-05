@@ -874,6 +874,19 @@ const bridge: KeplerBridge = {
   modelTestStart(request) {
     return ipcRenderer.invoke('kepler:model-test:start', request);
   },
+  /** K31: the checkpoint regression watch. */
+  watchList() {
+    return ipcRenderer.invoke('kepler:watch:list');
+  },
+  watchAdd(request) {
+    return ipcRenderer.invoke('kepler:watch:add', request);
+  },
+  watchRemove(request) {
+    return ipcRenderer.invoke('kepler:watch:remove', request);
+  },
+  watchTick() {
+    return ipcRenderer.invoke('kepler:watch:tick');
+  },
   modelTestExamples() {
     return ipcRenderer.invoke('kepler:model-test:examples');
   },

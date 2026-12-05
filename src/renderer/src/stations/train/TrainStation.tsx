@@ -24,6 +24,7 @@ import { applyIntent, initialState, type DeployIntent } from '@renderer/stations
 import { deployFromHash } from '@renderer/stations/deploy/deploy-fixtures';
 import { useStationKeys } from '@renderer/components/station-keys';
 import { FineTuneSheet } from './FineTune';
+import { useWatches, WatchList, WatchRunSheet } from './WatchRun';
 
 const STATION = stationById('train');
 
@@ -43,6 +44,8 @@ const NO_EPISODES: readonly number[] = [];
  * still standing here.
  */
 export function TrainStation(): JSX.Element {
+  /** K31: watched training runs, each new checkpoint tested against the one before. */
+  const watches = useWatches();
   /** A resume from the shelf is a fit that carries the checkpoint's own path. */
   const resumeFrom = (cell: { readonly path: string }): void => {
     setResumed(cell.path);
@@ -233,7 +236,14 @@ export function TrainStation(): JSX.Element {
           {STATION.title}
         </h1>
         <FineTuneSheet />
+        <WatchRunSheet onAdded={watches.refresh} />
       </div>
+      <WatchList
+        views={watches.views}
+        onRemove={(id) => {
+          void window.kepler?.watchRemove?.({ id }).then(watches.refresh);
+        }}
+      />
 
       <div className="code-views" role="tablist" aria-label="Train views">
         <button

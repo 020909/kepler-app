@@ -479,3 +479,18 @@
   font-size: var(--type-caption);
   white-space: nowrap;
 }
+
+/* K31: a watched training run, one line per checkpoint. */
+.watch-run + .watch-run {
+  margin-top: var(--space-12);
+}
+
+.watch-run .model-test-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.model-test-row[data-watch-verdict='regression'] .model-test-row-line {
+  color: var(--fail);
+}

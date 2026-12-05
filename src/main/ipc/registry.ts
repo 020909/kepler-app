@@ -115,6 +115,7 @@ import {
 } from '../ipc.ts';
 import { modelTestTools, registerModelTestIpc } from './model-test.ts';
 import { registerProfileIpc } from './profile.ts';
+import { registerWatchIpc, watchTools } from './watch.ts';
 
 export interface IpcRegistrar {
   /** The group's name, so a failure names the lane it belongs to rather than a channel number. */
@@ -428,6 +429,12 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
       name: 'model-test',
       register: (ipcMain) => registerModelTestIpc(ipcMain, { userData: deps.userData, simRoot: deps.simRoot, attempts: deps.attempts }),
       tools: modelTestTools({ userData: deps.userData, simRoot: deps.simRoot, attempts: deps.attempts }),
+    },
+    /** K31: every new checkpoint of a watched run tested against the one before, paired. */
+    {
+      name: 'watch',
+      register: (ipcMain) => registerWatchIpc(ipcMain, { userData: deps.userData, simRoot: deps.simRoot, attempts: deps.attempts }),
+      tools: watchTools({ userData: deps.userData, simRoot: deps.simRoot, attempts: deps.attempts }),
     },
     { name: 'registry', register: (ipcMain) => registerRegistryIpc(ipcMain, deps.userData) },
     { name: 'intake', register: (ipcMain) => registerIntakeIpc(ipcMain, deps.userData, deps.intakeProgress) },
