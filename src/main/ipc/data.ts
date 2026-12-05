@@ -1,5 +1,6 @@
 import { anyDatasetQuality } from '../data/any.ts';
-import { isZarrDataset, readZarrDataset } from '../data/zarr.ts';
+import { isZarrDataset, readZarrDataset, zarrFrameAt } from '../data/zarr.ts';
+import { pngDataUrl } from '../data/png.ts';
 import { userInfo } from 'node:os';
 import path from 'node:path';
 import type { IpcMain } from 'electron';
@@ -10,7 +11,7 @@ import { recordExclusion } from '../exclusions/index.ts';
 import { planNewVersion, writeNewVersion, type NewVersionAnswer } from '../data/edit.ts';
 import { diffDatasets, type DatasetDiff } from '../data/diff.ts';
 import { isMcapRecording, mcapCameras, mcapFiles, mcapFrameAt, readMcapRecording } from '../data/mcap.ts';
-import { isHdf5Dataset, readHdf5Dataset } from '../data/hdf5.ts';
+import { hdf5FrameAt, isHdf5Dataset, readHdf5Dataset } from '../data/hdf5.ts';
 import { signalsOf } from '../data/recordings.ts';
 import { isRldsDataset, readRldsDataset } from '../data/rlds.ts';
 import { readEpisodeSignals, type EpisodeSignal } from '../data/quality.ts';
@@ -87,6 +88,15 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
   /** One episode's recorded timestamps, states and actions, for the joint plot under the video. */
   ipcMain.handle(DATA_FRAME, async (_event, raw: { root?: unknown; episode?: unknown; seconds?: unknown; topic?: unknown }): Promise<{ topic: string; cameras: string[]; dataUrl: string; at: number } | null> => {
     if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;
+    const seconds0 = Number(raw.seconds);
+    const when = Number.isFinite(seconds0) ? seconds0 : 0;
+    const camera = typeof raw.topic === 'string' ? raw.topic : undefined;
+    /** K31: datasets that store cameras as arrays (HDF5, Zarr) are encoded to PNG one frame at a time. */
+    if ((await isZarrDataset(raw.root)) || (await isHdf5Dataset(raw.root))) {
+      const read = (await isZarrDataset(raw.root)) ? zarrFrameAt : hdf5FrameAt;
+      const frame = await read(raw.root, Number(raw.episode), when, camera).catch(() => null);
+      return frame === null ? null : { topic: frame.topic, cameras: frame.cameras, dataUrl: pngDataUrl(frame.png), at: frame.at };
+    }
     if (!(await isMcapRecording(raw.root))) return null;
     const files = await mcapFiles(raw.root);
     const file = files[Number(raw.episode)];

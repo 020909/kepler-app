@@ -560,8 +560,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
             Demo pose · the recording is plotted below
           </p>
           <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={arrivalOffset} />
-          {/* K31: a ROS 2 recording's own camera, scrubbed beside its joints. */}
-          {dataset.status === 'ready' && dataset.index.info.codebaseVersion === 'mcap' ? (
+          {/* K31: a recording's own camera (ROS 2 bags, HDF5, Zarr), scrubbed beside its joints. */}
+          {dataset.status === 'ready' && ['mcap', 'hdf5', 'zarr'].includes(dataset.index.info.codebaseVersion) ? (
             <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} />
           ) : null}
           {streams.length > 0 ? (

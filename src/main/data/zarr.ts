@@ -405,3 +405,51 @@ export async function readZarrDataset(root: string): Promise<Recording> {
     await store.close();
   }
 }
+
+// Camera frames (K31) ------------------------------------------------------------------------------
+
+/** The camera frame at `seconds` into a Zarr episode, from image arrays (time, height, width, 3 or 1) of uint8. */
+export async function zarrFrameAt(root: string, episode: number, seconds: number, camera?: string): Promise<{ topic: string; cameras: string[]; png: Uint8Array; at: number } | null> {
+  const { encodePng } = await import('./png.ts');
+  const store = await storeFor(root);
+  if (store === null) return null;
+  try {
+    const keys = await store.keys();
+    const names = keys
+      .filter((key) => key.startsWith('data/') && key.endsWith('/.zarray'))
+      .map((key) => key.slice('data/'.length, -'/.zarray'.length))
+      .filter((name) => !name.includes('/'))
+      .sort();
+    const cameras: { name: string; meta: ArrayMeta }[] = [];
+    for (const name of names) {
+      const meta = await arrayMeta(store, `data/${name}`);
+      if (meta !== null && meta.shape.length === 4 && (meta.shape[3] === 3 || meta.shape[3] === 1) && /^[|<]u1$/.test(meta.dtype)) cameras.push({ name: `data/${name}`, meta });
+    }
+    const chosen = cameras.find((one) => one.name === camera) ?? cameras[0];
+    if (chosen === undefined) return null;
+    const endsMeta = await arrayMeta(store, 'meta/episode_ends');
+    const ends = endsMeta === null ? [chosen.meta.shape[0]!] : (await readArray(store, 'meta/episode_ends', endsMeta)).map((row) => row[0]!);
+    const from = episode === 0 ? 0 : (ends[episode - 1] ?? 0);
+    const to = ends[episode];
+    if (to === undefined || to <= from) return null;
+    const attrs = await store.get('.zattrs');
+    const declared = attrs === null ? NaN : Number((JSON.parse(Buffer.from(attrs).toString('utf8')) as { fps?: unknown }).fps);
+    const fps = Number.isFinite(declared) && declared > 0 ? declared : names.some((name) => name.startsWith('robot0_')) ? 60 : 10;
+    const offset = Math.max(0, Math.min(to - from - 1, Math.round(seconds * fps)));
+    const row = from + offset;
+    const [, height, width, channels] = chosen.meta.shape as [number, number, number, number];
+    const [chunkRows, chunkH, chunkW, chunkC] = chosen.meta.chunks as [number, number, number, number];
+    if (chunkH !== height || chunkW !== width || chunkC !== channels) throw new Error(`${chosen.name} is chunked inside a frame, which Kepler does not read for frames`);
+    if (chosen.meta.filters !== null && chosen.meta.filters !== undefined) throw new Error(`${chosen.name} uses Zarr filters, which Kepler does not read yet`);
+    const separator = chosen.meta.dimension_separator ?? '.';
+    const chunkIndex = Math.floor(row / chunkRows);
+    const raw = await store.get(`${chosen.name}/${String(chunkIndex)}${separator}0${separator}0${separator}0`);
+    if (raw === null) return null;
+    const bytes = decompress(chosen.meta.compressor, raw);
+    const size = height * width * channels;
+    const start = (row - chunkIndex * chunkRows) * size;
+    return { topic: chosen.name, cameras: cameras.map((one) => one.name), png: encodePng(width, height, channels as 1 | 3, bytes.subarray(start, start + size)), at: offset / fps };
+  } finally {
+    await store.close();
+  }
+}

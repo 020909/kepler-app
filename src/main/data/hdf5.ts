@@ -206,3 +206,63 @@ export async function hdf5Quality(root: string, budgetMs = 20_000): Promise<Data
 export async function hdf5DatasetIndex(root: string): Promise<DatasetIndex> {
   return recordingIndex(await readHdf5Dataset(root, 60_000));
 }
+
+// Camera frames (K31) ------------------------------------------------------------------------------
+
+/** Image datasets in an episode: uint8, (frames, height, width, 3 or 1) under obs/observations. */
+function cameraDatasets(group: H5Group): { name: string; data: H5Dataset & { slice(ranges: number[][]): unknown } }[] {
+  const found: { name: string; data: H5Dataset & { slice(ranges: number[][]): unknown } }[] = [];
+  const walk = (node: H5Group, prefix: string, depth: number): void => {
+    for (const key of node.keys()) {
+      const value = node.get(key);
+      const name = prefix === '' ? key : `${prefix}/${key}`;
+      const shape = isDataset(value) ? (value.shape ?? []) : [];
+      if (isDataset(value) && shape.length === 4 && (shape[3] === 3 || shape[3] === 1) && /u?int8|<B|\|u1|B$/.test(String((value as { dtype?: unknown }).dtype ?? ''))) {
+        found.push({ name, data: value as H5Dataset & { slice(ranges: number[][]): unknown } });
+      } else if (isGroup(value) && depth < 3) walk(value, name, depth + 1);
+    }
+  };
+  for (const root of ['obs', 'observations', 'observation']) {
+    const node = child(group, root);
+    if (isGroup(node)) walk(node, root, 0);
+  }
+  return found.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Episode i's group, in the order readHdf5Dataset lists episodes, opened for `use`. */
+async function withEpisode<T>(root: string, episode: number, use: (group: H5Group, fps: number) => T): Promise<T | null> {
+  const library = await h5();
+  let index = 0;
+  for (const file of await hdf5Files(root)) {
+    const handle = new library.File(file, 'r') as unknown as H5Group & { close(): void };
+    try {
+      const data = child(handle, 'data');
+      const demos = isGroup(data) ? data.keys().filter((key) => /^demo_?\d+$/.test(key)).sort((a, b) => Number(a.replace(/\D/g, '')) - Number(b.replace(/\D/g, ''))) : [];
+      if (demos.length > 0) {
+        /** The layout's usual rate when the file declares none, as readHdf5Dataset assumes. */
+        if (episode < index + demos.length) return use((data as H5Group).get(demos[episode - index]!) as H5Group, attributeRate(data, handle) ?? 20);
+        index += demos.length;
+      } else {
+        if (episode === index) return use(handle, attributeRate(handle) ?? (child(handle, 'observation') !== null ? 15 : 50));
+        index += 1;
+      }
+    } finally {
+      handle.close();
+    }
+  }
+  return null;
+}
+
+/** The camera frame at `seconds` into an HDF5 episode, encoded as PNG; null without an image dataset. */
+export async function hdf5FrameAt(root: string, episode: number, seconds: number, camera?: string): Promise<{ topic: string; cameras: string[]; png: Uint8Array; at: number } | null> {
+  const { encodePng } = await import('./png.ts');
+  return withEpisode(root, episode, (group, fps) => {
+    const cameras = cameraDatasets(group);
+    const chosen = cameras.find((one) => one.name === camera) ?? cameras[0];
+    if (chosen === undefined) return null;
+    const [frames, height, width, channels] = chosen.data.shape as [number, number, number, number];
+    const row = Math.max(0, Math.min(frames - 1, Math.round(seconds * fps)));
+    const pixels = chosen.data.slice([[row, row + 1]]) as Uint8Array;
+    return { topic: chosen.name, cameras: cameras.map((one) => one.name), png: encodePng(width, height, channels as 1 | 3, new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength)), at: row / fps };
+  });
+}
