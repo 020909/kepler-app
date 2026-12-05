@@ -124,7 +124,7 @@ const EpisodeTableRow = memo(function EpisodeTableRow({
           <span className="flag-fail">fail</span>
         )}
       </span>
-      <span className="episode-cell episode-number">{row.cameras}</span>
+      <span className="episode-cell episode-number" title={row.cameras === null ? 'This recording keeps its cameras in its own topics or arrays; select the episode to see them beside the plot' : undefined}>{row.cameras ?? '—'}</span>
       <span className="episode-cell episode-digest mono">
         {digest === null ? <span className="unmeasured">unknown</span> : `b3:${digest}`}
       </span>

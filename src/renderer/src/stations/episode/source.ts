@@ -21,7 +21,8 @@ export interface EpisodeRow {
   readonly length: number;
   /** The verdict an evaluation scored, or null when nothing has scored this row. */
   readonly success: boolean | null;
-  readonly cameras: number;
+  /** Video streams; null for a recording, whose cameras live in its own topics or arrays (shown beside the plot). */
+  readonly cameras: number | null;
   /** The digest of the episode's decoded initial state, once the ingest has hashed it. */
   readonly initialState: string | null;
   /** The dataset revision this row was read from, when the reader knows it. */
@@ -42,7 +43,8 @@ export type EpisodeOrder = 'index' | 'length' | 'evidence';
 
 const NONE: ReadonlySet<number> = new Set();
 
-function camerasOf(index: DatasetIndex, episode: Episode): number {
+function camerasOf(index: DatasetIndex, episode: Episode): number | null {
+  if (['mcap', 'hdf5', 'rlds', 'zarr'].includes(index.info.codebaseVersion)) return null;
   const inEpisode = Object.keys(episode.videos).length;
   return inEpisode > 0 ? inEpisode : index.info.videoKeys.length;
 }
