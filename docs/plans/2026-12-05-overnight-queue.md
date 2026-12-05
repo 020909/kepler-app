@@ -15,7 +15,7 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 7. [x] **docs** (e18fa6e90): a one-page "Kepler for robotics teams" (what it reads, what it runs, what it decides), in plain words.
 8. [x] **Research refresh** if time is left: what robotics teams complain about in evaluation and data tooling this month; adjust the queue.
 
-9. [ ] **Real-robot trials in Kepler**: an operator records success per (task, seed) for a checkpoint on the real robot (keyboard: S / F / skip), saved as rows; the same interval, comparison and watch apply to real results.
+9. [x] **Real-robot trials in Kepler** (cd95c61b6): an operator records success per (task, seed) for a checkpoint on the real robot (keyboard: S / F / skip), saved as rows; the same interval, comparison and watch apply to real results.
 10. [x] **Sim vs real agreement** (3927d410f): for checkpoints tested in both, report whether simulation ranks them as the real robot does (Kendall's tau and how often sim would have picked the same checkpoint), so a team knows how far to trust its simulator.
 11. [x] **Real intervals tightened by simulation** (0c1e60be2): prediction-powered inference, many sim trials plus a few real ones on the same seeds give a narrower, still valid real success interval (after arXiv 2510.04354); implemented in the stats sidecar with tests.
 
@@ -33,3 +33,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 01:18 EST · 8 Research refresh · Foxglove added an agent/MCP and recording comparison (Aug 2026), Rerun 0.32 a multithreaded MCAP decoder; research's open problem is sim-to-real agreement. Added items 9-11 (real trials, sim-real agreement, prediction-powered intervals).
 - 01:31 EST · 11 PPI · real success rate tightened by simulation on the same seeds, PPI++ in the Rust sidecar; a faithful simulator narrows the interval about 1.5×, a misleading one is ignored · 0c1e60be2
 - 01:31 EST · 10 Sim-real agreement · Kendall's tau-b across checkpoints and whether sim picks the robot's best · 3927d410f
+- 01:40 item 9 done (cd95c61b6): Evaluate's Real robot… sheet, recordReal, real runs pair on shared starts; gate 3253 passed. openpi probe still queued for a T4 (53 min).
