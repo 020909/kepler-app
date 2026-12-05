@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, Menu, protocol, shell, type WebContents } from 'electron';
 import { guardedIpc } from './ipc/trusted.ts';
+import { isOwnPage, isSafeExternalUrl } from './external-links.ts';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
@@ -348,8 +349,14 @@ function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow 
   }
 
   window.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url);
+    if (isSafeExternalUrl(url)) void shell.openExternal(url);
     return { action: 'deny' };
+  });
+  /** Beta security review: the window never leaves Kepler's own page; a web link goes to the browser. */
+  window.webContents.on('will-navigate', (event, url) => {
+    if (isOwnPage(url, window.webContents.getURL())) return;
+    event.preventDefault();
+    if (isSafeExternalUrl(url)) void shell.openExternal(url);
   });
 
   /**

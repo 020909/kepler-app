@@ -81,6 +81,13 @@ export async function answerMedia(request: { url: string; headers: Record<string
   if (file === null) {
     return { status: 404, headers: {}, body: null };
   }
+  /**
+   * Beta security review: the scheme answers video and pictures only. It served any file on disk to
+   * any page with CORS open; Kepler's own window asks only for these, so nothing else is answered.
+   */
+  if (!MEDIA_TYPES.has(path.extname(file).toLowerCase())) {
+    return { status: 403, headers: {}, body: null };
+  }
   const info = await stat(file).catch(() => null);
   if (info === null || !info.isFile()) {
     return { status: 404, headers: {}, body: null };
@@ -107,6 +114,8 @@ export async function answerMedia(request: { url: string; headers: Record<string
     body: Readable.toWeb(createReadStream(file, { start: range.start, end: range.end })) as ReadableStream,
   };
 }
+
+const MEDIA_TYPES: ReadonlySet<string> = new Set(['.mp4', '.m4v', '.webm', '.png', '.jpg', '.jpeg']);
 
 function typeOf(file: string): string {
   const extension = path.extname(file).toLowerCase();
