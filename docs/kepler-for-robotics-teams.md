@@ -1,0 +1,45 @@
+# Kepler for robotics teams
+
+Kepler is the place a robot-learning team decides which model ships. It reads the data you already record, tests the models you already serve, and tells you whether a change made the robot better: with an honest range, on the same episodes, and with a record anyone can check.
+
+## It reads your data as it is
+
+| You record | Kepler opens it |
+|---|---|
+| ROS 2 bags in MCAP (the ROS 2 and Isaac ROS default) | one episode per recording; joint states and commands found by topic |
+| HDF5: robomimic, LIBERO, ALOHA / ACT, DROID | demos or one file per episode; actions and joint state found by name |
+| RLDS / Open X-Embodiment | TFDS shards read directly, no TensorFlow |
+| LeRobot datasets | natively |
+
+Every dataset is ranked worst first for idle time, frozen joints, jerky or shaky motion, dropped frames and clipped commands. You can then leave episodes out of a new version and compare two versions.
+
+## It tests your model where it runs
+
+- **A model you serve:** openpi's WebSocket server (pi0, pi05, anything wrapped with `policy-websocket`) or NVIDIA GR00T's ZeroMQ server. Kepler connects as a client and runs it on any gymnasium simulator: MuJoCo, ManiSkill, gym-aloha, or your own package.
+- **A checkpoint on disk:** a LeRobot checkpoint folder, pinned by a hash of its files.
+- **A model on the Hugging Face Hub:** pinned to the exact commit.
+- **Your own eval script:** any framework and any simulator. It writes one line per episode (`task, episode, seed, success`), and Kepler judges the results.
+- **Results from Inspect Robots:** import its logs.
+
+Jobs run where you choose: this machine, your GPU box over SSH (keys only), or a free Kaggle T4. Kaggle use is counted against the week's quota.
+
+## It tells you what changed
+
+- **An honest range:** success rate with a 95% interval, clustered by task, so 10 tasks × 5 episodes is not treated as 50 independent tries.
+- **Same-episode comparisons:** two models on the same starts, compared pair by pair, stopping as soon as the answer is clear so you spend less GPU time.
+- **Simulator faults kept apart:** a reset that started the robot inside the object is reported separately, not blamed on the model.
+- **A checkpoint regression watch:** each new checkpoint is tested against the last on the same episodes. "Regression" appears only when the interval says so, never from one noisy number.
+- **Signed results:** a bundle anyone can verify offline with `node bin/kepler-verify.mjs`.
+
+## It fits how teams work
+
+- **An agent:** asks before it spends GPU time.
+- **An MCP server:** for Claude Code, Cursor and other agents.
+- **An organisation policy file:** which models, which providers, whether jobs may leave the machine, and who may arm hardware.
+- **Local-first:** nothing leaves the machine unless you send it.
+
+## Where it is honest about its limits
+
+- **Unverified setups:** a pairing Kepler has not run end to end and matched against a published number is labelled *Unverified setup* and can't be signed.
+- **Real-world checks so far:** LeRobot models on Kaggle, and the served-model path against stand-ins for openpi and GR00T. A test against a real openpi server is running now.
+- **Not built yet:** training over SSH, and Slurm clusters.
