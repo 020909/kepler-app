@@ -13,7 +13,7 @@ import { diffDatasets, type DatasetDiff } from '../data/diff.ts';
 import { isMcapRecording, mcapCameras, mcapFiles, mcapFrameAt, readMcapRecording } from '../data/mcap.ts';
 import { hdf5FrameAt, isHdf5Dataset, readHdf5Dataset } from '../data/hdf5.ts';
 import { signalsOf } from '../data/recordings.ts';
-import { isRldsDataset, readRldsDataset } from '../data/rlds.ts';
+import { isRldsDataset, readRldsDataset, rldsFrameAt } from '../data/rlds.ts';
 import { readEpisodeSignals, type EpisodeSignal } from '../data/quality.ts';
 import type { ExclusionReason } from '../../shared/exclusion.ts';
 
@@ -96,6 +96,10 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
       const read = (await isZarrDataset(raw.root)) ? zarrFrameAt : hdf5FrameAt;
       const frame = await read(raw.root, Number(raw.episode), when, camera).catch(() => null);
       return frame === null ? null : { topic: frame.topic, cameras: frame.cameras, dataUrl: pngDataUrl(frame.png), at: frame.at };
+    }
+    if (await isRldsDataset(raw.root)) {
+      const frame = await rldsFrameAt(raw.root, Number(raw.episode), when, camera).catch(() => null);
+      return frame === null ? null : { topic: frame.topic, cameras: frame.cameras, dataUrl: `data:${frame.mime};base64,${Buffer.from(frame.bytes).toString('base64')}`, at: frame.at };
     }
     if (!(await isMcapRecording(raw.root))) return null;
     const files = await mcapFiles(raw.root);

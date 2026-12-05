@@ -270,15 +270,48 @@ function episodeOf(features: Map<string, FeatureValue>, name: string, fps: numbe
   };
 }
 
+/** The rate dataset_info.json declares beside the shards, or null. */
+async function declaredRate(shards: readonly string[]): Promise<number | null> {
+  const info = shards[0] === undefined ? null : await readFile(path.join(path.dirname(shards[0]), 'dataset_info.json'), 'utf8').catch(() => null);
+  if (info === null) return null;
+  const match = /"(?:control_frequency|fps|frequency_hz)"\s*:\s*"?([\d.]+)/.exec(info);
+  return match !== null && Number(match[1]) > 0 ? Number(match[1]) : null;
+}
+
+/**
+ * K31: an RLDS episode's camera frame at `seconds`. RLDS stores each step's image as encoded bytes
+ * (JPEG or PNG) under steps/observation/<camera>, so the frame is returned exactly as stored.
+ */
+export async function rldsFrameAt(root: string, episode: number, seconds: number, camera?: string): Promise<{ topic: string; cameras: string[]; mime: 'image/jpeg' | 'image/png'; bytes: Uint8Array; at: number } | null> {
+  const shards = await rldsShards(root);
+  const rate = (await declaredRate(shards)) ?? 10;
+  let index = 0;
+  for (const shard of shards) {
+    const buffer = new Uint8Array(await readFile(shard));
+    for (const record of tfrecords(buffer, path.basename(shard))) {
+      const features = parseExample(record);
+      if (episodeOf(features, '', rate) === null) continue;
+      if (index !== episode) {
+        index += 1;
+        continue;
+      }
+      const steps = features.get('steps/is_first')?.ints?.length ?? features.get('steps/is_last')?.ints?.length ?? 0;
+      const looksLikeImage = (bytes: Uint8Array | undefined): boolean => bytes !== undefined && bytes.length > 4 && ((bytes[0] === 0xff && bytes[1] === 0xd8) || (bytes[0] === 0x89 && bytes[1] === 0x50));
+      const cameras = [...features.keys()].filter((key) => key.startsWith('steps/observation/') && (features.get(key)?.bytes?.length ?? 0) === steps && looksLikeImage(features.get(key)?.bytes?.[0])).sort();
+      const chosen = cameras.find((key) => key === camera) ?? cameras.find((key) => /image$|rgb$/.test(key)) ?? cameras[0];
+      if (chosen === undefined) return null;
+      const row = Math.max(0, Math.min(steps - 1, Math.round(seconds * rate)));
+      const bytes = features.get(chosen)!.bytes![row]!;
+      return { topic: chosen, cameras, mime: bytes[0] === 0x89 ? 'image/png' : 'image/jpeg', bytes, at: row / rate };
+    }
+  }
+  return null;
+}
+
 export async function readRldsDataset(root: string, budgetMs = 20_000): Promise<Recording> {
   const started = Date.now();
   const shards = await rldsShards(root);
-  let fps: number | null = null;
-  const info = shards[0] === undefined ? null : await readFile(path.join(path.dirname(shards[0]), 'dataset_info.json'), 'utf8').catch(() => null);
-  if (info !== null) {
-    const match = /"(?:control_frequency|fps|frequency_hz)"\s*:\s*"?([\d.]+)/.exec(info);
-    if (match !== null && Number(match[1]) > 0) fps = Number(match[1]);
-  }
+  const fps = await declaredRate(shards);
   const rate = fps ?? 10;
   const episodes: RecordedEpisode[] = [];
   let source = '';

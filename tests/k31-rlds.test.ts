@@ -6,7 +6,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { crc32c, maskedCrc, parseExample, readRldsDataset, rldsDatasetIndex, rldsQuality, tfrecords } from '../src/main/data/rlds.ts';
+import { crc32c, maskedCrc, parseExample, readRldsDataset, rldsDatasetIndex, rldsFrameAt, rldsQuality, tfrecords } from '../src/main/data/rlds.ts';
+import { encodePng } from '../src/main/data/png.ts';
 import { openDataset } from '../src/main/ipc/helpers.ts';
 
 // A minimal protobuf writer for tf.train.Example ---------------------------------------------------
@@ -107,5 +108,33 @@ describe('RLDS / Open X-Embodiment', () => {
     expect(flags.get(5)).toContain('idle');
     expect((await rldsDatasetIndex(root)).info.codebaseVersion).toBe('rlds');
     expect((await openDataset(root)).episodes).toHaveLength(6);
+  });
+
+  it("shows each step's camera image as stored, at the episode's time", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'kepler-rlds-camera-'));
+    mkdirSync(root, { recursive: true });
+    writeFileSync(path.join(root, 'dataset_info.json'), JSON.stringify({ name: 'cams', fps: 5 }));
+    /** Frame f of an episode is a 4x2 grey PNG whose first pixel is f * 10. */
+    const take = (steps: number): Uint8Array => {
+      const frames = Array.from({ length: steps }, (_, f) => encodePng(4, 2, 1, new Uint8Array(8).fill(0).map((_, i) => (i === 0 ? f * 10 : 0))));
+      return example({
+        'steps/is_first': intList(Array.from({ length: steps }, (_, i) => (i === 0 ? 1 : 0))),
+        'steps/observation/image': bytesList(frames),
+        'steps/observation/wrist_image': bytesList(frames),
+        'steps/observation/state': floatList(Array.from({ length: steps * 2 }, (_, i) => Math.sin(i))),
+        'steps/action': floatList(Array.from({ length: steps * 2 }, (_, i) => Math.cos(i))),
+      });
+    };
+    writeFileSync(path.join(root, 'cams-train.tfrecord-00000-of-00001'), shard([take(10), take(20)]));
+    const frame = (await rldsFrameAt(root, 1, 1.2))!;
+    expect(frame.cameras).toEqual(['steps/observation/image', 'steps/observation/wrist_image']);
+    expect(frame.topic).toBe('steps/observation/image');
+    expect(frame.mime).toBe('image/png');
+    expect(frame.at).toBe(1.2);
+    /** Step 6 at 5 Hz: the PNG is returned byte for byte as stored. */
+    expect(Buffer.from(frame.bytes).equals(Buffer.from(encodePng(4, 2, 1, new Uint8Array(8).map((_, i) => (i === 0 ? 60 : 0)))))).toBe(true);
+    expect((await rldsFrameAt(root, 0, 99))!.at).toBe(1.8);
+    expect((await rldsFrameAt(root, 0, 0, 'steps/observation/wrist_image'))!.topic).toBe('steps/observation/wrist_image');
+    expect(await rldsFrameAt(root, 5, 0)).toBeNull();
   });
 });
