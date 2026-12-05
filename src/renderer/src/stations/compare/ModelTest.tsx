@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { mediaUrl } from '../../../../shared/media.ts';
 import { refusalSentence } from '../../../../shared/refusal.ts';
-import { BENCHMARKS, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
+import { BENCHMARKS, isLocalCheckpoint, modelLabel, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
 import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-test/kaggle-eval.ts';
 import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
 import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
@@ -82,13 +82,15 @@ export function ModelTestSheet(props: {
   const pick = useCallback(
     async (id: string): Promise<void> => {
       setModel(id);
+      if (isLocalCheckpoint(id)) setRunner('ssh');
       setChecks({});
       setBenchmark(null);
       setNote(null);
       if (typeof bridge?.modelTestCheck !== 'function') return;
       const answers = await Promise.all(
         BENCHMARKS.map(async (entry) => {
-          const request: ModelTestRequest = { modelId: id, revision: null, benchmark: entry.id, episodes: entry.tasks === 1 ? 50 : 5, seed: 1000, runner: 'kaggle' };
+          /** A checkpoint on this Mac is checked as a local run: Kaggle could never see it. */
+          const request: ModelTestRequest = { modelId: id, revision: null, benchmark: entry.id, episodes: entry.tasks === 1 ? 50 : 5, seed: 1000, runner: isLocalCheckpoint(id) ? 'local' : 'kaggle' };
           try {
             return [entry.id, await bridge.modelTestCheck({ request, compareWith: props.compareWith ?? null })] as const;
           } catch (error) {
@@ -146,6 +148,31 @@ export function ModelTestSheet(props: {
           setModel(null);
         }}
       />
+      {/* K31: a checkpoint from your own training run, not only a Hub model. */}
+      {typeof bridge?.openFolder !== 'function' ? null : (
+        <button
+          type="button"
+          className="model-test-local"
+          data-model-test-local
+          title="A LeRobot checkpoint folder from your own training run (checkpoints/<step>/pretrained_model). It runs on your machine over SSH or on this one; Kaggle cannot see files here."
+          onClick={() => {
+            void bridge.openFolder().then((folder) => {
+              if (folder !== null) {
+                setQuery('');
+                void pick(folder);
+              }
+            }).catch((error: unknown) => setNote(refusalSentence(error)));
+          }}
+        >
+          Checkpoint on this Mac…
+        </button>
+      )}
+      {model !== null && isLocalCheckpoint(model) ? (
+        <p className="model-test-model model-test-model-local" aria-pressed="true" data-model-test-model={model} title={model}>
+          <span className="model-test-model-id">{modelLabel(model)}</span>
+          <span className="model-test-model-line">checkpoint on this Mac · pinned by its bytes</span>
+        </p>
+      ) : null}
       {searchNote === null ? null : <p className="model-test-note" title={searchNote}>{searchNote}</p>}
       <ul className="model-test-models" aria-label="Models">
         {(model === null ? results : results.filter((card) => card.id === model)).map((card) => (
@@ -311,7 +338,7 @@ export function ModelTestRuns(props: {
           <li key={run.id}>
             <button type="button" className="model-test-row" aria-pressed={props.selected === run.id} data-model-test-run-row={run.state} onClick={() => props.onSelect(run.id)} title={run.sentence}>
               <span className="model-test-dot" data-state={run.state} aria-hidden="true" />
-              <span className="model-test-row-model">{run.compareWith === null ? run.request.modelId : `${run.request.modelId} vs ${run.compareWith}`}</span>
+              <span className="model-test-row-model">{run.compareWith === null ? modelLabel(run.request.modelId) : `${modelLabel(run.request.modelId)} vs ${modelLabel(run.compareWith)}`}</span>
               <span className="model-test-row-line">{`${BENCHMARKS.find((entry) => entry.id === run.request.benchmark)?.title ?? run.request.benchmark} · ${run.line}`}</span>
             </button>
           </li>
@@ -374,7 +401,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
     <section className="model-test-result" data-model-test-result={run.state} aria-label="Model test result">
       <header className="model-test-result-head">
         <div className="model-test-result-title">
-          <p className="model-test-label">{run.compareWith === null ? run.request.modelId : `${run.request.modelId} vs ${run.compareWith}`}</p>
+          <p className="model-test-label" title={run.compareWith === null ? run.request.modelId : `${run.request.modelId} vs ${run.compareWith}`}>{run.compareWith === null ? modelLabel(run.request.modelId) : `${modelLabel(run.request.modelId)} vs ${modelLabel(run.compareWith)}`}</p>
           <p
             className="model-test-result-scope"
             data-model-test-setup={run.verified ? 'verified' : 'unverified'}

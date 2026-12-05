@@ -180,6 +180,24 @@ export interface ModelTestRun {
  */
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/;
 
+/**
+ * K31: a LeRobot checkpoint on this machine, by absolute path (the `pretrained_model` folder a
+ * training run writes, or its parent). It is pinned by a content hash rather than a Hub commit.
+ */
+export function isLocalCheckpoint(value: string): boolean {
+  return value.startsWith('/') && !value.split('/').includes('..') && !/[\0\n"'`$\\]/.test(value) && value.length < 1024;
+}
+
+/** A short name for a model on screen: the Hub id, or a checkpoint's run and step. */
+export function modelLabel(id: string): string {
+  if (!isLocalCheckpoint(id)) return id;
+  const parts = id.replace(/\/+$/, '').split('/').filter((part) => part !== '' && part !== 'pretrained_model' && part !== 'checkpoints');
+  return parts.slice(-2).join('/');
+}
+
+/** The pin a local checkpoint carries in place of a Hub commit. */
+export const LOCAL_PIN = /^sha256:[0-9a-f]{64}$/;
+
 export function isModelId(value: string): boolean {
   return MODEL_ID.test(value) && !value.includes('..');
 }
@@ -206,7 +224,10 @@ export function estimateGpuMinutes(benchmark: Benchmark, episodesPerTask: number
 
 /** Why a request cannot be run as written, or null when it can. One sentence. */
 export function requestRefusal(request: ModelTestRequest): string | null {
-  if (!isModelId(request.modelId)) return `"${request.modelId}" is not a Hugging Face model id (owner/name).`;
+  if (!isModelId(request.modelId) && !isLocalCheckpoint(request.modelId)) return `"${request.modelId}" is not a Hugging Face model id (owner/name) or a checkpoint folder on this machine.`;
+  if (isLocalCheckpoint(request.modelId) && request.runner === 'kaggle') {
+    return "Kaggle can't see a checkpoint on this machine: run it on Your machine (SSH) or this machine, or push it to the Hub first.";
+  }
   if (request.revision !== null && !isRevision(request.revision)) return `"${request.revision}" is not a Hub commit.`;
   const benchmark = benchmarkById(request.benchmark);
   if (benchmark === null) return `Kepler has no benchmark called "${request.benchmark}".`;

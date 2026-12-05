@@ -102,6 +102,8 @@ export interface SshDriverOptions {
   /** The `ssh` program; a test passes a stand-in that runs the command on this machine. */
   readonly ssh?: string;
   readonly timeoutMs?: number;
+  /** K31: checkpoint folders on this machine to send with the job, one per model label. */
+  readonly uploads?: readonly { readonly label: string; readonly folder: string }[];
 }
 
 interface Answer {
@@ -150,6 +152,30 @@ export class SshDriver implements RemoteDriver {
     });
   }
 
+  /** A local folder streamed as tar into a command on the host: how a checkpoint travels. */
+  private sendFolder(folder: string, command: string): Promise<Answer> {
+    return new Promise((resolve) => {
+      const tar = spawn('tar', ['-C', folder, '-cf', '-', '.'], { stdio: ['ignore', 'pipe', 'pipe'] });
+      const child = spawn(this.options.ssh ?? 'ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', this.options.host, command], {
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      let err = '';
+      tar.stdout.pipe(child.stdin);
+      tar.stderr.on('data', (chunk: Buffer) => (err += chunk.toString('utf8')));
+      child.stderr.on('data', (chunk: Buffer) => (err += chunk.toString('utf8')));
+      child.stdout.resume();
+      const timer = setTimeout(() => child.kill('SIGKILL'), this.options.timeoutMs ?? 30 * 60_000);
+      child.on('error', (error) => {
+        clearTimeout(timer);
+        resolve({ code: 127, stdout: Buffer.alloc(0), stderr: error.message });
+      });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        resolve({ code: code ?? 1, stdout: Buffer.alloc(0), stderr: err });
+      });
+    });
+  }
+
   /** The job's folder on the host, from the local run folder's name. */
   static jobDir(outFolder: string): string {
     const name = outFolder.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'job';
@@ -162,9 +188,14 @@ export class SshDriver implements RemoteDriver {
     const dir = SshDriver.jobDir(outFolder);
     const copied = await this.run(`mkdir -p "${dir}/out" "${dir}/work" && cat > "${dir}/kepler-job.py"`, this.options.kernelText);
     if (copied.code !== 0) throw new Error(`${this.options.host} refused the job file: ${copied.stderr.trim().split('\n').pop() ?? `exit ${String(copied.code)}`}`);
+    for (const upload of this.options.uploads ?? []) {
+      if (!/^[ab]$/.test(upload.label)) throw new Error(`"${upload.label}" is not a model label`);
+      const sent = await this.sendFolder(upload.folder, `mkdir -p "${dir}/models/${upload.label}" && tar -xf - -C "${dir}/models/${upload.label}"`);
+      if (sent.code !== 0) throw new Error(`the checkpoint did not reach ${this.options.host}: ${sent.stderr.trim().split('\n').pop() ?? `exit ${String(sent.code)}`}`);
+    }
     const python = this.options.python ?? 'python3';
     const started = await this.run(
-      `cd "${dir}" && KEPLER_OUT="${dir}/out" KEPLER_WORK="${dir}/work" nohup ${python} kepler-job.py > job.log 2>&1 < /dev/null & echo $! > "${dir}/pid" && cat "${dir}/pid"`,
+      `cd "${dir}" && KEPLER_OUT="${dir}/out" KEPLER_WORK="${dir}/work" KEPLER_MODELS="${dir}/models" nohup ${python} kepler-job.py > job.log 2>&1 < /dev/null & echo $! > "${dir}/pid" && cat "${dir}/pid"`,
     );
     if (started.code !== 0) throw new Error(`${this.options.host} would not start the job: ${started.stderr.trim().split('\n').pop() ?? `exit ${String(started.code)}`}`);
     return { foreignId: dir, report: { state: 'running', note: `started on ${this.options.host} (pid ${started.stdout.toString('utf8').trim()})` } };

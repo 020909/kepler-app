@@ -7,7 +7,7 @@
  * Everything else is the real path: the job file copied over stdin, started detached with nohup,
  * polled by its pid and manifest, every declared file read back with `cat` and checked by digest.
  */
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,7 +17,7 @@ import { KaggleModelTests } from '../src/main/model-test/kaggle-eval.ts';
 import { readKernelSources } from '../src/main/model-test/kernel.ts';
 import { scoreRun } from '../src/main/model-test/score.ts';
 import { SshDriver, sshRefusal } from '../src/main/remote/ssh.ts';
-import { FINAL_STATES, requestRefusal, type ModelTestRequest } from '../src/shared/model-test.ts';
+import { FINAL_STATES, modelLabel, requestRefusal, type ModelTestRequest } from '../src/shared/model-test.ts';
 
 const ROOT = path.join(__dirname, '..');
 const FAKE_SSH = path.join(ROOT, 'fixtures', 'ssh', 'fake-ssh');
@@ -38,7 +38,7 @@ const recorded: HubTransport = async (asked) => {
 const hub = createHubClient({ transport: recorded });
 
 const saved: Record<string, string | undefined> = {};
-const set = { PYTHONPATH: FAKE_LEROBOT, KEPLER_SKIP_INSTALL: '1', KEPLER_PYTHON: 'python3', FAKE_TASKS: '2', FAKE_SKILL_smolvla_libero: '3' } as const;
+const set = { PYTHONPATH: FAKE_LEROBOT, KEPLER_SKIP_INSTALL: '1', KEPLER_PYTHON: 'python3', FAKE_TASKS: '2', FAKE_SKILL_smolvla_libero: '3', FAKE_SKILL_a: '3' } as const;
 let home: string;
 
 beforeAll(() => {
@@ -108,4 +108,31 @@ describe('a model test over SSH', () => {
     expect(run.line).toBe('unreachable refused the job');
     expect(run.sentence).toMatch(/Connection refused/);
   });
+
+  it('tests a checkpoint from this machine: pinned by its bytes, shipped with the job', async () => {
+    const checkpoint = mkdtempSync(path.join(tmpdir(), 'kepler-run-'));
+    const model = path.join(checkpoint, 'checkpoints', '020000', 'pretrained_model');
+    mkdirSync(model, { recursive: true });
+    copyFileSync(path.join(HUB, 'smolvla_libero.config.json'), path.join(model, 'config.json'));
+    writeFileSync(path.join(model, 'model.safetensors'), Buffer.alloc(1024, 7));
+    const folder = mkdtempSync(path.join(tmpdir(), 'kepler-ssh-tests-'));
+    const tests = service(folder);
+    /** The parent of pretrained_model is enough; Kepler finds the folder lerobot-eval loads. */
+    const given = path.join(checkpoint, 'checkpoints', '020000');
+    expect(requestRefusal({ ...request, modelId: given, runner: 'kaggle', host: null })).toMatch(/Kaggle can't see a checkpoint/);
+    let run = await tests.start({ ...request, modelId: given });
+    expect(run.state, run.sentence).toBe('running');
+    expect(run.revisions[0]).toMatch(/^sha256:[0-9a-f]{64}$/);
+    const deadline = Date.now() + 60_000;
+    while (!FINAL_STATES.includes(run.state) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      run = await tests.poll(run.id);
+    }
+    expect(run.state, run.sentence).toBe('done');
+    /** The stand-in names the model by the last part of --policy.path, which is the label folder. */
+    const receipt = JSON.parse(readFileSync(path.join(run.folder!, 'run.json'), 'utf8')) as { steps: { argv: string[] }[] };
+    expect(receipt.steps.find((step) => step.argv.some((arg) => arg.startsWith('--policy.path=')))?.argv.find((arg) => arg.startsWith('--policy.path='))).toMatch(/\/models\/a$/);
+    expect(receipt.steps.flatMap((step) => step.argv).some((arg) => arg.startsWith('--policy.pretrained_revision'))).toBe(false);
+    expect(modelLabel(given)).toBe(`${path.basename(checkpoint)}/020000`);
+  }, 90_000);
 });

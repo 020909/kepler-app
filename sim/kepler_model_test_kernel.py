@@ -47,6 +47,8 @@ if os.environ.get("KEPLER_AUDIT_DIR"):
 
 OUT = pathlib.Path(os.environ.get("KEPLER_OUT", "/kaggle/working"))
 WORK = pathlib.Path(os.environ.get("KEPLER_WORK", "/tmp/kepler"))
+# K31: checkpoints shipped with the job, one folder per model label (the runner puts them here).
+MODELS = pathlib.Path(os.environ.get("KEPLER_MODELS", str(WORK / "models")))
 VENV = WORK / "venv"
 OUT.mkdir(parents=True, exist_ok=True)
 WORK.mkdir(parents=True, exist_ok=True)
@@ -211,7 +213,7 @@ def evaluate(python, model, done, count):
     argv = [
         python,
         WORK / "kepler_lerobot_eval.py",
-        f"--policy.path={model['id']}",
+        f"--policy.path={MODELS / model['label'] if model.get('local') else model['id']}",
         f"--env.type={benchmark['envType']}",
         f"--eval.n_episodes={count}",
         f"--eval.batch_size={min(count, 10)}",
@@ -220,10 +222,11 @@ def evaluate(python, model, done, count):
         "--policy.use_amp=false",
         f"--output_dir={folder}",
     ]
-    if model.get("revision"):
+    pinned = bool(model.get("revision")) and not model.get("local")
+    if pinned:
         argv.insert(3, f"--policy.pretrained_revision={model['revision']}")
     if benchmark["envTask"]:
-        argv.insert(4 if not model.get("revision") else 5, f"--env.task={benchmark['envTask']}")
+        argv.insert(5 if pinned else 4, f"--env.task={benchmark['envTask']}")
     if model["renameMap"]:
         argv.append(f"--rename_map={json.dumps(model['renameMap'])}")
     env = {"KEPLER_ROWS": str(ROWS), "KEPLER_LABEL": model["label"], "KEPLER_EPISODE_OFFSET": str(done)}

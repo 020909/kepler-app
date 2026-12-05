@@ -442,3 +442,23 @@
   font: inherit;
   font-size: var(--type-caption);
 }
+
+/* K31: a checkpoint from this Mac, as a quiet text action under the search. */
+.model-test-local {
+  align-self: flex-start;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  cursor: pointer;
+}
+
+.model-test-local:hover {
+  color: var(--ink);
+}
+
+.model-test-model-local {
+  margin: 0;
+}

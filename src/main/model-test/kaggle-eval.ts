@@ -14,7 +14,7 @@
  * every file the job declared verified against its size and sha256 before the run is called done.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile, symlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { AttemptBook } from '../attempts/index.ts';
 import { readQuota } from '../quota/index.ts';
@@ -34,7 +34,9 @@ import {
   type ModelTestRun,
   type ModelTestState,
   isVerified,
+  isLocalCheckpoint,
 } from '../../shared/model-test.ts';
+import { checkpointFolder, inspectLocalCheckpoint } from './local-checkpoint.ts';
 import { localLerobotSupport } from '../../shared/environment.ts';
 
 /** A run as the store keeps it: what the screen shows, plus how to find the job again. */
@@ -67,7 +69,7 @@ export interface ModelTestDeps {
   /** A driver for one job; `kernelText` is absent when only polling a job already pushed. */
   readonly driverFor: (slug: string, kernelText?: string) => RemoteDriver;
   /** K31: a machine of your own over SSH; absent means this build offers no SSH runner. */
-  readonly sshDriverFor?: (host: string, kernelText?: string) => RemoteDriver;
+  readonly sshDriverFor?: (host: string, kernelText?: string, uploads?: readonly { label: string; folder: string }[]) => RemoteDriver;
   readonly inspect: (id: string, revision: string | null) => Promise<ModelInspection>;
   readonly sources: () => Promise<KernelSources>;
   /** Where results land: the open project's folder, or Kepler's own when none is open. */
@@ -178,7 +180,10 @@ export class KaggleModelTests {
     const benchmark = benchmarkById(request.benchmark);
     if (benchmark === null) throw new Error(`Kepler has no benchmark called "${request.benchmark}"`);
     const ids = compareWith === null ? [request.modelId] : [request.modelId, compareWith];
-    const models = await Promise.all(ids.map((id, index) => this.deps.inspect(id, index === 0 ? request.revision : null)));
+    /** K31: a checkpoint on this machine is read from its folder; a Hub id from the Hub. */
+    const models = await Promise.all(
+      ids.map((id, index) => (isLocalCheckpoint(id) ? inspectLocalCheckpoint(id) : this.deps.inspect(id, index === 0 ? request.revision : null))),
+    );
     const compat = models.map((model) => checkCompat(model, benchmark, request.runner));
     const gpuMinutes = estimateGpuMinutes(benchmark, request.episodes, ids.length);
     const quota = readQuota(this.deps.book, this.now());
@@ -250,7 +255,13 @@ export class KaggleModelTests {
     const benchmark = benchmarkById(request.benchmark)!;
     const models: KernelModel[] = check.models.map((model, index) => {
       const answer = check.compat[index]!;
-      return { label: index === 0 ? 'a' : 'b', id: model.id, revision: model.revision, renameMap: answer.ok ? answer.renameMap : {} };
+      return {
+        label: index === 0 ? 'a' : 'b',
+        id: model.id,
+        revision: model.revision,
+        renameMap: answer.ok ? answer.renameMap : {},
+        ...(isLocalCheckpoint(model.id) ? { local: true } : {}),
+      };
     });
     const extras = [...new Set(check.compat.flatMap((answer) => (answer.ok ? answer.extras : [])))];
     const verified = check.compat.every((answer) => answer.ok && answer.verified);
@@ -268,11 +279,13 @@ export class KaggleModelTests {
       },
       await this.deps.sources(),
     );
+    /** K31: checkpoints from this machine travel with the job, under their model's label. */
+    const uploads = await Promise.all(models.filter((model) => model.local === true).map(async (model) => ({ label: model.label, folder: await checkpointFolder(model.id) })));
     if (request.runner === 'local') {
-      return this.startLocal(run, { kernelText, extras, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title });
+      return this.startLocal(run, { kernelText, extras, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title, uploads });
     }
     if (request.runner === 'ssh') {
-      return this.startSsh(run, { kernelText, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title, host: request.host ?? '', id });
+      return this.startSsh(run, { kernelText, folder, verified, revisions: models.map((model) => model.revision), title: benchmark.title, host: request.host ?? '', id, uploads });
     }
     const slug = `${await this.deps.username()}/kepler-${id}`;
     const attemptId = `model-test-${id}`;
@@ -311,7 +324,7 @@ export class KaggleModelTests {
 
   private async startSsh(
     run: ModelTestRecord,
-    job: { kernelText: string; folder: string; verified: boolean; revisions: readonly string[]; title: string; host: string; id: string },
+    job: { kernelText: string; folder: string; verified: boolean; revisions: readonly string[]; title: string; host: string; id: string; uploads: readonly { label: string; folder: string }[] },
   ): Promise<ModelTestRecord> {
     if (this.deps.sshDriverFor === undefined) return this.update(run, { state: 'refused', line: 'No SSH runner in this build', sentence: 'This build cannot run a test over SSH; use Kaggle.' });
     const slug = `ssh:${job.host}`;
@@ -329,7 +342,7 @@ export class KaggleModelTests {
       sentence: `Copying the job to ${job.host} and starting it there; it builds its own LeRobot 0.7.0 environment the first time.`,
     });
     try {
-      const pushed = await this.deps.sshDriverFor(job.host, job.kernelText).submit(
+      const pushed = await this.deps.sshDriverFor(job.host, job.kernelText, job.uploads).submit(
         { env: run.request.benchmark, episodes: run.request.episodes, seed: run.request.seed, policy: run.request.modelId, params: {}, gpu: false },
         job.folder,
       );
@@ -367,7 +380,7 @@ export class KaggleModelTests {
 
   private async startLocal(
     run: ModelTestRecord,
-    job: { kernelText: string; extras: readonly string[]; folder: string; verified: boolean; revisions: readonly string[]; title: string },
+    job: { kernelText: string; extras: readonly string[]; folder: string; verified: boolean; revisions: readonly string[]; title: string; uploads: readonly { label: string; folder: string }[] },
   ): Promise<ModelTestRecord> {
     const local = this.deps.local!;
     await mkdir(job.folder, { recursive: true });
@@ -383,11 +396,16 @@ export class KaggleModelTests {
         const python = await local.prepare(job.extras);
         const kernelFile = path.join(job.folder, 'kepler-job.py');
         await writeFile(kernelFile, job.kernelText);
+        /** K31: a local checkpoint is used where it lies, through a link under its label. */
+        const modelsDir = path.join(job.folder, '.models');
+        await mkdir(modelsDir, { recursive: true });
+        for (const upload of job.uploads) await symlink(upload.folder, path.join(modelsDir, upload.label)).catch(() => undefined);
         await local.run(python, kernelFile, {
           KEPLER_OUT: job.folder,
           KEPLER_WORK: path.join(job.folder, '.work'),
           KEPLER_SKIP_INSTALL: '1',
           KEPLER_PYTHON: python,
+          KEPLER_MODELS: modelsDir,
         });
         const receipt = JSON.parse(await readFile(path.join(job.folder, 'run.json'), 'utf8')) as { status?: string; reason?: string };
         const current = (await this.get(run.id)) ?? started;

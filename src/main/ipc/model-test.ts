@@ -79,7 +79,7 @@ export function modelTests(deps: ModelTestIpcDeps): KaggleModelTests {
     /** The kernel is private and on a T4; the credential is read the same way every Kaggle job reads it. */
     driverFor: (slug, kernelText) => new KaggleDriver({ slug, runner: '', kernelText, gpu: true, private: true, title: slug.split('/')[1] }),
     /** K31: a machine of your own; keys from ~/.ssh, never a password. */
-    sshDriverFor: (host, kernelText) => new SshDriver({ host, ...(kernelText === undefined ? {} : { kernelText }) }),
+    sshDriverFor: (host, kernelText, uploads) => new SshDriver({ host, ...(kernelText === undefined ? {} : { kernelText }), ...(uploads === undefined ? {} : { uploads }) }),
     /** The Hub token, when there is one, is used for reads from this Mac only; it never goes into a job. */
     inspect: async (id, revision) => inspectModel(createHubClient({ token: await readHubToken() }), id, revision),
     sources: () => readKernelSources(path.join(deps.simRoot, 'sim')),
@@ -244,7 +244,7 @@ export function modelTestTools(deps: ModelTestIpcDeps): readonly AgentTool[] {
       channel: MODEL_TEST_START,
       surface: 'the Test a model sheet on the Evaluate station',
       properties: {
-        model: { type: 'string', description: 'the Hub model id, such as lerobot/smolvla_libero' },
+        model: { type: 'string', description: 'the Hub model id, such as lerobot/smolvla_libero, or the absolute path of a checkpoint folder on this machine (then give host, since Kaggle cannot see local files)' },
         benchmark: { type: 'string', description: 'pusht, libero-spatial, libero-object, libero-goal or libero-10' },
         episodes: { type: 'number', description: 'episodes per task; omit for 50 on pusht and 5 per task on LIBERO' },
         compare_with: { type: 'string', description: 'a second Hub model id to compare on the same episodes; omit for one model' },

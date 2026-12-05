@@ -13,8 +13,7 @@ import {
   isRevision,
   LEROBOT_PIN,
   LEROBOT_PYTHON_MIN,
-  type Benchmark,
-} from '../../shared/model-test.ts';
+  type Benchmark, LOCAL_PIN } from '../../shared/model-test.ts';
 
 export interface KernelModel {
   /** `a` for the first model, `b` for the one compared against it. */
@@ -23,6 +22,8 @@ export interface KernelModel {
   /** The Hub commit the compatibility check read; a test never runs a moving branch. */
   readonly revision: string;
   readonly renameMap: Readonly<Record<string, string>>;
+  /** K31: a checkpoint shipped with the job (under KEPLER_MODELS/<label>) rather than read from the Hub. */
+  readonly local?: boolean;
 }
 
 export interface KernelSpec {
@@ -84,8 +85,12 @@ export function kernelSpecRefusal(spec: KernelSpec): string | null {
   if (spec.models.length < 1 || spec.models.length > 2) return 'a test runs one model, or two to compare';
   if (spec.models.length === 2 && spec.models[0]!.label === spec.models[1]!.label) return 'the two models need different labels';
   for (const model of spec.models) {
-    if (!isModelId(model.id)) return `"${model.id}" is not a Hugging Face model id`;
-    if (!isRevision(model.revision)) return `${model.id} has no pinned commit, and a test never runs a moving branch`;
+    if (model.local === true) {
+      if (!LOCAL_PIN.test(model.revision)) return `${model.id} has no content pin, and a test never runs a checkpoint it cannot name`;
+    } else {
+      if (!isModelId(model.id)) return `"${model.id}" is not a Hugging Face model id`;
+      if (!isRevision(model.revision)) return `${model.id} has no pinned commit, and a test never runs a moving branch`;
+    }
     for (const [from, to] of Object.entries(model.renameMap)) {
       if (!OBSERVATION_KEY.test(from) || !OBSERVATION_KEY.test(to)) return `the camera rename ${from} → ${to} is not two observation names`;
     }
@@ -129,7 +134,7 @@ export function kernelConfig(spec: KernelSpec): Record<string, unknown> {
       envTask: spec.benchmark.envTask,
       needsEgl: spec.benchmark.needsEgl,
     },
-    models: spec.models.map((model) => ({ label: model.label, id: model.id, revision: model.revision, renameMap: { ...model.renameMap } })),
+    models: spec.models.map((model) => ({ label: model.label, id: model.id, revision: model.revision, renameMap: { ...model.renameMap }, local: model.local === true })),
     episodesPerTask: spec.episodesPerTask,
     seed: spec.seed,
     /** One model runs its whole budget at once; a comparison runs in rounds so it can stop early. */
