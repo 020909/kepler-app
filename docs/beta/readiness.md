@@ -7,7 +7,7 @@
 | Level | Features |
 |---|---|
 | **Run for real, on real data or real hardware** | Data on 8 public datasets in every format (`datasets.md`); Evaluate › Test a model on a free Kaggle T4 (diffusion_pusht verified against its card; smolvla on LIBERO; pi0 through a real openpi server); Compare with; Copy report; a clean clone installs and runs; Report a problem; security review fixes; accessibility (axe: 0 serious across 20 surfaces); full test suite (3,380). |
-| **Running now** | Fine-tune: diffusion_pusht on `lerobot/pusht`, 2,000 steps on a Kaggle T4, then tested against the base on 50 PushT episodes. Until it finishes, Fine-tune is the one headline flow never run end to end. |
+| **Fine-tune, run for real tonight** | diffusion_pusht fine-tuned on `lerobot/pusht` (2,000 steps, a free Kaggle T4, queued 33 min, about 14 GPU minutes), then base and fine-tuned on the same 50 PushT starts: base 29/50 (58%, 44–71), fine-tuned 20/50 (40%, 28–54). Kepler's verdict: no clear difference yet (−18 points, paired 95% −37 to +2, McNemar p 0.12). The flow works end to end, the loss curve came back, and the comparison refused to call a 50-episode gap a regression. |
 | **Built and tested against stand-ins only** | SSH runner and Slurm (a fake `ssh` that plays Slurm), GR00T (a stand-in server), real-robot trials (no robot), Record (a simulated arm), team results folder, Isaac Lab-Arena import (format read from its source), CI gate (fixtures). A tester who uses one of these is the first real user of it. |
 
 ## Found and fixed today
