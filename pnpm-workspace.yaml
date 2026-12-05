@@ -7,3 +7,6 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@types/react@19.3.1'
   - hyparquet@1.33.2
+overrides:
+  # Beta pre-launch audit: Monaco 0.58 pins DOMPurify 3.4.17 (GHSA-qm7q-q8h9-jg8q, high).
+  dompurify: '>=3.5.0'

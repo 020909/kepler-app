@@ -865,3 +865,9 @@
 .rig-board[data-connected='no'] .rig-reset:hover {
   color: var(--ink);
 }
+
+/* Beta a11y (axe): the dimmed recorder took its grey lines to 4.38:1; they keep the body colour so the
+   dimming stays and the text clears 4.5:1. */
+.rig-board[data-connected='no'] .recorder :is(.recorder-totals, .recorder-sessions, .recorder-totals > span) {
+  color: var(--body);
+}

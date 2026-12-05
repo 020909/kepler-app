@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0-beta.1 — private beta (5 Dec 2026)
+
+For 5–10 invited testers; free, local, macOS, from source (`docs/beta/README.md`).
+
+- Data reads LeRobot v3 and v2.x, ROS 2 bags (MCAP, compressed and raw cameras), HDF5 (robomimic, ALOHA, DROID), RLDS / Open X-Embodiment and Zarr (Diffusion Policy, UMI; format 2 and 3), measured on real public datasets (`docs/beta/datasets.md`).
+- Quality ranking judged against each dataset; episodes ranked worst first; new version without flagged episodes.
+- Evaluate: test a Hub model, a local checkpoint or a served model (openpi, GR00T) on a gymnasium simulator, on Kaggle, this Mac, SSH or Slurm; real-robot trials; sim-to-real (PPI); compare on the same starts; Markdown report; CI gate; MCP server.
+- Train: fine-tune on a free T4; watch a training run's checkpoints for regressions, with its TensorBoard or W&B loss.
+- Report a problem: a zip in ~/Kepler Reports to attach to an email; nothing is sent.
+- Pre-launch review: security fixes (external links, navigation, media scheme), patched DOMPurify and yaml, accessibility contrast fixes (axe: 0 serious).
+
+
 ## Unreleased — 0.9.0-beta.1 (in progress)
 
 - Import: MJCF and URDF into one embodiment contract; the four published models.
@@ -11,4 +23,4 @@
 - Deployment: safety envelope, latching mock supervisor, arm gate; simulated only.
 - Docs: quickstart, troubleshooting, limitations, FAQ and the reference pages.
 
-Not in this build: hardware, signing, Evaluate/Deploy surfaces, a second engine, SSH/Slurm.
+Not in that build: hardware, signing, Evaluate/Deploy surfaces, a second engine, SSH/Slurm (all but signing and a second engine arrived later).

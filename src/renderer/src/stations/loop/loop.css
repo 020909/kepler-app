@@ -1299,3 +1299,8 @@
 .loop-command-bar {
   align-items: center;
 }
+
+/* Beta a11y (axe): the run-mode estimate sat at 4.09:1 on the selected pill; body grey clears 4.5:1. */
+.loop-mode-cost {
+  color: var(--body);
+}
