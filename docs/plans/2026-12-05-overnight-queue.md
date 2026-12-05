@@ -18,6 +18,7 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 9. [x] **Real-robot trials in Kepler** (cd95c61b6): an operator records success per (task, seed) for a checkpoint on the real robot (keyboard: S / F / skip), saved as rows; the same interval, comparison and watch apply to real results.
 10. [x] **Sim vs real agreement** (3927d410f): for checkpoints tested in both, report whether simulation ranks them as the real robot does (Kendall's tau and how often sim would have picked the same checkpoint), so a team knows how far to trust its simulator.
 11. [x] **Real intervals tightened by simulation** (0c1e60be2): prediction-powered inference, many sim trials plus a few real ones on the same seeds give a narrower, still valid real success interval (after arXiv 2510.04354); implemented in the stats sidecar with tests.
+12. [x] **Slurm clusters** (b1d08ceda): run a model test or a team's eval command as a Slurm job over SSH (sbatch, then squeue and sacct, outputs read back over SSH), with the partition, GPUs and time limit on the sheet. Tests with a fake ssh that plays Slurm.
 
 ## Log
 
@@ -35,3 +36,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 01:31 EST · 10 Sim-real agreement · Kendall's tau-b across checkpoints and whether sim picks the robot's best · 3927d410f
 - 01:40 item 9 done (cd95c61b6): Evaluate's Real robot… sheet, recordReal, real runs pair on shared starts; gate 3253 passed. openpi probe still queued for a T4 (53 min).
 - 02:05 item 5 done (9a20111d0): Evaluate verdict one line, ten episodes then All N, per-task hidden in comparisons; Data's outcome column earlier (4db60a9cf).
+- 02:00 item 12 done (b1d08ceda): Slurm via sbatch/squeue/sacct over SSH, sheet and MCP; gate 3257 passed. openpi probe still queued (~80 min), no other kernel holding a GPU.
