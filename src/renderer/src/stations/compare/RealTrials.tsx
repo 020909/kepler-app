@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { FAILURE_MODES } from '../../../../shared/failures';
 import { refusalSentence } from '../../../../shared/refusal';
 import type { ModelTestRecord } from '../../../../main/model-test/kaggle-eval';
 import './modeltest.css';
@@ -28,6 +29,9 @@ export function RealTrialsSheet({
   const [seed, setSeed] = useState(1000);
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const [at, setAt] = useState(0);
+  /** Why a start failed, by its key; set with 1 to 5 right after F. */
+  const [modes, setModes] = useState<Record<string, string>>({});
+  const [lastFailed, setLastFailed] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [against, setAgainst] = useState('');
@@ -44,6 +48,8 @@ export function RealTrialsSheet({
       const trial = trials[at];
       if (trial === undefined) return;
       setOutcomes((current) => ({ ...current, [trial.key]: value }));
+      setLastFailed(value === false ? trial.key : null);
+      if (value !== false) setModes((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== trial.key)));
       setAt((current) => Math.min(current + 1, trials.length));
     },
     [at, trials],
@@ -58,12 +64,16 @@ export function RealTrialsSheet({
       else if (key === 'f') mark(false);
       else if (key === 'n') mark(null);
       else if (key === 'backspace') setAt((current) => Math.max(0, current - 1));
+      else if (/^[1-5]$/.test(key) && lastFailed !== null) {
+        const mode = FAILURE_MODES[Number(key) - 1]!;
+        setModes((current) => ({ ...current, [lastFailed]: mode }));
+      }
       else return;
       event.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, mark]);
+  }, [open, mark, lastFailed]);
 
   /** The reading after every trial: the interval so far, or whether the comparison is decided. */
   useEffect(() => {
@@ -103,12 +113,14 @@ export function RealTrialsSheet({
         modelName: modelName.trim(),
         taskSet: trials.map((trial) => trial.task).filter((task, i, all) => all.indexOf(task) === i).join('+').slice(0, 64) || 'task',
         seed,
-        trials: trials.map((trial) => ({ task: trial.task, seed: trial.seed, success: outcomes[trial.key] ?? null })),
+        trials: trials.map((trial) => ({ task: trial.task, seed: trial.seed, success: outcomes[trial.key] ?? null, mode: modes[trial.key] ?? null })),
         project,
       })
       .then((run) => {
         setOpen(false);
         setOutcomes({});
+        setModes({});
+        setLastFailed(null);
         setAt(0);
         onSaved(run);
       })
@@ -150,6 +162,21 @@ export function RealTrialsSheet({
             <button type="button" onClick={() => mark(false)} disabled={current === undefined} title="Fail (F)">Fail F</button>
             <button type="button" onClick={() => mark(null)} disabled={current === undefined} title="Skip: left out, not counted as a failure (N)">Skip N</button>
           </div>
+          {lastFailed === null ? null : (
+            <div className="model-test-switch" role="group" aria-label="Why it failed" data-real-why>
+              {FAILURE_MODES.map((mode, index) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={modes[lastFailed] === mode}
+                  title={`Why that start failed: ${mode} (${String(index + 1)})`}
+                  onClick={() => setModes((current) => ({ ...current, [lastFailed]: mode }))}
+                >
+                  {`${mode} ${String(index + 1)}`}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="model-test-run">
             <span className="model-test-budget" data-real-tally data-real-decided={live?.decided === true ? 'yes' : 'no'} title={live?.sentence ?? 'Backspace goes back one start'}>
               {live?.line ?? `${String(wins)} of ${String(scored.length)} succeeded`}

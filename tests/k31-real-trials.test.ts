@@ -10,7 +10,9 @@ import { describe, expect, it } from 'vitest';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { KaggleModelTests } from '../src/main/model-test/kaggle-eval.ts';
 import { readKernelSources } from '../src/main/model-test/kernel.ts';
+import { failureCounts } from '../src/main/model-test/failures.ts';
 import { liveReal } from '../src/main/model-test/live.ts';
+import { reportMarkdown } from '../src/main/model-test/report.ts';
 import { compareModelTests, realFromSimulation, scoreRun } from '../src/main/model-test/score.ts';
 
 const ROOT = path.join(__dirname, '..');
@@ -116,5 +118,25 @@ describe('real-robot trials', () => {
     /** Starts the earlier run never had pair with nothing, and it says so. */
     const elsewhere = await liveReal([{ task: 'pick-cube', seed: 99_999, success: true }], earlier);
     expect(elsewhere.line).toMatch(/no shared starts with step 10000/);
+  });
+
+  it('records why trials failed, counts the modes, and the report compares them by checkpoint', async () => {
+    const tests = store();
+    const why = (list: ReturnType<typeof trials>, modes: readonly string[]) => {
+      let next = 0;
+      return list.map((trial) => (trial.success === false ? { ...trial, mode: modes[next++ % modes.length]! } : trial));
+    };
+    const old = await tests.recordReal({ modelName: 'step 10000', taskSet: 'pick-cube', seed: 1000, trials: why(trials(30, 0.3, 'm-old'), ['grasp missed', 'grasp missed', 'timed out']) });
+    const counts = (await failureCounts(old.folder!))!;
+    expect(counts[0]!.mode).toBe('grasp missed');
+    expect(counts.reduce((sum, one) => sum + one.count, 0)).toBe(trials(30, 0.3, 'm-old').filter((trial) => trial.success === false).length);
+    const next = await tests.recordReal({ modelName: 'step 20000', taskSet: 'pick-cube', seed: 1000, trials: why(trials(30, 0.8, 'm-new'), ['timed out']) });
+    const markdown = await reportMarkdown(next, old);
+    expect(markdown).toContain('| Failure | step 10000 | step 20000 |');
+    expect(markdown).toMatch(/\| grasp missed \| \d+ \| 0 \|/);
+    /** A run whose operator recorded no modes has none, not zero of each. */
+    const plain = await tests.recordReal({ modelName: 'x', taskSet: 'pick-cube', seed: 1000, trials: trials(10, 0.5, 'm-plain') });
+    expect(await failureCounts(plain.folder!)).toBeNull();
+    await expect(tests.recordReal({ modelName: 'y', taskSet: 'pick-cube', seed: 1000, trials: [{ task: 'pick-cube', seed: 1, success: false, mode: 'a'.repeat(41) }] })).rejects.toThrow(/not a failure mode/);
   });
 });

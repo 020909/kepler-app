@@ -1,3 +1,5 @@
+import { failureCounts } from './failures.ts';
+import { failureLine, type FailureCount } from '../../shared/failures.ts';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { benchmarkById } from '../../shared/model-test.ts';
@@ -85,6 +87,16 @@ export async function reportMarkdown(run: ModelTestRecord, against?: ModelTestRe
     lines.push(...taskTable(score, null));
     if (comparison !== null && !comparison.ok) lines.push('', `Not compared: ${comparison.sentence}`);
     lines.push('', `<sub>${methodLine(score)} Run on ${where}.</sub>`);
+  }
+  /** Why trials failed, when an operator recorded it: one line per run, the earlier one first. */
+  const mine = await failureCounts(run.folder);
+  const theirs = against !== undefined && against !== null && against.folder !== null ? await failureCounts(against.folder) : null;
+  if (theirs !== null && mine !== null) {
+    const modes = [...new Set([...theirs, ...mine].map((one) => one.mode))];
+    const count = (list: readonly FailureCount[], mode: string): number => list.find((one) => one.mode === mode)?.count ?? 0;
+    lines.push('', `| Failure | ${against!.request.modelId} | ${run.request.modelId} |`, '|---|---|---|', ...modes.map((mode) => `| ${mode} | ${String(count(theirs, mode))} | ${String(count(mine, mode))} |`));
+  } else if (mine !== null && mine.length > 0) {
+    lines.push('', `Failures, as the operator recorded them: ${failureLine(mine)}.`);
   }
   const bundle = await signedBundle(run.folder);
   lines.push(

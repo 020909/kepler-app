@@ -8,6 +8,8 @@
  * Open runs are polled here once a minute (and once at launch), not by the page, so a test keeps
  * moving while the page is closed and a restart picks it up from `<userData>/model-tests.json`.
  */
+import { failureCounts } from '../model-test/failures.ts';
+import type { FailureCount } from '../../shared/failures.ts';
 import { liveReal, type LiveReading } from '../model-test/live.ts';
 import { reportMarkdown } from '../model-test/report.ts';
 import { userInfo } from 'node:os';
@@ -78,6 +80,8 @@ export interface ModelTestScoreView {
   readonly faults: SimFaultAudit;
   /** The score with simulator-fault episodes removed, beside the one as run; null when none were found. */
   readonly withoutFaults: { successes: number; episodes: number; removed: number; removedFailures: number } | null;
+  /** K31: why trials failed, as the operator recorded them; null when no modes were recorded. */
+  readonly failures?: readonly FailureCount[] | null;
 }
 
 export interface ModelTestIpcDeps {
@@ -211,7 +215,7 @@ async function scoreView(record: ModelTestRecord, label: string): Promise<ModelT
   const commands = (receipt.steps ?? [])
     .filter((step) => step.name.startsWith(`eval-${label}-`))
     .map((step) => ['lerobot-eval', ...step.argv.slice(2).filter((arg) => !arg.startsWith('--output_dir='))].join(' '));
-  return { score, commands, faults, withoutFaults: withoutFaults(score.perEpisode, faults) };
+  return { score, commands, faults, withoutFaults: withoutFaults(score.perEpisode, faults), failures: label === 'a' ? await failureCounts(record.folder) : null };
 }
 
 export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): void {
@@ -314,6 +318,7 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
         task: String(trial['task'] ?? 'task').slice(0, 100),
         seed: Number(trial['seed']),
         success: trial['success'] === true ? true : trial['success'] === false ? false : null,
+        mode: typeof trial['mode'] === 'string' ? trial['mode'].slice(0, 40) : null,
       })),
       ...(projectFolder(raw?.['project']) === undefined ? {} : { outputRoot: projectFolder(raw?.['project'])! }),
     });

@@ -1,3 +1,4 @@
+import { failureLine } from '../../../../shared/failures';
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { mediaUrl } from '../../../../shared/media.ts';
 import { refusalSentence } from '../../../../shared/refusal.ts';
@@ -750,6 +751,9 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                   : `${percent(view.withoutFaults.successes / view.withoutFaults.episodes)} without ${view.withoutFaults.removed} simulator fault${view.withoutFaults.removed === 1 ? '' : 's'}`}
               </p>
             </div>
+          )}
+          {view.failures === undefined || view.failures === null || view.failures.length === 0 || (comparison !== null && comparison.ok) ? null : (
+            <p className="model-test-faults" data-model-test-failures title="Why trials failed, as the operator recorded them on the robot">{`Failures: ${failureLine(view.failures)}`}</p>
           )}
           {view.withoutFaults === null && !view.faults.checked ? null : (
             <p className="model-test-faults" title={view.faults.sentence}>{view.faults.sentence}</p>

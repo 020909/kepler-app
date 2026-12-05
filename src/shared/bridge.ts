@@ -825,7 +825,7 @@ export interface KeplerBridge {
     readonly modelName: string;
     readonly taskSet: string;
     readonly seed: number;
-    readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null }[];
+    readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null; readonly mode?: string | null }[];
     readonly project: string | null;
   }): Promise<ModelTestRecord>;
   /** K31: the Real robot sheet's live reading: the interval so far, or a paired decision against an earlier run. */

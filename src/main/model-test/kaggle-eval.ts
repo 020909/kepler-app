@@ -13,6 +13,8 @@
  * What lands is a LeRobot-style folder, `<project>/outputs/eval/<date>/<time>_kepler-<run>/`, with
  * every file the job declared verified against its size and sha256 before the run is called done.
  */
+import { FAILURE_MODE } from '../../shared/failures.ts';
+import { writeFailures } from './failures.ts';
 import { writeRowsFolder } from '../import/rows.ts';
 import { arenaBenchmark, arenaSentence, writeArenaFolder } from '../import/isaac-arena.ts';
 import type { SlurmOptions } from '../../shared/slurm.ts';
@@ -437,13 +439,16 @@ export class KaggleModelTests {
     readonly modelName: string;
     readonly taskSet: string;
     readonly seed: number;
-    readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null }[];
+    readonly trials: readonly { readonly task: string; readonly seed: number; readonly success: boolean | null; readonly mode?: string | null }[];
     readonly outputRoot?: string;
   }): Promise<ModelTestRecord> {
     if (!/^[\w.:-]{1,64}$/.test(input.taskSet)) throw new Error('Name the task set with letters, digits, dots, colons or dashes.');
     if (input.modelName.trim() === '' || input.modelName.length > 200) throw new Error('Name the checkpoint or model these trials ran.');
     const scored = input.trials.filter((trial) => trial.success !== null);
     if (scored.length === 0) throw new Error('No trial was scored.');
+    /** Checked before anything is written, so a refused sheet leaves no folder behind. */
+    const badMode = scored.find((trial) => typeof trial.mode === 'string' && trial.mode.trim() !== '' && !FAILURE_MODE.test(trial.mode.trim()));
+    if (badMode !== undefined) throw new Error(`"${badMode.mode!}" is not a failure mode Kepler will record: keep it to 40 letters, digits or spaces`);
     const now = this.now();
     const { day, time } = stamp(now);
     const id = `rt-${day.replaceAll('-', '')}-${time.replaceAll('-', '')}-${createHash('sha256').update(input.modelName + now.toISOString()).digest('hex').slice(0, 6)}`;
@@ -458,6 +463,9 @@ export class KaggleModelTests {
     );
     await writeFile(path.join(folder, 'kepler_episodes.json'), `${JSON.stringify({ version: 1, run: id, rows }, null, 2)}\n`);
     await writeFile(path.join(folder, 'runs', 'a', 'round-0', 'eval_info.json'), `${JSON.stringify({ overall: { n_success: successes, n_episodes: rows.length }, source: 'real-robot' }, null, 2)}\n`);
+    /** Why each failure happened, when the operator said; a success carries no mode. */
+    const explained = scored.filter((trial) => trial.success === false && typeof trial.mode === 'string' && trial.mode.trim() !== '');
+    if (explained.length > 0) await writeFailures(folder, explained.map((trial) => ({ task: trial.task, seed: trial.seed, mode: trial.mode!.trim() })));
     const skipped = input.trials.length - scored.length;
     return this.put({
       id,
