@@ -476,6 +476,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   }, [selection]);
 
   const arrivalOffset = arrivalFrame !== null && fps > 0 ? arrivalFrame / fps : 0;
+  /** K31: a team's own recording (ROS 2, HDF5, RLDS, Zarr), as opposed to a LeRobot dataset. */
+  const isRecording = dataset.status === 'ready' && ['mcap', 'hdf5', 'rlds', 'zarr'].includes(dataset.index.info.codebaseVersion);
 
   // The corpus the query is scored over. The capture harness names one; the application
   // A capture may bring a corpus AND a condition; otherwise the builder below states the condition
@@ -538,7 +540,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           <DatasetFacts dataset={dataset} order={order} evidence={evidence} />
           {/* The playhead's footing: measured, assumed or unknown, decided by the weakest stream. */}
           {/* The video-telemetry contract is a LeRobot dataset's; a recording is timed by its own stamps. */}
-          {['mcap', 'hdf5', 'rlds', 'zarr'].includes(dataset.index.info.codebaseVersion) ? null : <SyncBadge root={dataset.index.root} />}
+          {isRecording ? null : <SyncBadge root={dataset.index.root} />}
           {/* The four facts before any click: where this episode is, what the evaluation said,
               how rare that is, and whether another run agreed. */}
           {row === null ? null : (
@@ -550,18 +552,27 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           <AuditStrip report={audit} source={auditSource} onArrive={arrive} />
           {/* The pose at the playhead and the sweep it would produce. It sits above the
               table because it is the station's object; the table is the evidence list. */}
-          <SpatialViewport
-            {...(row === null ? {} : { frames: row.length })}
-            fps={fps}
-            {...(arrivalOffset > 0 ? { startSeconds: arrivalOffset } : {})}
-          />
-          {/* K31 (M2): the arm above plays a scripted pose; what this episode recorded is the plot. */}
-          <p className="episode-arrival" data-pose-source="scripted" title="The 3D arm plays a scripted SO-101 demonstration pose, not this recording; the recorded joints and actions are the plot below.">
-            Demo pose · the recording is plotted below
-          </p>
+          {/*
+            K31: the 3D arm plays a scripted SO-101 pose. For a LeRobot dataset that is the robot most of
+            them record with; for a team's own ROS 2, HDF5, RLDS or Zarr recording it is someone else's
+            robot doing someone else's motion, so those show their own joints and camera instead.
+          */}
+          {isRecording ? null : (
+            <>
+              <SpatialViewport
+                {...(row === null ? {} : { frames: row.length })}
+                fps={fps}
+                {...(arrivalOffset > 0 ? { startSeconds: arrivalOffset } : {})}
+              />
+              {/* K31 (M2): the arm above plays a scripted pose; what this episode recorded is the plot. */}
+              <p className="episode-arrival" data-pose-source="scripted" title="The 3D arm plays a scripted SO-101 demonstration pose, not this recording; the recorded joints and actions are the plot below.">
+                Demo pose · the recording is plotted below
+              </p>
+            </>
+          )}
           <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={arrivalOffset} />
           {/* K31: a recording's own camera (ROS 2 bags, HDF5, Zarr, RLDS), scrubbed beside its joints. */}
-          {dataset.status === 'ready' && ['mcap', 'hdf5', 'zarr', 'rlds'].includes(dataset.index.info.codebaseVersion) ? (
+          {isRecording ? (
             <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} />
           ) : null}
           {streams.length > 0 ? (
