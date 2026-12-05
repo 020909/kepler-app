@@ -1,0 +1,22 @@
+station-loop-1280x800 | 1280x800 | 697c | 35.2% | 5526163ee35d2d29 | loop | needs-you | 726ch | 2×Grasppick up the wide cup
+data-mcap-1280x800 | 1280x800 | 422c | 75.3% | 16ceedfe6f115526 | data | ready | 732ch | null×
+m2-data-quality-1280x800 | 1280x800 | 491c | 74.1% | a51ad52d4a719f37 | data | ready | 1074ch | null×
+mcap-camera-1280x800 | 1280x800 | 501c | 49% | f2ee6415a6b1a9a6 | visualise | none | 678ch | null×
+m2-visualise-plot-1280x800 | 1280x800 | 660c | 62.1% | 8216146bf0ce1b1e | visualise | none | 3065ch | null×
+model-test-example-1280x800 | 1280x800 | 1360c | 51.8% | 1f77ce01d381d276 | evaluate | none | 656ch | null×
+model-test-result-1280x800 | 1280x800 | 1429c | 51.8% | 5f4a60c677a4c7c2 | evaluate | none | 632ch | null×
+model-test-sheet-1280x800 | 1280x800 | 1212c | 36.6% | a1cdae005711f9ae | evaluate | none | 1062ch | null×
+demo-train-1280x800 | 1280x800 | 517c | 77.9% | d1a86ebf48e7ec2f | train | composing | 908ch | null×
+watch-sheet-1280x800 | 1280x800 | 669c | 53.4% | 6e9bfc54cc04bd37 | train | composing | 1107ch | null×
+settings-1280x800 | 1280x800 | 502c | 27.1% | 66fc54d6985ed6da | loop | needs-you | 4007ch | null×
+settings-compute-1280x800 | 1280x800 | 486c | 27.9% | 4a23cc94091a7319 | loop | needs-you | 4007ch | null×
+first-launch-1280x800 | 1280x800 | 674c | 75% | b64edad75104b923 | loop | needs-you | 1881ch | null×
+polish-shell-1280x800 | 1280x800 | 645c | 38.2% | 9ecb6a4b445608a7 | loop | needs-you | 507ch | 0×
+station-project-1280x800 | 1280x800 | 329c | 81% | 6d0dc807fcf6d484 | project | none | 384ch | 0×
+station-code-1280x800 | 1280x800 | 387c | 79.7% | 822f84d01e11fd0c | code | none | 438ch | 3×Workbench
+station-record-1280x800 | 1280x800 | 392c | 79.2% | 09cd924821393f7d | record | needs-you | 1031ch | 0×
+station-replay-1280x800 | 1280x800 | 474c | 79.3% | dce0ca7edfea3a83 | replay | none | 1024ch | 0×
+station-data-1280x800 | 1280x800 | 480c | 69.1% | d6e68d77d75005c2 | data | empty | 708ch | 3×Open a folderRead a LeRobot, RLDS, rosba
+station-train-1280x800 | 1280x800 | 467c | 78.6% | 7e01553c9ba65a5f | train | composing | 762ch | 0×
+station-evaluate-1280x800 | 1280x800 | 1337c | 51.8% | 8257714f4bfadef2 | evaluate | none | 624ch | 0×
+station-visualise-1280x800 | 1280x800 | 351c | 80.6% | 323820dd10710381 | visualise | none | 530ch | 0×
