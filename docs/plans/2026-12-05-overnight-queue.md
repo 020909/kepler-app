@@ -48,6 +48,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 27. [x] **MCP server level with the app** (08d4d95b1): kepler_data_quality reads every format (one shared router with Data), plus kepler_import_results, kepler_report and kepler_training_log; smoke-tested over stdio.
 
+28. [x] **ROS 2 camera in Data** (183ca638f): a recording's CompressedImage topic shown as recorded beside its joint plot, scrubbed by time; the LeRobot-only sync line no longer misreports other formats.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -82,3 +84,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 05:20 design fix (e231ca565): the Watch sheet was half off screen (opened right-aligned under a left button); fixed and captured.
 - 05:28 item 26 done (3dbb58178): adoption scan finds MCAP/Zarr/HDF5/RLDS and training logs; gate 3296 passed.
 - 05:45 item 27 done (08d4d95b1): MCP data quality any format + import/report/training-log tools; gate passed. Also 6e538c1c6: Data's empty state names every format.
+- 05:53 item 28 done (183ca638f): MCAP CompressedImage frames beside the joint plot; gate 3303 passed. openpi probe got a T4 at 05:44 after a 5 h wait and is running.
