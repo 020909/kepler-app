@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X } from 'lucide-react';
+import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge } from 'lucide-react';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
@@ -618,6 +618,26 @@ export function LoopStation(): JSX.Element {
           <section className="loop-try" data-loop-try aria-label="Examples">
             <p className="loop-try-label">Start from an example</p>
             <div className="loop-try-cards" role="list">
+              {/* K31 (DX-D3): the first card is a real result, not a sentence to try. */}
+              {intent === 'ask' ? null : (
+                <button
+                  type="button"
+                  role="listitem"
+                  className="loop-chip loop-card"
+                  data-loop-example="real-model-test"
+                  title="lerobot/diffusion_pusht on PushT, 50 episodes on a free Kaggle T4: the score with its interval, every episode's video, and simulator faults counted apart"
+                  onClick={() => {
+                    try { localStorage.setItem('kepler:seen-example', 'yes'); } catch { /* private mode */ }
+                    setStation('evaluate');
+                  }}
+                >
+                  <span className="loop-card-icon" aria-hidden="true">
+                    <Gauge size={16} strokeWidth={1.6} />
+                  </span>
+                  <span className="loop-card-title">Test a model</span>
+                  <span className="loop-card-line">see a real run: diffusion_pusht on PushT</span>
+                </button>
+              )}
               {(intent === 'ask' ? QUESTIONS : EXAMPLES).map((example) => (
                 <button
                   key={example.id}

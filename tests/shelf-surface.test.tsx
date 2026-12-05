@@ -121,7 +121,9 @@ describe('the shelf surface says what each checkpoint can do', () => {
     await settle();
 
     expect(host.querySelector('[data-shelf]')?.getAttribute('data-shelf')).toBe('empty');
-    expect(host.querySelector('[data-shelf-absence]')?.textContent).toContain('holds no checkpoint');
+    // K31 (M6): one line on screen, the full sentence on hover.
+    expect(host.querySelector('[data-shelf-absence]')?.textContent).toBe('No checkpoints yet');
+    expect(host.querySelector('[data-shelf-absence]')?.getAttribute('title')).toContain('holds no checkpoint');
   });
 
   it('says so when this build cannot read a shelf at all', async () => {

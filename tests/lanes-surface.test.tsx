@@ -114,7 +114,9 @@ describe('the lanes surface', () => {
     });
 
     expect(host.querySelector('[data-lanes]')?.getAttribute('data-lanes')).toBe('empty');
-    expect(host.querySelector('[data-lanes-line]')?.textContent).toContain('recorded no per-step numbers');
+    // K31 (M6): one line on screen, the full sentence on hover.
+    expect(host.querySelector('[data-lanes-line]')?.textContent).toBe('No per-step numbers for this run');
+    expect(host.querySelector('[data-lanes-line]')?.getAttribute('title')).toContain('recorded no per-step numbers');
     expect(host.querySelectorAll('[data-lane]')).toHaveLength(0);
   });
 

@@ -126,6 +126,16 @@ export function Rail(): JSX.Element {
   const canBack = useStationHistory((state) => state.back.length > 0);
   const canForward = useStationHistory((state) => state.forward.length > 0);
   const steps = [
+    /** K31 (DX-D3): one click from a fresh install to a real result, a model test run on a Kaggle T4. */
+    {
+      id: 'example',
+      label: 'See a real model test',
+      done: modelTestRuns.length > 0 || (typeof localStorage !== 'undefined' && localStorage.getItem('kepler:seen-example') === 'yes'),
+      act: () => {
+        try { localStorage.setItem('kepler:seen-example', 'yes'); } catch { /* private mode: the step simply stays open */ }
+        setStation('evaluate');
+      },
+    },
     { id: 'folder', label: 'Open a folder', done: root !== null || workbenchRoot !== null, act: () => void openFolderFlow() },
     {
       id: 'task',

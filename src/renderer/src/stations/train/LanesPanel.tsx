@@ -114,8 +114,9 @@ export function LanesPanel({ attemptRoot, at }: { attemptRoot: string | null; at
     >
       <div className="lanes-head">
         <p className="lanes-title">Metrics and the machine</p>
-        <p className="lanes-line" data-lanes-line>
-          {sentence ?? report?.absence ?? verdict?.sentence ?? 'reading'}
+        <p className="lanes-line" data-lanes-line title={sentence ?? report?.absence ?? verdict?.sentence ?? undefined}>
+          {/* K31 (M6): an absent metrics file is one short line; the sentence with its path is on hover. */}
+          {sentence ?? (report?.absence != null ? 'No per-step numbers for this run' : (verdict?.sentence ?? 'reading'))}
         </p>
       </div>
 

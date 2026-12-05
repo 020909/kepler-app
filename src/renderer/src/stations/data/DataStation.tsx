@@ -76,6 +76,8 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
 
   const episodes = source.status === 'ready' ? source.episodes.filter((episode) => !excluded.includes(episode.index)) : [];
   const filtered = useMemo(() => applyFilter(episodes, filter), [episodes, filter]);
+  /** One task for every episode is said once in the filter chip, not again on every row. */
+  const oneTask = useMemo(() => new Set(episodes.map((episode) => episode.tags.join(' · '))).size <= 1, [episodes]);
   /** Worst first: the quality ranking's order, flagged episodes on top, the rest as they were. */
   const selected = useMemo(
     () => (worstFirst ? [...filtered].sort((a, b) => (ranked.get(a.index)?.rank ?? 1e9) - (ranked.get(b.index)?.rank ?? 1e9)) : filtered),
@@ -131,8 +133,9 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
           </h1>
         </header>
         <div className="data-error" role="alert">
-          <p className="data-error-file" data-error-file={reading.file}>
-            {reading.file}
+          {/* The file's name on screen and its whole path on hover: a path is a fact, not a heading. */}
+          <p className="data-error-file" data-error-file={reading.file} title={reading.file}>
+            {reading.file.split(/[\\/]/).filter((part) => part !== '').pop() ?? reading.file}
           </p>
           <p className="data-error-sentence">{source.sentence}</p>
           <div className="data-error-actions">
@@ -288,7 +291,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                     <span className="data-row-index" aria-hidden="true">{episode.index}</span>
                     <span className="data-row-name">
                       <span className="data-row-title">{`Episode ${episode.index}`}</span>
-                      {episode.tags.length === 0 ? null : <span className="data-row-sub clamp-1">{episode.tags.join(' · ')}</span>}
+                      {episode.tags.length === 0 || oneTask ? null : <span className="data-row-sub clamp-1">{episode.tags.join(' · ')}</span>}
                     </span>
                   </span>
                   <span className="data-row-frames">

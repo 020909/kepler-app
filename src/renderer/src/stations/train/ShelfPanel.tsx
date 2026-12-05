@@ -128,8 +128,9 @@ export function ShelfPanel({
             {shelfBudgetLine(report)}
           </p>
           {report.absence === null ? null : (
-            <p className="shelf-absence" data-shelf-absence>
-              {report.absence}
+            <p className="shelf-absence" data-shelf-absence title={report.absence}>
+              {/* K31 (M6): one line on screen; why there is nothing, with the path, on hover. */}
+              No checkpoints yet
             </p>
           )}
           <ol className="shelf-cells">

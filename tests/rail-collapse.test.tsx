@@ -98,6 +98,8 @@ describe('the rail', () => {
       'replay',
       // K29: the checklist can be put away; its close is the first stop in it.
       'start:dismiss',
+      // K31 (DX-D3): a real model test is the first step, one click from a fresh install.
+      'start:example',
       'start:folder',
       'start:task',
       'start:dataset',
