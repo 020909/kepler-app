@@ -38,6 +38,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 22. [x] **A long Kaggle queue explains itself** (feae8b43f): the wait on the line; after 30 min, the likely causes and the other runners.
 
+23. [x] **Zarr datasets** (f6b0acd61): Diffusion Policy's ReplayBuffer (.zarr) and UMI's ZipStore (.zarr.zip) open in Data with quality ranking and joint plot; Blosc lz4/zstd/zlib with byte shuffle, zlib, none; tested against files real zarr wrote.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -66,3 +68,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 04:36 item 21 done (e6419ae8b): With simulation… (PPI), agreement line, sim_to_real tool; gate 3278 passed.
 - 04:42 item 4 still open: the openpi T4 job has been queued since 00:41 (4 h). A one-line CPU kernel pushed now ran at once, so Kaggle is up and the wait is GPU-side (T4 capacity, or the account's weekly GPU quota spent outside Kepler, which Kepler cannot see). GPU hours spent tonight: 0.
 - 04:50 item 22 done (feae8b43f): queued-for wording from tonight's 4 h wait; gate 3279 passed.
+- 04:59 item 23 done (f6b0acd61): Zarr reader, fixtures from real zarr; gate 3286 passed.
