@@ -58,7 +58,9 @@ export function RealTrialsSheet({
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: KeyboardEvent): void => {
-      if (event.target instanceof HTMLInputElement) return;
+      /** Typing in a field, or choosing in a list, is not scoring a trial. */
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key === 's') mark(true);
       else if (key === 'f') mark(false);
