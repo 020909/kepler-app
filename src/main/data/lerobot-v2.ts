@@ -14,6 +14,7 @@ import type { RecordedEpisode, Recording } from './recordings.ts';
 
 interface V2Info {
   readonly codebase_version?: string;
+  readonly video_path?: string | null;
   readonly fps?: number;
   readonly data_path?: string;
   readonly chunks_size?: number;
@@ -76,7 +77,23 @@ export async function readLerobotV2(root: string, budgetMs = 20_000): Promise<Re
     episodes,
     total: indices.length,
     fps,
-    source: `LeRobot ${String(meta.codebase_version)}: state ${stateKey ?? actionKey!}${actionKey === null ? '' : `, action ${actionKey}`}${videos > 0 ? `; its ${String(videos)} video stream${videos === 1 ? ' is' : 's are'} not shown for v2 datasets (v3 shows them)` : ''}`,
+    source: `LeRobot ${String(meta.codebase_version)}: state ${stateKey ?? actionKey!}${actionKey === null ? '' : `, action ${actionKey}`}${videos > 0 ? `; ${String(videos)} camera${videos === 1 ? '' : 's'}, one video per episode` : ''}`,
     assumedFps: null,
   };
+}
+
+/** K31: a v2 episode's camera videos, one mp4 per camera at the info's video_path template, those on disk. */
+export async function lerobotV2Videos(root: string, episode: number): Promise<{ key: string; file: string }[]> {
+  const meta = await info(root);
+  if (meta === null || !/^v2/.test(String(meta.codebase_version)) || typeof meta.video_path !== 'string') return [];
+  const chunk = typeof meta.chunks_size === 'number' && meta.chunks_size > 0 ? meta.chunks_size : 1000;
+  const keys = Object.entries(meta.features ?? {}).filter(([, feature]) => feature.dtype === 'video').map(([key]) => key).sort();
+  const { stat } = await import('node:fs/promises');
+  const found: { key: string; file: string }[] = [];
+  for (const key of keys) {
+    const relative = meta.video_path.replace('{video_key}', key);
+    const file = path.join(root, expandTemplate(relative, { episode_chunk: Math.floor(episode / chunk), episode_index: episode }));
+    if ((await stat(file).catch(() => null))?.isFile() === true) found.push({ key, file });
+  }
+  return found;
 }

@@ -1,4 +1,4 @@
-import { RecordingFrame } from './RecordingFrame';
+import { EpisodeVideos, RecordingFrame } from './RecordingFrame';
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { Database, ListVideo } from 'lucide-react';
 import type { BudgetReport } from '../../../../shared/governor';
@@ -181,6 +181,12 @@ function Unreadable(): JSX.Element | null {
       </button>
     </div>
   );
+}
+
+/** A v2 row's own episode number, from its name ("12 · task"), since rows are numbered in read order. */
+function episodeNumber(name: string | undefined): number | null {
+  const match = /^(\d+)(?: · |$)|^episode (\d+)$/.exec(name ?? '');
+  return match === null ? null : Number(match[1] ?? match[2]);
 }
 
 function Nothing(): JSX.Element {
@@ -575,7 +581,9 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           )}
           <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={isRecording ? frameSeconds : arrivalOffset} />
           {/* K31: a recording's own camera (ROS 2 bags, HDF5, Zarr, RLDS), scrubbed beside its joints. */}
-          {isRecording ? (
+          {isRecording && dataset.index.info.codebaseVersion === 'lerobot-v2' ? (
+            <EpisodeVideos root={dataset.index.root} episode={episodeNumber(row?.task ?? undefined)} onTime={setFrameSeconds} />
+          ) : isRecording ? (
             <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} onTime={setFrameSeconds} />
           ) : null}
           {streams.length > 0 ? (

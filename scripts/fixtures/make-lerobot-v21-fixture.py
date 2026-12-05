@@ -3,9 +3,11 @@ meta/info.json (codebase_version v2.1), meta/episodes.jsonl, meta/tasks.jsonl, o
 episode under data/chunk-000/, observation.state and action as list<float32>. Written with pyarrow.
 
     python scripts/fixtures/make-lerobot-v21-fixture.py fixtures/lerobot-v21
-Episode 2 holds still for its last half, so the ranking has something to find.
+Episode 2 holds still for its last half, so the ranking has something to find. Each episode has an
+observation.images.front video, an ffmpeg test pattern (H.264, 96x72) as long as the episode.
 """
 import json
+import subprocess
 import math
 import shutil
 import sys
@@ -26,7 +28,7 @@ info = {
     "total_episodes": len(lengths),
     "total_frames": sum(lengths),
     "total_tasks": 1,
-    "total_videos": 0,
+    "total_videos": len(lengths),
     "total_chunks": 1,
     "chunks_size": 1000,
     "fps": fps,
@@ -35,6 +37,7 @@ info = {
     "video_path": "videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4",
     "features": {
         "action": {"dtype": "float32", "shape": [6], "names": ["a0", "a1", "a2", "a3", "a4", "a5"]},
+        "observation.images.front": {"dtype": "video", "shape": [72, 96, 3], "names": ["height", "width", "channel"]},
         "observation.state": {"dtype": "float32", "shape": [6], "names": ["s0", "s1", "s2", "s3", "s4", "s5"]},
         "timestamp": {"dtype": "float32", "shape": [1], "names": None},
         "frame_index": {"dtype": "int64", "shape": [1], "names": None},
@@ -64,6 +67,9 @@ for e, length in enumerate(lengths):
         "task_index": pa.array([0] * length, type=pa.int64()),
     })
     pq.write_table(table, out / "data" / "chunk-000" / f"episode_{e:06d}.parquet")
+    video = out / "videos" / "chunk-000" / "observation.images.front" / f"episode_{e:06d}.mp4"
+    video.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"testsrc=size=96x72:rate={fps}", "-t", f"{length / fps:.4f}", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-map_metadata", "-1", "-fflags", "+bitexact", str(video)], check=True)
     episodes.append({"episode_index": e, "tasks": ["Pick the cube and place it in the bin."], "length": length})
     index += length
 (out / "meta" / "episodes.jsonl").write_text("".join(json.dumps(one) + "\n" for one in episodes))

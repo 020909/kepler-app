@@ -1,4 +1,5 @@
 import { useEffect, useState, type JSX } from 'react';
+import { mediaUrl } from '../../../../shared/media';
 
 /**
  * K31: a ROS 2 recording's own camera, beside its joint plot. The frame is the one the recording
@@ -61,5 +62,39 @@ export function RecordingFrame(props: {
         <span className="recording-frame-time">{`${frame.at.toFixed(2)} s`}</span>
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * K31: a LeRobot v2 episode's cameras: one mp4 per camera per episode, played as stored. Playing or
+ * seeking one moves the joint plot's playhead to the same time.
+ */
+export function EpisodeVideos(props: { readonly root: string | null; readonly episode: number | null; readonly onTime?: (seconds: number) => void }): JSX.Element | null {
+  const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+  const [videos, setVideos] = useState<readonly { key: string; file: string }[]>([]);
+  useEffect(() => {
+    setVideos([]);
+    if (props.root === null || props.episode === null || typeof bridge?.dataVideos !== 'function') return undefined;
+    let cancelled = false;
+    void bridge
+      .dataVideos({ root: props.root, episode: props.episode })
+      .then((found) => !cancelled && setVideos(found))
+      .catch(() => !cancelled && setVideos([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [bridge, props.root, props.episode]);
+  if (videos.length === 0) return null;
+  return (
+    <div className="recording-videos" data-episode-videos={videos.length}>
+      {videos.map((video) => (
+        <figure key={video.key} className="recording-frame">
+          <video src={mediaUrl(video.file)} controls muted playsInline preload="metadata" onTimeUpdate={(event) => props.onTime?.(event.currentTarget.currentTime)} />
+          <figcaption>
+            <span title={video.file}>{video.key}</span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
   );
 }

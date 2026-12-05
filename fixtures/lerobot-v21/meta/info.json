@@ -4,7 +4,7 @@
   "total_episodes": 3,
   "total_frames": 150,
   "total_tasks": 1,
-  "total_videos": 0,
+  "total_videos": 3,
   "total_chunks": 1,
   "chunks_size": 1000,
   "fps": 30,
@@ -26,6 +26,19 @@
         "a3",
         "a4",
         "a5"
+      ]
+    },
+    "observation.images.front": {
+      "dtype": "video",
+      "shape": [
+        72,
+        96,
+        3
+      ],
+      "names": [
+        "height",
+        "width",
+        "channel"
       ]
     },
     "observation.state": {

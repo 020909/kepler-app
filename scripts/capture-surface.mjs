@@ -182,6 +182,8 @@ const SCENES = {
   /** K31: a ROS 2 recording's camera frame beside its joint plot. */
   'mcap-camera-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.resolve('fixtures/mcap/camera'), rows: '.rail-station[data-station]', settle: 5000 },
   /** K31: the Home example's ROS 2 takes, with their drawn camera beside the joints. */
+  /** K31: a LeRobot v2.1 dataset: episodes, plot and its per-episode video. */
+  'lerobot-v21-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.resolve('fixtures/lerobot-v21'), rows: '.rail-station[data-station]', settle: 6000 },
   'ros2-example-camera-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.resolve('examples/datasets/ros2-arm-takes'), rows: '.rail-station[data-station]', settle: 6000 },
   /** K31: a robomimic HDF5 camera frame beside its joints. */
   'hdf5-camera-1280x800': { size: [1280, 800], station: 'visualise', dataset: path.resolve('fixtures/camera-arrays/robomimic.hdf5'), rows: '.rail-station[data-station]', settle: 5000 },

@@ -1,4 +1,4 @@
-import { isLerobotV2, readLerobotV2 } from '../data/lerobot-v2.ts';
+import { isLerobotV2, lerobotV2Videos, readLerobotV2 } from '../data/lerobot-v2.ts';
 import { anyDatasetQuality } from '../data/any.ts';
 import { isZarrDataset, readZarrDataset, zarrFrameAt } from '../data/zarr.ts';
 import { pngDataUrl } from '../data/png.ts';
@@ -28,6 +28,8 @@ export const DATA_DIFF = 'kepler:data:diff';
 export const DATA_EPISODE = 'kepler:data:episode';
 /** K31: a ROS 2 recording's camera frame at a time, as recorded (JPEG or PNG), for Data's frame view. */
 export const DATA_FRAME = 'kepler:data:frame';
+/** K31: a LeRobot v2 episode's camera videos (one mp4 per camera), by absolute path. */
+export const DATA_VIDEOS = 'kepler:data:videos';
 
 function folder(root: unknown): string {
   if (typeof root !== 'string' || root.trim() === '' || !path.isAbsolute(root)) {
@@ -87,6 +89,11 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
     return writeNewVersion(userData, planNewVersion(root, episodes));
   });
   /** One episode's recorded timestamps, states and actions, for the joint plot under the video. */
+  ipcMain.handle(DATA_VIDEOS, async (_event, raw: { root?: unknown; episode?: unknown }): Promise<{ key: string; file: string }[]> => {
+    if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root) || !(await isLerobotV2(raw.root))) return [];
+    const episode = Number(raw.episode);
+    return Number.isInteger(episode) && episode >= 0 ? lerobotV2Videos(raw.root, episode) : [];
+  });
   ipcMain.handle(DATA_FRAME, async (_event, raw: { root?: unknown; episode?: unknown; seconds?: unknown; topic?: unknown }): Promise<{ topic: string; cameras: string[]; dataUrl: string; at: number } | null> => {
     if (typeof raw?.root !== 'string' || !path.isAbsolute(raw.root)) return null;
     const seconds0 = Number(raw.seconds);
