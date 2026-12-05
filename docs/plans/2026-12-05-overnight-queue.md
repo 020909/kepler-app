@@ -8,7 +8,7 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 1. [x] **HDF5 datasets** (f1952483d): robomimic / ALOHA / DROID-style `.hdf5` (episodes as `data/demo_N` or one file per episode; `obs/qpos` or `observations/qpos`, `action`). Open in Data, quality ranking, joint plot. Tests with generated files.
 2. [x] **RLDS / Open X-Embodiment** (b7e86ff11): read the TFRecord shards without TensorFlow (tfrecord framing plus protobuf `tf.train.Example`), map `steps/observation/state` and `steps/action`. Tests with generated shards.
-3. [ ] **Regression watch for any layout**: a glob pattern for checkpoints (such as `outputs/**/step_*`) and a served-model or command template, not only LeRobot's `checkpoints/<step>/pretrained_model`.
+3. [x] **Regression watch for any layout** (21b552b4d): a glob pattern for checkpoints (such as `outputs/**/step_*`) and a served-model or command template, not only LeRobot's `checkpoints/<step>/pretrained_model`.
 4. [ ] **Real openpi server on Kaggle**: pi0/pi05 policy server on a free T4 (fits? if not, record why), tested through Kepler's served-model path. About 1 GPU hour; log it.
 5. [ ] **Design pass on Evaluate and Data** to Home's bar: capture, compare against docs/design/sota-frames/antigravity, fix, recapture.
 6. [ ] **Onboarding for robotics teams**: Home's examples include "Open a ROS 2 recording" and "Test your model server", each one click to a real result with the shipped fixtures.
@@ -21,3 +21,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 - 00:13 EST · 1 HDF5 · robomimic/LIBERO, ALOHA and DROID layouts open, rank and plot in Data; frame rate from attributes or an assumed layout rate, said · f1952483d
 - 00:20 EST · 2 RLDS · TFDS shards read without TensorFlow (CRC-checked framing, hand-decoded Examples), split actions joined, ranked and opened in Data · b7e86ff11
+- 00:34 EST · 3 Watch any layout · checkpoint patterns ({step}, *), scanned over SSH; the team's own eval command with Kepler's row contract; regression called across result folders · 21b552b4d
