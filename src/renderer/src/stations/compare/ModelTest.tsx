@@ -540,6 +540,8 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   const [signed, setSigned] = useState<SignedModelTest | null>(null);
   const [signing, setSigning] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
+  /** Launch, moment 2: both models' episodes, so the wall can pair them by start. */
+  const [sides, setSides] = useState<{ first: { rows: readonly EpisodeRow[]; folder: string | null }; second: { rows: readonly EpisodeRow[]; folder: string | null } } | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [reported, setReported] = useState<string | null>(null);
   /** K31: a finished run this one is compared against on the same starts, without running anything. */
@@ -570,8 +572,20 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
     setSigned(null);
     setSharing(null);
     setReported(null);
+    setSides(null);
     if (run.state !== 'done' || typeof bridge?.modelTestScore !== 'function') return;
     let cancelled = false;
+    const score = bridge.modelTestScore;
+    const againstFolder = (props.others ?? []).find((other) => other.id === against)?.folder ?? null;
+    if (run.compareWith !== null) {
+      void Promise.all([score({ id: run.id, label: 'a' }), score({ id: run.id, label: 'b' })])
+        .then(([a, b]) => !cancelled && setSides({ first: { rows: a.score.perEpisode, folder: run.folder }, second: { rows: b.score.perEpisode, folder: run.folder } }))
+        .catch(() => undefined);
+    } else if (against !== null) {
+      void Promise.all([score({ id: against }), score({ id: run.id })])
+        .then(([a, b]) => !cancelled && setSides({ first: { rows: a.score.perEpisode, folder: againstFolder }, second: { rows: b.score.perEpisode, folder: run.folder } }))
+        .catch(() => undefined);
+    }
     void bridge
       .modelTestScore({ id: run.id })
       .then((answer) => !cancelled && setView(answer))
@@ -783,6 +797,10 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
               ))}
             </ul>
             <p className="model-test-sentence" title={comparison.sentence}>{`${comparison.bOnly} episodes only the second solved, ${comparison.aOnly} only the first, ${comparison.ties} the same for both`}</p>
+            {/* Launch, moment 2: when the paired rule decided early, the GPU time it saved, up front. */}
+            {/decided after/i.test(run.sentence) ? (
+              <p className="model-test-decided" data-model-test-decided title={run.sentence}>{run.sentence.replace(/^.*?(decided after [^,.]*).*$/i, (_m, part: string) => `Stopped early: ${part}`)}</p>
+            ) : null}
           </div>
         ) : (
           <p className="model-test-headline" title={comparison.sentence}>{comparison.line}</p>
@@ -822,7 +840,11 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
               ))}
             </ul>
           ) : null}
-          <EpisodeGrid rows={episodes} folder={run.folder} faulted={faulted} playing={playing} onPlay={setPlaying} />
+          {comparison !== null && comparison.ok && sides !== null ? (
+            <DifferenceWall first={{ ...sides.first, name: comparison.first.modelId }} second={{ ...sides.second, name: comparison.second.modelId }} />
+          ) : (
+            <EpisodeGrid rows={episodes} folder={run.folder} faulted={faulted} playing={playing} onPlay={setPlaying} />
+          )}
           <details className="model-test-details">
             <summary>Details</summary>
             {view.commands.map((command) => (
@@ -909,5 +931,70 @@ function EpisodeGrid(props: {
       </button>
     ) : null}
     </>
+  );
+}
+
+/** Pairs both models' episodes by their start (task and seed), as the paired test does. */
+export function pairByStart(first: readonly EpisodeRow[], second: readonly EpisodeRow[]): { readonly firstOnly: readonly [EpisodeRow, EpisodeRow][]; readonly secondOnly: readonly [EpisodeRow, EpisodeRow][] } {
+  const key = (row: EpisodeRow): string => `${row.task_group ?? ''}|${row.task_id ?? ''}|${row.seed ?? row.episode}`;
+  const other = new Map(second.map((row) => [key(row), row]));
+  const firstOnly: [EpisodeRow, EpisodeRow][] = [];
+  const secondOnly: [EpisodeRow, EpisodeRow][] = [];
+  for (const row of first) {
+    const match = other.get(key(row));
+    if (match === undefined || match.success === row.success) continue;
+    (row.success ? firstOnly : secondOnly).push([row, match]);
+  }
+  return { firstOnly, secondOnly };
+}
+
+/**
+ * Launch, moment 2: where two models part. Every start only one of them solved, both videos side by
+ * side; one click plays the pair together. The verdict above says whether the split is real.
+ */
+function DifferenceWall(props: {
+  readonly first: { readonly rows: readonly EpisodeRow[]; readonly folder: string | null; readonly name: string };
+  readonly second: { readonly rows: readonly EpisodeRow[]; readonly folder: string | null; readonly name: string };
+}): JSX.Element {
+  const { firstOnly, secondOnly } = useMemo(() => pairByStart(props.first.rows, props.second.rows), [props.first.rows, props.second.rows]);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const tile = (row: EpisodeRow, folder: string | null, solved: boolean, key: string): JSX.Element => {
+    const video = row.video !== null && folder !== null ? `${folder}/${row.video}` : null;
+    return (
+      <span className="model-test-wall-side" data-outcome={solved ? 'pass' : 'fail'}>
+        {video === null ? <span className="model-test-tile" /> : <video src={mediaUrl(video)} muted playsInline preload="metadata" autoPlay={playing === key} loop={playing === key} />}
+        <span className="model-test-dot" data-state={solved ? 'pass' : 'fail'} />
+      </span>
+    );
+  };
+  const column = (title: string, pairs: readonly [EpisodeRow, EpisodeRow][], firstSolved: boolean): JSX.Element => (
+    <section className="model-test-wall-column" aria-label={title}>
+      <p className="model-test-wall-title">{`${title} · ${String(pairs.length)}`}</p>
+      {pairs.length === 0 ? <p className="model-test-row-line">None</p> : null}
+      <ul className="model-test-wall-pairs">
+        {pairs.slice(0, 8).map(([a, b]) => {
+          const key = `${a.task_group ?? ''}-${a.task_id ?? ''}-${a.seed ?? a.episode}`;
+          const label = `${a.task_id === null ? '' : `Task ${a.task_id} · `}seed ${a.seed ?? a.episode}`;
+          return (
+            <li key={key}>
+              <button type="button" className="model-test-wall-pair" data-wall-pair={key} title={`${label}: ${firstSolved ? props.first.name : props.second.name} solved it, the other did not. Play both.`} onClick={() => setPlaying(playing === key ? null : key)}>
+                {tile(a, props.first.folder, a.success, key)}
+                {tile(b, props.second.folder, b.success, key)}
+              </button>
+              <span className="model-test-wall-label">{label}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+  return (
+    <div className="model-test-wall" data-model-test-wall={`${String(firstOnly.length)}-${String(secondOnly.length)}`}>
+      <p className="model-test-wall-head" title="Each pair is the same start: left the first model, right the second. Green solved, red failed.">Where they differ, same starts side by side</p>
+      <div className="model-test-wall-columns">
+        {column(`Only ${props.second.name} solved`, secondOnly, false)}
+        {column(`Only ${props.first.name} solved`, firstOnly, true)}
+      </div>
+    </div>
   );
 }

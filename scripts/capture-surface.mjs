@@ -193,6 +193,7 @@ const LAUNCH_SCENES = {
   'launch-home-lerobot-1280x800-light': { size: [1280, 800], station: 'loop', theme: 'light', storage: { 'kepler:stacks': '["lerobot","openpi"]' }, rows: '.rail-station[data-station]', settle: 1800 },
   'launch-flag-open-1280x800': { size: [1280, 800], station: 'data', dataset: path.resolve('examples/datasets/ros2-arm-takes'), clicks: ['wait:2500', '[data-filter-worst]', 'wait:800', '[data-quality-open="2"]', 'wait:4000'], rows: '.rail-station[data-station]', settle: 3000 },
   'launch-flag-list-1280x800': { size: [1280, 800], station: 'data', dataset: path.resolve('examples/datasets/ros2-arm-takes'), clicks: ['wait:2500', '[data-filter-worst]', 'wait:800'], rows: '.rail-station[data-station]', settle: 2500 },
+  'launch-wall-1440x900': { size: [1440, 900], station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', 'li:nth-of-type(2) > .model-test-row[data-model-test-run-row]', 'wait:500'], rows: '.rail-station[data-station]', settle: 6000 },
   'launch-first-launch-1280x800': { size: [1280, 800], rows: '[data-adopt] li', heading: '.adopt-title', adopt: true, settle: 4000 },
 };
 
