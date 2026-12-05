@@ -1,0 +1,20 @@
+# Overnight queue, 5 Dec 2026, 00:00 to 10:00 EST
+
+The owner is asleep. Every 30 minutes the loop wakes this session; if work is already running, it continues; if not, it takes the next unchecked item. One item at a time, `pnpm gate` before every commit, push to `backup/main`, and check the item off here with its commit.
+
+Goal: make Kepler the tool every physical-AI and robotics team switches to without thinking twice, not a LeRobot tool (see docs/research/2026-12-05-beyond-lerobot.md). Rules: no money; free Kaggle only, with the GPU hours stated in the log; never weaken tests; never record secrets; one line on screen, the sentence on hover; Home is the design bar.
+
+## Queue
+
+1. [ ] **HDF5 datasets**: robomimic / ALOHA / DROID-style `.hdf5` (episodes as `data/demo_N` or one file per episode; `obs/qpos` or `observations/qpos`, `action`). Open in Data, quality ranking, joint plot. Tests with generated files.
+2. [ ] **RLDS / Open X-Embodiment**: read the TFRecord shards without TensorFlow (tfrecord framing plus protobuf `tf.train.Example`), map `steps/observation/state` and `steps/action`. Tests with generated shards.
+3. [ ] **Regression watch for any layout**: a glob pattern for checkpoints (such as `outputs/**/step_*`) and a served-model or command template, not only LeRobot's `checkpoints/<step>/pretrained_model`.
+4. [ ] **Real openpi server on Kaggle**: pi0/pi05 policy server on a free T4 (fits? if not, record why), tested through Kepler's served-model path. About 1 GPU hour; log it.
+5. [ ] **Design pass on Evaluate and Data** to Home's bar: capture, compare against docs/design/sota-frames/antigravity, fix, recapture.
+6. [ ] **Onboarding for robotics teams**: Home's examples include "Open a ROS 2 recording" and "Test your model server", each one click to a real result with the shipped fixtures.
+7. [ ] **docs**: a one-page "Kepler for robotics teams" (what it reads, what it runs, what it decides), in plain words.
+8. [ ] **Research refresh** if time is left: what robotics teams complain about in evaluation and data tooling this month; adjust the queue.
+
+## Log
+
+(each iteration appends one line: time, item, result, commit)
