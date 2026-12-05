@@ -1,3 +1,4 @@
+import { CHECKPOINT_LAYOUTS } from '../../../../shared/checkpoint-layouts';
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { BENCHMARKS, benchmarkById, type BenchmarkId } from '../../../../shared/model-test.ts';
 import type { WatchView } from '../../../../main/watch/checkpoints.ts';
@@ -89,6 +90,24 @@ export function WatchRunSheet({ onAdded }: { readonly onAdded: () => void }): JS
             onChange={(event) => setTypedRun(event.target.value)}
             title="When checkpoints live on the training machine, give the run's path there; Kepler looks for them over SSH"
           />
+          <select
+            className="model-test-host"
+            aria-label="Training framework"
+            data-watch-layout
+            value={CHECKPOINT_LAYOUTS.find((layout) => layout.pattern === pattern.trim())?.id ?? (pattern.trim() === '' ? 'lerobot' : 'custom')}
+            onChange={(event) => {
+              const layout = CHECKPOINT_LAYOUTS.find((one) => one.id === event.target.value);
+              if (layout !== undefined) setPattern(layout.id === 'lerobot' ? '' : layout.pattern);
+            }}
+            title="Where your framework writes checkpoints inside one run's folder; Custom keeps the pattern you typed"
+          >
+            {CHECKPOINT_LAYOUTS.map((layout) => (
+              <option key={layout.id} value={layout.id} title={`Run folder: ${layout.run}; checkpoints at ${layout.pattern}`}>
+                {layout.name}
+              </option>
+            ))}
+            <option value="custom">Custom pattern</option>
+          </select>
           <input
             className="model-test-host"
             aria-label="Checkpoint pattern"
