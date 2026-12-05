@@ -13,7 +13,11 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 5. [ ] **Design pass on Evaluate and Data** to Home's bar: capture, compare against docs/design/sota-frames/antigravity, fix, recapture.
 6. [ ] **Onboarding for robotics teams**: Home's examples include "Open a ROS 2 recording" and "Test your model server", each one click to a real result with the shipped fixtures.
 7. [x] **docs** (e18fa6e90): a one-page "Kepler for robotics teams" (what it reads, what it runs, what it decides), in plain words.
-8. [ ] **Research refresh** if time is left: what robotics teams complain about in evaluation and data tooling this month; adjust the queue.
+8. [x] **Research refresh** if time is left: what robotics teams complain about in evaluation and data tooling this month; adjust the queue.
+
+9. [ ] **Real-robot trials in Kepler**: an operator records success per (task, seed) for a checkpoint on the real robot (keyboard: S / F / skip), saved as rows; the same interval, comparison and watch apply to real results.
+10. [ ] **Sim vs real agreement**: for checkpoints tested in both, report whether simulation ranks them as the real robot does (Kendall's tau and how often sim would have picked the same checkpoint), so a team knows how far to trust its simulator.
+11. [ ] **Real intervals tightened by simulation**: prediction-powered inference, many sim trials plus a few real ones on the same seeds give a narrower, still valid real success interval (after arXiv 2510.04354); implemented in the stats sidecar with tests.
 
 ## Log
 
@@ -25,3 +29,5 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 01:05 EST · 6 Onboarding (part) · Home's second example opens shipped ROS 2 recordings in Data; four examples two by two · 57399eee5. Note: that commit went in after a gate run whose only failure was the 60 fps timing test under load (23% slow frames vs 20%); it passed alone and the full gate passed on rerun.
 - 01:05 EST · 4 openpi on Kaggle · launched, about 1 free GPU hour; queued for a T4 for 17+ min so far.
 - 01:11 EST · 7 Docs · docs/kepler-for-robotics-teams.md · e18fa6e90
+- 01:18 EST · 5 Design (part) · Data drops the empty Outcome column and its filters when nothing records outcomes · 4db60a9cf
+- 01:18 EST · 8 Research refresh · Foxglove added an agent/MCP and recording comparison (Aug 2026), Rerun 0.32 a multithreaded MCAP decoder; research's open problem is sim-to-real agreement. Added items 9-11 (real trials, sim-real agreement, prediction-powered intervals).
