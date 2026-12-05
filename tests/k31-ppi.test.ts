@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { realFromSimulation } from '../src/main/model-test/score.ts';
+import { realFromSimulation, simRealAgreement } from '../src/main/model-test/score.ts';
 import { ppi } from '../src/main/stats/index.ts';
 
 function folder(name: string, outcomes: readonly { seed: number; success: boolean }[]): string {
@@ -58,5 +58,28 @@ describe('prediction-powered real success rates', () => {
     const sim = [{ seed: 1, success: true }, { seed: 2, success: false }];
     const real = [{ seed: 7, success: true }, { seed: 8, success: true }];
     await expect(realFromSimulation(folder('sim', sim), folder('real', real))).rejects.toThrow(/fewer than two real episodes share/);
+  });
+});
+
+
+describe('simulation vs the real robot, across checkpoints', () => {
+  it('scores a simulator that ranks like the robot, and one that does not', () => {
+    const faithful = simRealAgreement([
+      { name: 'step 1k', sim: 0.4, real: 0.3 },
+      { name: 'step 2k', sim: 0.6, real: 0.45 },
+      { name: 'step 3k', sim: 0.7, real: 0.55 },
+      { name: 'step 4k', sim: 0.8, real: 0.6 },
+    ]);
+    expect(faithful.tau).toBeCloseTo(1, 9);
+    expect(faithful.samePick).toBe(true);
+    const misleading = simRealAgreement([
+      { name: 'step 1k', sim: 0.9, real: 0.3 },
+      { name: 'step 2k', sim: 0.7, real: 0.5 },
+      { name: 'step 3k', sim: 0.5, real: 0.6 },
+    ]);
+    expect(misleading.tau).toBeCloseTo(-1, 9);
+    expect(misleading.samePick).toBe(false);
+    expect(misleading.sentence).toMatch(/would have picked step 1k where the robot's best was step 3k/);
+    expect(() => simRealAgreement([{ name: 'x', sim: 1, real: 1 }])).toThrow(/at least two checkpoints/);
   });
 });

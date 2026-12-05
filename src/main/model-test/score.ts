@@ -365,3 +365,53 @@ export async function realFromSimulation(simFolder: string, realFolder: string, 
     sentence: `On the real robot: ${pct(answer.estimate)}, 95% interval ${pct(answer.low)} to ${pct(answer.high)}, from ${String(pairs.length)} real episodes paired with simulation and ${String(unlabeled.length)} more in simulation. The real episodes alone give ${pct(answer.realOnlyLow)} to ${pct(answer.realOnlyHigh)}; the simulation made the interval ${answer.gain.toFixed(1)}× narrower and is weighted ${answer.lambda.toFixed(2)} (0 means it was not trusted). The estimate stays unbiased however wrong the simulator is.`,
   };
 }
+
+/**
+ * K31: does simulation rank checkpoints the way the real robot does? For checkpoints tested in
+ * both, Kendall's tau-b between the two success rates, the share of checkpoint pairs simulation
+ * orders as the robot does, and whether simulation would have picked the robot's best. The answer
+ * to "how far can we trust our simulator for choosing what ships".
+ */
+export function simRealAgreement(entries: readonly { readonly name: string; readonly sim: number; readonly real: number }[]): {
+  readonly tau: number;
+  readonly orderedAlike: number;
+  readonly pairs: number;
+  readonly samePick: boolean;
+  readonly line: string;
+  readonly sentence: string;
+} {
+  if (entries.length < 2) throw new Error('agreement needs at least two checkpoints tested both in simulation and on the robot');
+  let concordant = 0;
+  let discordant = 0;
+  let tiesSim = 0;
+  let tiesReal = 0;
+  let pairs = 0;
+  for (let i = 0; i < entries.length; i += 1) {
+    for (let j = i + 1; j < entries.length; j += 1) {
+      const a = entries[i]!;
+      const b = entries[j]!;
+      const ds = Math.sign(a.sim - b.sim);
+      const dr = Math.sign(a.real - b.real);
+      pairs += 1;
+      if (ds === 0 && dr === 0) continue;
+      if (ds === 0) tiesSim += 1;
+      else if (dr === 0) tiesReal += 1;
+      else if (ds === dr) concordant += 1;
+      else discordant += 1;
+    }
+  }
+  const denominator = Math.sqrt((concordant + discordant + tiesSim) * (concordant + discordant + tiesReal));
+  const tau = denominator === 0 ? 0 : (concordant - discordant) / denominator;
+  const decided = concordant + discordant;
+  const orderedAlike = decided === 0 ? 1 : concordant / decided;
+  const best = (key: 'sim' | 'real'): string => [...entries].sort((x, y) => y[key] - x[key])[0]!.name;
+  const samePick = best('sim') === best('real');
+  return {
+    tau,
+    orderedAlike,
+    pairs,
+    samePick,
+    line: `Sim ranks like the robot · τ ${tau.toFixed(2)}`,
+    sentence: `Across ${String(entries.length)} checkpoints tested in simulation and on the robot, simulation orders ${String(concordant)} of ${String(decided)} pairs the way the robot does (Kendall's tau-b ${tau.toFixed(2)}), and ${samePick ? `would have picked the same best checkpoint (${best('real')})` : `would have picked ${best('sim')} where the robot's best was ${best('real')}`}.`,
+  };
+}
