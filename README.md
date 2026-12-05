@@ -2,6 +2,8 @@
 
 The IDE for physical AI. One desktop application where a robot learning engineer writes the policy, records the demonstrations, runs the fit, watches the rollout, replays the episode and defends the number.
 
+It is framework-neutral: it reads ROS 2 bags (MCAP), HDF5, RLDS and LeRobot data; tests models served over openpi or GR00T, checkpoints on disk, or your own eval script, on Kaggle, your own GPU box or a Slurm cluster; imports Isaac Lab-Arena and Inspect Robots results; and scores real-robot trials. What it reads, runs and decides, in plain words: [docs/kepler-for-robotics-teams.md](docs/kepler-for-robotics-teams.md).
+
 The status page every agent reads is [KEPLER_CONTEXT.md](KEPLER_CONTEXT.md).
 
 ## Requirements
@@ -29,6 +31,8 @@ The status page every agent reads is [KEPLER_CONTEXT.md](KEPLER_CONTEXT.md).
 | `pnpm verify:datasets [root]` | Recompute every total each LeRobot v3 dataset under the root states, from its metadata and its chunks |
 | `pnpm fossil:ingest <dir>` | Read a lab's `outputs/train` and `outputs/eval` history into one SQLite index |
 | `pnpm measure:hash <dir>` | Hash a real directory and print the rate beside the machine's load |
+| `node --experimental-strip-types bin/kepler-gate.mjs <baseline> <candidate>` | Fail a CI build only when a checkpoint is shown to be worse on the same starts ([docs/ci-gate.md](docs/ci-gate.md)) |
+| `node --experimental-strip-types bin/kepler-mcp.mjs` | Kepler as an MCP server for Claude Code, Cursor and other agents |
 
 ## Layout
 
