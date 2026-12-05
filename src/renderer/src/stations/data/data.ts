@@ -238,7 +238,7 @@ export function corruptIndex(file: string): CorruptIndex {
 
 /** What a folder looks like before it is imported, from the file names a scan found. */
 export interface ImportReading {
-  readonly format: 'lerobot' | 'rlds' | 'rosbag2' | 'mcap' | 'hdf5' | 'unknown';
+  readonly format: 'lerobot' | 'rlds' | 'rosbag2' | 'mcap' | 'hdf5' | 'zarr' | 'unknown';
   /** The fields the importer will map, each with the name it came from. */
   readonly fields: readonly { readonly from: string; readonly to: string }[];
   /** Null when the import may proceed; a sentence when it may not, naming what is missing. */

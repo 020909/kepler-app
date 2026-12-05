@@ -81,3 +81,5 @@ This file is an inventory, not legal advice. Update it in the same commit that a
 a model, a mesh set or a bundled dataset.
 
 - **Isaac Lab-Arena results format** (NVIDIA, Apache-2.0): Kepler reads the `episode_results*.jsonl` files Arena writes; no Arena code is copied or shipped.
+
+- **Zarr format 2, Blosc and LZ4 block formats**: Kepler reads them with its own code (src/main/data/zarr.ts); zstd and zlib come from Node's zlib. The test fixtures were written by zarr (MIT) and numcodecs (MIT) through scripts/fixtures/make-zarr-fixtures.py; neither is shipped.

@@ -1,3 +1,5 @@
+import { recordingIndex } from '../data/recordings.ts';
+import { isZarrDataset, readZarrDataset } from '../data/zarr.ts';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import type {ActionContext} from '../actions/index.ts';
@@ -41,6 +43,8 @@ export async function openDataset(root: string): Promise<DatasetIndex> {
   if (existsSync(path.join(root, 'meta', 'info.json'))) return readDatasetIndex(root);
   /** K31: a folder of ROS 2 / MCAP recordings opens as a dataset, one episode per recording. */
   if (await isMcapRecording(root)) return mcapDatasetIndex(root);
+  /** K31: Diffusion Policy and UMI replay buffers, a .zarr folder or a .zarr.zip. */
+  if (await isZarrDataset(root)) return recordingIndex(await readZarrDataset(root));
   /** K31: robomimic, LIBERO, ALOHA and DROID HDF5 open the same way. */
   if (await isHdf5Dataset(root)) return hdf5DatasetIndex(root);
   /** K31: RLDS / Open X-Embodiment shards, read without TensorFlow. */

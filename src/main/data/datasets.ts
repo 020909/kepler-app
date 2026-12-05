@@ -13,7 +13,7 @@ import path from 'node:path';
 
 export interface DatasetRecord {
   readonly id: string;
-  readonly format: 'lerobot' | 'rlds' | 'rosbag2' | 'mcap' | 'hdf5' | 'unknown';
+  readonly format: 'lerobot' | 'rlds' | 'rosbag2' | 'mcap' | 'hdf5' | 'zarr' | 'unknown';
   readonly episodes: number;
   readonly fps: number | null;
   readonly robot: string | null;

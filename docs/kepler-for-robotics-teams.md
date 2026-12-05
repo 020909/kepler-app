@@ -9,6 +9,7 @@ Kepler is the place a robot-learning team decides which model ships. It reads th
 | ROS 2 bags in MCAP (the ROS 2 and Isaac ROS default) | one episode per recording; joint states and commands found by topic |
 | HDF5: robomimic, LIBERO, ALOHA / ACT, DROID | demos or one file per episode; actions and joint state found by name |
 | RLDS / Open X-Embodiment | TFDS shards read directly, no TensorFlow |
+| Zarr: Diffusion Policy, UMI | a `.zarr` folder or `.zarr.zip`; episodes from `meta/episode_ends`, joint arrays only, read by offset |
 | LeRobot datasets | natively |
 
 Every dataset is ranked worst first for idle time, frozen joints, jerky or shaky motion, dropped frames and clipped commands. You can then leave episodes out of a new version and compare two versions.
