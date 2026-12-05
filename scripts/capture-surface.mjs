@@ -35,7 +35,7 @@
  *                                                             # and pair.txt when before/ exists
  *   npx electron scripts/capture-surface.mjs --tiles --exact  # the negative control: plain steps
  */
-import { app, BrowserWindow, nativeImage } from 'electron';
+import { app, BrowserWindow, nativeImage, session } from 'electron';
 /** Deck-quality frames: KEPLER_CAPTURE_SCALE=2 draws every scene at twice the pixels, same layout. */
 const CAPTURE_SCALE = Number(process.env.KEPLER_CAPTURE_SCALE ?? '1') || 1;
 import { createHash } from 'node:crypto';
@@ -195,6 +195,8 @@ const LAUNCH_SCENES = {
   'launch-flag-list-1280x800': { size: [1280, 800], station: 'data', dataset: path.resolve('examples/datasets/ros2-arm-takes'), clicks: ['wait:2500', '[data-filter-worst]', 'wait:800'], rows: '.rail-station[data-station]', settle: 2500 },
   'launch-wall-1440x900': { size: [1440, 900], station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', 'li:nth-of-type(2) > .model-test-row[data-model-test-run-row]', 'wait:500'], rows: '.rail-station[data-station]', settle: 6000 },
   'launch-watch-chart-1440x900': { size: [1440, 900], station: 'train', params: { watch: 'demo', project: path.resolve('fixtures/demo') }, rows: '.rail-station[data-station]', settle: 2500 },
+  'launch-card-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', '[data-model-test-card]', 'wait:6000'], rows: '.rail-station[data-station]', settle: 1500 },
+  'launch-card-compare-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', 'li:nth-of-type(2) > .model-test-row[data-model-test-run-row]', 'wait:3000', '[data-model-test-card]', 'wait:6000'], rows: '.rail-station[data-station]', settle: 1500 },
   'launch-first-launch-1280x800': { size: [1280, 800], rows: '[data-adopt] li', heading: '.adopt-title', adopt: true, settle: 4000 },
 };
 
@@ -2404,6 +2406,10 @@ function galleryExit({ findings = [], noRing = [] } = {}) {
 }
 
 app.whenReady().then(async () => {
+  /** Launch: a scene that saves a file (Save image) writes it beside its frame, never into a dialog. */
+  session.defaultSession.on('will-download', (_event, item) => {
+    item.setSavePath(path.join(outputDir, `download-${item.getFilename()}`));
+  });
   const written = [];
   try {
     await mkdir(outputDir, { recursive: true });

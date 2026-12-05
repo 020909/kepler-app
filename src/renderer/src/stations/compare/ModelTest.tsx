@@ -6,6 +6,7 @@ import { BENCHMARKS, benchmarkById, isLocalCheckpoint, isServedModel, modelLabel
 import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-test/kaggle-eval.ts';
 import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
 import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
+import { saveCard, type CardInput } from './result-card';
 import type { SignedModelTest } from '../../../../main/model-test/sign.ts';
 import './modeltest.css';
 
@@ -544,6 +545,40 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   const [sides, setSides] = useState<{ first: { rows: readonly EpisodeRow[]; folder: string | null }; second: { rows: readonly EpisodeRow[]; folder: string | null } } | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [reported, setReported] = useState<string | null>(null);
+  /** Launch: the result as an image to post. */
+  const [carded, setCarded] = useState<string | null>(null);
+  const saveImage = async (): Promise<void> => {
+    if (view === null) return;
+    const bench = benchmarkById(run.request.benchmark)?.title ?? run.request.benchmark;
+    const paired = comparison !== null && comparison.ok ? comparison : null;
+    const input: CardInput =
+      paired === null
+        ? {
+            title: modelLabel(run.request.modelId),
+            subtitle: `${bench} · ${ranWhere(run)}`,
+            arms: [{ modelId: modelLabel(run.request.modelId), rate: view.score.rate, low: view.score.low, high: view.score.high }],
+            verdict: `${view.score.successes} of ${view.score.episodes} episodes`,
+            detail: view.score.perTask.length > 1 ? `${view.score.perTask.length} tasks, interval clustered by task · frames from this run's own episodes` : "Frames from this run's own episodes",
+            setup: setupLabel(run),
+          }
+        : {
+            title: `${modelLabel(paired.first.modelId)} vs ${modelLabel(paired.second.modelId)}`,
+            subtitle: `${bench} · the same ${paired.pairs} starts for both`,
+            arms: [paired.first, paired.second].map((arm) => ({ modelId: modelLabel(arm.modelId), rate: arm.rate, low: arm.low, high: arm.high })),
+            verdict: paired.line.split(' · ')[0] ?? paired.line,
+            detail: `${paired.deltaPoints >= 0 ? '+' : '−'}${Math.abs(paired.deltaPoints).toFixed(0)} points · paired 95% ${paired.lowPoints.toFixed(0)} to ${paired.highPoints.toFixed(0)} · p ${paired.p < 0.001 ? '< 0.001' : paired.p.toFixed(2)}`,
+            setup: setupLabel(run),
+          };
+    const frames = view.score.perEpisode.filter((row) => row.video !== null && run.folder !== null).slice(0, 6).map((row) => mediaUrl(`${run.folder}/${row.video}`));
+    setCarded('Saving…');
+    try {
+      await saveCard(input, frames, `kepler-${run.request.modelId.replace(/[^\w.-]+/g, '-')}-${run.request.benchmark}.png`);
+      setCarded('Image saved');
+    } catch (error) {
+      setCarded(refusalSentence(error));
+    }
+    window.setTimeout(() => setCarded(null), 3000);
+  };
   /** K31: a finished run this one is compared against on the same starts, without running anything. */
   const [against, setAgainst] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -743,6 +778,16 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 ) : null}
               </details>
             )}
+            <button
+                type="button"
+                className="model-test-pill"
+                data-model-test-card
+                disabled={view === null}
+                title="Save this result as an image to post (1200 × 675): the model, the success rate with its interval or the paired verdict, whether the setup is verified, and frames from its own episodes"
+                onClick={() => void saveImage()}
+              >
+                {carded ?? 'Save image'}
+              </button>
             {typeof bridge?.modelTestReport !== 'function' ? null : (
               <button
                 type="button"
