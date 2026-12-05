@@ -34,6 +34,8 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 
 20. [x] **Why it failed, on the robot** (95390446b): after F, keys 1 to 5 record the failure mode (grasp missed, dropped, collision, timed out, other); the result shows the counts and the report compares modes by checkpoint.
 
+21. [x] **Sim-to-real in the app** (e6419ae8b): With simulation… on a real result (PPI), the agreement line above Model tests, and a sim_to_real agent tool; they were only reachable from code.
+
 ## Log
 
 (each iteration appends one line: time, item, result, commit)
@@ -59,3 +61,4 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 02:56 item 18 done (8f27dd4d7): live interval + sequential decision in Real robot sheet; gate 3273 passed.
 - 04:22 item 19 done (ce44ad162): import routing + import_results tool; gate 3276 passed. Also 7c4814ce8: capture scenes for the Real robot sheet and Compare with, seed field widened. openpi probe still queued (3.5 h), no GPU time spent.
 - 04:29 item 20 done (95390446b): failure modes on real trials, counts and report table; gate 3277 passed.
+- 04:36 item 21 done (e6419ae8b): With simulation… (PPI), agreement line, sim_to_real tool; gate 3278 passed.
