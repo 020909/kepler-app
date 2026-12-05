@@ -1,6 +1,10 @@
-# Is Kepler ready for the private beta? (5 Dec 2026, evening)
+# Is Kepler ready for the private beta? (5 Dec 2026, evening; updated at night)
 
 **Verdict:** ready for 2–3 friendly labs this week. It is not yet the S-tier, post-it-on-X product, and inviting 10 people now would spend first impressions on rough edges that are listed below. Plan: first wave of 2–3 → fix what they hit → second wave of 5–7 with the shareable pieces in place.
+
+## Night update: the launch moments (docs/plans/2026-12-05-launch-magic-plan.md)
+
+Built after Reddit research on what robot-learning people complain about: first launch asks what you work with and Home follows it (no LeRobot face for ROS 2 or Isaac teams); bad episodes open at the exact second; comparisons show where two models part, same starts side by side; Watch a run draws loss against task success; any result saves as an image to post. Frames: `docs/design/sota-frames/kepler/launch/`.
 
 ## What is proven, and how
 

@@ -31,3 +31,12 @@ Owner's call: the public launch is a post on X and Reddit with a video; stranger
 6. Capture every changed screen in dark/light at both sizes, gate, full suite, push; update readiness.
 
 Non-goals tonight: Apple Silicon dmg, signing, a public page (needs the owner's words), the sim-to-real demo without real data.
+
+## Log
+
+- Onboarding: first launch asks "What do you work with?" (nine stacks, ticked from the disk scan); Home's four cards follow the answer; SO-101 demos and the robot chip only for LeRobot or an open project; unanswered, Home is unchanged · f1ff08543
+- Moment 1: every quality flag carries the second it starts ("Jerky at 2.6 s"); clicking opens Visualise on that episode with camera and joint playhead at that second · c7073afaf
+- Moment 2: Evaluate's comparison shows "where they differ": the starts only one model solved, both videos side by side (real diffusion vs vqbet example: 10 and 14); early stops say what they saved · 5f46b1987
+- Moment 3: Watch a run draws loss and task success per checkpoint on one chart; the divergence red, the best green ("keep step N") · facc773d2
+- Save image: a 1200 × 675 PNG of a result or comparison with real frames · 92063c5bf
+- Not done: a real training run with a TensorBoard log watched end to end for the video (the chart was checked with a fixture); the sim-to-real moment (needs real robot numbers).
