@@ -28,9 +28,10 @@ Per task (SmolVLA): tasks 0–9 each ran 5 episodes; the `per_task[].metrics.suc
 
 - **The output shape.** `eval_info.json` is `{per_task, per_group, overall}`. `overall` carries `n_success`, `n_episodes`, `pc_success`, `pc_success_ci95`, `eval_s` and `eval_ep_s`. `per_task[].metrics` carries `successes`, `sum_rewards`, `max_rewards` and `video_paths`. There are no seeds, which is why Kepler's driver writes its own rows. Videos land in `videos/<task_group>_<task_id>/eval_episode_<n>.mp4`, one per episode. `tests/lerobot-eval-real.test.ts` reads the real files.
 - **Rates.** PushT is 11.5 s per episode and LIBERO Spatial is 51 s. The other LIBERO suites (Object, Goal, Long) have longer horizons and stay unmeasured, so Kepler shows no GPU estimate for them rather than a guess.
-- **Verified pairs: none yet.**
-  - diffusion_pusht's card publishes 65.4% over 500 episodes. This run's 10-episode interval (17–69%) contains that, but 10 episodes cannot confirm it. The M1 checkpoint run (50 episodes) decides.
+- **Verified pairs.**
+  - **diffusion_pusht on PushT is verified** (commit `046fc28`). Kepler's own job (`scripts/model-test-run.mjs`, 5 Dec 01:04 UTC, 50 episodes, 598 s of eval, about 12 min of GPU) scored 27 of 50, 54% with a Wilson interval of 40.4–67.0%. The card's 65.4% is inside that interval, and a success video shows the T pushed onto its target. The run ships as `examples/model-tests/diffusion-pusht-50`.
   - smolvla_libero's card publishes no success rate, so there is nothing to match it against. It stays *Unverified setup*.
+- **The first real job found a second bug.** PushT's simulator audit recorded nothing, because LeRobot 0.7.0 steps the envs in worker processes (`use_async_envs=True`) that the driver's patch never reached. The job now installs the audit from `sitecustomize.py` in every interpreter, and `tests/model-test-sim-faults.test.ts` spawns a real worker to prove it.
 
 ## A bug the probe found
 

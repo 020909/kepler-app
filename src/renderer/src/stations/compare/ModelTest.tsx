@@ -350,8 +350,16 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
       <header className="model-test-result-head">
         <div className="model-test-result-title">
           <p className="model-test-label">{run.compareWith === null ? run.request.modelId : `${run.request.modelId} vs ${run.compareWith}`}</p>
-          <p className="model-test-result-scope" title={run.sentence}>
-            {`${benchmark?.title ?? run.request.benchmark} · ${run.request.runner === 'kaggle' ? 'Kaggle T4' : 'this machine'}${run.verified ? '' : ' · Unverified setup'}`}
+          <p
+            className="model-test-result-scope"
+            data-model-test-setup={run.verified ? 'verified' : 'unverified'}
+            title={
+              run.verified
+                ? 'Verified setup: Kepler has run this model on this benchmark at this commit and matched its published number, and the videos were checked. See docs/probes-lerobot.md.'
+                : run.sentence
+            }
+          >
+            {`${benchmark?.title ?? run.request.benchmark} · ${run.request.runner === 'kaggle' ? 'Kaggle T4' : 'this machine'} · ${run.verified ? 'Verified setup' : 'Unverified setup'}`}
           </p>
         </div>
         {run.state === 'done' ? (

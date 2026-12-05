@@ -184,6 +184,8 @@ const SCENES = {
   'model-test-result-light-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'result', theme: 'light', rows: '.rail-station[data-station]', settle: 4000 },
   'model-test-compare-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'compare', rows: '.rail-station[data-station]', settle: 4000 },
   'model-test-running-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'running', rows: '.rail-station[data-station]', settle: 3000 },
+  /** K31 (DX-D3): no tests of one's own yet, so Evaluate shows the shipped real run. */
+  'model-test-example-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', rows: '.rail-station[data-station]', settle: 5000 },
   'model-test-refused-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'refused', rows: '.rail-station[data-station]', settle: 3000 },
   /**
    * The shell at 200%, which is the width question the zoom asks. The shell at 1280 and 1440 is
