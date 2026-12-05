@@ -3,6 +3,7 @@
  *
  *   node --experimental-strip-types scripts/probes/lerobot-probe.mjs --check   # quota and credential only
  *   node --experimental-strip-types scripts/probes/lerobot-probe.mjs --go <out-folder>
+ *   node --experimental-strip-types scripts/probes/lerobot-probe.mjs --collect <out-folder>   # follow the pushed job, then download
  *
  * The job goes through Kepler's own launcher and attempt book (the app's attempts.db), so the GPU
  * hours it holds are counted in the same week the app counts. The Kaggle key is read the way the app
@@ -29,9 +30,9 @@ console.log(
 );
 const credential = await readKaggleCredential();
 console.log(`Kaggle credential found for ${credential.username}.`);
-if (mode !== '--go') process.exit(0);
+if (mode !== '--go' && mode !== '--collect') process.exit(0);
 
-if (quota.remainingHours < ESTIMATE_HOURS) {
+if (mode === '--go' && quota.remainingHours < ESTIMATE_HOURS) {
   console.error(`Refused: ${formatHours(quota.remainingHours)} h left by Kepler's count, the probe needs about ${ESTIMATE_HOURS} h.`);
   process.exit(2);
 }
@@ -52,27 +53,47 @@ const driver = new KaggleDriver({
   title: 'kepler-k31-lerobot-probe',
   credential: async () => credential,
 });
-const launcher = new RemoteLauncher({ book, driver, secrets: await driver.secrets() });
-const attemptId = `k31-lerobot-probe-${Date.now()}`;
-const configFile = path.join(out, 'probe.json');
-await writeFile(configFile, `${JSON.stringify({ slug, pin: '0.7.0', estimateHours: ESTIMATE_HOURS }, null, 2)}\n`);
+let finalState = 'unknown';
+if (mode === '--go') {
+  const launcher = new RemoteLauncher({ book, driver, secrets: await driver.secrets() });
+  const attemptId = `k31-lerobot-probe-${Date.now()}`;
+  const configFile = path.join(out, 'probe.json');
+  await writeFile(configFile, `${JSON.stringify({ slug, pin: '0.7.0', estimateHours: ESTIMATE_HOURS }, null, 2)}\n`);
 
-let record = await launcher.submit(
-  attemptId,
-  { env: 'lerobot/probe', episodes: 0, seed: 1000, policy: 'probe', gpu: true, params: {} },
-  out,
-  configFile,
-);
-console.log(`${new Date().toISOString()} submitted: ${launcher.view(attemptId).note}`);
+  let record = await launcher.submit(
+    attemptId,
+    { env: 'lerobot/probe', episodes: 0, seed: 1000, policy: 'probe', gpu: true, params: {} },
+    out,
+    configFile,
+  );
+  console.log(`${new Date().toISOString()} submitted: ${launcher.view(attemptId).note}`);
 
-const started = Date.now();
-for (;;) {
-  await new Promise((resolve) => setTimeout(resolve, 90_000));
-  record = await launcher.poll(attemptId);
-  const view = launcher.view(attemptId);
-  const minutes = ((Date.now() - started) / 60000).toFixed(0);
-  console.log(`${new Date().toISOString()} ${view.state} after ${minutes} min: ${view.note}`);
-  if (view.state === 'complete' || view.state === 'failed' || view.state === 'lost') break;
+  const started = Date.now();
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, 90_000));
+    record = await launcher.poll(attemptId);
+    const view = launcher.view(attemptId);
+    const minutes = ((Date.now() - started) / 60000).toFixed(0);
+    console.log(`${new Date().toISOString()} ${view.state} after ${minutes} min: ${view.note}`);
+    if (view.state === 'complete' || view.state === 'failed' || view.state === 'lost') break;
+  }
+  finalState = launcher.view(attemptId).state;
+} else {
+  /**
+   * --collect follows a job already pushed: Kaggle shows no log while a kernel runs, so an
+   * unchanged "running" is normal here and only the job's own end (or 6 hours) stops the loop.
+   */
+  const started = Date.now();
+  for (;;) {
+    const report = await driver.poll(slug).catch((error) => ({ state: 'running', note: `could not ask: ${error.message}` }));
+    const minutes = ((Date.now() - started) / 60000).toFixed(0);
+    console.log(`${new Date().toISOString()} ${report.state} after ${minutes} min: ${report.note ?? ''}`);
+    if (report.state === 'complete' || report.state === 'failed' || Date.now() - started > 6 * 3600_000) {
+      finalState = report.state;
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 120_000));
+  }
 }
 
 /** Every output file, under the name Kaggle lists it by. */
@@ -98,6 +119,6 @@ for (const entry of files) {
   await writeFile(target, new Uint8Array(await answer.arrayBuffer()));
   saved.push(name);
 }
-console.log(`${saved.length} files saved under ${path.join(out, 'kaggle')}. Final state: ${launcher.view(attemptId).state}.`);
+console.log(`${saved.length} files saved under ${path.join(out, 'kaggle')}. Final state: ${finalState}.`);
 const after = readQuota(book);
 console.log(`Kepler's count now: ${formatHours(after.spentHours)} h used this week, ${formatHours(after.remainingHours)} h left.`);

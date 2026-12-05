@@ -126,6 +126,17 @@ describe('a job that is not a process', () => {
     expect(launcher.view('job-stall').unchanged).toBeGreaterThanOrEqual(20);
   });
 
+  it('does not call a silent service\'s long run a stall (K31: Kaggle shows no log while running)', async () => {
+    const driver = Object.assign(new StubDriver({ runsFor: 40 }), { silentWhileRunning: true });
+    const launcher = launcherFor(driver);
+    const out = remoteFolder(workspace, 'job-silent');
+    await launcher.submit('job-silent', job, out, path.join(workspace, 'job.json'));
+    let record = await launcher.poll('job-silent');
+    for (let poll = 0; poll < 30; poll += 1) record = await launcher.poll('job-silent');
+    expect(record.state).toBe('running');
+    expect(launcher.view('job-silent').unchanged).toBeGreaterThanOrEqual(20);
+  });
+
   it('waits out a queued job instead of calling the queue a stall', async () => {
     /** Twenty-five polls of `queued` then a completion: a free-tier GPU queue, which is not a stall. */
     const launcher = launcherFor(new StubDriver({ queuedFor: 25, runsFor: 1 }));

@@ -260,6 +260,8 @@ const STATE_OF: Readonly<Record<string, RemoteReport['state'] | undefined>> = {
 
 export class KaggleDriver implements RemoteDriver {
   readonly name = 'kaggle';
+  /** Kaggle shows no log while a kernel runs, so an unchanged "running" is not a stall. */
+  readonly silentWhileRunning = true;
   private readonly options: KaggleOptions;
   private readonly credentials: Promise<KaggleCredential>;
   /**

@@ -217,8 +217,11 @@ export class RemoteLauncher {
      * as long as the queue is long — the first real fine-tune of a generated dataset sat there for
      * twenty-one polls and was called a stall by this rule, which turned a job that was about to run
      * into a lost attempt. A queued job's bound is the caller's deadline, not a poll count.
+     *
+     * K31: a driver whose service is silent while a job runs (Kaggle) is exempt for the same reason.
+     * The first LeRobot probe, a 1.5-hour job, was called lost after 32 minutes of honest "running".
      */
-    const stalled = unchanged >= STALL_POLLS && report.state === 'running';
+    const stalled = unchanged >= STALL_POLLS && report.state === 'running' && this.driver.silentWhileRunning !== true;
     const view: RemoteView = {
       attemptId,
       service: this.driver.name,

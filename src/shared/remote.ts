@@ -105,6 +105,11 @@ export interface RemoteDriver {
   submit(job: RemoteJob, outFolder: string): Promise<{ readonly foreignId: string; readonly report: RemoteReport }>;
   poll(foreignId: string, outFolder: string): Promise<RemoteReport>;
   /**
+   * K31: true when the service shows nothing while a job runs (Kaggle shows no log until the end).
+   * An unchanged "running" is then normal, so the stall rule does not apply; the caller's deadline does.
+   */
+  readonly silentWhileRunning?: boolean;
+  /**
    * One declared artefact file, by its manifest entry.
    *
    * Optional because a driver that only ever returns takes does not have one, and null because a job
