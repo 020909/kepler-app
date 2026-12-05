@@ -96,8 +96,26 @@ function tensorScalar(tensor: Uint8Array): number | null {
   return null;
 }
 
+/**
+ * A run still training has a half-written last record; every whole record before it is read, and
+ * the reading stops there instead of failing the whole log.
+ */
+function* wholeRecords(buffer: Uint8Array, file: string): Generator<Uint8Array> {
+  const records = tfrecords(buffer, file);
+  for (;;) {
+    let next: IteratorResult<Uint8Array>;
+    try {
+      next = records.next();
+    } catch {
+      return;
+    }
+    if (next.done === true) return;
+    yield next.value;
+  }
+}
+
 function tensorboardScalars(buffer: Uint8Array, file: string, into: Map<string, { step: number; value: number }[]>): void {
-  for (const record of tfrecords(buffer, file)) {
+  for (const record of wholeRecords(buffer, file)) {
     let step = 0;
     let summary: Uint8Array | null = null;
     for (const field of fields(record)) {
@@ -216,6 +234,12 @@ async function logFiles(root: string, depth = 0): Promise<{ tensorboard: string[
   return found;
 }
 
+/**
+ * Parsed logs by run folder, kept while their files are unchanged: the watch asks on every refresh,
+ * and a long run's event files can be tens of megabytes. The key is each file's size and mtime.
+ */
+const parsed = new Map<string, { readonly signature: string; readonly log: TrainingLog }>();
+
 /** Every scalar series under a training run's folder; W&B when both exist, as LeRobot logs there. Null when there is none. */
 export async function readTrainingLog(root: string): Promise<TrainingLog | null> {
   if ((await stat(root).catch(() => null))?.isDirectory() !== true) return null;
@@ -223,17 +247,27 @@ export async function readTrainingLog(root: string): Promise<TrainingLog | null>
   const source = files.wandb.length > 0 ? 'wandb' : files.tensorboard.length > 0 ? 'tensorboard' : null;
   if (source === null) return null;
   const chosen = (source === 'wandb' ? files.wandb : files.tensorboard).sort();
+  const stamps = await Promise.all(chosen.map(async (file) => {
+    const info = await stat(file).catch(() => null);
+    return `${file}:${String(info?.size ?? -1)}:${String(info?.mtimeMs ?? -1)}`;
+  }));
+  const signature = stamps.join('|');
+  const cached = parsed.get(root);
+  if (cached !== undefined && cached.signature === signature) return cached.log;
   const series = new Map<string, { step: number; value: number }[]>();
   for (const file of chosen) {
     const buffer = new Uint8Array(await readFile(file));
     if (source === 'wandb') wandbScalars(buffer, path.basename(file), series);
     else tensorboardScalars(buffer, path.basename(file), series);
   }
-  return {
+  const log: TrainingLog = {
     source,
     files: chosen.map((file) => path.relative(root, file)),
     series: [...series.entries()].map(([tag, points]) => ({ tag, points: [...points].sort((a, b) => a.step - b.step) })).sort((a, b) => a.tag.localeCompare(b.tag)),
   };
+  parsed.set(root, { signature, log });
+  if (parsed.size > 64) parsed.delete(parsed.keys().next().value!);
+  return log;
 }
 
 /** The training loss series: train/loss, then loss, then any tag ending in loss. */

@@ -94,3 +94,20 @@ describe('training logs', () => {
     expect(view!.training!.sentence).toMatch(/fell from 0\.142 to 0\.045 while task success got worse/);
   }, 120_000);
 });
+
+describe('training log cache', () => {
+  it('reads a run once while its files are unchanged, and again, up to the half-written record, when one grows', async () => {
+    const { appendFileSync } = await import('node:fs');
+    const run = mkdtempSync(path.join(tmpdir(), 'kepler-log-cache-'));
+    cpSync(path.join(LOGS, 'tensorboard'), run, { recursive: true });
+    const first = await readTrainingLog(run);
+    expect(await readTrainingLog(run)).toBe(first);
+    /** A live writer's file mid-write: a record's length and part of its body, nothing more. */
+    const file = path.join(run, 'events.out.tfevents.1796464830.fixture-host');
+    const whole = readFileSync(file);
+    appendFileSync(file, whole.subarray(whole.length - 60, whole.length - 30));
+    const again = await readTrainingLog(run);
+    expect(again).not.toBe(first);
+    expect(lossSeries(again!)!.points).toEqual(lossSeries(first!)!.points);
+  });
+});
