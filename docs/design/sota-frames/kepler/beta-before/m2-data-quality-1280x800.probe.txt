@@ -11,7 +11,7 @@ surface-state: null
 heading: Data
 subheading: Audit
 rows: 9
-dataset id: /Users/alymaknojiya/Desktop/kepler-refs/datasets/lerobot-pusht
+dataset id: ~/Desktop/kepler-refs/datasets/lerobot-pusht
 error file: null
 error sentence: 
 text length: 1074

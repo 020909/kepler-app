@@ -11,7 +11,7 @@ surface-state: null
 heading: Data
 subheading: Audit
 rows: 9
-dataset id: /Users/alymaknojiya/Desktop/kepler-app/fixtures/mcap/arm-takes
+dataset id: ~/Desktop/kepler-app/fixtures/mcap/arm-takes
 error file: null
 error sentence: 
 text length: 732

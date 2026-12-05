@@ -11,7 +11,7 @@ surface-state: null
 heading: Data
 subheading: Slice
 rows: 9
-dataset id: /Users/alymaknojiya/Desktop/kepler-refs/beta-data/droid_100
+dataset id: ~/Desktop/kepler-refs/beta-data/droid_100
 error file: null
 error sentence: 
 text length: 1057

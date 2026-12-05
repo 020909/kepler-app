@@ -11,7 +11,7 @@ surface-state: null
 heading: Data
 subheading: Slice
 rows: 9
-dataset id: /Users/alymaknojiya/Desktop/kepler-refs/beta-data/zarr/pusht/pusht_cchi_v7_replay.zarr
+dataset id: ~/Desktop/kepler-refs/beta-data/zarr/pusht/pusht_cchi_v7_replay.zarr
 error file: null
 error sentence: 
 text length: 995

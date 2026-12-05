@@ -11,7 +11,7 @@ surface-state: null
 heading: Data
 subheading: Slice
 rows: 9
-dataset id: /Users/alymaknojiya/Desktop/kepler-refs/beta-data/mcap-r2b-robotarm
+dataset id: ~/Desktop/kepler-refs/beta-data/mcap-r2b-robotarm
 error file: null
 error sentence: 
 text length: 459

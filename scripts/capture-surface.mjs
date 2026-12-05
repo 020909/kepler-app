@@ -1393,7 +1393,8 @@ async function capture(name) {
       }
       lines.push('');
     }
-    await writeFile(probeFile, lines.join('\n'));
+    // Beta: a probe is committed, so the home folder is written as ~ (no username in the repository).
+    await writeFile(probeFile, lines.join('\n').split(os.homedir()).join('~'));
     return {
       scene: name,
       file: path.relative(process.cwd(), file),
