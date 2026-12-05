@@ -22,3 +22,5 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 00:13 EST · 1 HDF5 · robomimic/LIBERO, ALOHA and DROID layouts open, rank and plot in Data; frame rate from attributes or an assumed layout rate, said · f1952483d
 - 00:20 EST · 2 RLDS · TFDS shards read without TensorFlow (CRC-checked framing, hand-decoded Examples), split actions joined, ranked and opened in Data · b7e86ff11
 - 00:34 EST · 3 Watch any layout · checkpoint patterns ({step}, *), scanned over SSH; the team's own eval command with Kepler's row contract; regression called across result folders · 21b552b4d
+- 01:05 EST · 6 Onboarding (part) · Home's second example opens shipped ROS 2 recordings in Data; four examples two by two · 57399eee5. Note: that commit went in after a gate run whose only failure was the 60 fps timing test under load (23% slow frames vs 20%); it passed alone and the full gate passed on rerun.
+- 01:05 EST · 4 openpi on Kaggle · launched, about 1 free GPU hour; queued for a T4 for 17+ min so far.
