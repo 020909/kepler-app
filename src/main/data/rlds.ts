@@ -35,12 +35,63 @@ const CRC_TABLE = (() => {
   return table;
 })();
 
+/** Slice-by-8 tables: table k advances a byte that sits k bytes further back. */
+const CRC_SLICES = (() => {
+  const slices = [CRC_TABLE];
+  for (let k = 1; k < 8; k += 1) {
+    const previous = slices[k - 1]!;
+    const next = new Uint32Array(256);
+    for (let n = 0; n < 256; n += 1) next[n] = (previous[n]! >>> 8) ^ CRC_TABLE[previous[n]! & 0xff]!;
+    slices.push(next);
+  }
+  return slices;
+})();
+
+/** Beta: slice-by-8, eight bytes a step; byte at a time was three quarters of a DROID read. */
 export function crc32c(bytes: Uint8Array): number {
-  // Beta: an indexed loop over a typed table; the iterator form was most of a DROID shard's read time.
-  const table = CRC_TABLE as unknown as Uint32Array | readonly number[];
+  const [t0, t1, t2, t3, t4, t5, t6, t7] = CRC_SLICES as [Uint32Array, Uint32Array, Uint32Array, Uint32Array, Uint32Array, Uint32Array, Uint32Array, Uint32Array];
   let crc = 0xffffffff;
-  for (let i = 0, n = bytes.length; i < n; i += 1) crc = (table[(crc ^ bytes[i]!) & 0xff] as number) ^ (crc >>> 8);
+  let i = 0;
+  const n = bytes.length;
+  for (; i + 8 <= n; i += 8) {
+    crc ^= bytes[i]! | (bytes[i + 1]! << 8) | (bytes[i + 2]! << 16) | (bytes[i + 3]! << 24);
+    crc =
+      t7[crc & 0xff]! ^ t6[(crc >>> 8) & 0xff]! ^ t5[(crc >>> 16) & 0xff]! ^ t4[crc >>> 24]! ^
+      t3[bytes[i + 4]!]! ^ t2[bytes[i + 5]!]! ^ t1[bytes[i + 6]!]! ^ t0[bytes[i + 7]!]!;
+  }
+  for (; i < n; i += 1) crc = t0[(crc ^ bytes[i]!) & 0xff]! ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
+}
+
+/**
+ * Beta: a shard's records read one at a time from the file, so memory holds one record (one
+ * episode) and not the whole shard. Stops at the first corrupt or cut-short record, as
+ * `readableRecords` does, and says so.
+ */
+export async function* streamRecords(file: string): AsyncGenerator<{ readonly data: Uint8Array; readonly offset: number }, { readonly stopped: boolean }> {
+  const { open } = await import('node:fs/promises');
+  const handle = await open(file, 'r');
+  try {
+    const size = (await handle.stat()).size;
+    const header = new Uint8Array(12);
+    let at = 0;
+    while (at + 12 <= size) {
+      await handle.read(header, 0, 12, at);
+      const view = new DataView(header.buffer);
+      const length = Number(view.getBigUint64(0, true));
+      if (view.getUint32(8, true) !== maskedCrc(header.subarray(0, 8))) return { stopped: true };
+      if (at + 12 + length + 4 > size) return { stopped: true };
+      const body = new Uint8Array(length + 4);
+      await handle.read(body, 0, length + 4, at + 12);
+      const data = body.subarray(0, length);
+      if (new DataView(body.buffer).getUint32(length, true) !== maskedCrc(data)) return { stopped: true };
+      yield { data, offset: at + 12 };
+      at += 12 + length + 4;
+    }
+    return { stopped: false };
+  } finally {
+    await handle.close();
+  }
 }
 
 export function maskedCrc(bytes: Uint8Array): number {
@@ -374,17 +425,21 @@ export async function readRldsDataset(root: string, budgetMs = READ_BUDGET_MS): 
   const damaged: string[] = [];
   for (const shard of shards) {
     if (Date.now() - started > budgetMs) break;
-    const buffer = new Uint8Array(await readFile(shard));
     shardsRead += 1;
     let index = 0;
-    const readable = readableRecords(buffer, path.basename(shard));
-    if (readable.stopped) damaged.push(path.basename(shard));
-    for (const record of readable.records) {
+    const records = streamRecords(shard);
+    for (;;) {
+      const next = await records.next();
+      if (next.done === true) {
+        if (next.value.stopped) damaged.push(path.basename(shard));
+        break;
+      }
+      const record = next.value;
       total += 1;
-      const read = episodeOf(parseExample(record), `${path.basename(shard).replace(SHARD, '')}#${String(index)}`, rate);
+      const read = episodeOf(parseExample(record.data), `${path.basename(shard).replace(SHARD, '')}#${String(index)}`, rate);
       if (read !== null) {
         episodes.push(read.episode);
-        places.push({ shard, offset: record.byteOffset - buffer.byteOffset, length: record.length });
+        places.push({ shard, offset: record.offset, length: record.data.length });
         source ||= read.source;
       }
       index += 1;
