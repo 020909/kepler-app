@@ -45,11 +45,11 @@ Goal: make Kepler the tool every physical-AI and robotics team switches to witho
 - 01:31 EST · 11 PPI · real success rate tightened by simulation on the same seeds, PPI++ in the Rust sidecar; a faithful simulator narrows the interval about 1.5×, a misleading one is ignored · 0c1e60be2
 - 01:31 EST · 10 Sim-real agreement · Kendall's tau-b across checkpoints and whether sim picks the robot's best · 3927d410f
 - 01:40 item 9 done (cd95c61b6): Evaluate's Real robot… sheet, recordReal, real runs pair on shared starts; gate 3253 passed. openpi probe still queued for a T4 (53 min).
-- 02:05 item 5 done (9a20111d0): Evaluate verdict one line, ten episodes then All N, per-task hidden in comparisons; Data's outcome column earlier (4db60a9cf).
-- 02:00 item 12 done (b1d08ceda): Slurm via sbatch/squeue/sacct over SSH, sheet and MCP; gate 3257 passed. openpi probe still queued (~80 min), no other kernel holding a GPU.
-- 02:15 item 13 done (0c68a15c4): team folder share/list/compare, Settings row; gate 3261 passed.
-- 02:20 item 14 done (be1bd3aab): Arena episode_results*.jsonl import (format read from isaac-sim/IsaacLab-Arena source), per-task label fix; gate 3264 passed.
-- 02:35 item 15 done (d693914ed): Copy report + model_test_report; gate 3267 passed. openpi probe still queued (~110 min).
-- 02:50 item 16 done (ebb78cc85): compare picker over finished runs; gate 3268 passed.
-- 03:05 item 17 done (67e01a449): kepler-gate CLI + docs/ci-gate.md; gate 3272 passed.
-- 03:20 item 18 done (8f27dd4d7): live interval + sequential decision in Real robot sheet; gate 3273 passed.
+- 01:48 item 5 done (9a20111d0): Evaluate verdict one line, ten episodes then All N, per-task hidden in comparisons; Data's outcome column earlier (4db60a9cf).
+- 02:02 item 12 done (b1d08ceda): Slurm via sbatch/squeue/sacct over SSH, sheet and MCP; gate 3257 passed. openpi probe still queued (~80 min), no other kernel holding a GPU.
+- 02:13 item 13 done (0c68a15c4): team folder share/list/compare, Settings row; gate 3261 passed.
+- 02:23 item 14 done (be1bd3aab): Arena episode_results*.jsonl import (format read from isaac-sim/IsaacLab-Arena source), per-task label fix; gate 3264 passed.
+- 02:32 item 15 done (d693914ed): Copy report + model_test_report; gate 3267 passed. openpi probe still queued (~110 min).
+- 02:40 item 16 done (ebb78cc85): compare picker over finished runs; gate 3268 passed.
+- 02:48 item 17 done (67e01a449): kepler-gate CLI + docs/ci-gate.md; gate 3272 passed.
+- 02:56 item 18 done (8f27dd4d7): live interval + sequential decision in Real robot sheet; gate 3273 passed.
