@@ -61,7 +61,7 @@ export function NearestDemos({ root, episode }: { readonly root: string; readonl
                 <span className="data-row-unit">
                   {candidate.sameLength ? 'same length' : `resampled to ${candidate.points} points`}
                 </span>
-                <span className="nearest-deltas" title="Mean absolute difference per dimension, query minus this demonstration">
+                <span className="nearest-deltas" title="Signed mean difference per action dimension, query minus this demonstration; dimensions are unnamed in these files">
                   {candidate.deltas
                     .map((delta, dimension) => ({ delta, dimension }))
                     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))

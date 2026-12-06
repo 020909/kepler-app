@@ -92,6 +92,9 @@ export function Onboarding(props: OnboardingProps): JSX.Element {
   const [stack, setStack] = useState<StackChoice>(props.stack ?? 'lerobot');
   const [arm, setArm] = useState(props.arm ?? '');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  /** A local Ollama model chosen on this step; the card owns the write, the step owns the copy. */
+  const [localModel, setLocalModel] = useState<string | null>(null);
+  const hasModel = props.modelStatus === 'present' || localModel !== null;
   const capabilities = props.capabilities ?? [];
   const readiness = props.readiness ?? [];
   const unknowns = capabilities.filter((row) => row.state !== 'measured');
@@ -257,23 +260,25 @@ export function Onboarding(props: OnboardingProps): JSX.Element {
         <div className="onboarding-body" data-onboarding-body="model">
           <h1 className="onboarding-title">Connect a model, or don't</h1>
           <p className="onboarding-line">
-            {props.modelStatus === 'present'
-              ? 'A key is already in the keychain. The agent can use it; nothing else needs it.'
-              : props.modelStatus === 'unreachable'
-                ? 'A key is stored but the endpoint did not answer. Every station still works without it.'
-                : 'The agent needs a model to read and propose changes. Every station works without one, so this can wait.'}
+            {localModel !== null
+              ? `Kepler will ask ${localModel} through the Ollama on this machine; no key is involved and nothing leaves the machine.`
+              : props.modelStatus === 'present'
+                ? 'A key is already in the keychain. The agent can use it; nothing else needs it.'
+                : props.modelStatus === 'unreachable'
+                  ? 'A key is stored but the endpoint did not answer. Every station still works without it.'
+                  : 'The agent needs a model to read and propose changes. Every station works without one, so this can wait.'}
           </p>
           <p className="onboarding-line" data-onboarding-coming-soon>
             {CLOUD_MODELS_COMING_SOON}.
           </p>
           {/* B4: a local Ollama, detected rather than typed; a key is only needed for cloud models. */}
-          <OllamaCard />
+          <OllamaCard onUse={setLocalModel} />
           <div className="onboarding-actions">
-            {props.modelStatus === 'present' || props.onConnectModel === undefined ? null : (
+            {hasModel || props.onConnectModel === undefined ? null : (
               <button type="button" className="onboarding-primary" data-onboarding-connect onClick={props.onConnectModel}>Connect a model</button>
             )}
-            <button type="button" className={props.modelStatus === 'present' ? 'onboarding-primary' : 'onboarding-secondary'} data-onboarding-skip onClick={props.onDone}>
-              {props.modelStatus === 'present' ? 'Start' : 'Skip for now'}
+            <button type="button" className={hasModel ? 'onboarding-primary' : 'onboarding-secondary'} data-onboarding-skip onClick={props.onDone}>
+              {hasModel ? 'Start' : 'Skip for now'}
             </button>
           </div>
           <p className="onboarding-foot">A key is stored in the login keychain and is never written to a settings file.</p>

@@ -42,6 +42,11 @@ These are limits, not bugs to be discovered later.
   other episodes by distance and reports a signed mean difference per action dimension as `d0`, `d1`
   and so on; the files carry no joint names here, and there is no side-by-side scrubber of the two
   trajectories. It answers "which demo is this closest to, and by how much", not "watch them together".
+  **The freeze check is sampled and lives where the video is.** "Check for frozen video" sits in the
+  episode span player, not on the Cameras wall, because that is the only surface holding a decoded
+  video; it reads about one frame a second (at most 60) with a 32×18 pixel hash and reports same-frame runs as a
+  sampled observation. A camera that only freezes between samples is missed, and the button is
+  started by a person rather than run on every import.
   Also unchanged: the two captures of the attribution panel and the physical
   diff are of fixtures — a recorded step-log pair and two committed models — labelled as such on the
   frame and in the probe, because no physics run has left a step log on this machine.

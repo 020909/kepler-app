@@ -80,6 +80,23 @@ describe('the Ollama card', () => {
     expect(container.querySelector('[data-ollama-note]')!.textContent).toContain('no key is involved');
   });
 
+  it('tells its host which model was chosen, so onboarding copy can follow the press', async () => {
+    const chosen: string[] = [];
+    (window as unknown as { kepler: unknown }).kepler = { agentOllama: () => Promise.resolve(DETECTED), configureAgent: () => Promise.resolve({}) };
+    act(() => root.render(<OllamaCard onUse={(model) => chosen.push(model)} />));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const use = container.querySelector('[data-ollama-use="qwen2.5-coder:1.5b"]') as HTMLButtonElement;
+    await act(async () => {
+      use.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(chosen).toEqual(['qwen2.5-coder:1.5b']);
+  });
+
   it('shows the start commands and no Use button when nothing answers', async () => {
     await renderWith({ state: 'absent', baseUrl: 'http://127.0.0.1:11434', sentence: 'Nothing answered at 127.0.0.1:11434; run ollama serve to start it.' });
     expect(container.querySelectorAll('[data-ollama-use]').length).toBe(0);

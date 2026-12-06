@@ -34,6 +34,19 @@ export interface FreezeReading {
   readonly sentence: string;
 }
 
+/**
+ * What to do before reading a frame: seek when the video is somewhere else, wait for data when it is
+ * already at the target but has none yet, and read immediately when it is already showing it.
+ *
+ * The last case is the first sample, when an episode starts at zero and setting currentTime to the
+ * value it already holds fires no `seeked` event; waiting for one would time out and call a frame
+ * that is right there unreadable.
+ */
+export function frameStep(current: number, target: number, readyState: number): 'seek' | 'wait' | 'read' {
+  if (Math.abs(current - target) > 0.001) return 'seek';
+  return readyState < 2 ? 'wait' : 'read';
+}
+
 /** One sample per `every` seconds across the span, never more than `max`, always at both ends. */
 export function sampleTimes(from: number, to: number, every = 1, max = 60): number[] {
   if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return [];
@@ -149,19 +162,15 @@ export async function sampleVideoFreeze(url: string, from: number, to: number, o
   if (context === null) return times.map((at) => ({ at, hash: null }));
   const samples: FreezeSample[] = [];
   for (const at of times) {
-    /*
-     * The first sample is often the frame the video already shows: setting currentTime to the value
-     * it holds fires no `seeked` event, so waiting for one would time out and record "unreadable"
-     * for a frame that is right there. When the video is already at the target, read it now.
-     */
-    if (Math.abs(video.currentTime - at) > 0.001) {
+    const step = frameStep(video.currentTime, at, video.readyState);
+    if (step === 'seek') {
       video.currentTime = at;
       const seeked = once(video, 'seeked', 2500);
       if (!(await seeked)) {
         samples.push({ at, hash: null });
         continue;
       }
-    } else if (video.readyState < 2) {
+    } else if (step === 'wait') {
       const ready = once(video, 'loadeddata', 2500);
       if (!(await ready)) {
         samples.push({ at, hash: null });

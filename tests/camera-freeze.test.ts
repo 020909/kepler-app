@@ -7,7 +7,7 @@
  * not fabricate one, and every sentence carries the word "sampled".
  */
 import { describe, expect, it } from 'vitest';
-import { freezeRuns, hashPixels, readFreeze, sampleTimes, type FreezeSample } from '../src/renderer/src/stations/episode/camera-freeze.ts';
+import { frameStep, freezeRuns, hashPixels, readFreeze, sampleTimes, type FreezeSample } from '../src/renderer/src/stations/episode/camera-freeze.ts';
 
 const frozen = (length: number): FreezeSample[] => Array.from({ length }, (_, index) => ({ at: index, hash: 'same' }));
 
@@ -66,6 +66,18 @@ describe('reading a sampled freeze', () => {
     const reading = readFreeze([]);
     expect(reading.sampled).toBe(0);
     expect(reading.sentence).toContain('nothing to say');
+  });
+});
+
+describe('reading a frame', () => {
+  it('reads the first frame when the video already shows it, instead of waiting for a seek', () => {
+    expect(frameStep(0, 0, 4)).toBe('read');
+    expect(frameStep(2.5, 2.5, 2)).toBe('read');
+  });
+
+  it('seeks when the video is elsewhere, and waits when the target has no data yet', () => {
+    expect(frameStep(0, 2.5, 4)).toBe('seek');
+    expect(frameStep(0, 0, 1)).toBe('wait');
   });
 });
 

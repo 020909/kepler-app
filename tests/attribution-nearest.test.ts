@@ -67,7 +67,14 @@ describe('nearestDemonstrations', () => {
     const training = [signal(0, 40, (t) => [t, 0]), signal(1, 40, (t) => [0, t])];
     const answer = nearestDemonstrations({ query: signal(99, 40, (t) => [t * 20, t * 20]), training });
     expect(answer.ood).toBe(false);
-    expect(answer.sentence).toContain('not enough spread');
+    expect(answer.sentence).toContain('not enough evidence');
+  });
+
+  it('withholds the claim when three demos have no spread between them', () => {
+    const demo = signal(0, 40, (t) => [t, 0]);
+    const answer = nearestDemonstrations({ query: signal(99, 40, (t) => [t * 30, t * 30]), training: [demo, { ...demo, episode: 1 }, { ...demo, episode: 2 }] });
+    expect(answer.ood).toBe(false);
+    expect(answer.sentence).toContain('not enough evidence');
   });
 
   it('never calls an inside query out of distribution, even in a tight set', () => {
