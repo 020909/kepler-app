@@ -40,6 +40,17 @@ export interface AuditOptions {
    * a file in one call, so one enormous chunk can run past it before the next check.
    */
   readonly budgetMs?: number;
+  /**
+   * The robot's declared travel, for the joint-limit check. A dataset does not carry one: the state
+   * vector's order is the exporter's, and inventing a mapping from names would be worse than saying
+   * nothing, so this is only supplied by a caller that holds the robot description.
+   */
+  readonly jointLimits?: {
+    readonly lower: readonly number[];
+    readonly upper: readonly number[];
+  };
+  /** Joint names in state-vector order, used only in the flag's sentence. */
+  readonly jointNames?: readonly string[];
 }
 
 export async function auditDataset(options: AuditOptions): Promise<AuditReport> {
@@ -101,6 +112,15 @@ export async function auditDataset(options: AuditOptions): Promise<AuditReport> 
         frameIndices: column(episodeRows, 'frame_index').map(toNumber),
         states: column(episodeRows, 'observation.state').map(vector),
         actions: column(episodeRows, 'action').map(vector),
+        ...(options.jointNames === undefined ? {} : { jointNames: options.jointNames }),
+        ...(options.jointLimits === undefined
+          ? {}
+          : {
+              jointLimits: options.jointLimits.lower.map((lower, joint) => {
+                const upper = options.jointLimits?.upper[joint];
+                return upper === undefined ? null : { lower, upper };
+              }),
+            }),
       });
     }
     if (episodes.length >= wanted) break;

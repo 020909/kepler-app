@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'rea
 import { mediaUrl } from '../../../../shared/media.ts';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import { BENCHMARKS, benchmarkById, isLocalCheckpoint, isServedModel, modelLabel, ranWhere, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
-import { supportSentence } from '../../../../shared/benchmark-support.ts';
+import { BENCHMARK_RECIPES, BENCHMARK_SUPPORT, supportSentence, type BenchmarkRunner } from '../../../../shared/benchmark-support.ts';
 import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-test/kaggle-eval.ts';
 import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
 import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
@@ -316,10 +316,49 @@ export function ModelTestSheet(props: {
             })}
           </ul>
           {benchmark === null || benchmark.startsWith('envhub:') || benchmark.startsWith('gym:') ? null : (
-            <p className="model-test-support" data-benchmark-support={benchmark}>
-              {supportSentence(benchmark, isLocalCheckpoint(model) ? 'mac-local' : 'kaggle-t4')}
+            <p className="model-test-support" data-benchmark-support={benchmark} data-benchmark-support-runner={runner === 'ssh' ? 'linux-rtx' : runner === 'local' ? 'mac-local' : 'kaggle-t4'}>
+              {supportSentence(benchmark, runner === 'ssh' ? 'linux-rtx' : runner === 'local' ? 'mac-local' : 'kaggle-t4')}
             </p>
           )}
+          <details className="model-test-matrix" data-model-test-matrix>
+            <summary>Where each benchmark can run</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Benchmark</th>
+                  {(['mac-local', 'kaggle-t4', 'linux-rtx'] as const).map((runner) => (
+                    <th scope="col" key={runner}>
+                      {runner === 'mac-local' ? 'This Mac' : runner === 'kaggle-t4' ? 'Kaggle T4' : 'Linux RTX'}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {BENCHMARK_SUPPORT.map((entry) => (
+                  <tr key={entry.id} data-support-benchmark={entry.id}>
+                    <th scope="row">{entry.title}</th>
+                    {(['mac-local', 'kaggle-t4', 'linux-rtx'] as const).map((runner: BenchmarkRunner) => {
+                      const support = entry.runners.find((one) => one.runner === runner);
+                      return (
+                        <td key={runner} data-support-state={support?.status ?? 'refused'} title={support?.why ?? 'Kepler refuses this runner by name.'}>
+                          {support?.status ?? 'refused'}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="model-test-recipes-label">Recipe-only paths, copied for a machine you prepare:</p>
+            {BENCHMARK_RECIPES.map((recipe) => (
+              <div className="model-test-recipe" key={recipe.id} data-recipe={recipe.id}>
+                <code>{recipe.command}</code>
+                <button type="button" onClick={() => void navigator.clipboard.writeText(recipe.command)}>
+                  Copy
+                </button>
+              </div>
+            ))}
+          </details>
           {/* K31: your own simulator, packaged for LeRobot's EnvHub and pinned to a commit. */}
           <form
             className="model-test-sim"

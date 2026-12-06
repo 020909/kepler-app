@@ -42,6 +42,15 @@ export interface ReportScore {
 
 export interface ReportComparison extends ReportScore {
   readonly modelId: string;
+  /** The arm the difference is measured against, so a reader can see both rates. */
+  readonly baseline?: {
+    readonly modelId: string;
+    readonly rate: number;
+    readonly successes: number;
+    readonly episodes: number;
+  };
+  /** The number of episodes both arms ran on the same starts; not the candidate's episode count. */
+  readonly pairedEpisodes?: number;
   /** Candidate minus baseline, in percentage points. */
   readonly deltaPoints: number;
   readonly lowPoints: number;
@@ -196,8 +205,8 @@ function comparisonSection(comparison: ReportComparison | null | undefined): str
   return [
     '<section class="card">',
     '<h2>Comparison</h2>',
-    `<p class="lede"><strong>${escapeHtml(comparison.modelId)}</strong> scored ${percent(comparison.rate)} (${interval(comparison)}), ${count(comparison.successes)} of ${count(comparison.episodes)} paired episodes.</p>`,
-    `<p class="delta">Difference: <strong>${points(comparison.deltaPoints)} points</strong> (95% paired interval ${points(comparison.lowPoints)} to ${points(comparison.highPoints)}, p ${escapeHtml(pValue(comparison.p))}) over ${count(comparison.pairs)} pairs.</p>`,
+    `<p class="lede"><strong>${escapeHtml(comparison.modelId)}</strong> scored ${percent(comparison.rate)} (${interval(comparison)}), ${count(comparison.successes)} of ${count(comparison.episodes)} episodes${comparison.baseline === undefined ? '' : `; <strong>${escapeHtml(comparison.baseline.modelId)}</strong> scored ${percent(comparison.baseline.rate)} (${count(comparison.baseline.successes)} of ${count(comparison.baseline.episodes)})`}.</p>`,
+    `<p class="delta">Difference: <strong>${points(comparison.deltaPoints)} points</strong> (95% paired interval ${points(comparison.lowPoints)} to ${points(comparison.highPoints)}, p ${escapeHtml(pValue(comparison.p))}) over ${count(comparison.pairedEpisodes ?? comparison.pairs)} paired episodes.</p>`,
     paired,
     '</section>',
   ].join('');

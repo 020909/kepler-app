@@ -36,7 +36,7 @@ import { useDemoChannel } from './state/beats';
 import { useKeymap } from './state/keys';
 import { useAdoption } from './state/adoption';
 import { FirstLaunch } from './stations/adopt/FirstLaunch';
-import { Onboarding, type StackChoice } from './components/Onboarding';
+import { Onboarding, type ReadinessRow, type StackChoice } from './components/Onboarding';
 import { CredentialsPanel } from './components/CredentialsPanel';
 import { ConsentPanel } from './components/ConsentPanel';
 import { CrashNotice } from './components/CrashNotice';
@@ -46,6 +46,7 @@ import { RightDock } from './components/RightDock';
 import { paletteIndex, PALETTE_KIND_STATIONS } from './design/palette';
 import { paletteKeyFor } from './design/shortcuts';
 import { applyWorkspacePreset, restoreWorkspacePreset } from './design/workspace-presets';
+import { syncStationOrder } from './state/station-order';
 import { WORKSPACE_PRESETS } from '../../shared/workspace-presets.ts';
 import { useAppearance, writeSettingValue } from './state/appearance';
 import { installSpotlight } from './design/spotlight';
@@ -144,9 +145,76 @@ async function recomputeLoop(facts: readonly FactId[]) {
   return results;
 }
 
+/** The stack answer this window wrote down, when the wizard is reopened. */
+function storedStack(): StackChoice | undefined {
+  try {
+    const value = localStorage.getItem('kepler.wizard.stack');
+    return value === 'lerobot' || value === 'ros2' || value === 'isaac' || value === 'other' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const LOCAL_READY: ReadinessRow = {
+  id: 'local',
+  label: 'This Mac',
+  state: 'ready',
+  sentence: 'Kepler is running here; a local run uses this machine.',
+};
+
 export function App(): JSX.Element {
   useDemoChannel();
   useKeymap();
+  // Readiness is read from what is configured, never from what the feature could do. Until both
+  // status calls answer, only this machine is shown: an unasked question is not a "no".
+  const [readiness, setReadiness] = useState<readonly ReadinessRow[]>([LOCAL_READY]);
+  useEffect(() => {
+    const bridge = window.kepler;
+    if (bridge === undefined) return;
+    let cancelled = false;
+    void Promise.allSettled([bridge.credentialStatus(), bridge.hubTokenStatus()]).then(([credential, token]) => {
+      if (cancelled) return;
+      const rows: ReadinessRow[] = [LOCAL_READY];
+      if (credential.status === 'fulfilled') {
+        rows.push(
+          credential.value.present
+            ? {
+                id: 'kaggle',
+                label: 'Kaggle T4',
+                state: 'ready',
+                sentence: `A Kaggle credential${credential.value.username === null ? '' : ` for ${credential.value.username}`} is saved; a GPU test can be submitted.`,
+              }
+            : { id: 'kaggle', label: 'Kaggle T4', state: 'not-configured', sentence: 'Add a Kaggle credential in Settings before a GPU test can be submitted.' },
+        );
+      } else {
+        rows.push({ id: 'kaggle', label: 'Kaggle T4', state: 'unverified', sentence: 'Kepler could not read the saved Kaggle credential; open Settings to check it.' });
+      }
+      if (token.status === 'fulfilled') {
+        rows.push(
+          token.value.present
+            ? { id: 'hugging-face', label: 'Hugging Face', state: 'ready', sentence: 'A Hugging Face token is saved; a gated dataset can download.' }
+            : { id: 'hugging-face', label: 'Hugging Face', state: 'not-configured', sentence: 'No token is saved. Public models need none; a gated one asks for this first.' },
+        );
+      } else {
+        rows.push({ id: 'hugging-face', label: 'Hugging Face', state: 'unverified', sentence: 'Kepler could not read the saved Hugging Face token; open Settings to check it.' });
+      }
+      let host = '';
+      try {
+        host = localStorage.getItem('kepler:ssh-host')?.trim() ?? '';
+      } catch {
+        // A refused store means no host is recorded here.
+      }
+      rows.push(
+        host === ''
+          ? { id: 'ssh', label: 'SSH', state: 'not-configured', sentence: 'A lab GPU is reached through the keys in ~/.ssh; no host is configured here yet.' }
+          : { id: 'ssh', label: 'SSH', state: 'unverified', sentence: `${host} is saved; Kepler has not connected to it, so its keys and GPU are not verified.` },
+      );
+      setReadiness(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // The appearance settings, written onto the document: the density and type the tokens name, and
   // the 30 fps resource mode, which is one attribute the emitted stylesheet and the paint gate read.
   useAppearance();
@@ -156,6 +224,7 @@ export function App(): JSX.Element {
   // person left stays theirs rather than jumping to the preset's first page on every launch.
   useEffect(() => {
     restoreWorkspacePreset();
+    syncStationOrder();
   }, []);
   // The selection glides between tabs and segmented choices (Linear, Vercel, Cursor's mode switch).
   useEffect(() => installGlide(), []);
@@ -320,6 +389,7 @@ export function App(): JSX.Element {
       detail: preset.sentence,
       run: () => {
         applyWorkspacePreset(preset);
+        syncStationOrder();
         const first = preset.stations[0];
         if (first !== undefined) useKeplerStore.getState().setStation(first);
       },
@@ -423,6 +493,17 @@ export function App(): JSX.Element {
 
   // The first launch is the whole window; a docked agent behind it is a mode nobody can see.
   useEffect(() => {
+    if (!wizardOpen) return undefined;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setWizardOpen(false);
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, [wizardOpen]);
+
+  useEffect(() => {
     if (adopting && useKeplerStore.getState().operationOpen) {
       useKeplerStore.getState().setOperationOpen(false);
     }
@@ -481,16 +562,19 @@ export function App(): JSX.Element {
               state: 'measured' as const,
               sentence: finding.message,
             }))}
-            readiness={[
-              { id: 'local', label: 'This Mac', state: 'ready', sentence: 'Kepler is running here; a local run uses this machine.' },
-              { id: 'kaggle', label: 'Kaggle T4', state: 'not-configured', sentence: 'Add a Kaggle credential in Settings before a GPU test can be submitted.' },
-              { id: 'hugging-face', label: 'Hugging Face', state: 'not-configured', sentence: 'A gated model needs a token in Settings; public models need none.' },
-              { id: 'ssh', label: 'SSH', state: 'not-configured', sentence: 'A lab GPU is reached through the keys in ~/.ssh; no host is configured here yet.' },
-            ]}
-            onStack={(stack: StackChoice) => localStorage.setItem('kepler.wizard.stack', stack)}
+            readiness={readiness}
+            stack={storedStack() ?? 'lerobot'}
+            onStack={(stack: StackChoice) => {
+              try {
+                localStorage.setItem('kepler.wizard.stack', stack);
+              } catch {
+                // A refused store keeps the answer for this window only.
+              }
+            }}
             onTheme={(theme) => writeSettingValue('appearance.theme', theme)}
             onOpenFolder={() => {
-              setWizardOpen(false);
+              // Keep the wizard on its readiness step: opening the picker is the answer to step one,
+              // not the end of the setup. The native dialog sits above this layer.
               void openFolderFlow();
             }}
             onDone={() => setWizardOpen(false)}

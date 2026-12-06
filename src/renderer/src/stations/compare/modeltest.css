@@ -96,6 +96,61 @@
 }
 
 .model-test-models,
+.model-test-matrix {
+  margin-top: 8px;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.model-test-matrix summary {
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.model-test-matrix table {
+  margin-top: 8px;
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 640px;
+}
+
+.model-test-matrix th,
+.model-test-matrix td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--hairline-soft);
+  text-align: left;
+}
+
+.model-test-matrix td {
+  font-family: var(--font-mono);
+}
+
+.model-test-recipes-label {
+  margin: 10px 0 4px;
+}
+
+.model-test-recipe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.model-test-recipe code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-test-recipe button {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .model-test-support {
   margin: 8px 0 0;
   max-width: 64ch;

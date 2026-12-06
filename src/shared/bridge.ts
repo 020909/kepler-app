@@ -152,6 +152,13 @@ export interface AuditRequest {
   readonly root: string;
   readonly episodes?: number;
   readonly budgetMs?: number;
+  /** The robot's declared travel, when the caller has it; absent means joint limits are not asserted. */
+  readonly jointLimits?: {
+    readonly lower: readonly number[];
+    readonly upper: readonly number[];
+  };
+  /** Joint names in the state vector's order, when the caller knows them. */
+  readonly jointNames?: readonly string[];
 }
 
 export interface PairRequest {

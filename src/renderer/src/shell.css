@@ -1297,3 +1297,38 @@ samp,
 .rail-task-mark[data-status='stopped'] {
   background: var(--ash);
 }
+
+/* Workspace preset: the numbers the chosen workspace keeps in view. */
+.rail-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 8px;
+  margin: 4px 8px 8px;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.rail-kpi {
+  min-width: 0;
+}
+
+.rail-kpi dt {
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-kpi dd {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.rail-kpi dd[data-rail-kpi-value='none'] {
+  color: var(--mute);
+  opacity: 0.72;
+}

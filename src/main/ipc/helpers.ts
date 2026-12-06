@@ -127,9 +127,11 @@ export async function auditRequest(request: AuditRequest): Promise<AuditReport> 
   scanning = true;
   try {
     return await auditDataset({
-    root: request.root,
+      root: request.root,
       ...(Number.isFinite(request.episodes) ? { episodes: request.episodes as number } : {}),
       ...(Number.isFinite(request.budgetMs) ? { budgetMs: request.budgetMs as number } : {}),
+      ...(request.jointLimits === undefined ? {} : { jointLimits: request.jointLimits }),
+      ...(request.jointNames === undefined ? {} : { jointNames: request.jointNames }),
     });
   } finally {
     scanning = false;

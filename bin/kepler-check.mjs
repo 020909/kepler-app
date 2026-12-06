@@ -5,6 +5,11 @@
  *   node --experimental-strip-types bin/kepler-check.mjs check audit   --root episodes.json --json
  *   node --experimental-strip-types bin/kepler-check.mjs check physics --root step-log.jsonl --json
  *   node --experimental-strip-types bin/kepler-check.mjs check diff    baseline.json candidate.json --json
+ *   node --experimental-strip-types bin/kepler-check.mjs check surgery --root surgery.json --json
+ *   node --experimental-strip-types bin/kepler-check.mjs check cluster --root cluster.json --json
+ *
+ * `surgery` and `cluster` print a plan: what would be written, what command a person would run.
+ * Neither writes a file or starts a process.
  *
  * `audit` reads a small JSON document:
  *   {"episodes":[{"fps":30,"timestamps":[…],"states":[[…]],"actions":[[…]]}],
@@ -28,6 +33,8 @@ const USAGE = [
   'kepler check audit --root <episodes.json> [--json]',
   'kepler check physics --root <step-log.jsonl|folder> [--json]',
   'kepler check diff <baseline.json> <candidate.json> [--json]',
+  'kepler check surgery --root <surgery.json> [--json]',
+  'kepler check cluster --root <cluster.json> [--json]',
 ].join('\n');
 
 class UsageError extends Error {}
@@ -37,8 +44,8 @@ function parse(argv) {
   const args = [...argv];
   if (args[0] === 'check') args.shift();
   const command = args.shift();
-  if (command !== 'audit' && command !== 'physics' && command !== 'diff') {
-    throw new UsageError(command === undefined ? 'name a command: audit, physics or diff' : `unknown command ${command}`);
+  if (command !== 'audit' && command !== 'physics' && command !== 'diff' && command !== 'surgery' && command !== 'cluster') {
+    throw new UsageError(command === undefined ? 'name a command: audit, physics or diff, surgery or cluster' : `unknown command ${command}`);
   }
   let json = false;
   let root = null;
@@ -426,6 +433,51 @@ async function diff(baselineFile, candidateFile) {
   };
 }
 
+function stripsTypes() {
+  return process.execArgv.some((arg) => arg.startsWith('--experimental-strip-types')) || (process.env.NODE_OPTIONS ?? '').includes('--experimental-strip-types');
+}
+
+/**
+ * A plan, printed and nothing else. Both planners are pure: the surgery plan names the script and
+ * command it would use, and the cluster plan names two files and three SSH commands; this command
+ * does not write either, which is why it is safe to run against a real folder or host name.
+ */
+async function plan(command, root) {
+  if (!stripsTypes()) {
+    throw new UsageError(`${command} needs Node's type stripping: run node --experimental-strip-types bin/kepler-check.mjs check ${command} --root ${root}`);
+  }
+  const document = record(await readJson(root), 'the plan input');
+  if (command === 'surgery') {
+    const { planSurgery } = await import('../src/main/data/surgery.ts');
+    if (typeof document.source !== 'string' || document.source.trim() === '') throw new UsageError('surgery needs a source folder');
+    const episodes = document.episodes === undefined ? [] : numberList(document.episodes, 'episodes').map((one) => {
+      if (!Number.isInteger(one) || one < 0) throw new UsageError('episodes must be whole, non-negative numbers');
+      return one;
+    });
+    const whole = (value, label) => {
+      if (value === undefined) return 0;
+      if (!Number.isInteger(value) || value < 0) throw new UsageError(`${label} must be a whole, non-negative number`);
+      return value;
+    };
+    let result;
+    try {
+      result = planSurgery({
+        source: document.source,
+        episodes,
+        trimStart: whole(document.trimStart, 'trimStart'),
+        trimEnd: whole(document.trimEnd, 'trimEnd'),
+        ...(typeof document.target === 'string' ? { target: document.target } : {}),
+      });
+    } catch (error) {
+      throw new UsageError(error instanceof Error ? error.message : String(error));
+    }
+    return { kind: 'surgery', root, ...result };
+  }
+  const { dryRunPlan } = await import('../src/main/remote/cluster.ts');
+  const result = dryRunPlan(document);
+  return { kind: 'cluster', root, refused: result.files.length === 0, ...result };
+}
+
 function print(result, json) {
   if (json) {
     process.stdout.write(`${JSON.stringify(result)}\n`);
@@ -446,10 +498,14 @@ try {
     const result = await physics(options.root);
     print(result, options.json);
     process.exitCode = result.findings.length === 0 ? 0 : 1;
-  } else {
+  } else if (options.command === 'diff') {
     const result = await diff(options.baseline, options.candidate);
     print(result, options.json);
     process.exitCode = result.candidate.rate < result.baseline.rate ? 1 : 0;
+  } else {
+    const result = await plan(options.command, options.root);
+    print(result, options.json);
+    process.exitCode = result.refused === true ? 1 : 0;
   }
 } catch (error) {
   if (error instanceof UsageError) {

@@ -18,6 +18,8 @@ import { openFolderFlow } from '@renderer/state/open-folder';
 import { useWorkbench } from '@renderer/state/workbench';
 import { useModelTests } from '../stations/compare/ModelTest';
 import { FINAL_STATES } from '../../../shared/model-test';
+import { useStationOrder } from '@renderer/state/station-order';
+import { PresetKpis } from './PresetKpis';
 
 /** The stations under More (K31, M6): reachable, out of the way until they are the page you are on. */
 const FOLDED: ReadonlySet<StationId> = new Set<StationId>(['project', 'record', 'visualise', 'replay']);
@@ -42,6 +44,7 @@ export function Rail(): JSX.Element {
   const modelTestRuns = useModelTests().runs;
   const liveTests = useMemo(() => modelTestRuns.filter((run) => !FINAL_STATES.includes(run.state)).slice(0, 3), [modelTestRuns]);
   const [raised, setRaised] = useState<StationId | null>(null);
+  const stationOrder = useStationOrder((state) => state.order);
 
   const availability = useMemo(
     () => availabilityStateOf({ fossils, dataset, verdicts }, selected ?? null),
@@ -254,7 +257,8 @@ export function Rail(): JSX.Element {
         its own when the page you are on is one of them.
       */}
       <div className="rail-stations">
-        {PRIMARY.map((id) => rest.find((candidate) => candidate.id === id))
+        {[...stationOrder.filter((id) => PRIMARY.includes(id)), ...PRIMARY.filter((id) => !stationOrder.includes(id))]
+          .map((id) => rest.find((candidate) => candidate.id === id))
           .filter((candidate): candidate is (typeof STATIONS)[number] => candidate !== undefined)
           .map(renderStation)}
       </div>
@@ -292,6 +296,7 @@ export function Rail(): JSX.Element {
         </p>
       )}
       </div>
+      <PresetKpis />
       {/*
         Getting started, after OpenHands' sidebar checklist: three things a first session does, each
         ticked from the state this window already holds, never from a flag of its own. It folds away

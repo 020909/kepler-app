@@ -216,6 +216,58 @@ describe('kepler check diff', () => {
   });
 });
 
+describe('kepler check plans', () => {
+  it('prints a surgery plan without writing anything', async () => {
+    const dir = await folder();
+    const file = path.join(dir, 'surgery.json');
+    await writeFile(file, JSON.stringify({ source: path.join(dir, 'source'), episodes: [2] }));
+    const run = await check(['surgery', '--root', file, '--json']);
+    expect(run.code).toBe(0);
+    expect(run.stderr).toBe('');
+    const answer = JSON.parse(run.stdout) as { kind: string; target: string; command: string; provenance: { format: string } };
+    expect(answer.kind).toBe('surgery');
+    expect(path.dirname(answer.target)).toBe(dir);
+    expect(answer.target).not.toBe(path.join(dir, 'source'));
+    expect(answer.command).toContain('lerobot-edit-dataset');
+    expect(answer.provenance.format).toBe('kepler-surgery-v1');
+  });
+
+  it('prints the two cluster files and three commands without starting a job', async () => {
+    const dir = await folder();
+    const file = path.join(dir, 'cluster.json');
+    await writeFile(
+      file,
+      JSON.stringify({
+        kind: 'newton',
+        jobName: 'push-t',
+        host: 'gpu-box',
+        workspace: '/home/lab/kepler',
+        module: 'newton.train',
+      }),
+    );
+    const run = await check(['cluster', '--root', file, '--json']);
+    expect(run.code).toBe(0);
+    expect(run.stderr).toBe('');
+    const answer = JSON.parse(run.stdout) as { kind: string; files: { name: string }[]; commands: string[]; refused: boolean };
+    expect(answer).toMatchObject({ kind: 'cluster', refused: false });
+    expect(answer.files.map((one) => one.name)).toEqual(['kepler-push-t/cluster.json', 'kepler-push-t/launch.sh']);
+    expect(answer.commands).toHaveLength(3);
+    expect(answer.commands[0]).toContain('ssh gpu-box');
+  });
+
+  it('refuses a cluster spec with no host and says why', async () => {
+    const dir = await folder();
+    const file = path.join(dir, 'cluster.json');
+    await writeFile(file, JSON.stringify({ kind: 'newton', jobName: 'push-t', workspace: '/home/lab/kepler', module: 'newton.train' }));
+    const run = await check(['cluster', '--root', file, '--json']);
+    expect(run.code).toBe(1);
+    expect(run.stderr).toBe('');
+    const answer = JSON.parse(run.stdout) as { refused: boolean; sentence: string };
+    expect(answer.refused).toBe(true);
+    expect(answer.sentence).not.toBe('');
+  });
+});
+
 describe('the usage contract', () => {
   it('exits 3 and prints usage for no command or an unknown flag', async () => {
     const none = await check([]);

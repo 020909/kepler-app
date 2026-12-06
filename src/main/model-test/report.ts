@@ -79,6 +79,13 @@ export async function reportStandaloneHtml(run: ModelTestRecord, against?: Model
       ? {
           ...asReportScore(comparison.second),
           modelId: comparison.second.modelId,
+          baseline: {
+            modelId: comparison.first.modelId,
+            rate: comparison.first.rate,
+            successes: comparison.first.successes,
+            episodes: comparison.first.episodes,
+          },
+          pairedEpisodes: comparison.pairs,
           /* The HTML report prints the candidate's score beside its baseline; both arms are kept below. */
           deltaPoints: comparison.deltaPoints,
           lowPoints: comparison.lowPoints,

@@ -6,7 +6,28 @@ import { chooseFolder } from '@renderer/state/open-folder';
 import type { DatasetDiff } from '../../../../main/data/diff.ts';
 import type { DatasetQuality } from '../../../../main/data/quality.ts';
 import { DataStation, type DataAction } from './DataStation';
+import type { DatasetInfo } from '../../../../shared/lerobot.ts';
+import { SO101_EMBODIMENT } from '../../../../shared/embodiment/so101.ts';
 import type { DataFinding, DataSource } from './data';
+
+/**
+ * The declared travel of the six SO-101 joints, when the dataset names that robot.
+ *
+ * Only an exact `so101`/`so-101` robot type with a six-value state vector is mapped: a dataset that
+ * names another arm is not guessed at, because a wrong joint order would turn a healthy channel
+ * into a flag. The audit itself still says when it has no limits to check against.
+ */
+function declaredLimits(info: DatasetInfo): { lower: number[]; upper: number[]; names: string[] } | null {
+  if (info.robotType.toLowerCase().replace(/[^a-z0-9]/g, '') !== 'so101') return null;
+  if (info.features['observation.state']?.shape[0] !== SO101_EMBODIMENT.actionSpace.channels.length) return null;
+  const channels = SO101_EMBODIMENT.actionSpace.channels;
+  if (channels.some((channel) => channel.bounds === null)) return null;
+  return {
+    lower: channels.map((channel) => channel.bounds!.low),
+    upper: channels.map((channel) => channel.bounds!.high),
+    names: channels.map((channel) => channel.name),
+  };
+}
 
 /**
  * The Data station over the open dataset, with the two things a pure view cannot do (K31, M2):
@@ -32,8 +53,9 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
     if (root === null) return;
     let cancelled = false;
     if (audited && typeof bridge?.audit === 'function') {
+      const limits = props.dataset.status === 'ready' ? declaredLimits(props.dataset.index.info) : null;
       void bridge
-        .audit({ root, budgetMs: 10_000 })
+        .audit({ root, budgetMs: 10_000, ...(limits === null ? {} : { jointLimits: limits, jointNames: limits.names }) })
         .then((report) => {
           if (cancelled) return;
           setFindings(

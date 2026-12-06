@@ -95,7 +95,9 @@ describe('the standalone HTML report', () => {
     expect(html).not.toMatch(/https?:\/\//);
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(html).toContain('Comparison');
-    expect(html).toContain('paired episodes');
+    expect(html).toMatch(/over \d+ paired episodes/);
+    expect(html).toContain('step 10000</strong> scored');
+    expect(html).not.toMatch(/\d+ of \d+ paired episodes/);
   });
 });
 

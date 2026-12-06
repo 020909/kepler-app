@@ -31,7 +31,7 @@ export interface CapabilityRow {
 }
 
 export type StackChoice = 'lerobot' | 'ros2' | 'isaac' | 'other';
-export type ReadinessState = 'ready' | 'not-configured' | 'unreachable';
+export type ReadinessState = 'ready' | 'not-configured' | 'unverified' | 'unreachable';
 
 export interface ReadinessRow {
   readonly id: 'local' | 'kaggle' | 'hugging-face' | 'ssh' | string;
@@ -71,6 +71,7 @@ export const CAPABILITY_LABELS: Readonly<Record<CapabilityState, string>> = {
 export const READINESS_LABELS: Readonly<Record<ReadinessState, string>> = {
   ready: 'Ready',
   'not-configured': 'Not configured',
+  unverified: 'Not verified',
   unreachable: 'Unreachable',
 };
 
@@ -194,7 +195,7 @@ export function Onboarding(props: OnboardingProps): JSX.Element {
               <button type="button" className="onboarding-secondary" data-onboarding-sample onClick={() => { props.onOpenSample?.(); setStep(2); }}>Open a sample</button>
             )}
           </div>
-          <p className="onboarding-foot">Everything runs on this machine. Nothing is uploaded.</p>
+          <p className="onboarding-foot">Opening a folder reads it on this Mac. A test you start later sends only what its chosen runner needs.</p>
         </div>
       ) : null}
 
@@ -265,7 +266,7 @@ export function Onboarding(props: OnboardingProps): JSX.Element {
             {CLOUD_MODELS_COMING_SOON}.
           </p>
           <div className="onboarding-actions">
-            {props.modelStatus === 'present' ? null : (
+            {props.modelStatus === 'present' || props.onConnectModel === undefined ? null : (
               <button type="button" className="onboarding-primary" data-onboarding-connect onClick={props.onConnectModel}>Connect a model</button>
             )}
             <button type="button" className={props.modelStatus === 'present' ? 'onboarding-primary' : 'onboarding-secondary'} data-onboarding-skip onClick={props.onDone}>

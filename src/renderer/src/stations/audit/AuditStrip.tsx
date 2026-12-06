@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { AuditReport } from '../../../../shared/audit';
 import { useBeatReady } from '@renderer/state/beats';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
@@ -9,6 +9,7 @@ import { auditLine, flaggedEpisodes, largestCluster, type FlaggedEpisode } from 
 import { refusalSentence } from '../../../../shared/refusal';
 import { useInvalidation } from '@renderer/state/invalidation';
 import { investigateAgents } from '@renderer/state/loop-actions';
+import { classifyFailures } from '../../../../shared/archetypes.ts';
 
 export interface AuditStripProps {
   readonly report: AuditReport | null;
@@ -163,6 +164,18 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
   }, [invalidation, readVerdicts, root]);
 
   const judged = judgedEpisodes(verdicts);
+  /** A recorded failure verdict is the outcome the archetype rules need; unjudged episodes stay unknown. */
+  const archetypes = useMemo(
+    () =>
+      classifyFailures({
+        audit: report?.flags ?? [],
+        physics: [],
+        outcomes: verdicts
+          .filter((verdict) => verdict.value === 'fail' && verdict.target.kind === 'episode')
+          .map((verdict) => ({ episode: Number(verdict.target.id), success: false })),
+      }),
+    [report, verdicts],
+  );
 
   useBeatReady('audit', report !== null && rows.length > 0);
 
@@ -197,6 +210,25 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
           Investigate with agents
         </button>
         </>
+      )}
+      {archetypes.length === 0 ? null : (
+        <ul className="audit-archetypes" aria-label="Failure archetypes">
+          {archetypes.map((archetype) => (
+            <li key={archetype.id} data-archetype={archetype.id} data-archetype-count={archetype.count}>
+              <span className="audit-archetype-title">{archetype.title}</span>
+              <span className="audit-archetype-sentence">{archetype.sentence}</span>
+              {archetype.evidence[0] === undefined ? null : (
+                <button
+                  type="button"
+                  className="audit-archetype-open"
+                  onClick={() => onArrive?.(archetype.evidence[0]!.episode, archetype.evidence[0]!.frame)}
+                >
+                  Open the evidence
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
       <ul className="audit-rows">
         {rows.slice(0, 5).map((row, at) => {

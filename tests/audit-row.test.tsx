@@ -12,6 +12,7 @@ import {
 import { AuditStrip } from '../src/renderer/src/stations/audit/AuditStrip.tsx';
 import { DEMO_AUDIT } from '../src/renderer/src/stations/audit/canned.ts';
 import type { AuditReport } from '../src/shared/audit.ts';
+import { useKeplerStore } from '../src/renderer/src/state/store.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -101,6 +102,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  useKeplerStore.setState({ verdicts: [] });
 });
 
 describe('the audit strip on screen', () => {
@@ -145,6 +147,40 @@ describe('the audit strip on screen', () => {
 
     act(() => root.render(<AuditStrip report={DEMO_AUDIT} source="live" />));
     expect(container.querySelector('[data-audit-source="recorded"]')).toBeNull();
+  });
+
+  it('classifies a failed episode and opens the frame its stall names', () => {
+    useKeplerStore.setState({
+      verdicts: [
+        {
+          id: 'v1',
+          target: { kind: 'episode', id: 74 },
+          value: 'fail',
+          reason: 'camera-stall',
+          actor: 'test',
+          at: '2026-01-01T00:00:00.000Z',
+          supersedes: null,
+        },
+      ],
+    });
+    const arrived: { episode: number; frame: number | null }[] = [];
+    act(() =>
+      root.render(
+        <AuditStrip
+          report={{
+            ...DEMO_AUDIT,
+            flags: [{ kind: 'stall', episode: 74, frame: 5, detail: 'the arm froze before the grasp', evidence: {} }],
+          }}
+          onArrive={(episode, frame) => arrived.push({ episode, frame })}
+        />,
+      ),
+    );
+    const archetype = container.querySelector('[data-archetype="pre-grasp-stall"]');
+    expect(archetype?.textContent).toContain('Pre-grasp stall');
+    const open = archetype?.querySelector('button');
+    expect(open).not.toBeNull();
+    act(() => open?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(arrived).toEqual([{ episode: 74, frame: 5 }]);
   });
 
   it('is absent rather than empty when nothing is flagged', () => {
