@@ -424,11 +424,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
       {stats.length === 0 ? null : (
         <section className="data-distribution" data-distribution={stats.length}>
           <h2 className="data-heading">Distribution</h2>
-          {/*
-            * On screen, because the numbers are 161 where the dataset holds 25,650 frames. The
-            * charts are one episode's own rows: a caption that did not say so would read as a
-            * summary of the corpus, and the hover says the same thing at length.
-            */}
+                    {/* On screen, because these are 161 values where the dataset holds 25,650 frames. */}
           <p
             className="data-none"
             data-distribution-scope="first-episode"
@@ -436,30 +432,30 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
           >
             First episode, by joint
           </p>
-      <div className="data-stats" data-stats={stats.length}>
-        {stats.map((feature) => {
-          const drawn = histogram(feature.feature, feature.values, feature.unit);
-          return (
-            <figure
-              key={feature.feature}
-              className="data-histogram"
-              data-histogram={feature.feature}
-              data-unit={feature.unit}
-              title={`${feature.feature}: every recorded value of it in the first episode, bucketed. This is a distribution of what the file holds, not a sample of the corpus.`}
-            >
-              <figcaption>
-                {drawn.sentence}
-                {feature.unit === '' ? null : <span className="data-unit">{` (${feature.unit})`}</span>}
-              </figcaption>
-              <div className="data-bars">
-                {drawn.bins.map((bin, index) => (
-                  <span key={index} className="data-bar" style={{ height: `${drawn.largest === 0 ? 0 : Math.round((bin.count / drawn.largest) * 100)}%` }} data-bar-count={bin.count} />
-                ))}
-              </div>
-            </figure>
-          );
-        })}
-      </div>
+          <div className="data-stats" data-stats={stats.length}>
+            {stats.map((feature) => {
+              const drawn = histogram(feature.feature, feature.values, feature.unit);
+              return (
+                <figure
+                  key={feature.feature}
+                  className="data-histogram"
+                  data-histogram={feature.feature}
+                  data-unit={feature.unit}
+                  title={`${feature.feature}: every recorded value of it in the first episode, bucketed. This is a distribution of what the file holds, not a sample of the corpus.`}
+                >
+                  <figcaption>
+                    {drawn.sentence}
+                    {feature.unit === '' ? null : <span className="data-unit">{` (${feature.unit})`}</span>}
+                  </figcaption>
+                  <div className="data-bars">
+                    {drawn.bins.map((bin, index) => (
+                      <span key={index} className="data-bar" style={{ height: `${drawn.largest === 0 ? 0 : Math.round((bin.count / drawn.largest) * 100)}%` }} data-bar-count={bin.count} />
+                    ))}
+                  </div>
+                </figure>
+              );
+            })}
+          </div>
         </section>
       )}
 

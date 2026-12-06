@@ -146,9 +146,20 @@ export function histogram(feature: string, values: readonly number[], unit: stri
    * module reads files and hashes bytes, and a renderer bundle cannot carry it. The full record's
    * statistics are computed once, on the main side, and this is only how a distribution is drawn.
    */
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  /**
+   * A loop, not `Math.min(...values)`: this now draws an episode's every recorded value, and a long
+   * take is tens of thousands of numbers — enough for a spread call to overflow the stack where the
+   * old fixture-sized inputs never could.
+   */
+  let low = Number.POSITIVE_INFINITY;
+  let high = Number.NEGATIVE_INFINITY;
+  let total = 0;
+  for (const value of values) {
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+    total += value;
+  }
+  const mean = total / values.length;
   const span = high - low;
   const width = span === 0 ? 1 : span / binCount;
   const bins = Array.from({ length: binCount }, (_, index) => ({

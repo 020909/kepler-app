@@ -33,7 +33,11 @@ export interface AuditOptions {
   readonly root: string;
   /** How many episodes to read. Defaults to every episode in every data file, within the budget. */
   readonly episodes?: number;
-  /** How long the scan may take before it reports what it has. Defaults to ten seconds. */
+  /**
+   * How long the scan may keep starting work, in milliseconds. Defaults to ten seconds. The budget
+   * is checked between files and between episodes, not inside one parquet read: this codebase reads
+   * a file in one call, so one enormous chunk can run past it before the next check.
+   */
   readonly budgetMs?: number;
 }
 

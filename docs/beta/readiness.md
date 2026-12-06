@@ -1,6 +1,6 @@
 # Is Kepler ready for the private beta? (5 Dec 2026, evening; updated at night)
 
-**Builds on disk (6 Dec):** both dmgs are rebuilt from `c2c2b7d7d` on a clean tree — Apple Silicon 183,112,542 bytes, Intel 191,493,180 bytes — and `site/index.html` quotes each one's SHA-256. The sizes and hashes are written on that page only, so there is one place to correct them; `docs/beta/README.md` names the build a tester should quote.
+**Builds on disk (6 Dec):** both dmgs are rebuilt from `c2c2b7d7d` on a clean tree — Apple Silicon 183,112,542 bytes, Intel 191,493,180 bytes — and `site/index.html` quotes each one's SHA-256. The hashes are written on that page and nowhere else, so there is one place to correct them; the sizes above are those files' own. `docs/beta/README.md` names the build a tester should quote.
 
 **Verdict:** ready for 2–3 friendly labs this week. It is not yet the S-tier, post-it-on-X product, and inviting 10 people now would spend first impressions on rough edges that are listed below. Plan: first wave of 2–3 → fix what they hit → second wave of 5–7 with the shareable pieces in place.
 
@@ -40,7 +40,7 @@ Built after Reddit research on what robot-learning people complain about: first 
 7. **A public page and a 60-second video** (the repository has `site/`; Vercel hosts it free): what Kepler decides, the real numbers, a waitlist.
 8. **Invite-only with a few invites each.** The access constraint is real (GPU time is the tester's own Kaggle quota), so scarcity is honest, and each tester can bring their labmates.
 9. **Seed with credible people.** 5–10 robot-learning researchers who post about LeRobot, openpi or datasets, each with a real use, before any public post.
-10. Apple Silicon build (a dmg), signing (needs the $99 account, owner's call), native checksum for very large RLDS.
+10. Signing (needs the $99 account, owner's call) and a native checksum for very large RLDS; both dmgs exist and are ad-hoc signed.
 
 ## What the research says (sources at the end)
 

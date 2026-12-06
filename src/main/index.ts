@@ -260,10 +260,12 @@ function buildIdentity(): BuildIdentity {
 }
 
 function installMenu(): void {
+  /** Read once: four calls to a function that reads and parses a file could disagree with itself. */
+  const identity = buildIdentity();
   app.setAboutPanelOptions({
     applicationName: 'Kepler',
-    applicationVersion: buildIdentity().version,
-    version: buildIdentity().dirty ? `${buildIdentity().commit} (uncommitted changes)` : buildIdentity().commit,
+    applicationVersion: identity.version,
+    version: identity.dirty ? `${identity.commit} (uncommitted changes)` : identity.commit,
     copyright: `Kyros Labs`,
   });
   const openUpdates = (): void => {
