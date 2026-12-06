@@ -311,25 +311,36 @@ export interface BuildOptions extends EnvironmentRequest {
   readonly env?: { readonly folder: string; readonly pins: readonly PackagePin[] };
 }
 
+/** The build running in a folder, and the spec it is building. */
+interface RunningBuild {
+  readonly spec: string;
+  readonly promise: Promise<string>;
+}
+
 /** Builds already running, per environment folder, so two callers cannot tear down each other. */
-const building = new Map<string, Promise<string>>();
+const building = new Map<string, RunningBuild>();
+
+/**
+ * How many other builds one caller will wait out before it refuses by name.
+ *
+ * A caller only waits when the folder is busy with a build for a different spec; each wait ends
+ * with that build settling, after which the caller starts its own. Four is enough for every group
+ * this application produces and small enough that a folder thrashing between specs reports itself
+ * instead of queueing forever.
+ */
+const SHARE_WAITS = 4;
 
 /** The pins a request installs. `sim-venv` has one spec; another folder carries its own. */
 function pinsFor(options: BuildOptions): readonly PackagePin[] {
   return options.env !== undefined ? options.env.pins : [...SIM_PACKAGES, ...backendPins(`${process.platform}-${process.arch}`)];
 }
 
-/** Whether the environment a marker describes already carries every pin this request names. */
-async function markerCovers(marker: string, pins: readonly PackagePin[]): Promise<boolean> {
-  const text = await readFile(marker, 'utf8').catch(() => null);
-  if (text === null) return false;
-  let recorded: readonly PackagePin[];
-  try {
-    recorded = (JSON.parse(text) as EnvironmentMarker).packages;
-  } catch {
-    return false;
-  }
-  return pins.every((pin) => recorded.some((made) => made.name === pin.name && made.version === pin.version));
+/** The spec a request asks for, as one comparable string. */
+function specOf(options: BuildOptions): string {
+  return pinsFor(options)
+    .map((pin) => `${pin.name}${pin.version}`)
+    .sort()
+    .join(' ');
 }
 
 /**
@@ -346,38 +357,45 @@ async function markerCovers(marker: string, pins: readonly PackagePin[]): Promis
  * folder and leaves a previous environment untouched.
  */
 export function buildEnvironment(options: BuildOptions, report: (progress: EnvProgress) => void = () => undefined): Promise<string> {
-  return environmentFor(options, report, true);
+  return environmentFor(options, report, SHARE_WAITS);
 }
 
 /**
- * The environment this request asked for, sharing a build when one covers it.
+ * The environment this request asked for, sharing only a build of the same spec.
  *
  * Sharing is keyed by folder, but a folder can be asked for by callers naming different pins:
  * `lerobot-venv` grows its extras per test, so two local model tests can name different specs for
- * the same folder. Answering the second caller with the first's environment would be a silent
- * wrong environment, which is the same shape of failure as the first-launch race this sharing
- * exists to fix. So a caller that waited on somebody else's build checks the marker it landed
- * with and, when its own pins are not in it, builds once more with its own spec. One retry is
- * enough: that second build installs exactly what this caller named.
+ * the same folder. Returning somebody else's build would be a silent wrong environment — the same
+ * shape of failure as the first-launch race this sharing exists to fix — so a build is only shared
+ * when its spec is this caller's own. When it is not, the caller waits for that build to settle and
+ * asks again, which starts its own. The waits are bounded so a folder that keeps being asked for
+ * different specs refuses by name rather than queueing behind them forever.
  */
 async function environmentFor(
   options: BuildOptions,
   report: (progress: EnvProgress) => void,
-  mayRebuild: boolean,
+  waitsLeft: number,
 ): Promise<string> {
-  const location = environmentAt(options.root, options.env?.folder ?? ENV_FOLDER);
-  const folder = location.folder;
+  const folder = environmentAt(options.root, options.env?.folder ?? ENV_FOLDER).folder;
+  const spec = specOf(options);
   const running = building.get(folder);
-  if (running === undefined) {
-    const shared = buildEnvironmentOnce(options, report).finally(() => {
-      if (building.get(folder) === shared) building.delete(folder);
-    });
-    building.set(folder, shared);
-    return shared;
+  if (running !== undefined) {
+    if (running.spec === spec) return await running.promise;
+    await running.promise.catch(() => undefined);
+    if (waitsLeft <= 0) {
+      throw new Error(
+        `the environment in ${folder} keeps being built for other packages, so ${spec} was not installed: ${String(SHARE_WAITS)} builds went by without an interpreter for this request`,
+      );
+    }
+    return environmentFor(options, report, waitsLeft - 1);
   }
-  const python = await running;
-  if (!mayRebuild || (await markerCovers(location.marker, pinsFor(options)))) return python;
-  return environmentFor(options, report, false);
+  let entry: RunningBuild | undefined;
+  const shared = buildEnvironmentOnce(options, report).finally(() => {
+    if (building.get(folder) === entry) building.delete(folder);
+  });
+  entry = { spec, promise: shared };
+  building.set(folder, entry);
+  return shared;
 }
 
 async function buildEnvironmentOnce(options: BuildOptions, report: (progress: EnvProgress) => void): Promise<string> {

@@ -110,33 +110,31 @@ describe('building it', () => {
     expect(await usableEnvironment(workspace)).toBe(one);
   });
 
-  it('rebuilds when a caller that waited on a build asked for different pins', async () => {
+  it('never answers a caller with a build of a different spec, three at once', async () => {
     /**
-     * `lerobot-venv` grows its extras per test, so two callers can name different specs for one
-     * folder. The second must not be answered with an environment that lacks its extras: it waits
-     * for the first build, reads the marker, and builds once more with its own pins.
+     * `lerobot-venv` grows its extras per test, so callers can name different specs for one
+     * folder. Only a build of the caller's own spec may be shared: the others wait for it and
+     * then build their own, so no caller silently receives an environment it did not ask for.
      */
     const log: string[][] = [];
-    const aloha = buildEnvironment({
-      root: workspace,
-      base,
-      env: { folder: 'lerobot-venv', pins: [{ name: 'lerobot[aloha]', version: '==0.7.0' }] },
-      run: fakeRunner(log),
-    });
-    const pusht = buildEnvironment({
-      root: workspace,
-      base,
-      env: { folder: 'lerobot-venv', pins: [{ name: 'lerobot[pusht]', version: '==0.7.0' }] },
-      run: fakeRunner(log),
-    });
-    const [first, second] = await Promise.all([aloha, pusht]);
-    expect(first).toBe(second);
+    const ask = (extra: string) =>
+      buildEnvironment({
+        root: workspace,
+        base,
+        env: { folder: 'lerobot-venv', pins: [{ name: `lerobot[${extra}]`, version: '==0.7.0' }] },
+        run: fakeRunner(log),
+      });
+    const answers = await Promise.all([ask('aloha'), ask('pusht'), ask('libero')]);
 
-    const installs = log.filter((entry) => entry[1] === '-m' && entry[2] === 'pip');
-    expect(installs).toHaveLength(2);
-    expect(installs.at(-1)?.join(' ')).toContain('lerobot[pusht]==0.7.0');
+    /** One folder, one interpreter path, and every caller was answered with it. */
+    expect(new Set(answers)).toEqual(new Set([environmentAt(workspace, 'lerobot-venv').python]));
+    const installs = log.filter((entry) => entry[1] === '-m' && entry[2] === 'pip').map((entry) => entry.join(' '));
+    expect(installs).toHaveLength(3);
+    for (const extra of ['aloha', 'pusht', 'libero']) {
+      expect(installs.some((line) => line.includes(`lerobot[${extra}]==0.7.0`))).toBe(true);
+    }
     const marker = JSON.parse(await readFile(environmentAt(workspace, 'lerobot-venv').marker, 'utf8'));
-    expect(marker.packages.map((pin: { name: string }) => pin.name)).toEqual(['lerobot[pusht]']);
+    expect(marker.packages).toHaveLength(1);
   });
 
   it('rejects both callers when the shared build fails, then lets a later caller retry', async () => {
