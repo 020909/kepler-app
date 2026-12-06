@@ -110,6 +110,35 @@ describe('building it', () => {
     expect(await usableEnvironment(workspace)).toBe(one);
   });
 
+  it('rebuilds when a caller that waited on a build asked for different pins', async () => {
+    /**
+     * `lerobot-venv` grows its extras per test, so two callers can name different specs for one
+     * folder. The second must not be answered with an environment that lacks its extras: it waits
+     * for the first build, reads the marker, and builds once more with its own pins.
+     */
+    const log: string[][] = [];
+    const aloha = buildEnvironment({
+      root: workspace,
+      base,
+      env: { folder: 'lerobot-venv', pins: [{ name: 'lerobot[aloha]', version: '==0.7.0' }] },
+      run: fakeRunner(log),
+    });
+    const pusht = buildEnvironment({
+      root: workspace,
+      base,
+      env: { folder: 'lerobot-venv', pins: [{ name: 'lerobot[pusht]', version: '==0.7.0' }] },
+      run: fakeRunner(log),
+    });
+    const [first, second] = await Promise.all([aloha, pusht]);
+    expect(first).toBe(second);
+
+    const installs = log.filter((entry) => entry[1] === '-m' && entry[2] === 'pip');
+    expect(installs).toHaveLength(2);
+    expect(installs.at(-1)?.join(' ')).toContain('lerobot[pusht]==0.7.0');
+    const marker = JSON.parse(await readFile(environmentAt(workspace, 'lerobot-venv').marker, 'utf8'));
+    expect(marker.packages.map((pin: { name: string }) => pin.name)).toEqual(['lerobot[pusht]']);
+  });
+
   it('rejects both callers when the shared build fails, then lets a later caller retry', async () => {
     let installs = 0;
     const flaky: CommandRunner = async (_command, args) => {

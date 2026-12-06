@@ -314,6 +314,24 @@ export interface BuildOptions extends EnvironmentRequest {
 /** Builds already running, per environment folder, so two callers cannot tear down each other. */
 const building = new Map<string, Promise<string>>();
 
+/** The pins a request installs. `sim-venv` has one spec; another folder carries its own. */
+function pinsFor(options: BuildOptions): readonly PackagePin[] {
+  return options.env !== undefined ? options.env.pins : [...SIM_PACKAGES, ...backendPins(`${process.platform}-${process.arch}`)];
+}
+
+/** Whether the environment a marker describes already carries every pin this request names. */
+async function markerCovers(marker: string, pins: readonly PackagePin[]): Promise<boolean> {
+  const text = await readFile(marker, 'utf8').catch(() => null);
+  if (text === null) return false;
+  let recorded: readonly PackagePin[];
+  try {
+    recorded = (JSON.parse(text) as EnvironmentMarker).packages;
+  } catch {
+    return false;
+  }
+  return pins.every((pin) => recorded.some((made) => made.name === pin.name && made.version === pin.version));
+}
+
 /**
  * Build the environment, reporting every step.
  *
@@ -328,14 +346,38 @@ const building = new Map<string, Promise<string>>();
  * folder and leaves a previous environment untouched.
  */
 export function buildEnvironment(options: BuildOptions, report: (progress: EnvProgress) => void = () => undefined): Promise<string> {
-  const folder = environmentAt(options.root, options.env?.folder ?? ENV_FOLDER).folder;
+  return environmentFor(options, report, true);
+}
+
+/**
+ * The environment this request asked for, sharing a build when one covers it.
+ *
+ * Sharing is keyed by folder, but a folder can be asked for by callers naming different pins:
+ * `lerobot-venv` grows its extras per test, so two local model tests can name different specs for
+ * the same folder. Answering the second caller with the first's environment would be a silent
+ * wrong environment, which is the same shape of failure as the first-launch race this sharing
+ * exists to fix. So a caller that waited on somebody else's build checks the marker it landed
+ * with and, when its own pins are not in it, builds once more with its own spec. One retry is
+ * enough: that second build installs exactly what this caller named.
+ */
+async function environmentFor(
+  options: BuildOptions,
+  report: (progress: EnvProgress) => void,
+  mayRebuild: boolean,
+): Promise<string> {
+  const location = environmentAt(options.root, options.env?.folder ?? ENV_FOLDER);
+  const folder = location.folder;
   const running = building.get(folder);
-  if (running !== undefined) return running;
-  const shared = buildEnvironmentOnce(options, report).finally(() => {
-    if (building.get(folder) === shared) building.delete(folder);
-  });
-  building.set(folder, shared);
-  return shared;
+  if (running === undefined) {
+    const shared = buildEnvironmentOnce(options, report).finally(() => {
+      if (building.get(folder) === shared) building.delete(folder);
+    });
+    building.set(folder, shared);
+    return shared;
+  }
+  const python = await running;
+  if (!mayRebuild || (await markerCovers(location.marker, pinsFor(options)))) return python;
+  return environmentFor(options, report, false);
 }
 
 async function buildEnvironmentOnce(options: BuildOptions, report: (progress: EnvProgress) => void): Promise<string> {
@@ -366,8 +408,7 @@ async function buildEnvironmentOnce(options: BuildOptions, report: (progress: En
      * MuJoCo, and physics refused on a machine that had just installed a simulator. The backend is
      * small next to the alternative of two meanings for one folder.
      */
-    const pins =
-      options.env !== undefined ? options.env.pins : [...SIM_PACKAGES, ...backendPins(`${process.platform}-${process.arch}`)];
+    const pins = pinsFor(options);
     report({ kind: 'step', text: `installing ${pins.map((pin) => `${pin.name}${pin.version}`).join(', ')}` });
     await run(
       staged,

@@ -105,14 +105,10 @@ export interface EnvironmentRequest {
 }
 
 /**
- * What to tell a person before anything is downloaded.
- *
- * The figure is measured rather than guessed: the wheels for the four pins are 100 MB on this
- * machine, and the built environment is 411 MB on disk. The sentence says both, because "411 MB"
- * and "411 MB to download" are different promises.
+ * Measured rather than guessed, for anything that has to say the size before a download: the
+ * wheels for the four pins are 100 MB on this machine, and the built environment is 411 MB on
+ * disk. Both numbers, because "411 MB" and "411 MB to download" are different promises.
  */
-export const ENVIRONMENT_SIZE_NOTE =
-  "about 100 MB to download, 411 MB on disk once installed: gymnasium 1.0.0, numpy below 2, gym-pusht 0.1.8, and the platform's pinned MuJoCo";
 
 /** Whether a run has an interpreter to use, and where the environment lives. */
 export interface EnvStatus {
