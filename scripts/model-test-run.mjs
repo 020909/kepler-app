@@ -3,7 +3,7 @@
  *
  *   node --experimental-strip-types scripts/model-test-run.mjs --check  <model> <benchmark> [--compare <model>]
  *   node --experimental-strip-types scripts/model-test-run.mjs --go     <model> <benchmark> <episodes> [--compare <model>]
- *   ... --go <model> <benchmark> <episodes> --finetune <hub dataset> [steps]   fine-tune on a T4, then test it against the base
+ *   ... --go <model> <benchmark> <episodes> --finetune <hub dataset> [steps] [--every N]   fine-tune on a T4, then test it (and each N-step checkpoint) against the base
  *
  * It writes to the app's own store (`~/Library/Application Support/kepler/model-tests.json`) and
  * attempt book, so the run shows on Evaluate and its GPU time counts in the same week. It prints
@@ -29,7 +29,8 @@ const compareAt = all.indexOf('--compare');
 const compareWith = compareAt >= 0 ? (all[compareAt + 1] ?? null) : null;
 const episodes = mode === '--go' ? Number(third) : 0;
 const tuneAt = all.indexOf('--finetune');
-const train = tuneAt < 0 ? undefined : parseTrain({ dataset: all[tuneAt + 1], steps: all[tuneAt + 2] === undefined || all[tuneAt + 2].startsWith('--') ? undefined : Number(all[tuneAt + 2]) });
+const everyAt = all.indexOf('--every');
+const train = tuneAt < 0 ? undefined : parseTrain({ dataset: all[tuneAt + 1], steps: all[tuneAt + 2] === undefined || all[tuneAt + 2].startsWith('--') ? undefined : Number(all[tuneAt + 2]), ...(everyAt < 0 ? {} : { checkpointsEvery: Number(all[everyAt + 1]) }) });
 
 const tests = new KaggleModelTests({
   storeFile: path.join(USER_DATA, 'model-tests.json'),

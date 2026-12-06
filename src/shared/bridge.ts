@@ -858,6 +858,8 @@ export interface KeplerBridge {
   modelTestScore(request: { readonly id: string; readonly label?: 'a' | 'b' }): Promise<ModelTestScoreView>;
   modelTestCompare(request: { readonly first: string; readonly second?: string }): Promise<Comparison>;
   modelTestSign(request: { readonly id: string; readonly label?: 'a' | 'b' }): Promise<SignedModelTest>;
+  /** Launch: a checkpoint sweep's loss and success per checkpoint, or null when the run is not one. */
+  modelTestSweep?(request: { readonly id: string }): Promise<import('../main/model-test/sweep.ts').SweepView | null>;
   modelTestFineTune(request: {
     readonly request: ModelTestRequest;
     readonly train: { readonly dataset: string; readonly episodes?: readonly number[] | null; readonly steps?: number; readonly batchSize?: number };

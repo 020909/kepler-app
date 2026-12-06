@@ -317,6 +317,9 @@ def parse_training(text):
     return points
 
 
+FINETUNE_SWEEP = []
+
+
 def finetune(python):
     """Fine-tune the base model on the demonstrations with LeRobot's own trainer; the checkpoint path, or None."""
     train = CONFIG["train"]
@@ -328,7 +331,7 @@ def finetune(python):
         f"--dataset.repo_id={train['dataset']}",
         f"--steps={train['steps']}",
         f"--batch_size={train['batchSize']}",
-        f"--save_freq={train['steps']}",
+        f"--save_freq={train.get('checkpointsEvery') or train['steps']}",
         f"--log_freq={max(1, train['steps'] // 50)}",
         f"--policy.device={DEVICE['name']}",
         "--policy.push_to_hub=false",
@@ -345,6 +348,15 @@ def finetune(python):
     checkpoint = out / "checkpoints" / "last" / "pretrained_model"
     if not ok or not checkpoint.exists():
         return None
+    # Launch, moment 3: every saved checkpoint before the last, oldest first, to be tested as its own
+    # model on the same starts (labels s<step>); the last stays label b.
+    sweep = []
+    if train.get("checkpointsEvery"):
+        for folder in sorted((out / "checkpoints").iterdir(), key=lambda p: int(p.name) if p.name.isdigit() else -1):
+            if folder.name.isdigit() and int(folder.name) < train["steps"] and (folder / "pretrained_model").exists():
+                sweep.append({"step": int(folder.name), "path": str(folder / "pretrained_model")})
+    RECEIPT["training"]["sweep"] = [entry["step"] for entry in sweep]
+    FINETUNE_SWEEP.extend(sweep)
     # The trained policy's own config, kept with the run so the result names what was tested.
     keep = OUT / "checkpoint"
     keep.mkdir(exist_ok=True)
@@ -395,6 +407,8 @@ def main():
                 say("failed: fine-tuning")
                 return
             base = CONFIG["models"][0]
+            for entry in FINETUNE_SWEEP:
+                CONFIG["models"].append({"label": f"s{entry['step']}", "id": entry["path"], "revision": None, "renameMap": base["renameMap"], "name": f"{base['id']} step {entry['step']}"})
             CONFIG["models"].append({"label": "b", "id": checkpoint, "revision": None, "renameMap": base["renameMap"], "name": f"{base['id']} fine-tuned"})
         models = CONFIG["models"]
         budget = CONFIG["episodesPerTask"]

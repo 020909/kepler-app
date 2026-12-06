@@ -54,6 +54,11 @@ export interface FineTuneSpec {
   readonly episodes: readonly number[] | null;
   readonly steps: number;
   readonly batchSize: number;
+  /**
+   * Launch, moment 3: save a checkpoint every this many steps and test each one on the same starts
+   * as the base, so loss and task success can be drawn per checkpoint. Absent or null: only the last.
+   */
+  readonly checkpointsEvery?: number | null;
 }
 
 export interface KernelSources {
@@ -116,6 +121,10 @@ export function kernelSpecRefusal(spec: KernelSpec): string | null {
     if (!Number.isInteger(spec.train.steps) || spec.train.steps < 10 || spec.train.steps > 200_000) return 'fine-tuning steps must be 10 to 200,000';
     if (!Number.isInteger(spec.train.batchSize) || spec.train.batchSize < 1 || spec.train.batchSize > 64) return 'the batch size must be 1 to 64';
     if (spec.train.episodes !== null && spec.train.episodes.some((episode) => !Number.isInteger(episode) || episode < 0)) return 'an episode index is not a whole number';
+    const every = spec.train.checkpointsEvery;
+    if (every !== undefined && every !== null && (!Number.isInteger(every) || every < 10 || every >= spec.train.steps || spec.train.steps / every > 10)) {
+      return 'checkpoints are tested every 10 or more steps, at most 10 of them, and fewer than the whole run';
+    }
   }
   return null;
 }

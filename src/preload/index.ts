@@ -941,6 +941,9 @@ const bridge: KeplerBridge = {
   modelTestSign(request) {
     return ipcRenderer.invoke('kepler:model-test:sign', request);
   },
+  modelTestSweep(request: { readonly id: string }) {
+    return ipcRenderer.invoke('kepler:model-test:sweep', request);
+  },
   modelTestFineTune(request) {
     return ipcRenderer.invoke('kepler:model-test:finetune', request);
   },

@@ -297,7 +297,9 @@ export class KaggleModelTests {
     if (refusal !== undefined) return this.update(run, { state: 'refused', line: refusal.line, sentence: refusal.sentence });
 
     const quota = readQuota(this.deps.book, now);
-    const minutes = check.gpuMinutes ?? quota.hoursPerRun * 60;
+    /** Launch: a checkpoint sweep tests the base plus every saved checkpoint, so its time scales with them. */
+    const tested = train?.checkpointsEvery ? Math.floor(train.steps / train.checkpointsEvery) + 1 : 1;
+    const minutes = (check.gpuMinutes ?? quota.hoursPerRun * 60) * tested;
     if (request.runner === 'kaggle' && quota.remainingHours * 60 < minutes) {
       return this.update(run, {
         state: 'refused',

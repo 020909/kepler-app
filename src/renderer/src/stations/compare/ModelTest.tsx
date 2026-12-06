@@ -7,6 +7,8 @@ import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-tes
 import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
 import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
 import { saveCard, type CardInput } from './result-card';
+import type { SweepView } from '../../../../main/model-test/sweep.ts';
+import { WatchChart } from '../train/WatchRun';
 import type { SignedModelTest } from '../../../../main/model-test/sign.ts';
 import './modeltest.css';
 
@@ -545,6 +547,17 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   const [sides, setSides] = useState<{ first: { rows: readonly EpisodeRow[]; folder: string | null }; second: { rows: readonly EpisodeRow[]; folder: string | null } } | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [reported, setReported] = useState<string | null>(null);
+  /** Launch, moment 3: a fine-tune that tested each checkpoint, drawn as loss and success per checkpoint. */
+  const [sweep, setSweep] = useState<SweepView | null>(null);
+  useEffect(() => {
+    setSweep(null);
+    if (run.state !== 'done' || run.compareWith === null || typeof bridge?.modelTestSweep !== 'function') return undefined;
+    let live = true;
+    void bridge.modelTestSweep({ id: run.id }).then((answer) => live && setSweep(answer)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [bridge, run.id, run.state, run.compareWith]);
   /** Launch: the result as an image to post. */
   const [carded, setCarded] = useState<string | null>(null);
   const saveImage = async (): Promise<void> => {
@@ -885,6 +898,12 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
               ))}
             </ul>
           ) : null}
+          {sweep === null ? null : (
+            <section className="model-test-sweep" data-model-test-sweep={sweep.rows.length} aria-label="Every checkpoint on the same starts">
+              <p className="model-test-wall-head" title={sweep.training?.sentence}>{`Every checkpoint on the same starts · ${sweep.training?.line ?? ''}`}</p>
+              <WatchChart view={sweep as never} />
+            </section>
+          )}
           {comparison !== null && comparison.ok && sides !== null ? (
             <DifferenceWall first={{ ...sides.first, name: comparison.first.modelId }} second={{ ...sides.second, name: comparison.second.modelId }} />
           ) : (

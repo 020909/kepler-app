@@ -237,7 +237,7 @@ export function watchChartModel(view: Pick<WatchView, 'rows' | 'lossCurve' | 'di
  * (white) on one axis of steps; the checkpoint where loss kept falling and success fell is red, the
  * best checkpoint is ringed.
  */
-function WatchChart({ view }: { readonly view: WatchView }): JSX.Element | null {
+export function WatchChart({ view }: { readonly view: Pick<WatchView, 'rows' | 'lossCurve' | 'diverged'> }): JSX.Element | null {
   const model = watchChartModel(view);
   if (model === null) return null;
   const W = 600;

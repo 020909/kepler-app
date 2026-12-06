@@ -38,6 +38,7 @@ import { tool, stringArg, type AgentTool } from '../operation/tools.ts';
 import { KaggleDriver, readKaggleCredential } from '../remote/kaggle.ts';
 import { readOrgPolicy, remoteRefusal } from '../org/index.ts';
 import type { SlurmOptions } from '../../shared/slurm.ts';
+import { sweepView, type SweepView } from '../model-test/sweep.ts';
 import { SshDriver } from '../remote/ssh.ts';
 import { isExample, readExamples } from '../model-test/examples.ts';
 import {
@@ -80,6 +81,8 @@ export const MODEL_TEST_COMPARE = 'kepler:model-test:compare';
 export const MODEL_TEST_SIGN = 'kepler:model-test:sign';
 /** M3: fine-tune a base model on a few demonstrations, then test base and fine-tuned on the same seeds. */
 export const MODEL_TEST_FINETUNE = 'kepler:model-test:finetune';
+/** Launch: a fine-tune that tested every N-step checkpoint, as loss and success per checkpoint. */
+export const MODEL_TEST_SWEEP = 'kepler:model-test:sweep';
 
 export interface ModelTestScoreView {
   readonly score: Score;
@@ -375,6 +378,10 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     });
   });
 
+  ipcMain.handle(MODEL_TEST_SWEEP, async (_event, raw: { id?: unknown }): Promise<SweepView | null> => {
+    const run = await record(raw?.id);
+    return run.state === 'done' && run.folder !== null ? sweepView(run.folder) : null;
+  });
   ipcMain.handle(MODEL_TEST_FINETUNE, async (_event, raw: { request?: unknown; train?: unknown; project?: unknown }): Promise<ModelTestRecord> =>
     guardedStart(tests, parseRequest(raw?.request), null, projectFolder(raw?.project), parseTrain(raw?.train)),
   );
@@ -396,6 +403,7 @@ export function parseTrain(raw: unknown): FineTuneSpec {
     episodes: episodes === null || episodes.length === 0 ? null : episodes,
     steps: value['steps'] === undefined ? 2000 : Number(value['steps']),
     batchSize: value['batchSize'] === undefined ? 8 : Number(value['batchSize']),
+    ...(value['checkpointsEvery'] === undefined || value['checkpointsEvery'] === null ? {} : { checkpointsEvery: Number(value['checkpointsEvery']) }),
   };
 }
 
