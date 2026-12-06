@@ -2,11 +2,15 @@ import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { ArrowUp, Check, Copy, FileText, FolderOpen, PencilLine, Plug, Search as SearchIcon, SquareTerminal, Wrench, X } from 'lucide-react';
 import type { TranscriptEntry } from '../../../shared/code';
 import {
+  OPERATION_ROLE_IDS,
+  OPERATION_ROLE_TITLES,
   callOf,
+  laneResultsOf,
   provenanceOf,
   stateOf,
   type OperationCatalogueView,
   type OperationCall,
+  type OperationRoleId,
   type OperationRun,
   type OperationRunState,
   type ProvenanceVerdict,
@@ -15,7 +19,7 @@ import { CLOUD_MODELS_COMING_SOON } from '../../../shared/coming-soon';
 import { refusalSentence } from '../../../shared/refusal';
 import { callsOf, proposedOf } from './agent-panes';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
-import { AGENT_ASK, AGENT_STOP } from '@renderer/state/loop-actions';
+import { AGENT_ASK, AGENT_INVESTIGATE, AGENT_STOP } from '@renderer/state/loop-actions';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { ModelRow } from './ModelRow';
 import './operation.css';
@@ -48,6 +52,15 @@ type OperationBridge =
       }) => Promise<{ readonly id: string }>;
       readonly onOperationAsk?: (listener: (ask: OperationAskView) => void) => () => void;
       readonly operationAnswer?: (request: { readonly askId: string; readonly allow: boolean }) => Promise<boolean>;
+      readonly operationInvestigate?: (request: {
+        readonly prompt: string;
+        readonly root: string | null;
+        readonly roles: readonly OperationRoleId[];
+        readonly parallel?: boolean;
+        readonly history?: readonly { readonly prompt: string; readonly answer: string }[];
+        readonly approvals?: 'ask' | 'auto';
+      }) => Promise<{ readonly id: string }>;
+      readonly operationCancelLane?: (request: { readonly id: string; readonly index: number }) => Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
       readonly operationCancel?: (id: string) => Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
       readonly operationRecord?: (id: string) => Promise<OperationRun | null>;
       readonly onOperationEntry?: (listener: (entry: TranscriptEntry) => void) => () => void;
@@ -55,6 +68,18 @@ type OperationBridge =
       readonly onOperationThinking?: (listener: (delta: { readonly runId: string | null; readonly text: string }) => void) => () => void;
     }
   | undefined;
+
+/** One lane on screen: its plan, its live state, its own record, and what it answered. */
+interface LaneView {
+  readonly index: number;
+  readonly role: OperationRoleId;
+  readonly state: OperationRunState | 'waiting';
+  readonly runId: string;
+  readonly calls: number;
+  readonly answer: string;
+  readonly entries: readonly TranscriptEntry[];
+  readonly verdict: ProvenanceVerdict | null;
+}
 
 function bridge(): OperationBridge {
   return (typeof window === 'undefined' ? undefined : window.kepler) as OperationBridge;
@@ -216,6 +241,8 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
   const [shownIsLast, setShownIsLast] = useState(false);
   /** 'live' while the stream is writing, 'record' once the transcript was read back. */
   const [source, setSource] = useState<'live' | 'record'>('live');
+  /** The lanes of a coordinated investigation, in plan order, kept apart from the parent's rows. */
+  const [lanes, setLanes] = useState<readonly LaneView[]>([]);
   /** The run a stop is aimed at, read at the instant the entry lands rather than captured by a render. */
   const runRef = useRef<string | null>(null);
   /**
@@ -276,13 +303,55 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
        * run — or from the code surface — is dropped rather than appended: a transcript that mixes
        * two runs is not a transcript.
        */
-      if (runRef.current === null || entry.runId !== runRef.current) return;
+      const parent = runRef.current;
+      /**
+       * A lane's rows are its own: they are grouped under its place in the plan rather than appended
+       * to the parent's transcript, because four interleaved monologues is not a conversation. The
+       * prefix is the child run id the coordinator chose, so the grouping needs no extra channel.
+       *
+       * A child can speak before the invoke that started it has answered the renderer with the parent
+       * id, so the first lane row adopts the parent from its own prefix rather than dropping the row.
+       */
+      const laneParent = parent ?? /^(.+):lane-\d+$/.exec(entry.runId)?.[1] ?? null;
+      if (laneParent !== null && entry.runId.startsWith(`${laneParent}:lane-`)) {
+        if (parent === null) {
+          runRef.current = laneParent;
+          setRunId(laneParent);
+        }
+        const index = Number(entry.runId.slice(laneParent.length + ':lane-'.length));
+        setLanes((current) =>
+          current.map((lane) => {
+            if (lane.index !== index) return lane;
+            return {
+              ...lane,
+              runId: entry.runId,
+              calls: lane.calls + (entry.kind === 'operation' ? 1 : 0),
+              entries: [...lane.entries, entry],
+              state: entry.kind === 'run-end' ? stateOf([entry]) : lane.state === 'waiting' ? 'running' : lane.state,
+              answer: entry.kind === 'run-end' ? entry.say : lane.answer,
+              verdict: entry.kind === 'run-end' ? provenanceOf(entry) : lane.verdict,
+            };
+          }),
+        );
+        return;
+      }
+      if (parent === null || entry.runId !== parent) return;
       setEntries((current) => [...current, entry]);
       if (entry.kind === 'prose') proseRef.current = [...proseRef.current, entry.say];
       if (entry.kind === 'run-end' && askedRef.current !== null) {
         const finished = askedRef.current;
-        const answer = proseRef.current.join('\n').trim();
+        const merged = laneResultsOf(entry);
+        /** A coordinated answer is its lanes; the parent's end row is the one that names them. */
+        const answer = merged.length > 0 ? entry.say : proseRef.current.join('\n').trim();
         askedRef.current = null;
+        if (merged.length > 0) {
+          setLanes((current) =>
+            merged.map((one) => {
+              const live = current.find((lane) => lane.index === one.index);
+              return { ...one, entries: live?.entries ?? [], verdict: live?.verdict ?? null };
+            }),
+          );
+        }
         if (answer !== '') {
           setTurns((current) => [...current, { prompt: finished.prompt, answer, plan: finished.plan }]);
           setShownIsLast(true);
@@ -352,6 +421,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
     proseRef.current = [];
     setShownIsLast(false);
     setEntries([]);
+    setLanes([]);
     setAsked(prompt.trim() === '' ? null : prompt.trim());
     setState('running');
     setSource('live');
@@ -372,6 +442,76 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
         setNote(refusalSentence(error));
       });
   }, [draft, root, turns, compact, useRules, approvals]);
+
+  /**
+   * The same question as four lanes. The parent record carries the plan; each child keeps its own
+   * rows, and the pane groups them by the place the coordinator gave them.
+   */
+  const startInvestigate = useCallback((given?: string): void => {
+    const channel = bridge();
+    const prompt = (given ?? draft).trim();
+    if (prompt === '') return;
+    if (channel?.operationInvestigate === undefined) {
+      setAsked(prompt);
+      setState('failed');
+      setNote('the coordinator is not attached to this window, so no lane was started');
+      return;
+    }
+    askedRef.current = { prompt, plan: false };
+    proseRef.current = [];
+    setShownIsLast(false);
+    setEntries([]);
+    setAsked(prompt);
+    setState('running');
+    setSource('live');
+    setNote(null);
+    setRunId(null);
+    runRef.current = null;
+    setLive('');
+    setThought('');
+    setElapsed(0);
+    setLanes(
+      OPERATION_ROLE_IDS.map((role, index) => ({
+        index,
+        role,
+        state: 'waiting' as const,
+        runId: '',
+        calls: 0,
+        answer: '',
+        entries: [],
+        verdict: null,
+      })),
+    );
+    void channel
+      .operationInvestigate({
+        prompt,
+        root,
+        roles: OPERATION_ROLE_IDS,
+        parallel: false,
+        history: turns.map(({ prompt: asked, answer }) => ({ prompt: asked, answer })),
+        approvals,
+      })
+      .then((started) => {
+        setRunId(started.id);
+        runRef.current = started.id;
+        setLanes((current) => current.map((lane) => (lane.runId === '' ? { ...lane, runId: `${started.id}:lane-${String(lane.index)}` } : lane)));
+      })
+      .catch((error: unknown) => {
+        setState('failed');
+        setNote(refusalSentence(error));
+      });
+  }, [draft, root, turns, approvals]);
+
+  const stopLane = useCallback(
+    (index: number): void => {
+      const channel = bridge();
+      if (channel?.operationCancelLane === undefined || runId === null) return;
+      void channel.operationCancelLane({ id: runId, index }).then((answer) => {
+        if (!answer.stopped && answer.sentence !== null) setNote(answer.sentence);
+      });
+    },
+    [runId],
+  );
 
   const stop = useCallback((): void => {
     const channel = bridge();
@@ -395,9 +535,23 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
       }
       start(prompt);
     };
+    /** An investigation is not queued behind an answer: the lanes are a different question. */
+    const onInvestigate = (event: Event): void => {
+      const prompt = (event as CustomEvent<{ prompt?: string }>).detail?.prompt;
+      if (typeof prompt !== 'string' || prompt.trim() === '') return;
+      if (askedRef.current !== null) {
+        setNote('an answer is in progress, so the lanes wait for it to finish before they can start');
+        return;
+      }
+      startInvestigate(prompt);
+    };
     window.addEventListener(AGENT_ASK, onAsk);
-    return () => window.removeEventListener(AGENT_ASK, onAsk);
-  }, [inThread, start, stop, whileWorking]);
+    window.addEventListener(AGENT_INVESTIGATE, onInvestigate);
+    return () => {
+      window.removeEventListener(AGENT_ASK, onAsk);
+      window.removeEventListener(AGENT_INVESTIGATE, onInvestigate);
+    };
+  }, [inThread, start, startInvestigate, stop, whileWorking]);
 
   /** The record, read back — which is what a stopped run has to be able to do. */
   const readRecord = useCallback((): void => {
@@ -459,6 +613,53 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
           </ol>
         )}
         {asked === null ? null : <p className="loop-you" data-operation-user="true">{asked}</p>}
+        {lanes.length === 0 ? null : (
+          <section className="operation-lanes" data-operation-lanes={lanes.length} aria-label="The investigation's lanes">
+            <p className="operation-lanes-title">
+              Four lanes
+              <span>{lanes.filter((lane) => lane.state === 'answered').length} of {lanes.length} answered</span>
+            </p>
+            <ol className="operation-lane-list">
+              {lanes.map((lane) => {
+                const calls = lane.entries.map(callOf).filter((call): call is OperationCall => call !== null);
+                return (
+                  <li
+                    key={lane.index}
+                    className="operation-lane"
+                    data-operation-lane={lane.index}
+                    data-lane-role={lane.role}
+                    data-lane-state={lane.state}
+                  >
+                    <div className="operation-lane-head">
+                      <span className="operation-lane-name">{OPERATION_ROLE_TITLES[lane.role]}</span>
+                      <span className="operation-lane-state">{lane.state}</span>
+                      {calls.length === 0 ? null : (
+                        <span className="operation-lane-count">{calls.length} call{calls.length === 1 ? '' : 's'}</span>
+                      )}
+                      {lane.state === 'running' ? (
+                        <button type="button" className="operation-lane-stop" data-lane-cancel onClick={() => stopLane(lane.index)}>
+                          Stop lane
+                        </button>
+                      ) : null}
+                    </div>
+                    {calls.length === 0 ? null : (
+                      <details className="operation-lane-calls">
+                        <summary>{calls.length} call{calls.length === 1 ? '' : 's'}</summary>
+                        <ul className="operation-calls">
+                          {calls.map((call) => (
+                            <CallRow key={call.id} call={call} toolClass={null} />
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                    {lane.answer.trim() === '' ? null : <p className="operation-lane-answer">{lane.answer}</p>}
+                    {lane.verdict === null || lane.verdict.ok ? null : <p className="operation-lane-verdict">{lane.verdict.sentence}</p>}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
         <article className="loop-reply" aria-label="The agent's reply">
           <p className="loop-reply-from">Agent</p>
           {running ? (

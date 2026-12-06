@@ -13,9 +13,12 @@
  * pressing stop is not a person saying something, and the record of a stopped run has to say it was
  * stopped rather than that it ended.
  */
+import { randomUUID } from 'node:crypto';
 import type { IpcMain } from 'electron';
 import type { TranscriptEntry } from '../../shared/code.ts';
-import type { OperationCatalogueView, OperationRun } from '../../shared/operation.ts';
+import type { OperationCatalogueView, OperationRoleId, OperationRun } from '../../shared/operation.ts';
+import { OPERATION_ROLE_IDS } from '../operation/roles.ts';
+import { startCoordinatedRun, type StartedCoordinatedRun } from '../operation/coordinator.ts';
 import type { ProjectPolicy } from '../../shared/ai.ts';
 import type { TranscriptStore } from '../transcript/index.ts';
 import type { OperationModel } from '../operation/model.ts';
@@ -29,6 +32,12 @@ import { benchmarkById, estimateGpuMinutes } from '../../shared/model-test.ts';
 export const OPERATION_CATALOGUE = 'kepler:operation:catalogue';
 
 export const OPERATION_RUN = 'kepler:operation:run';
+
+/** One investigation, four lanes: the coordinator's own channel, kept apart from a single run. */
+export const OPERATION_INVESTIGATE = 'kepler:operation:investigate';
+
+/** A stop aimed at one lane rather than the whole investigation. */
+export const OPERATION_CANCEL_LANE = 'kepler:operation:cancel-lane';
 
 export const OPERATION_CANCEL = 'kepler:operation:cancel';
 
@@ -122,6 +131,7 @@ async function toolsNow(options: OperationIpcOptions): Promise<readonly AgentToo
 
 export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOptions): void {
   const running = new Map<string, StartedOperationRun>();
+  const investigations = new Map<string, StartedCoordinatedRun>();
   /** K31 (M5): approvals waiting for the person, by ask id. */
   const asks = new Map<string, (allow: boolean) => void>();
 
@@ -222,11 +232,89 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
   });
 
   ipcMain.handle(OPERATION_CANCEL, (_event, id: unknown): { readonly stopped: boolean; readonly sentence: string | null } => {
-    const started = running.get(String(id));
+    const started = running.get(String(id)) ?? investigations.get(String(id));
     if (started === undefined) {
       return { stopped: false, sentence: `no run ${String(id)} is still going, so there was nothing to stop` };
     }
     started.cancel();
+    return { stopped: true, sentence: null };
+  });
+
+  /**
+   * A coordinated investigation: the prompt is the question, the lanes are the jobs.
+   *
+   * The roles come from the pane and are validated here rather than trusted: an unknown lane would
+   * start a child with an empty remit, which reads as a model failure rather than as the bad request
+   * it is. The model and the project's rules are resolved exactly as a single run resolves them.
+   */
+  ipcMain.handle(OPERATION_INVESTIGATE, async (event, request: { readonly prompt?: unknown; readonly root?: unknown; readonly roles?: unknown; readonly parallel?: unknown; readonly history?: unknown; readonly approvals?: unknown }): Promise<{ readonly id: string }> => {
+    const prompt = typeof request?.prompt === 'string' ? request.prompt.trim() : '';
+    if (prompt === '') throw new Error('an investigation needs something to find out: give it a sentence');
+    const roles = Array.isArray(request?.roles)
+      ? request.roles.filter((one): one is OperationRoleId => typeof one === 'string' && (OPERATION_ROLE_IDS as readonly string[]).includes(one))
+      : [];
+    if (roles.length === 0) throw new Error(`an investigation needs a lane from: ${OPERATION_ROLE_IDS.join(', ')}`);
+    const root = typeof request?.root === 'string' && request.root.trim() !== '' ? request.root : null;
+    const model = options.model === undefined ? null : await options.model({ root });
+    const history = Array.isArray(request?.history)
+      ? (request.history as unknown[])
+          .slice(-50)
+          .filter((turn): turn is { prompt: string; answer: string } => typeof (turn as { prompt?: unknown })?.prompt === 'string' && typeof (turn as { answer?: unknown })?.answer === 'string')
+          .map((turn) => ({ prompt: turn.prompt.slice(0, 8000), answer: turn.answer.slice(0, 16000) }))
+      : [];
+    const rules = await readProjectRules(root);
+    const org = await readOrgPolicy(root);
+    if (model?.provider != null) {
+      const refused = providerRefusal(org.policy, { kind: model.provider.name.split('/')[0] ?? '', model: model.provider.model });
+      if (refused !== null) throw new Error(`${refused}.`);
+    }
+    /** The parent id is known before the first lane starts, so an ask can name the investigation. */
+    const holder: { id: string | null } = { id: null };
+    const started = startCoordinatedRun(
+      { prompt, root, roles, parallel: request?.parallel === true, history, rules, approvals: request?.approvals === 'auto' ? 'auto' : 'ask' },
+      {
+        provider: model?.provider ?? null,
+        tools: await toolsNow(options),
+        transcript: options.transcript,
+        policy: options.policy,
+        ...(options.limits === undefined ? {} : { limits: options.limits }),
+        onEntry: (entry: TranscriptEntry) => {
+          if (!event.sender.isDestroyed()) event.sender.send(OPERATION_EVENT, entry);
+        },
+        onDelta: (text: string) => {
+          if (!event.sender.isDestroyed()) event.sender.send(OPERATION_DELTA, { runId: holder.id, text });
+        },
+        onThinking: (text: string) => {
+          if (!event.sender.isDestroyed()) event.sender.send(OPERATION_THINKING, { runId: holder.id, text });
+        },
+        approve: (ask, signal) =>
+          new Promise<boolean>((resolve) => {
+            if (event.sender.isDestroyed()) return resolve(false);
+            /** Two lanes can name a call `c1` at the same moment, so the ask id is not the call's. */
+            const askId = `investigation:${randomUUID()}`;
+            const settle = (allow: boolean): void => {
+              asks.delete(askId);
+              resolve(allow);
+            };
+            asks.set(askId, settle);
+            signal.addEventListener('abort', () => settle(false), { once: true });
+            event.sender.send(OPERATION_ASK, { askId, runId: holder.id, tool: ask.tool, line: askLine(ask.tool, ask.arguments), detail: `${ask.tool}(${JSON.stringify(ask.arguments)})` });
+          }),
+      },
+    );
+    holder.id = started.id;
+    investigations.set(started.id, started);
+    void started.done.then(() => investigations.delete(started.id));
+    return { id: started.id };
+  });
+
+  ipcMain.handle(OPERATION_CANCEL_LANE, (_event, request: { readonly id?: unknown; readonly index?: unknown }): { readonly stopped: boolean; readonly sentence: string | null } => {
+    const investigation = investigations.get(String(request?.id ?? ''));
+    const index = typeof request?.index === 'number' ? request.index : -1;
+    if (investigation === undefined) return { stopped: false, sentence: `no investigation ${String(request?.id)} is still going` };
+    if (!investigation.cancelLane(index)) {
+      return { stopped: false, sentence: `lane ${String(index + 1)} had already finished, so there was nothing to stop` };
+    }
     return { stopped: true, sentence: null };
   });
 

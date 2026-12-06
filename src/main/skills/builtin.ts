@@ -93,6 +93,111 @@ tools: fine_tune_and_test, model_test_status
 4. Report the paired verdict between the base and the fine-tuned model on the same episodes, with the interval, and say whether the job stopped early.
 `,
   },
+  {
+    id: 'dataset-triage',
+    text: `---
+name: dataset-triage
+title: Triage a dataset
+description: Decide whether a recording is worth training on, from its own counts.
+tools: inspect_dataset, read_take_table, read_outcomes, open_dataset
+---
+
+1. Inspect the dataset and name its episodes, frames, cameras and tasks; a folder that cannot be inspected is refused rather than guessed at.
+2. Read the take table and list the episodes with no frames, no actions or no camera at every step.
+3. Read the outcomes already recorded and separate failures the data explains from failures it does not.
+4. Answer with three counts — usable episodes, defective episodes, and episodes nobody judged — and name the episodes behind each count.
+`,
+  },
+  {
+    id: 'failure-clusters',
+    text: `---
+name: failure-clusters
+title: Cluster the failures
+description: Group failed episodes by what they have in common, before proposing a cause.
+tools: scan_audit, read_verdicts, read_take_ledger, read_outcomes
+---
+
+1. Scan the audit and read the verdicts it wrote; a cluster is built from checks that ran, not from a guess about what usually breaks.
+2. Read the take ledger and group failed episodes by the check they failed and the step it failed at.
+3. Name each cluster with its episode count, its first failing step and the evidence row a person can open.
+4. Propose one cause per cluster at most, and say which cluster has no evidence behind it yet instead of inventing one.
+`,
+  },
+  {
+    id: 'run-comparison',
+    text: `---
+name: run-comparison
+title: Compare two runs
+description: Read two results as one comparison, on the same episodes and the same predicate.
+tools: read_run_sheet, model_test_report, read_attempt_history, read_outcomes
+---
+
+1. Read both run sheets and confirm the benchmark, the episode count, the seed and the success predicate agree; a comparison across different predicates is two results, not one.
+2. Read the model-test reports and quote each rate with its 95% interval.
+3. Read the attempt history and name any retry, stopped job or missing artefact that would make a rate unreadable.
+4. Report the paired verdict, and say plainly when the difference is inside the interval rather than calling it a win.
+`,
+  },
+  {
+    id: 'sim-vs-real',
+    text: `---
+name: sim-vs-real
+title: Compare simulation with a recording
+description: Find where a rollout and the take it imitates part company.
+tools: sim_to_real, read_verdicts, inspect_dataset
+---
+
+1. Inspect the dataset and name the episode, the camera and the frames the comparison will use.
+2. Run sim_to_real and read its divergence table rather than a single score; a mean hides the moment that matters.
+3. Read the verdicts and quote the first step where the two part, with the joint or the object involved.
+4. Say whether the gap is a model difference or a recording difference, and stop when the evidence cannot tell them apart.
+`,
+  },
+  {
+    id: 'physics-rollout',
+    text: `---
+name: physics-rollout
+title: Roll out under physics
+description: Turn a failed grasp into a physical cause, or say there is not evidence for one.
+tools: scan_audit, attributeFailure, proposePhysicalFix, read_verdicts
+---
+
+1. Scan the audit and confirm the simulator stepped the episode; a rollout that never ran is not a physics result.
+2. Attribute the failure and quote the physical signature it found, with the joint and the frame.
+3. Read the verdicts and check the attribution against the checks that ran; a cause with no check behind it is a hypothesis, not a finding.
+4. Propose at most one physical fix and say which measurement would show it worked; do not edit a file in this procedure.
+`,
+  },
+  {
+    id: 'ros2-bag-debug',
+    text: `---
+name: ros2-bag-debug
+title: Debug a ROS 2 bag
+description: Read a recording's joints and transport before blaming the policy.
+tools: list_files, read_file, run_command, read_take_ledger
+---
+
+1. List the folder and name the bag, its metadata and any conversion the recording needed; a bag read through the wrong transport is a different recording.
+2. Read the metadata and quote the topics, their rates and the recorder's clock.
+3. Read the take ledger and check every joint and camera the policy expects is present at the rate it expects.
+4. Run the narrowest command that proves the missing piece, and report the transport finding before any statement about the policy.
+`,
+  },
+  {
+    id: 'dataset-surgery',
+    text: `---
+name: dataset-surgery
+title: Surgery on a dataset
+description: Trim or drop episodes through LeRobot's own API, into a derivative folder.
+tools: inspect_dataset, read_take_table, run_command, read_outcomes
+---
+
+1. Inspect the dataset and read the take table; name the episodes to drop and the ones to trim, with the frames.
+2. Confirm the output will be a derivative folder, never an edit of the original; say the path before running anything.
+3. Run a generated script that calls LeRobot's dataset API for the deletion or the trim, and refuse a hand-written parquet rewrite.
+4. Read the derivative folder back, compare its episode count with the plan, and say every episode that did not survive.
+`,
+  },
 ];
 
 /** The source every built-in carries, so a row can say where it came from. */

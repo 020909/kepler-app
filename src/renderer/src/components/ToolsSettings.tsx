@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import type { McpServerView } from '../../../shared/mcp';
-import type { SkillView } from '../../../shared/skills';
+import type { SkillPacksView, SkillUrlReview, SkillView } from '../../../shared/skills';
 import { useWorkbench } from '@renderer/state/workbench';
 import { refusalSentence } from '../../../shared/refusal';
-import { Plus } from 'lucide-react';
+import { Download, Plus, Trash2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { fillComposer } from '@renderer/state/loop-actions';
 import { SettingsRow, SettingsSection } from './ui/settings-layout';
@@ -160,18 +160,43 @@ const SOURCE_WORDS: Record<string, string> = { project: 'Project', user: 'Yours'
 export function SkillsSection({ onUse }: { readonly onUse?: () => void } = {}): JSX.Element {
   const root = useWorkbench((state) => state.root);
   const [list, setList] = useState<SkillListView | null>(null);
+  const [packs, setPacks] = useState<SkillPacksView | null>(null);
+  const [url, setUrl] = useState('');
+  const [review, setReview] = useState<SkillUrlReview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ readonly ok: boolean; readonly text: string } | null>(null);
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const available = typeof bridge?.skillsList === 'function';
+  const installable = typeof bridge?.skillsInstallPack === 'function';
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     if (!available) return;
-    let live = true;
-    void bridge!
-      .skillsList(root === null ? {} : { root })
-      .then((next) => { if (live) setList(next as SkillListView); })
-      .catch(() => { if (live) setList(null); });
-    return () => { live = false; };
+    void Promise.all([
+      bridge!.skillsList(root === null ? {} : { root }),
+      typeof bridge!.skillsPacks === 'function' ? bridge!.skillsPacks().catch(() => null) : Promise.resolve(null),
+    ])
+      .then(([next, nextPacks]) => {
+        setList(next as SkillListView);
+        setPacks(nextPacks as SkillPacksView | null);
+      })
+      .catch(() => setList(null));
   }, [available, bridge, root]);
+
+  useEffect(refresh, [refresh]);
+
+  const act = (call: Promise<{ readonly ok: boolean; readonly sentence?: string; readonly title?: string }>, done: string): void => {
+    setBusy(true);
+    setNote(null);
+    void call
+      .then((answer) => {
+        setNote({ ok: answer.ok, text: answer.ok ? (answer.title === undefined ? done : `${done} ${answer.title}.`) : (answer.sentence ?? 'the install was refused') });
+        if (answer.ok) refresh();
+      })
+      .catch((error: unknown) => setNote({ ok: false, text: refusalSentence(error) }))
+      .finally(() => setBusy(false));
+  };
+
+  const installed = new Set((packs?.installed ?? []).map((one) => one.id));
 
   return (
     <SettingsSection id="settings-skills" title="Skills">
@@ -179,6 +204,98 @@ export function SkillsSection({ onUse }: { readonly onUse?: () => void } = {}): 
         <SettingsRow title="Skills" description={available ? 'Reading…' : 'Not in this build'} />
       ) : (
         <>
+          {packs === null || !installable ? null : (
+            <>
+              {packs.packs.map((pack) => (
+                <SettingsRow
+                  key={pack.id}
+                  title={pack.title}
+                  description={`${pack.description} · ${pack.skills.length} skills`}
+                  control={
+                    <span className="skills-install-action">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        type="button"
+                        data-skill-pack={pack.id}
+                        disabled={busy}
+                        onClick={() => act(bridge!.skillsInstallPack({ packId: pack.id }), 'Installed')}
+                      >
+                        <Download size={14} strokeWidth={1.75} aria-hidden="true" /> Install
+                      </Button>
+                    </span>
+                  }
+                />
+              ))}
+              {packs.problem === null ? null : <SettingsRow title="Manifest" description={<span className="tools-refusal">{packs.problem}</span>} />}
+            </>
+          )}
+          {installable ? (
+            <div className="skills-url" data-skill-url-box>
+              <p className="skills-url-label">Install from GitHub</p>
+              <div className="skills-url-row">
+                <input
+                  className="skills-url-input mono"
+                  data-skill-url
+                  type="url"
+                  value={url}
+                  spellCheck={false}
+                  placeholder="https://github.com/lab/skills/blob/main/my-skill/SKILL.md"
+                  aria-label="GitHub SKILL.md URL"
+                  onChange={(event) => {
+                    setUrl(event.target.value);
+                    setReview(null);
+                    setNote(null);
+                  }}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  data-skill-url-review
+                  disabled={busy || url.trim() === ''}
+                  onClick={() => {
+                    setBusy(true);
+                    setNote(null);
+                    setReview(null);
+                    void bridge!
+                      .skillsUrlReview({ url: url.trim() })
+                      .then((answer) => {
+                        if (answer.ok) setReview(answer.review);
+                        else setNote({ ok: false, text: answer.sentence });
+                      })
+                      .catch((error: unknown) => setNote({ ok: false, text: refusalSentence(error) }))
+                      .finally(() => setBusy(false));
+                  }}
+                >
+                  Review
+                </Button>
+              </div>
+              <p className="skills-url-hint">A GitHub page or raw link to one SKILL.md, under 256 KB. Nothing is written until you read the preview and install it.</p>
+              {review === null ? null : (
+                <div className="skills-preview" data-skill-url-preview={review.id}>
+                  <p className="skills-preview-title">
+                    {review.title}
+                    <span className="mono">{review.id}</span>
+                  </p>
+                  <p className="skills-preview-sentence">{review.sentence}</p>
+                  <ol className="skills-preview-steps">
+                    {review.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                  <Button size="sm" type="button" data-skill-url-install disabled={busy} onClick={() => act(bridge!.skillsUrlInstall({ url: review.url, confirm: true }), 'Installed')}>
+                    Install this skill
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : null}
+          {note === null ? null : (
+            <p className={note.ok ? 'skills-note' : 'tools-refusal'} role={note.ok ? 'status' : 'alert'} data-skill-note={note.ok ? 'ok' : 'refused'}>
+              {note.text}
+            </p>
+          )}
           {/* K30: a gallery in Antigravity's Customizations manner: two columns, a tile, the name, one line, the action on the right. */}
           <div className="skills-grid" data-skills-grid>
             {list.skills.map((skill) => (
@@ -194,19 +311,34 @@ export function SkillsSection({ onUse }: { readonly onUse?: () => void } = {}): 
                   </span>
                   <span className="skills-desc clamp-1">{skill.description}</span>
                 </span>
-                <button
-                  type="button"
-                  className="skills-use"
-                  data-skill-use={skill.id}
-                  aria-label={`Use ${skill.title} in the composer`}
-                  title={`Put /${skill.id} in Home's composer`}
-                  onClick={() => {
-                    fillComposer(`/${skill.id} `);
-                    onUse?.();
-                  }}
-                >
-                  <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-                </button>
+                <span className="skills-card-actions">
+                  {installed.has(skill.id) ? (
+                    <button
+                      type="button"
+                      className="skills-use"
+                      data-skill-remove={skill.id}
+                      aria-label={`Remove ${skill.title}`}
+                      title="Remove the copy this application installed; a skill you wrote is never touched"
+                      disabled={busy}
+                      onClick={() => act(bridge!.skillsRemove({ id: skill.id }), 'Removed')}
+                    >
+                      <Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="skills-use"
+                    data-skill-use={skill.id}
+                    aria-label={`Use ${skill.title} in the composer`}
+                    title={`Put /${skill.id} in Home's composer`}
+                    onClick={() => {
+                      fillComposer(`/${skill.id} `);
+                      onUse?.();
+                    }}
+                  >
+                    <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </span>
               </div>
             ))}
           </div>

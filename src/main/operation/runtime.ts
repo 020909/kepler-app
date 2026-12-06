@@ -39,6 +39,8 @@ import { checkProvenance, correctionSentence, type ProvenanceVerdict } from './p
 import { RepairWatch, type Failure, type FailureKind } from './repair.ts';
 import { argumentProblem, observationText, ToolRefusal, type AgentTool } from './tools.ts';
 import { contextSections, historyMessages, NEEDS_APPROVAL, planTools, type RunMode, type Turn } from './context.ts';
+import type { RunBudget } from './budget.ts';
+import type { OperationRole } from './roles.ts';
 
 export interface OperationRunDeps {
   /** Null when this build has no model: the run is recorded as such rather than looking idle. */
@@ -62,6 +64,17 @@ export interface OperationRunDeps {
   readonly onThinking?: (text: string) => void;
   /** K31 (M5): asks the person; resolves true to run the call. Absent means nothing can be asked, so nothing waits. */
   readonly approve?: (ask: OperationAsk, signal: AbortSignal) => Promise<boolean>;
+  /**
+   * A pool shared with sibling lanes. Absent for a single run, which keeps its own ceilings; present
+   * for a coordinated run, where the bound belongs to the investigation rather than to one lane.
+   */
+  readonly budget?: RunBudget;
+  /** A parent's stop. When it fires this run stops the same way its own stop does. */
+  readonly signal?: AbortSignal;
+  /** The lane this run is, which narrows the catalogue and is written on its header. */
+  readonly role?: OperationRole;
+  /** Where the lane sat in the plan; the coordinator knows, and a lone run does not need to. */
+  readonly laneIndex?: number;
 }
 
 export interface OperationStartRequest {
@@ -174,8 +187,19 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
   const millis = deps.millis ?? ((): number => Date.now());
   const id = request.runId ?? `o-${randomUUID()}`;
   const controller = new AbortController();
-  const byName = new Map((request.mode === 'plan' ? planTools(deps.tools) : deps.tools).map((one) => [one.spec.name, one]));
+  /** A lane sees only its remit, and an unknown name is refused with the remit in the sentence. */
+  const scoped = deps.role === undefined ? deps.tools : deps.tools.filter((one) => deps.role!.allows.includes(one.spec.name));
+  const byName = new Map((request.mode === 'plan' ? planTools(scoped) : scoped).map((one) => [one.spec.name, one]));
   const producer: TranscriptProducer = 'typed-operation';
+  /**
+   * A parent's stop reaches this run through one listener, removed when the run ends so a long-lived
+   * parent cannot accumulate listeners for every lane it ever started.
+   */
+  const stopFromParent = (): void => controller.abort(abortedError());
+  if (deps.signal !== undefined) {
+    if (deps.signal.aborted) stopFromParent();
+    else deps.signal.addEventListener('abort', stopFromParent, { once: true });
+  }
 
   const append = (kind: Parameters<TranscriptStore['append']>[0]['kind'], say: string, data: Record<string, unknown> = {}): TranscriptEntry => {
     const entry = deps.transcript.append({ runId: id, kind, say, data, at: now().toISOString() });
@@ -195,11 +219,12 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
     producer,
     claimable: producer === 'typed-operation',
     ceiling: deps.policy.ceiling,
+    ...(deps.role === undefined ? {} : { lane: { index: deps.laneIndex ?? 0, role: deps.role.id } }),
   });
 
   const mode: RunMode = request.mode ?? 'agent';
-  const allowed = mode === 'plan' ? planTools(deps.tools) : deps.tools;
-  const withheld = deps.tools.filter((tool) => !allowed.includes(tool)).map((tool) => tool.spec.name);
+  const allowed = mode === 'plan' ? planTools(scoped) : scoped;
+  const withheld = scoped.filter((tool) => !allowed.includes(tool)).map((tool) => tool.spec.name);
   const extra = contextSections({ rules: request.rules ?? null, mode, withheld });
   const messages: AgentMessage[] = [
     { role: 'system', content: extra === '' ? systemPrompt(allowed, request.root) : `${systemPrompt(allowed, request.root)}\n\n${extra}` },
@@ -219,6 +244,7 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
   let corrected = false;
 
   const finish = (state: OperationRunState, sentence: string, extra: Record<string, unknown> = {}): OperationRun => {
+    deps.signal?.removeEventListener('abort', stopFromParent);
     append(RUN_END_KIND, sentence, { state, ...extra });
     const run = readOperationRun(deps.transcript, id);
     if (run === null) throw new Error(`the record lost the run ${id}`);
@@ -274,6 +300,16 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
 
     for (let round = 0; round < limits.iterations; round += 1) {
       if (controller.signal.aborted) break;
+      /**
+       * The shared pool is taken before the round is asked for, not after it is spent: a lane that
+       * drew a round it could not afford would show a generation in the record that the investigation
+       * never paid for.
+       */
+      if (deps.budget !== undefined && (deps.budget.remainingMs() <= 0 || !deps.budget.takeIteration())) {
+        return finish('capped', deps.budget.exhaustedSentence());
+      }
+      const roundMs = deps.budget === undefined ? limits.generationMs : Math.min(limits.generationMs, deps.budget.remainingMs());
+      if (roundMs <= 0) return finish('capped', deps.budget?.exhaustedSentence() ?? 'the run had no time left');
 
       let completion: AgentCompletion;
       const callController = new AbortController();
@@ -289,7 +325,7 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
               ...(deps.onDelta === undefined ? {} : { onDelta: deps.onDelta }),
               ...(deps.onThinking === undefined ? {} : { onThinking: deps.onThinking }),
             }),
-          limits.generationMs,
+          roundMs,
           callController,
         );
       } catch (error) {
@@ -372,7 +408,10 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
 
         if (tool === null) {
           const names = allowed.map((one) => one.spec.name).join(', ');
-          answer = `there is no tool called \`${call.name}\`. The catalogue is: ${names || 'empty'}`;
+          answer =
+            deps.role === undefined
+              ? `there is no tool called \`${call.name}\`. The catalogue is: ${names || 'empty'}`
+              : `the ${deps.role.title} lane has no tool called \`${call.name}\`; its remit is ${names || 'empty'}, and another lane may be the one for this`;
           const record = recordCall({ call, tool, gate: null, outcome: 'refused', observation: null, refusal: answer, startedAt });
           append(OPERATION_KIND, sayOf(record), { ...record });
           const booked = book({ tool: call.name, args: call.arguments, kind: 'refusal', sentence: answer });
@@ -406,13 +445,20 @@ export function startOperationRun(request: OperationStartRequest, deps: Operatio
           }
         }
 
+        /** The pool's call budget, taken where the tool actually leaves rather than when it was asked for. */
+        if (deps.budget !== undefined && (deps.budget.remainingMs() <= 0 || !deps.budget.takeCall())) {
+          return finish('capped', deps.budget.exhaustedSentence());
+        }
+        const callMs = deps.budget === undefined ? limits.callMs : Math.min(limits.callMs, deps.budget.remainingMs());
+        if (callMs <= 0) return finish('capped', deps.budget?.exhaustedSentence() ?? 'the run had no time left');
+
         const toolController = new AbortController();
         const stopTool = (): void => toolController.abort();
         controller.signal.addEventListener('abort', stopTool, { once: true });
         try {
           const value = await underDeadline(
             () => tool.call(call.arguments, { root: request.root, signal: toolController.signal }),
-            limits.callMs,
+            callMs,
             toolController,
           );
           const observed = observationText(value);

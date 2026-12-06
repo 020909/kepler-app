@@ -11,12 +11,13 @@
  * restart; an unapproved tool is refused before any process starts; and removing a server removes
  * its secret.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { McpRegistry, idFor, secretService } from '../src/main/mcp/registry.ts';
+import { MCP_PRESETS } from '../src/shared/mcp.ts';
 import type { KeychainAnswer, KeychainRun } from '../src/main/keychain/index.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -73,6 +74,20 @@ function echoServer(id = 'fixture', name = 'Fixture'): Parameters<McpRegistry['a
   return { name, transport: 'stdio', command: process.execPath, args: [path.join(ROOT, 'fixtures', 'mcp', 'echo-server.mjs')], ...(id === 'fixture' ? {} : { id }) };
 }
 
+/** One preset, written the way the settings row writes it. */
+function preset(id: string): Parameters<McpRegistry['add']>[0] {
+  const found = MCP_PRESETS.find((one) => one.id === id);
+  if (found === undefined) throw new Error(`no preset ${id}`);
+  return {
+    name: found.name,
+    transport: found.transport,
+    url: found.url,
+    ...(found.command === undefined ? {} : { command: found.command }),
+    ...(found.args === undefined ? {} : { args: found.args }),
+    preset: found.id,
+  };
+}
+
 describe('ids', () => {
   it('makes a stable id from a name and suffixes a duplicate', () => {
     expect(idFor('Hugging Face', [])).toBe('hugging-face');
@@ -113,6 +128,9 @@ describe('the registry', () => {
     expect(added.value.hasSecret).toBe(true);
     expect(items.get(secretService('fixture'))).toBe(JSON.stringify({ HF_TOKEN: 'hf_secret_value' }));
     expect(writes.some((one) => one.includes('hf_secret_value'))).toBe(true);
+    /** Nothing a list returns can carry the value either, or a bug report would carry it with it. */
+    expect(JSON.stringify(await registry.list())).not.toContain('hf_secret_value');
+    expect(JSON.stringify(added.value)).not.toContain('hf_secret_value');
     const file = readFileSync(path.join(dir, 'mcp.json'), 'utf8');
     expect(file).not.toContain('hf_secret_value');
     expect(file).toContain('HF_TOKEN');
@@ -196,6 +214,104 @@ describe('the registry', () => {
     expect(items.has(secretService('fixture'))).toBe(false);
     expect(await registry.list()).toEqual([]);
     await registry.close();
+  });
+
+  it('checks a preset’s prerequisite before it writes anything, and names what to install', async () => {
+    const dir = await profile();
+    const { run } = fakeKeychain();
+    const asked: string[] = [];
+    const registry = new McpRegistry({
+      profile: dir,
+      keychain: run,
+      preflight: async (kind) => {
+        asked.push(kind);
+        return 'ROS 2 is not on this machine: `ros2` did not answer, so nothing was added. Install ROS 2, then add this preset again.';
+      },
+    });
+    const added = await registry.add(preset('ros2'));
+    expect(added.ok).toBe(false);
+    if (added.ok) return;
+    expect(added.refusal.code).toBe('preflight');
+    expect(added.refusal.sentence).toContain('nothing was added');
+    expect(added.refusal.sentence).toContain('ros2');
+    expect(asked).toEqual(['ros2']);
+    // No row, and no half-written command: a failed check leaves the registry exactly as it was.
+    expect(await registry.list()).toEqual([]);
+    // The registry file is not even created: a refused preset leaves no half-written row behind.
+    expect(existsSync(path.join(dir, 'mcp.json'))).toBe(false);
+    await registry.close();
+  });
+
+  it('adds the ROS 2 preset when its prerequisite answers, and never spawns it to check', async () => {
+    const dir = await profile();
+    const { run } = fakeKeychain();
+    let asked = 0;
+    const registry = new McpRegistry({ profile: dir, keychain: run, preflight: async () => { asked += 1; return null; } });
+    const added = await registry.add(preset('ros2'));
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    expect(asked).toBe(1);
+    expect(added.value).toMatchObject({ transport: 'stdio', enabled: true, preset: 'ros2' });
+    expect(added.value.target).toBe('uvx ros-mcp --transport=stdio');
+    await registry.close();
+  });
+
+  it('refuses a preset with no command without running its check or spawning anything', async () => {
+    const dir = await profile();
+    const { run } = fakeKeychain();
+    let asked = 0;
+    const registry = new McpRegistry({ profile: dir, keychain: run, preflight: async () => { asked += 1; return null; } });
+    const added = await registry.add({ name: 'ROS 2', transport: 'stdio', preset: 'ros2' });
+    expect(added.ok).toBe(false);
+    if (added.ok) return;
+    expect(added.refusal.code).toBe('no-command');
+    expect(asked).toBe(0);
+    expect(await registry.list()).toEqual([]);
+    await registry.close();
+  });
+
+  it('resolves Kepler’s own preset to the installed bin, not a package from somewhere else', async () => {
+    const dir = await profile();
+    const { run } = fakeKeychain();
+    const appRoot = '/Applications/Kepler.app/Contents/Resources/app';
+    const registry = new McpRegistry({ profile: dir, keychain: run, appRoot, preflight: async () => null });
+    const added = await registry.add(preset('kepler'));
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    expect(added.value.target).toContain(`${appRoot}/bin/kepler-mcp.mjs`);
+    expect(added.value.target).not.toContain('{app}');
+    expect(added.value.preset).toBe('kepler');
+    await registry.close();
+  });
+
+  it('refuses Kepler’s own preset in a build that has only the compiled app', async () => {
+    const dir = await profile();
+    const { run } = fakeKeychain();
+    const packaged = await profile();
+    const registry = new McpRegistry({ profile: dir, keychain: run, appRoot: packaged });
+    const added = await registry.add(preset('kepler'));
+    expect(added.ok).toBe(false);
+    if (added.ok) return;
+    expect(added.refusal.code).toBe('preflight');
+    expect(added.refusal.sentence).toContain('source checkout');
+    expect(added.refusal.sentence).toContain('nothing was added');
+    expect(await registry.list()).toEqual([]);
+    await registry.close();
+  });
+
+  it('offers only presets whose server has documentation, and no invented endpoint', () => {
+    const ids = MCP_PRESETS.map((one) => one.id);
+    expect(ids).toEqual(['hugging-face', 'github', 'filesystem', 'ros2', 'wandb', 'mlflow', 'kepler']);
+    const wandb = MCP_PRESETS.find((one) => one.id === 'wandb');
+    expect(wandb?.transport).toBe('http');
+    expect(wandb?.url).toBe('https://mcp.withwandb.com/mcp');
+    const mlflow = MCP_PRESETS.find((one) => one.id === 'mlflow');
+    expect(mlflow?.command).toBe('mlflow');
+    expect(mlflow?.args).toEqual(['mcp', 'run']);
+    const ros = MCP_PRESETS.find((one) => one.id === 'ros2');
+    expect(ros?.command).toBe('uvx');
+    expect(ros?.args).toEqual(['ros-mcp', '--transport=stdio']);
+    expect(ros?.preflight).toBe('ros2');
   });
 
   it('reports a server that cannot start rather than hiding it', async () => {

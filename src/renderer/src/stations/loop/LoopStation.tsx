@@ -7,7 +7,7 @@ import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import { listEmbodiments } from '../../../../shared/embodiment/registry.ts';
-import { AGENT_STOP, COMPOSER_FILL, takePendingFill, askAgent, askOrQueue, ensureQueueDrain, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
+import { AGENT_STOP, COMPOSER_FILL, takePendingFill, askAgent, askOrQueue, ensureQueueDrain, investigateAgents, retryActive, stopRun, wasStopped } from '@renderer/state/loop-actions';
 import { OperationPane } from '../../components/OperationPane';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { openRoot, useKeplerStore } from '@renderer/state/store';
@@ -165,6 +165,8 @@ export function LoopStation(): JSX.Element {
   const setIteration = useKeplerStore((state) => state.setIteration);
 
   const [sentence, setSentence] = useState('');
+  /** Ask as four lanes: one question, the dataset/simulation/measurement/patch jobs at once. */
+  const [lanes, setLanes] = useState(false);
   /** The work log is open while the run works and folds once it is done, unless a person chose. */
   const [workOpen, setWorkOpen] = useState<boolean | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -340,7 +342,8 @@ export function LoopStation(): JSX.Element {
       return;
     }
     if (intent === 'ask') {
-      if (askAgent(expandMentions(sentence, [...mentions, ...(sentence.match(/@episode:\d+/g) ?? []).map((tag) => episodeMention(tag.slice(1), openDataset)).filter((one): one is Mention => one !== null)]))) setSentence('');
+      const question = expandMentions(sentence, [...mentions, ...(sentence.match(/@episode:\d+/g) ?? []).map((tag) => episodeMention(tag.slice(1), openDataset)).filter((one): one is Mention => one !== null)]);
+      if (lanes ? investigateAgents(question) : askAgent(question)) setSentence('');
       return;
     }
     if (askOrQueue(sentence) !== 'empty') setSentence('');
@@ -547,16 +550,33 @@ export function LoopStation(): JSX.Element {
               ))}
             </div>
             {intent === 'ask' ? (
-              <button
-                type="button"
-                className="loop-model-pill"
-                data-loop-model
-                title="Choose the agent's model in Settings › Models"
-                onClick={() => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-model' } }))}
-              >
-                <span>{askModel ?? 'No model'}</span>
-                <ChevronUp size={12} strokeWidth={1.75} aria-hidden="true" />
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="loop-model-pill"
+                  data-loop-model
+                  title="Choose the agent's model in Settings › Models"
+                  onClick={() => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-model' } }))}
+                >
+                  <span>{askModel ?? 'No model'}</span>
+                  <ChevronUp size={12} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                {/*
+                  One question, four jobs: the dataset, the simulation, the measurement and the patch.
+                  The coordinator gives each its own remit and shares one budget; a lane that is not
+                  wanted is simply not planned. Off by default, because one answer is the usual case.
+                */}
+                <button
+                  type="button"
+                  className="loop-model-pill loop-lanes"
+                  data-loop-lanes={lanes ? 'on' : 'off'}
+                  aria-pressed={lanes}
+                  title={lanes ? 'Four lanes: data curator, simulation auditor, evaluation judge, patch architect' : 'Ask one agent; press to ask four lanes instead'}
+                  onClick={() => setLanes((current) => !current)}
+                >
+                  <span>{lanes ? '4 lanes' : '1 lane'}</span>
+                </button>
+              </>
             ) : null}
             <div className="loop-mode" data-loop-mode={mode} role="radiogroup" aria-label="which world the loop measures in" hidden={intent === 'ask'}>
               <div className="loop-mode-pair">

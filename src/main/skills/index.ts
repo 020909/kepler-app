@@ -51,6 +51,11 @@ export class SkillLibrary {
     this.#user = options.user;
   }
 
+  /** The folder installs are written to, so the installer cannot pick a different one. */
+  get userRoot(): string {
+    return this.#user;
+  }
+
   /** The built-ins, parsed through the same parser a file goes through. */
   #builtinSkills(): { skills: SkillView[]; problems: SkillProblem[] } {
     const skills: SkillView[] = [];

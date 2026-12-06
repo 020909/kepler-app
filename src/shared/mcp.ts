@@ -89,7 +89,9 @@ export type McpRefusalCode =
   | 'no-tools'
   | 'tool-failed'
   | 'bad-request'
-  | 'duplicate-name';
+  | 'duplicate-name'
+  /** The preset's own prerequisite is not on this machine, so nothing was started. */
+  | 'preflight';
 
 export interface McpRefusal {
   readonly code: McpRefusalCode;
@@ -106,15 +108,7 @@ export function mcpAccepted<T>(value: T): { readonly ok: true; readonly value: T
   return { ok: true, value };
 }
 
-/**
- * The first preset, one press to add.
- *
- * The endpoint is the Hub's own Streamable HTTP server, which is what `https://huggingface.co/mcp`
- * answers to today: a POST carries JSON-RPC, and a GET is refused with the instruction to use POST.
- * Its tools need a Hugging Face token, so the server is added disabled-with-no-secret until one is
- * pasted into the server's row; without it every call is a sentence, not a spinner.
- */
-export const MCP_PRESETS: readonly {
+export interface McpPreset {
   readonly id: string;
   readonly name: string;
   readonly transport: McpTransportKind;
@@ -122,10 +116,27 @@ export const MCP_PRESETS: readonly {
   readonly url: string;
   /** One line a person reads before adding it. */
   readonly description: string;
-  /** For a stdio server: the command and its arguments; `{root}` is the open project. */
+  /** For a stdio server: the command and its arguments. `{root}` is the open project, `{app}` Kepler itself. */
   readonly command?: string;
   readonly args?: readonly string[];
-}[] = [
+  /** A prerequisite the registry checks before it writes the server; a failed check adds nothing. */
+  readonly preflight?: 'ros2' | 'kepler';
+}
+
+/**
+ * The presets, each one open to a documented server and nothing invented.
+ *
+ * The endpoint is the Hub's own Streamable HTTP server, which is what `https://huggingface.co/mcp`
+ * answers to today: a POST carries JSON-RPC, and a GET is refused with the instruction to use POST.
+ * Its tools need a Hugging Face token, so the server is added disabled-with-no-secret until one is
+ * pasted into the server's row; without it every call is a sentence, not a spinner.
+ *
+ * The other rows were checked against their own documentation rather than a directory listing:
+ * W&B publishes a hosted endpoint at `mcp.withwandb.com/mcp`; MLflow serves `mlflow mcp run` from
+ * `mlflow[mcp]` 3.5.1 or newer; ROS 2's `ros-mcp` is published on PyPI and started with `uvx`; and
+ * Kepler's own server is the script this repository ships, not a package from somewhere else.
+ */
+export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: 'hugging-face',
     name: 'Hugging Face',
@@ -148,6 +159,42 @@ export const MCP_PRESETS: readonly {
     description: 'Lets the agent read and write files inside the open project, and nowhere else.',
     command: 'npx',
     args: ['-y', '@modelcontextprotocol/server-filesystem', '{root}'],
+  },
+  {
+    id: 'ros2',
+    name: 'ROS 2',
+    transport: 'stdio',
+    url: 'uvx ros-mcp --transport=stdio',
+    description: 'List, read and call ROS 2 topics, services and actions through rosbridge. Needs ROS 2 sourced on this machine and uv.',
+    command: 'uvx',
+    args: ['ros-mcp', '--transport=stdio'],
+    preflight: 'ros2',
+  },
+  {
+    id: 'wandb',
+    name: 'Weights & Biases',
+    transport: 'http',
+    url: 'https://mcp.withwandb.com/mcp',
+    description: 'Query W&B runs, sweeps, traces and reports. Needs a W&B API key; the hosted server is W&B’s own.',
+  },
+  {
+    id: 'mlflow',
+    name: 'MLflow',
+    transport: 'stdio',
+    url: 'mlflow mcp run',
+    description: 'Search traces, read a trace and log feedback in a local MLflow. Needs MLflow 3.5.1 or newer with the mcp extra.',
+    command: 'mlflow',
+    args: ['mcp', 'run'],
+  },
+  {
+    id: 'kepler',
+    name: 'Kepler (this machine)',
+    transport: 'stdio',
+    url: 'node --experimental-strip-types <Kepler>/bin/kepler-mcp.mjs',
+    description: 'Kepler’s own data, audit and score tools, served over stdio by bin/kepler-mcp.mjs. Needs Node 22 or newer and the source tree that script imports; a packaged build says so instead of adding a server that cannot start.',
+    command: 'node',
+    args: ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', '{app}/bin/kepler-mcp.mjs'],
+    preflight: 'kepler',
   },
 ];
 

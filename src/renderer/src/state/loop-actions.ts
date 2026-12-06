@@ -94,6 +94,9 @@ export function wasStopped(detail: string | null): boolean {
 /** The event the agent thread listens on: Home's composer sends a question through it. */
 export const AGENT_ASK = 'kepler:agent-ask';
 
+/** The same thread, asked to run the question as four named lanes instead of one agent. */
+export const AGENT_INVESTIGATE = 'kepler:agent-investigate';
+
 /**
  * Ask the agent from the one composer. Home switches its thread to the conversation and the
  * thread, once mounted, starts the run (Cursor's Ask mode, in the same box as Agent mode).
@@ -103,6 +106,15 @@ export function askAgent(text: string): boolean {
   if (prompt === '') return false;
   useLoopRun.getState().showView('ask');
   window.setTimeout(() => window.dispatchEvent(new CustomEvent(AGENT_ASK, { detail: { prompt } })), 0);
+  return true;
+}
+
+/** The same sentence, handed to the coordinator: four lanes, each with its own remit. */
+export function investigateAgents(text: string): boolean {
+  const prompt = text.trim();
+  if (prompt === '') return false;
+  useLoopRun.getState().showView('ask');
+  window.setTimeout(() => window.dispatchEvent(new CustomEvent(AGENT_INVESTIGATE, { detail: { prompt } })), 0);
   return true;
 }
 

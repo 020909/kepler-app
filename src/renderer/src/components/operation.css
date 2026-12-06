@@ -969,3 +969,104 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* The lanes of one investigation: a place, a state, its own calls, and what it answered. */
+.operation-lanes {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-12) 0;
+  padding: var(--space-12);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-sm);
+}
+
+.operation-lanes-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-caption);
+}
+
+.operation-lanes-title span {
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+.operation-lane-list {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.operation-lane {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-8);
+  border-top: var(--border) solid var(--hairline-soft);
+}
+
+.operation-lane:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.operation-lane-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.operation-lane-name {
+  color: var(--ink);
+  font-size: var(--type-caption);
+}
+
+.operation-lane-state {
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+.operation-lane-count {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+.operation-lane-stop {
+  height: 20px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  cursor: pointer;
+}
+
+.operation-lane-calls summary {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  cursor: pointer;
+}
+
+.operation-lane-calls .operation-calls {
+  margin-top: var(--space-4);
+}
+
+.operation-lane-answer {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--type-caption);
+  white-space: pre-wrap;
+}
+
+.operation-lane-verdict {
+  margin: 0;
+  color: var(--fail);
+  font-size: var(--type-micro);
+}

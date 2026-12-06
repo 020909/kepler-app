@@ -29,6 +29,13 @@ import { describe, expect, it } from 'vitest';
  * for. The exception is bounded rather than trusted: `tests/hub.test.ts` asserts the only host literal
  * anywhere under `src/main/hub/` is the Hub's own, and every call takes an injectable transport so a
  * test can drive the client against 127.0.0.1 without a socket to the outside.
+ *
+ * `skills/install.ts` is the fourth kind of egress: a person asks for one procedure from a GitHub URL
+ * they paste. It is not inference and not a dataset, so the inference gate is the wrong shape. The
+ * exception is bounded: `rawGithubUrl` accepts only HTTPS on github.com or raw.githubusercontent.com,
+ * refuses credentials in the URL, caps the body at 256 KB, and `tests/skill-install.test.ts` drives
+ * every path through an injected fetch so no test opens the socket. The real fetch is one line in one
+ * function, which is what this test keeps true.
  */
 const ALLOWED = new Set([
   'src/main/ai/egress.ts',
@@ -36,6 +43,7 @@ const ALLOWED = new Set([
   'src/main/remote/kaggle.ts',
   'src/main/hub/client.ts',
   'src/main/hub/download.ts',
+  'src/main/skills/install.ts',
 ]);
 const ROOTS = ['src/main', 'src/preload', 'src/renderer/src', 'src/shared'];
 

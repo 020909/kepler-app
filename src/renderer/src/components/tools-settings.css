@@ -126,3 +126,91 @@
     transition: none;
   }
 }
+
+/* Installing from a pack or a URL, in the sheet's own rows rather than a second dialog. */
+.skills-url {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12) 0;
+  border-top: var(--border) solid var(--hairline-soft);
+}
+
+.skills-url-label {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-body);
+}
+
+.skills-url-row {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.skills-url-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body);
+  font-size: var(--type-caption);
+}
+
+.skills-url-hint,
+.skills-url .skills-preview-sentence {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+.skills-preview {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: var(--border) solid var(--hairline-soft);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+.skills-preview-title {
+  display: flex;
+  gap: var(--space-8);
+  align-items: baseline;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-body);
+}
+
+.skills-preview-title span {
+  color: var(--mute);
+  font-size: var(--type-micro);
+}
+
+.skills-preview-steps {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-left: var(--space-16);
+  color: var(--body);
+  font-size: var(--type-caption);
+}
+
+.skills-note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.skills-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.skills-install-action {
+  display: inline-flex;
+  align-items: center;
+}

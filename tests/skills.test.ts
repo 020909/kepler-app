@@ -32,6 +32,7 @@ import { TakeQueryBook } from '../src/main/takes/index.ts';
 import { TerminalHost } from '../src/main/terminal/index.ts';
 import { ToolRefusal } from '../src/main/operation/tools.ts';
 import { NO_SKILLS, parseSkill, skillSentence, splitFrontmatter, stepsOf } from '../src/shared/skills.ts';
+import { SKILL_PACKS } from '../src/shared/skill-packs.ts';
 
 const made: string[] = [];
 
@@ -101,12 +102,25 @@ describe('the format', () => {
 });
 
 describe('the library', () => {
-  it('lists the five built-ins on a first launch, and says so when there are none', async () => {
+  it('lists the twelve built-ins on a first launch, and says so when there are none', async () => {
     const user = await folder('kepler-skills-user-');
     const library = new SkillLibrary({ user });
     const listed = await library.list(null);
-    /** K31 adds test-model and fine-tune, the skills over the model-test tools. */
-    expect(listed.skills.map((one) => one.id).sort()).toEqual(['audit-urdf', 'fine-tune', 'preflight-hardware', 'set-up-ab', 'test-model']);
+    /** K31 added the model-test skills; the SOTA pass added the seven investigation procedures. */
+    expect(listed.skills.map((one) => one.id).sort()).toEqual([
+      'audit-urdf',
+      'dataset-surgery',
+      'dataset-triage',
+      'failure-clusters',
+      'fine-tune',
+      'physics-rollout',
+      'preflight-hardware',
+      'ros2-bag-debug',
+      'run-comparison',
+      'set-up-ab',
+      'sim-vs-real',
+      'test-model',
+    ]);
     expect(listed.sentence).toBe('');
     expect(listed.problems).toEqual([]);
     /**
@@ -209,6 +223,17 @@ describe('against the application’s catalogue', () => {
         expect(names.has(tool), `${skill.id} names \`${tool}\`, which the catalogue does not declare`).toBe(true);
       }
     }
+    /** A pack is not installed on this machine, but its text is shipped, so its tools are held now. */
+    for (const pack of SKILL_PACKS) {
+      for (const one of pack.skills) {
+        const parsed = parseSkill({ id: one.id, text: one.text, source: 'builtin', folder: 'built-in' });
+        expect(parsed.ok, parsed.ok ? '' : parsed.refusal.sentence).toBe(true);
+        if (!parsed.ok) continue;
+        for (const tool of parsed.value.tools) {
+          expect(names.has(tool), `${pack.id}/${one.id} names \`${tool}\`, which the catalogue does not declare`).toBe(true);
+        }
+      }
+    }
     expect(tools.find((one) => one.spec.name === 'run_skill')?.spec.channel).toBe(SKILL_READ);
   });
 
@@ -222,8 +247,21 @@ describe('against the application’s catalogue', () => {
     await expect(run!.call({ name: 'nope' }, { root: null, signal: new AbortController().signal })).rejects.toBeInstanceOf(ToolRefusal);
   });
 
-  it('keeps the five built-ins parseable as written', () => {
-    expect(BUILTIN_SKILLS.map((one) => one.id)).toEqual(['audit-urdf', 'set-up-ab', 'preflight-hardware', 'test-model', 'fine-tune']);
+  it('keeps the twelve built-ins parseable as written', () => {
+    expect(BUILTIN_SKILLS.map((one) => one.id)).toEqual([
+      'audit-urdf',
+      'set-up-ab',
+      'preflight-hardware',
+      'test-model',
+      'fine-tune',
+      'dataset-triage',
+      'failure-clusters',
+      'run-comparison',
+      'sim-vs-real',
+      'physics-rollout',
+      'ros2-bag-debug',
+      'dataset-surgery',
+    ]);
     for (const one of BUILTIN_SKILLS) {
       const parsed = parseSkill({ id: one.id, text: one.text, source: 'builtin', folder: 'built-in' });
       expect(parsed.ok, parsed.ok ? '' : parsed.refusal.sentence).toBe(true);

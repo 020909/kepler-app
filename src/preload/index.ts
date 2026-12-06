@@ -78,10 +78,10 @@ import type { GitBranches, GitCloneEvent, GitDiff, GitResult, GitStatus } from '
 import type { GitCommitView } from '../main/git/index.ts';
 import type { McpCallView, McpResult, McpServerView, McpServerWrite, McpToolView } from '../shared/mcp.ts';
 import type { McpListView } from '../main/ipc/mcp.ts';
-import type { SkillResult, SkillView } from '../shared/skills.ts';
+import type { SkillInstallResult, SkillPacksView, SkillResult, SkillUrlReview, SkillView } from '../shared/skills.ts';
 import type { SkillList } from '../main/skills/index.ts';
 import type { DiagnosticsExportView, LogsFolderView, UpdateChannelView } from '../shared/diagnostics.ts';
-import type { OperationCatalogueView, OperationRun } from '../shared/operation.ts';
+import type { OperationCatalogueView, OperationRoleId, OperationRun } from '../shared/operation.ts';
 import type { TranscriptEntry } from '../shared/code.ts';
 import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } from '../shared/code.ts';
 import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from '../shared/consent.ts';
@@ -1089,6 +1089,23 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:skills:read', request) as Promise<SkillResult<SkillView>>;
   },
 
+  /** The packs, and what this application installed; Remove is offered only from this list. */
+  skillsPacks(): Promise<SkillPacksView> {
+    return ipcRenderer.invoke('kepler:skills:packs') as Promise<SkillPacksView>;
+  },
+  skillsInstallPack(request: { packId: string }): Promise<SkillInstallResult> {
+    return ipcRenderer.invoke('kepler:skills:install-pack', request) as Promise<SkillInstallResult>;
+  },
+  skillsRemove(request: { id: string }): Promise<SkillInstallResult> {
+    return ipcRenderer.invoke('kepler:skills:remove', request) as Promise<SkillInstallResult>;
+  },
+  skillsUrlReview(request: { url: string }): Promise<{ ok: true; review: SkillUrlReview } | { ok: false; sentence: string }> {
+    return ipcRenderer.invoke('kepler:skills:url-review', request) as Promise<{ ok: true; review: SkillUrlReview } | { ok: false; sentence: string }>;
+  },
+  skillsUrlInstall(request: { url: string; confirm: boolean }): Promise<SkillInstallResult> {
+    return ipcRenderer.invoke('kepler:skills:url-install', request) as Promise<SkillInstallResult>;
+  },
+
   /** The ladder's steps, so a card shows the rung it is on rather than a spinner. */
   onIntakeProgress(listener: (progress: readonly IntakeProgress[]) => void): () => void {
     const handler = (_event: unknown, progress: readonly IntakeProgress[]): void => listener(progress);
@@ -1139,6 +1156,19 @@ const bridge: KeplerBridge = {
     return ipcRenderer.invoke('kepler:operation:run', request) as Promise<{ readonly id: string }>;
   },
 
+  operationInvestigate(request: {
+    readonly prompt: string;
+    readonly root: string | null;
+    readonly roles: readonly OperationRoleId[];
+    readonly parallel?: boolean;
+    readonly history?: readonly { readonly prompt: string; readonly answer: string }[];
+    readonly approvals?: 'ask' | 'auto';
+  }): Promise<{ readonly id: string }> {
+    return ipcRenderer.invoke('kepler:operation:investigate', request) as Promise<{ readonly id: string }>;
+  },
+  operationCancelLane(request: { readonly id: string; readonly index: number }): Promise<{ readonly stopped: boolean; readonly sentence: string | null }> {
+    return ipcRenderer.invoke('kepler:operation:cancel-lane', request) as Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
+  },
   operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }> {
     return ipcRenderer.invoke('kepler:operation:cancel', id) as Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
   },

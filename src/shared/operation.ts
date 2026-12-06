@@ -125,6 +125,25 @@ export interface OperationCall {
   readonly ms: number;
 }
 
+/** The four jobs a coordinated investigation hands out, named once for the record and the pane. */
+export type OperationRoleId = 'data-curator' | 'sim-auditor' | 'eval-judge' | 'patch-architect';
+
+/** The plan order, and the names a person reads on a lane. */
+export const OPERATION_ROLE_IDS: readonly OperationRoleId[] = ['data-curator', 'sim-auditor', 'eval-judge', 'patch-architect'];
+
+export const OPERATION_ROLE_TITLES: Readonly<Record<OperationRoleId, string>> = {
+  'data-curator': 'Data curator',
+  'sim-auditor': 'Simulation auditor',
+  'eval-judge': 'Evaluation judge',
+  'patch-architect': 'Patch architect',
+};
+
+/** Where a lane sat in the investigation, which is what makes a merged record reproducible. */
+export interface OperationLanePlace {
+  readonly index: number;
+  readonly role: OperationRoleId;
+}
+
 /** The `data` a `run-start` row carries, so a run's header is a row rather than a table of its own. */
 export interface OperationRunHeader {
   readonly prompt: string;
@@ -134,6 +153,29 @@ export interface OperationRunHeader {
   readonly producer: TranscriptProducer;
   readonly claimable: boolean;
   readonly ceiling: PayloadClass;
+  /** Set on a lane's own run, so a reader knows which job it was doing and where it sat. */
+  readonly lane?: OperationLanePlace;
+  /** Set on the parent run: the lanes it planned, in order, and whether any ran together. */
+  readonly lanes?: readonly OperationRoleId[];
+  readonly parallel?: boolean;
+}
+
+/**
+ * One lane's outcome, as the parent run's last row carries it.
+ *
+ * The order of the array is the order the lanes were planned in, never the order they finished:
+ * a parallel run that answered lane 1 first must still read as lane 0, lane 1. `runId` is the lane's
+ * own record, which is where its calls are; the parent keeps the verdict and the answer.
+ */
+export interface OperationLaneResult extends OperationLanePlace {
+  readonly runId: string;
+  readonly state: OperationRunState;
+  /** What the lane answered, or the sentence it ended with when it did not. */
+  readonly answer: string;
+  /** How many typed calls the lane made, so a person can see whether it looked or guessed. */
+  readonly calls: number;
+  /** The tools the lane was allowed, so a refusal can be read against its remit. */
+  readonly allows: readonly string[];
 }
 
 export type OperationRunState = 'running' | 'answered' | 'capped' | 'cancelled' | 'failed';
@@ -253,6 +295,12 @@ export function headerOf(entry: TranscriptEntry): OperationRunHeader | null {
   if (entry.kind !== RUN_START_KIND) return null;
   const data = entry.data as Record<string, unknown>;
   const producer = data['producer'] === 'code-surface' ? 'code-surface' : 'typed-operation';
+  const lane = data['lane'];
+  const lanePlace =
+    lane !== null && typeof lane === 'object' && typeof (lane as { index?: unknown }).index === 'number' && typeof (lane as { role?: unknown }).role === 'string'
+      ? { index: (lane as { index: number }).index, role: String((lane as { role: string }).role) as OperationRoleId }
+      : undefined;
+  const planned = Array.isArray(data['lanes']) ? data['lanes'].filter((one): one is OperationRoleId => typeof one === 'string') : undefined;
   return {
     prompt: String(data['prompt'] ?? ''),
     root: typeof data['root'] === 'string' ? data['root'] : null,
@@ -261,7 +309,35 @@ export function headerOf(entry: TranscriptEntry): OperationRunHeader | null {
     producer,
     claimable: claimableBy(producer),
     ceiling: (data['ceiling'] ?? 'numeric') as PayloadClass,
+    ...(lanePlace === undefined ? {} : { lane: lanePlace }),
+    ...(planned === undefined ? {} : { lanes: planned }),
+    ...(typeof data['parallel'] === 'boolean' ? { parallel: data['parallel'] } : {}),
   };
+}
+
+/** The lanes a parent run ended with, in plan order, or an empty list for any other run. */
+export function laneResultsOf(entry: TranscriptEntry): readonly OperationLaneResult[] {
+  if (entry.kind !== RUN_END_KIND) return [];
+  const data = entry.data as Record<string, unknown>;
+  if (!Array.isArray(data['lanes'])) return [];
+  return data['lanes'].flatMap((raw): OperationLaneResult[] => {
+    if (raw === null || typeof raw !== 'object') return [];
+    const one = raw as Partial<OperationLaneResult>;
+    if (typeof one.role !== 'string' || typeof one.runId !== 'string' || typeof one.index !== 'number') return [];
+    const state = one.state;
+    if (state !== 'running' && state !== 'answered' && state !== 'capped' && state !== 'cancelled' && state !== 'failed') return [];
+    return [
+      {
+        index: one.index,
+        role: one.role as OperationRoleId,
+        runId: one.runId,
+        state,
+        answer: typeof one.answer === 'string' ? one.answer : '',
+        calls: typeof one.calls === 'number' ? one.calls : 0,
+        allows: Array.isArray(one.allows) ? one.allows.map(String) : [],
+      },
+    ];
+  });
 }
 
 /** How a run ended, from its last `run-end` row, or `running` while there is none. */

@@ -4,7 +4,7 @@
  */
 import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { DiagnosticsExportView, LogsFolderView, UpdateChannelView } from './diagnostics.ts';
-import type { OperationCatalogueView, OperationRun } from './operation.ts';
+import type { OperationCatalogueView, OperationRoleId, OperationRun } from './operation.ts';
 import type { TranscriptEntry } from './code.ts';
 import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } from './code.ts';
 import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from './consent.ts';
@@ -84,7 +84,7 @@ import type { GitBranches, GitCloneEvent, GitDiff, GitResult, GitStatus } from '
 import type { GitCommitView } from '../main/git/index.ts';
 import type { McpCallView, McpResult, McpServerView, McpServerWrite, McpToolView } from './mcp.ts';
 import type { McpListView } from '../main/ipc/mcp.ts';
-import type { SkillResult, SkillView } from './skills.ts';
+import type { SkillInstallResult, SkillPacksView, SkillResult, SkillUrlReview, SkillView } from './skills.ts';
 import type { SkillList } from '../main/skills/index.ts';
 import type { BisectReport } from './bisect.ts';
 import type { LaneReport } from './lanes.ts';
@@ -219,6 +219,19 @@ export interface KeplerBridge {
   /** K31 (M5): the agent asks before a tool that starts a job or spends quota. */
   onOperationAsk(listener: (ask: OperationAskView) => void): () => void;
   operationAnswer(request: { readonly askId: string; readonly allow: boolean }): Promise<boolean>;
+  /**
+   * A coordinated investigation: one question, four lanes, one merged record. The roles are the
+   * coordinator's own names; an unknown one is refused rather than started with an empty remit.
+   */
+  operationInvestigate(request: {
+    readonly prompt: string;
+    readonly root: string | null;
+    readonly roles: readonly OperationRoleId[];
+    readonly parallel?: boolean;
+    readonly history?: readonly { readonly prompt: string; readonly answer: string }[];
+    readonly approvals?: 'ask' | 'auto';
+  }): Promise<{ readonly id: string }>;
+  operationCancelLane(request: { readonly id: string; readonly index: number }): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
   operationCancel(id: string): Promise<{ readonly stopped: boolean; readonly sentence: string | null }>;
   operationRecord(id: string): Promise<OperationRun | null>;
   operationRuns(limit?: number): Promise<readonly OperationRun[]>;
@@ -929,6 +942,14 @@ export interface KeplerBridge {
    */
   skillsList(request?: { readonly root?: string }): Promise<SkillList>;
   skillRead(request: { readonly id: string; readonly root?: string }): Promise<SkillResult<SkillView>>;
+  /** The packs this build offers, and the skills this application installed into the person's folder. */
+  skillsPacks(): Promise<SkillPacksView>;
+  skillsInstallPack(request: { readonly packId: string }): Promise<SkillInstallResult>;
+  /** Removes only a skill the manifest says this application installed. */
+  skillsRemove(request: { readonly id: string }): Promise<SkillInstallResult>;
+  /** Fetches and parses a GitHub SKILL.md without writing it, for the confirmation step. */
+  skillsUrlReview(request: { readonly url: string }): Promise<{ readonly ok: true; readonly review: SkillUrlReview } | { readonly ok: false; readonly sentence: string }>;
+  skillsUrlInstall(request: { readonly url: string; readonly confirm: boolean }): Promise<SkillInstallResult>;
 
   /**
    * Every line a running child prints, as it arrives, so a surface can show an attempt while it

@@ -315,6 +315,12 @@ button.loop-context-pill:hover {
   color: var(--ink);
 }
 
+/* The lane switch: one agent or four, in the same pill row as the model. */
+.loop-lanes[aria-pressed='true'] {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
 .rail-start {
   position: relative;
 }

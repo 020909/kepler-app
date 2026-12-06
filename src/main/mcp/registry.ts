@@ -29,6 +29,7 @@ import {
 } from '../../shared/mcp.ts';
 import { clearSecrets, readSecret, runSecurity, writeSecret, type KeychainRun } from '../keychain/index.ts';
 import { McpConnection, type McpServerSpec } from './client.ts';
+import { preflightPreset, type McpPreflight } from './preflight.ts';
 
 /** What the registry file holds. Versioned so a later shape can refuse rather than misread. */
 interface RegistryFile {
@@ -76,12 +77,28 @@ export interface McpRegistryOptions {
   readonly keychain?: KeychainRun;
   /** How long a connection may take to open, in milliseconds. */
   readonly timeoutMs?: number;
+  /**
+   * The folder Kepler itself is installed in, substituted into a preset's `{app}` argument.
+   * Defaults to the app folder inside a packaged build and the working directory in development.
+   */
+  readonly appRoot?: string;
+  /** The preset prerequisite check; a test injects one so the refusal path needs no ROS install. */
+  readonly preflight?: (kind: McpPreflight) => Promise<string | null>;
+}
+
+/** Where this build's own `bin/kepler-mcp.mjs` lives, without asking Electron for it. */
+function defaultAppRoot(): string {
+  const resources = (process as { readonly resourcesPath?: unknown }).resourcesPath;
+  const packaged = (process as { readonly defaultApp?: unknown }).defaultApp !== true;
+  return packaged && typeof resources === 'string' && resources !== '' ? path.join(resources, 'app') : process.cwd();
 }
 
 export class McpRegistry {
   readonly #file: string;
   readonly #keychain: KeychainRun;
   readonly #timeoutMs: number;
+  readonly #appRoot: string;
+  readonly #preflight: (kind: McpPreflight) => Promise<string | null>;
   readonly #connections = new Map<string, McpConnection>();
   #servers: StoredServer[];
 
@@ -90,6 +107,8 @@ export class McpRegistry {
     this.#file = path.join(options.profile, 'mcp.json');
     this.#keychain = options.keychain ?? runSecurity;
     this.#timeoutMs = options.timeoutMs ?? 20_000;
+    this.#appRoot = options.appRoot ?? defaultAppRoot();
+    this.#preflight = options.preflight ?? ((kind) => preflightPreset(kind, this.#appRoot));
     this.#servers = this.#read();
   }
 
@@ -162,17 +181,30 @@ export class McpRegistry {
     if (transport === 'http' && url === '') {
       return mcpRefused('no-url', `${name} needs the endpoint URL; nothing was added.`);
     }
+    /**
+     * A preset's prerequisite is checked before the file is written and before any process starts.
+     * An edited server is not rechecked: a person who already has it working should not lose the row
+     * to a shell that is not sourced today.
+     */
+    const preset = write.preset ?? existing?.preset ?? null;
+    const known = preset === null ? undefined : MCP_PRESETS.find((one) => one.id === preset);
+    if (existing === undefined && known?.preflight !== undefined) {
+      const refused = await this.#preflight(known.preflight);
+      if (refused !== null) return mcpRefused('preflight', refused);
+    }
     const env = [...(write.env ?? existing?.env ?? [])].map((one) => one.trim()).filter((one) => one !== '');
+    /** `{app}` is this installation, resolved once so the stored target is a command a person can run. */
+    const args = [...(write.args ?? existing?.args ?? [])].map((one) => one.split('{app}').join(this.#appRoot));
     const next: StoredServer = {
       id,
       name,
       transport,
       command: transport === 'stdio' ? command : '',
-      args: [...(write.args ?? existing?.args ?? [])],
+      args,
       env,
       url: transport === 'http' ? url : '',
       enabled: write.enabled ?? existing?.enabled ?? true,
-      preset: write.preset ?? existing?.preset ?? null,
+      preset,
       approved: existing?.approved ?? [],
     };
     const secrets = write.secrets ?? {};

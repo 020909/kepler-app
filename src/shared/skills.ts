@@ -7,7 +7,7 @@
  * build does not have is caught by a test rather than by a model at 2 a.m.
  *
  * Three places hold skills, and one id resolves to exactly one of them: the project's
- * `.kepler/skills` wins over the person's `~/.kepler/skills`, which wins over the three built-ins.
+ * `.kepler/skills` wins over the person's `~/.kepler/skills`, which wins over the twelve built-ins.
  * That order is the product's usual one — the nearer the folder, the louder the rule — and it means a
  * project can replace a built-in without editing the application.
  *
@@ -17,6 +17,50 @@
 
 /** Where a skill was read from. The order in `resolve` is the precedence. */
 export type SkillSource = 'project' | 'user' | 'builtin';
+
+/** Where an installed skill came from, which is what the manifest remembers. */
+export type SkillInstallSource = 'pack' | 'url';
+
+/** One row of the manifest the application writes beside the folders it installed. */
+export interface InstalledSkillView {
+  readonly id: string;
+  readonly title: string;
+  readonly source: SkillInstallSource;
+  readonly pack?: string;
+  readonly url?: string;
+  readonly installedAt: string;
+}
+
+/** A pack, as a list needs to show it: what is in it, not its file bodies. */
+export interface SkillPackView {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly skills: readonly string[];
+}
+
+export interface SkillPacksView {
+  readonly packs: readonly SkillPackView[];
+  /** What this application installed, so Remove is offered only where it will work. */
+  readonly installed: readonly InstalledSkillView[];
+  /** A manifest that would not parse, named rather than silently replaced. */
+  readonly problem: string | null;
+}
+
+/** The preview a URL is shown as before anything is written. */
+export interface SkillUrlReview {
+  readonly url: string;
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly steps: readonly string[];
+  readonly tools: readonly string[];
+  readonly sentence: string;
+}
+
+export type SkillInstallResult =
+  | { readonly ok: true; readonly id: string; readonly title: string; readonly path: string }
+  | { readonly ok: false; readonly sentence: string };
 
 export interface SkillStep {
   /** 1 based, as the list prints it. */

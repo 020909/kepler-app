@@ -233,7 +233,7 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
    */
   const mcp = new McpRegistry({ profile: deps.userData });
   /**
-   * The skills this profile can see: the person's folder and the three built-ins. The project's own
+   * The skills this profile can see: the person's folder and the twelve built-ins. The project's own
    * `.kepler/skills` is read per call against the folder a run names, because a project opens and
    * closes while the application runs.
    */
