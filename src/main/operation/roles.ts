@@ -8,8 +8,9 @@
  * division of labour rather than four copies of one agent.
  *
  * The lists are by name, so a role never holds a tool object that could drift from the catalogue. A
- * name that no longer exists simply matches nothing; `tests/operation-coordinator.test.ts` proves
- * each role can still do its job against the application's real catalogue.
+ * name that no longer exists simply matches nothing, and a lane that asks for one gets a refusal at
+ * call resolution. `tests/operation-coordinator.test.ts` exercises that refusal for the data lane;
+ * the role lists are not a second catalogue and are not checked against one at build time.
  */
 import type { OperationRoleId } from '../../shared/operation.ts';
 import { OPERATION_ROLE_IDS, OPERATION_ROLE_TITLES } from '../../shared/operation.ts';

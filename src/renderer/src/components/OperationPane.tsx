@@ -639,7 +639,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
                       {calls.length === 0 ? null : (
                         <span className="operation-lane-count">{calls.length} call{calls.length === 1 ? '' : 's'}</span>
                       )}
-                      {lane.state === 'running' ? (
+                      {lane.state === 'running' || lane.state === 'waiting' ? (
                         <button type="button" className="operation-lane-stop" data-lane-cancel onClick={() => stopLane(lane.index)}>
                           Stop lane
                         </button>

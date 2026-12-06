@@ -14,7 +14,7 @@
  * The manifest is a file beside the folders, not inside one: the library lists directories, so a
  * file there is invisible to it and a skill id can never collide with it.
  */
-import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   isSkillId,
@@ -37,6 +37,13 @@ const SKILL_URL_TIMEOUT_MS = 15_000;
 interface Manifest {
   readonly version: 1;
   readonly skills: readonly InstalledSkillView[];
+}
+
+interface InstalledSkillFile {
+  readonly path: string;
+  readonly prior: string | null;
+  /** True when the folder did not exist before this call; only then may a rollback remove it. */
+  readonly created: boolean;
 }
 
 export interface SkillInstallerOptions {
@@ -98,18 +105,16 @@ export class SkillInstaller {
       }
       parsed.push({ id: one.id, text: one.text, skill: skill.value });
     }
-    const written: string[] = [];
+    const written: InstalledSkillFile[] = [];
     let next: InstalledSkillView[];
     try {
       for (const one of parsed) {
         const target = this.#target(one.id);
-        if (!target.ok) {
-          await this.#rollback(written);
-          return target;
-        }
+        if (!target.ok) return target;
+        const before = await this.#snapshot(target.path);
         await mkdir(target.path, { recursive: true });
         await this.#writeAtomic(target.path, one.text);
-        written.push(target.path);
+        written.push(before);
       }
       const installedAt = this.#now().toISOString();
       next = [
@@ -118,7 +123,7 @@ export class SkillInstaller {
       ];
       await this.#writeManifest(next);
     } catch (error) {
-      /** A half-installed pack is not installed: the folders this call wrote are removed, so a retry is clean. */
+      /** A failure restores each file this call replaced and removes only the folders it created. */
       await this.#rollback(written);
       throw error;
     }
@@ -194,6 +199,7 @@ export class SkillInstaller {
     if ((await this.#occupied(cached.review.id)) && !owned.has(cached.review.id)) {
       return { ok: false, sentence: `\`${cached.review.id}\` already exists and was not installed by this application, so the URL would overwrite your copy; edit it or remove it first.` };
     }
+    const before = await this.#snapshot(target.path);
     await mkdir(target.path, { recursive: true });
     await this.#writeAtomic(target.path, cached.text);
     const installedAt = this.#now().toISOString();
@@ -203,16 +209,35 @@ export class SkillInstaller {
         { id: cached.review.id, title: cached.review.title, source: 'url', url: cached.review.url, installedAt },
       ]);
     } catch (error) {
-      /** The folder is removed if the manifest cannot name it, else Remove would refuse a file this app wrote. */
-      await this.#rollback([target.path]);
+      /** Restore the file this call replaced, or remove only the file it created. */
+      await this.#rollback([before]);
       throw error;
     }
     return { ok: true, id: cached.review.id, title: cached.review.title, path: target.path };
   }
 
-  /** Remove the folders one failed install wrote; a failure here is not worth masking the original. */
-  async #rollback(paths: readonly string[]): Promise<void> {
-    for (const one of paths) await rm(one, { recursive: true, force: true }).catch(() => undefined);
+  /** What one target held before this call wrote it: the text to restore, and whether the folder was ours. */
+  async #snapshot(folder: string): Promise<InstalledSkillFile> {
+    const file = path.join(folder, 'SKILL.md');
+    const prior = await readFile(file, 'utf8').catch(() => null);
+    const created = (await readdir(folder).catch(() => null)) === null;
+    return { path: folder, prior, created };
+  }
+
+  /**
+   * Undo only what one failed call did. A reinstall usually replaces files the manifest already owns,
+   * so deleting every target would destroy the copies the pack is supposed to keep; each file gets its
+   * previous text back, and only a folder this call created is removed whole.
+   */
+  async #rollback(files: readonly InstalledSkillFile[]): Promise<void> {
+    for (const one of [...files].reverse()) {
+      if (one.prior !== null) {
+        await this.#writeAtomic(one.path, one.prior).catch(() => undefined);
+        continue;
+      }
+      await rm(path.join(one.path, 'SKILL.md'), { force: true }).catch(() => undefined);
+      if (one.created) await rmdir(one.path).catch(() => undefined);
+    }
   }
 
   /** A resolved folder for one id, or the sentence that stops a traversal before it starts. */

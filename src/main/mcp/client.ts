@@ -44,6 +44,12 @@ export interface McpOpenOptions {
   readonly clientVersion?: string;
 }
 
+/** The one header a hosted server needs from the keychain; exported so a test can prove the mapping. */
+export function httpAuthorization(spec: McpServerSpec): Record<string, string> {
+  const authorization = spec.env?.['Authorization']?.trim();
+  return authorization === undefined || authorization === '' ? {} : { Authorization: authorization };
+}
+
 const DEFAULT_TIMEOUT_MS = 20_000;
 const CLIENT_NAME = 'kepler';
 const CLIENT_VERSION = '0.9.0';
@@ -169,10 +175,10 @@ export class McpConnection {
         return mcpRefused('no-url', `${spec.name} has no URL; add the endpoint its author published, for example https://huggingface.co/mcp.`);
       }
       /** A parsed keychain value is in `spec.env`; a hosted server that needs a bearer token gets it here. */
-      const authorization = spec.env?.['Authorization']?.trim();
+      const headers = httpAuthorization(spec);
       transport = new StreamableHTTPClientTransport(
         new URL(spec.url!),
-        authorization === undefined || authorization === '' ? {} : { requestInit: { headers: { Authorization: authorization } } },
+        Object.keys(headers).length === 0 ? {} : { requestInit: { headers } },
       );
     }
 

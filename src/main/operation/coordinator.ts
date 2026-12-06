@@ -82,7 +82,8 @@ function sentenceFor(state: OperationRunState, lanes: readonly OperationLaneResu
     failed === 0 ? null : `${String(failed)} failed`,
   ].filter((one): one is string => one !== null);
   const start = state === 'cancelled' ? 'the investigation was stopped' : 'the investigation finished';
-  return `${start}: ${counted.join(', ')}; every lane's own record is linked from this one`;
+  const linked = lanes.every((lane) => lane.runId !== '');
+  return `${start}: ${counted.join(', ')}; ${linked ? "every lane's own record is linked from this one" : 'a lane stopped before it ran has no record of its own'}`;
 }
 
 /** The parent's rows: a header with the plan, and one end row carrying the merged outcomes. */

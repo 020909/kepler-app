@@ -313,7 +313,7 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
     const index = typeof request?.index === 'number' ? request.index : -1;
     if (investigation === undefined) return { stopped: false, sentence: `no investigation ${String(request?.id)} is still going` };
     if (!investigation.cancelLane(index)) {
-      return { stopped: false, sentence: `lane ${String(index + 1)} had already finished, so there was nothing to stop` };
+      return { stopped: false, sentence: `lane ${String(index + 1)} is not one this investigation is still running, so there was nothing to stop` };
     }
     return { stopped: true, sentence: null };
   });

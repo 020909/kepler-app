@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { McpRegistry, idFor, secretService } from '../src/main/mcp/registry.ts';
+import { httpAuthorization } from '../src/main/mcp/client.ts';
 import { MCP_PRESETS } from '../src/shared/mcp.ts';
 import type { KeychainAnswer, KeychainRun } from '../src/main/keychain/index.ts';
 
@@ -297,6 +298,15 @@ describe('the registry', () => {
     expect(added.refusal.sentence).toContain('nothing was added');
     expect(await registry.list()).toEqual([]);
     await registry.close();
+  });
+
+  it('turns a keychain Authorization value into the one header a hosted server gets', () => {
+    expect(httpAuthorization({ id: 'w', name: 'W&B', transport: 'http', url: 'https://mcp.withwandb.com/mcp' })).toEqual({});
+    expect(
+      httpAuthorization({ id: 'w', name: 'W&B', transport: 'http', url: 'https://mcp.withwandb.com/mcp', env: { Authorization: 'Bearer secret-value' } }),
+    ).toEqual({ Authorization: 'Bearer secret-value' });
+    // Whitespace alone is not a credential.
+    expect(httpAuthorization({ id: 'w', name: 'W&B', transport: 'http', env: { Authorization: '  ' } })).toEqual({});
   });
 
   it('offers only presets whose server has documentation, and no invented endpoint', () => {

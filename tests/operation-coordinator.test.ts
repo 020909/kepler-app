@@ -174,18 +174,20 @@ describe('the coordinator', () => {
     expect(String(refusal?.data['refusal'])).toContain('Data curator lane has no tool called `test_model`');
   });
 
-  it('stops a lane that is still queued, without waiting for the running lane', async () => {
-    const provider = new LaneProvider(() => ({ text: 'never reached', toolCalls: [] }), 5_000);
+  it('stops a lane that is still queued, and the later lane still runs', async () => {
+    /** The first generation is slow enough that lane 1 is still queued when its Stop is pressed. */
+    const provider = new LaneProvider(() => ({ text: 'The first lane answered.', toolCalls: [] }), 150);
     const started = startCoordinatedRun(
       { prompt: 'Stop the second job', root: workspace, roles: ['data-curator', 'sim-auditor', 'eval-judge'] },
       deps(provider),
     );
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(started.cancelLane(1)).toBe(true);
-    started.cancel();
     const run = await started.done;
 
-    expect(run.lanes[1]?.state).toBe('cancelled');
+    /** No parent cancel: deleting the queued-lane set would let lane 1 start and answer, failing this. */
+    expect(run.lanes.map((lane) => lane.state)).toEqual(['answered', 'cancelled', 'answered']);
+    expect(run.lanes[1]?.runId).toBe('');
     expect(run.lanes[1]?.answer).toContain('stopped before this lane ran');
     // A position that does not exist, or one that already ended, is not a stop.
     expect(started.cancelLane(9)).toBe(false);

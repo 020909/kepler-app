@@ -34,8 +34,9 @@ import { describe, expect, it } from 'vitest';
  * they paste. It is not inference and not a dataset, so the inference gate is the wrong shape. The
  * exception is bounded: `rawGithubUrl` accepts only HTTPS on github.com or raw.githubusercontent.com,
  * refuses credentials in the URL, caps the body at 256 KB, and `tests/skill-install.test.ts` drives
- * every path through an injected fetch so no test opens the socket. The real fetch is one line in one
- * function, which is what this test keeps true.
+ * every path through an injected fetch so no test opens the socket. The exception is by file, not by
+ * line: `install.ts` also parses and writes, and only its `#fetchSkill` calls the injected fetch. The
+ * URL gate and the injected-fetch tests are what bound that call, not this test.
  */
 const ALLOWED = new Set([
   'src/main/ai/egress.ts',

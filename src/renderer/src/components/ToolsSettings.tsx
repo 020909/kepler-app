@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
-import type { McpServerView } from '../../../shared/mcp';
+import type { McpPreset, McpServerView } from '../../../shared/mcp';
 import type { SkillPacksView, SkillUrlReview, SkillView } from '../../../shared/skills';
 import { useWorkbench } from '@renderer/state/workbench';
 import { refusalSentence } from '../../../shared/refusal';
@@ -19,23 +19,14 @@ import './tools-settings.css';
 type McpList = {
   readonly servers: readonly McpServerView[];
   readonly sentence: string;
-  readonly presets: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly transport: 'stdio' | 'http';
-    readonly url: string;
-    readonly description?: string;
-    readonly command?: string;
-    readonly args?: readonly string[];
-    readonly needsKey?: boolean;
-  }[];
+  readonly presets: readonly McpPreset[];
 };
 
 export function McpSection(): JSX.Element {
   const [list, setList] = useState<McpList | null>(null);
   const [refusal, setRefusal] = useState<{ id: string; sentence: string } | null>(null);
-  /** A hosted preset's token, held only until its Add is pressed; the main process puts it in the keychain. */
-  const [presetKey, setPresetKey] = useState('');
+  /** Each hosted preset's token, held only until its Add is pressed; the main process puts it in the keychain. */
+  const [presetKeys, setPresetKeys] = useState<Readonly<Record<string, string>>>({});
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   /** The open project: the filesystem connector is scoped to it and to nothing wider. */
   const projectRoot = useWorkbench((state) => state.root);
@@ -126,8 +117,8 @@ export function McpSection(): JSX.Element {
                       autoComplete="off"
                       aria-label={`${preset.name} API key`}
                       placeholder="API key"
-                      value={presetKey}
-                      onChange={(event) => setPresetKey(event.target.value)}
+                      value={presetKeys[preset.id] ?? ''}
+                      onChange={(event) => setPresetKeys((current) => ({ ...current, [preset.id]: event.target.value }))}
                     />
                   ) : null}
                   <Button
@@ -135,17 +126,17 @@ export function McpSection(): JSX.Element {
                     variant="outline"
                     type="button"
                     data-mcp-add={preset.id}
-                    disabled={(preset.command !== undefined && projectRoot === null) || (preset.needsKey === true && presetKey.trim() === '')}
+                    disabled={(preset.command !== undefined && projectRoot === null) || (preset.needsKey === true && (presetKeys[preset.id] ?? '').trim() === '')}
                     title={
                       preset.command !== undefined && projectRoot === null
                         ? 'Open a folder first: this server is scoped to it'
-                        : preset.needsKey === true && presetKey.trim() === ''
+                        : preset.needsKey === true && (presetKeys[preset.id] ?? '').trim() === ''
                           ? 'Paste the key first: the hosted server rejects an unauthenticated call'
                           : undefined
                     }
                     onClick={() => {
-                      const key = presetKey.trim();
-                      setPresetKey('');
+                      const key = (presetKeys[preset.id] ?? '').trim();
+                      setPresetKeys((current) => ({ ...current, [preset.id]: '' }));
                       act(
                         preset.id,
                         bridge!.mcpSave(

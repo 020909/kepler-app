@@ -7,7 +7,7 @@
  * capped while it is read, the manifest written beside the folders, and a hand-written skill that a
  * pack or a Remove must not touch.
  */
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -120,6 +120,31 @@ describe('packs', () => {
     expect((await installer.remove('hand-written')).ok).toBe(false);
     // The corrupt file is named, not replaced: replacing it would forget what may be removed.
     expect(await readFile(path.join(user, SKILL_MANIFEST), 'utf8')).toBe('{ not json');
+  });
+
+  it('restores every skill it replaced when a reinstall fails partway through', async () => {
+    const user = await folder('kepler-pack-user-');
+    const installer = new SkillInstaller({ user });
+    const pack = packById('lab-essentials');
+    expect(pack).not.toBeNull();
+    if (pack === null) return;
+    expect((await installer.installPack('lab-essentials')).ok).toBe(true);
+
+    const third = pack.skills[2]!;
+    const thirdFolder = path.join(user, third.id);
+    const before = await Promise.all(pack.skills.map((one) => readFile(path.join(user, one.id, 'SKILL.md'), 'utf8')));
+    await chmod(thirdFolder, 0o555);
+    try {
+      await expect(installer.installPack('lab-essentials')).rejects.toThrow();
+    } finally {
+      await chmod(thirdFolder, 0o755);
+    }
+
+    /** The first two files were rewritten before the third failed; a rollback puts their old text back. */
+    const after = await Promise.all(pack.skills.map((one) => readFile(path.join(user, one.id, 'SKILL.md'), 'utf8')));
+    expect(after).toEqual(before);
+    const manifest = JSON.parse(await readFile(path.join(user, SKILL_MANIFEST), 'utf8')) as { skills: { id: string }[] };
+    expect(manifest.skills.map((one) => one.id).sort()).toEqual(pack.skills.map((one) => one.id).sort());
   });
 
   it('names every pack it offers and every skill in it', async () => {
