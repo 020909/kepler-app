@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { Eye, SlidersHorizontal } from 'lucide-react';
 import { useWorkbench } from '@renderer/state/workbench';
+import { readStacks } from '@renderer/design/stacks';
 import { stationById } from '@renderer/design/shell';
 import { entryFromHash } from './expectation-fixtures';
 import { useKeplerStore } from '@renderer/state/store';
@@ -49,6 +50,8 @@ export function TrainStation(): JSX.Element {
   /** K31: watched training runs, each new checkpoint tested against the one before. */
   const watches = useWatches();
   const projectRoot = useWorkbench((state) => state.root);
+  const stacks = useMemo(() => readStacks(globalThis.localStorage), []);
+  const showDeploy = stacks === null || stacks.includes('lerobot');
   /** A resume from the shelf is a fit that carries the checkpoint's own path. */
   const resumeFrom = (cell: { readonly path: string }): void => {
     setResumed(cell.path);
@@ -302,6 +305,8 @@ export function TrainStation(): JSX.Element {
         </div>
       ) : (
         <>
+      {/* Launch: Deploy is a simulated SO-101 target, so a team that said it does not use LeRobot does not see it. */}
+      {!showDeploy ? null : (
       <div className="code-views" role="tablist" aria-label="Train views">
         <button
           type="button"
@@ -324,8 +329,9 @@ export function TrainStation(): JSX.Element {
           Deploy
         </button>
       </div>
+      )}
 
-      {view === 'deploy' ? (
+      {view === 'deploy' && showDeploy ? (
         <div data-train-view-body="deploy">
           <DeployStation
             state={deploy}

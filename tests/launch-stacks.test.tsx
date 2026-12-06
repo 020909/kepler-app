@@ -61,3 +61,26 @@ describe('Home with an answer (launch)', () => {
     localStorage.removeItem('kepler:stacks');
   });
 });
+
+describe('Train for a team that does not use LeRobot (launch)', () => {
+  it('offers no simulated SO-101 Deploy tab once they said so', async () => {
+    const { act } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const { TrainStation } = await import('../src/renderer/src/stations/train/TrainStation');
+    const { useWorkbench } = await import('../src/renderer/src/state/workbench');
+    useWorkbench.setState({ root: '/lab/project' } as never);
+    localStorage.setItem('kepler:stacks', JSON.stringify(['ros2']));
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    await act(async () => root.render(<TrainStation />));
+    expect(host.querySelector('[data-train-view="deploy"]')).toBeNull();
+    act(() => root.unmount());
+    localStorage.setItem('kepler:stacks', JSON.stringify(['lerobot']));
+    const again = createRoot(host);
+    await act(async () => again.render(<TrainStation />));
+    expect(host.querySelector('[data-train-view="deploy"]')).not.toBeNull();
+    act(() => again.unmount());
+    localStorage.removeItem('kepler:stacks');
+    useWorkbench.setState({ root: null } as never);
+  });
+});
