@@ -3,6 +3,7 @@ import type { DatasetQuality, EpisodeQuality } from '../../../../main/data/quali
 import { Database, FolderOpen, Import, Radio, Sparkles, type LucideIcon } from 'lucide-react';
 import './data.css';
 import { HubImport } from './HubImport';
+import { useDatasetStats } from './data-stats';
 import {
   NO_FILTER,
   applyFilter,
@@ -78,6 +79,8 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
   const flaggedCount = quality === null ? 0 : quality.episodes.filter((entry) => entry.flags.length > 0).length;
   const unit = quality !== null && /recordings/.test(quality.line) ? 'recordings' : 'episodes';
   const ranked = useMemo(() => new Map<number, { rank: number; quality: EpisodeQuality }>((quality?.episodes ?? []).map((entry, rank) => [entry.episode, { rank, quality: entry }])), [quality]);
+  /** One distribution per recorded joint, read from the first episode; empty until it answers. */
+  const stats = useDatasetStats(source);
   const [scrollTop, setScrollTop] = useState(0);
   const [excluded, setExcluded] = useState<readonly number[]>([]);
 
@@ -190,7 +193,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
           {[
             source.dataset.id.split('/').filter(Boolean).pop() ?? source.dataset.id,
             source.dataset.format,
-            `${source.dataset.episodes} episodes`,
+            `${source.dataset.episodes} episode${source.dataset.episodes === 1 ? '' : 's'}`,
             source.dataset.fps === null ? null : `${source.dataset.fps} fps`,
             source.dataset.robot,
             source.dataset.licence,
@@ -386,7 +389,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
               {quality.line}
             </p>
           )}
-          {quality === null || quality.episodes.every((entry) => entry.flags.length === 0) ? null : (
+          {quality === null || quality.episodes.every((entry) => entry.flags.length === 0) ? null : source.dataset.format === 'lerobot' ? (
             <button
               type="button"
               className="data-action"
@@ -396,6 +399,19 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
             >
               {`New version without ${quality.episodes.filter((entry) => entry.flags.length > 0).length} flagged`}
             </button>
+          ) : (
+            /**
+             * The button promised a LeRobot command that does not exist for MCAP, HDF5, RLDS or
+             * Zarr, and on an Intel Mac it did not exist for LeRobot either. A dataset this build
+             * can read but not rewrite says so instead of offering an edit it cannot make.
+             */
+            <p
+              className="data-none"
+              data-new-version-refused={source.dataset.format}
+              title={`Dropping flagged episodes writes a new LeRobot folder with LeRobot's own editor. This is a ${source.dataset.format} dataset, so Kepler reports the flags and leaves the files as they are.`}
+            >
+              {`No new version for ${source.dataset.format.toUpperCase()}`}
+            </p>
           )}
           {notice === null ? null : (
             <p className="data-none" data-data-notice="" title={notice}>
@@ -405,14 +421,35 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
         </div>
       </div>
 
-      <div className="data-stats" data-stats={source.stats.length}>
-        {source.stats.map((feature) => {
+      {stats.length === 0 ? null : (
+        <section className="data-distribution" data-distribution={stats.length}>
+          <h2 className="data-heading">Distribution</h2>
+          {/*
+            * On screen, because the numbers are 161 where the dataset holds 25,650 frames. The
+            * charts are one episode's own rows: a caption that did not say so would read as a
+            * summary of the corpus, and the hover says the same thing at length.
+            */}
+          <p
+            className="data-none"
+            data-distribution-scope="first-episode"
+            title="Each chart is every recorded value of one joint in the first episode, bucketed. It is what that file holds, not a sample of the other episodes."
+          >
+            First episode, by joint
+          </p>
+      <div className="data-stats" data-stats={stats.length}>
+        {stats.map((feature) => {
           const drawn = histogram(feature.feature, feature.values, feature.unit);
           return (
-            <figure key={feature.feature} className="data-histogram" data-histogram={feature.feature} data-unit={feature.unit}>
+            <figure
+              key={feature.feature}
+              className="data-histogram"
+              data-histogram={feature.feature}
+              data-unit={feature.unit}
+              title={`${feature.feature}: every recorded value of it in the first episode, bucketed. This is a distribution of what the file holds, not a sample of the corpus.`}
+            >
               <figcaption>
                 {drawn.sentence}
-                <span className="data-unit">{` (${feature.unit})`}</span>
+                {feature.unit === '' ? null : <span className="data-unit">{` (${feature.unit})`}</span>}
               </figcaption>
               <div className="data-bars">
                 {drawn.bins.map((bin, index) => (
@@ -423,6 +460,8 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
           );
         })}
       </div>
+        </section>
+      )}
 
       {importReading === null ? null : (
         <div className="data-import" data-import-format={importReading.format}>

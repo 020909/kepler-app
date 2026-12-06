@@ -11,8 +11,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataStation, type DataAction } from '../src/renderer/src/stations/data/DataStation.tsx';
-import { applyFilter, emptyCopy, readImport, visibleWindow, type DataSource, type EpisodeRow } from '../src/renderer/src/stations/data/data.ts';
+import { applyFilter, emptyCopy, readImport, visibleWindow, type DataReady, type DataSource, type EpisodeRow } from '../src/renderer/src/stations/data/data.ts';
 import type { DatasetRecord } from '../src/main/data/datasets.ts';
+import type { DatasetQuality } from '../src/main/data/quality.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -35,7 +36,8 @@ function episodes(count: number): EpisodeRow[] {
   }));
 }
 
-const SOURCE: DataSource = {
+/** Typed as the ready record so a test can vary one field without rebuilding the whole source. */
+const SOURCE: DataReady = {
   status: 'ready',
   dataset: DATASET,
   root: '/lab/datasets/pick-cup',
@@ -51,6 +53,31 @@ const SOURCE: DataSource = {
   ],
 };
 
+/** One episode measured and flagged, so the write actions have something to act on. */
+const QUALITY: DatasetQuality = {
+  root: '/lab/datasets/pick-cup',
+  fps: 30,
+  unread: 0,
+  line: '1 of 40 episodes flagged',
+  sentence: 'one episode ends with an idle tail',
+  episodes: [
+    {
+      episode: 0,
+      frames: 100,
+      seconds: 100 / 30,
+      idleHeadSeconds: 0,
+      idleTailSeconds: 3.8,
+      frozenJoints: [],
+      sparc: null,
+      highFreqShare: null,
+      gaps: 0,
+      saturatedShare: 0,
+      score: 0.9,
+      flags: [{ code: 'idle', line: '3.8 s idle tail', sentence: 'the arm holds still for the last 3.8 s', weight: 0.9, at: 2.6 }],
+    },
+  ],
+};
+
 let container: HTMLDivElement;
 let root: Root;
 
@@ -63,6 +90,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  delete (window as unknown as { kepler?: unknown }).kepler;
 });
 
 const render = (source: DataSource, onAction?: (action: DataAction) => void, importFiles: readonly string[] | null = null): void => {
@@ -254,6 +282,70 @@ describe('the window arithmetic', () => {
     const bottom = visibleWindow({ rows: 1000, scrollTop: 25_900, viewportHeight: 312, rowHeight: 26 });
     expect(bottom.end).toBe(1000);
     expect(bottom.start).toBeGreaterThan(900);
+  });
+});
+
+describe('the distributions a folder actually holds', () => {
+  it('reads the first episode through the channel when the source carries no statistics', async () => {
+    (window as unknown as { kepler: unknown }).kepler = {
+      dataEpisode: async () => ({
+        episode: 0,
+        timestamps: [0, 0.1, 0.2],
+        states: [
+          [0.1, 0.2],
+          [0.3, 0.4],
+          [0.5, 0.6],
+        ],
+        actions: [
+          [0, 0],
+          [0, 0],
+          [0, 0],
+        ],
+      }),
+    };
+    render({ ...SOURCE, stats: [] });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    /** One figure per recorded joint, named by position because the export names none. */
+    expect(container.querySelectorAll('[data-histogram]')).toHaveLength(2);
+    expect(container.querySelector('[data-histogram="joint 1"]')).not.toBeNull();
+    /** No invented unit: the figure carries an empty one and the caption prints none. */
+    expect(container.querySelector('[data-histogram="joint 1"]')?.getAttribute('data-unit')).toBe('');
+    expect(container.querySelector('[data-histogram="joint 1"]')?.textContent).not.toContain('()');
+  });
+
+  it('leaves the section empty when the folder cannot answer, rather than drawing a guess', async () => {
+    render({ ...SOURCE, stats: [] });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(container.querySelectorAll('[data-histogram]')).toHaveLength(0);
+  });
+});
+
+describe('what the station offers to write', () => {
+  it('offers a new version only for LeRobot, and says so in the format it has', () => {
+    act(() => {
+      root.render(<DataStation source={SOURCE} quality={QUALITY} />);
+    });
+    expect(container.querySelector('[data-new-version]')).not.toBeNull();
+
+    act(() => {
+      root.render(<DataStation source={{ ...SOURCE, dataset: { ...SOURCE.dataset, format: 'mcap' } }} quality={QUALITY} />);
+    });
+    expect(container.querySelector('[data-new-version]')).toBeNull();
+    expect(container.querySelector('[data-new-version-refused]')?.getAttribute('data-new-version-refused')).toBe('mcap');
+    expect(container.querySelector('[data-new-version-refused]')?.textContent).toBe('No new version for MCAP');
+  });
+
+  it('counts one episode as one episode', () => {
+    render({ ...SOURCE, dataset: { ...SOURCE.dataset, episodes: 1 }, episodes: SOURCE.episodes.slice(0, 1) });
+    const identity = container.querySelector('[data-dataset-id]')?.textContent ?? '';
+    expect(identity).toContain('1 episode');
+    expect(identity).not.toContain('1 episodes');
   });
 });
 

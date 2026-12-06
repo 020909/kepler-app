@@ -809,7 +809,11 @@ export function LoopStation(): JSX.Element {
           <div className="loop-result-column">
             {result === null ? (
               <div className="loop-absent" data-loop-result="none">
-                <SceneSketch sentence={asked ?? (sentence === '' ? PLACEHOLDER : sentence)} example={asked === null && sentence === ''} />
+                <SceneSketch
+                  sentence={asked ?? (sentence === '' ? PLACEHOLDER : sentence)}
+                  example={asked === null && sentence === ''}
+                  arm={tailored?.simDemos === true ? 'SO-101' : 'reference arm'}
+                />
               </div>
             ) : (
               <section className="loop-result" data-loop-result="present" aria-label="the result">

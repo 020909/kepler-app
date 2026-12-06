@@ -163,13 +163,18 @@ export function histogram(feature: string, values: readonly number[], unit: stri
     const bin = bins[at]!;
     bins[at] = { ...bin, count: bin.count + 1 };
   }
+  /**
+   * The unit rides in the sentence as well as in the caption, so a reader who copies the sentence
+   * keeps it. A dataset that declares no unit (a joint position in an export that records none)
+   * prints no unit at all rather than an empty pair of commas claiming there is one.
+   */
+  const said = unit === '' ? '' : ` ${unit}`;
   return {
     feature,
     unit,
     bins,
     largest: Math.max(...bins.map((bin) => bin.count)),
-    /** The unit is in the sentence as well as in the caption, so a reader who copies the sentence keeps it. */
-    sentence: `${feature}: ${values.length} values in ${unit}, ${low.toFixed(3)} to ${high.toFixed(3)} ${unit}, mean ${mean.toFixed(3)} ${unit}`,
+    sentence: `${feature}: ${values.length} values${said === '' ? '' : ` in${said}`}, ${low.toFixed(3)} to ${high.toFixed(3)}${said}, mean ${mean.toFixed(3)}${said}`,
   };
 }
 

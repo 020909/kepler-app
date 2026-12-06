@@ -71,7 +71,7 @@ function Dimension({
   );
 }
 
-function Drawing({ plan }: { plan: ScenePlan }): JSX.Element {
+function Drawing({ plan, arm }: { plan: ScenePlan; arm: string }): JSX.Element {
   const table = plan.objects.find((object) => object.id === 'table');
   const cup = plan.objects.find((object) => object.prim === 'cup');
   const drawer = plan.objects.find((object) => object.id === 'drawer');
@@ -128,7 +128,7 @@ function Drawing({ plan }: { plan: ScenePlan }): JSX.Element {
         </text>
       )}
       <text x={base[0] + 20} y={base[1] - 8} fill="#7E8085" fontFamily="monospace" fontSize="8" letterSpacing="0.08em">
-        SO-101
+        {arm}
       </text>
 
       {cup === undefined || drawer === undefined ? null : (
@@ -153,7 +153,13 @@ function Drawing({ plan }: { plan: ScenePlan }): JSX.Element {
  * published reach. The caption says so, because a drawing this specific is otherwise easy to
  * mistake for evidence.
  */
-export function SceneSketch({ sentence, example = false }: { sentence: string; example?: boolean }): JSX.Element {
+/**
+ * `arm` names the reach circle. It is the SO-101 only when the person said they work with the
+ * simulated demos: a ROS 2 or Isaac team's Home should not open on somebody else's robot, and the
+ * circle is the model's published reach either way, so "reference arm" is the truthful label for
+ * a plan drawn for a team whose own arm this build does not carry.
+ */
+export function SceneSketch({ sentence, example = false, arm = 'reference arm' }: { sentence: string; example?: boolean; arm?: string }): JSX.Element {
   const plan = useMemo(() => {
     try {
       return planFromSentence(sentence).plan;
@@ -180,7 +186,7 @@ export function SceneSketch({ sentence, example = false }: { sentence: string; e
       </div>
       <svg viewBox="0 0 420 300" role="img" aria-label={`Top-down plan: ${plan.objects.map((object) => object.label).join(', ')}`}>
         <rect x="0" y="0" width="420" height="300" fill="transparent" />
-        <Drawing plan={plan} />
+        <Drawing plan={plan} arm={arm} />
       </svg>
       <figcaption>
         {example ? 'the placeholder, drawn' : 'drawn from the sentence'} · metres, top view · not a render
