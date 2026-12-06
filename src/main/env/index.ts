@@ -148,7 +148,7 @@ export async function resolvePhysicsInterpreter(options: {
   const chosen = await findBase(BASE_CANDIDATES);
   if (chosen === null) {
     throw new Error(
-      'physics mode needs an interpreter with mujoco, this machine has no environment that has one, and none of the base interpreters tried is in the window this build supports. Install a Python between 3.10 and 3.13 and run the build again.',
+      'physics mode needs an interpreter with mujoco, this machine has no environment that has one, and none of the base interpreters tried is in the window this build supports. Install a Python between 3.10 and 3.13 (Homebrew or python.org) and run the build again.',
     );
   }
   /**
@@ -274,6 +274,10 @@ export const BASE_CANDIDATES: readonly string[] = [
   '/opt/homebrew/bin/python3.13',
   '/opt/homebrew/bin/python3.12',
   '/opt/homebrew/bin/python3.11',
+  /** python.org installs here, outside both Homebrew prefixes, and the package is common. */
+  '/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13',
+  '/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12',
+  '/Library/Frameworks/Python.framework/Versions/3.11/bin/python3.11',
   '/usr/local/bin/python3',
   '/usr/bin/python3',
 ];

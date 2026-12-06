@@ -462,6 +462,7 @@
     <ul>
       <li><strong>macOS 13 or newer</strong>, on Apple Silicon or Intel. Both builds record a 13.0 minimum, and the Intel build is the one to take on an Intel Mac.</li>
       <li><strong>No Node, no pnpm, nothing to compile.</strong> The dmg carries everything the app starts with.</li>
+      <li><strong>Physics needs Python 3.10–3.13.</strong> The dmg does not carry an interpreter. On the first physics use, Kepler builds its MuJoCo environment from one already installed from Homebrew or python.org; Apple's built-in Python 3.9 is refused by name. Everything outside physics runs without it.</li>
       <li><strong>No account to open a project or a dataset.</strong> Model tests run on your own free Kaggle account, with your own quota, because Kepler has no servers of its own.</li>
       <li><strong>No telemetry, no cloud model.</strong> A model test or dataset fetch sends only what its chosen service needs: Hugging Face, your Kaggle account, or a host you name. Report a problem writes a zip into your home folder and waits for you to send it.</li>
     </ul>

@@ -110,6 +110,33 @@ describe('building it', () => {
     expect(await usableEnvironment(workspace)).toBe(one);
   });
 
+  it('rejects both callers when the shared build fails, then lets a later caller retry', async () => {
+    let installs = 0;
+    const flaky: CommandRunner = async (_command, args) => {
+      if (args[0] === '-m' && args[1] === 'venv') {
+        const staging = args[2]!;
+        await mkdir(path.join(staging, 'bin'), { recursive: true });
+        await writeFile(path.join(staging, 'bin', 'python'), '', 'utf8');
+        return;
+      }
+      if (args[1] === 'pip') {
+        installs += 1;
+        if (installs === 1) throw new Error('the network is gone');
+        return;
+      }
+      throw new Error(`unexpected command ${command} ${args.join(' ')}`);
+    };
+
+    const first = buildEnvironment({ root: workspace, base, run: flaky });
+    const second = buildEnvironment({ root: workspace, base, run: flaky });
+    await expect(Promise.all([first, second])).rejects.toThrow('the network is gone');
+    expect(await usableEnvironment(workspace)).toBeNull();
+
+    const python = await buildEnvironment({ root: workspace, base, run: flaky });
+    expect(installs).toBe(2);
+    expect(await usableEnvironment(workspace)).toBe(python);
+  });
+
   it('refuses to build from an interpreter that does not exist, and creates nothing', async () => {
     const log: string[][] = [];
     await expect(
@@ -229,6 +256,7 @@ describe('choosing an interpreter by asking', () => {
 
   it('looks where a Mac keeps its pythons, newest usable first', () => {
     expect(BASE_CANDIDATES[0]).toContain('python3.13');
+    expect(BASE_CANDIDATES.some((candidate) => candidate.includes('/Library/Frameworks/Python.framework/Versions/3.12/'))).toBe(true);
     expect(BASE_CANDIDATES.at(-1)).toBe('/usr/bin/python3');
   });
 });

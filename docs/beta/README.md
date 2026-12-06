@@ -10,6 +10,8 @@ This build is 0.9.0-beta.1 at commit 5af736556, built on 6 December 2026 from a 
 2. Open it and drag **Kepler** into **Applications**.
 3. Open Kepler. The beta is not notarized by Apple, so macOS refuses the first time. Open **System Settings → Privacy & Security**, press **Open Anyway** next to Kepler, and confirm. From then on it opens normally.
 
+**Physics needs Python 3.10–3.13.** The dmg does not carry an interpreter. The first time you choose physics, Kepler builds a MuJoCo environment from a Python already on the Mac (Homebrew or python.org). Apple's built-in `/usr/bin/python3` is 3.9 and is refused by name; everything outside physics still runs without it.
+
 Model tests run on your own free Kaggle account: add your Kaggle username and API key (kaggle.com → Settings → API) in Kepler's Settings → Kaggle. Opening data needs nothing.
 
 <details><summary>Or run from source (for contributors)</summary>

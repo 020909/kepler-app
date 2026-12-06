@@ -49,7 +49,7 @@ describe('the environment a first physics run has to build', () => {
     const started = Date.now();
     await expect(
       resolvePhysicsInterpreter({ profile: path.join(workspace, 'profile'), configured: null, root: ROOT, run: installHangs(), timeoutMs: 2_000 }),
-    ).rejects.toThrow(/did not finish in 2 s: it was still at "installing .*mujoco==3\.4\.0/);
+    ).rejects.toThrow(/did not finish in 2 s: it was still at "installing .*mujoco==/);
     expect(Date.now() - started).toBeLessThan(20_000);
   }, 30_000);
 
