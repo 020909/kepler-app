@@ -2,14 +2,20 @@
 
 Thank you for trying Kepler. It is free, it runs on your Mac, and nothing leaves your machine unless you send it. This is an early build: please tell us what breaks, what is slow and what confuses you.
 
-## Install (macOS, from source, about 5 minutes)
+## Install (macOS, about 2 minutes)
 
-You need Node 20.19 or newer, pnpm, and Rust (for the small statistics helper).
+1. Download the dmg for your Mac from the link in your invite: **Kepler-arm64.dmg** for Apple Silicon (M1 and later), **Kepler-x64.dmg** for Intel. Not sure? Apple menu → About This Mac: "Chip: Apple M…" means Apple Silicon.
+2. Open it and drag **Kepler** into **Applications**.
+3. Open Kepler. The beta is not notarized by Apple, so macOS refuses the first time. Open **System Settings → Privacy & Security**, press **Open Anyway** next to Kepler, and confirm. From then on it opens normally.
+
+Model tests run on your own free Kaggle account: add your Kaggle username and API key (kaggle.com → Settings → API) in Kepler's Settings → Kaggle. Opening data needs nothing.
+
+<details><summary>Or run from source (for contributors)</summary>
+
+You need Node 20.19 or newer, pnpm and Rust (for the small statistics helper).
 
 ```sh
-# Rust, once, if you do not have it (https://rustup.rs)
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # once, if you have no Rust
 git clone <the repository link in your invite> kepler
 cd kepler
 pnpm install
@@ -17,9 +23,8 @@ pnpm stats:build
 pnpm dev
 ```
 
-The first `pnpm dev` downloads Electron (about 100 MB) and takes a minute; later starts take seconds. Linux and Windows are not supported in this beta.
-
-If you were sent `Kepler.dmg` instead: drag Kepler to Applications and open it. The build is not signed, so macOS refuses it the first time; open **System Settings → Privacy & Security**, press **Open Anyway** next to Kepler, and confirm.
+The first `pnpm dev` downloads Electron (about 100 MB). Linux and Windows are not supported in this beta.
+</details>
 
 ## Three things to try
 

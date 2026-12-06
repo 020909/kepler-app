@@ -21,8 +21,41 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const dist = path.join(root, 'dist');
-const appPath = path.join(dist, 'Kepler.app');
-const dmgPath = path.join(dist, 'Kepler.dmg');
+/**
+ * Launch: `--arch arm64` builds for Apple Silicon on any Mac (the official Electron runtime for that
+ * arch, the stats sidecar cross-compiled, an ad-hoc signature, since Apple Silicon will not run arm64
+ * code with none). With no flag it is this Mac's own arch and the file names are as before.
+ */
+const archAt = process.argv.indexOf('--arch');
+const arch = archAt >= 0 ? process.argv[archAt + 1] : process.arch;
+if (arch !== 'arm64' && arch !== 'x64') {
+  console.error(`package: --arch is arm64 or x64, not ${String(arch)}`);
+  process.exit(1);
+}
+const named = archAt >= 0;
+const appPath = path.join(dist, named ? `Kepler-${arch}.app` : 'Kepler.app');
+const dmgPath = path.join(dist, named ? `Kepler-${arch}.dmg` : 'Kepler.dmg');
+const ELECTRON_VERSION = '45.4.1';
+
+/** The official Electron runtime for another arch, from Electron's own GitHub release, cached. */
+async function foreignElectron(target) {
+  const cache = path.join(process.env['HOME'] ?? tmpdir(), '.cache', 'kepler-electron', `${ELECTRON_VERSION}-darwin-${target}`);
+  const app = path.join(cache, 'Electron.app');
+  if (await exists(app)) return app;
+  await mkdir(cache, { recursive: true });
+  const zip = path.join(cache, 'electron.zip');
+  const url = `https://github.com/electron/electron/releases/download/v${ELECTRON_VERSION}/electron-v${ELECTRON_VERSION}-darwin-${target}.zip`;
+  console.log(`package: fetching the Electron ${ELECTRON_VERSION} runtime for ${target} from ${url}`);
+  await run('curl', ['-fsSL', '-o', zip, url]);
+  const sums = path.join(cache, 'SHASUMS256.txt');
+  await run('curl', ['-fsSL', '-o', sums, `https://github.com/electron/electron/releases/download/v${ELECTRON_VERSION}/SHASUMS256.txt`]);
+  const want = (await readFile(sums, 'utf8')).split('\n').find((line) => line.endsWith(`electron-v${ELECTRON_VERSION}-darwin-${target}.zip`))?.split(/\s+/)[0];
+  const got = (await run('shasum', ['-a', '256', zip])).stdout.trim().split(/\s+/)[0];
+  if (want === undefined || want !== got) throw new Error(`the Electron zip's checksum does not match Electron's own list (${got} vs ${String(want)})`);
+  await run('ditto', ['-x', '-k', zip, cache]);
+  await rm(zip, { force: true });
+  return app;
+}
 
 /**
  * What stays out of the bundle. `.pnpm` does **not**, and that was the first thing this
@@ -37,6 +70,61 @@ async function exists(target) {
     () => true,
     () => false,
   );
+}
+
+/**
+ * Launch: the packages the built main process loads at runtime (everything else is bundled into
+ * out/ by electron-vite). The dmg carries these and their dependencies, not the 900 MB of dev tools.
+ * Found by reading out/main's bare imports; `--full-modules` ships everything as before.
+ */
+const RUNTIME = ['better-sqlite3', 'node-pty', 'h5wasm', 'hyparquet', 'hash-wasm', 'yaml', '@modelcontextprotocol/sdk', '@mcap/core', '@mcap/nodejs', '@mcap/support', '@foxglove/rosmsg', '@foxglove/rosmsg2-serialization'];
+
+/** Every package directory the runtime set needs, through pnpm's links, resolved like Node would. */
+async function runtimeClosure(modules) {
+  const { realpath } = await import('node:fs/promises');
+  const seen = new Set();
+  const queue = [];
+  for (const name of RUNTIME) queue.push(await realpath(path.join(modules, name)));
+  while (queue.length > 0) {
+    const dir = queue.pop();
+    if (seen.has(dir)) continue;
+    seen.add(dir);
+    const manifest = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'));
+    const deps = { ...(manifest.dependencies ?? {}), ...(manifest.optionalDependencies ?? {}) };
+    for (const dep of Object.keys(deps)) {
+      // pnpm links a package's dependencies beside it: <store>/node_modules/<dep>.
+      // The node_modules folder this package sits in: two levels up for a scoped name.
+      const at = String(manifest.name ?? '').includes('/') ? path.dirname(path.dirname(dir)) : path.dirname(dir);
+      const candidates = [path.join(at, dep), path.join(modules, dep)];
+      for (const candidate of candidates) {
+        if (await exists(path.join(candidate, 'package.json'))) {
+          queue.push(await realpath(candidate));
+          break;
+        }
+      }
+    }
+  }
+  return seen;
+}
+
+async function copyRuntimeClosure(from, to) {
+  const closure = await runtimeClosure(from);
+  const store = path.join(from, '.pnpm');
+  const entries = new Set();
+  for (const dir of closure) {
+    const relative = path.relative(store, dir);
+    if (!relative.startsWith('..')) entries.add(relative.split(path.sep)[0]);
+  }
+  await mkdir(path.join(to, '.pnpm'), { recursive: true });
+  for (const entry of entries) {
+    await cp(path.join(store, entry), path.join(to, '.pnpm', entry), { recursive: true, verbatimSymlinks: true });
+  }
+  for (const name of RUNTIME) {
+    const link = path.join(from, name);
+    await mkdir(path.dirname(path.join(to, name)), { recursive: true });
+    await cp(link, path.join(to, name), { verbatimSymlinks: true });
+  }
+  return entries.size;
 }
 
 async function copyRuntimeModules(from, to) {
@@ -69,8 +157,8 @@ async function main() {
    * reads like a broken repository rather than a download that has not happened. Resolving the
    * module is the download: `electron`'s own entry point calls `install.js` when `dist/` is absent.
    */
-  const electronApp = path.join(root, 'node_modules/electron/dist/Electron.app');
-  if (!(await exists(electronApp))) {
+  const electronApp = arch === process.arch ? path.join(root, 'node_modules/electron/dist/Electron.app') : await foreignElectron(arch);
+  if (arch === process.arch && !(await exists(electronApp))) {
     console.log('package: the Electron runtime is not on disk, fetching it');
     try {
       createRequire(path.join(root, 'package.json'))('electron');
@@ -145,6 +233,12 @@ async function main() {
   await rm(resources, { recursive: true, force: true });
   await mkdir(resources, { recursive: true });
   await cp(path.join(root, 'out'), path.join(resources, 'out'), { recursive: true });
+  if (arch !== process.arch) {
+    // The stats sidecar for that arch (rustup target add aarch64-apple-darwin / x86_64-apple-darwin once).
+    const triple = arch === 'arm64' ? 'aarch64-apple-darwin' : 'x86_64-apple-darwin';
+    await run('cargo', ['build', '--release', '--target', triple, '--manifest-path', path.join(root, 'sidecar/Cargo.toml')]);
+    await cp(path.join(root, 'sidecar/target', triple, 'release/kepler-stats'), path.join(resources, 'out/sidecar/kepler-stats'));
+  }
   /**
    * The runner travels with the application. A dmg without `sim/` opens a window and can start
    * nothing, and the person holding it has no way to know why.
@@ -159,7 +253,12 @@ async function main() {
    * and a bundle without it is a bundle whose signing button opens nothing.
    */
   await cp(path.join(root, 'bin'), path.join(resources, 'bin'), { recursive: true });
-  await copyRuntimeModules(path.join(root, 'node_modules'), path.join(resources, 'node_modules'));
+  if (process.argv.includes('--full-modules')) {
+    await copyRuntimeModules(path.join(root, 'node_modules'), path.join(resources, 'node_modules'));
+  } else {
+    const count = await copyRuntimeClosure(path.join(root, 'node_modules'), path.join(resources, 'node_modules'));
+    console.log(`package: ${count} runtime packages (of the repository's full node_modules)`);
+  }
   await writeFile(
     path.join(resources, 'package.json'),
     `${JSON.stringify({ name: 'kepler', version, main: 'out/main/index.js' }, null, 2)}\n`,
@@ -176,6 +275,10 @@ async function main() {
    * is what makes the dmg an install: without it the person has to know to drag the app, and the
    * K18 audit found exactly that omission.
    */
+  // An ad-hoc signature (no certificate, no account): Apple Silicon refuses arm64 code with none, and
+  // renaming the executable and editing Info.plist broke Electron's own.
+  await run('codesign', ['--force', '--deep', '--sign', '-', appPath]);
+
   const rw = path.join(dist, 'Kepler-rw.dmg');
   const mount = await mkdtemp(path.join(tmpdir(), 'kepler-mnt-'));
   await rm(dmgPath, { force: true });
@@ -192,11 +295,11 @@ async function main() {
   await rm(rw, { force: true });
 
   const digest = (await run('shasum', ['-a', '256', dmgPath])).stdout.trim().split(/\s+/)[0];
-  await writeFile(`${dmgPath}.sha256`, `${digest}  Kepler.dmg\n`);
+  await writeFile(`${dmgPath}.sha256`, `${digest}  ${path.basename(dmgPath)}\n`);
 
   const size = (await stat(dmgPath)).size;
   console.log(`package: ${path.relative(root, appPath)}`);
-  console.log(`package: ${path.relative(root, dmgPath)} (${Math.round(size / 1_000_000)} MB, unsigned)`);
+  console.log(`package: ${path.relative(root, dmgPath)} (${Math.round(size / 1_000_000)} MB, ${arch}, ad-hoc signed, not notarized)`);
   console.log(`package: sha256 ${digest}`);
   console.log(`package: version ${version} · commit ${commit}${dirty ? ' (working tree has uncommitted changes)' : ''} · built ${builtAt}`);
 }

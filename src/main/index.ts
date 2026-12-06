@@ -187,7 +187,26 @@ async function runSmoke(): Promise<void> {
       } catch (error) {
         sqliteError = String((error as Error).message ?? error);
       }
-      mark('loaded', { windowReadyMs: Date.now() - started, sqlite, sqliteError, profile: PROFILE });
+      /**
+       * Launch: a packaged build also opens real data the way Data does: the shipped ROS 2 example
+       * (MCAP readers, the quality ranking, one camera frame), so a dmg missing a runtime package
+       * fails here instead of on a stranger's Mac.
+       */
+      let data: Record<string, unknown> = {};
+      try {
+        const root = join(app.getAppPath(), 'examples', 'datasets', 'ros2-arm-takes');
+        const { openDataset } = await import('./ipc/helpers.ts');
+        const { anyDatasetQuality } = await import('./data/any.ts');
+        const { mcapFiles, mcapFrameAt } = await import('./data/mcap.ts');
+        const index = await openDataset(root);
+        const quality = await anyDatasetQuality(root);
+        const files = await mcapFiles(root);
+        const frame = files[0] === undefined ? null : await mcapFrameAt(files[0], 1);
+        data = { episodes: index.episodes.length, ranked: quality.episodes.length, frameBytes: frame?.bytes.length ?? 0 };
+      } catch (error) {
+        data = { dataError: String((error as Error).message ?? error) };
+      }
+      mark('loaded', { windowReadyMs: Date.now() - started, sqlite, sqliteError, profile: PROFILE, ...data });
       app.quit();
     })();
   });

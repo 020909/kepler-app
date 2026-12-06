@@ -70,7 +70,8 @@
     "demo:generate": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-demo.ts",
     "probe:generated": "electron scripts/probe-generated.mjs",
     "record:takes": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/record-takes.ts",
-    "beta:measure": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/beta-measure.mjs"
+    "beta:measure": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/beta-measure.mjs",
+    "package:beta": "pnpm build && pnpm stats:build && node scripts/package.mjs --arch arm64 && node scripts/package.mjs --arch x64"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
