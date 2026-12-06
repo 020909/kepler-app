@@ -264,9 +264,10 @@ async function main() {
     `${JSON.stringify({ name: 'kepler', version, main: 'out/main/index.js' }, null, 2)}\n`,
   );
   /**
-   * The build's identity, beside the code that reports it. `dirty` is not decoration: a bundle made
-   * from a tree with uncommitted changes cannot be reproduced from its commit, and the About panel is
-   * the only place a person would ever find that out.
+   * The build's identity, beside the code that reports it: `app.getAppPath()` in a packaged app is
+   * exactly this folder, which is where `src/main/index.ts` reads it from. `dirty` is not
+   * decoration: a bundle made from a tree with uncommitted changes cannot be reproduced from its
+   * commit, and the About panel is the only place a person would ever find that out.
    */
   await writeFile(path.join(resources, 'build-info.json'), `${JSON.stringify({ version, commit, builtAt, dirty }, null, 2)}\n`);
 

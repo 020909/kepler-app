@@ -39,17 +39,16 @@ export function RecordingFrame(props: {
   useEffect(() => {
     if (!playing) return undefined;
     const timer = setInterval(() => {
-      setAt((previous) => {
-        const next = round(previous + STEP);
-        if (next >= length) {
-          setPlaying(false);
-          return length;
-        }
-        return next;
-      });
+      /** The updater only computes: stopping is an effect of `at` reaching the end, not a state
+       * change inside another state's updater (React may run an updater twice). */
+      setAt((previous) => Math.min(length, round(previous + STEP)));
     }, TICK_MS);
     return () => clearInterval(timer);
   }, [playing, length]);
+
+  useEffect(() => {
+    if (playing && at >= length) setPlaying(false);
+  }, [playing, at, length]);
 
   useEffect(() => {
     if (props.root === null || props.episode === null || typeof bridge?.dataFrame !== 'function') return undefined;

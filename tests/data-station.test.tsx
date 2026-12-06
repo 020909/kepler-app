@@ -11,7 +11,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataStation, type DataAction } from '../src/renderer/src/stations/data/DataStation.tsx';
-import { applyFilter, emptyCopy, readImport, visibleWindow, type DataReady, type DataSource, type EpisodeRow } from '../src/renderer/src/stations/data/data.ts';
+import { applyFilter, emptyCopy, histogram, readImport, visibleWindow, type DataReady, type DataSource, type EpisodeRow } from '../src/renderer/src/stations/data/data.ts';
 import type { DatasetRecord } from '../src/main/data/datasets.ts';
 import type { DatasetQuality } from '../src/main/data/quality.ts';
 
@@ -46,10 +46,6 @@ const SOURCE: DataReady = {
     { code: 'ACTION_OUTLIER', severity: 'warning', episode: 12, frame: 88, reason: '2 of 4,000 action values are beyond 6 sigma (0.05%)' },
     { code: 'DEAD_CAMERA', severity: 'warning', episode: 7, frame: null, reason: 'the video track variance is 0.002, below 0.01' },
     { code: 'JOINT_LIMIT', severity: 'error', episode: 31, frame: 5, reason: '1 of 120 positions are outside -0.5..0.5' },
-  ],
-  stats: [
-    { feature: 'observation.state', unit: 'radians', values: [-1, -0.5, 0, 0.5, 1, 0.25] },
-    { feature: 'action', unit: 'radians', values: [0, 0.1, 0.2, 0.3] },
   ],
 };
 
@@ -107,7 +103,9 @@ describe('K11.13 the Data station has a list, a filter, an audit, a slice and st
     expect(container.querySelectorAll('[data-episode-row]').length).toBeGreaterThan(0);
     expect(container.querySelector('[data-audit-rows="3"]')).not.toBeNull();
     expect(container.querySelector('[data-slice-count]')).not.toBeNull();
-    expect(container.querySelectorAll('[data-histogram]').length).toBe(2);
+    /** The distributions are read from the folder's rows, so they arrive through the channel
+     * (the two tests below prove that); in this render there is no bridge, so the section waits. */
+    expect(container.querySelectorAll('[data-histogram]').length).toBe(0);
   });
 });
 
@@ -182,16 +180,22 @@ describe('K11.16 the slice builder saves the filtered ids, not the whole dataset
   });
 });
 
-describe('K11.17 the statistics always show their unit', () => {
-  it('prints the unit in the caption and on the figure', () => {
-    render(SOURCE);
-    const figure = container.querySelector('[data-histogram="observation.state"]');
-    expect(figure?.getAttribute('data-unit')).toBe('radians');
-    expect(figure?.textContent).toContain('radians');
-    expect(figure?.querySelectorAll('[data-bar-count]').length).toBe(12);
-    /** A feature with no values says so instead of drawing an empty axis. */
-    const flat = container.querySelector('[data-histogram="action"]');
-    expect(flat?.textContent).toContain('radians');
+describe('K11.17 a distribution names what it counts, and claims no unit it was not given', () => {
+  /**
+   * The units this test used to print came from a fixture, not from any dataset: no reader declares
+   * a unit for a joint, so the figure now carries an empty one and the caption prints nothing. The
+   * rule the test holds is the same one: a unit that is declared is printed, and one that is not is
+   * never rendered as an empty pair of marks pretending to be a unit.
+   */
+  it('prints the unit when one is declared, and no unit at all when none is', () => {
+    const declared = histogram('observation.state', [-1, -0.5, 0, 0.5, 1, 0.25], 'radians');
+    expect(declared.sentence).toContain('6 values in radians');
+    expect(declared.sentence).toContain('radians');
+    expect(declared.largest).toBeGreaterThan(0);
+
+    const undeclared = histogram('joint 1', [0, 1, 2], '');
+    expect(undeclared.sentence).toBe('joint 1: 3 values, 0.000 to 2.000, mean 1.000');
+    expect(undeclared.sentence).not.toContain('()');
   });
 });
 
@@ -303,7 +307,7 @@ describe('the distributions a folder actually holds', () => {
         ],
       }),
     };
-    render({ ...SOURCE, stats: [] });
+    render(SOURCE);
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -318,7 +322,7 @@ describe('the distributions a folder actually holds', () => {
   });
 
   it('leaves the section empty when the folder cannot answer, rather than drawing a guess', async () => {
-    render({ ...SOURCE, stats: [] });
+    render(SOURCE);
     await act(async () => {
       await Promise.resolve();
     });

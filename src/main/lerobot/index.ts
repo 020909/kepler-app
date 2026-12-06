@@ -636,13 +636,45 @@ export function dataFilePath(info: DatasetInfo, chunk: number, file: number): st
  * A dataset with a single chunk has a base of 0, which is why a hand-written fixture never showed
  * the defect: the global index and the file index were the same number.
  */
-export function chunkFileBase(index: DatasetIndex, file: string): number {
-  let base = Number.POSITIVE_INFINITY;
-  for (const episode of index.episodes) {
-    if (dataFilePath(index.info, episode.dataChunk, episode.dataFile) !== file) continue;
-    base = Math.min(base, episode.datasetFrom);
+/** One data file's episodes in index order, with the dataset index its first row sits at. */
+interface FileRows {
+  readonly base: number;
+  readonly episodes: readonly Episode[];
+}
+
+/**
+ * Built once per parsed index, because the question is asked once per episode.
+ *
+ * Expanding a path template per episode per caller is fine for a fixture and quadratic for a
+ * 10,000-episode export: the query scorer asks about every episode, and each answer used to walk
+ * the whole list again.
+ */
+const fileRows = new WeakMap<DatasetIndex, ReadonlyMap<string, FileRows>>();
+
+function fileRowsOf(index: DatasetIndex): ReadonlyMap<string, FileRows> {
+  const known = fileRows.get(index);
+  if (known !== undefined) return known;
+  const built = new Map<string, { base: number; episodes: Episode[] }>();
+  for (const episode of [...index.episodes].sort((a, b) => a.index - b.index)) {
+    const file = dataFilePath(index.info, episode.dataChunk, episode.dataFile);
+    const entry = built.get(file);
+    if (entry === undefined) built.set(file, { base: episode.datasetFrom, episodes: [episode] });
+    else {
+      entry.episodes.push(episode);
+      entry.base = Math.min(entry.base, episode.datasetFrom);
+    }
   }
-  return Number.isFinite(base) ? base : 0;
+  fileRows.set(index, built);
+  return built;
+}
+
+/** The episodes a data file holds, in index order. */
+export function episodesInFile(index: DatasetIndex, file: string): readonly Episode[] {
+  return fileRowsOf(index).get(file)?.episodes ?? [];
+}
+
+export function chunkFileBase(index: DatasetIndex, file: string): number {
+  return fileRowsOf(index).get(file)?.base ?? 0;
 }
 
 export function videoFilePath(info: DatasetInfo, key: VideoKey, episode: Episode): string | null {

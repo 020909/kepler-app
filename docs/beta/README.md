@@ -2,6 +2,8 @@
 
 Thank you for trying Kepler. It is free, it runs on your Mac, and nothing leaves your machine unless you send it. This is an early build: please tell us what breaks, what is slow and what confuses you.
 
+This build is 0.9.0-beta.1 at commit 99f4fc70a, built on 6 December 2026 from a clean tree. Settings, About shows that version and that commit (with "uncommitted changes" beside the commit if the tree it came from was not clean), and the download page carries each dmg's SHA-256. Quote both when you report something: they are what makes it findable.
+
 ## Install (macOS, about 2 minutes)
 
 1. Download the dmg for your Mac from the link in your invite: **Kepler-arm64.dmg** for Apple Silicon (M1 and later), **Kepler-x64.dmg** for Intel. Not sure? Apple menu → About This Mac: "Chip: Apple M…" means Apple Silicon.

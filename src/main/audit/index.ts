@@ -5,10 +5,9 @@
  * the episode table uses, so auditing a folder costs the two columns it needs rather
  * than the whole export.
  */
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AuditFlag, AuditKind, AuditReport, EpisodeFrames } from '../../shared/audit.ts';
-import { chunkFileBase, dataFilePath, readDatasetIndex } from '../lerobot/index.ts';
+import { chunkFileBase, episodesInFile, readDatasetIndex } from '../lerobot/index.ts';
 import { hasColumn, parquetColumns, readParquetRows, toNumber } from '../lerobot/parquet.ts';
 import { auditEpisode, checkDuplicateInitialStates } from './checks.ts';
 
@@ -32,7 +31,7 @@ function vector(value: unknown): number[] {
 
 export interface AuditOptions {
   readonly root: string;
-  /** How many episodes to read. Defaults to every one in the first data chunk. */
+  /** How many episodes to read. Defaults to every episode in every data file, within the budget. */
   readonly episodes?: number;
   /** How long the scan may take before it reports what it has. Defaults to ten seconds. */
   readonly budgetMs?: number;
@@ -42,13 +41,8 @@ export async function auditDataset(options: AuditOptions): Promise<AuditReport> 
   const started = Date.now();
   const budget = options.budgetMs ?? 10_000;
   const index = await readDatasetIndex(options.root);
-  const info = JSON.parse(await readFile(path.join(options.root, 'meta/info.json'), 'utf8')) as {
-    fps?: number;
-    frames_per_episode?: number;
-    total_frames?: number;
-    total_episodes?: number;
-  };
-  const fps = typeof info.fps === 'number' ? info.fps : 0;
+  /** The index already parsed `meta/info.json`; a second read here could only disagree with it. */
+  const fps = typeof index.info.fps === 'number' ? index.info.fps : 0;
 
   const wanted = options.episodes ?? Number.POSITIVE_INFINITY;
 
@@ -66,17 +60,20 @@ export async function auditDataset(options: AuditOptions): Promise<AuditReport> 
    */
   for (const relative of index.dataFiles) {
     if (episodes.length >= wanted || Date.now() - started > budget) break;
-    const inFile = index.episodes
-      .filter((episode) => dataFilePath(index.info, episode.dataChunk, episode.dataFile) === relative)
-      .sort((a, b) => a.index - b.index);
+    const inFile = episodesInFile(index, relative);
     if (inFile.length === 0) continue;
     const remaining = Number.isFinite(wanted) ? Math.max(0, wanted - episodes.length) : inFile.length;
     const take = inFile.slice(0, remaining);
     if (take.length === 0) break;
     const base = chunkFileBase(index, relative);
-    const rowWindow = Number.isFinite(wanted)
-      ? { start: take[0]!.datasetFrom - base, end: take[take.length - 1]!.datasetTo - base }
-      : undefined;
+    /** The window spans the episodes taken, in this file's own coordinates; the end is exclusive. */
+    let first = Number.POSITIVE_INFINITY;
+    let last = Number.NEGATIVE_INFINITY;
+    for (const episode of take) {
+      first = Math.min(first, episode.datasetFrom);
+      last = Math.max(last, episode.datasetTo);
+    }
+    const rowWindow = { start: first - base, end: last - base };
     const file = path.join(options.root, relative);
     const columns = await parquetColumns(file);
     const wantedColumns = ['episode_index', 'frame_index', 'timestamp', 'observation.state', 'action'].filter(

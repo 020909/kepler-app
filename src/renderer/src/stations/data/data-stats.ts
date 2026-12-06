@@ -1,10 +1,10 @@
 /**
  * The Data station's histograms, read from the data rather than left empty.
  *
- * `dataSourceOf` used to answer `stats: []`, so the statistics section never drew: a dataset's
- * identity, episodes and findings are all in the reader's index, and a distribution is not. The
- * values live in the parquet rows, which the main process already reads for Visualise through
- * `kepler:data:episode`.
+ * The source carries a dataset's identity, episodes and findings, but not a distribution; the values
+ * live in the parquet rows, which the main process already reads for Visualise through
+ * `kepler:data:episode`. Reading them here is why the section draws at all: it used to be handed an
+ * empty list by `dataSourceOf` and never drew on any dataset.
  *
  * So the station reads the first episode through that channel and labels what it gets: the
  * recorded joints, by position, because a dataset that declares no joint names has no better name
@@ -21,10 +21,7 @@ export interface DataStat {
 }
 
 /** One histogram per recorded joint, from one episode's own rows. */
-export function statsFromStreams(signal: {
-  readonly states: readonly (readonly number[])[];
-  readonly actions: readonly (readonly number[])[];
-}): readonly DataStat[] {
+export function statsFromStreams(signal: { readonly states: readonly (readonly number[])[] }): readonly DataStat[] {
   const dimensions = signal.states[0]?.length ?? 0;
   if (dimensions === 0) return [];
   return Array.from({ length: dimensions }, (_, joint) => ({
@@ -38,11 +35,11 @@ export function statsFromStreams(signal: {
 }
 
 /**
- * The rows a source already carries win; otherwise the first episode is read once.
+ * The first episode is read once, and once per dataset.
  *
- * A source that carries stats is a caller who measured them (a test, or a future reader that
- * hands them in), and re-reading would be slower and no more true. The read is keyed on the root
- * and the first episode, so opening another dataset reads that one instead of keeping the last.
+ * The read is keyed on the root and the first episode, so opening another dataset reads that one
+ * instead of keeping the last; a folder that cannot answer leaves the section empty rather than
+ * drawing a guess.
  */
 export function useDatasetStats(source: DataSource): readonly DataStat[] {
   const root = source.status === 'ready' ? source.root : null;
@@ -69,5 +66,5 @@ export function useDatasetStats(source: DataSource): readonly DataStat[] {
   }, [root, episode]);
 
   if (source.status !== 'ready') return [];
-  return source.stats.length > 0 ? source.stats : (read ?? []);
+  return read ?? [];
 }

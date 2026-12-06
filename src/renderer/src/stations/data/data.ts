@@ -31,8 +31,6 @@ export interface DataReady {
   readonly root: string;
   readonly episodes: readonly EpisodeRow[];
   readonly findings: readonly DataFinding[];
-  /** Per-feature statistics in the order the features were declared. */
-  readonly stats: readonly { readonly feature: string; readonly unit: string; readonly values: readonly number[] }[];
 }
 
 export interface DataEmpty {

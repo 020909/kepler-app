@@ -52,6 +52,5 @@ export function dataSourceOf(dataset: DatasetState): DataSource {
     root: index.root,
     episodes,
     findings,
-    stats: [],
   };
 }

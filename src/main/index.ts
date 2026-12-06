@@ -230,10 +230,12 @@ async function runSmoke(): Promise<void> {
 /**
  * What this build says it is.
  *
- * `scripts/package.mjs` writes `build-info.json` beside `out/`, so a packaged app can name its
- * version, its commit and the moment it was built; a checkout without that file falls back to what
- * Electron knows, which is the version alone. A build that cannot say which commit it is cannot be
- * supported, and guessing "unknown" here would put that guess in the About panel.
+ * `scripts/package.mjs` writes `build-info.json` beside `out/` **and** beside the packaged
+ * `package.json`, which is the folder `app.getAppPath()` names — `Contents/Resources/app` inside a
+ * dmg. (It used to be read from `process.resourcesPath`, one level above it, so every packaged
+ * build said `unknown` while the page beside it quoted a commit.) A checkout without the file falls
+ * back to what Electron knows, which is the version alone. A build that cannot say which commit it
+ * is cannot be supported, and guessing "unknown" here would put that guess in the About panel.
  */
 interface BuildIdentity {
   readonly version: string;
@@ -244,7 +246,7 @@ interface BuildIdentity {
 
 function buildIdentity(): BuildIdentity {
   try {
-    const file = join(app.isPackaged ? process.resourcesPath : process.cwd(), 'build-info.json');
+    const file = join(app.isPackaged ? app.getAppPath() : process.cwd(), 'build-info.json');
     const parsed = JSON.parse(readFileSync(file, 'utf8')) as Partial<BuildIdentity>;
     return {
       version: typeof parsed.version === 'string' && parsed.version !== '' ? parsed.version : app.getVersion(),
