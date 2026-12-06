@@ -93,6 +93,18 @@ describe('building it', () => {
     expect(names.filter((name) => name.includes('.staging-'))).toEqual([]);
   });
 
+  it('shares one build when two callers ask before the first has finished', async () => {
+    const log: string[][] = [];
+    const first = buildEnvironment({ root: workspace, base, run: fakeRunner(log) });
+    const second = buildEnvironment({ root: workspace, base, run: fakeRunner(log) });
+    const [one, two] = await Promise.all([first, second]);
+
+    expect(one).toBe(two);
+    expect(log.filter((entry) => entry[1] === '-m' && entry[2] === 'venv')).toHaveLength(1);
+    expect(log.filter((entry) => entry[1] === '-m' && entry[2] === 'pip')).toHaveLength(1);
+    expect(await usableEnvironment(workspace)).toBe(one);
+  });
+
   it('refuses to build from an interpreter that does not exist, and creates nothing', async () => {
     const log: string[][] = [];
     await expect(

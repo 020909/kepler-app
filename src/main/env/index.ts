@@ -306,14 +306,34 @@ export interface BuildOptions extends EnvironmentRequest {
   readonly env?: { readonly folder: string; readonly pins: readonly PackagePin[] };
 }
 
+/** Builds already running, per environment folder, so two callers cannot tear down each other. */
+const building = new Map<string, Promise<string>>();
+
 /**
  * Build the environment, reporting every step.
+ *
+ * Two surfaces can ask for the same environment before the first has finished: the loop costs both
+ * worlds while the first-launch overlay settles, and a station can remount during that transition.
+ * A second build would remove the first's staging folder and its `ensurepip` would fail, which is
+ * exactly how the packaged first launch once refused physics. Callers that arrive during a build
+ * share it; only a later request after it settles starts another.
  *
  * The staging folder is a sibling of the real one rather than a temp directory, because the rename
  * at the end has to stay on one filesystem to be atomic. A build that fails removes its staging
  * folder and leaves a previous environment untouched.
  */
-export async function buildEnvironment(options: BuildOptions, report: (progress: EnvProgress) => void = () => undefined): Promise<string> {
+export function buildEnvironment(options: BuildOptions, report: (progress: EnvProgress) => void = () => undefined): Promise<string> {
+  const folder = environmentAt(options.root, options.env?.folder ?? ENV_FOLDER).folder;
+  const running = building.get(folder);
+  if (running !== undefined) return running;
+  const shared = buildEnvironmentOnce(options, report).finally(() => {
+    if (building.get(folder) === shared) building.delete(folder);
+  });
+  building.set(folder, shared);
+  return shared;
+}
+
+async function buildEnvironmentOnce(options: BuildOptions, report: (progress: EnvProgress) => void): Promise<string> {
   const run = options.run ?? spawnRunner;
   const now = options.now ?? (() => new Date());
   const location = environmentAt(options.root, options.env?.folder ?? ENV_FOLDER);
