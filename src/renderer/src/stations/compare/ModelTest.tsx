@@ -6,7 +6,7 @@ import { BENCHMARKS, benchmarkById, isLocalCheckpoint, isServedModel, modelLabel
 import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-test/kaggle-eval.ts';
 import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
 import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
-import { saveCard, type CardInput } from './result-card';
+import { saveCard, signedPoints, type CardInput } from './result-card';
 import type { SweepView } from '../../../../main/model-test/sweep.ts';
 import { WatchChart } from '../train/WatchRun';
 import type { SignedModelTest } from '../../../../main/model-test/sign.ts';
@@ -579,10 +579,10 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
             subtitle: `${bench} · the same ${paired.pairs} starts for both`,
             arms: [paired.first, paired.second].map((arm) => ({ modelId: modelLabel(arm.modelId), rate: arm.rate, low: arm.low, high: arm.high })),
             verdict: paired.line.split(' · ')[0] ?? paired.line,
-            detail: `${paired.deltaPoints >= 0 ? '+' : '−'}${Math.abs(paired.deltaPoints).toFixed(0)} points · paired 95% ${paired.lowPoints.toFixed(0)} to ${paired.highPoints.toFixed(0)} · p ${paired.p < 0.001 ? '< 0.001' : paired.p.toFixed(2)}`,
+            detail: `${signedPoints(paired.deltaPoints)} points · paired 95% interval ${signedPoints(paired.lowPoints)} to ${signedPoints(paired.highPoints)} · p ${paired.p < 0.001 ? '< 0.001' : paired.p.toFixed(2)}`,
             setup: setupLabel(run),
           };
-    const frames = view.score.perEpisode.filter((row) => row.video !== null && run.folder !== null).slice(0, 6).map((row) => mediaUrl(`${run.folder}/${row.video}`));
+    const frames = view.score.perEpisode.filter((row) => row.video !== null && run.folder !== null).map((row) => ({ url: mediaUrl(`${run.folder}/${row.video}`), passed: row.success }));
     setCarded('Saving…');
     try {
       await saveCard(input, frames, `kepler-${run.request.modelId.replace(/[^\w.-]+/g, '-')}-${run.request.benchmark}.png`);
