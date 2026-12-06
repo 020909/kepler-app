@@ -112,12 +112,18 @@ describe('the first launch', () => {
     expect(container.querySelector('.adopt-done')?.textContent).toBe('Continue');
   });
 
+  it('marks the stacks the scan saw as found, whatever the person ticks', () => {
+    const report = { ...ADOPTION_FIXTURES.found, rows: [...ADOPTION_FIXTURES.found.rows, { id: 'datasets/~/bags', source: 'datasets', label: '4 ROS 2 bags', detail: '~/bags', inference: 'recordings to rank' }] };
+    act(() => root.render(<FirstLaunch report={report as never} progress={ADOPTION_FIXTURES.found.progress} />));
+    expect(container.querySelector('[data-adopt-stack="ros2"]')?.getAttribute('data-seen')).toBe('yes');
+    expect(container.querySelector('[data-adopt-stack="ros2"] .adopt-stack-seen')?.textContent).toBe('found');
+    expect(container.querySelector('[data-adopt-stack="gr00t"]')?.getAttribute('data-seen')).toBeNull();
+  });
+
   it('says one sentence before the list and names no source in a button', () => {
     act(() => root.render(<FirstLaunch report={ADOPTION_FIXTURES.found} progress={ADOPTION_FIXTURES.found.progress} />));
-    expect(container.querySelector('.adopt-title')?.textContent).toBe('What is already here');
-    expect(container.querySelector('.adopt-intro')?.textContent).toBe(
-      'Everything below is your own work, read from this disk.',
-    );
+    expect(container.querySelector('.adopt-title')?.textContent).toBe('What do you work with?');
+    expect(container.querySelector('[data-adopt-found]')?.textContent).toBe('Found on this Mac');
     const remove = container.querySelector('.adopt-row[data-source="outputs"] .adopt-row-remove');
     expect(remove?.textContent).toBe('Remove');
     expect(remove?.getAttribute('aria-label')).toBe('Remove outputs');

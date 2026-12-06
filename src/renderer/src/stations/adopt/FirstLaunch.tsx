@@ -71,6 +71,11 @@ export function FirstLaunch({
     setStacks(found);
     saveStacks(globalThis.localStorage, found);
   }, [touched, report, rows]);
+  /** What the scan saw, shown on its pill as "found" whatever the person ticks. */
+  const seen = useMemo(
+    () => (report === null ? [] : stacksFromScan(rows.map((row) => row.source), rows.map((row) => `${row.label} ${row.detail}`))),
+    [report, rows],
+  );
   const toggleStack = (id: StackId): void => {
     setTouched(true);
     setStacks((current) => {
@@ -91,14 +96,28 @@ export function FirstLaunch({
         <div className="adopt-brand">
           <span className="adopt-dot" aria-hidden="true" />
           <span className="adopt-wordmark">Kepler</span>
-          <span className="adopt-tag">first launch</span>
         </div>
-        <h1 className="adopt-title">
-          {report === null ? 'Reading this machine' : empty ? 'Nothing to adopt' : 'What is already here'}
-        </h1>
-        {report === null || empty ? null : (
-          <p className="adopt-intro">Everything below is your own work, read from this disk.</p>
-        )}
+        <h1 className="adopt-title">What do you work with?</h1>
+        <p className="adopt-intro">Tick any. Home&apos;s examples follow your answer, and you can change it in Settings.</p>
+        <div className="adopt-stacks" role="group" aria-label="What do you work with?" data-adopt-stacks={stacks.join(',')}>
+          <div className="adopt-stack-chips">
+            {STACKS.map((stack) => (
+              <button
+                key={stack.id}
+                type="button"
+                className="adopt-stack"
+                aria-pressed={stacks.includes(stack.id)}
+                data-adopt-stack={stack.id}
+                data-seen={seen.includes(stack.id) ? 'yes' : undefined}
+                title={seen.includes(stack.id) ? `${stack.hint} Kepler found this on this Mac.` : stack.hint}
+                onClick={() => toggleStack(stack.id)}
+              >
+                {stack.label}
+                {seen.includes(stack.id) ? <span className="adopt-stack-seen">found</span> : null}
+              </button>
+            ))}
+          </div>
+        </div>
         {/* Antigravity greets by name; the first launch is where Kepler asks for it (optional). */}
         <label className="adopt-name">
           <span className="adopt-name-label">What should Kepler call you?</span>
@@ -114,40 +133,11 @@ export function FirstLaunch({
             }}
           />
         </label>
-        <div className="adopt-stacks" role="group" aria-label="What do you work with?" data-adopt-stacks={stacks.join(',')}>
-          <span className="adopt-name-label">What do you work with?</span>
-          <div className="adopt-stack-chips">
-            {STACKS.map((stack) => (
-              <button
-                key={stack.id}
-                type="button"
-                className="adopt-stack"
-                aria-pressed={stacks.includes(stack.id)}
-                data-adopt-stack={stack.id}
-                title={stack.hint}
-                onClick={() => toggleStack(stack.id)}
-              >
-                {stack.label}
-              </button>
-            ))}
-          </div>
-        </div>
       </header>
 
-      {/*
-        The Gatekeeper note, where a first launch can see it.
-        macOS refuses a normal double-click on an unsigned build, and the dialog it shows names a
-        version and no repository, so the product says what happened and what to click rather than
-        leaving a person to search for it. The same words are in `INSTALL.md`, which is the copy a
-        person reads before they ever open the dmg.
-      */}
-      <p
-        className="adopt-unsigned"
-        data-adopt-unsigned
-        title="This beta build has no code signing (that needs a paid developer account). If macOS said it could not verify Kepler, open System Settings → Privacy & Security, find the line naming Kepler and press Open Anyway. Nothing about your files is affected."
-      >
-        Unsigned beta: if macOS blocked it, <strong>Privacy &amp; Security → Open Anyway</strong>.
-      </p>
+      <h2 className="adopt-found-title" data-adopt-found>
+        {report === null ? 'Reading this Mac' : empty ? 'Nothing found on this Mac' : 'Found on this Mac'}
+      </h2>
 
       <div className="adopt-line">
         <div
@@ -213,7 +203,23 @@ export function FirstLaunch({
       ) : null}
 
       <footer className="adopt-foot">
-        <p className="adopt-local">{STAYS_LOCAL}</p>
+        <div className="adopt-foot-notes">
+          <p className="adopt-local">{STAYS_LOCAL}</p>
+        {/*
+          The Gatekeeper note, where a first launch can see it.
+          macOS refuses a normal double-click on an unsigned build, and the dialog it shows names a
+          version and no repository, so the product says what happened and what to click rather than
+          leaving a person to search for it. The same words are in `INSTALL.md`, which is the copy a
+          person reads before they ever open the dmg.
+        */}
+        <p
+          className="adopt-unsigned"
+          data-adopt-unsigned
+          title="This beta build has no code signing (that needs a paid developer account). If macOS said it could not verify Kepler, open System Settings → Privacy & Security, find the line naming Kepler and press Open Anyway. Nothing about your files is affected."
+        >
+          Unsigned beta · if macOS blocked it: Privacy &amp; Security → Open Anyway
+        </p>
+        </div>
         {report === null ? null : (
           <div className="adopt-acts" data-primary={openable ? 'row' : 'open'}>
             {/*
