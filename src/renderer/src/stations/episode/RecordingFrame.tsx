@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { mediaUrl } from '../../../../shared/media';
 import { episodeClock, episodeFrame, formatClock } from '@renderer/stations/cameras/episode-clock';
+import { readFreeze, sampleVideoFreeze, type FreezeReading } from './camera-freeze';
 
 /**
  * K31: a ROS 2 recording's own camera, beside its joint plot. The frame is the one the recording
@@ -201,6 +202,17 @@ function SpanVideo(props: {
   const span = video.from !== undefined && video.to !== undefined ? { from: video.from, to: video.to } : null;
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);
+  /** A1: the sampled freeze reading, or null until the person asks for one. */
+  const [freeze, setFreeze] = useState<FreezeReading | null>(null);
+  const [checking, setChecking] = useState(false);
+  const checkFreeze = (): void => {
+    if (span === null || checking) return;
+    setChecking(true);
+    void sampleVideoFreeze(mediaUrl(video.file), span.from, span.to, { every: 1, max: 45 })
+      .then((samples) => setFreeze(readFreeze(samples, 1)))
+      .catch(() => setFreeze({ sampled: 0, unreadable: 0, runs: [], longest: null, sentence: 'The camera file could not be read for a freeze check.' }))
+      .finally(() => setChecking(false));
+  };
   const length = span === null ? 0 : Math.max(0, span.to - span.from);
   /** The episode's own clock: the span's length, the clamped position and the frame it names. */
   const clock = episodeClock(span?.from ?? null, span?.to ?? null, span === null ? 0 : span.from + at);
@@ -275,6 +287,14 @@ function SpanVideo(props: {
                 ? `${formatClock(at)} / ${clock.label}`
                 : `frame ${frame} · ${formatClock(at)} / ${clock.label}`}
             </span>
+            <button type="button" className="recording-play" data-camera-freeze="" disabled={checking} title="Read one frame per second from a detached copy of this file and report runs of identical frames; a sample, not every frame" onClick={checkFreeze}>
+              {checking ? 'Checking…' : 'Check for frozen video'}
+            </button>
+            {freeze === null ? null : (
+              <span className="recording-frame-time" data-camera-freeze-reading={freeze.runs.length} role="status">
+                {freeze.sentence}
+              </span>
+            )}
           </>
         )}
       </figcaption>

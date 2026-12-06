@@ -1,5 +1,5 @@
 /**
- * Launch: a result as an image to post (X, Reddit, a lab chat). 1200 × 675, Kepler's own colours,
+ * Launch: a result as an image to post (X, Reddit, a lab chat). 2400 × 1350 pixels (2× of 1200 × 675), Kepler's own colours,
  * the model and benchmark, the success rate with its 95% interval (or two models and the paired
  * verdict), whether the setup is verified, and a strip of the run's own episode frames, failures
  * first. Every number is the one Evaluate shows; nothing is added for the picture.
@@ -110,10 +110,16 @@ export const CARD_PALETTES: Readonly<Record<CardTheme, Palette>> = {
   },
 };
 
-/** The theme the app is showing, so the image matches what the person is looking at. */
+/**
+ * The theme the app is showing, so the image matches what the person is looking at. "System" is the
+ * default and is not written to data-theme as light or dark, so an unset attribute follows the OS
+ * preference rather than always producing a dark card on a light desktop.
+ */
 export function cardTheme(): CardTheme {
   if (typeof document === 'undefined') return 'dark';
-  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  const declared = document.documentElement.getAttribute('data-theme');
+  if (declared === 'light' || declared === 'dark') return declared;
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
 /** The interval as a band on a 0–100% track, the rate as a dot: the same picture for every arm. */

@@ -58,8 +58,10 @@ const INSPECTED: InspectEpisode = {
   seconds: 100 / 30,
   nominalFps: 30,
   index: { from: 200, to: 299 },
-  frameIndex: { from: 0, to: 99 },
-  arrivals: { medianMs: 33.3, p95Ms: 34, late: 0 },
+  frameIndex: { from: 0, to: 4 },
+  indices: [0, 1, 4],
+  arrivalsMs: [0, 33.3, 120],
+  arrivals: { medianMs: 33.3, p95Ms: 86.7, late: 1 },
   cameras: [{ key: 'wrist', file: '/lab/datasets/pick-cup/videos/wrist.mp4', fromSeconds: 0, toSeconds: 3.33 }],
   sentence: 'Episode 2: 100 frames over 3.3 s at 30 fps; every frame arrived on time, and 1 camera is declared.',
 };
@@ -120,6 +122,9 @@ describe('the Inspect door', () => {
     expect(container.querySelector('[data-inspect-episode="2"]')).not.toBeNull();
     expect(container.querySelector('[data-inspect-sentence]')!.textContent).toContain('Episode 2: 100 frames');
     expect(container.textContent).toContain('Inspect');
+    // The file's own hole and its late arrival are drawn: the door does not smooth them into a line.
+    expect(container.querySelector('[data-inspect-gap="missing-frame"]')).not.toBeNull();
+    expect(container.querySelector('[data-inspect-gap="clock-gap"]')).not.toBeNull();
   });
 
   it('shows the nearest demonstrations with their distance and the out-of-distribution sentence', async () => {

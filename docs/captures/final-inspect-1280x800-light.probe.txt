@@ -1,0 +1,67 @@
+scene: final-inspect-1280x800-light
+image: docs/captures/final-inspect-1280x800-light.png
+pixels: 1280x800
+sha256: 7e9542eadd5ccb154084493dde5343f83cc0287c4caa72a535fb1432f2734c43
+frame: 269 distinct colours, 53.4% dominant
+taken: 2026-12-06T22:36:32.028Z
+
+title: Kepler
+station: data
+surface-state: null
+heading: Data
+subheading: Audit
+rows: 9
+dataset id: ~/Desktop/kepler-refs/beta-data/lerobot-v3-pusht
+error file: null
+error sentence: 
+text length: 45704
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Data
+canvas: 896x756 at 308,44
+data state: ready
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: 2 × Inspect161 frames of episode-0Viewportframe 0 · contact track onThis build has no 3D viewport or camera playback here. Inspect reads the episode’s own frame ind
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
+horizontal overflow: 0px
+console errors: 0

@@ -2,14 +2,18 @@
  * The Inspect station's door (B5).
  *
  * Inspect used to be exported and rendered nowhere: a useful surface with no way in. This module
- * answers one episode's own facts — its frame indices, how punctually frames arrived, and which
- * camera spans belong to it — so a row in Data or a jump link in Audit can open it with the episode
- * already loaded. It reads only what the dataset declares; nothing is inferred or simulated.
+ * answers one episode's own facts — its delivered frame indices, the timestamps those frames arrived
+ * at, which camera spans belong to it — in one pass over the data files, so a row in Data or a jump
+ * link in Audit can open it with the episode already loaded.
+ *
+ * The indices and arrivals are the file's own. A dropped frame is a missing index, not a smooth line,
+ * and a late frame is a longer step in the arrival list; the station draws both. Nothing is
+ * synthesised, and a format that does not record frame indices says so rather than inventing a
+ * consecutive list.
  */
 import path from 'node:path';
 import { readDatasetIndex, videoFilePath } from '../lerobot/index.ts';
 import { hasColumn, parquetColumns, readParquetRows, toNumber } from '../lerobot/parquet.ts';
-import { readEpisodeSignals } from '../data/quality.ts';
 
 export interface InspectArrival {
   /** Median step between recorded timestamps, in milliseconds; null when there are under two. */
@@ -37,9 +41,20 @@ export interface InspectEpisode {
   readonly index: { readonly from: number; readonly to: number } | null;
   /** The episode's frame_index column, first and last, when the files record it. */
   readonly frameIndex: { readonly from: number; readonly to: number } | null;
+  /** Every delivered frame index, in file order, so a dropped frame is a hole in this list. */
+  readonly indices: readonly number[];
+  /** Wall-clock arrival of each delivered frame in milliseconds, aligned with `indices`. */
+  readonly arrivalsMs: readonly number[];
   readonly arrivals: InspectArrival;
   readonly cameras: readonly InspectCamera[];
   readonly sentence: string;
+}
+
+export interface InspectRow {
+  readonly episode: number;
+  readonly index: number | null;
+  readonly frame: number | null;
+  readonly timestamp: number;
 }
 
 function quantile(sorted: readonly number[], fraction: number): number | null {
@@ -47,50 +62,71 @@ function quantile(sorted: readonly number[], fraction: number): number | null {
   return sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * fraction))]!;
 }
 
-/** Read the extra index columns for one episode without keeping the whole file in memory. */
-async function indexColumns(root: string, episode: number): Promise<{ index: { from: number; to: number } | null; frameIndex: { from: number; to: number } | null }> {
+/**
+ * The episode-local part of the answer, from rows already read. Exported so a test can prove that a
+ * dropped frame survives into `indices` and that arrivals stay aligned with it.
+ */
+export function inspectFromRows(rows: readonly InspectRow[], frames: number, nominalFps: number): {
+  readonly frames: number;
+  readonly seconds: number;
+  readonly indices: readonly number[];
+  readonly arrivalsMs: readonly number[];
+  readonly index: { from: number; to: number } | null;
+  readonly frameIndex: { from: number; to: number } | null;
+  readonly arrivals: InspectArrival;
+} {
+  const ordered = [...rows].sort((a, b) => (a.frame ?? a.index ?? 0) - (b.frame ?? b.index ?? 0));
+  const frameValues = ordered.map((row) => row.frame).filter((value): value is number => value !== null);
+  const indexValues = ordered.map((row) => row.index).filter((value): value is number => value !== null);
+  const indices = frameValues.length > 0 ? frameValues : indexValues;
+  const timestamps = ordered.map((row) => row.timestamp * 1000);
+  const steps: number[] = [];
+  for (let i = 1; i < timestamps.length; i += 1) steps.push(Math.max(0, timestamps[i]! - timestamps[i - 1]!));
+  steps.sort((a, b) => a - b);
+  const late = nominalFps > 0 ? steps.filter((ms) => ms / 1000 > Math.max(1.5 / nominalFps, 0.05)).length : 0;
+  const count = frames > 0 ? frames : ordered.length;
+  return {
+    frames: count,
+    seconds: nominalFps > 0 ? count / nominalFps : 0,
+    indices,
+    arrivalsMs: timestamps,
+    index: indexValues.length === 0 ? null : { from: Math.min(...indexValues), to: Math.max(...indexValues) },
+    frameIndex: frameValues.length === 0 ? null : { from: Math.min(...frameValues), to: Math.max(...frameValues) },
+    arrivals: { medianMs: quantile(steps, 0.5), p95Ms: quantile(steps, 0.95), late },
+  };
+}
+
+/** Every row of one episode, across the data files, with the index columns the files actually have. */
+async function episodeRows(root: string, episode: number): Promise<InspectRow[]> {
   const layout = await readDatasetIndex(root);
-  const columns = new Set<string>();
-  for (const file of layout.dataFiles) {
-    for (const column of await parquetColumns(path.join(root, file))) columns.add(column);
-  }
-  const wanted = ['episode_index', 'index', 'frame_index'].filter((column) => columns.has(column));
-  if (!wanted.includes('episode_index')) return { index: null, frameIndex: null };
-  let index: { from: number; to: number } | null = null;
-  let frameIndex: { from: number; to: number } | null = null;
+  const rows: InspectRow[] = [];
   for (const file of layout.dataFiles) {
     const available = await parquetColumns(path.join(root, file));
-    const read = wanted.filter((column) => hasColumn(available, column));
-    if (!read.includes('episode_index')) continue;
+    const read = ['episode_index', 'timestamp', 'index', 'frame_index'].filter((column) => hasColumn(available, column));
+    if (!read.includes('episode_index') || !read.includes('timestamp')) continue;
     for (const row of await readParquetRows(path.join(root, file), read)) {
       if (toNumber(row['episode_index']) !== episode) continue;
-      if (read.includes('index')) {
-        const value = toNumber(row['index']);
-        index = index === null ? { from: value, to: value } : { from: Math.min(index.from, value), to: Math.max(index.to, value) };
-      }
-      if (read.includes('frame_index')) {
-        const value = toNumber(row['frame_index']);
-        frameIndex = frameIndex === null ? { from: value, to: value } : { from: Math.min(frameIndex.from, value), to: Math.max(frameIndex.to, value) };
-      }
+      rows.push({
+        episode,
+        index: read.includes('index') ? toNumber(row['index']) : null,
+        frame: read.includes('frame_index') ? toNumber(row['frame_index']) : null,
+        timestamp: toNumber(row['timestamp']),
+      });
     }
   }
-  return { index, frameIndex };
+  return rows;
 }
 
 export async function inspectEpisode(root: string, episode: number, budgetMs = 15_000): Promise<InspectEpisode> {
   if (!Number.isInteger(episode) || episode < 0) throw new Error('Inspect needs an episode number, which is a whole number from zero.');
+  const started = Date.now();
   const layout = await readDatasetIndex(root);
   const entry = layout.episodes.find((candidate) => candidate.index === episode);
   if (entry === undefined) throw new Error(`Kepler read ${root} and found no episode ${String(episode)} in it.`);
-  const { signals, fps } = await readEpisodeSignals(root, budgetMs);
-  const signal = signals.find((candidate) => candidate.episode === episode);
-  if (signal === undefined) throw new Error(`Episode ${String(episode)} is declared in ${root} but its data was not read within the time budget.`);
-  const nominalFps = fps > 0 ? fps : 0;
-  const steps: number[] = [];
-  for (let i = 1; i < signal.timestamps.length; i += 1) steps.push(Math.max(0, signal.timestamps[i]! - signal.timestamps[i - 1]!) * 1000);
-  steps.sort((a, b) => a - b);
-  const late = nominalFps > 0 ? steps.filter((ms) => ms / 1000 > Math.max(1.5 / nominalFps, 0.05)).length : 0;
-  const columns = await indexColumns(root, episode);
+  const fps = typeof layout.info.fps === 'number' && layout.info.fps > 0 ? layout.info.fps : 0;
+  const rows = Date.now() - started > budgetMs ? [] : await episodeRows(root, episode);
+  if (rows.length === 0) throw new Error(`Episode ${String(episode)} is declared in ${root} but its rows were not read within the time budget.`);
+  const core = inspectFromRows(rows, entry.length, fps);
   const cameras = layout.info.videoKeys.map((key) => {
     const span = entry.videos[key];
     return {
@@ -100,19 +136,15 @@ export async function inspectEpisode(root: string, episode: number, budgetMs = 1
       toSeconds: span?.toTimestamp ?? 0,
     };
   });
-  const frames = signal.actions.length;
-  const seconds = nominalFps > 0 ? frames / nominalFps : 0;
+  const indicesNote = core.frameIndex !== null ? '' : ' The files record no frame_index column, so the global row index is used.';
   return {
     root,
     episode,
-    frames,
-    seconds,
-    nominalFps,
-    ...columns,
-    arrivals: { medianMs: quantile(steps, 0.5), p95Ms: quantile(steps, 0.95), late },
+    ...core,
+    nominalFps: fps,
     cameras,
-    sentence: `Episode ${String(episode)}: ${String(frames)} frames over ${seconds.toFixed(1)} s at ${nominalFps === 0 ? 'an unstated frame rate' : `${String(nominalFps)} fps`}; ${
-      late === 0 ? 'every frame arrived on time' : `${String(late)} frame step${late === 1 ? '' : 's'} ran late`
-    }, and ${String(cameras.length)} camera${cameras.length === 1 ? '' : 's'} ${cameras.length === 1 ? 'is' : 'are'} declared.`,
+    sentence: `Episode ${String(episode)}: ${String(core.frames)} frames over ${core.seconds.toFixed(1)} s at ${fps === 0 ? 'an unstated frame rate' : `${String(fps)} fps`}; ${
+      core.arrivals.late === 0 ? 'every frame arrived on time' : `${String(core.arrivals.late)} frame step${core.arrivals.late === 1 ? '' : 's'} ran late`
+    }, and ${String(cameras.length)} camera${cameras.length === 1 ? '' : 's'} ${cameras.length === 1 ? 'is' : 'are'} declared.${indicesNote}`,
   };
 }

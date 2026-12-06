@@ -63,6 +63,13 @@ describe('nearestDemonstrations', () => {
     expect(answer.candidates[0]!.distance).toBeGreaterThan(0);
   });
 
+  it('does not call a query out of distribution when there are too few demos to measure spread', () => {
+    const training = [signal(0, 40, (t) => [t, 0]), signal(1, 40, (t) => [0, t])];
+    const answer = nearestDemonstrations({ query: signal(99, 40, (t) => [t * 20, t * 20]), training });
+    expect(answer.ood).toBe(false);
+    expect(answer.sentence).toContain('not enough spread');
+  });
+
   it('never calls an inside query out of distribution, even in a tight set', () => {
     const training = tightTraining();
     const inside = signal(99, 40, (t) => [Math.sin(Math.PI * t + 0.04) * 1.05, Math.cos(Math.PI * t) * 1.03]);

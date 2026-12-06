@@ -555,6 +555,25 @@ export function rankQuality(signals: readonly EpisodeSignal[], fps: number, came
   }
   const bounds = width > 0 ? { min, max } : null;
   const raw = signals.map((signal) => rawMetrics(signal, fps, bounds));
+  /**
+   * Severity curves, so a score is a measurement rather than a flag count. Peak jerk and dead time are
+   * continuous: a jerk measured against the folder's own peak jerk (robust z, median/MAD) and the share
+   * of the episode spent still. Both feed the motion and idle penalties even when the flag's own
+   * threshold is what put the episode in the list.
+   */
+  const jerkValues = raw.map((metrics) => metrics.peakJerk);
+  const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
+  const severity = (code: QualityFlagCode, metrics: RawMetrics, weight: number): number => {
+    const curve =
+      code === 'jerky'
+        ? clamp01(robustZ(metrics.peakJerk, jerkValues) / 4)
+        : code === 'idle'
+          ? clamp01(metrics.deadShare / 0.25)
+          : code === 'gaps'
+            ? clamp01(0.5 + metrics.gaps / 20)
+            : weight;
+    return Math.max(0.15, Math.min(1, Math.max(weight, curve)));
+  };
   return raw
     .map((metrics) => {
       const flags = flagsFor(metrics, raw);
@@ -570,7 +589,7 @@ export function rankQuality(signals: readonly EpisodeSignal[], fps: number, came
         camera: 0,
       };
       const penalties = flags.map((flag) => {
-        const points = Math.round(PENALTIES[flag.code] * Math.max(0.15, Math.min(1, flag.weight)) * 10) / 10;
+        const points = Math.round(PENALTIES[flag.code] * severity(flag.code, metrics, flag.weight) * 10) / 10;
         if (flag.code === 'jerky' || flag.code === 'high-freq') components.motion += points;
         else if (flag.code === 'camera') components.camera += points;
         else components[flag.code] += points;

@@ -845,7 +845,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 className="model-test-pill"
                 data-model-test-card
                 disabled={view === null}
-                title="Save this result as an image to post (1200 × 675): the model, the success rate with its interval or the paired verdict, whether the setup is verified, and frames from its own episodes"
+                title="Save this result as an image to post (2400 × 1350): the model, the success rate with its interval or the paired verdict, whether the setup is verified, and frames from its own episodes"
                 onClick={() => void saveImage()}
               >
                 {carded ?? 'Save image'}

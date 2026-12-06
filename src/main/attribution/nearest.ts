@@ -177,7 +177,7 @@ function distanceBetween(a: readonly (readonly number[])[], b: readonly (readonl
   return Math.sqrt(total / (points * width));
 }
 
-/** Mean absolute raw difference per dimension, query minus training. */
+/** Signed mean raw difference per dimension, query minus training: positive means the query is larger. */
 function deltasBetween(query: readonly (readonly number[])[], training: readonly (readonly number[])[]): number[] {
   const points = Math.min(query.length, training.length);
   const width = query[0]?.length ?? 0;
@@ -261,14 +261,22 @@ export function nearestDemonstrations(input: NearestInput): NearestAnswer {
   const spread = median(typicalNearest.map((value) => Math.abs(value - centre))) * 1.4826;
   const closest = scored[0]!.distance;
   const z = spread > 1e-12 ? (closest - centre) / spread : closest > centre + 1e-12 ? Number.POSITIVE_INFINITY : 0;
-  const ood = z > oodZ;
+  /*
+   * With fewer than three demos there is no spacing to compare against: leave-one-out spacing is the
+   * distance between the only pair, and the robust spread collapses to zero, so every query would be
+   * called out of distribution. The panel still ranks; it just does not make that claim yet.
+   */
+  const enoughDemos = standardised.length >= 3;
+  const ood = enoughDemos && z > oodZ;
   const candidates = scored.slice(0, top);
 
   const best = candidates[0]!;
   const away = Number.isFinite(z) ? `${z.toFixed(1)} robust deviations above` : 'far beyond';
-  const sentence = ood
-    ? `Episode ${input.query.episode} is closest to training demo ${best.episode} (distance ${best.distance.toFixed(2)}), ${away} the spacing between demos themselves, so this rollout looks out of distribution: the data may not cover it.`
-    : `Episode ${input.query.episode} is closest to training demo ${best.episode} (distance ${best.distance.toFixed(2)}), inside the training set's own spread, so this rollout is one the data does cover; a failure here is more likely the demonstration than the task.`;
+  const sentence = !enoughDemos
+    ? `Episode ${input.query.episode} is closest to training demo ${best.episode} (distance ${best.distance.toFixed(2)}); with only ${String(standardised.length)} training demo${standardised.length === 1 ? '' : 's'} there is not enough spread to say whether it is out of distribution.`
+    : ood
+      ? `Episode ${input.query.episode} is closest to training demo ${best.episode} (distance ${best.distance.toFixed(2)}), ${away} the spacing between demos themselves, so this rollout looks out of distribution: the data may not cover it.`
+      : `Episode ${input.query.episode} is closest to training demo ${best.episode} (distance ${best.distance.toFixed(2)}), inside the training set's own spread, so this rollout is one the data does cover; a failure here is more likely the demonstration than the task.`;
 
   return { query: input.query.episode, candidates, ood, closest, sentence };
 }

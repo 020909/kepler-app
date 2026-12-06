@@ -75,6 +75,14 @@ export function InspectStation(props: { readonly episode?: InspectEpisode | null
           <p className="inspect-pose" data-inspect-pose>
             frame {episode.indices[frame] ?? frame} · {tracks.includes('contact') ? 'contact track on' : 'contact track off'}
           </p>
+          {/*
+           * B5: the door made this station reachable, so its empty panes have to say what they are.
+           * There is no 3D renderer or camera playback in this build; what Inspect reads is the
+           * dataset's own frame indices, arrival timing and spans, and the timeline below.
+           */}
+          <p className="inspect-none" data-inspect-no-viewport="">
+            This build has no 3D viewport or camera playback here. Inspect reads the episode’s own frame indices, arrival timing and camera spans; the timeline, the marks and the tracks below are that reading.
+          </p>
         </div>
 
         <div className="inspect-cameras" data-inspect-cameras>
@@ -82,6 +90,7 @@ export function InspectStation(props: { readonly episode?: InspectEpisode | null
             <div className="inspect-camera" key={camera} data-inspect-camera={camera}>
               <p className="inspect-pane-label">{camera}</p>
               <p className="inspect-camera-frame" data-inspect-camera-frame={camera}>frame {episode.indices[frame] ?? frame}</p>
+              <p className="inspect-none">The frame index is read from the dataset; the picture is in Visualise.</p>
             </div>
           ))}
         </div>

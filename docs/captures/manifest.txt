@@ -40,3 +40,15 @@ beta-evaluate-empty-1280x800-dark | 1280x800 | 1363c | 51.7% | f0aa9fbce2e3abf6 
 beta-evaluate-empty-1280x800-light | 1280x800 | 1028c | 65.2% | f7e454515c151853 | evaluate | none | 636ch | null×
 beta-evaluate-empty-1440x900-dark | 1440x900 | 1032c | 58.6% | 61117265f4d3e9ae | evaluate | none | 636ch | null×
 beta-evaluate-empty-1440x900-light | 1440x900 | 836c | 68.6% | fed6fee1df41eae7 | evaluate | none | 636ch | null×
+final-quality-1280x800-dark | 1280x800 | 623c | 72.6% | 5ae1867b362ed9ed | data | ready | 44904ch | 14×71
+final-quality-1280x800-light | 1280x800 | 345c | 72.5% | 2ebf54ca0320c8af | data | ready | 44904ch | 14×71
+final-quality-1440x900-dark | 1440x900 | 425c | 75.3% | eac4b33d87e7bcfa | data | ready | 44904ch | 14×71
+final-quality-1440x900-light | 1440x900 | 236c | 75.2% | 76d7727c19a02bf6 | data | ready | 44904ch | 14×71
+final-inspect-1280x800-dark | 1280x800 | 648c | 48.7% | 6b79d423bd0a773e | data | ready | 45704ch | 2×Inspect161 frames of episode-0Viewportfr
+final-inspect-1280x800-light | 1280x800 | 269c | 53.4% | 7e9542eadd5ccb15 | data | ready | 45704ch | 2×Inspect161 frames of episode-0Viewportfr
+final-inspect-1440x900-dark | 1440x900 | 543c | 39.8% | 16ecaacc014ef5ab | data | ready | 45704ch | 2×Inspect161 frames of episode-0Viewportfr
+final-inspect-1440x900-light | 1440x900 | 242c | 54.6% | c8c0b1230b247774 | data | ready | 45704ch | 2×Inspect161 frames of episode-0Viewportfr
+final-ollama-1280x800-dark | 1280x800 | 662c | 15.5% | 511a4912f6a1f9dd | loop | needs-you | 6411ch | 1×Ollama on this machineCheck againOllama 
+final-ollama-1280x800-light | 1280x800 | 369c | 19.7% | 9d1cb38aaedb4935 | loop | needs-you | 6411ch | 1×Ollama on this machineCheck againOllama 
+final-ollama-1440x900-dark | 1440x900 | 453c | 14.6% | ce780e764c0bda9f | loop | needs-you | 6411ch | 1×Ollama on this machineCheck againOllama 
+final-ollama-1440x900-light | 1440x900 | 298c | 22.6% | db02fa60dd7e2547 | loop | needs-you | 6411ch | 1×Ollama on this machineCheck againOllama

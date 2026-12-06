@@ -34,10 +34,11 @@ These are limits, not bugs to be discovered later.
   `physical-1280x800`). What they still cannot do is start themselves: the cross-simulator needs an
   interpreter that imports MuJoCo and says so when there is none, the attribution panel is handed the
   two step logs a window names rather than picking from a folder, and the physical diff fills from a
-  proposal against an `.xml` model. **The Inspect station (`stations/inspect`) is the one still
-  without a door** — it is built and tested and no station body renders it. Its test proves the
-  component; nothing proves a person can reach it, and this page is where that difference is written
-  down instead of implied. Also unchanged: the two captures of the attribution panel and the physical
+  proposal against an `.xml` model. **The Inspect station (`stations/inspect`) now has a door**: a Data
+  row and an audit jump link both open it in a dialog, with the episode's own frame indices, arrival
+  timings and camera spans, and it does not play camera video (the picture lives in Visualise). What
+  it still cannot do is reach an episode from the rail on its own: it is a dialog over Data, not a
+  station body. Also unchanged: the two captures of the attribution panel and the physical
   diff are of fixtures — a recorded step-log pair and two committed models — labelled as such on the
   frame and in the probe, because no physics run has left a step log on this machine.
 - **A renderer that dies is reloaded; a window that keeps dying is not.** A renderer crash does not

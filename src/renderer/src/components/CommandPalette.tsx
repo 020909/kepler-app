@@ -115,6 +115,7 @@ export function CommandPalette(props: {
                         aria-selected={row === cursor}
                         className="palette-row"
                         data-palette-kind={item.kind}
+                        data-palette-id={item.id}
                         onMouseEnter={() => setCursor(row)}
                         onClick={() => props.onChoose(item)}
                       >

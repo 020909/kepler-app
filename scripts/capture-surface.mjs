@@ -236,7 +236,16 @@ const FINAL_SCENES = Object.fromEntries(
   [
     ['quality', { station: 'data', dataset: V3_PUSHT, clicks: ['wait:4500'], settle: 3000, subject: '[data-quality-score]' }],
     ['inspect', { station: 'data', dataset: V3_PUSHT, clicks: ['wait:4500', '[data-inspect-open-episode="0"]', 'wait:2500'], settle: 4500, subject: '[data-inspect-episode]' }],
-    ['ollama', { station: 'loop', clicks: ['[data-rail-agent]', 'wait:1200'], settle: 1800, subject: '[data-ollama-state]' }],
+    [
+      'ollama',
+      {
+        station: 'loop',
+        clicks: ['[data-rail-settings]', 'wait:900', '[data-settings-goto="settings-model"]', 'wait:900', '[data-ollama-check]', 'wait:1800'],
+        scrollTo: '[data-ollama-state]',
+        settle: 2000,
+        subject: '[data-ollama-state]',
+      },
+    ],
   ].flatMap(([key, scene]) =>
     BETA_SIZES.flatMap(([label, width, height]) =>
       BETA_THEMES.map((theme) => [`final-${key}-${label}-${theme}`, { size: [width, height], theme, rows: '.rail-station[data-station]', ...scene }]),
@@ -1249,6 +1258,16 @@ async function capture(name) {
       await webContents.executeJavaScript(`window.dispatchEvent(new KeyboardEvent('keydown', ${JSON.stringify(init)})); true`);
       await sleep(SETTLE_MS / 3);
     }
+    /**
+     * Text typed into a field a scene has just opened (the palette), before the clicks that choose
+     * from it. `typeInto` runs after the clicks for the composer cases, so a list that has to be
+     * filtered before a row exists needs its own step rather than a longer sleep.
+     */
+    if (scene.typeFirst !== undefined) {
+      await click(webContents, scene.typeFirst[0]);
+      for (const ch of scene.typeFirst[1]) webContents.sendInputEvent({ type: 'char', keyCode: ch });
+      await sleep(SETTLE_MS);
+    }
     /** The presses a scene makes before the frame, in the order a person makes them. */
     for (const selector of scene.clicks ?? []) {
       /** `wait:<ms>` between presses, for a list that fills from the network before the next press. */
@@ -1258,6 +1277,11 @@ async function capture(name) {
       }
       await click(webContents, selector);
       await sleep(SETTLE_MS / 3);
+    }
+    /** Scroll a selector into view (a settings section below the fold), then settle. */
+    if (scene.scrollTo !== undefined) {
+      await webContents.executeJavaScript(`(() => { const el = document.querySelector(${JSON.stringify(scene.scrollTo)}); if (el === null) return false; el.scrollIntoView({ block: 'center' }); return true; })()`);
+      await sleep(SETTLE_MS);
     }
     /** Text a scene types into one field, as [selector, text]: focus, then real key events. */
     if (scene.typeInto !== undefined) {
@@ -2634,9 +2658,18 @@ app.whenReady().then(async () => {
       }
       written.push(result);
     }
-    /** The pass, printed and kept, so a rerun can be diffed against it line for line. */
+    /**
+     * The pass, printed and kept, so a rerun can be diffed against it line for line. A partial run
+     * (two scenes at one size, say) replaces own its lines and keeps every other frame's: the file is
+     * the gallery's index, not this command's transcript.
+     */
     const manifest = written.map(manifestLine);
-    await writeFile(manifestFile, `${manifest.join('\n')}\n`);
+    const replaced = new Set(manifest.map((line) => line.split(' | ')[0]));
+    const existing = await readFile(manifestFile, 'utf8').catch(() => '');
+    const kept = existing
+      .split('\n')
+      .filter((line) => line.trim() !== '' && !replaced.has(line.split(' | ')[0]));
+    await writeFile(manifestFile, `${[...kept, ...manifest].join('\n')}\n`);
     console.log(manifest.join('\n'));
     console.log(JSON.stringify({ written: written.length, manifest: path.relative(process.cwd(), manifestFile) }));
     await rm(USER_DATA, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});

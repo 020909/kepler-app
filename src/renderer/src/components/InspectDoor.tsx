@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { X } from 'lucide-react';
 import type { InspectEpisode } from '../../../main/inspect/episode.ts';
 import { refusalSentence } from '../../../shared/refusal.ts';
@@ -14,15 +14,19 @@ import './inspect-door.css';
  * episode's own indices, arrivals and camera spans, and it draws the real station in a dialog over
  * the list. Escape or Close returns to where the person was; the folder is only read.
  *
- * The index list is rebuilt from the frame range the files declare: Kepler verified the episode's
- * length and its first and last frame index, so a consecutive list is the dataset's own claim rather
- * than a guess. Arrival timings are not synthesised; the station simply has none to draw when the
- * files record none.
+ * The index list and the arrival timings are the files' own, passed through from the main process: a
+ * dropped frame is a hole in the list and a late frame is a longer step, never a smoothed line. When
+ * the files record no frame indices the station says so rather than drawing a made-up sequence.
+ *
+ * It behaves like a dialog for the keyboard too: focus moves to Close, Tab stays inside the panel,
+ * Escape closes, and the element that opened it gets focus back.
  */
 export function InspectDoor({ root, episode, onClose }: { readonly root: string; readonly episode: number; readonly onClose: () => void }): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [answer, setAnswer] = useState<InspectEpisode | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (typeof bridge?.inspectEpisode !== 'function') {
@@ -46,11 +50,33 @@ export function InspectDoor({ root, episode, onClose }: { readonly root: string;
   }, [bridge, root, episode]);
 
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || panelRef.current === null) return;
+      const focusable = panelRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      opener?.focus();
+    };
   }, [onClose]);
 
   const stationEpisode: StationEpisode | null =
@@ -58,17 +84,18 @@ export function InspectDoor({ root, episode, onClose }: { readonly root: string;
       ? null
       : {
           id: `episode-${String(answer.episode)}`,
-          indices: Array.from({ length: answer.frames }, (_, index) => (answer.frameIndex?.from ?? 0) + index),
+          indices: answer.indices,
+          ...(answer.arrivalsMs.length === 0 ? {} : { arrivalsMs: answer.arrivalsMs }),
           ...(answer.nominalFps > 0 ? { nominalMs: 1000 / answer.nominalFps } : {}),
           ...(answer.cameras.length === 0 ? {} : { cameras: answer.cameras.map((camera) => camera.key) }),
         };
 
   return (
     <div className="inspect-door" data-inspect-door="" role="dialog" aria-modal="true" aria-label={`Inspect episode ${episode}`}>
-      <div className="inspect-door-panel">
+      <div className="inspect-door-panel" ref={panelRef}>
         <div className="inspect-door-bar">
           <span className="inspect-door-title">{`Episode ${episode} · ${root.split('/').filter(Boolean).pop() ?? root}`}</span>
-          <button type="button" className="inspect-door-close" data-inspect-close="" onClick={onClose} aria-label="Close Inspect">
+          <button ref={closeRef} type="button" className="inspect-door-close" data-inspect-close="" onClick={onClose} aria-label="Close Inspect">
             <X size={16} strokeWidth={1.5} />
           </button>
         </div>

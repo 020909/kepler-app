@@ -44,9 +44,14 @@ function pressTab(contents) {
   contents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' });
 }
 
-app.whenReady().then(async () => {
-  await import(path.resolve(import.meta.dirname, '../out/main/index.js'));
+/**
+ * Boot the application during module evaluation, before `app.whenReady`, exactly as the capture
+ * harness does: the main process registers its custom schemes at import time and Electron refuses
+ * that once the app is ready.
+ */
+await import(path.resolve(import.meta.dirname, '../out/main/index.js'));
 
+app.whenReady().then(async () => {
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -64,11 +69,16 @@ app.whenReady().then(async () => {
     await contents.setZoomFactor(2);
 
     for (const station of STATIONS) {
+      /**
+       * The empty app disables most stations in the rail until a folder is open. The audit is about
+       * the layout a person gets at 200%, so it presses the station anyway: an empty station is a
+       * state this walk has to hold up in, and a disabled control still has to be reachable.
+       */
       const switched = await contents.executeJavaScript(
-        `(() => { const el = document.querySelector('[data-station=${JSON.stringify(station)}]'); if (el === null) return false; if (el.getAttribute('data-live') === 'no') return false; el.click(); return true; })()`,
+        `(() => { const el = document.querySelector('[data-station=${JSON.stringify(station)}]'); if (el === null) return false; el.click(); return true; })()`,
       );
       if (!switched) {
-        check(station, 'the station is reachable from the rail', false, 'no live rail button for this station');
+        check(station, 'the station is present in the rail', false, 'no rail button for this station');
         continue;
       }
       await sleep(1400);
@@ -98,7 +108,7 @@ app.whenReady().then(async () => {
           canvasOverflowX: Math.max(0, canvas.scrollWidth - canvas.clientWidth),
           visibleText: visible.length,
           overlap: overlap.slice(0, 3),
-          stationAttr: canvas.getAttribute('data-station') ?? 'none',
+          stationAttr: document.querySelector('.rail-station[aria-current="true"]')?.getAttribute('data-station') ?? 'none',
         };
       })()`);
 
@@ -125,7 +135,7 @@ app.whenReady().then(async () => {
       }
       const unique = new Set(seen).size;
       check(station, 'Tab reaches controls without a focus trap', unique >= 3 && repeated < 4, `${String(unique)} unique stops in ${String(seen.length)} tabs`);
-      coverage.push({ station, check: 'station attribute in frame', ok: layout.stationAttr === station, detail: layout.stationAttr });
+      coverage.push({ station, check: 'the rail selects the station the walk pressed', ok: layout.stationAttr === station, detail: layout.stationAttr });
     }
 
     /** Escape must close whatever a station opened, and Tab must never leave the window. */

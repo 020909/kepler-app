@@ -348,6 +348,7 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
                   key={id}
                   type="button"
                   className="cred-nav-item"
+                  data-settings-goto={id}
                   onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                 >
                   <Glyph size={15} strokeWidth={1.6} />
