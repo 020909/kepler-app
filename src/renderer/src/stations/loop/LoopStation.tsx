@@ -109,6 +109,8 @@ export function LoopStation(): JSX.Element {
   const signature = useLoopRun((state) => state.signature);
   const mode = useLoopRun((state) => state.mode);
   const costs = useLoopRun((state) => state.costs);
+  /** Modes already asked for, so one world's answer does not ask for the other twice. */
+  const requested = useRef(new Set<string>());
   const runningId = useLoopRun((state) => state.runningId);
   const intent = useLoopRun((state) => state.intent);
   const agentAnswering = useLoopRun((state) => state.asking);
@@ -306,11 +308,15 @@ export function LoopStation(): JSX.Element {
     if (bridge?.experimentModeCost === undefined) return;
     const text = PLACEHOLDER;
     for (const option of MODES) {
-      if (costs[option.id] !== undefined) continue;
+      if (costs[option.id] !== undefined || requested.current.has(option.id)) continue;
+      // The first answer landing re-runs this effect for the other mode; without this, physics is
+      // asked twice while its first request is still building the environment, and the two builds
+      // share a staging folder and destroy each other (the packaged first launch then refuses).
+      requested.current.add(option.id);
       void bridge
         .experimentModeCost({ mode: option.id, sentence: text })
         .then((cost) => useLoopRun.getState().measured(cost))
-        .catch(() => undefined);
+        .catch(() => requested.current.delete(option.id));
     }
     // Only when a mode has no measurement yet: a cost is a measurement, not state to re-take.
     // eslint-disable-next-line react-hooks/exhaustive-deps

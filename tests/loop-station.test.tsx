@@ -231,6 +231,34 @@ describe('the loop, in the window', () => {
     expect(container.querySelector('[data-loop-mode-note]')?.textContent).toContain('kinematic carries the cup');
   });
 
+  it('asks each world once when the first answer lands while the other is still measuring', async () => {
+    type ModeCost = { mode: 'kinematic' | 'physics'; expectedMs: number | null; perEpisodeMs: number | null; basis: string; refusal: string | null };
+    const asked: string[] = [];
+    let finishPhysics: ((cost: ModeCost) => void) | null = null;
+    const { experimentModeCost } = stub({
+      preflight: PREFLIGHT_OK,
+      costs: (request) => {
+        asked.push(request.mode);
+        if (request.mode === 'physics') {
+          return new Promise<ModeCost>((resolve) => {
+            finishPhysics = resolve;
+          });
+        }
+        return Promise.resolve({ mode: 'kinematic', expectedMs: 19_200, perEpisodeMs: 86, basis: 'measured here', refusal: null });
+      },
+    });
+    await act(async () => root.render(<LoopStation />));
+    await settle();
+
+    // Kinematic has answered; physics is still building. The answer must not ask physics again.
+    expect(asked).toEqual(['kinematic', 'physics']);
+    expect(experimentModeCost.mock.calls.filter(([request]) => request.mode === 'physics')).toHaveLength(1);
+
+    await act(async () => finishPhysics?.({ mode: 'physics', expectedMs: 82_500, perEpisodeMs: 137.9, basis: 'measured here', refusal: null }));
+    await settle();
+    expect(container.querySelector('[data-loop-cost="physics"]')?.textContent).toBe('~1m 22s');
+  });
+
   it('runs in the world the control is on, and says which world the number came from', async () => {
     const { runExperiment } = stub({ preflight: PREFLIGHT_OK });
     await act(async () => root.render(<LoopStation />));
