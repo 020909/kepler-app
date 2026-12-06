@@ -229,6 +229,25 @@ export const semanticTokens = {
 } as const satisfies Record<string, ColorToken>;
 
 /**
+ * The joint plot's six-joint ramp, and the one tone its commands are drawn in.
+ *
+ * Six recorded joints on one axis need six separable lines, and this product's colour vocabulary
+ * is already spoken for: green, amber and red are verdicts, blue is the focus ring and the
+ * playhead. A green line would read as a judgement about a joint, so the ramp is neutral —
+ * lightness only, the one dimension a reader can separate without relying on hue. The commands are
+ * a single dimmer tone, dashed, rather than a seventh step of the ramp.
+ */
+export const plotTokens = {
+  'plot-1': { value: '#FFFFFF', role: 'A joint line: the first step of the neutral plot ramp' },
+  'plot-2': { value: '#C9C9C9', role: 'A joint line: the second step of the neutral plot ramp' },
+  'plot-3': { value: '#A3A3A3', role: 'A joint line: the third step of the neutral plot ramp' },
+  'plot-4': { value: '#838383', role: 'A joint line: the fourth step of the neutral plot ramp' },
+  'plot-5': { value: '#666666', role: 'A joint line: the fifth step of the neutral plot ramp' },
+  'plot-6': { value: '#4C4C4C', role: 'A joint line: the sixth step of the neutral plot ramp' },
+  'plot-action': { value: '#5A5A5A', role: 'A commanded action under the recorded joint lines, dashed' },
+} as const satisfies Record<string, ColorToken>;
+
+/**
  * The one addition to the design document, because the product cannot ship
  * without it: a mark for the act of a person judging something. It is achromatic
  * so it can never be read as a verdict, and it is drawn as a 4 pixel hollow ring.
@@ -248,6 +267,7 @@ export const colorTokens = {
   ...interactionTokens,
   ...focusTokens,
   ...semanticTokens,
+  ...plotTokens,
   ...judgementToken,
 } as const;
 
@@ -307,6 +327,17 @@ export const lightValues = {
   warn: '#8A5A00',
   fail: '#B32020',
   info: '#1660C0',
+  /**
+   * The ramp inverted onto white, and kept inside 3:1 against the plot's `well` (#F6F6F6) at
+   * every step: a one-pixel line is a graphical object, and the last step still has to be seen.
+   */
+  'plot-1': '#0A0A0A',
+  'plot-2': '#2A2A2A',
+  'plot-3': '#454545',
+  'plot-4': '#606060',
+  'plot-5': '#757575',
+  'plot-6': '#8A8A8A',
+  'plot-action': '#A0A0A0',
   judgement: '#0A0A0A',
 } as const satisfies Record<ColorTokenName, string>;
 

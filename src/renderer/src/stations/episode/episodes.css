@@ -653,16 +653,38 @@
 .joint-plot-state,
 .joint-plot-action {
   fill: none;
-  stroke: var(--body);
-  stroke-width: 1;
+  stroke-width: 1.25;
   vector-effect: non-scaling-stroke;
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
+/* Dashed and one step dimmer, so a command never reads as a recorded joint. */
 .joint-plot-action {
-  stroke: var(--accent);
+  stroke: var(--plot-action);
   stroke-dasharray: 3 3;
-  opacity: 0.6;
+  opacity: 0.5;
+}
+
+/* The stroke is the only thing to hit, so it has to accept the pointer. */
+.joint-plot-line {
+  pointer-events: stroke;
+}
+
+.joint-plot-line[data-active='yes'] {
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.joint-plot-label {
+  font-size: var(--type-micro);
+  letter-spacing: 0.01em;
+  opacity: 0.85;
+  cursor: default;
+}
+
+/* Hover isolates one joint: the rest step back far enough to read the line through them. */
+.joint-plot-dim {
+  opacity: 0.14;
 }
 
 .joint-plot-head {
@@ -694,18 +716,40 @@
 .recording-frame > figcaption {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-8);
   color: var(--mute);
   font-size: var(--type-caption);
 }
 
 .recording-frame > figcaption > input[type='range'] {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
+/* The time is the one number in the row that must never wrap or be squeezed. */
 .recording-frame-time {
+  flex: none;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Beta: one step back or forward through the recording, beside Play. */
+.recording-step {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: var(--border) solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.recording-step:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .recording-videos {

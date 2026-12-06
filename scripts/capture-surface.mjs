@@ -424,6 +424,15 @@ const SCENES = {
   'pusht-visualise-1440x900': { size: [1440, 900], station: 'visualise', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
   /** data with the real PushT dataset (206 episodes) from the conformance cache. */
   'pusht-data-1440x900': { size: [1440, 900], station: 'data', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
+  /** The distributions, which sit below the episode list; the frame above never reaches them. */
+  'pusht-data-stats-1440x900': {
+    size: [1440, 900],
+    station: 'data',
+    dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'),
+    rows: '[data-histogram]',
+    scrollTo: '[data-histogram]',
+    settle: 5000,
+  },
   /** evaluate with the real PushT dataset (206 episodes) from the conformance cache. */
   'pusht-evaluate-1440x900': { size: [1440, 900], station: 'evaluate', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
   /** replay with the real PushT dataset (206 episodes) from the conformance cache. */

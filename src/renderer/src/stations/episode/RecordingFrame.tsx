@@ -6,6 +6,12 @@ import { mediaUrl } from '../../../../shared/media';
  * holds at the scrubbed time, shown as recorded (JPEG or PNG), with nothing re-encoded. Renders
  * nothing for a dataset without a compressed camera topic.
  */
+/** How far Play and the step buttons move: the slider's own step, and about eight frames a second. */
+const STEP = 0.1;
+const TICK_MS = 120;
+
+const round = (seconds: number): number => Math.round(seconds * 1000) / 1000;
+
 export function RecordingFrame(props: {
   readonly root: string | null;
   readonly episode: number | null;
@@ -17,13 +23,33 @@ export function RecordingFrame(props: {
 }): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [at, setAt] = useState(0);
+  /** Play is a scrubber that moves itself: one recorded frame per tick over the bridge, not a video. */
+  const [playing, setPlaying] = useState(false);
   const [topic, setTopic] = useState<string | null>(null);
   const [frame, setFrame] = useState<{ topic: string; cameras: readonly string[]; dataUrl: string; at: number } | null>(null);
+  /** The recording's own length, so Play has an end that does not move as the playhead does. */
+  const length = Math.max(props.seconds, 0.1);
 
   useEffect(() => {
     setAt(props.startAt ?? 0);
+    setPlaying(false);
     setFrame(null);
   }, [props.root, props.episode, props.startAt]);
+
+  useEffect(() => {
+    if (!playing) return undefined;
+    const timer = setInterval(() => {
+      setAt((previous) => {
+        const next = round(previous + STEP);
+        if (next >= length) {
+          setPlaying(false);
+          return length;
+        }
+        return next;
+      });
+    }, TICK_MS);
+    return () => clearInterval(timer);
+  }, [playing, length]);
 
   useEffect(() => {
     if (props.root === null || props.episode === null || typeof bridge?.dataFrame !== 'function') return undefined;
@@ -44,7 +70,6 @@ export function RecordingFrame(props: {
   }, [bridge, props.root, props.episode, at, topic]);
 
   if (frame === null) return null;
-  const length = Math.max(props.seconds, at, 1);
   return (
     <figure className="recording-frame" data-recording-frame={frame.topic}>
       <img src={frame.dataUrl} alt={`${frame.topic} at ${frame.at.toFixed(2)} s`} />
@@ -60,7 +85,55 @@ export function RecordingFrame(props: {
         ) : (
           <span title={frame.topic}>{frame.topic}</span>
         )}
-        <input type="range" aria-label="Time in the recording" min={0} max={length} step={0.05} value={at} onChange={(event) => setAt(Number(event.target.value))} />
+        <button
+          type="button"
+          className="recording-play"
+          aria-label={playing ? 'Pause' : 'Play'}
+          title={playing ? 'Pause the recording' : 'Play the recording, one recorded frame at a time'}
+          onClick={() => {
+            // Play from the end starts over, which is what a second press on a finished clip expects.
+            if (!playing && at >= length - STEP / 2) setAt(0);
+            setPlaying(!playing);
+          }}
+        >
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <button
+          type="button"
+          className="recording-step"
+          aria-label={`Back ${STEP} s`}
+          title={`Back ${STEP} s`}
+          onClick={() => {
+            setPlaying(false);
+            setAt((previous) => Math.max(0, round(previous - STEP)));
+          }}
+        >
+          ←
+        </button>
+        <button
+          type="button"
+          className="recording-step"
+          aria-label={`Forward ${STEP} s`}
+          title={`Forward ${STEP} s`}
+          onClick={() => {
+            setPlaying(false);
+            setAt((previous) => Math.min(length, round(previous + STEP)));
+          }}
+        >
+          →
+        </button>
+        <input
+          type="range"
+          aria-label="Time in the recording"
+          min={0}
+          max={length}
+          step={0.05}
+          value={Math.min(at, length)}
+          onChange={(event) => {
+            setPlaying(false);
+            setAt(Number(event.target.value));
+          }}
+        />
         <span className="recording-frame-time">{`${frame.at.toFixed(2)} s`}</span>
       </figcaption>
     </figure>
