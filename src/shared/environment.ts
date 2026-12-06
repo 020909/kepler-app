@@ -101,25 +101,17 @@ export interface EnvironmentRequest {
   readonly root: string;
   /** The interpreter to build from. It must exist; nothing here invents one. */
   readonly base: string;
-  /**
-   * Whether this environment is for stepping a simulator.
-   *
-   * The kinematic loop needs three packages; a stepped one needs the backend too, and it is a
-   * platform-pinned wheel rather than a version that happens to resolve. Off by default so a build
-   * that only draws a scene does not download a simulator.
-   */
-  readonly backend?: boolean;
 }
 
 /**
  * What to tell a person before anything is downloaded.
  *
- * The figure is measured rather than guessed: a built environment on this machine is 314 MB on
- * disk after installation, and the downloads are smaller than that. The sentence says both,
- * because "314 MB" and "314 MB to download" are different promises.
+ * The figure is measured rather than guessed: the wheels for the four pins are 100 MB on this
+ * machine, and the built environment is 411 MB on disk. The sentence says both, because "411 MB"
+ * and "411 MB to download" are different promises.
  */
 export const ENVIRONMENT_SIZE_NOTE =
-  'about 40 MB to download, 314 MB on disk once installed: gymnasium 1.0.0, numpy below 2, and gym-pusht 0.1.8';
+  "about 100 MB to download, 411 MB on disk once installed: gymnasium 1.0.0, numpy below 2, gym-pusht 0.1.8, and the platform's pinned MuJoCo";
 
 /** Whether a run has an interpreter to use, and where the environment lives. */
 export interface EnvStatus {

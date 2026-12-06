@@ -16,6 +16,7 @@ import { STEPS } from '../src/shared/experiment.ts';
 import { IDLE_LOOP, useLoopRun } from '../src/renderer/src/state/loop-run.ts';
 import type {
   ExperimentClaim,
+  ExperimentModeCost,
   ExperimentPreflight,
   ExperimentResult,
   ExperimentStep,
@@ -232,15 +233,14 @@ describe('the loop, in the window', () => {
   });
 
   it('asks each world once when the first answer lands while the other is still measuring', async () => {
-    type ModeCost = { mode: 'kinematic' | 'physics'; expectedMs: number | null; perEpisodeMs: number | null; basis: string; refusal: string | null };
     const asked: string[] = [];
-    let finishPhysics: ((cost: ModeCost) => void) | null = null;
+    let finishPhysics: ((cost: ExperimentModeCost) => void) | null = null;
     const { experimentModeCost } = stub({
       preflight: PREFLIGHT_OK,
       costs: (request) => {
         asked.push(request.mode);
         if (request.mode === 'physics') {
-          return new Promise<ModeCost>((resolve) => {
+          return new Promise<ExperimentModeCost>((resolve) => {
             finishPhysics = resolve;
           });
         }

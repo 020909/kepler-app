@@ -309,9 +309,9 @@ export function LoopStation(): JSX.Element {
     const text = PLACEHOLDER;
     for (const option of MODES) {
       if (costs[option.id] !== undefined || requested.current.has(option.id)) continue;
-      // The first answer landing re-runs this effect for the other mode; without this, physics is
-      // asked twice while its first request is still building the environment, and the two builds
-      // share a staging folder and destroy each other (the packaged first launch then refuses).
+      // The first answer landing re-runs this effect for the other mode. Ask each world once from
+      // this surface; the environment builder also shares an in-flight build, because a remount
+      // resets this set while the first build is still running.
       requested.current.add(option.id);
       void bridge
         .experimentModeCost({ mode: option.id, sentence: text })

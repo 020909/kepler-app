@@ -3,8 +3,9 @@
  *
  * The rule this file exists for is that a packaged application cannot run a simulation on a
  * stranger's machine until it can make its own interpreter. It builds a virtual environment under
- * the application's data directory, from an interpreter that already exists, installs three pinned
- * packages, and reports each step as a line so a surface shows progress rather than a spinner.
+ * the application's data directory, from an interpreter that already exists, installs the pinned
+ * packages (including the platform's simulator), and reports each step as a line so a surface shows
+ * progress rather than a spinner.
  *
  * Four rules from this build, all of them load bearing:
  *
@@ -162,7 +163,7 @@ export async function resolvePhysicsInterpreter(options: {
   const report = options.report ?? (() => undefined);
   let latest = 'choosing the interpreter to build from';
   const bounded = options.timeoutMs ?? ENVIRONMENT_TIMEOUT_MS;
-  const building = buildEnvironment({ root: options.profile, base: chosen.base, backend: true, ...(options.run === undefined ? {} : { run: options.run }) }, (progress) => {
+  const building = buildEnvironment({ root: options.profile, base: chosen.base, ...(options.run === undefined ? {} : { run: options.run }) }, (progress) => {
     latest =
       progress.kind === 'failed'
         ? progress.reason
@@ -353,10 +354,16 @@ async function buildEnvironmentOnce(options: BuildOptions, report: (progress: En
     await run(options.base, ['-m', 'venv', staging], (line) => report({ kind: 'line', text: line }));
 
     const staged = path.join(staging, 'bin', 'python');
+    /**
+     * `sim-venv` has one spec, always including the simulator.
+     *
+     * A kinematic-only build and a physics build used to share the folder with different pins. A
+     * caller that arrived while the smaller build was running then received an environment without
+     * MuJoCo, and physics refused on a machine that had just installed a simulator. The backend is
+     * small next to the alternative of two meanings for one folder.
+     */
     const pins =
-      options.env !== undefined
-        ? options.env.pins
-        : [...SIM_PACKAGES, ...(options.backend === true ? backendPins(`${process.platform}-${process.arch}`) : [])];
+      options.env !== undefined ? options.env.pins : [...SIM_PACKAGES, ...backendPins(`${process.platform}-${process.arch}`)];
     report({ kind: 'step', text: `installing ${pins.map((pin) => `${pin.name}${pin.version}`).join(', ')}` });
     await run(
       staged,

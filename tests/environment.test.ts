@@ -84,9 +84,13 @@ describe('building it', () => {
     expect(install.join(' ')).toContain('gymnasium==1.0.0');
     expect(install.join(' ')).toContain('gym-pusht==0.1.8');
     expect(install.join(' ')).toContain('numpy<2');
+    // The simulator is part of the one sim-venv spec, so a kinematic-only caller cannot leave
+    // physics with an environment that has no MuJoCo.
+    expect(install.join(' ')).toContain('mujoco==');
 
     const marker = JSON.parse(await readFile(environmentAt(workspace).marker, 'utf8'));
-    expect(marker.packages).toHaveLength(3);
+    expect(marker.packages).toHaveLength(4);
+    expect(marker.packages.map((pin: { name: string }) => pin.name)).toContain('mujoco');
     expect(await usableEnvironment(workspace)).toBe(python);
     /** No staging folder survives a successful build. */
     const names = await readdir(workspace);
@@ -102,6 +106,7 @@ describe('building it', () => {
     expect(one).toBe(two);
     expect(log.filter((entry) => entry[1] === '-m' && entry[2] === 'venv')).toHaveLength(1);
     expect(log.filter((entry) => entry[1] === '-m' && entry[2] === 'pip')).toHaveLength(1);
+    expect(log.find((entry) => entry[1] === '-m' && entry[2] === 'pip')?.join(' ')).toContain('mujoco==');
     expect(await usableEnvironment(workspace)).toBe(one);
   });
 
