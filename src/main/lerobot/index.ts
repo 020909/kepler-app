@@ -625,6 +625,26 @@ export function dataFilePath(info: DatasetInfo, chunk: number, file: number): st
   return expandTemplate(info.dataPath, { chunk_index: chunk, file_index: file });
 }
 
+/**
+ * The dataset-wide index of the first row in one data file.
+ *
+ * `datasetFrom` and `datasetTo` are positions in the whole dataset, not in the file the episode
+ * lives in: LeRobot v3 numbers frames continuously across chunks, so episode 400 in
+ * `data/chunk-001/file-000.parquet` carries something like 84,000 rather than 214. A parquet read
+ * is positioned **inside one file**, so every row window has to subtract this base first.
+ *
+ * A dataset with a single chunk has a base of 0, which is why a hand-written fixture never showed
+ * the defect: the global index and the file index were the same number.
+ */
+export function chunkFileBase(index: DatasetIndex, file: string): number {
+  let base = Number.POSITIVE_INFINITY;
+  for (const episode of index.episodes) {
+    if (dataFilePath(index.info, episode.dataChunk, episode.dataFile) !== file) continue;
+    base = Math.min(base, episode.datasetFrom);
+  }
+  return Number.isFinite(base) ? base : 0;
+}
+
 export function videoFilePath(info: DatasetInfo, key: VideoKey, episode: Episode): string | null {
   if (!info.videoPath) return null;
   const span = episode.videos[key];

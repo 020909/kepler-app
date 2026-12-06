@@ -4,6 +4,7 @@ import { access, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { describe, expect, it } from 'vitest';
+import { auditDataset } from '../src/main/audit/index.ts';
 import { readEpisodeStreams } from '../src/main/reconstruct/index.ts';
 import {
   DIVERGENCE_TOLERANCE,
@@ -179,9 +180,26 @@ function parquet(columns: readonly Record<string, unknown>[]): Buffer {
 const FRAMES = 12;
 const EPISODES = 2;
 
-async function writeDataset(root: string, options: { action: boolean; state: boolean }): Promise<void> {
+/**
+ * A v3 export with an action column, written by the same parquet writer the demo folder uses and
+ * read back by the product's own reader, so the channel is exercised against a folder rather than
+ * a literal.
+ *
+ * `chunked` writes what a real export of a few thousand episodes looks like: one chunk per
+ * episode, so episode 1 lives in `data/chunk-001/file-000.parquet` while its index columns still
+ * count from the start of the dataset. That gap is the whole of the multi-chunk defect, and a
+ * fixture with a single chunk cannot show it.
+ *
+ * `freeze` repeats one episode's frames 5 to 15, which is a stall the audit should find.
+ */
+async function writeDataset(
+  root: string,
+  options: { action: boolean; state: boolean; chunked?: boolean; freeze?: number },
+): Promise<void> {
+  const chunked = options.chunked === true;
   await mkdir(path.join(root, 'meta/episodes/chunk-000'), { recursive: true });
   await mkdir(path.join(root, 'data/chunk-000'), { recursive: true });
+  if (chunked) await mkdir(path.join(root, 'data/chunk-001'), { recursive: true });
   const features: Record<string, unknown> = {};
   if (options.state) features['observation.state'] = { dtype: 'float32', shape: [6] };
   if (options.action) features['action'] = { dtype: 'float32', shape: [6] };
@@ -193,7 +211,7 @@ async function writeDataset(root: string, options: { action: boolean; state: boo
       total_episodes: EPISODES,
       total_frames: EPISODES * FRAMES,
       total_tasks: 1,
-      chunks_size: 1000,
+      chunks_size: chunked ? 1 : 1000,
       fps: FPS,
       splits: { train: `0:${EPISODES}` },
       data_path: 'data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet',
@@ -216,27 +234,40 @@ async function writeDataset(root: string, options: { action: boolean; state: boo
       { name: 'task_index', data: [0, 0] },
       { name: 'dataset_from_index', data: [0, FRAMES] },
       { name: 'dataset_to_index', data: [FRAMES, FRAMES * 2] },
-      { name: 'data/chunk_index', data: [0, 0] },
+      { name: 'data/chunk_index', data: chunked ? [0, 1] : [0, 0] },
       { name: 'data/file_index', data: [0, 0] },
       listColumn('tasks', [['reach the block'], ['reach the block']], 'STRING'),
     ]),
   );
   const rows = Array.from({ length: FRAMES }, (_, frame) => frame);
-  const columns: Record<string, unknown>[] = [
-    { name: 'episode_index', data: [0, 1].flatMap((episode) => rows.map(() => episode)) },
-    { name: 'frame_index', data: [0, 1].flatMap(() => rows) },
-    { name: 'timestamp', data: [0, 1].flatMap(() => rows.map((frame) => frame / FPS)) },
-  ];
   // The recorded arm lags the command by a twentieth of a radian on every joint: a real, small
   // tracking difference rather than a defect, which is what a reconstruction is for.
   const pose = (frame: number, lead: number): number[] => Array.from({ length: 6 }, (_, joint) => 0.05 * joint + frame * 0.01 + lead);
-  if (options.state) {
-    columns.push(listColumn('observation.state', [0, 1].flatMap(() => rows.map((frame) => pose(frame, 0)))));
+  /** One episode's columns, so a chunked export and a single-file one hold the same numbers. */
+  const columnsFor = (episode: number): Record<string, unknown>[] => {
+    const frozen = options.freeze === episode;
+    const frameOf = (frame: number): number => (frozen && frame >= 5 && frame <= 15 ? 5 : frame);
+    const columns: Record<string, unknown>[] = [
+      { name: 'episode_index', data: rows.map(() => episode) },
+      { name: 'frame_index', data: rows },
+      { name: 'timestamp', data: rows.map((frame) => frame / FPS) },
+    ];
+    if (options.state) columns.push(listColumn('observation.state', rows.map((frame) => pose(frameOf(frame), 0))));
+    if (options.action) columns.push(listColumn('action', rows.map((frame) => pose(frameOf(frame), 0.05))));
+    return columns;
+  };
+  if (chunked) {
+    await writeFile(path.join(root, 'data/chunk-000/file-000.parquet'), parquet(columnsFor(0)));
+    await writeFile(path.join(root, 'data/chunk-001/file-000.parquet'), parquet(columnsFor(1)));
+    return;
   }
-  if (options.action) {
-    columns.push(listColumn('action', [0, 1].flatMap(() => rows.map((frame) => pose(frame, 0.05)))));
-  }
-  await writeFile(path.join(root, 'data/chunk-000/file-000.parquet'), parquet(columns));
+  const first = columnsFor(0);
+  const second = columnsFor(1);
+  const combined = first.map((column, index) => ({
+    ...column,
+    data: [...(column['data'] as unknown[]), ...(second[index]!['data'] as unknown[])],
+  }));
+  await writeFile(path.join(root, 'data/chunk-000/file-000.parquet'), parquet(combined));
 }
 
 describe('the recording the reconstruction runs on', () => {
@@ -281,6 +312,48 @@ describe('the recording the reconstruction runs on', () => {
     expect(missing.refusal).toContain('none of them is episode 99');
     const empty = await readEpisodeStreams({ root: path.join(root, 'nowhere') });
     expect(empty.refusal).toContain('could not be read');
+  });
+
+  /**
+   * The reproduction of the multi-chunk defect.
+   *
+   * Episode 1 is written to `data/chunk-001/file-000.parquet` while its `dataset_from_index` stays
+   * dataset-wide (12, not 0). Passing that number straight to the parquet reader asked the file
+   * for rows 12-24 of a file that holds 12, and the episode came back as `holds no rows`.
+   */
+  it('reads an episode in a later chunk, where the dataset index and the file index differ', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'kepler-reconstruct-'));
+    await writeDataset(root, { action: true, state: true, chunked: true });
+
+    const first = await readEpisodeStreams({ root, episode: 0 });
+    const second = await readEpisodeStreams({ root, episode: 1 });
+    expect(first.refusal).toBeNull();
+    expect(second.refusal).toBeNull();
+    /** Every frame of the episode, not the zero rows a dataset-wide window returned from its file. */
+    expect(second.streams?.timestamps).toHaveLength(FRAMES);
+    expect(second.streams?.actions).toHaveLength(FRAMES);
+    expect(second.streams?.timestamps[0]).toBeCloseTo(0, 6);
+    /** The file's own first row, which is the pose at frame 0 and not at frame 12. */
+    expect(second.streams?.states[0]?.[1]).toBeCloseTo(0.05, 6);
+  });
+});
+
+describe('the audit over more than one chunk', () => {
+  /**
+   * `auditDataset` read `index.dataFiles.slice(0, 1)`, so a dataset that spilled into a second
+   * chunk was audited on its first chunk and reported as complete.
+   */
+  it('reads every data file, and finds a stall planted in the second one', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'kepler-reconstruct-'));
+    await writeDataset(root, { action: true, state: true, chunked: true, freeze: 1 });
+
+    const report = await auditDataset({ root });
+    expect(report.totalEpisodes).toBe(2);
+    expect(report.episodes).toBe(2);
+    expect(report.frames).toBe(2 * FRAMES);
+    expect(report.complete).toBe(true);
+    const stalls = report.flags.filter((flag) => flag.kind === 'stall');
+    expect(stalls.map((flag) => flag.episode)).toEqual([1]);
   });
 });
 

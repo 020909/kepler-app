@@ -8,7 +8,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AuditFlag, AuditKind, AuditReport, EpisodeFrames } from '../../shared/audit.ts';
-import { readDatasetIndex } from '../lerobot/index.ts';
+import { chunkFileBase, dataFilePath, readDatasetIndex } from '../lerobot/index.ts';
 import { hasColumn, parquetColumns, readParquetRows, toNumber } from '../lerobot/parquet.ts';
 import { auditEpisode, checkDuplicateInitialStates } from './checks.ts';
 
@@ -50,27 +50,34 @@ export async function auditDataset(options: AuditOptions): Promise<AuditReport> 
   };
   const fps = typeof info.fps === 'number' ? info.fps : 0;
 
-  const files = index.dataFiles.slice(0, 1).map((file) => path.join(options.root, file));
   const wanted = options.episodes ?? Number.POSITIVE_INFINITY;
 
-  /**
-   * A bounded scan reads the rows it needs rather than the whole chunk. Without this, a
-   * four-second budget still paid for parsing every frame in the file first, which is the
-   * difference between a scan that answers in front of a room and one that does not.
-   */
-  const perEpisode =
-    typeof info.frames_per_episode === 'number' && info.frames_per_episode > 0
-      ? info.frames_per_episode
-      : typeof info.total_frames === 'number' && typeof info.total_episodes === 'number' && info.total_episodes > 0
-        ? Math.ceil(info.total_frames / info.total_episodes)
-        : 0;
-  const rowWindow =
-    Number.isFinite(wanted) && perEpisode > 0
-      ? { start: 0, end: Math.ceil(wanted as number) * perEpisode }
-      : undefined;
-
   const episodes: EpisodeFrames[] = [];
-  for (const file of files) {
+  /**
+   * Every data file, not the first one.
+   *
+   * This used to read `index.dataFiles.slice(0, 1)`, so a dataset big enough to spill into a second
+   * chunk was audited on its first chunk and reported as complete. A v3 export of a few thousand
+   * episodes is exactly that size, which is the size a lab brings.
+   *
+   * A bounded scan still reads only the rows it needs: the window is the first `remaining`
+   * episodes' own range **inside this file**, because `datasetFrom` is a dataset-wide index and a
+   * parquet read is positioned inside one file.
+   */
+  for (const relative of index.dataFiles) {
+    if (episodes.length >= wanted || Date.now() - started > budget) break;
+    const inFile = index.episodes
+      .filter((episode) => dataFilePath(index.info, episode.dataChunk, episode.dataFile) === relative)
+      .sort((a, b) => a.index - b.index);
+    if (inFile.length === 0) continue;
+    const remaining = Number.isFinite(wanted) ? Math.max(0, wanted - episodes.length) : inFile.length;
+    const take = inFile.slice(0, remaining);
+    if (take.length === 0) break;
+    const base = chunkFileBase(index, relative);
+    const rowWindow = Number.isFinite(wanted)
+      ? { start: take[0]!.datasetFrom - base, end: take[take.length - 1]!.datasetTo - base }
+      : undefined;
+    const file = path.join(options.root, relative);
     const columns = await parquetColumns(file);
     const wantedColumns = ['episode_index', 'frame_index', 'timestamp', 'observation.state', 'action'].filter(
       (name) => hasColumn(columns, name),

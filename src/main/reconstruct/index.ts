@@ -13,7 +13,7 @@
  */
 
 import path from 'node:path';
-import { dataFilePath, readDatasetIndex } from '../lerobot/index.ts';
+import { chunkFileBase, dataFilePath, readDatasetIndex } from '../lerobot/index.ts';
 import { readParquetRows, toNumber } from '../lerobot/parquet.ts';
 import type { ReconstructionStreams } from '../../shared/reconstruction.ts';
 
@@ -70,10 +70,18 @@ export async function readEpisodeStreams(request: ReconstructionReadRequest): Pr
   }
 
   // `dataFilePath` expands the dataset's own template, which is relative to the folder it came from.
-  const file = path.resolve(index.root, dataFilePath(index.info, episode.dataChunk, episode.dataFile));
+  const relative = dataFilePath(index.info, episode.dataChunk, episode.dataFile);
+  const file = path.resolve(index.root, relative);
+  /**
+   * The parquet window is positioned inside this file, and the episode's range is the dataset's.
+   * For a single-chunk dataset the two are the same number; for a v3 export large enough to spill
+   * into `chunk-001` they are not, and passing the global range returned zero rows for every
+   * episode past the first chunk.
+   */
+  const base = chunkFileBase(index, relative);
   let rows: Record<string, unknown>[];
   try {
-    rows = await readParquetRows(file, undefined, { start: episode.datasetFrom, end: episode.datasetTo });
+    rows = await readParquetRows(file, undefined, { start: episode.datasetFrom - base, end: episode.datasetTo - base });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     return { root, episode: episode.index, streams: null, refusal: `the episode file ${file} could not be read: ${message}` };

@@ -10,7 +10,7 @@
  * because a filter that counted absences as failures would report a corpus it never saw.
  */
 import path from 'node:path';
-import { dataFilePath, readDatasetIndex } from '../lerobot/index.ts';
+import { chunkFileBase, dataFilePath, readDatasetIndex } from '../lerobot/index.ts';
 import { parquetColumns, readParquetRows } from '../lerobot/parquet.ts';
 import { readRolloutOutcomes, type RolloutRead } from '../fossil/rollouts.ts';
 import { rowsFor, satisfies, thresholdOf, type Measurement, type QueryDraft } from '../../shared/query.ts';
@@ -82,13 +82,19 @@ export async function measureEpisodes(root: string, draft: QueryDraft): Promise<
   for (const episode of index.episodes) {
     // Resolved against the dataset's own root: the template the info carries is relative to it, and
     // a relative path would fail to open and read as "unmeasured" rather than as a bug.
-    const file = path.resolve(root, dataFilePath(index.info, episode.dataChunk, episode.dataFile));
+    const relative = dataFilePath(index.info, episode.dataChunk, episode.dataFile);
+    const file = path.resolve(root, relative);
     if (!known.has(file)) known.set(file, await parquetColumns(file).then((columns) => columns.has(field) || [...columns].some((name) => name.startsWith(`${field}/`))).catch(() => false));
     if (known.get(file) !== true) {
       measurements.push({ episode: episode.index, value: null });
       continue;
     }
-    const rows = await readParquetRows(file, [field], { start: episode.datasetFrom, end: episode.datasetTo + 1 }).catch(
+    /**
+     * Inside this file, not across the dataset, and the end is exclusive: `datasetTo` is already
+     * one past the last frame, so `+ 1` read the next episode's first row into this mean.
+     */
+    const base = chunkFileBase(index, relative);
+    const rows = await readParquetRows(file, [field], { start: episode.datasetFrom - base, end: episode.datasetTo - base }).catch(
       () => [] as Record<string, unknown>[],
     );
     if (rows.length === 0) {
