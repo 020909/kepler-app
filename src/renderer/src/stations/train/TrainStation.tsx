@@ -249,7 +249,8 @@ export function TrainStation(): JSX.Element {
 
   return (
     <section className="station train" aria-labelledby="station-title" data-station-body="train">
-      <div className="station-head">
+      {/* With the starter cards up, the two pills would say the same thing twice; the cards open the same sheets. */}
+      <div className="station-head" data-train-head={starter ? 'starter' : 'run'}>
         <h1 className="station-title" id="station-title">
           {STATION.title}
         </h1>

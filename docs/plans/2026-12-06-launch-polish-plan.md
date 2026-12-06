@@ -22,3 +22,9 @@ Each step: capture before, change, capture after, contact sheet, gate, commit, p
 ## Log
 
 (time · step · what changed · commit)
+- 6 Dec · 2 Data list · opens on its verdict, worst first; a flagged row opens its moment; Visualise says why · bd6269cb0
+- 6 Dec · 4 Comparison wall · a designed panel: legend, counted columns, frames instead of black, "N more" · e418ac103
+- 6 Dec · 5 Result image · interval bars per model, square frames with pass/fail marks (up to three failures first), real minus signs · 62e58d11f
+- 6 Dec · 6 Loss chart · axes, step labels (2k, 30k), 95% band, "keep" and "loss ↓ success ↓" on the chart, hover per checkpoint, section-size headline · 8e45a3fb6
+- 6 Dec · 7 First launch · the stack question leads (24/32), pills say "found" for what the scan saw, found list as a section, unsigned note a footer line · 50db016e9
+- 6 Dec · Kaggle sweep (diffusion_pusht fine-tune on lerobot/pusht, 2000 steps, checkpoint every 400) · accepted 00:18 UTC; Kaggle itself still reports "queued" (no free T4) after 2 h; left running

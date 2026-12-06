@@ -1164,3 +1164,14 @@ button.loop-context-pill:hover {
   background: var(--control-hover);
   color: var(--ink);
 }
+
+/* Launch polish: Visualise is wide for its canvas, but with nothing open it sits on the shared column. */
+:root:root .station.episode-station:has(.empty-state) {
+  max-width: 896px;
+  padding: var(--space-32) var(--space-32) var(--space-16);
+}
+
+/* Launch polish: an empty state starts on the title's own left edge, 24 px under the header, like Train's and Data's starters. */
+:root:root .station:not(.loop-station) .empty-state {
+  padding: var(--space-24) 0 0;
+}

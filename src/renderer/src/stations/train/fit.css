@@ -365,3 +365,7 @@
 .train-starter .loop-try-cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+.station-head[data-train-head='starter'] > details:not([open]) > summary {
+  display: none;
+}

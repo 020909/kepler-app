@@ -97,7 +97,7 @@ export function Workbench(): JSX.Element {
         <EmptyState icon={FolderCode}
           title="Open a project"
           line="Browse your policy code and see every config value in one place."
-          actionLabel="Open folder"
+          actionLabel="Open a folder"
           onAction={choose}
         />
       </div>

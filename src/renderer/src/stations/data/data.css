@@ -825,3 +825,31 @@
   content: ' ›';
   color: var(--body);
 }
+
+/*
+ * Launch polish: the empty Data station reads like Train's starter, on the same left edge as the
+ * title — the ways in as Home's cards, two across, with no centred tile above them.
+ */
+.data-empty {
+  align-items: stretch;
+  max-width: 720px;
+  margin: var(--space-24) 0 0;
+  padding: 0;
+  text-align: left;
+}
+
+.data-empty > .empty-icon {
+  display: none;
+}
+
+.data-empty-title {
+  margin-bottom: var(--space-12);
+  font-weight: var(--weight-500);
+}
+
+.data-empty .data-ways {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
