@@ -3,8 +3,9 @@
  *
  * A packaged application cannot assume an interpreter that only a developer's shell knows about.
  * It can, however, make one: a virtual environment under its own data directory, built from an
- * interpreter that already exists, with the three pinned packages a rollout imports. This is the
- * vocabulary for saying that, so the surface and the main process agree about what a step is.
+ * interpreter that already exists, with the pinned packages a rollout imports, including the
+ * platform's simulator. This is the vocabulary for saying that, so the surface and the main process
+ * agree about what a step is.
  *
  * Three facts are deliberately part of the type rather than of a comment. The plan names the
  * packages and their versions, because a run that is reproducible depends on them. It carries a
