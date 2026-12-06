@@ -43,10 +43,10 @@ Built after Reddit research on what robot-learning people complain about: first 
 2. Label stand-in-only features "Unverified" in the app, as model tests already are, so nobody mistakes a fake-tested path for a proven one.
 3. LeRobot v3 video controls show the whole shared mp4 (42:45) though playback stays in the episode.
 4. Home's "so101" chip and Train's Deploy tab (a simulated SO-101 target) still lean LeRobot.
-5. The agent needs a model the tester supplies; a one-click "use Ollama" check would make it work on first open for most researchers.
+5. The agent needs a model the tester supplies; **done in this pass** — the Ollama card detects a local server, lists its tags, and sets the provider in one press, with the onboarding copy following it. A cloud key is still the tester's own.
 
 **For the second wave and a public moment:**
-6. **Something to post.** People share what the product made, not the product. A result card from Evaluate (model, benchmark, success with interval, a strip of frames) saved as an image in one click is the natural post for X and Reddit.
+6. **Something to post.** People share what the product made, not the product. A result card (model, benchmark, success with interval, a strip of frames) saved as a 2400×1350 image is **done in this pass** from the model test; Compare still has no card button, which is recorded rather than implied.
 7. **A public page and a 60-second video** (the repository has `site/`; Vercel hosts it free): what Kepler decides, the real numbers, a waitlist.
 8. **Invite-only with a few invites each.** The access constraint is real (GPU time is the tester's own Kaggle quota), so scarcity is honest, and each tester can bring their labmates.
 9. **Seed with credible people.** 5–10 robot-learning researchers who post about LeRobot, openpi or datasets, each with a real use, before any public post.
