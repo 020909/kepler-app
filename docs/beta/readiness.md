@@ -1,6 +1,8 @@
 # Is Kepler ready for the private beta? (5 Dec 2026, evening; updated at night)
 
-**Builds on disk (6 Dec):** both dmgs are rebuilt from `f2db48384` on a clean tree — Apple Silicon 183,121,040 bytes, Intel 191,490,154 bytes — and `site/index.html` quotes each one's SHA-256. The hashes are written on that page and nowhere else, so there is one place to correct them; the sizes above are those files' own. `docs/beta/README.md` names the build a tester should quote.
+**Builds on disk (6 Dec):** both dmgs are rebuilt from `13126bc45` on a clean tree — Apple Silicon 183,137,112 bytes, Intel 191,506,932 bytes — and `site/index.html` quotes each one's SHA-256. The hashes are written on that page and nowhere else, so there is one place to correct them; the sizes above are those files' own. `docs/beta/README.md` names the build a tester should quote.
+
+**Packaged check (6 Dec):** the Intel dmg's About reads Version `0.9.0-beta.1`, Commit `13126bc45`, no uncommitted-changes line, through the hidden-window probe in `scripts/probe-about.mjs`. This host is Intel, so the Apple Silicon binary was built but not launched. The rewritten packaged smoke passed its launch, Ask, lane, chip, world-choice and refusal checks; its physics run reached `5/9` at 102 s, then the packaged `sim/physics.py` sat at 0% CPU and never advanced through the remaining 27.6-minute budget, so the packaged physics and signature tail is **not proven**. The worker was still alive and idle when the watcher disappeared without a final marker; the source-tree smoke's physics path is covered by tests, but the packaged path needs a rerun on a quiet host.
 
 **Verdict:** ready for 2–3 friendly labs this week. It is not yet the S-tier, post-it-on-X product, and inviting 10 people now would spend first impressions on rough edges that are listed below. Plan: first wave of 2–3 → fix what they hit → second wave of 5–7 with the shareable pieces in place.
 

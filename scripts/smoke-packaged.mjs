@@ -9,8 +9,10 @@
  *
  * What it does, in order:
  *
- *   1. `pnpm run package` (skipped with `--no-package`), which builds the bundle and the dmg.
- *   2. Mounts the dmg read-only, copies `Kepler.app` into a throwaway folder, and detaches it. The
+ *   1. `pnpm run package` (skipped with `--no-package`), which builds the bundle and the dmg. A dmg
+ *      built for one architecture carries that architecture's bundle name; `--dmg` names the image
+ *      to mount, so `Kepler-arm64.dmg` and `Kepler-x64.dmg` are both checked as they ship.
+ *   2. Mounts the dmg read-only, copies the app bundle it contains into a throwaway folder, and detaches it. The
  *      copy is what gets launched, never the tree: an installed app behaves differently from a dev
  *      launch, and that difference is the whole reason this exists.
  *   3. Launches that copy with `KEPLER_HIDDEN=1` — the path `src/main/index.ts` already has for
@@ -46,7 +48,8 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const dmg = path.join(root, 'dist/Kepler.dmg');
+const dmgFlag = process.argv.indexOf('--dmg');
+const dmg = dmgFlag === -1 ? path.join(root, 'dist/Kepler.dmg') : path.resolve(process.argv[dmgFlag + 1]);
 const skipPackage = process.argv.includes('--no-package');
 /**
  * The control: the same probe against the tree instead of the artifact.
@@ -182,6 +185,8 @@ const install = path.join(work, 'Applications');
 const profile = path.join(work, 'profile');
 let child = null;
 let childGone = false;
+/** The bundle's name inside the mounted image, set from what the image actually contains. */
+let bundleName = 'Kepler.app';
 
 /** No process outlives this script: every exit path kills it and then proves it is gone. */
 async function reap() {
@@ -193,9 +198,9 @@ async function reap() {
   if (child !== null) {
     // The bundle's own helper processes are children of the launched binary; SIGKILL on the parent
     // leaves them running on macOS, so they are named and stopped too.
-    await run('pkill', ['-f', path.join(install, 'Kepler.app')], { timeout: 10_000 }).catch(() => null);
+    await run('pkill', ['-f', path.join(install, bundleName)], { timeout: 10_000 }).catch(() => null);
     try {
-      const { stdout } = await run('pgrep', ['-f', path.join(install, 'Kepler.app')]);
+      const { stdout } = await run('pgrep', ['-f', path.join(install, bundleName)]);
       childGone = stdout.trim() === '';
     } catch {
       childGone = true;
@@ -231,23 +236,25 @@ try {
     check('the control runs against the tree', true, root);
   } else {
   await run('hdiutil', ['attach', dmg, '-readonly', '-nobrowse', '-mountpoint', mount], { timeout: 120_000 });
-  const bundled = path.join(mount, 'Kepler.app');
+  const contents = await readdir(mount);
+  bundleName = contents.find((name) => name.endsWith('.app')) ?? 'Kepler.app';
+  const bundled = path.join(mount, bundleName);
   if (!(await stat(bundled).catch(() => null))) {
-    check('the dmg contains Kepler.app', false, `${mount} has ${(await readdir(mount)).join(', ')}`);
-    throw new Error('the dmg has no Kepler.app');
+    check('the dmg contains an app bundle', false, `${mount} has ${contents.join(', ')}`);
+    throw new Error('the dmg has no app bundle');
   }
-  check('the dmg contains Kepler.app', true);
+  check(`the dmg contains ${bundleName}`, true);
   await run('mkdir', ['-p', install]);
-  await run('cp', ['-R', bundled, path.join(install, 'Kepler.app')], { timeout: 300_000 });
+  await run('cp', ['-R', bundled, path.join(install, bundleName)], { timeout: 300_000 });
   await run('hdiutil', ['detach', mount, '-force'], { timeout: 60_000 }).catch(() => null);
-  check('Kepler.app is copied out of the dmg and the image is detached', true, install);
+  check(`${bundleName} is copied out of the dmg and the image is detached`, true, install);
 
   /**
    * Unsigned until the finish, so the copy carries a quarantine attribute Gatekeeper would honour.
    * A test may clear it on its own throwaway copy; nobody should read this as the artifact being
    * signed, and nothing outside this script does it.
    */
-  await run('xattr', ['-dr', 'com.apple.quarantine', path.join(install, 'Kepler.app')]).catch(() => null);
+  await run('xattr', ['-dr', 'com.apple.quarantine', path.join(install, bundleName)]).catch(() => null);
   check('the throwaway copy is unquarantined for the launch only', true);
   }
 
@@ -261,7 +268,7 @@ try {
    */
   console.log(`smoke: physics interpreter ${process.env['KEPLER_PYTHON'] ?? '(none named — this run builds one inside step four, which takes minutes)'}`);
 
-  const binary = devMode ? path.join(root, 'node_modules/.bin/electron') : path.join(install, 'Kepler.app/Contents/MacOS/Kepler');
+  const binary = devMode ? path.join(root, 'node_modules/.bin/electron') : path.join(install, bundleName, 'Contents/MacOS/Kepler');
   const childEnvironment = () => ({
     ...process.env,
     KEPLER_HIDDEN: '1',
@@ -545,29 +552,6 @@ try {
    * screenshot: every value is a live DOM read, because a hidden window on this Mac does not repaint
    * and a picture of it is not evidence.
    */
-  /**
-   * The one conversation, read where the product actually prints it.
-   *
-   * `data-agent-pane` is the Code station's *proposal* pane, which draws nothing but "no agent has
-   * run on this folder yet" until an agent turns a proposal there; the sentence a machine with no
-   * key owes a person is the operation surface's, as `data-operation-model="scripted"` beside the
-   * copy that names what to add. Reading the first and calling it the second is how five checks
-   * stayed red on a build where the surface they meant was working.
-   */
-  const agentNow = () =>
-    evaluate(`(() => {
-      const pane = document.querySelector('[data-operation="pane"]');
-      const model = document.querySelector('[data-operation-model]');
-      return {
-        open: pane !== null,
-        model: model?.getAttribute('data-operation-model') ?? null,
-        sentence: model?.getAttribute('data-operation-model-sentence') ?? null,
-        title: document.querySelector('.operation-keyless-title')?.textContent?.trim() ?? null,
-        text: document.querySelector('.operation-keyless-text')?.textContent?.trim() ?? null,
-        controls: [...document.querySelectorAll('[data-operation="pane"] [data-operation-tab]')].map((tab) => tab.getAttribute('data-operation-tab')),
-      };
-    })()`);
-
   /** A keystroke the way the keymap hears one: on `window`, with the modifier the product names. */
   const press = (key, shift = false) =>
     evaluate(`(() => {
@@ -579,102 +563,124 @@ try {
   /**
    * The agent is a control a person can name, not a keystroke they have to be told.
    *
-   * The rail's own Agent button carries the label and the accelerator, and clicking it is the way
-   * somebody finds the conversation without having read the map — so the check presses the button
-   * rather than the key, and reads the pane it opens.
+   * K29 made it one composer: the rail's Agent button (and Cmd J, and Cmd Shift A) opens Home in
+   * Ask, where the conversation fills the same station rather than a floating pane. The check presses
+   * the button, reads the intent it chose and the cursor it placed, and then reads what the thread
+   * says with no model — the state a fresh install is actually in.
    */
   const viaRail = await evaluate(`(() => {
     const button = document.querySelector('[data-rail-agent]');
-    if (button === null) return { found: false, pressed: null, label: null };
+    if (button === null) return { found: false, label: null, keys: null };
     const label = button.textContent?.trim() ?? null;
-    const pressed = button.getAttribute('aria-pressed');
+    const keys = button.getAttribute('aria-keyshortcuts');
     button.click();
-    return { found: true, pressed, label };
+    return { found: true, label, keys };
   })()`);
+  const askNow = () =>
+    evaluate(`(() => {
+      const thread = document.querySelector('[data-operation="thread"]');
+      return {
+        station: document.querySelector('.rail-station[aria-current="true"]')?.getAttribute('data-station') ?? null,
+        intent: document.querySelector('[data-loop-intent]')?.getAttribute('data-loop-intent') ?? null,
+        focused: document.activeElement?.id ?? null,
+        thread: thread !== null,
+        model: thread?.querySelector('[data-operation-model]')?.getAttribute('data-operation-model') ?? null,
+        note: (thread?.querySelector('.operation-note')?.textContent ?? '').trim(),
+        absence: (thread?.querySelector('.operation-absence')?.textContent ?? '').trim(),
+      };
+    })()`);
   await sleep(400);
-  const openedByRail = await agentNow();
-  const railClosed = await evaluate(`(() => {
-    const button = document.querySelector('[data-rail-agent]');
-    button?.click();
-    return button === null ? null : button.getAttribute('aria-pressed');
-  })()`);
-  await sleep(250);
-  const shutByRail = await agentNow();
+  let openedByRail = await askNow();
   check(
-    'the agent is a named control in the rail rather than a keystroke nobody is told',
-    viaRail?.found === true && viaRail?.pressed !== 'true' && openedByRail?.open === true && shutByRail?.open === false,
-    `"${String(viaRail?.label)}" · opened ${String(openedByRail?.open)}, closed again ${String(shutByRail?.open)}`,
+    'the agent is a named control in the rail and it opens Home in Ask',
+    viaRail?.found === true &&
+      String(viaRail?.label).includes('Agent') &&
+      viaRail?.keys === 'Meta+J Control+J' &&
+      openedByRail.station === 'loop' &&
+      openedByRail.intent === 'ask' &&
+      openedByRail.focused === 'loop-sentence',
+    `"${String(viaRail?.label)}" · station ${String(openedByRail.station)} · intent ${String(openedByRail.intent)} · cursor ${String(openedByRail.focused)}`,
   );
+
+  /**
+   * The first thing an Ask session offers is a question, not a task for the robot. A chip writes its
+   * sentence into the field and presses nothing, the same contract the Run examples have.
+   */
+  const askChip = await evaluate(`(() => {
+    const chip = document.querySelector('[data-loop-chip]');
+    if (chip === null) return { found: false, id: null, text: null };
+    const id = chip.getAttribute('data-loop-chip');
+    chip.click();
+    return { found: true, id, text: chip.textContent?.trim() ?? null };
+  })()`);
+  await sleep(300);
+  const askField = await evaluate(`(() => ({
+    value: document.querySelector('#loop-sentence')?.value ?? null,
+    focused: document.activeElement?.id ?? null,
+  }))()`);
+  check(
+    'an Ask example writes its question into the field and presses nothing',
+    askChip.found === true && askChip.id === 'why' && askField.value === 'why did the last run fail?' && askField.focused === 'loop-sentence',
+    `chip ${String(askChip.id)} · field "${String(askField.value)}" · cursor ${String(askField.focused)}`,
+  );
+  await evaluate(`(() => { document.querySelector('[data-loop-run]')?.click(); return true; })()`);
+  /** The catalogue is an IPC read, and the thread mounts with the question. */
+  for (let attempt = 0; attempt < 30 && openedByRail.model === null; attempt += 1) {
+    await sleep(200);
+    openedByRail = await askNow();
+  }
   check(
     'with no key the agent surface says what to add, not that it is reading',
-    openedByRail?.model === 'scripted' && openedByRail?.title !== null && (openedByRail?.controls ?? []).length > 0,
-    `${String(openedByRail?.model)} · "${String(openedByRail?.title).slice(0, 80)}" · ${(openedByRail?.controls ?? []).join('/')}`,
+    openedByRail.thread === true && openedByRail.model === 'scripted' && /No model is connected, so the agent runs scripted/.test(openedByRail.note) && openedByRail.absence === '',
+    `thread ${String(openedByRail.thread)} · ${String(openedByRail.model)} · "${openedByRail.note.slice(0, 100)}"${openedByRail.absence === '' ? '' : ` · absence "${openedByRail.absence.slice(0, 80)}"`}`,
   );
   check(
     'the sentence names what to add and where it goes',
-    /Anthropic|OpenAI-compatible/i.test(String(openedByRail?.text)) && /model/i.test(String(openedByRail?.sentence)),
-    `"${String(openedByRail?.text).slice(0, 120)}" · catalogue "${String(openedByRail?.sentence).slice(0, 120)}"`,
+    /Add one in Settings › Models/.test(openedByRail.note),
+    `"${openedByRail.note.slice(0, 140)}"`,
   );
 
-  /** The one conversation: its pane, its state, and the sentence the catalogue gives it. */
-  const operationNow = () =>
-    evaluate(`(() => {
-      const pane = document.querySelector('[data-operation="pane"]');
-      return {
-        open: pane !== null,
-        state: pane?.getAttribute('data-operation-state') ?? null,
-        provider: document.querySelector('[data-operation-provider]')?.getAttribute('data-operation-provider') ?? null,
-        fact: document.querySelector('[data-operation-provider]')?.textContent?.trim() ?? null,
-        absence: document.querySelector('.operation-absence')?.textContent?.trim() ?? null,
-      };
-    })()`);
-
-  const operationBefore = await operationNow();
   /**
    * One conversation, and both keys reach it.
    *
    * `Cmd Shift A` used to open a second chat with no tools, and a person had to know which panel a
-   * request belonged in. It is the same store flag as `Cmd J` now, so the two are one pane: the key
-   * that did not open it is the key that closes it, and a second pane appearing would be the old
-   * defect wearing a new name.
+   * request belonged in. K29 made the two keys choose the same Ask composer, so the check leaves the
+   * station first and reads where each key puts it back, rather than expecting a second pane.
    */
+  const goData = () => evaluate(`(() => { document.querySelector('.rail-station[data-station="data"]')?.click(); return true; })()`);
+  await goData();
+  await sleep(250);
   await press('A', true);
   await sleep(400);
-  const viaShiftA = await operationNow();
+  const viaShiftA = await askNow();
+  await goData();
+  await sleep(250);
   await press('j');
-  await sleep(300);
-  const shutByTheOtherKey = await operationNow();
-  await press('A', true);
-  await sleep(300);
-  await press('A', true);
-  await sleep(300);
-  const shiftAShut = await operationNow();
+  await sleep(400);
+  const viaCmdJ = await askNow();
   check(
-    'Cmd Shift A opens the one conversation, and closes it again',
-    viaShiftA?.open === true && shiftAShut?.open === false,
-    `opened ${String(viaShiftA?.open)}, again ${String(shiftAShut?.open)}`,
-  );
-  check(
-    'the conversation is one pane, so the other key closes it rather than opening a second',
-    viaShiftA?.open === true && shutByTheOtherKey?.open === false,
-    `opened by Cmd Shift A ${String(viaShiftA?.open)} · Cmd J left it ${String(shutByTheOtherKey?.open)}`,
+    'Cmd Shift A and Cmd J both open the one conversation in Ask',
+    viaShiftA.intent === 'ask' &&
+      viaShiftA.station === 'loop' &&
+      viaCmdJ.intent === 'ask' &&
+      viaCmdJ.station === 'loop' &&
+      viaCmdJ.thread === true &&
+      viaCmdJ.absence === '',
+    `Shift A → ${String(viaShiftA.station)}/${String(viaShiftA.intent)} · Cmd J → ${String(viaCmdJ.station)}/${String(viaCmdJ.intent)} · thread ${String(viaCmdJ.thread)}`,
   );
 
-  await press('j');
-  await sleep(400);
-  const operationOpen = await operationNow();
-  await press('j');
-  await sleep(250);
-  const operationShut = await operationNow();
+  /** Back to Run: the checks below press a task, and Run is one radio press away. */
+  await evaluate(`(() => { document.querySelector('[data-loop-intent-option="run"]')?.click(); return true; })()`);
+  await sleep(350);
+  const runIntent = await evaluate(`(() => ({
+    intent: document.querySelector('[data-loop-intent]')?.getAttribute('data-loop-intent') ?? null,
+    worlds: document.querySelector('[data-loop-mode]')?.hidden === false,
+    run: document.querySelector('[data-loop-run]') !== null,
+  }))()`);
   check(
-    'Cmd J opens the operation surface, and closes it again',
-    operationBefore?.open === false && operationOpen?.open === true && operationShut?.open === false,
-    `before ${String(operationBefore?.open)}, after ${String(operationOpen?.open)}, again ${String(operationShut?.open)}`,
-  );
-  check(
-    'the operation surface reads its catalogue with no key rather than failing',
-    operationBefore?.open === false && (operationOpen?.state ?? '') !== 'failed' && operationOpen?.absence === null,
-    `${String(operationOpen?.fact)}${operationOpen?.absence === null || operationOpen?.absence === undefined ? '' : ` · ${String(operationOpen.absence).slice(0, 120)}`}`,
+    'Run is one press away, with its worlds in the composer',
+    runIntent.intent === 'run' && runIntent.worlds === true && runIntent.run === true,
+    `intent ${String(runIntent.intent)} · worlds ${String(runIntent.worlds)} · run ${String(runIntent.run)}`,
   );
 
   /**
@@ -703,20 +709,33 @@ try {
     `digit ${String(loopDigit)} · selected ${String(atLoop?.selected)} · body ${String(atLoop?.body)}`,
   );
 
+  /**
+   * The product's first task, typed rather than picked.
+   *
+   * On a first launch with folders found, the tailored cards replace the two Run examples, so the
+   * chip that names the wide cup is not on screen — but the composer is, and typing the sentence is
+   * the same path a person takes. The input is React's, so the value goes in through the prototype
+   * setter and an `input` event, exactly as a keystroke would deliver it.
+   */
   const chipWrote = await evaluate(`(() => {
-    const chip = document.querySelector('[data-loop-chip="wide"]');
-    chip?.click();
-    return { clicked: chip !== null, text: chip?.textContent?.trim() ?? null };
+    const input = document.querySelector('#loop-sentence');
+    if (input === null) return { clicked: false, text: null };
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(input, 'pick up the wide cup');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+    return { clicked: true, text: 'pick up the wide cup' };
   })()`);
-  await sleep(200);
+  await sleep(250);
   const afterChip = await evaluate(`(() => ({
     value: document.querySelector('#loop-sentence')?.value ?? null,
     focused: document.activeElement?.id ?? null,
+    runDisabled: document.querySelector('[data-loop-run]')?.disabled ?? null,
   }))()`);
   check(
-    'the first chip writes its sentence into the field and presses nothing',
-    afterChip?.value === 'pick up the wide cup' && afterChip?.focused === 'loop-sentence',
-    `field "${String(afterChip?.value)}" · cursor ${String(afterChip?.focused)}`,
+    'the first task writes into the field and enables the run without pressing it',
+    afterChip?.value === 'pick up the wide cup' && afterChip?.focused === 'loop-sentence' && afterChip?.runDisabled === false,
+    `field "${String(afterChip?.value)}" · cursor ${String(afterChip?.focused)} · run disabled ${String(afterChip?.runDisabled)}`,
   );
 
   const pressedRun = await evaluate(`(() => {
@@ -840,7 +859,13 @@ try {
       : `smoke: physics budget none: the panel printed ${String(mode.physics?.ms)}, and a ceiling not derived from a measurement is not a budget`,
   );
 
-  await evaluate(`(() => { document.querySelector('[data-loop-chip="place"]')?.click(); return true; })()`);
+  await evaluate(`(() => {
+    const input = document.querySelector('#loop-sentence');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(input, 'pick up the red cup and put it in the drawer');
+    input?.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
   await sleep(400);
   const physicsStarted = Date.now();
   await evaluate(`(() => { document.querySelector('[data-loop-run]')?.click(); return true; })()`);
@@ -1030,8 +1055,8 @@ try {
       paint: dom.paint ?? null,
       adoption: { state: adoptState, progress: dom.progress ?? null, sources: dom.rows ?? [] },
       opening: { body: dom.body, title: dom.title, focus: focusNow, overflows },
-      agent: openedByRail,
-      operation: { before: operationBefore, open: operationOpen },
+      agent: { rail: openedByRail, shiftA: viaShiftA, cmdJ: viaCmdJ },
+      runIntent,
       loop: { chip: chipWrote, field: afterChip, run: pressedRun, answer },
       worlds: { measured: mode, chosen, running, finished, physicsRunMs: runMs, budget: { estimateMs: hasEstimate ? estimateMs : null, multiple: PHYSICS_BUDGET_MULTIPLE, budgetMs, refusal: refusal === '' ? null : refusal } },
       signature: { before: signBefore, answered: signature, ms: signMs, dialogDismissed, keplerProcesses },
