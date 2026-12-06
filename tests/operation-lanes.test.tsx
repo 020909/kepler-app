@@ -140,6 +140,27 @@ describe('a coordinated investigation in the thread', () => {
     expect(container.textContent).toContain('the coordinator is offline');
   });
 
+  it('holds a Stop pressed before the investigation has an id, then sends it', async () => {
+    let release: (value: { id: string }) => void = () => undefined;
+    (window as unknown as { kepler: { operationInvestigate: () => Promise<{ id: string }> } }).kepler.operationInvestigate = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    await mount();
+    await investigate();
+
+    const lane = container.querySelector('[data-operation-lane="2"]');
+    expect(lane?.getAttribute('data-lane-state')).toBe('waiting');
+    await act(async () => (lane?.querySelector('[data-lane-cancel]') as HTMLButtonElement).click());
+    expect(cancelledLanes).toEqual([]);
+
+    await act(async () => {
+      release({ id: PARENT });
+      await Promise.resolve();
+    });
+    expect(cancelledLanes).toEqual([{ id: PARENT, index: 2 }]);
+  });
+
   it('follows one lane live, keeps its calls under it, and stops only that lane', async () => {
     await mount();
     await investigate();

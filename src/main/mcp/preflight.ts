@@ -58,5 +58,7 @@ export async function preflightPreset(kind: McpPreflight, appRoot = process.cwd(
     }
     return null;
   }
-  return null;
+  /** Closed by type today; a persisted kind from a newer build still refuses rather than starts unchecked. */
+  const unknown: never = kind;
+  return `this build does not know how to check \`${String(unknown)}\`, so nothing was added.`;
 }

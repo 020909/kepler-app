@@ -203,6 +203,8 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
   const [turns, setTurns] = useState<readonly { readonly prompt: string; readonly answer: string; readonly plan: boolean }[]>([]);
   const askedRef = useRef<{ prompt: string; plan: boolean } | null>(null);
   const proseRef = useRef<string[]>([]);
+  /** Stops pressed before the invoke has answered with the investigation id. */
+  const pendingStops = useRef<Set<number>>(new Set());
   /** K31 (M5): what a question asked while one is answered does (queue or interrupt), and the waiting one. */
   const whileWorking = useSettingValue('agent.queue');
   const compact = useSettingValue('agent.compact') !== 'false';
@@ -459,6 +461,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
     }
     askedRef.current = { prompt, plan: false };
     proseRef.current = [];
+    pendingStops.current.clear();
     setShownIsLast(false);
     setEntries([]);
     setAsked(prompt);
@@ -495,6 +498,10 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
         setRunId(started.id);
         runRef.current = started.id;
         setLanes((current) => current.map((lane) => (lane.runId === '' ? { ...lane, runId: `${started.id}:lane-${String(lane.index)}` } : lane)));
+        /** A Stop pressed while the plan was starting is sent now, not forgotten. */
+        const stops = [...pendingStops.current];
+        pendingStops.current.clear();
+        for (const index of stops) void channel.operationCancelLane?.({ id: started.id, index });
       })
       .catch((error: unknown) => {
         const sentence = refusalSentence(error);
@@ -508,7 +515,13 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
   const stopLane = useCallback(
     (index: number): void => {
       const channel = bridge();
-      if (channel?.operationCancelLane === undefined || runId === null) return;
+      if (channel?.operationCancelLane === undefined) return;
+      if (runId === null) {
+        /** The invoke has not named the investigation yet; the press is held until it does. */
+        pendingStops.current.add(index);
+        setNote('the lane will stop as soon as the investigation has an id');
+        return;
+      }
       void channel.operationCancelLane({ id: runId, index }).then((answer) => {
         if (!answer.stopped && answer.sentence !== null) setNote(answer.sentence);
       });
