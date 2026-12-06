@@ -23,6 +23,8 @@ Twenty checks the beta must pass before `0.9.0-beta.1` is tagged. `pnpm launch:g
 - [x] 19. Docs, landing page and release notes pass the claims guard and the link check. Evidence: `claims-guard` and `launch-docs` are inside `pnpm gate` and pass; `pnpm links:check` resolves **13 of 13**. Chunk K19. 
 - [x] 20. The limitations are public: simulation only, no hardware, unsigned, Kaggle only. Evidence: `docs/limitations.md` and the simulation-only label beside every robot still, with `tests/landing-page.test.ts` proving the label is rendered. Chunk K19. 
 
+**200 % walk coverage (row 13 evidence, not the row).** `npx electron scripts/zoom-audit.mjs` sets zoomFactor 2 in the built renderer and walks all nine rail stations at 1280×800: **36 of 37 checks pass**. Every station reports 0 px document overflow, 0 px canvas overflow and no overlapping visible text boxes, and the rail selects each station the walk presses. Tab reaches 15–16 unique controls on Loop, Record, Train, Data, Visualise, Replay and Evaluate. The one failure is Code: Tab reaches 1 unique stop in 16 presses because the editor takes Tab for indentation, which is the editor's contract rather than a layout defect, and it is recorded here as a finding. This does not tick row 13: that row asks for the keyboard path on the packaged build, walked by a person, and an agent-run script is not that walk.
+
 **Cut-line rows.** Rows 2 to 4 are unaffected by K8. If K8 lands, add: the same URDF disagrees at a named link and millisecond, and the report separates engine from model, evidence `docs/cross-sim.md`. If it does not land, the release note says `second engine: coming soon` and this paragraph is the waiver.
 
 ## Sign-off, 2 December 2026

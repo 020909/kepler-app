@@ -38,7 +38,11 @@ These are limits, not bugs to be discovered later.
   row and an audit jump link both open it in a dialog, with the episode's own frame indices, arrival
   timings and camera spans, and it does not play camera video (the picture lives in Visualise). What
   it still cannot do is reach an episode from the rail on its own: it is a dialog over Data, not a
-  station body. Also unchanged: the two captures of the attribution panel and the physical
+  station body. **Nearest demonstrations rank, they do not replay.** The panel orders the folder's
+  other episodes by distance and reports a signed mean difference per action dimension as `d0`, `d1`
+  and so on; the files carry no joint names here, and there is no side-by-side scrubber of the two
+  trajectories. It answers "which demo is this closest to, and by how much", not "watch them together".
+  Also unchanged: the two captures of the attribution panel and the physical
   diff are of fixtures — a recorded step-log pair and two committed models — labelled as such on the
   frame and in the probe, because no physics run has left a step log on this machine.
 - **A renderer that dies is reloaded; a window that keeps dying is not.** A renderer crash does not
