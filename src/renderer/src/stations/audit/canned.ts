@@ -42,5 +42,7 @@ export const DEMO_AUDIT: AuditReport = {
     'duplicate-initial-state': 1,
     resolution: 0,
     stall: 21,
+    'chunk-seam': 0,
+    'action-lag': 0,
   },
 };

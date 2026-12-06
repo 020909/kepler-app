@@ -1,0 +1,102 @@
+/* B5: the Inspect door, a dialog over the list that shows the real station. */
+.inspect-door {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 4vh var(--space-16);
+  background: color-mix(in srgb, var(--canvas) 72%, transparent);
+  overflow: auto;
+}
+.inspect-door-panel {
+  width: min(1080px, 100%);
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.inspect-door-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.inspect-door-title {
+  font-size: var(--type-label);
+  color: var(--ink);
+}
+.inspect-door-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.inspect-door-close:focus-visible,
+.inspect-door :is(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.inspect-door-body {
+  max-height: 62vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.nearest {
+  display: grid;
+  gap: var(--space-8);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-12);
+}
+.nearest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.nearest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.nearest-candidate {
+  display: grid;
+  grid-template-columns: 120px 120px auto 1fr;
+  gap: var(--space-8);
+  align-items: baseline;
+  font-size: var(--type-caption);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.nearest-episode {
+  color: var(--ink);
+}
+.nearest-distance {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--mute);
+}
+.nearest-deltas {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .nearest-candidate {
+    grid-template-columns: 1fr;
+  }
+}

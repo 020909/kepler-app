@@ -224,11 +224,32 @@ const BETA_SCENES = Object.fromEntries([
   ]))),
 ]);
 
+/**
+ * Final SOTA pass: the surfaces this pass added, photographed where they are populated.
+ *
+ * Quality carries a 0–100 score and its breakdown, Inspect is opened from a Data row, and the model
+ * row asks the local Ollama what it has. Four frames each (two sizes, both themes) with a probe, so a
+ * claim about a new surface is a picture and a reading of the same moment rather than a promise.
+ */
+const V3_PUSHT = path.join(os.homedir(), 'Desktop/kepler-refs/beta-data/lerobot-v3-pusht');
+const FINAL_SCENES = Object.fromEntries(
+  [
+    ['quality', { station: 'data', dataset: V3_PUSHT, clicks: ['wait:4500'], settle: 3000, subject: '[data-quality-score]' }],
+    ['inspect', { station: 'data', dataset: V3_PUSHT, clicks: ['wait:4500', '[data-inspect-open-episode="0"]', 'wait:2500'], settle: 4500, subject: '[data-inspect-episode]' }],
+    ['ollama', { station: 'loop', clicks: ['[data-rail-agent]', 'wait:1200'], settle: 1800, subject: '[data-ollama-state]' }],
+  ].flatMap(([key, scene]) =>
+    BETA_SIZES.flatMap(([label, width, height]) =>
+      BETA_THEMES.map((theme) => [`final-${key}-${label}-${theme}`, { size: [width, height], theme, rows: '.rail-station[data-station]', ...scene }]),
+    ),
+  ),
+);
+
 const SCENES = {
   ...STATION_SCENES,
   ...GALLERY_SCENES,
   ...BETA_SCENES,
   ...LAUNCH_SCENES,
+  ...FINAL_SCENES,
   /**
    * K31 Task 1.8: Test a model. The store is seeded per scene (`modelTests`) with stand-in run
    * folders (fixtures/model-test/standin-*, written by the job against the LeRobot stand-in with a

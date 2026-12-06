@@ -6,6 +6,7 @@ import { refusalSentence } from '../../../../shared/refusal';
 import { BenchSheet } from './BenchSheet';
 import { CaptureStrip } from './CaptureStrip';
 import { RecorderPane, type RecorderApi } from './RecorderPane';
+import { StandInBadge } from '../../components/StandInBadge';
 import { RigEquivalence } from './RigEquivalence';
 import {
   boardVerdict,
@@ -188,6 +189,8 @@ export function RigBoard(): JSX.Element {
         <p className="rig-kind mono" data-rig-kind>
           {record === null ? '' : recordLine(record)}
         </p>
+        {/* B8: the arm on this board is simulated, so the badge is present whether or not a record exists. */}
+        <StandInBadge detail="The arm on this board is simulated: it has no leader, no bus and no physical camera." />
         <button
           type="button"
           className="rig-reset"

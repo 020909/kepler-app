@@ -8,7 +8,9 @@ import path from 'node:path';
 import type { IpcMain } from 'electron';
 import { listReferenceSets, type ReferenceSetListing } from '../data/index.ts';
 import { sliceDataset, writeSlice } from '../data/datasets.ts';
-import type { DatasetQuality, QualityFlagCode } from '../data/quality.ts';
+import { planSurgery, type SurgeryPlan } from '../data/surgery.ts';
+import { attributeRollout, type AttributeAnswer } from '../attribution/nearest.ts';
+import { inspectEpisode, type InspectEpisode } from '../inspect/episode.ts';
 import { recordExclusion } from '../exclusions/index.ts';
 import { planNewVersion, writeNewVersion, type NewVersionAnswer } from '../data/edit.ts';
 import { diffDatasets, type DatasetDiff } from '../data/diff.ts';
@@ -16,12 +18,18 @@ import { isMcapRecording, mcapCameras, mcapFiles, mcapFrameAt, readMcapRecording
 import { hdf5FrameAt, isHdf5Dataset, readHdf5Dataset } from '../data/hdf5.ts';
 import { signalsOf } from '../data/recordings.ts';
 import { isRldsDataset, readRldsDataset, rldsFrameAt } from '../data/rlds.ts';
-import { readEpisodeSignals, type EpisodeSignal } from '../data/quality.ts';
+import { readEpisodeSignals, type DatasetQuality, type EpisodeSignal, type QualityFlagCode } from '../data/quality.ts';
 import type { ExclusionReason } from '../../shared/exclusion.ts';
 
 export const DATA_SETS_READ = 'kepler:data:sets';
 /** K31 (M2): ranked data quality, an exclusion into the ledger, and a saved slice. */
 export const DATA_QUALITY = 'kepler:data:quality';
+/** Preview a Surgery plan: the command and the provenance, with no write of any kind. */
+export const DATA_SURGERY_PREVIEW = 'kepler:data:surgery-preview';
+/** A3: the training demonstrations closest to one rollout, computed on the CPU. */
+export const ATTRIBUTE_NEAREST = 'kepler:attribute:nearest';
+/** B5: one episode's own indices, arrivals and camera spans, for the Inspect station. */
+export const INSPECT_EPISODE = 'kepler:inspect:episode';
 export const DATA_EXCLUDE = 'kepler:data:exclude';
 export const DATA_SAVE_SLICE = 'kepler:data:save-slice';
 export const DATA_NEW_VERSION = 'kepler:data:new-version';
@@ -62,6 +70,32 @@ export function registerDataIpc(ipcMain: IpcMain, userData = ''): void {
     return listReferenceSets(root);
   });
   /** K31: a folder of MCAP recordings gets the same ranking as a LeRobot dataset. */
+  /**
+   * The Surgery hand-off: a ranking can name the episodes worth dropping, and this answers with the
+   * exact LeRobot command and an undo, but it writes nothing. The person still reviews and runs it.
+   */
+  ipcMain.handle(DATA_SURGERY_PREVIEW, (_event, raw: { root?: unknown; episodes?: unknown }): SurgeryPlan => {
+    const source = folder(raw?.root);
+    const episodes = Array.isArray(raw?.episodes) ? raw.episodes.map((entry) => Number(entry)).filter((entry) => Number.isInteger(entry) && entry >= 0) : [];
+    if (episodes.length === 0) throw new Error('Name at least one episode to drop, so the preview can plan it.');
+    return planSurgery({ source, episodes });
+  });
+
+  ipcMain.handle(ATTRIBUTE_NEAREST, async (_event, raw: { root?: unknown; episode?: unknown; budgetMs?: unknown }): Promise<AttributeAnswer> => {
+    const source = folder(raw?.root);
+    const episode = Number(raw?.episode);
+    if (!Number.isInteger(episode) || episode < 0) throw new Error('Nearest demonstrations needs the rollout episode number.');
+    const budgetMs = typeof raw?.budgetMs === 'number' && Number.isFinite(raw.budgetMs) ? Math.max(1_000, Math.min(120_000, raw.budgetMs)) : undefined;
+    return attributeRollout(source, episode, budgetMs === undefined ? {} : { budgetMs });
+  });
+
+  ipcMain.handle(INSPECT_EPISODE, async (_event, raw: { root?: unknown; episode?: unknown }): Promise<InspectEpisode> => {
+    const source = folder(raw?.root);
+    const episode = Number(raw?.episode);
+    if (!Number.isInteger(episode) || episode < 0) throw new Error('Inspect needs an episode number, which is a whole number from zero.');
+    return inspectEpisode(source, episode);
+  });
+
   ipcMain.handle(DATA_QUALITY, async (_event, raw: { root?: unknown }): Promise<DatasetQuality> => {
     return anyDatasetQuality(folder(raw?.root));
   });

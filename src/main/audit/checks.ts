@@ -6,6 +6,7 @@
  * here guesses: a check that cannot decide stays quiet rather than warning.
  */
 import type { AuditFlag, EpisodeFrames } from '../../shared/audit.ts';
+import { actionStateLag, chunkSeams } from './chunk.ts';
 
 /** A frame clock that drifts more than this from the declared rate is off cadence. */
 export const CADENCE_TOLERANCE = 0.2;
@@ -230,5 +231,7 @@ export function auditEpisode(frames: EpisodeFrames): AuditFlag[] {
     ...checkJointLimits(frames),
     ...checkResolution(frames),
     ...checkStall(frames),
+    ...chunkSeams(frames),
+    ...actionStateLag(frames),
   ];
 }

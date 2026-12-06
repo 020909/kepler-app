@@ -1,5 +1,6 @@
 import { useState, type JSX } from 'react';
 import { CLOUD_MODELS_COMING_SOON } from '../../../shared/coming-soon';
+import { OllamaCard } from './OllamaCard';
 import './onboarding.css';
 
 /**
@@ -265,6 +266,8 @@ export function Onboarding(props: OnboardingProps): JSX.Element {
           <p className="onboarding-line" data-onboarding-coming-soon>
             {CLOUD_MODELS_COMING_SOON}.
           </p>
+          {/* B4: a local Ollama, detected rather than typed; a key is only needed for cloud models. */}
+          <OllamaCard />
           <div className="onboarding-actions">
             {props.modelStatus === 'present' || props.onConnectModel === undefined ? null : (
               <button type="button" className="onboarding-primary" data-onboarding-connect onClick={props.onConnectModel}>Connect a model</button>

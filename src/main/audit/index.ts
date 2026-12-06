@@ -19,6 +19,8 @@ const KINDS: readonly AuditKind[] = [
   'duplicate-initial-state',
   'resolution',
   'stall',
+  'chunk-seam',
+  'action-lag',
 ];
 
 function column(rows: readonly Record<string, unknown>[], name: string): unknown[] {

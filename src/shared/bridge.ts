@@ -37,6 +37,10 @@ import type { ProfileDeletion, ProfileExport } from '../main/profile/index.ts';
 import type { ExcludeAnswer } from '../main/ipc/data.ts';
 import type { NewVersionAnswer } from '../main/data/edit.ts';
 import type { DatasetDiff } from '../main/data/diff.ts';
+import type { SurgeryPlan } from '../main/data/surgery.ts';
+import type { AttributeAnswer } from '../main/attribution/nearest.ts';
+import type { InspectEpisode } from '../main/inspect/episode.ts';
+import type { OllamaProbe } from '../main/agent/ollama.ts';
 import type { HubModelCard, ModelTestRequest } from './model-test.ts';
 import type { SweepDefinition, SweepRecord } from './sweep.ts';
 import type { CredentialStatus } from '../main/credentials/index.ts';
@@ -355,6 +359,14 @@ export interface KeplerBridge {
   dataSaveSlice(request: { readonly root: string; readonly episodes: readonly number[] }): Promise<{ path: string; sentence: string }>;
   dataNewVersion(request: { readonly root: string; readonly episodes: readonly number[] }): Promise<NewVersionAnswer>;
   dataDiff(request: { readonly left: string; readonly right: string }): Promise<DatasetDiff>;
+  /** A1: the Surgery plan for these episodes. Preview only; it writes nothing. */
+  dataSurgeryPreview(request: { readonly root: string; readonly episodes: readonly number[] }): Promise<SurgeryPlan>;
+  /** A3: the training demonstrations closest to one rollout, computed on the CPU. */
+  attributeNearest(request: { readonly root: string; readonly episode: number; readonly budgetMs?: number }): Promise<AttributeAnswer>;
+  /** B5: one episode's own indices, arrivals and camera spans, for the Inspect station. */
+  inspectEpisode(request: { readonly root: string; readonly episode: number }): Promise<InspectEpisode>;
+  /** B4: probe the local Ollama server's tags. Reads only; never starts a server. */
+  agentOllama(): Promise<OllamaProbe>;
   dataEpisode(request: { readonly root: string; readonly episode: number }): Promise<EpisodeSignal | null>;
   /** K31: a LeRobot v2 episode's camera videos (one mp4 per camera), by absolute path. */
   dataVideos?(request: { readonly root: string; readonly episode: number }): Promise<readonly { readonly key: string; readonly file: string; readonly from?: number; readonly to?: number }[]>;

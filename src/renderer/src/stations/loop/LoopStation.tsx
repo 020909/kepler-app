@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge, Radio, ScanSearch, Server, FileInput, LineChart } from 'lucide-react';
+import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge, Radio, ScanSearch, Server, FileInput, LineChart, type LucideIcon } from 'lucide-react';
+import { examplesFor } from '../../../../shared/stack-examples.ts';
+import { StandInBadge } from '../../components/StandInBadge';
 import { homeCards, type HomeCard } from '@renderer/design/stacks';
 import { useStacks } from '@renderer/state/stacks';
 import { openFolderFlow } from '@renderer/state/open-folder';
@@ -47,10 +49,16 @@ const PLACEHOLDER = 'pick up the red cup and put it in the drawer';
  * machine said about that sentence, and a suggestion that ran itself would be a result nobody asked
  * for on a first launch.
  */
-const EXAMPLES = [
-  { id: 'wide', title: 'Grasp', sentence: 'pick up the wide cup', Glyph: Hand },
-  { id: 'place', title: 'Pick and place', sentence: 'pick up the red cup and put it in the drawer', Glyph: Package },
-] as const;
+/** The glyph each stack example draws, mapped once so the shared examples stay UI-free. */
+const EXAMPLE_GLYPHS: Readonly<Record<string, LucideIcon>> = {
+  hand: Hand,
+  package: Package,
+  search: Search,
+  radio: Radio,
+  server: Server,
+  database: Database,
+  gauge: Gauge,
+};
 
 /** In Ask mode the examples are questions for the agent, not tasks for the robot. */
 const QUESTIONS = [
@@ -154,6 +162,8 @@ export function LoopStation(): JSX.Element {
     useStacks.getState().refresh();
   }, []);
   const tailored = stacks === null ? null : homeCards(stacks);
+  /** B8: chips that are true for the stack the welcome stored, not a fixed LeRobot pair. */
+  const examples = examplesFor(stacks);
   /** Open a station, then the sheet or control on it a card names, once the station has drawn. */
   const openOn = (station: 'evaluate' | 'train' | 'data', selector: string | null): void => {
     setStation(station);
@@ -671,17 +681,20 @@ export function LoopStation(): JSX.Element {
                   {(tailored.simDemos ? tailored.cards.slice(0, 2) : tailored.cards).map((card) => (
                     <StackCard key={card} card={card} onOpen={openOn} />
                   ))}
-                  {tailored.simDemos
-                    ? EXAMPLES.map((example) => (
-                        <button key={example.id} type="button" role="listitem" className="loop-chip loop-card" data-loop-chip={example.id} onClick={() => fill(example.sentence)}>
-                          <span className="loop-card-icon" aria-hidden="true">
-                            <example.Glyph size={16} strokeWidth={1.6} />
-                          </span>
-                          <span className="loop-card-title">{example.title}</span>
-                          <span className="loop-card-line">{example.sentence}</span>
-                        </button>
-                      ))
-                    : null}
+                  {examples.map((example) => {
+                    const Glyph = EXAMPLE_GLYPHS[example.glyph] ?? Hand;
+                    return (
+                      <button key={example.id} type="button" role="listitem" className="loop-chip loop-card" data-loop-chip={example.id} onClick={() => fill(example.sentence)}>
+                        <span className="loop-card-icon" aria-hidden="true">
+                          <Glyph size={16} strokeWidth={1.6} />
+                        </span>
+                        <span className="loop-card-title">{example.title}</span>
+                        <span className="loop-card-line">{example.sentence}</span>
+                        {/* B8: a bring-up request names a physical arm, so the chip says it is unverified there. */}
+                        {example.id === 'ros2-bringup' ? <StandInBadge detail="The request itself has not been run against a physical arm." /> : null}
+                      </button>
+                    );
+                  })}
                 </>
               ) : null}
               {/* K31 (DX-D3): the first card is a real result, not a sentence to try. */}
@@ -728,22 +741,26 @@ export function LoopStation(): JSX.Element {
                   <span className="loop-card-line">eight arm takes with a camera, ranked worst first</span>
                 </button>
               )}
-              {(intent === 'ask' ? QUESTIONS : tailored !== null ? [] : EXAMPLES).map((example) => (
-                <button
-                  key={example.id}
-                  type="button"
-                  role="listitem"
-                  className="loop-chip loop-card"
-                  data-loop-chip={example.id}
-                  onClick={() => fill(example.sentence)}
-                >
-                  <span className="loop-card-icon" aria-hidden="true">
-                    <example.Glyph size={16} strokeWidth={1.6} />
-                  </span>
-                  <span className="loop-card-title">{example.title}</span>
-                  <span className="loop-card-line">{example.sentence}</span>
-                </button>
-              ))}
+              {(intent === 'ask' ? QUESTIONS : tailored !== null ? [] : examples).map((example) => {
+                const Glyph = 'Glyph' in example ? example.Glyph : (EXAMPLE_GLYPHS[example.glyph] ?? Hand);
+                return (
+                  <button
+                    key={example.id}
+                    type="button"
+                    role="listitem"
+                    className="loop-chip loop-card"
+                    data-loop-chip={example.id}
+                    onClick={() => fill(example.sentence)}
+                  >
+                    <span className="loop-card-icon" aria-hidden="true">
+                      <Glyph size={16} strokeWidth={1.6} />
+                    </span>
+                    <span className="loop-card-title">{example.title}</span>
+                    <span className="loop-card-line">{example.sentence}</span>
+                    {example.id === 'ros2-bringup' ? <StandInBadge detail="The request itself has not been run against a physical arm." /> : null}
+                  </button>
+                );
+              })}
             </div>
           </section>
         ) : null}

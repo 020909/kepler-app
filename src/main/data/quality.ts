@@ -31,7 +31,7 @@ export interface EpisodeSignal {
   readonly actions: readonly (readonly number[])[];
 }
 
-export type QualityFlagCode = 'idle' | 'frozen' | 'jerky' | 'high-freq' | 'gaps' | 'saturated' | 'short';
+export type QualityFlagCode = 'idle' | 'frozen' | 'jerky' | 'high-freq' | 'gaps' | 'saturated' | 'short' | 'camera';
 
 export interface QualityFlag {
   readonly code: QualityFlagCode;
@@ -56,10 +56,23 @@ export interface EpisodeQuality {
   readonly highFreqShare: number | null;
   readonly gaps: number;
   readonly saturatedShare: number;
+  /** The sharpest frame-to-frame change in action speed, in action units per second squared. */
+  readonly peakJerk: number;
+  /** Share of the episode the action spends still at either end (0 to 1). */
+  readonly deadShare: number;
   readonly flags: readonly QualityFlag[];
-  /** Higher is worse; the ranking key. */
+  /**
+   * 100 is clean and 0 is unusable: 100 minus the penalties in `components`, clamped and rounded.
+   * Higher is better, so the ranking sorts ascending and the worst episode is first.
+   */
   readonly score: number;
+  /** The points each kind of problem took off the score; the components add up to 100 - score. */
+  readonly components: Readonly<Record<QualityComponent, number>>;
+  /** The three largest penalties, worst first, each with the sentence that explains it. */
+  readonly reasons: readonly { readonly code: QualityFlagCode; readonly points: number; readonly sentence: string }[];
 }
+
+export type QualityComponent = 'idle' | 'motion' | 'frozen' | 'gaps' | 'saturated' | 'short' | 'camera';
 
 export interface DatasetQuality {
   readonly root: string;
@@ -212,6 +225,8 @@ interface RawMetrics {
   highFreqShare: number | null;
   gaps: number;
   saturatedShare: number;
+  peakJerk: number;
+  deadShare: number;
   /** Launch: when each problem is first seen, in seconds from the episode's start. */
   idleTailStart: number;
   roughestAt: number | null;
@@ -288,6 +303,8 @@ function rawMetrics(signal: EpisodeSignal, fps: number, bounds: { min: number[];
     highFreqShare: powerAbove(velocity, fps, fps / 4),
     gaps,
     saturatedShare: frames === 0 ? 0 : saturated / frames,
+    peakJerk: speeds.length < 2 || fps <= 0 ? 0 : roughest * fps,
+    deadShare: frames === 0 ? 0 : (head + tail) / frames,
     idleTailStart: fps > 0 ? Math.max(0, speeds.length - tail) / fps : 0,
     roughestAt,
     gapAt,
@@ -411,8 +428,91 @@ export async function readEpisodeSignals(root: string, budgetMs = 20_000): Promi
   return { signals, fps, total: typeof info.total_episodes === 'number' ? info.total_episodes : signals.length };
 }
 
+/**
+ * How far an episode's declared camera span is from its own frame count, and whether that span is
+ * shared with another episode. LeRobot v3 stores a from/to timestamp per camera per episode; a span
+ * that is longer or shorter than frames / fps means the camera file and the joints disagree, and a
+ * span reused by two episodes means one of them is showing the wrong footage.
+ */
+export interface CameraSpanDrift {
+  readonly key: string;
+  readonly driftSeconds: number;
+  readonly expectedSeconds: number;
+  readonly actualSeconds: number;
+  readonly reused: boolean;
+  readonly missing: boolean;
+}
+
+interface SpanRow {
+  readonly index: number;
+  readonly videos: Readonly<Record<string, { readonly fromTimestamp: number; readonly toTimestamp: number; readonly fileIndex: number; readonly chunkIndex: number }>>;
+}
+
+/** The camera span problem for each episode, keyed by episode index. Exported for its own tests. */
+export function cameraSpanDrift(
+  videoKeys: readonly string[],
+  rows: readonly SpanRow[],
+  framesOf: ReadonlyMap<number, number>,
+  fps: number,
+): Map<number, CameraSpanDrift> {
+  const out = new Map<number, CameraSpanDrift>();
+  if (videoKeys.length === 0 || fps <= 0) return out;
+  const seen = new Map<string, number>();
+  for (const row of rows) {
+    for (const key of videoKeys) {
+      const span = row.videos[key];
+      if (span === undefined || (span.fromTimestamp <= 0 && span.toTimestamp <= 0)) continue;
+      const signature = `${key}:${String(span.chunkIndex)}:${String(span.fileIndex)}:${span.fromTimestamp.toFixed(3)}:${span.toTimestamp.toFixed(3)}`;
+      seen.set(signature, (seen.get(signature) ?? 0) + 1);
+    }
+  }
+  for (const row of rows) {
+    const frames = framesOf.get(row.index);
+    if (frames === undefined) continue;
+    const expected = frames / fps;
+    let worst: CameraSpanDrift | null = null;
+    for (const key of videoKeys) {
+      const span = row.videos[key];
+      const missing = span === undefined || (span.fromTimestamp <= 0 && span.toTimestamp <= 0);
+      const actual = missing ? 0 : span.toTimestamp - span.fromTimestamp;
+      const drift = missing ? expected : Math.abs(actual - expected);
+      const signature = missing
+        ? ''
+        : `${key}:${String(span.chunkIndex)}:${String(span.fileIndex)}:${span.fromTimestamp.toFixed(3)}:${span.toTimestamp.toFixed(3)}`;
+      const reused = signature !== '' && (seen.get(signature) ?? 0) > 1;
+      const entry: CameraSpanDrift = { key, driftSeconds: drift, expectedSeconds: expected, actualSeconds: actual, reused, missing };
+      /** Only a real disagreement counts: under half a second or 5 % of the episode is rounding. */
+      const material = missing || reused || drift > Math.max(0.5, expected * 0.05);
+      if (material && (worst === null || entry.driftSeconds > worst.driftSeconds || (missing && !worst.missing))) worst = entry;
+    }
+    if (worst !== null) out.set(row.index, worst);
+  }
+  return out;
+}
+
+/** The points each flag takes off the 0–100 score. Documented so a score is reproducible by hand. */
+const PENALTIES: Readonly<Record<QualityFlagCode, number>> = {
+  idle: 18,
+  frozen: 20,
+  jerky: 20,
+  'high-freq': 14,
+  gaps: 15,
+  saturated: 12,
+  short: 12,
+  camera: 12,
+};
+
+function cameraFlag(drift: CameraSpanDrift): QualityFlag {
+  const sentence = drift.missing
+    ? `Camera ${drift.key} has no frame span recorded for this episode, so its footage cannot be matched to the joints.`
+    : drift.reused
+      ? `Camera ${drift.key} reuses another episode's exact frame span (${drift.actualSeconds.toFixed(1)} s), so one of the two episodes is showing the wrong footage.`
+      : `Camera ${drift.key} spans ${drift.actualSeconds.toFixed(1)} s against ${drift.expectedSeconds.toFixed(1)} s of frames at this dataset's frame rate, so the footage and the joints drift apart.`;
+  return { code: 'camera', line: 'Camera span mismatch', sentence, weight: drift.missing || drift.reused ? 1 : 0.6, at: 0 };
+}
+
 /** Rank already-read episodes. Exported so tests can drive it with synthetic signals. */
-export function rankQuality(signals: readonly EpisodeSignal[], fps: number): EpisodeQuality[] {
+export function rankQuality(signals: readonly EpisodeSignal[], fps: number, camera: ReadonlyMap<number, CameraSpanDrift> = new Map()): EpisodeQuality[] {
   const width = signals[0]?.actions[0]?.length ?? 0;
   const min = new Array<number>(width).fill(Number.POSITIVE_INFINITY);
   const max = new Array<number>(width).fill(Number.NEGATIVE_INFINITY);
@@ -458,14 +558,43 @@ export function rankQuality(signals: readonly EpisodeSignal[], fps: number): Epi
   return raw
     .map((metrics) => {
       const flags = flagsFor(metrics, raw);
-      return { ...metrics, flags, score: flags.length + flags.reduce((sum, flag) => sum + flag.weight, 0) / 10 };
+      const drift = camera.get(metrics.episode);
+      if (drift !== undefined) flags.push(cameraFlag(drift));
+      const components: Record<QualityComponent, number> = {
+        idle: 0,
+        motion: 0,
+        frozen: 0,
+        gaps: 0,
+        saturated: 0,
+        short: 0,
+        camera: 0,
+      };
+      const penalties = flags.map((flag) => {
+        const points = Math.round(PENALTIES[flag.code] * Math.max(0.15, Math.min(1, flag.weight)) * 10) / 10;
+        if (flag.code === 'jerky' || flag.code === 'high-freq') components.motion += points;
+        else if (flag.code === 'camera') components.camera += points;
+        else components[flag.code] += points;
+        return { code: flag.code, points, sentence: flag.sentence };
+      });
+      const total = Object.values(components).reduce((sum, value) => sum + value, 0);
+      const score = Math.max(0, Math.min(100, Math.round(100 - total)));
+      const reasons = [...penalties].sort((a, b) => b.points - a.points || a.code.localeCompare(b.code)).slice(0, 3);
+      return { ...metrics, flags, score, components, reasons };
     })
-    .sort((a, b) => b.score - a.score || a.episode - b.episode);
+    .sort((a, b) => a.score - b.score || a.episode - b.episode);
 }
 
 export async function datasetQuality(root: string, budgetMs = 20_000): Promise<DatasetQuality> {
   const { signals, fps, total } = await readEpisodeSignals(root, budgetMs);
-  const episodes = rankQuality(signals, fps);
+  let camera = new Map<number, CameraSpanDrift>();
+  try {
+    const layout = await readDatasetIndex(root);
+    const framesOf = new Map(signals.map((signal) => [signal.episode, signal.actions.length]));
+    camera = cameraSpanDrift(layout.info.videoKeys, layout.episodes, framesOf, fps);
+  } catch {
+    /** A dataset whose index cannot be re-read still gets every signal-based check. */
+  }
+  const episodes = rankQuality(signals, fps, camera);
   const flagged = episodes.filter((episode) => episode.flags.length > 0).length;
   const unread = Math.max(0, total - episodes.length);
   return {
@@ -474,6 +603,6 @@ export async function datasetQuality(root: string, budgetMs = 20_000): Promise<D
     episodes,
     unread,
     line: flagged === 0 ? `No quality flags in ${episodes.length} episodes` : `${flagged} of ${episodes.length} episodes flagged`,
-    sentence: `Kepler measured ${episodes.length} episodes for idle time, frozen joints, smoothness, shaky motion, dropped frames, clipped actions and length; ${flagged} have at least one flag and are listed worst first.${unread > 0 ? ` ${unread} episodes were not read within the time budget.` : ''}`,
+    sentence: `Kepler measured ${episodes.length} episodes for idle time, frozen joints, smoothness, shaky motion, dropped frames, clipped actions, camera span and length, and scored each 0 to 100 (100 is clean); ${flagged} have at least one flag and are listed worst first.${unread > 0 ? ` ${unread} episodes were not read within the time budget.` : ''}`,
   };
 }

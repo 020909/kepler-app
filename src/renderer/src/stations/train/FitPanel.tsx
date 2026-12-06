@@ -19,6 +19,7 @@ import {
   type FitDraft,
 } from './fit';
 import { queueFromHash } from './queue-fixtures';
+import { StandInBadge } from '../../components/StandInBadge';
 import {
   PREFLIGHT_LABELS,
   preflightLine,
@@ -88,6 +89,8 @@ export function FitPanel(): JSX.Element {
   const [polls, setPolls] = useState(0);
   const [score, setScore] = useState<Score | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  /** B8: true while the queue shown is a capture fixture rather than the book. */
+  const [fixture, setFixture] = useState(false);
   /**
    * The rehearsal, and what it said. A fit is submitted on a rehearsal that found no failure,
    * because the queue commits two days to a run and the point of the rehearsal is that a person
@@ -122,8 +125,10 @@ export function FitPanel(): JSX.Element {
     if (fixture !== null) {
       setRows(fixture);
       setAsOf(new Date().toISOString());
+      setFixture(true);
       return;
     }
+    setFixture(false);
     const queue = channel?.queue;
     if (typeof queue !== 'function') {
       setSentence('nothing to show: this build exposes no queue channel');
@@ -487,6 +492,7 @@ export function FitPanel(): JSX.Element {
       <div className="queue" data-queue={rows.length === 0 ? 'empty' : 'listed'}>
         <div className="queue-head">
           <p className="queue-title">In flight</p>
+          {fixture ? <StandInBadge detail="This queue is a capture fixture, not the book of jobs this machine has run." /> : null}
           <p className="queue-count mono" data-queue-count>
             {rows.length === 0
               ? 'nothing in the book yet'

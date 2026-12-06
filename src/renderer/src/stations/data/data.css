@@ -860,3 +860,175 @@
   padding: 0;
   list-style: none;
 }
+
+/* A1: the 0–100 quality score, its breakdown, and the Surgery preview. */
+.data-sort-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-direction: row;
+}
+.data-sort {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-8);
+  min-height: 28px;
+}
+.data-sort:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.data-quality-score {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+  min-height: 22px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--hairline);
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+.data-quality-score[data-tone='pass'] {
+  color: var(--pass);
+  border-color: var(--pass);
+}
+.data-quality-score[data-tone='warn'] {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.data-quality-score[data-tone='fail'] {
+  color: var(--fail);
+  border-color: var(--fail);
+}
+.data-quality-score:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.data-quality-clean {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.data-why {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  padding: var(--space-12) var(--space-16);
+  margin: var(--space-8) 0 var(--space-12);
+  display: grid;
+  gap: var(--space-8);
+}
+.data-why-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+.data-why-head .data-filter {
+  margin-left: auto;
+}
+.data-why-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4) var(--space-16);
+}
+.data-why-parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--type-caption);
+}
+.data-why-reasons {
+  margin: 0;
+  padding-left: var(--space-16);
+  display: grid;
+  gap: var(--space-4);
+  font-size: var(--type-caption);
+  color: var(--body);
+}
+.data-surgery {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: var(--space-16);
+  margin-top: var(--space-16);
+  display: grid;
+  gap: var(--space-8);
+}
+.data-surgery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.data-surgery-sentence {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+.data-surgery-command {
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.data-surgery-script summary {
+  cursor: pointer;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+.data-surgery-script pre {
+  max-height: 240px;
+  overflow: auto;
+  padding: var(--space-8) var(--space-12);
+  background: var(--elevated);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+.data-surgery-refusal {
+  margin: 0;
+  color: var(--warn);
+  font-size: var(--type-caption);
+}
+
+/* B5: the Inspect buttons in a quality cell and an audit row. */
+.data-inspect-open,
+.data-audit-open {
+  font: inherit;
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  min-height: 22px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+}
+.data-inspect-open:hover,
+.data-audit-open:hover {
+  color: var(--ink);
+  border-color: var(--border);
+}
+.data-inspect-open:focus-visible,
+.data-audit-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

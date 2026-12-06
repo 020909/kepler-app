@@ -604,7 +604,14 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
           <JointPlot root={dataset.status === 'ready' ? dataset.index.root : null} episode={row?.index ?? null} seconds={isRecording || frameSeconds > 0 ? frameSeconds : arrivalOffset} />
           {/* K31: a recording's own camera (ROS 2 bags, HDF5, Zarr, RLDS), scrubbed beside its joints. */}
           {!isRecording || dataset.index.info.codebaseVersion === 'lerobot-v2' ? (
-            <EpisodeVideos root={dataset.index.root} episode={isRecording ? episodeNumber(row?.task ?? undefined) : (row?.index ?? null)} onTime={setFrameSeconds} startAt={arrivalOffset} />
+            <EpisodeVideos
+              root={dataset.index.root}
+              episode={isRecording ? episodeNumber(row?.task ?? undefined) : (row?.index ?? null)}
+              onTime={setFrameSeconds}
+              startAt={arrivalOffset}
+              fps={fps}
+              frames={row?.length ?? 0}
+            />
           ) : isRecording ? (
             <RecordingFrame root={dataset.index.root} episode={row?.index ?? null} seconds={row === null || fps <= 0 ? 0 : row.length / fps} onTime={setFrameSeconds} startAt={arrivalOffset} />
           ) : null}

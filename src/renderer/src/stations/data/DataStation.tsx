@@ -40,7 +40,7 @@ const ROW_HEIGHT = 44;
 const VIEWPORT = 528;
 
 export interface DataAction {
-  readonly kind: 'open-folder' | 'example' | 'generate' | 'import' | 'save-slice' | 'exclude' | 'new-version' | 'open-at';
+  readonly kind: 'open-folder' | 'example' | 'generate' | 'import' | 'save-slice' | 'exclude' | 'new-version' | 'open-at' | 'surgery-preview';
   /** Launch: seconds into the episode, when the action opens it there. */
   readonly seconds?: number;
   /** The slice, when the action is saving one. */
@@ -67,15 +67,19 @@ export interface DataStationProps {
   readonly footer?: JSX.Element | null;
   /** Beta: false when the frame audit does not read this format (it reads LeRobot v3); the section is then not drawn. */
   readonly audited?: boolean;
+  /** B5: open one episode in the Inspect station. */
+  readonly onInspect?: (episode: number) => void;
 }
 
 /** One glyph per way in, so the three cards read at a glance. */
 const WAY_ICONS: Readonly<Record<string, LucideIcon>> = { 'open-folder': FolderOpen, example: Radio, import: Import, generate: Sparkles };
 
-export function DataStation({ source, onAction, importFiles = null, quality = null, notice = null, onCompare, footer = null, audited = true }: DataStationProps): JSX.Element {
+export function DataStation({ source, onAction, importFiles = null, quality = null, notice = null, onCompare, footer = null, audited = true, onInspect }: DataStationProps): JSX.Element {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
-  /** Launch: the ranking is the point of this screen, so it opens worst first. */
-  const [worstFirst, setWorstFirst] = useState(true);
+  /** Launch: the ranking is the point of this screen, so it opens worst quality first. */
+  const [sort, setSort] = useState<'quality' | 'frames' | 'episode'>('quality');
+  /** A1: the score pill opens the arithmetic behind one episode's number. */
+  const [why, setWhy] = useState<EpisodeQuality | null>(null);
   const flaggedCount = quality === null ? 0 : quality.episodes.filter((entry) => entry.flags.length > 0).length;
   const unit = quality !== null && /recordings/.test(quality.line) ? 'recordings' : 'episodes';
   const ranked = useMemo(() => new Map<number, { rank: number; quality: EpisodeQuality }>((quality?.episodes ?? []).map((entry, rank) => [entry.episode, { rank, quality: entry }])), [quality]);
@@ -90,11 +94,13 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
   const hasOutcomes = useMemo(() => episodes.some((episode) => episode.success !== null), [episodes]);
   /** One task for every episode is said once in the filter chip, not again on every row. */
   const oneTask = useMemo(() => new Set(episodes.map((episode) => episode.tags.join(' · '))).size <= 1, [episodes]);
-  /** Worst first: the quality ranking's order, flagged episodes on top, the rest as they were. */
-  const selected = useMemo(
-    () => (worstFirst ? [...filtered].sort((a, b) => (ranked.get(a.index)?.rank ?? 1e9) - (ranked.get(b.index)?.rank ?? 1e9)) : filtered),
-    [filtered, ranked, worstFirst],
-  );
+  /** The sort control: quality ascending (worst first), longest first, or by episode number. */
+  const selected = useMemo(() => {
+    const rows = [...filtered];
+    if (sort === 'quality') return rows.sort((a, b) => (ranked.get(a.index)?.rank ?? 1e9) - (ranked.get(b.index)?.rank ?? 1e9));
+    if (sort === 'frames') return rows.sort((a, b) => b.length - a.length || a.index - b.index);
+    return rows.sort((a, b) => a.index - b.index);
+  }, [filtered, ranked, sort]);
   const window = visibleWindow({ rows: selected.length, scrollTop, viewportHeight: VIEWPORT, rowHeight: ROW_HEIGHT, overscan: OVERSCAN });
   const findings = source.status === 'ready' ? source.findings : [];
 
@@ -236,17 +242,14 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
             {tag}
           </button>
         ))}
-        <button
-          type="button"
-          className="data-filter"
-          aria-pressed={worstFirst}
-          data-filter-worst=""
-          disabled={quality === null}
-          title={quality?.sentence ?? 'Measuring every episode'}
-          onClick={() => setWorstFirst(!worstFirst)}
-        >
-          Worst first
-        </button>
+        <label className="data-filter-number data-sort-label">
+          Sort
+          <select className="data-sort" data-data-sort="" value={sort} title={quality?.sentence ?? 'Measuring every episode'} onChange={(event) => setSort(event.target.value === 'frames' ? 'frames' : event.target.value === 'episode' ? 'episode' : 'quality')}>
+            <option value="quality">Worst quality first</option>
+            <option value="frames">Longest first</option>
+            <option value="episode">Episode number</option>
+          </select>
+        </label>
         <details className="data-more" data-data-more>
           <summary className="data-more-summary">More filters</summary>
           <div className="data-more-body">
@@ -286,6 +289,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
           {flaggedCount === 0 ? null : <span className="data-verdict-hint"> · click one to see the moment</span>}
         </p>
       )}
+      {why === null ? null : <QualityWhy entry={why} onClose={() => setWhy(null)} />}
       <div className="data-columns">
         <div className="data-list" data-rows={selected.length} data-outcomes={hasOutcomes ? 'some' : 'none'}>
           <div className="data-list-head">
@@ -341,7 +345,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                     )}
                   </span>
                   )}
-                  <QualityCell entry={ranked.get(episode.index)?.quality ?? null} measured={quality !== null} onExclude={(flag) => onAction?.({ kind: 'exclude', episode: episode.index, flag })} onOpen={(seconds, why) => onAction?.({ kind: 'open-at', episode: episode.index, seconds, flag: why })} />
+                  <QualityCell entry={ranked.get(episode.index)?.quality ?? null} measured={quality !== null} onWhy={setWhy} onInspect={onInspect} onExclude={(flag) => onAction?.({ kind: 'exclude', episode: episode.index, flag })} onOpen={(seconds, reason) => onAction?.({ kind: 'open-at', episode: episode.index, seconds, flag: reason })} />
                 </div>
               ))}
             </div>
@@ -368,7 +372,11 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                   <tr key={`${row.code}-${row.episode ?? 'dataset'}-${position}`} data-audit-row={row.code}>
                     <td>{row.code}</td>
                     <td data-severity={row.severity}>{row.severity}</td>
-                    <td>{row.episode === null ? 'dataset' : row.episode}</td>
+                    <td>{row.episode === null ? 'dataset' : onInspect === undefined ? row.episode : (
+                      <button type="button" className="data-audit-open" data-inspect-open-episode={row.episode} onClick={() => onInspect(row.episode as number)}>
+                        {row.episode}
+                      </button>
+                    )}</td>
                     <td>{row.frame === null ? '—' : row.frame}</td>
                     <td>{row.reason}</td>
                   </tr>
@@ -384,6 +392,17 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
           <button type="button" className="data-action" data-slice-save="" disabled={slice.episodes.length === 0} onClick={() => onAction?.({ kind: 'save-slice', episodes: slice.episodes })}>
             Save this slice
           </button>
+          {quality === null || quality.episodes.length === 0 || source.dataset.format !== 'lerobot' ? null : (
+            <button
+              type="button"
+              className="data-action"
+              data-surgery-preview=""
+              title={`Plan a Surgery run over the worst ${String(worstTen(quality).length)} episodes: the command and its undo are shown, and nothing is written until you run it yourself`}
+              onClick={() => onAction?.({ kind: 'surgery-preview', episodes: worstTen(quality) })}
+            >
+              {`Preview Surgery on the worst ${String(worstTen(quality).length)}`}
+            </button>
+          )}
           {quality === null ? null : (
             <p className="data-none" data-quality-line="" title={quality.sentence}>
               {quality.line}
@@ -523,18 +542,113 @@ function ExcludeControl({ findings, onExclude }: { readonly findings: readonly D
   );
 }
 
+/** The worst tenth of the ranking, which is what the Surgery preview plans over. */
+function worstTen(quality: DatasetQuality): readonly number[] {
+  const count = Math.max(1, Math.ceil(quality.episodes.length * 0.1));
+  const flagged = quality.episodes.filter((entry) => entry.flags.length > 0);
+  return (flagged.length > 0 ? flagged : quality.episodes).slice(0, count).map((entry) => entry.episode);
+}
+
+const COMPONENT_LABELS: Readonly<Record<string, string>> = {
+  idle: 'Idle time',
+  motion: 'Jerky or shaky motion',
+  frozen: 'Frozen joints',
+  gaps: 'Dropped frames',
+  saturated: 'Clipped actions',
+  short: 'Short episode',
+  camera: 'Camera span',
+};
+
 /**
- * One row's quality: its worst flag in one line, every flag's sentence on hover, and Exclude beside
- * it. An unflagged episode says nothing; one not yet measured says so.
+ * The arithmetic behind one episode's 0–100 score: 100 minus the documented penalties, each with the
+ * sentence that explains it and the worst three reasons first. Nothing here is a model's opinion; the
+ * numbers are the same ones the rank above the list was built from.
  */
-function QualityCell(props: { readonly entry: EpisodeQuality | null; readonly measured: boolean; readonly onExclude: (flag: string) => void; readonly onOpen?: (seconds: number, why: string) => void }): JSX.Element {
+function QualityWhy({ entry, onClose }: { readonly entry: EpisodeQuality; readonly onClose: () => void }): JSX.Element {
+  const components = Object.entries(entry.components).filter(([, points]) => points > 0);
+  return (
+    <aside className="data-why" data-quality-why={entry.episode} aria-label={`Why episode ${entry.episode} scores ${entry.score}`}>
+      <div className="data-why-head">
+        <strong>{`Episode ${entry.episode}: ${entry.score} / 100`}</strong>
+        <span className="data-row-unit">{`100 is clean, 0 unusable · ${entry.frames} frames · ${entry.seconds.toFixed(1)} s`}</span>
+        <button type="button" className="data-filter" data-quality-why-close="" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {components.length === 0 ? (
+        <p className="data-none">Every check passed, so the score stays at 100.</p>
+      ) : (
+        <>
+          <ul className="data-why-parts">
+            {components.map(([component, points]) => (
+              <li key={component} data-quality-component={component}>
+                <span>{COMPONENT_LABELS[component] ?? component}</span>
+                <span className="data-row-unit">{`−${points.toFixed(1)}`}</span>
+              </li>
+            ))}
+          </ul>
+          <ol className="data-why-reasons">
+            {entry.reasons.map((reason) => (
+              <li key={reason.code} data-quality-reason={reason.code}>
+                {reason.sentence}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      <p className="data-none">{`Peak jerk ${entry.peakJerk.toFixed(2)} · dead time ${Math.round(entry.deadShare * 100)}%`}</p>
+    </aside>
+  );
+}
+
+/**
+ * One row's quality: its 0–100 score, its worst flag in one line, every flag's sentence on hover,
+ * and Exclude beside it. An unflagged episode shows its score and says nothing else; one not yet
+ * measured says so.
+ */
+function QualityCell(props: {
+  readonly entry: EpisodeQuality | null;
+  readonly measured: boolean;
+  readonly onWhy: (entry: EpisodeQuality) => void;
+  readonly onInspect?: ((episode: number) => void) | undefined;
+  readonly onExclude: (flag: string) => void;
+  readonly onOpen?: (seconds: number, why: string) => void;
+}): JSX.Element {
   if (props.entry === null) {
     return <span className="data-row-skew unmeasured">{props.measured ? '' : 'measuring'}</span>;
   }
-  const [worst, ...rest] = props.entry.flags;
-  if (worst === undefined) return <span className="data-row-skew" />;
+  const entry = props.entry;
+  const tone = entry.score >= 90 ? 'pass' : entry.score >= 60 ? 'warn' : 'fail';
+  const score = (
+    <button
+      type="button"
+      className="data-quality-score"
+      data-quality-score={entry.score}
+      data-tone={tone}
+      aria-label={`Episode ${entry.episode} scores ${entry.score} out of 100: open the breakdown`}
+      title={entry.reasons.length === 0 ? 'Every quality check passed' : entry.reasons.map((reason) => `${String(reason.points)} points: ${reason.sentence}`).join('\n')}
+      onClick={() => props.onWhy(entry)}
+    >
+      {entry.score}
+    </button>
+  );
+  const inspect = props.onInspect === undefined ? null : (
+    <button type="button" className="data-inspect-open" data-inspect-open-episode={entry.episode} aria-label={`Inspect episode ${entry.episode}`} onClick={() => props.onInspect?.(entry.episode)}>
+      Inspect
+    </button>
+  );
+  const [worst, ...rest] = entry.flags;
+  if (worst === undefined) {
+    return (
+      <span className="data-row-skew data-quality-clean">
+        {score}
+        {inspect}
+      </span>
+    );
+  }
   return (
-    <span className="data-row-skew data-quality" data-quality-flag={worst.code} title={props.entry.flags.map((flag) => flag.sentence).join('\n')}>
+    <span className="data-row-skew data-quality" data-quality-flag={worst.code} title={entry.flags.map((flag) => flag.sentence).join('\n')}>
+      {score}
       {/* Launch, moment 1: the flag opens the episode in Visualise at the second it is first seen. */}
       <button
         type="button"
@@ -549,6 +663,7 @@ function QualityCell(props: { readonly entry: EpisodeQuality | null; readonly me
       <button type="button" className="data-quality-exclude" data-exclude-episode={props.entry.episode} onClick={() => props.onExclude(worst.code)}>
         Exclude
       </button>
+      {inspect}
     </span>
   );
 }

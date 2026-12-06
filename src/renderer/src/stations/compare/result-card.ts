@@ -61,6 +61,16 @@ const H = 675;
 const LEFT = 64;
 const RIGHT = W - 64;
 
+/**
+ * The PNG is drawn at twice its layout size, so it is sharp on a Retina display and in a post that is
+ * scaled up. 2400 × 1350 is also what X and Reddit keep for a 16:9 image.
+ */
+export const CARD_SCALE = 2;
+export const CARD_WIDTH = W;
+export const CARD_HEIGHT = H;
+
+export type CardTheme = 'dark' | 'light';
+
 interface Palette {
   readonly canvas: string;
   readonly card: string;
@@ -70,6 +80,40 @@ interface Palette {
   readonly hairline: string;
   readonly pass: string;
   readonly fail: string;
+}
+
+/**
+ * Two explicit palettes rather than tokens read from the live stylesheet: the card is an image that
+ * leaves the app, so it must not change with a CSS edit or vanish when the app is not mounted, and a
+ * light-theme user should not get a dark card. Both values satisfy 4.5:1 for body text on the card.
+ */
+export const CARD_PALETTES: Readonly<Record<CardTheme, Palette>> = {
+  dark: {
+    canvas: '#070709',
+    card: '#131317',
+    ink: '#ffffff',
+    body: '#bcbdc6',
+    mute: '#87888f',
+    hairline: 'rgba(255, 255, 255, 0.1)',
+    pass: '#7aae66',
+    fail: '#e5484d',
+  },
+  light: {
+    canvas: '#f5f5f2',
+    card: '#ffffff',
+    ink: '#111114',
+    body: '#45464d',
+    mute: '#63646c',
+    hairline: 'rgba(0, 0, 0, 0.12)',
+    pass: '#356d27',
+    fail: '#b3262b',
+  },
+};
+
+/** The theme the app is showing, so the image matches what the person is looking at. */
+export function cardTheme(): CardTheme {
+  if (typeof document === 'undefined') return 'dark';
+  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
 }
 
 /** The interval as a band on a 0–100% track, the rate as a dot: the same picture for every arm. */
@@ -121,19 +165,13 @@ function drawFrame(context: CanvasRenderingContext2D, colors: Palette, frame: { 
 }
 
 /** Draws the card; frames are images already loaded (video frames or PNGs) with their outcomes. */
-export function drawCard(context: CanvasRenderingContext2D, input: CardInput, frames: readonly { readonly image: CanvasImageSource; readonly passed: boolean }[]): void {
-  const css = getComputedStyle(document.documentElement);
-  const token = (name: string, fallback: string): string => css.getPropertyValue(name).trim() || fallback;
-  const colors: Palette = {
-    canvas: token('--canvas', '#070709'),
-    card: token('--card', '#131317'),
-    ink: token('--ink', '#ffffff'),
-    body: token('--body', '#bcbdc6'),
-    mute: token('--mute', '#87888f'),
-    hairline: 'rgba(255, 255, 255, 0.1)',
-    pass: token('--pass', '#7aae66'),
-    fail: token('--fail', '#e5484d'),
-  };
+export function drawCard(
+  context: CanvasRenderingContext2D,
+  input: CardInput,
+  frames: readonly { readonly image: CanvasImageSource; readonly passed: boolean }[],
+  theme: CardTheme = cardTheme(),
+): void {
+  const colors: Palette = CARD_PALETTES[theme];
   const font = '"Google Sans Flex", "Google Sans", system-ui, -apple-system, sans-serif';
 
   context.fillStyle = colors.canvas;
@@ -232,14 +270,28 @@ export async function episodeFrames(frames: readonly CardFrame[]): Promise<{ ima
   return loaded.filter((frame): frame is { image: CanvasImageSource; passed: boolean } => frame !== null);
 }
 
-/** Draws the card and saves it as a PNG through the browser's own download. */
-export async function saveCard(input: CardInput, frames: readonly CardFrame[], fileName: string): Promise<void> {
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
+/**
+ * Sizes a canvas at 2× and paints one card into it. Exported so a test can pass a fake context and
+ * read back the backing-store size and the colours without a real canvas.
+ */
+export function paintCard(
+  canvas: { width: number; height: number; getContext: (kind: '2d') => CanvasRenderingContext2D | null },
+  input: CardInput,
+  frames: readonly { readonly image: CanvasImageSource; readonly passed: boolean }[],
+  theme: CardTheme,
+): void {
+  canvas.width = W * CARD_SCALE;
+  canvas.height = H * CARD_SCALE;
   const context = canvas.getContext('2d');
   if (context === null) throw new Error('this window cannot draw an image');
-  drawCard(context, input, await episodeFrames(frames));
+  context.scale(CARD_SCALE, CARD_SCALE);
+  drawCard(context, input, frames, theme);
+}
+
+/** Draws the card at 2× and saves it as a PNG through the browser's own download. */
+export async function saveCard(input: CardInput, frames: readonly CardFrame[], fileName: string, theme: CardTheme = cardTheme()): Promise<void> {
+  const canvas = document.createElement('canvas');
+  paintCard(canvas, input, await episodeFrames(frames), theme);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (blob === null) throw new Error('the image could not be made');
   const link = document.createElement('a');

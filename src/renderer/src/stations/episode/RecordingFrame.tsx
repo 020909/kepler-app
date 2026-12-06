@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { mediaUrl } from '../../../../shared/media';
+import { episodeClock, episodeFrame, formatClock } from '@renderer/stations/cameras/episode-clock';
 
 /**
  * K31: a ROS 2 recording's own camera, beside its joint plot. The frame is the one the recording
@@ -143,7 +144,15 @@ export function RecordingFrame(props: {
  * K31: a LeRobot v2 episode's cameras: one mp4 per camera per episode, played as stored. Playing or
  * seeking one moves the joint plot's playhead to the same time.
  */
-export function EpisodeVideos(props: { readonly root: string | null; readonly episode: number | null; readonly onTime?: (seconds: number) => void; readonly startAt?: number }): JSX.Element | null {
+export function EpisodeVideos(props: {
+  readonly root: string | null;
+  readonly episode: number | null;
+  readonly onTime?: (seconds: number) => void;
+  readonly startAt?: number;
+  /** The episode's frame rate and frame count, so the clock can name a clamped frame index. */
+  readonly fps?: number;
+  readonly frames?: number;
+}): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [videos, setVideos] = useState<readonly { key: string; file: string; from?: number; to?: number }[]>([]);
   useEffect(() => {
@@ -162,7 +171,14 @@ export function EpisodeVideos(props: { readonly root: string | null; readonly ep
   return (
     <div className="recording-videos" data-episode-videos={videos.length}>
       {videos.map((video) => (
-        <SpanVideo key={video.key} video={video} startAt={props.startAt ?? 0} {...(props.onTime === undefined ? {} : { onTime: props.onTime })} />
+        <SpanVideo
+          key={video.key}
+          video={video}
+          startAt={props.startAt ?? 0}
+          fps={props.fps ?? 0}
+          frames={props.frames ?? 0}
+          {...(props.onTime === undefined ? {} : { onTime: props.onTime })}
+        />
       ))}
     </div>
   );
@@ -173,15 +189,28 @@ export function EpisodeVideos(props: { readonly root: string | null; readonly ep
  * showed the whole file (42:45 for PushT). This plays the episode's own span with its own play
  * button and timeline; a v2 file (one episode, no span) keeps the native controls.
  */
-function SpanVideo(props: { readonly video: { key: string; file: string; from?: number; to?: number }; readonly onTime?: (seconds: number) => void; readonly startAt?: number }): JSX.Element {
+function SpanVideo(props: {
+  readonly video: { key: string; file: string; from?: number; to?: number };
+  readonly onTime?: (seconds: number) => void;
+  readonly startAt?: number;
+  readonly fps: number;
+  readonly frames: number;
+}): JSX.Element {
   const { video } = props;
   const player = useRef<HTMLVideoElement>(null);
   const span = video.from !== undefined && video.to !== undefined ? { from: video.from, to: video.to } : null;
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);
   const length = span === null ? 0 : Math.max(0, span.to - span.from);
-  const seek = (seconds: number): void => {
-    if (player.current !== null && span !== null) player.current.currentTime = span.from + seconds;
+  /** The episode's own clock: the span's length, the clamped position and the frame it names. */
+  const clock = episodeClock(span?.from ?? null, span?.to ?? null, span === null ? 0 : span.from + at);
+  const frame = episodeFrame(at, props.fps, props.frames);
+  /** Seeking takes file time, so the range and the element speak the same units. */
+  const seek = (fileSeconds: number): void => {
+    if (player.current === null || span === null) return;
+    const atFile = episodeClock(span.from, span.to, fileSeconds).at;
+    player.current.currentTime = atFile;
+    setAt(atFile - span.from);
   };
   return (
     <figure className="recording-frame" data-episode-video={video.key}>
@@ -194,20 +223,22 @@ function SpanVideo(props: { readonly video: { key: string; file: string; from?: 
         preload="metadata"
         onLoadedMetadata={(event) => {
           // Launch: a flag opens the episode at its second; otherwise the episode's first frame.
-          event.currentTarget.currentTime = (span?.from ?? 0) + (props.startAt ?? 0);
+          const wanted = (span?.from ?? 0) + (props.startAt ?? 0);
+          event.currentTarget.currentTime = episodeClock(span?.from ?? null, span?.to ?? null, wanted).at;
         }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(event) => {
           const element = event.currentTarget;
-          const from = span?.from ?? 0;
-          if (span !== null && element.currentTime >= span.to) {
+          if (span === null) return;
+          if (element.currentTime >= span.to) {
             element.pause();
             element.currentTime = span.to;
           }
-          if (element.currentTime < from) element.currentTime = from;
-          setAt(element.currentTime - from);
-          props.onTime?.(element.currentTime - from);
+          if (element.currentTime < span.from) element.currentTime = span.from;
+          const shown = episodeClock(span.from, span.to, element.currentTime);
+          setAt(shown.at - span.from);
+          props.onTime?.(shown.at - span.from);
         }}
       />
       <figcaption>
@@ -229,8 +260,21 @@ function SpanVideo(props: { readonly video: { key: string; file: string; from?: 
             >
               {playing ? 'Pause' : 'Play'}
             </button>
-            <input type="range" aria-label="Time in the episode" min={0} max={Math.max(length, 0.1)} step={0.05} value={Math.min(at, length)} onChange={(event) => seek(Number(event.target.value))} />
-            <span className="recording-frame-time">{`${at.toFixed(1)} of ${length.toFixed(1)} s`}</span>
+            <input
+              type="range"
+              aria-label="Time in the episode"
+              min={clock.start}
+              max={Math.max(clock.end, clock.start + 0.1)}
+              step={0.05}
+              value={clock.at}
+              data-episode-clock-range={clock.label}
+              onChange={(event) => seek(Number(event.target.value))}
+            />
+            <span className="recording-frame-time" data-episode-clock={clock.label} data-episode-clock-fraction={clock.fraction.toFixed(3)} data-episode-frame={frame ?? ''}>
+              {frame === null
+                ? `${formatClock(at)} / ${clock.label}`
+                : `frame ${frame} · ${formatClock(at)} / ${clock.label}`}
+            </span>
           </>
         )}
       </figcaption>

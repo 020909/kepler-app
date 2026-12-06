@@ -6,7 +6,18 @@
  * produced it, so a reader can check the audit rather than trust it.
  */
 
-export type AuditKind = 'cadence' | 'skew' | 'joint-range' | 'joint-limit' | 'duplicate-initial-state' | 'resolution' | 'stall';
+export type AuditKind =
+  | 'cadence'
+  | 'skew'
+  | 'joint-range'
+  | 'joint-limit'
+  | 'duplicate-initial-state'
+  | 'resolution'
+  | 'stall'
+  /** Repeated action jumps at one spacing: the boundaries of an open-loop action chunk. */
+  | 'chunk-seam'
+  /** The action's speed profile matches the state's at a lag other than zero. */
+  | 'action-lag';
 
 export interface AuditFlag {
   readonly kind: AuditKind;

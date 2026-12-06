@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { MOCK_TARGET, armRefusalFor, checklist, haltLabel, type DeployState } from './deploy';
+import { StandInBadge } from '../../components/StandInBadge';
 import './deploy.css';
 
 /**
@@ -36,6 +37,7 @@ export function DeployStation({ state, onAction }: DeployStationProps): JSX.Elem
         <p className="deploy-label" data-simulated="simulated deployment">
           simulated deployment · no robot, no fleet, no customer
         </p>
+        <StandInBadge detail="The target is a mock controller; no policy has reached a physical robot or a customer fleet." />
         {state.fixture === true ? (
           <p className="deploy-fixture" role="note" data-deploy-fixture="recorded">
             recorded fixture · this armed and halted state was built by a fixture, because a project in this beta has no

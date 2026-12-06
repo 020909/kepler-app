@@ -864,6 +864,18 @@ const bridge: KeplerBridge = {
   dataDiff(request) {
     return ipcRenderer.invoke('kepler:data:diff', request);
   },
+  dataSurgeryPreview(request) {
+    return ipcRenderer.invoke('kepler:data:surgery-preview', request);
+  },
+  attributeNearest(request) {
+    return ipcRenderer.invoke('kepler:attribute:nearest', request);
+  },
+  inspectEpisode(request) {
+    return ipcRenderer.invoke('kepler:inspect:episode', request);
+  },
+  agentOllama() {
+    return ipcRenderer.invoke('kepler:agent:ollama');
+  },
   dataVideos(request) {
     return ipcRenderer.invoke('kepler:data:videos', request);
   },

@@ -3,6 +3,7 @@ import { discoverManifests, type ManifestLimits } from './manifests.ts';
 import type { WorkspaceScanView } from '../../shared/discovery.ts';
 import type { WorkspaceReport } from '../../shared/workspace.ts';
 import { checkInvariants } from '../../shared/invariants/index.ts';
+import { overlaySettles, readPhysicalOverlay, type PhysicalOverlayRead } from '../overlay/index.ts';
 
 /**
  * One workspace scan: stage 1 and stage 2 over the same root.
@@ -28,6 +29,24 @@ export async function scanWorkspace(root: string, options: ScanOptions = {}): Pr
   ]);
   const unknowns = new Map<string, WorkspaceReport['unknowns'][number]>();
   const diagnostics = new Map<string, WorkspaceReport['diagnostics'][number]>();
+  /**
+   * B6: the physical overlay is an input. A fix that has been applied declares that its finding is
+   * settled, so the same scan does not report it again; an overlay that cannot be read is reported
+   * by name instead of being skipped.
+   */
+  let overlay: PhysicalOverlayRead;
+  try {
+    overlay = await readPhysicalOverlay(root);
+  } catch (error) {
+    overlay = {
+      state: 'unreadable',
+      file: '.kepler/overlay.v1.yaml',
+      target: null,
+      degreesJoints: [],
+      meshScales: [],
+      sentence: `The physical overlay .kepler/overlay.v1.yaml cannot be read (${error instanceof Error ? error.message : 'invalid file'}), so its fixes are not applied.`,
+    };
+  }
   for (const entry of [...manifests.unknowns, ...assets.report.unknowns]) unknowns.set(entry.id, entry);
   for (const entry of [...manifests.diagnostics, ...assets.report.diagnostics]) diagnostics.set(entry.id, entry);
   // The physical invariants are part of the same panel and the same Monaco markers: a discovered
@@ -60,6 +79,24 @@ export async function scanWorkspace(root: string, options: ScanOptions = {}): Pr
               })()
             : {}),
       });
+    }
+  }
+  if (overlay.state === 'unreadable') {
+    diagnostics.set('overlay:unreadable', {
+      id: 'overlay:unreadable',
+      status: 'found',
+      evidence: [],
+      reason: overlay.sentence,
+      code: 'OVERLAY_UNREADABLE',
+      severity: 'warning',
+      message: overlay.sentence,
+      ...(overlay.file === null ? {} : { subject: overlay.file }),
+    });
+  }
+  /** A finding the overlay has already fixed is settled; every other diagnostic is left untouched. */
+  if (overlay.state === 'present') {
+    for (const [id, entry] of diagnostics) {
+      if (overlaySettles(entry, overlay)) diagnostics.delete(id);
     }
   }
   const skipped = [...new Set([...manifests.bounds.skipped, ...assets.report.bounds.skipped])];

@@ -52,9 +52,13 @@ These are limits, not bugs to be discovered later.
   872 ms after the `SIGKILL`, the recovery sentence naming `crashes/crash-1ea6140efab5.txt`, two
   hidden window loads with `visible false`, and the relaunch on the same profile printing the
   renderer sentence with safe mode off. The limit is the third death: nothing repaints after it.
-- **A fixed lie does not clear.** The one-click fix writes the physical overlay and the preview
-  shows the difference, but discovery does not read `.kepler/overlay.v1.yaml` back, so the finding
-  stays on screen after the fix is applied.
+- **A fixed lie clears only for the exact declaration.** Discovery reads `.kepler/overlay.v1.yaml`
+  back on every scan, so a finding the overlay settles — the same target file and the same joint
+  declared in degrees, or the same link and mesh scaled — is not reported again, and an undo brings
+  it back (`readPhysicalOverlay`, `tests/overlay-read.test.ts`). The limit is the match: a hand edit
+  that renames the file, joint or mesh, or a finding with no safe automated fix, is still reported.
+  An overlay that cannot be read is not applied; the scan adds an `OVERLAY_UNREADABLE` warning
+  naming `.kepler/overlay.v1.yaml` rather than ignoring it.
 
 ## How a screenshot is taken on this machine
 

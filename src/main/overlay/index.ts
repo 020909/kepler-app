@@ -152,6 +152,125 @@ export async function applyOverlayFix(root: string, fix: OverlayFix): Promise<Ov
   return { text: change.text, undo: { previous: change.previous, written: change.text } };
 }
 
+/**
+ * What a read of the physical overlay found.
+ *
+ * The overlay is an input as well as an output: a fix that has been applied is a declaration that the
+ * finding it fixed is settled, so discovery reads it back before reporting that finding again. An
+ * overlay that cannot be read is not silently skipped — it is reported by name, because a person who
+ * edited it by hand needs to know their edit did nothing.
+ */
+export interface PhysicalOverlayRead {
+  readonly state: 'absent' | 'present' | 'unreadable';
+  /** The overlay's path relative to the project, when there is a file to name. */
+  readonly file: string | null;
+  /** The model the overlay targets, project-relative with forward slashes. */
+  readonly target: string | null;
+  /** Joints declared in degrees, by joint name. */
+  readonly degreesJoints: readonly string[];
+  /** Mesh scale declarations, by link and mesh. */
+  readonly meshScales: readonly { readonly link: string; readonly mesh: string; readonly scale: readonly number[] }[];
+  /** One sentence for the surface; names the file whenever the state is not `absent`. */
+  readonly sentence: string;
+}
+
+const ABSENT_OVERLAY: PhysicalOverlayRead = {
+  state: 'absent',
+  file: null,
+  target: null,
+  degreesJoints: [],
+  meshScales: [],
+  sentence: 'No physical overlay in this project.',
+};
+
+function projectRelative(value: string): string {
+  return path.normalize(value).split(path.sep).join('/').replace(/^\.\//, '');
+}
+
+/** Read `.kepler/overlay.v1.yaml` with the same schema the writer enforces. Never writes. */
+export async function readPhysicalOverlay(root: string): Promise<PhysicalOverlayRead> {
+  const { file } = await overlayLocation(root);
+  /** realpath, not resolve: on macOS /var is a symlink, and a relative path computed from the wrong side escapes. */
+  const relativeFile = path.relative(await realpath(root), file).split(path.sep).join('/');
+  const text = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (text === null) return ABSENT_OVERLAY;
+  let parsed: Partial<OverlayDocument> | null;
+  try {
+    parsed = parse(text) as Partial<OverlayDocument> | null;
+    if (parsed === null || typeof parsed !== 'object' || parsed.schema_version !== '1.0.0' || typeof parsed.target_embodiment !== 'string' || parsed.overrides === null || typeof parsed.overrides !== 'object' || Array.isArray(parsed.overrides)) {
+      throw new Error('not a supported 1.0.0 document');
+    }
+    validateOverlay(parsed);
+  } catch (error) {
+    return {
+      state: 'unreadable',
+      file: relativeFile,
+      target: null,
+      degreesJoints: [],
+      meshScales: [],
+      sentence: `The physical overlay ${relativeFile} cannot be read (${error instanceof Error ? error.message : 'invalid YAML'}), so its fixes are not applied.`,
+    };
+  }
+  const joints = (parsed.overrides['joints'] ?? {}) as Record<string, { angle_unit?: unknown }>;
+  const links = (parsed.overrides['links'] ?? {}) as Record<string, { meshes?: Record<string, { scale?: unknown }> }>;
+  const degreesJoints = Object.entries(joints)
+    .filter(([, override]) => override.angle_unit === 'deg')
+    .map(([name]) => name);
+  const meshScales: { link: string; mesh: string; scale: number[] }[] = [];
+  for (const [link, override] of Object.entries(links)) {
+    for (const [mesh, meshOverride] of Object.entries(override.meshes ?? {})) {
+      const scale = meshOverride.scale;
+      if (!Array.isArray(scale) || scale.length !== 3 || scale.some((value) => typeof value !== 'number' || !Number.isFinite(value) || value <= 0)) continue;
+      meshScales.push({ link, mesh: projectRelative(mesh), scale: scale as number[] });
+    }
+  }
+  return {
+    state: 'present',
+    file: relativeFile,
+    target: projectRelative(parsed.target_embodiment),
+    degreesJoints,
+    meshScales,
+    sentence: `The physical overlay ${relativeFile} declares ${degreesJoints.length} joint unit${degreesJoints.length === 1 ? '' : 's'} and ${meshScales.length} mesh scale${meshScales.length === 1 ? '' : 's'}.`,
+  };
+}
+
+/** The two diagnostic fields the overlay can settle: what kind of fix, and where its evidence is. */
+export interface OverlaySettledFinding {
+  readonly code: string;
+  readonly evidence: readonly { readonly file: string; readonly line: number }[];
+  readonly physicalFix?:
+    | { readonly kind: 'joint-angle-unit'; readonly joint: string; readonly unit: 'deg' }
+    | { readonly kind: 'mesh-scale'; readonly link: string; readonly mesh: string; readonly scale: readonly [number, number, number] };
+  readonly meshReference?: { readonly link: string; readonly mesh: string };
+}
+
+/**
+ * Whether a finding is already fixed by the overlay. A finding is settled only when the overlay targets
+ * the exact file the finding points at and declares the exact correction the finding asks for; a
+ * different file, joint or mesh is never inferred to be the same problem.
+ */
+export function overlaySettles(finding: OverlaySettledFinding, overlay: PhysicalOverlayRead): boolean {
+  if (overlay.state !== 'present' || overlay.target === null) return false;
+  const target = overlay.target;
+  if (!finding.evidence.some((entry) => projectRelative(entry.file) === target)) return false;
+  const fix = finding.physicalFix;
+  if (fix === undefined) return false;
+  if (fix.kind === 'joint-angle-unit') {
+    return fix.unit === 'deg' && overlay.degreesJoints.includes(fix.joint);
+  }
+  const scale = overlay.meshScales.find((entry) => entry.link === fix.link && entry.mesh === projectRelative(fix.mesh));
+  return scale !== undefined && scale.scale.length === 3 && scale.scale.every((value) => value > 0);
+}
+
+/** The findings that are not already settled by the overlay, in their original order. */
+export function settledByOverlay<T extends OverlaySettledFinding>(findings: readonly T[], overlay: PhysicalOverlayRead): T[] {
+  if (overlay.state !== 'present') return [...findings];
+  return findings.filter((finding) => !overlaySettles(finding, overlay));
+}
+
 export async function undoOverlayFix(root: string, snapshot: OverlaySnapshot | null): Promise<void> {
   const { file } = await overlayLocation(root);
   const current = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {

@@ -9,6 +9,7 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { AgentProviderWrite, AgentTurnRequest, ProviderKind } from '../../shared/agent.ts';
 import type { AgentService } from '../agent/index.ts';
+import { probeOllama, type OllamaProbe } from '../agent/ollama.ts';
 
 export const AGENT_STATUS = 'kepler:agent:status';
 
@@ -21,6 +22,11 @@ export const AGENT_KEY_FORGET = 'kepler:agent:key-forget';
 export const AGENT_CLEAR = 'kepler:agent:clear';
 
 export const AGENT_TURN = 'kepler:agent:turn';
+
+/** B4: the one probe behind the Ollama button; it reads tags and never starts a server. */
+export const AGENT_OLLAMA = 'kepler:agent:ollama';
+
+export type OllamaAnswer = OllamaProbe;
 
 /** One channel carries every token as it arrives, tagged with the turn it belongs to. */
 export const AGENT_DELTA = 'kepler:agent:delta';
@@ -40,6 +46,8 @@ export function registerModelAgentIpc(ipcMain: IpcMain, agent: AgentService): vo
   ipcMain.handle(AGENT_KEY_FORGET, async (_event, kind: ProviderKind) => agent.forgetKey(kind));
 
   ipcMain.handle(AGENT_CLEAR, async () => agent.clear());
+
+  ipcMain.handle(AGENT_OLLAMA, async (): Promise<OllamaProbe> => probeOllama());
 
   ipcMain.handle(AGENT_TURN, async (event: IpcMainInvokeEvent, request: AgentTurnRequest & { readonly turnId?: string }) => {
     const turnId = typeof request?.turnId === 'string' ? request.turnId : '';

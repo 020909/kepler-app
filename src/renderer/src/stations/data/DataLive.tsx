@@ -5,6 +5,9 @@ import { refusalSentence } from '../../../../shared/refusal.ts';
 import { chooseFolder } from '@renderer/state/open-folder';
 import type { DatasetDiff } from '../../../../main/data/diff.ts';
 import type { DatasetQuality } from '../../../../main/data/quality.ts';
+import type { SurgeryPlan } from '../../../../main/data/surgery.ts';
+import { SurgeryPreview } from './SurgeryPreview';
+import { InspectDoor } from '@renderer/components/InspectDoor';
 import { useKeplerStore } from '@renderer/state/store';
 import { DataStation, type DataAction } from './DataStation';
 import type { DatasetInfo } from '../../../../shared/lerobot.ts';
@@ -46,6 +49,10 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
   const [quality, setQuality] = useState<DatasetQuality | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [diff, setDiff] = useState<DatasetDiff | null>(null);
+  /** A1: the Surgery plan is a preview; this state only ever holds a plan that wrote nothing. */
+  const [surgery, setSurgery] = useState<SurgeryPlan | null>(null);
+  /** B5: the episode the Inspect dialog is open on, or null when it is closed. */
+  const [inspecting, setInspecting] = useState<number | null>(null);
 
   useEffect(() => {
     setFindings([]);
@@ -83,6 +90,14 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
   const source: DataSource = base.status === 'ready' ? { ...base, findings } : base;
 
   const act = async (action: DataAction): Promise<void> => {
+    if (action.kind === 'surgery-preview' && root !== null && typeof bridge?.dataSurgeryPreview === 'function') {
+      try {
+        setSurgery(await bridge.dataSurgeryPreview({ root, episodes: action.episodes ?? [] }));
+      } catch (error) {
+        setNotice(refusalSentence(error));
+      }
+      return;
+    }
     if (root === null || (action.kind !== 'save-slice' && action.kind !== 'exclude' && action.kind !== 'new-version')) {
       props.onRoute(action);
       return;
@@ -114,6 +129,7 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
 
   const footer = (
     <>
+      {surgery === null ? null : <SurgeryPreview plan={surgery} onClose={() => setSurgery(null)} />}
       {diff === null ? null : (
         <section className="data-diff" data-data-diff="" aria-label="Dataset diff">
           <p className="data-heading" title={diff.sentence}>{`Compared with ${diff.right.root.split('/').pop() ?? diff.right.root}: ${diff.line}`}</p>
@@ -131,5 +147,10 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
     </>
   );
 
-  return <DataStation source={source} quality={quality} notice={notice} footer={footer} audited={audited} onAction={(action) => void act(action)} onCompare={root === null ? undefined : () => void compare()} />;
+  return (
+    <>
+      <DataStation source={source} quality={quality} notice={notice} footer={footer} audited={audited} onInspect={(episode) => setInspecting(episode)} onAction={(action) => void act(action)} onCompare={root === null ? undefined : () => void compare()} />
+      {inspecting === null || root === null ? null : <InspectDoor root={root} episode={inspecting} onClose={() => setInspecting(null)} />}
+    </>
+  );
 }

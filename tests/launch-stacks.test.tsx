@@ -53,9 +53,16 @@ describe('Home with an answer (launch)', () => {
     await act(async () => root.render(<LoopStation />));
     const cards = [...host.querySelectorAll('[data-loop-example]')].map((card) => card.getAttribute('data-loop-example'));
     expect(cards).toEqual(['real-model-test', 'ros2-recording', 'bad-episodes', 'import-results']);
-    expect(host.querySelectorAll('[data-loop-chip]')).toHaveLength(0);
-    expect(host.textContent).not.toContain('SO-101');
-    expect(host.textContent?.toLowerCase()).not.toContain('so101');
+    /**
+     * B8 changed this on purpose: a ROS 2 team now gets ROS 2 chips instead of no chips, and the
+     * bring-up chip names the SO-101 it brings up. What must stay true is that the LeRobot demo
+     * chips are gone and that the one request naming a physical arm carries its stand-in badge.
+     */
+    const chips = [...host.querySelectorAll('[data-loop-chip]')].map((chip) => chip.getAttribute('data-loop-chip'));
+    expect(chips).toEqual(['ros2-bag', 'ros2-topic', 'ros2-bringup']);
+    expect(chips).not.toContain('wide');
+    expect(chips).not.toContain('place');
+    expect(host.querySelector('[data-standin]')).not.toBeNull();
     act(() => root.unmount());
     host.remove();
     localStorage.removeItem('kepler:stacks');

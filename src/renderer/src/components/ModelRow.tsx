@@ -8,6 +8,7 @@ import { CLOUD_MODELS_COMING_SOON, COMING_SOON } from '../../../shared/coming-so
 import { refusalSentence } from '../../../shared/refusal';
 import './model-row.css';
 import { useSettingValue } from '@renderer/state/appearance';
+import { OllamaCard } from './OllamaCard';
 
 /**
  * The one place a model is chosen, inside the one conversation.
@@ -203,6 +204,8 @@ export function ModelRow({ open = false, providers = false }: { open?: boolean; 
           </li>
         </ul>
       ) : null}
+      {/* B4: the local server answers for itself, so a person does not have to retype its URL. */}
+      <OllamaCard />
       <form
         className="model-row-form"
         onSubmit={(event) => {

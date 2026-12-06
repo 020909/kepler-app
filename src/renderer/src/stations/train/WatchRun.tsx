@@ -5,6 +5,7 @@ import type { WatchView } from '../../../../main/watch/checkpoints.ts';
 import { refusalSentence } from '../../../../shared/refusal';
 import '../compare/modeltest.css';
 import { watchFromHash } from './watch-fixtures';
+import { StandInBadge } from '../../components/StandInBadge';
 
 /**
  * K31: watch a training run. Each new checkpoint is tested against the one before it on the same
@@ -181,6 +182,7 @@ export function WatchList({ views, onRemove }: { readonly views: readonly WatchV
               Stop watching
             </button>
           </p>
+          {view.runDir.startsWith('/fixture') ? <StandInBadge detail="This watched run is a capture fixture, not a run on a machine." /> : null}
           {view.training === undefined || view.training === null ? null : (
             <p className="watch-headline" data-watch-training title={view.training.sentence}>
               {view.training.line}

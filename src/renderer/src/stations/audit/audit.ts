@@ -17,6 +17,8 @@ export const CHECK_NAMES: Readonly<Record<AuditKind, string>> = {
   'duplicate-initial-state': 'the same initial state twice',
   resolution: 'resolution differs from the declared size',
   stall: 'a camera stalls',
+  'chunk-seam': 'action chunk boundary jumps',
+  'action-lag': 'action and state clocks apart',
 };
 
 export function checkName(kind: AuditKind): string {
