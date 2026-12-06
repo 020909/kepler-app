@@ -743,3 +743,17 @@
 .recording-play:hover {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
+
+/* Launch, moment 1: why the jump landed here, in the flag's own colour. */
+.episode-arrived-why {
+  margin: var(--space-12) 0 0;
+  font-size: var(--type-body);
+}
+
+.episode-arrived-flag {
+  color: var(--warn);
+}
+
+.episode-arrived-note {
+  color: var(--mute);
+}

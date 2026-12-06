@@ -493,6 +493,8 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
   const datasetCameraShown = dataset.status === 'ready';
   /** K31: the recording's camera time, where the joint plot's playhead stands for a recording. */
   const [frameSeconds, setFrameSeconds] = useState(0);
+  /** Launch: why the jump landed here ("Jerky at 2.6 s"), shown while that episode is the one open. */
+  const [arrivedWhy, setArrivedWhy] = useState<{ episode: number; why: string } | null>(null);
   /**
    * Launch, moment 1: Data's quality line asked for an episode at a second. Select it, then stand
    * the playhead there once the selection has settled (a new selection clears the old arrival).
@@ -503,6 +505,7 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
     if (asked === null) return undefined;
     const frame = fps > 0 ? Math.round(asked.seconds * fps) : 0;
     pendingFrame.current = frame;
+    setArrivedWhy(asked.why === null ? null : { episode: asked.episode, why: asked.why });
     arrive(asked.episode, frame);
     setFrameSeconds(asked.seconds);
     return undefined;
@@ -587,6 +590,12 @@ export function EpisodeStation({ viewport }: { viewport?: Viewport | undefined }
             them record with; for a team's own ROS 2, HDF5, RLDS or Zarr recording it is someone else's
             robot doing someone else's motion, so those show their own joints and camera instead.
           */}
+          {arrivedWhy !== null && row?.index === arrivedWhy.episode ? (
+            <p className="episode-arrived-why" data-episode-arrived-why title="Kepler's quality ranking flagged this episode; the camera and the joint plot stand at the second the problem starts">
+              <span className="episode-arrived-flag">{arrivedWhy.why}</span>
+              <span className="episode-arrived-note">{` · episode ${arrivedWhy.episode}, opened at that second`}</span>
+            </p>
+          ) : null}
           {/* Beta: the instruction the episode was recorded against, beside its camera; a mismatched
               instruction is only obvious next to the picture (LeRobot's viewers leave it out). */}
           {row?.task !== null && row?.task !== undefined && !isRecording ? (

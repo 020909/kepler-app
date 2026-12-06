@@ -93,7 +93,7 @@ function bodyFor(station: Exclude<StationId, 'record'>, dataset: DatasetState): 
           // the surface that does it instead of sitting inert.
           if (action.kind === 'open-folder') void openFolderFlow();
           else if (action.kind === 'open-at' && action.episode !== undefined) {
-            requestArrival(action.episode, action.seconds ?? 0);
+            requestArrival(action.episode, action.seconds ?? 0, action.flag ?? null);
             useKeplerStore.getState().setStation('visualise');
           } else if (action.kind === 'example') {
             void window.kepler?.exampleDatasets?.().then((found) => {

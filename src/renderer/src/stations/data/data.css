@@ -792,3 +792,36 @@
 .data-quality-at {
   color: var(--mute);
 }
+
+/* Launch, moment 1: the verdict as a sentence above the list (Antigravity's section 16/24 at 450). */
+.data-verdict {
+  margin: var(--space-16) 0 var(--space-12);
+  color: var(--ink);
+  font-size: var(--type-section);
+  line-height: var(--leading-section);
+  font-weight: 450;
+  letter-spacing: -0.01em;
+}
+
+.data-verdict.is-measuring {
+  color: var(--mute);
+}
+
+.data-verdict-hint {
+  color: var(--mute);
+  font-weight: 400;
+  font-size: var(--type-body);
+}
+
+.data-row[data-flagged='yes'] {
+  cursor: pointer;
+}
+
+.data-row[data-flagged='yes']:hover .data-quality-at {
+  color: var(--body);
+}
+
+.data-row[data-flagged='yes']:hover .data-quality-open::after {
+  content: ' ›';
+  color: var(--body);
+}

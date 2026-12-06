@@ -73,7 +73,10 @@ const WAY_ICONS: Readonly<Record<string, LucideIcon>> = { 'open-folder': FolderO
 
 export function DataStation({ source, onAction, importFiles = null, quality = null, notice = null, onCompare, footer = null, audited = true }: DataStationProps): JSX.Element {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
-  const [worstFirst, setWorstFirst] = useState(false);
+  /** Launch: the ranking is the point of this screen, so it opens worst first. */
+  const [worstFirst, setWorstFirst] = useState(true);
+  const flaggedCount = quality === null ? 0 : quality.episodes.filter((entry) => entry.flags.length > 0).length;
+  const unit = quality !== null && /recordings/.test(quality.line) ? 'recordings' : 'episodes';
   const ranked = useMemo(() => new Map<number, { rank: number; quality: EpisodeQuality }>((quality?.episodes ?? []).map((entry, rank) => [entry.episode, { rank, quality: entry }])), [quality]);
   const [scrollTop, setScrollTop] = useState(0);
   const [excluded, setExcluded] = useState<readonly number[]>([]);
@@ -269,6 +272,17 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
         </details>
       </div>
 
+      {/* Launch, moment 1: the verdict first, as a sentence; the rows below are the evidence. */}
+      {quality === null ? (
+        <p className="data-verdict is-measuring" data-data-verdict="measuring">Measuring every episode…</p>
+      ) : (
+        <p className="data-verdict" data-data-verdict={flaggedCount} title={quality.sentence}>
+          {flaggedCount === 0
+            ? `No problems found in ${quality.episodes.length} ${unit}`
+            : `${flaggedCount} of ${quality.episodes.length} ${unit} need a look`}
+          {flaggedCount === 0 ? null : <span className="data-verdict-hint"> · click one to see the moment</span>}
+        </p>
+      )}
       <div className="data-columns">
         <div className="data-list" data-rows={selected.length} data-outcomes={hasOutcomes ? 'some' : 'none'}>
           <div className="data-list-head">
@@ -291,6 +305,13 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                   key={episode.index}
                   className="data-row"
                   data-episode-row={episode.index}
+                  data-flagged={(ranked.get(episode.index)?.quality.flags.length ?? 0) > 0 ? 'yes' : undefined}
+                  onClick={(event) => {
+                    // The whole flagged row opens its moment; the Exclude button keeps its own click.
+                    if ((event.target as HTMLElement).closest('button') !== null) return;
+                    const worst = ranked.get(episode.index)?.quality.flags[0];
+                    if (worst !== undefined) onAction?.({ kind: 'open-at', episode: episode.index, seconds: worst.at ?? 0, flag: `${worst.line}${worst.at === undefined || worst.at < 0.05 ? '' : ` at ${worst.at.toFixed(1)} s`}` });
+                  }}
                   style={{ position: 'absolute', top: `${(window.start + offset) * ROW_HEIGHT}px`, height: ROW_HEIGHT, left: 0, right: 0 }}
                 >
                   <span className="data-row-episode">
@@ -317,7 +338,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                     )}
                   </span>
                   )}
-                  <QualityCell entry={ranked.get(episode.index)?.quality ?? null} measured={quality !== null} onExclude={(flag) => onAction?.({ kind: 'exclude', episode: episode.index, flag })} onOpen={(seconds) => onAction?.({ kind: 'open-at', episode: episode.index, seconds })} />
+                  <QualityCell entry={ranked.get(episode.index)?.quality ?? null} measured={quality !== null} onExclude={(flag) => onAction?.({ kind: 'exclude', episode: episode.index, flag })} onOpen={(seconds, why) => onAction?.({ kind: 'open-at', episode: episode.index, seconds, flag: why })} />
                 </div>
               ))}
             </div>
@@ -471,7 +492,7 @@ function ExcludeControl({ findings, onExclude }: { readonly findings: readonly D
  * One row's quality: its worst flag in one line, every flag's sentence on hover, and Exclude beside
  * it. An unflagged episode says nothing; one not yet measured says so.
  */
-function QualityCell(props: { readonly entry: EpisodeQuality | null; readonly measured: boolean; readonly onExclude: (flag: string) => void; readonly onOpen?: (seconds: number) => void }): JSX.Element {
+function QualityCell(props: { readonly entry: EpisodeQuality | null; readonly measured: boolean; readonly onExclude: (flag: string) => void; readonly onOpen?: (seconds: number, why: string) => void }): JSX.Element {
   if (props.entry === null) {
     return <span className="data-row-skew unmeasured">{props.measured ? '' : 'measuring'}</span>;
   }
@@ -485,7 +506,7 @@ function QualityCell(props: { readonly entry: EpisodeQuality | null; readonly me
         className="data-quality-line data-quality-open"
         data-quality-open={props.entry.episode}
         aria-label={`Open episode ${props.entry.episode} at ${(worst.at ?? 0).toFixed(1)} s: ${worst.line}`}
-        onClick={() => props.onOpen?.(worst.at ?? 0)}
+        onClick={() => props.onOpen?.(worst.at ?? 0, `${worst.line}${worst.at === undefined || worst.at < 0.05 ? '' : ` at ${worst.at.toFixed(1)} s`}`)}
       >
         {rest.length === 0 ? worst.line : `${worst.line} +${rest.length}`}
         {worst.at === undefined || worst.at < 0.05 ? null : <span className="data-quality-at">{` at ${worst.at.toFixed(1)} s`}</span>}
