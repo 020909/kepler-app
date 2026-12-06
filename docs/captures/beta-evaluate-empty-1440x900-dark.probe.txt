@@ -3,7 +3,7 @@ image: docs/captures/beta-evaluate-empty-1440x900-dark.png
 pixels: 1440x900
 sha256: 61117265f4d3e9ae9488b81777407a27d00687139d3258f1c8cdea7ac3d6452c
 frame: 1032 distinct colours, 58.6% dominant
-taken: 2026-12-06T13:17:52.727Z
+taken: 2026-12-06T15:14:15.345Z
 
 title: Kepler
 station: evaluate

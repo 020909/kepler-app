@@ -3,7 +3,7 @@ image: docs/captures/beta-loop-empty-1280x800-light.png
 pixels: 1280x800
 sha256: 6da5a99657a98fbbdb880dc3e1e9853b45afbdc04797b41f75d7f1e243d49250
 frame: 458 distinct colours, 35.2% dominant
-taken: 2026-12-06T13:15:00.945Z
+taken: 2026-12-06T15:14:31.661Z
 
 title: Kepler
 station: loop

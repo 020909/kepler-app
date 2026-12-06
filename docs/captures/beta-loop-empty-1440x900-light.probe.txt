@@ -1,9 +1,9 @@
 scene: beta-loop-empty-1440x900-light
 image: docs/captures/beta-loop-empty-1440x900-light.png
 pixels: 1440x900
-sha256: 6975f5483640b2f08c1103cf7c56a48f06c33b249e591b835a549c1de5445311
+sha256: 66500a1c806b886a2c410ddfc6a073212b116267c4f48cce28c22173814c11cf
 frame: 397 distinct colours, 39.4% dominant
-taken: 2026-12-06T13:15:12.048Z
+taken: 2026-12-06T15:14:42.809Z
 
 title: Kepler
 station: loop

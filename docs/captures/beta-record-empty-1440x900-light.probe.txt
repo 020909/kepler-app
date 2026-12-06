@@ -3,7 +3,7 @@ image: docs/captures/beta-record-empty-1440x900-light.png
 pixels: 1440x900
 sha256: a9437ac3771b06f8f7cefe889f839d89096dd23e190ffaa69884d1e58f2b9296
 frame: 167 distinct colours, 80.8% dominant
-taken: 2026-12-06T13:16:15.537Z
+taken: 2026-12-06T15:12:37.801Z
 
 title: Kepler
 station: record

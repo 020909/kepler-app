@@ -1,9 +1,9 @@
 scene: beta-loop-empty-1280x800-dark
 image: docs/captures/beta-loop-empty-1280x800-dark.png
 pixels: 1280x800
-sha256: 47f0ef88cc65915add89c85ff6fd76bebf0fff8a37ef36a3f163549cc588848b
-frame: 697 distinct colours, 35.2% dominant
-taken: 2026-12-06T13:14:55.365Z
+sha256: d11f5ccbe78ea0abbb5116808e819870099bf3783282b7789d58fa7e8585e139
+frame: 702 distinct colours, 35.2% dominant
+taken: 2026-12-06T15:14:26.123Z
 
 title: Kepler
 station: loop
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 726
+text length: 727
 adopt: null
 deploy-state: null
 deploy source: null

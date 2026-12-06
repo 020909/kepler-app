@@ -3,7 +3,7 @@ image: docs/captures/beta-visualise-empty-1440x900-light.png
 pixels: 1440x900
 sha256: e28b29594a7a9135c201c4417bbd03c003ec4126820c02f22173b872d4c71e90
 frame: 173 distinct colours, 81.5% dominant
-taken: 2026-12-06T13:17:17.098Z
+taken: 2026-12-06T15:13:39.624Z
 
 title: Kepler
 station: visualise

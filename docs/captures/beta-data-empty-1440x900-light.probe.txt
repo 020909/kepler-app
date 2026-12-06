@@ -3,7 +3,7 @@ image: docs/captures/beta-data-empty-1440x900-light.png
 pixels: 1440x900
 sha256: 9ee44dd2b08458b64abec4fefe6709d8b957b5f72e2dc22f811b3c8a2c4b0fa6
 frame: 160 distinct colours, 74.5% dominant
-taken: 2026-12-06T13:16:56.773Z
+taken: 2026-12-06T15:13:19.230Z
 
 title: Kepler
 station: data

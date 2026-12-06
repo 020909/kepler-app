@@ -3,7 +3,7 @@ image: docs/captures/beta-project-empty-1280x800-dark.png
 pixels: 1280x800
 sha256: 59d398f22e107edbf0cf03ce4df31a0826723584f7f7159377c4f7035e11f165
 frame: 321 distinct colours, 81% dominant
-taken: 2026-12-06T13:15:17.574Z
+taken: 2026-12-06T15:11:39.588Z
 
 title: Kepler
 station: project

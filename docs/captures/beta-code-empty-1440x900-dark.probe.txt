@@ -3,7 +3,7 @@ image: docs/captures/beta-code-empty-1440x900-dark.png
 pixels: 1440x900
 sha256: 8547cb53e906460155b3c74fd3ed8dcf36d4cce878bb0f8d21538c6761be4739
 frame: 244 distinct colours, 80.9% dominant
-taken: 2026-12-06T13:15:48.183Z
+taken: 2026-12-06T15:12:10.141Z
 
 title: Kepler
 station: code

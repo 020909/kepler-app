@@ -3,7 +3,7 @@ image: docs/captures/beta-record-empty-1280x800-dark.png
 pixels: 1280x800
 sha256: 4224d6defdb755a3e0a23b3051c333e4fe9c1e0629a0dc91a00f98581c9cb0a6
 frame: 389 distinct colours, 79.5% dominant
-taken: 2026-12-06T13:15:58.849Z
+taken: 2026-12-06T15:12:20.856Z
 
 title: Kepler
 station: record
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 916
+text length: 917
 adopt: null
 deploy-state: null
 deploy source: null

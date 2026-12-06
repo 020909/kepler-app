@@ -3,7 +3,7 @@ image: docs/captures/beta-replay-empty-1440x900-dark.png
 pixels: 1440x900
 sha256: 7318d8bc9d785c9d1c2f20bd4c8a958918be8266762de0fee36cf3a507e9c6ca
 frame: 231 distinct colours, 81.6% dominant
-taken: 2026-12-06T13:17:32.339Z
+taken: 2026-12-06T15:13:54.880Z
 
 title: Kepler
 station: replay

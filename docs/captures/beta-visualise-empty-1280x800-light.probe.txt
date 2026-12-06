@@ -1,9 +1,9 @@
 scene: beta-visualise-empty-1280x800-light
 image: docs/captures/beta-visualise-empty-1280x800-light.png
 pixels: 1280x800
-sha256: 31b7fd291676a6a918424a69469e4985d68d890589c48cfd8a17edb765d8e85d
+sha256: d0f9afeb3018a7fbcf25b9865a58fcaba6afdf507432f853e482a5c459f614bf
 frame: 203 distinct colours, 80.7% dominant
-taken: 2026-12-06T13:17:06.940Z
+taken: 2026-12-06T15:13:29.456Z
 
 title: Kepler
 station: visualise

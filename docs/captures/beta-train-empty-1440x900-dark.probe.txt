@@ -3,7 +3,7 @@ image: docs/captures/beta-train-empty-1440x900-dark.png
 pixels: 1440x900
 sha256: db733f4071431eb049b43e763697d2dee22b46c755c22789c9e028919f60fc87
 frame: 258 distinct colours, 76.1% dominant
-taken: 2026-12-06T13:16:31.364Z
+taken: 2026-12-06T15:12:53.758Z
 
 title: Kepler
 station: train
