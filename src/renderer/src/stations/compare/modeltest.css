@@ -593,13 +593,42 @@
 
 .model-test-wall {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--space-16);
+  padding: var(--space-24);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.model-test-wall-header {
+  display: grid;
+  gap: var(--space-4);
 }
 
 .model-test-wall-head {
   margin: 0;
-  color: var(--body);
-  font-size: var(--type-body);
+  color: var(--ink);
+  font-size: var(--type-section);
+  line-height: var(--leading-section);
+  font-weight: 450;
+}
+
+.model-test-wall-legend {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.model-test-wall-count {
+  margin-left: auto;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.model-test-wall-none {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
 }
 
 .model-test-wall-columns {
@@ -616,9 +645,12 @@
 }
 
 .model-test-wall-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
   margin: 0;
-  color: var(--mute);
-  font-size: var(--type-caption);
+  color: var(--body);
+  font-size: var(--type-body);
 }
 
 .model-test-wall-pairs {
@@ -655,6 +687,7 @@
   position: relative;
   display: block;
   aspect-ratio: 1;
+  background: var(--card);
 }
 
 .model-test-wall-side > video,

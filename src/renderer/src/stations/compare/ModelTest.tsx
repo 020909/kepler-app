@@ -1026,17 +1026,24 @@ function DifferenceWall(props: {
     const video = row.video !== null && folder !== null ? `${folder}/${row.video}` : null;
     return (
       <span className="model-test-wall-side" data-outcome={solved ? 'pass' : 'fail'}>
-        {video === null ? <span className="model-test-tile" /> : <video src={mediaUrl(video)} muted playsInline preload="metadata" autoPlay={playing === key} loop={playing === key} />}
+        {/* '#t=0.5' asks for a frame at half a second, so a paused tile shows the scene rather than black. */}
+        {video === null ? <span className="model-test-tile" /> : <video src={playing === key ? mediaUrl(video) : `${mediaUrl(video)}#t=0.5`} muted playsInline preload="metadata" autoPlay={playing === key} loop={playing === key} />}
         <span className="model-test-dot" data-state={solved ? 'pass' : 'fail'} />
       </span>
     );
   };
+  const [more, setMore] = useState(false);
+  const shortName = (name: string): string => name.split('/').pop() ?? name;
   const column = (title: string, pairs: readonly [EpisodeRow, EpisodeRow][], firstSolved: boolean): JSX.Element => (
     <section className="model-test-wall-column" aria-label={title}>
-      <p className="model-test-wall-title">{`${title} · ${String(pairs.length)}`}</p>
-      {pairs.length === 0 ? <p className="model-test-row-line">None</p> : null}
+      <p className="model-test-wall-title">
+        <span className="model-test-dot" data-state="pass" aria-hidden="true" />
+        <span>{title}</span>
+        <span className="model-test-wall-count">{String(pairs.length)}</span>
+      </p>
+      {pairs.length === 0 ? <p className="model-test-wall-none">No start went this way</p> : null}
       <ul className="model-test-wall-pairs">
-        {pairs.slice(0, 8).map(([a, b]) => {
+        {(more ? pairs : pairs.slice(0, 6)).map(([a, b]) => {
           const key = `${a.task_group ?? ''}-${a.task_id ?? ''}-${a.seed ?? a.episode}`;
           const label = `${a.task_id === null ? '' : `Task ${a.task_id} · `}seed ${a.seed ?? a.episode}`;
           return (
@@ -1050,14 +1057,22 @@ function DifferenceWall(props: {
           );
         })}
       </ul>
+      {!more && pairs.length > 6 ? (
+        <button type="button" className="model-test-more" onClick={() => setMore(true)}>{`${String(pairs.length - 6)} more`}</button>
+      ) : null}
     </section>
   );
   return (
     <div className="model-test-wall" data-model-test-wall={`${String(firstOnly.length)}-${String(secondOnly.length)}`}>
-      <p className="model-test-wall-head" title="Each pair is the same start: left the first model, right the second. Green solved, red failed.">Where they differ, same starts side by side</p>
+      <div className="model-test-wall-header">
+        <p className="model-test-wall-head">Where they differ</p>
+        <p className="model-test-wall-legend" title="Every pair is the same start (task and seed) run by both models. Click a pair to play both together.">
+          {`Same start side by side · left ${shortName(props.first.name)}, right ${shortName(props.second.name)}`}
+        </p>
+      </div>
       <div className="model-test-wall-columns">
-        {column(`Only ${props.second.name} solved`, secondOnly, false)}
-        {column(`Only ${props.first.name} solved`, firstOnly, true)}
+        {column(`Only ${shortName(props.second.name)} solved`, secondOnly, false)}
+        {column(`Only ${shortName(props.first.name)} solved`, firstOnly, true)}
       </div>
     </div>
   );
