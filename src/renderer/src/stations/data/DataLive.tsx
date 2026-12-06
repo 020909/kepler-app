@@ -5,6 +5,7 @@ import { refusalSentence } from '../../../../shared/refusal.ts';
 import { chooseFolder } from '@renderer/state/open-folder';
 import type { DatasetDiff } from '../../../../main/data/diff.ts';
 import type { DatasetQuality } from '../../../../main/data/quality.ts';
+import { useKeplerStore } from '@renderer/state/store';
 import { DataStation, type DataAction } from './DataStation';
 import type { DatasetInfo } from '../../../../shared/lerobot.ts';
 import { SO101_EMBODIMENT } from '../../../../shared/embodiment/so101.ts';
@@ -50,6 +51,9 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
     setFindings([]);
     setQuality(null);
     setNotice(null);
+    // The station owns the scan while it runs; the store owns the last report so the pinned flags
+    // KPI and the Audit station read the same scan rather than a previous folder's copy.
+    useKeplerStore.getState().setAudit(null, null);
     if (root === null) return;
     let cancelled = false;
     if (audited && typeof bridge?.audit === 'function') {
@@ -61,6 +65,7 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
           setFindings(
             report.flags.map((flag) => ({ code: flag.kind, severity: 'warning' as const, episode: flag.episode, frame: flag.frame, reason: flag.detail })),
           );
+          useKeplerStore.getState().setAudit(report, 'live');
         })
         .catch(() => undefined);
     }

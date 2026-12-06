@@ -33,7 +33,14 @@ interface AccentPack {
 
 /** The four accent packs. Neutral is the emitted default; the others are named colour families. */
 export const ACCENT_PACKS: Readonly<Record<WorkspaceAccent, AccentPack>> = {
-  neutral: { accent: '#0A0A0A', hover: '#262626', pressed: '#404040', soft: 'rgba(0, 0, 0, 0.06)', onAccent: '#FFFFFF' },
+  /* Neutral follows the theme's own ink, so it cannot disappear on a dark canvas. */
+  neutral: {
+    accent: 'var(--ink)',
+    hover: 'var(--ink)',
+    pressed: 'var(--ink)',
+    soft: 'color-mix(in srgb, var(--ink) 10%, transparent)',
+    onAccent: 'var(--canvas)',
+  },
   blue: { accent: '#2563EB', hover: '#1D4ED8', pressed: '#1E40AF', soft: 'rgba(37, 99, 235, 0.12)', onAccent: '#FFFFFF' },
   green: { accent: '#15803D', hover: '#166534', pressed: '#14532D', soft: 'rgba(21, 128, 61, 0.12)', onAccent: '#FFFFFF' },
   amber: { accent: '#B45309', hover: '#92400E', pressed: '#78350F', soft: 'rgba(180, 83, 9, 0.12)', onAccent: '#FFFFFF' },

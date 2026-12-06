@@ -54,8 +54,22 @@ async function signedBundle(folder: string): Promise<string | null> {
   return null;
 }
 
-/** The same result as one self-contained HTML file, beside the Markdown a chat thread gets. */
-export async function reportStandaloneHtml(run: ModelTestRecord, against?: ModelTestRecord | null): Promise<string> {
+/**
+ * Everything both renderers print, read once.
+ *
+ * The Markdown and HTML documents are two views of one result, so they collect through this one
+ * function: a folder that changes between two separate reads could otherwise give the two reports
+ * different scores, and the expensive scoring would run twice for one answer.
+ */
+interface CollectedReport {
+  readonly comparison: Comparison | null;
+  readonly score: Score;
+  readonly failures: readonly FailureCount[] | null;
+  readonly theirFailures: readonly FailureCount[] | null;
+  readonly bundle: string | null;
+}
+
+async function collectReport(run: ModelTestRecord, against?: ModelTestRecord | null): Promise<CollectedReport> {
   if (run.state !== 'done' || run.folder === null) throw new Error('Only a finished test has a report');
   let comparison: Comparison | null = null;
   if (against !== undefined && against !== null) {
@@ -65,6 +79,16 @@ export async function reportStandaloneHtml(run: ModelTestRecord, against?: Model
     comparison = await compareModelTests({ folder: run.folder, label: 'a' }, { folder: run.folder, label: 'b' });
   }
   const score = comparison !== null && comparison.ok ? comparison.second : await scoreRun(run.folder);
+  const failures = await failureCounts(run.folder);
+  const theirFailures = against !== undefined && against !== null && against.folder !== null ? await failureCounts(against.folder) : null;
+  const bundle = await signedBundle(run.folder);
+  return { comparison, score, failures, theirFailures, bundle };
+}
+
+/** The same result as one self-contained HTML file, beside the Markdown a chat thread gets. */
+export async function reportStandaloneHtml(run: ModelTestRecord, against?: ModelTestRecord | null): Promise<string> {
+  if (run.folder === null) throw new Error('Only a finished test has a report');
+  const { comparison, score, failures } = await collectReport(run, against);
   const asReportScore = (one: Score): ReportScore => ({
     successes: one.successes,
     episodes: one.episodes,
@@ -97,7 +121,6 @@ export async function reportStandaloneHtml(run: ModelTestRecord, against?: Model
           ties: comparison.ties,
         }
       : null;
-  const failures = await failureCounts(run.folder);
   return reportHtml({
     modelId: run.request.modelId,
     testId: run.id,
@@ -121,18 +144,12 @@ export async function reportStandaloneHtml(run: ModelTestRecord, against?: Model
 }
 
 export async function reportMarkdown(run: ModelTestRecord, against?: ModelTestRecord | null): Promise<string> {
-  if (run.state !== 'done' || run.folder === null) throw new Error('Only a finished test has a report');
+  if (run.folder === null) throw new Error('Only a finished test has a report');
   const benchmark = benchmarkById(run.request.benchmark)?.title ?? run.request.benchmark;
   const place = ranWhere(run);
   const where = place === 'Kaggle T4' ? 'Run on a Kaggle T4.' : place === 'Real robot' ? 'Scored by an operator on the real robot.' : place === 'Imported' ? 'Imported from its own eval and scored by Kepler.' : `Run on ${place}.`;
   const setup = run.verified ? 'Verified setup' : 'Unverified setup (Kepler has not matched this pairing to a published number)';
-  let comparison: Comparison | null = null;
-  if (against !== undefined && against !== null) {
-    if (against.state !== 'done' || against.folder === null) throw new Error('The other test has not finished');
-    comparison = await compareModelTests({ folder: against.folder }, { folder: run.folder });
-  } else if (run.compareWith !== null) {
-    comparison = await compareModelTests({ folder: run.folder, label: 'a' }, { folder: run.folder, label: 'b' });
-  }
+  const { comparison, score, failures: mine, theirFailures: theirs, bundle } = await collectReport(run, against);
   const lines: string[] = [];
   if (comparison !== null && comparison.ok) {
     const { first, second } = comparison;
@@ -149,7 +166,6 @@ export async function reportMarkdown(run: ModelTestRecord, against?: ModelTestRe
     lines.push(...taskTable(first, second));
     lines.push('', `<sub>${methodLine(first)} The difference uses Tango's interval for paired proportions. ${where}</sub>`);
   } else {
-    const score = await scoreRun(run.folder);
     lines.push(`### ${score.modelId}: ${pct(score.rate)} on ${benchmark}`, '');
     lines.push(`**${pct(score.rate)}** success (95% interval ${range(score)}), ${String(score.successes)} of ${String(score.episodes)} episodes · ${setup}`);
     lines.push(...taskTable(score, null));
@@ -157,8 +173,6 @@ export async function reportMarkdown(run: ModelTestRecord, against?: ModelTestRe
     lines.push('', `<sub>${methodLine(score)} ${where}</sub>`);
   }
   /** Why trials failed, when an operator recorded it: one line per run, the earlier one first. */
-  const mine = await failureCounts(run.folder);
-  const theirs = against !== undefined && against !== null && against.folder !== null ? await failureCounts(against.folder) : null;
   if (theirs !== null && mine !== null) {
     const modes = [...new Set([...theirs, ...mine].map((one) => one.mode))];
     const count = (list: readonly FailureCount[], mode: string): number => list.find((one) => one.mode === mode)?.count ?? 0;
@@ -166,7 +180,6 @@ export async function reportMarkdown(run: ModelTestRecord, against?: ModelTestRe
   } else if (mine !== null && mine.length > 0) {
     lines.push('', `Failures, as the operator recorded them: ${failureLine(mine)}.`);
   }
-  const bundle = await signedBundle(run.folder);
   lines.push(
     '',
     '<details><summary>How to check this</summary>',

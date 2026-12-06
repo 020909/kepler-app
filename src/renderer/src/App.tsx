@@ -168,7 +168,10 @@ export function App(): JSX.Element {
   // Readiness is read from what is configured, never from what the feature could do. Until both
   // status calls answer, only this machine is shown: an unasked question is not a "no".
   const [readiness, setReadiness] = useState<readonly ReadinessRow[]>([LOCAL_READY]);
+  /** Incremented when the wizard opens, so a credential added in Settings is read again. */
+  const [readinessTick, setReadinessTick] = useState(0);
   useEffect(() => {
+    setReadiness([LOCAL_READY]);
     const bridge = window.kepler;
     if (bridge === undefined) return;
     let cancelled = false;
@@ -225,7 +228,7 @@ export function App(): JSX.Element {
   useEffect(() => {
     restoreWorkspacePreset();
     syncStationOrder();
-  }, []);
+  }, [readinessTick]);
   // The selection glides between tabs and segmented choices (Linear, Vercel, Cursor's mode switch).
   useEffect(() => installGlide(), []);
   // One hover label for every `title` and icon-only control, after T3 Code's tooltip.
@@ -354,7 +357,7 @@ export function App(): JSX.Element {
       { id: 'new-task', label: 'New task', detail: '⌘N', run: () => { useLoopRun.getState().newTask(); useKeplerStore.getState().setStation('loop'); } },
       { id: 'open-folder', label: 'Open folder', detail: '⌘O', run: () => void openFolderFlow() },
       { id: 'settings', label: 'Open settings', detail: 'Settings', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings')) },
-      { id: 'wizard', label: 'Run setup again', detail: 'Wizard', run: () => setWizardOpen(true) },
+      { id: 'wizard', label: 'Run setup again', detail: 'Wizard', run: () => { setReadinessTick((tick) => tick + 1); setWizardOpen(true); } },
       { id: 'report', label: 'Report a problem…', detail: 'Saves a report to attach to an email', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-about' } })) },
       { id: 'shortcuts', label: 'Keyboard shortcuts', detail: '?', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-shortcuts' } })) },
       { id: 'sidebar', label: 'Show or hide the sidebar', detail: '⌘B', run: () => toggleSidebar() },

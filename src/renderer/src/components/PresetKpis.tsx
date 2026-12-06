@@ -10,8 +10,8 @@ import type { WorkspaceKpi } from '../../../shared/workspace-presets.ts';
  *
  * Each value is read from the thing that measures it, and a number this folder has not produced is
  * an em dash rather than a zero: a zero is a measurement, and pinning one before a run would be a
- * claim the record does not hold. Loss, GPU minutes and latency live in records this build does not
- * join to an iteration yet, so they stay visibly blank instead of being estimated here.
+ * claim the record does not hold. The catalogue only pins numbers this build can measure; a metric
+ * with no producer is absent from the preset rather than rendered as a permanent dash.
  */
 const LABELS: Readonly<Record<WorkspaceKpi, string>> = {
   episodes: 'Episodes',

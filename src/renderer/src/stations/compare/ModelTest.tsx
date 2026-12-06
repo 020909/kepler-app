@@ -99,7 +99,8 @@ export function ModelTestSheet(props: {
   const pick = useCallback(
     async (id: string): Promise<void> => {
       setModel(id);
-      if (isLocalCheckpoint(id)) setRunner('ssh');
+      // A checkpoint on this disk is tested here; an SSH runner would upload it, which is a different test.
+      if (isLocalCheckpoint(id)) setRunner('local');
       setChecks({});
       /** A served model runs on a gymnasium simulator only; the LeRobot benchmarks are not asked. */
       if (isServedModel(id)) {

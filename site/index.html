@@ -370,7 +370,7 @@
       <a class="btn primary" href="../dist/Kepler-arm64.dmg" download>Download for Apple Silicon</a>
       <a class="btn" href="../dist/Kepler-x64.dmg" download>Download for Intel</a>
     </div>
-    <p class="fact">Version 0.9.0-beta.1 · 183.0 MB · unsigned · macOS 13 or newer · simulation only</p>
+    <p class="fact">Version 0.9.0-beta.1 · 183.2 MB · unsigned · macOS 13 or newer · simulation only</p>
 
     <figure>
       <img src="stills/home.png" width="1440" height="900" alt="Kepler's Home screen: the question What should the robot learn over a composer, four example cards, and a Getting started checklist in the sidebar.">
@@ -430,23 +430,23 @@
       <div class="build">
         <h3>Apple Silicon</h3>
         <p class="file">Kepler-arm64.dmg</p>
-        <p class="size">183.0 MB</p>
-        <p class="bytes">182,974,348 bytes</p>
+        <p class="size">183.2 MB</p>
+        <p class="bytes">183,213,056 bytes</p>
         <a class="btn primary" href="../dist/Kepler-arm64.dmg" download>Download for Apple Silicon</a>
       </div>
       <div class="build">
         <h3>Intel</h3>
         <p class="file">Kepler-x64.dmg</p>
-        <p class="size">191.4 MB</p>
-        <p class="bytes">191,375,579 bytes</p>
+        <p class="size">191.6 MB</p>
+        <p class="bytes">191,583,070 bytes</p>
         <a class="btn" href="../dist/Kepler-x64.dmg" download>Download for Intel</a>
       </div>
     </div>
 
     <p class="checksum-label">SHA-256 of each dmg, so you can check what arrived:</p>
     <div class="checksums">
-      <p><span>Kepler-arm64.dmg</span><code>9ec8d42ef01e63123b637085e7b136f1fbeda6101449b271c5c86792c6ad15b4</code></p>
-      <p><span>Kepler-x64.dmg</span><code>14577b6f1ea9eafb4c19c3455681fddb5cf785f09303a786c29616793fd403e7</code></p>
+      <p><span>Kepler-arm64.dmg</span><code>bdee9022010f539dcd22a5b2e48df9e01fc8f05d17b9a60b27193399088116ed</code></p>
+      <p><span>Kepler-x64.dmg</span><code>da7178c6adace8c13b73d7ec4b351906133c8f11650948be79528d278c1b6666</code></p>
     </div>
 
     <h3>Install</h3>
@@ -463,7 +463,7 @@
       <li><strong>macOS 13 or newer</strong>, on Apple Silicon or Intel. Both builds record a 13.0 minimum, and the Intel build is the one to take on an Intel Mac.</li>
       <li><strong>No Node, no pnpm, nothing to compile.</strong> The dmg carries everything the app starts with.</li>
       <li><strong>No account to open a project or a dataset.</strong> Model tests run on your own free Kaggle account, with your own quota, because Kepler has no servers of its own.</li>
-      <li><strong>Nothing is sent anywhere.</strong> There is no telemetry and no cloud model in this beta. Report a problem writes a zip into your home folder and waits for you to send it.</li>
+      <li><strong>No telemetry, no cloud model.</strong> A model test or dataset fetch sends only what its chosen service needs: Hugging Face, your Kaggle account, or a host you name. Report a problem writes a zip into your home folder and waits for you to send it.</li>
     </ul>
   </section>
 
@@ -477,13 +477,13 @@
       <li><b>macOS only.</b> No Linux build and no Windows build in this beta.</li>
       <li><b>One engine.</b> The second simulator is a labelled MuJoCo solver variant, not a second engine. The real two engine comparison is coming soon.</li>
       <li><b>No cloud models.</b> The agent pane runs as a script until a model on your machine answers.</li>
-      <li><b>Training needs your Kaggle quota.</b> Free tier, 30 GPU hours a week and a 12 hour session cap. No SSH or Slurm backend yet.</li>
+      <li><b>Training needs your Kaggle quota.</b> Free tier, 30 GPU hours a week and a 12 hour session cap. SSH and Slurm paths exist but were tested only against stand-ins, not on a real lab machine.</li>
       <li><b>Nobody outside has run it.</b> You are among the first ten. Ten people will find things the builder could not, and that is the point of this week.</li>
     </ul>
   </section>
 
   <footer>
-    <p>Kepler 0.9.0-beta.1, build 572595310. The dmgs above were built on 6 December 2026 from a clean tree, and their sizes and hashes are read from those files. The release note for this version, release-notes-0.9.0-beta.1.md, describes an earlier build of the same version at 389 MiB; where the two disagree, the numbers above are the ones on disk.</p>
+    <p>Kepler 0.9.0-beta.1, build 2179a2dac. The dmgs above were built on 6 December 2026 from a clean tree, and their sizes and hashes are read from those files. The release note for this version, release-notes-0.9.0-beta.1.md, describes an earlier build of the same version at 389 MiB; where the two disagree, the numbers above are the ones on disk.</p>
     <p>Simulation only. No claim about hardware safety, about a robot in a room, or about this being finished.</p>
     <p>No tracking, no third party script, no font fetched from anywhere. This page is one file. To report a problem, use Settings, About, Report a problem inside the app: it writes a zip and sends nothing, and the address to send it to is in your invite.</p>
   </footer>
