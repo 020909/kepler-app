@@ -1,0 +1,67 @@
+scene: beta-train-empty-1280x800-dark
+image: docs/captures/beta-train-empty-1280x800-dark.png
+pixels: 1280x800
+sha256: e919317c1000d68fb18856b28d035ff660ff1b8044bd774e22bad4a9638e48d9
+frame: 376 distinct colours, 73.7% dominant
+taken: 2026-12-06T13:16:21.198Z
+
+title: Kepler
+station: train
+surface-state: null
+heading: Train
+subheading: null
+rows: 9
+dataset id: null
+error file: null
+error sentence: 
+text length: 560
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Train
+canvas: 896x386 at 308,44
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: composing — Not run yet — word null null
+subject: null × null
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
+horizontal overflow: 0px
+console errors: 0
