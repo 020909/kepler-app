@@ -155,6 +155,14 @@ export function parsePolicyConfig(raw: unknown): PolicyConfig {
     ...(typeof value['replanEvery'] === 'number' ? { replanEvery: value['replanEvery'] } : {}),
     ...(typeof value['actionKey'] === 'string' && value['actionKey'] !== '' ? { actionKey: value['actionKey'] } : {}),
     ...(value['nest'] === true ? { nest: true } : {}),
+    /**
+     * The token a served policy server asks for. It used to be dropped here and again in the
+     * kernel's whitelist, which is why an authenticated server answered 401 to a test that had
+     * been given the right token. Capped so a pasted paragraph cannot become a header.
+     */
+    ...(typeof value['apiToken'] === 'string' && value['apiToken'].trim() !== ''
+      ? { apiToken: value['apiToken'].trim().slice(0, 4096) }
+      : {}),
   };
 }
 

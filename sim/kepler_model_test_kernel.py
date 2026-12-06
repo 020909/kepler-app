@@ -58,7 +58,7 @@ ROWS = OUT / "episodes.jsonl"
 RECEIPT = {
     "version": 1,
     "run": CONFIG["runId"],
-    "config": CONFIG,
+    "config": None,
     "status": "running",
     "steps": [],
     "rounds": [],
@@ -72,7 +72,15 @@ def say(text):
 
 
 def save_receipt():
-    (OUT / "run.json").write_text(json.dumps(RECEIPT, indent=2))
+    """The receipt as it may leave the machine: the config redacted on the way out.
+
+    Redaction happens here rather than when the receipt is started because a fine-tune appends its
+    checkpoint to CONFIG["models"] after the job begins, and a snapshot taken at the start lost it:
+    the receipt then named one model where the job had tested two.
+    """
+    payload = dict(RECEIPT)
+    payload["config"] = redacted(RECEIPT.get("config") or {})
+    (OUT / "run.json").write_text(json.dumps(payload, indent=2))
 
 
 def step(name, argv, env=None, timeout=None):
@@ -226,15 +234,36 @@ def pick_device(python):
     return found if found in ("cuda", "mps", "cpu") else "cpu"
 
 
+def redacted(config):
+    """The request as the receipt may keep it: every policy token replaced.
+
+    run.json is downloaded to the person's machine and attached to reports, so a credential that
+    went into a job is not one the job may write back out. The job itself keeps the real value in
+    CONFIG and only this copy is redacted.
+    """
+    safe = json.loads(json.dumps(config))
+    for model in safe.get("models") or []:
+        served = model.get("served")
+        if isinstance(served, dict) and served.get("apiToken"):
+            served["apiToken"] = "redacted"
+    return safe
+
+
 def evaluate_served(python, model, done, count):
     """One round of a served model on a gymnasium simulator, through kepler_policy_eval.py."""
-    gym = CONFIG["benchmark"]["gym"]
+    gym = CONFIG["benchmark"].get("gym")
+    if not gym or not gym.get("id"):
+        RECEIPT["reason"] = f"{model['label']} is served, and this benchmark names no gymnasium simulator"
+        return False
     folder = OUT / "runs" / model["label"] / f"round-{done // CONFIG['roundSize']}"
     served = model["served"]
     config = {
         "label": model["label"],
         "env": {"package": gym["package"], "id": gym["id"], "maxSteps": gym.get("maxSteps", 500)},
-        "policy": {key: served[key] for key in ("protocol", "url", "obsMap", "prompt", "replanEvery", "actionKey", "nest") if served.get(key) is not None},
+        # Every field the driver can send, including the token an authenticated server asks for.
+        # The token used to be missing from this list, so a server behind auth answered 401 to a
+        # test that had been given the right token and nothing said why.
+        "policy": {key: served[key] for key in ("protocol", "url", "obsMap", "prompt", "replanEvery", "actionKey", "nest", "apiToken") if served.get(key) is not None},
         "episodes": count,
         "seed": CONFIG["seed"] + done,
         "offset": done,
@@ -377,6 +406,7 @@ def manifest():
 
 
 def main():
+    RECEIPT["config"] = CONFIG
     RECEIPT["machine"] = machine()
     save_receipt()
     (WORK / "kepler_lerobot_eval.py").write_text(DRIVER)
@@ -414,6 +444,14 @@ def main():
         budget = CONFIG["episodesPerTask"]
         done = 0
         failed = False
+        # A served model is asked over the wire and stepped in a simulator; a request that named
+        # no simulator cannot be run at all, so it is refused here by name rather than raised as
+        # a missing key inside the first round. It is a failed run, not an early exit, so the
+        # episodes file and the manifest are still written.
+        if any(model.get("served") and not (CONFIG["benchmark"].get("gym") or {}).get("id") for model in models):
+            failed = True
+            RECEIPT["reason"] = "a served model runs on a gymnasium simulator, and this benchmark names none"
+            say("failed: a served model has no gymnasium simulator")
         while done < budget and not failed:
             count = min(CONFIG["roundSize"], budget - done)
             for model in models:

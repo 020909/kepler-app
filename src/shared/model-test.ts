@@ -323,6 +323,15 @@ export interface PolicyConfig {
   readonly prompt?: string;
   readonly replanEvery?: number;
   readonly actionKey?: string;
+  /**
+   * The bearer token a team's own policy server asks for, when it asks for one.
+   *
+   * Only two parties ever see it: the page or agent that typed it, and the job that talks to the
+   * server. It is not written into the job's receipt — the kernel replaces it with `redacted`
+   * before `run.json` is written, because that file is downloaded to the person's machine and
+   * attached to reports — and it never reaches the Hub, which a served model does not use.
+   */
+  readonly apiToken?: string;
 }
 
 /** A short name for a model on screen: the Hub id, or a checkpoint's run and step. */

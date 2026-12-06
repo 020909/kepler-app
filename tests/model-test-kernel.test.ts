@@ -157,3 +157,59 @@ describe('running the job against the LeRobot stand-in', () => {
     expect(manifest.entries.some((entry) => entry.path.startsWith('logs/eval-a-0'))).toBe(true);
   });
 });
+
+describe('a policy server that asks for a token', () => {
+  const TOKEN = 'not-a-real-token-0123456789';
+  const gym = benchmarkById('gym:kepler-toy-env/KeplerReach-v0')!;
+  /** A served model, as the Hub-shape checks allow it: no commit because there are no weights. */
+  const served: KernelSpec = {
+    ...single,
+    runId: 'mt-served-0001',
+    models: [
+      {
+        label: 'a',
+        id: 'served:openpi:ws://127.0.0.1:18781',
+        revision: '',
+        renameMap: {},
+        served: { protocol: 'openpi', url: 'ws://127.0.0.1:18781', obsMap: { 'observation/state': 'agent_pos' }, apiToken: TOKEN },
+      },
+    ],
+    benchmark: gym,
+  };
+
+  it('carries the token into the job, and the kernel keeps it in the list it forwards', () => {
+    const config = kernelConfig(served) as { models: { served: { apiToken?: string } }[] };
+    expect(config.models[0]?.served.apiToken).toBe(TOKEN);
+    /**
+     * Carrying it in the config was never the whole bug: the kernel builds the driver's policy
+     * object from a whitelist, and the token was missing from that list. The list is the fix.
+     */
+    expect(buildEvalKernel(served, sources)).toMatch(/"nest", "apiToken"/);
+  });
+
+  it('refuses a token that is not one printable line, by name', () => {
+    const broken = {
+      ...served,
+      models: [{ ...served.models[0]!, served: { ...served.models[0]!.served!, apiToken: 'two\nlines' } }],
+    };
+    expect(() => buildEvalKernel(broken, sources)).toThrow(/one line of printable characters/);
+  });
+
+  it('fails by name when a served model has no simulator, and never writes the token into the receipt', () => {
+    /** A request with no gymnasium simulator cannot be stepped at all; it used to raise a missing key. */
+    const { gym: _dropped, ...noGym } = gym;
+    const { run, receipt, out } = runKernel({ ...served, benchmark: noGym });
+    expect(run.status, run.stderr).toBe(0);
+    expect(receipt.status).toBe('failed');
+    expect(receipt.reason).toMatch(/gymnasium simulator/);
+    /** No round ran, so no evaluation step was even attempted. */
+    expect(receipt.steps.filter((step) => step.name.startsWith('eval-'))).toEqual([]);
+    /**
+     * run.json is downloaded to the person's machine and attached to reports, so the credential
+     * that went into the job is not one the job may write back out.
+     */
+    const written = readFileSync(path.join(out, 'run.json'), 'utf8');
+    expect(written).not.toContain(TOKEN);
+    expect(written).toContain('redacted');
+  });
+});

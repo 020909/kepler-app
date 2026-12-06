@@ -100,6 +100,14 @@ export function kernelSpecRefusal(spec: KernelSpec): string | null {
       const map = model.served.obsMap ?? {};
       if (Object.entries(map).some(([to, from]) => !/^[\w./-]{1,96}$/.test(to) || !/^[\w./-]{1,96}(\|(resize:\d{1,4}|uint8|chw|float32))*$/.test(from))) return 'an observation mapping is not two observation names (with optional |resize:N, |uint8, |chw, |float32 steps)';
       if (model.served.replanEvery !== undefined && (!Number.isInteger(model.served.replanEvery) || model.served.replanEvery < 1 || model.served.replanEvery > 100)) return 're-planning must be every 1 to 100 steps';
+      /**
+       * A token becomes an HTTP header or a ZeroMQ frame, not a line of source: one printable
+       * line is the whole shape it may take, so a pasted multi-line block is refused by name
+       * here rather than failing inside a request that cannot say what was wrong with it.
+       */
+      if (model.served.apiToken !== undefined && !/^[\x21-\x7e]{1,4096}$/.test(model.served.apiToken)) {
+        return 'a policy server token must be one line of printable characters, at most 4,096';
+      }
     } else if (model.local === true) {
       if (!LOCAL_PIN.test(model.revision)) return `${model.id} has no content pin, and a test never runs a checkpoint it cannot name`;
     } else {
