@@ -133,7 +133,7 @@ export function IterationStrip({ context, minimal = false, right }: { readonly c
         type="button"
         className="strip-search"
         data-strip-action="actions"
-        aria-keyshortcuts="Meta+K Control+K"
+        aria-keyshortcuts="Meta+Shift+K Control+Shift+K"
         onClick={() => window.dispatchEvent(new CustomEvent(ACTIONS_EVENT))}
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -141,7 +141,7 @@ export function IterationStrip({ context, minimal = false, right }: { readonly c
           <path d="m10.5 10.5 3 3" />
         </svg>
         <span>Commands</span>
-        <kbd className="strip-key" data-strip-command-key>⌘K</kbd>
+        <kbd className="strip-key" data-strip-command-key>⌘⇧K</kbd>
       </button>
       {right}
     </div>

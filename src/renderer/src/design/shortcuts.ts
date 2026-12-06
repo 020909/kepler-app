@@ -10,7 +10,7 @@ import { STATION_IDS, stationById, type StationId } from './shell.ts';
 export interface Shortcut {
   readonly keys: string;
   readonly label: string;
-  readonly action: 'station' | 'palette' | 'dock' | 'halt' | 'findings';
+  readonly action: 'station' | 'palette' | 'actions' | 'dock' | 'halt' | 'findings';
   readonly station?: StationId;
 }
 
@@ -31,6 +31,8 @@ const STATION_SHORTCUTS: readonly Shortcut[] = STATION_IDS.map((station, index) 
 
 export const SHORTCUTS: readonly Shortcut[] = [
   ...STATION_SHORTCUTS,
+  { keys: 'cmd+k', label: 'Command palette', action: 'palette' },
+  { keys: 'cmd+shift+k', label: 'Actions over the open folder', action: 'actions' },
   { keys: 'cmd+shift+p', label: 'Command palette', action: 'palette' },
   { keys: 'cmd+j', label: 'Toggle dock', action: 'dock' },
   { keys: 'f8', label: 'Next finding', action: 'findings' },
@@ -47,6 +49,29 @@ export function conflictsOf(shortcuts: readonly Shortcut[] = SHORTCUTS): readonl
     else seen.set(shortcut.keys, shortcut.label);
   }
   return conflicts;
+}
+
+/**
+ * What a command keystroke means, decided once for the registry and the window.
+ *
+ * ⌘K is the palette, ⌘⇧K is the action surface over the folder, and ⌘⇧P stays the palette for
+ * people who learned it there. The old map sent both K forms to the action surface, so the palette
+ * had no key of its own; this function is the one place that split is decided, and the App handler
+ * reads it rather than repeating the conditions.
+ */
+export function paletteKeyFor(event: {
+  readonly key: string;
+  readonly metaKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly altKey?: boolean;
+  readonly shiftKey?: boolean;
+}): 'palette' | 'actions' | null {
+  if (event.metaKey !== true && event.ctrlKey !== true) return null;
+  if (event.altKey === true) return null;
+  const key = event.key.toLowerCase();
+  if (key === 'k') return event.shiftKey === true ? 'actions' : 'palette';
+  if (key === 'p' && event.shiftKey === true) return 'palette';
+  return null;
 }
 
 /** The station a digit selects, or null. */

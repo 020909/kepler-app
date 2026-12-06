@@ -5,6 +5,7 @@ import path from 'node:path';
 import { benchmarkById, ranWhere } from '../../shared/model-test.ts';
 import type { ModelTestRecord } from './kaggle-eval.ts';
 import { compareModelTests, scoreRun, type Comparison, type Score } from './score.ts';
+import { reportHtml, type ReportComparison, type ReportScore } from '../report/html.ts';
 
 /**
  * K31: a result as Markdown, for the places a team decides: a pull request, a Slack thread, a
@@ -51,6 +52,65 @@ async function signedBundle(folder: string): Promise<string | null> {
     if (await stat(directory).then((info) => info.isDirectory()).catch(() => false)) return directory;
   }
   return null;
+}
+
+/** The same result as one self-contained HTML file, beside the Markdown a chat thread gets. */
+export async function reportStandaloneHtml(run: ModelTestRecord, against?: ModelTestRecord | null): Promise<string> {
+  if (run.state !== 'done' || run.folder === null) throw new Error('Only a finished test has a report');
+  let comparison: Comparison | null = null;
+  if (against !== undefined && against !== null) {
+    if (against.state !== 'done' || against.folder === null) throw new Error('The other test has not finished');
+    comparison = await compareModelTests({ folder: against.folder }, { folder: run.folder });
+  } else if (run.compareWith !== null) {
+    comparison = await compareModelTests({ folder: run.folder, label: 'a' }, { folder: run.folder, label: 'b' });
+  }
+  const score = comparison !== null && comparison.ok ? comparison.second : await scoreRun(run.folder);
+  const asReportScore = (one: Score): ReportScore => ({
+    successes: one.successes,
+    episodes: one.episodes,
+    rate: one.rate,
+    low: one.low,
+    high: one.high,
+    method: one.method,
+    perTask: one.perTask.map((task) => ({ task: task.task, successes: task.successes, episodes: task.episodes })),
+  });
+  const compared: ReportComparison | null =
+    comparison !== null && comparison.ok
+      ? {
+          ...asReportScore(comparison.second),
+          modelId: comparison.second.modelId,
+          /* The HTML report prints the candidate's score beside its baseline; both arms are kept below. */
+          deltaPoints: comparison.deltaPoints,
+          lowPoints: comparison.lowPoints,
+          highPoints: comparison.highPoints,
+          p: comparison.p,
+          pairs: comparison.pairs,
+          bOnly: comparison.bOnly,
+          aOnly: comparison.aOnly,
+          ties: comparison.ties,
+        }
+      : null;
+  const failures = await failureCounts(run.folder);
+  return reportHtml({
+    modelId: run.request.modelId,
+    testId: run.id,
+    benchmark: benchmarkById(run.request.benchmark)?.title ?? run.request.benchmark,
+    state: run.state,
+    verified: run.verified,
+    folder: run.folder,
+    finishedAt: run.finishedAt ?? run.startedAt,
+    revisions: run.revisions,
+    runner: ranWhere(run),
+    score: asReportScore(score),
+    ...(failures === null ? {} : { failures: failures.map((one) => ({ mode: one.mode, count: one.count })) }),
+    comparison: compared,
+    notes: [
+      comparison !== null && comparison.ok
+        ? `Compared with ${comparison.first.modelId}; the interval and p describe the difference in percentage points on ${String(comparison.pairs)} paired episodes.`
+        : 'No paired comparison was recorded for this run.',
+      comparison !== null && !comparison.ok ? `Not compared: ${comparison.sentence}` : '',
+    ].filter((line) => line !== ''),
+  });
 }
 
 export async function reportMarkdown(run: ModelTestRecord, against?: ModelTestRecord | null): Promise<string> {

@@ -27,6 +27,12 @@ export const SPAWN_DEPTH_M = 0.001;
 export const JAW_OPEN_COMMAND = 1.4;
 /** A jaw contact this many frames after the open command is a hand that did not let go. */
 export const STUCK_FRAMES = 5;
+/** A cup that moves this far between two logged frames without a contact is a teleport, not a grasp. */
+export const TELEPORT_M = 0.25;
+/** A cup speed no physical grasp produces: a policy can throw, but not at this rate. */
+export const VELOCITY_SPIKE_MPS = 5;
+/** A change in acceleration this sharp is a solver artefact or a unit error, not contact. */
+export const JERK_SPIKE_MPS3 = 500;
 
 const SUPPORTS = /^(table|drawer|tray|floor)/;
 
@@ -214,6 +220,104 @@ export function stuckToGripper(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
   return flags;
 }
 
+/**
+ * A cup seen at more than a quarter of a metre between two frames, with no contact on either frame
+ * and no backend ejection named. A release falls, and a fall is slower than this; a move this large
+ * is the state being reassigned rather than integrated.
+ */
+export function teleportEvents(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
+  const flags: PhysicsFlag[] = [];
+  for (const list of group(rows).values()) {
+    for (let index = 1; index < list.length; index += 1) {
+      const previous = list[index - 1];
+      const current = list[index];
+      if (previous === undefined || current === undefined || previous.frame < 0 || current.frame < 0) continue;
+      const moved = distance(current.cup, previous.cup);
+      if (moved <= TELEPORT_M) continue;
+      /** In contact, the solver may be resolving a penetration; that is the ejection check's finding. */
+      if (current.contacts.length > 0 || previous.contacts.length > 0) continue;
+      if (current.events.length > 0 || previous.events.length > 0) continue;
+      flags.push({
+        check: 'teleport',
+        phase: current.phase,
+        episode: current.episode,
+        frame: current.frame,
+        detail: `${current.phase} episode ${current.episode}: the cup moved ${(moved * 1000).toFixed(0)} mm between frames ${previous.frame} and ${current.frame} with no contact on either frame, so its state was reassigned rather than stepped`,
+        evidence: { distanceM: moved, fromFrame: previous.frame, toFrame: current.frame, fromTime: previous.time, toTime: current.time, contactsBefore: previous.contacts.length, contactsAfter: current.contacts.length, source: 'cup-frame-delta' },
+      });
+      break;
+    }
+  }
+  return flags;
+}
+
+/** A cup moving faster than any arm in this scene can drive it, between two logged frames. */
+export function velocitySpikes(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
+  const flags: PhysicsFlag[] = [];
+  for (const list of group(rows).values()) {
+    for (let index = 1; index < list.length; index += 1) {
+      const previous = list[index - 1];
+      const current = list[index];
+      if (previous === undefined || current === undefined || previous.frame < 0 || current.frame < 0) continue;
+      const dt = current.time - previous.time;
+      if (!Number.isFinite(dt) || dt <= 0) continue;
+      const moved = distance(current.cup, previous.cup);
+      const speed = moved / dt;
+      if (speed <= VELOCITY_SPIKE_MPS) continue;
+      flags.push({
+        check: 'velocity-spike',
+        phase: current.phase,
+        episode: current.episode,
+        frame: current.frame,
+        detail: `${current.phase} episode ${current.episode}: the cup moved ${(moved * 1000).toFixed(1)} mm in ${(dt * 1000).toFixed(1)} ms at frame ${current.frame}, ${speed.toFixed(1)} m/s, faster than this arm can drive it`,
+        evidence: { speedMps: speed, distanceM: moved, dtS: dt, frame: current.frame, source: 'cup-frame-velocity' },
+      });
+      break;
+    }
+  }
+  return flags;
+}
+
+/**
+ * A sudden change in acceleration over consecutive frames, computed from four positions rather than
+ * from a solver counter. A contact that lands can change acceleration once; a jump this large between
+ * two adjacent intervals is a discontinuity in the logged state.
+ */
+export function jerkSpikes(rows: readonly PhysicsLogRow[]): PhysicsFlag[] {
+  const flags: PhysicsFlag[] = [];
+  for (const list of group(rows).values()) {
+    const frames = list.filter((row) => row.frame >= 0);
+    for (let index = 3; index < frames.length; index += 1) {
+      const p0 = frames[index - 3];
+      const p1 = frames[index - 2];
+      const p2 = frames[index - 1];
+      const p3 = frames[index];
+      if (p0 === undefined || p1 === undefined || p2 === undefined || p3 === undefined) continue;
+      const dt01 = p1.time - p0.time;
+      const dt12 = p2.time - p1.time;
+      const dt23 = p3.time - p2.time;
+      if (![dt01, dt12, dt23].every((dt) => Number.isFinite(dt) && dt > 0)) continue;
+      const v1 = distance(p1.cup, p0.cup) / dt01;
+      const v2 = distance(p2.cup, p1.cup) / dt12;
+      const v3 = distance(p3.cup, p2.cup) / dt23;
+      const a1 = (v2 - v1) / ((dt01 + dt12) / 2);
+      const a2 = (v3 - v2) / ((dt12 + dt23) / 2);
+      const jerk = Math.abs((a2 - a1) / ((dt12 + dt23) / 2));
+      if (jerk <= JERK_SPIKE_MPS3) continue;
+      flags.push({
+        check: 'jerk-spike',
+        phase: p3.phase,
+        episode: p3.episode,
+        frame: p3.frame,
+        detail: `${p3.phase} episode ${p3.episode}: the cup's acceleration changes by ${jerk.toFixed(0)} m/s³ between frames ${p2.frame} and ${p3.frame}, a discontinuity in the logged state rather than a contact`,
+        evidence: { jerkMps3: jerk, v1, v2, v3, fromFrame: p2.frame, toFrame: p3.frame, source: 'cup-four-frame-jerk' },
+      });
+      break;
+    }
+  }
+  return flags;
+}
+
 interface ReadRows {
   readonly rows: PhysicsLogRow[];
   readonly files: number;
@@ -255,16 +359,19 @@ export async function auditPhysics(folder: string): Promise<PhysicsAudit> {
   const ejections = failedOnly(solverEjections(rows), outcomes);
   const spawned = failedOnly(spawnedInsideSupport(rows), outcomes);
   const stuck = failedOnly(stuckToGripper(rows), outcomes);
-  const flags = [...ejections, ...spawned, ...stuck];
+  const teleports = failedOnly(teleportEvents(rows), outcomes);
+  const velocities = failedOnly(velocitySpikes(rows), outcomes);
+  const jerks = failedOnly(jerkSpikes(rows), outcomes);
+  const flags = [...ejections, ...spawned, ...stuck, ...teleports, ...velocities, ...jerks];
   const episodes = group(rows).size;
   const failed = [...outcomes.values()].filter((ok) => !ok).length;
   const frames = rows.filter((row) => row.frame >= 0).length;
   const sentence =
     flags.length > 0
-      ? `${flags.length} simulator fault${flags.length === 1 ? '' : 's'} in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): ${ejections.length} ejection${ejections.length === 1 ? '' : 's'}, ${spawned.length} spawned inside a support, ${stuck.length} stuck to the gripper; the first is ${flags[0]?.detail ?? 'unnamed'}`
+      ? `${flags.length} simulator fault${flags.length === 1 ? '' : 's'} in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): ${ejections.length} ejection${ejections.length === 1 ? '' : 's'}, ${spawned.length} spawned inside a support, ${stuck.length} stuck to the gripper, ${teleports.length} teleport${teleports.length === 1 ? '' : 's'}, ${velocities.length} velocity spike${velocities.length === 1 ? '' : 's'}, ${jerks.length} jerk spike${jerks.length === 1 ? '' : 's'}; the first is ${flags[0]?.detail ?? 'unnamed'}`
       : failed === 0
         ? `no failures to audit in ${episodes} physics episodes (${frames} frames): all ${episodes} succeeded`
-        : `no simulator fault in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): 0 ejections, 0 spawned inside a support, 0 stuck to the gripper, so those failures are the policy's`;
+        : `no simulator fault in ${failed} failed episode${failed === 1 ? '' : 's'} of ${episodes} (${frames} frames): 0 ejections, 0 spawned inside a support, 0 stuck to the gripper, 0 teleports, 0 velocity spikes, 0 jerk spikes, so those failures are the policy's`;
   return { checked: episodes, flags, sentence };
 }
 

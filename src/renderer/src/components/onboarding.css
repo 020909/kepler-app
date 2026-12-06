@@ -1,3 +1,15 @@
+/* The wizard, when it is reopened from the palette over an open folder. */
+.wizard-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: var(--space-24);
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
 /* First launch: one column, one job per step, nothing competing for the first minute. */
 .onboarding {
   display: flex;
@@ -10,9 +22,113 @@
   background: var(--surface);
 }
 
+.onboarding-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
 .onboarding-steps {
   display: flex;
   gap: var(--space-4);
+}
+
+.onboarding-reopen {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  cursor: pointer;
+}
+
+.onboarding-reopen:hover {
+  color: var(--ink);
+}
+
+.onboarding-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.onboarding-choice-label {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.onboarding-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.onboarding-chip {
+  height: 28px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
+  color: var(--body);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+  cursor: pointer;
+}
+
+.onboarding-chip[aria-pressed='true'] {
+  border-color: var(--focus);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.onboarding-input {
+  height: 28px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-caption);
+}
+
+.onboarding-input::placeholder {
+  color: var(--mute);
+}
+
+.onboarding-readiness {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: var(--border) solid var(--hairline-soft);
+}
+
+.onboarding-readiness-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-500);
+}
+
+/* Green is earned by a check that found its setting; an unconfigured row stays muted. */
+.onboarding-readiness-row[data-readiness-state='ready'] .onboarding-row-state {
+  color: var(--pass);
+}
+
+.onboarding-readiness-row[data-readiness-state='not-configured'] .onboarding-row-state {
+  color: var(--mute);
+}
+
+.onboarding-readiness-row[data-readiness-state='unreachable'] .onboarding-row-state {
+  color: var(--warn);
 }
 
 .onboarding-dot {

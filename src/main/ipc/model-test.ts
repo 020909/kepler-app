@@ -13,7 +13,7 @@ import { failureCounts } from '../model-test/failures.ts';
 import type { FailureCount } from '../../shared/failures.ts';
 import { liveReal, type LiveReading } from '../model-test/live.ts';
 import { importAny } from '../import/any.ts';
-import { reportMarkdown } from '../model-test/report.ts';
+import { reportMarkdown, reportStandaloneHtml } from '../model-test/report.ts';
 
 export { importAny };
 import { userInfo } from 'node:os';
@@ -298,17 +298,20 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     if (against !== null && (against.state !== 'done' || against.folder === null)) throw new Error('The earlier run has not finished.');
     return liveReal(trials, against === null ? null : { folder: against.folder!, modelId: against.request.modelId });
   });
-  ipcMain.handle(MODEL_TEST_REPORT, async (_event, raw: { id?: unknown; against?: unknown } | undefined): Promise<{ markdown: string; file: string }> => {
+  ipcMain.handle(MODEL_TEST_REPORT, async (_event, raw: { id?: unknown; against?: unknown } | undefined): Promise<{ markdown: string; file: string; htmlFile: string }> => {
     const run = await record(raw?.id);
     const against = typeof raw?.against === 'string' && raw.against !== '' && raw.against !== raw?.id ? await record(raw.against) : null;
     const markdown = await reportMarkdown(run, against);
+    const html = await reportStandaloneHtml(run, against);
     if (run.folder === null) throw new Error('Only a finished test has a report.');
     /** A teammate's result is read-only here, so its report is written beside this machine's own tests. */
     const into = 'shared' in run ? path.join(deps.userData, 'reports') : run.folder;
     await mkdir(into, { recursive: true });
     const file = path.join(into, 'shared' in run ? `${run.id}.md` : 'kepler-report.md');
+    const htmlFile = path.join(into, 'shared' in run ? `${run.id}.html` : 'kepler-report.html');
     await writeFile(file, markdown);
-    return { markdown, file };
+    await writeFile(htmlFile, html);
+    return { markdown, file, htmlFile };
   });
   ipcMain.handle(MODEL_TEST_SHARE, async (event, raw: { id?: unknown } | undefined): Promise<{ line: string; sentence: string; folder: string } | null> => {
     const run = await record(raw?.id);

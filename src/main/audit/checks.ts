@@ -120,6 +120,30 @@ export function checkJointRange(frames: EpisodeFrames): AuditFlag[] {
   return flags;
 }
 
+export function checkJointLimits(frames: EpisodeFrames): AuditFlag[] {
+  const { episode, states, jointNames, jointLimits } = frames;
+  if (jointLimits === undefined) return [];
+  for (let frame = 0; frame < states.length; frame += 1) {
+    const state = states[frame]!;
+    for (let joint = 0; joint < state.length; joint += 1) {
+      const limit = jointLimits[joint];
+      if (limit === undefined || limit === null) continue;
+      const value = state[joint]!;
+      if (value >= limit.lower && value <= limit.upper) continue;
+      return [
+        {
+          kind: 'joint-limit',
+          episode,
+          frame,
+          detail: `${jointNames?.[joint] ?? `joint ${joint}`} is ${String(value)} at frame ${frame}, outside its declared travel ${String(limit.lower)} to ${String(limit.upper)}`,
+          evidence: { joint, value, lower: limit.lower, upper: limit.upper },
+        },
+      ];
+    }
+  }
+  return [];
+}
+
 export function checkResolution(frames: EpisodeFrames): AuditFlag[] {
   const { episode, imageSizes, declaredImageSize } = frames;
   if (!imageSizes || !declaredImageSize) return [];
@@ -203,6 +227,7 @@ export function auditEpisode(frames: EpisodeFrames): AuditFlag[] {
     ...checkCadence(frames),
     ...checkSkew(frames),
     ...checkJointRange(frames),
+    ...checkJointLimits(frames),
     ...checkResolution(frames),
     ...checkStall(frames),
   ];

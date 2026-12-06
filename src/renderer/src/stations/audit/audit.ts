@@ -13,6 +13,7 @@ export const CHECK_NAMES: Readonly<Record<AuditKind, string>> = {
   cadence: 'frame cadence',
   skew: 'cameras out of step',
   'joint-range': 'joint outside its range',
+  'joint-limit': 'joint outside its declared limit',
   'duplicate-initial-state': 'the same initial state twice',
   resolution: 'resolution differs from the declared size',
   stall: 'a camera stalls',

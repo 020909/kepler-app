@@ -420,9 +420,9 @@ const SCENES = {
     settle: 3000,
   },
   /** The command palette, opened by its key, over Home. */
-  'palette-1280x800': { size: [1280, 800], station: 'loop', params: { fossils: path.resolve('fixtures/demo') }, keys: ['Meta+Shift+P'], rows: '.rail-station[data-station]', settle: 2000 },
-  /** The actions over the open folder, on ⌘K. */
-  'actions-1280x800': { size: [1280, 800], station: 'loop', params: { fossils: path.resolve('fixtures/demo') }, keys: ['Meta+K'], rows: '.rail-station[data-station]', settle: 2000 },
+  'palette-1280x800': { size: [1280, 800], station: 'loop', params: { fossils: path.resolve('fixtures/demo') }, keys: ['Meta+K'], rows: '.rail-station[data-station]', settle: 2000 },
+  /** The actions over the open folder, on ⌘⇧K; ⌘K is the palette above. */
+  'actions-1280x800': { size: [1280, 800], station: 'loop', params: { fossils: path.resolve('fixtures/demo') }, keys: ['Meta+Shift+K'], rows: '.rail-station[data-station]', settle: 2000 },
   /** Settings, opened from the rail. */
   'settings-1280x800': { size: [1280, 800], station: 'loop', clicks: ['[data-rail-settings]'], rows: '.rail-station[data-station]', settle: 1500 },
   'light-loop-1280x800': { size: [1280, 800], station: 'loop', theme: 'light', rows: '.rail-station[data-station]', settle: 1800 },

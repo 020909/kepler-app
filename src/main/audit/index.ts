@@ -15,6 +15,7 @@ const KINDS: readonly AuditKind[] = [
   'cadence',
   'skew',
   'joint-range',
+  'joint-limit',
   'duplicate-initial-state',
   'resolution',
   'stall',

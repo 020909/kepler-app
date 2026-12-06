@@ -6,7 +6,7 @@
  * produced it, so a reader can check the audit rather than trust it.
  */
 
-export type AuditKind = 'cadence' | 'skew' | 'joint-range' | 'duplicate-initial-state' | 'resolution' | 'stall';
+export type AuditKind = 'cadence' | 'skew' | 'joint-range' | 'joint-limit' | 'duplicate-initial-state' | 'resolution' | 'stall';
 
 export interface AuditFlag {
   readonly kind: AuditKind;
@@ -42,6 +42,8 @@ export interface EpisodeFrames {
   readonly actions: readonly (readonly number[])[];
   /** Joint names, when the dataset declares them. */
   readonly jointNames?: readonly string[] | undefined;
+  /** Each joint's declared travel from the robot description; null when that joint has no limit. */
+  readonly jointLimits?: readonly ({ readonly lower: number; readonly upper: number } | null)[] | undefined;
   /** The image size each frame actually is, when the caller knows it. */
   readonly imageSizes?: readonly { readonly width: number; readonly height: number }[] | undefined;
   /** The size `info.json` declares. */

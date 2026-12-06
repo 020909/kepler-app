@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { AttemptBook } from '../src/main/attempts/index.ts';
 import { KaggleModelTests } from '../src/main/model-test/kaggle-eval.ts';
 import { readKernelSources } from '../src/main/model-test/kernel.ts';
-import { reportMarkdown } from '../src/main/model-test/report.ts';
+import { reportMarkdown, reportStandaloneHtml } from '../src/main/model-test/report.ts';
 import { readExamples } from '../src/main/model-test/examples.ts';
 
 const ROOT = path.join(__dirname, '..');
@@ -80,6 +80,22 @@ describe('the Markdown report', () => {
     }
     const run = await service().recordReal({ modelName: 'x', taskSet: 'cubes', seed: 1000, trials: trials(0.5, 'x') });
     await expect(reportMarkdown({ ...run, state: 'running' })).rejects.toThrow(/Only a finished test/);
+  });
+});
+
+describe('the standalone HTML report', () => {
+  it('is self-contained, escaped, and carries the paired comparison', async () => {
+    const tests = service();
+    const old = await tests.recordReal({ modelName: 'step 10000', taskSet: 'cubes', seed: 1000, trials: trials(0.3, 'html-old') });
+    const next = await tests.recordReal({ modelName: '<script>alert(1)</script>', taskSet: 'cubes', seed: 1000, trials: trials(0.8, 'html-new') });
+    const html = await reportStandaloneHtml(next, old);
+    expect(html).toMatch(/^<!doctype html>/);
+    expect(html).toContain('<style>');
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/https?:\/\//);
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).toContain('Comparison');
+    expect(html).toContain('paired episodes');
   });
 });
 

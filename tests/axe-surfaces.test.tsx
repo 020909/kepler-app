@@ -17,7 +17,7 @@
 import axe from 'axe-core';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/renderer/src/App.tsx';
 import { CrashNotice } from '../src/renderer/src/components/CrashNotice.tsx';
 import { SafeModeNotice } from '../src/renderer/src/components/SafeModeNotice.tsx';
@@ -125,6 +125,15 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
+});
+
+/**
+ * React roots do not unmount when their container is replaced. Leaving the previous shell mounted
+ * left its window listeners alive across tests, and the capture-phase command-key listener of the
+ * abandoned shell swallowed the next test's keystroke before the new shell saw it.
+ */
+afterEach(async () => {
+  await act(async () => root.unmount());
 });
 
 afterAll(() => {

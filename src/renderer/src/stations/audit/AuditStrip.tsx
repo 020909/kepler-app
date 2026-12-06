@@ -8,6 +8,7 @@ import type { AuditSource } from './source';
 import { auditLine, flaggedEpisodes, largestCluster, type FlaggedEpisode } from './audit';
 import { refusalSentence } from '../../../../shared/refusal';
 import { useInvalidation } from '@renderer/state/invalidation';
+import { investigateAgents } from '@renderer/state/loop-actions';
 
 export interface AuditStripProps {
   readonly report: AuditReport | null;
@@ -178,9 +179,24 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
         </p>
       ) : null}
       {cluster === null ? null : (
+        <>
         <p className="audit-cluster" data-cluster={cluster.kind} data-cluster-size={cluster.episodes.length}>
           {cluster.sentence}
         </p>
+        <button
+            type="button"
+            className="audit-investigate"
+            data-audit-investigate={cluster.kind}
+            title="Ask four lanes to read the dataset, the simulation, the measurements and the patch"
+            onClick={() =>
+              investigateAgents(
+                `Investigate ${cluster.check} in ${String(cluster.episodes.length)} flagged episode${cluster.episodes.length === 1 ? '' : 's'} (episodes ${String(cluster.from)} to ${String(cluster.to)}). Use the audit evidence already in this folder; do not rerun the scan unless a lane needs one frame it cannot read.`,
+              )
+            }
+          >
+          Investigate with agents
+        </button>
+        </>
       )}
       <ul className="audit-rows">
         {rows.slice(0, 5).map((row, at) => {
@@ -189,6 +205,7 @@ export function AuditStrip({ report, source = null, onArrive }: AuditStripProps)
             <li
               key={row.episode}
               className={at === cursor ? 'audit-row is-current' : 'audit-row'}
+              id={row.frame === null ? `episode-${String(row.episode)}` : `episode-${String(row.episode)}-frame-${String(row.frame)}`}
               data-check={row.kind}
               data-episode={row.episode}
               data-judged={verdict === null ? undefined : verdict.value}

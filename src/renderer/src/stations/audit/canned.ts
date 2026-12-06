@@ -38,6 +38,7 @@ export const DEMO_AUDIT: AuditReport = {
     cadence: 0,
     skew: 1,
     'joint-range': 0,
+    'joint-limit': 0,
     'duplicate-initial-state': 1,
     resolution: 0,
     stall: 21,

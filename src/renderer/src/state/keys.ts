@@ -117,8 +117,12 @@ export function commandFor(event: Keystroke, where: Where): Command | null {
     if (letter === 'c') {
       return { kind: 'copy-card' };
     }
-    if (letter === 'k') {
+    /** ⌘K belongs to the palette and is owned by App's capture handler; ⇧ is the action surface. */
+    if (letter === 'k' && event.shiftKey === true) {
       return { kind: 'actions' };
+    }
+    if (letter === 'k') {
+      return null;
     }
     // Shift F is the corpus: the drawer that answers what this machine has tried.
     if (letter === 'f' && event.shiftKey === true) {

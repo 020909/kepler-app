@@ -857,7 +857,7 @@ export interface KeplerBridge {
     readonly against?: string;
   }): Promise<{ readonly line: string; readonly sentence: string; readonly decided: boolean }>;
   /** K31: a finished test, or it against another, as Markdown; also written as kepler-report.md. */
-  modelTestReport?(request: { readonly id: string; readonly against?: string }): Promise<{ readonly markdown: string; readonly file: string }>;
+  modelTestReport?(request: { readonly id: string; readonly against?: string }): Promise<{ readonly markdown: string; readonly file: string; readonly htmlFile?: string }>;
   /** K31: copy a finished test into the team's shared folder; null when the folder picker is cancelled. */
   modelTestShare?(request: { readonly id: string }): Promise<{ readonly line: string; readonly sentence: string; readonly folder: string } | null>;
   /** K31: the team's shared folder; `pick` asks for one, `clear` forgets it. */

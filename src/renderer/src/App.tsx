@@ -5,7 +5,7 @@ import { useWorkspaceDiagnostics } from '@renderer/state/workspace-diagnostics';
 import { listEmbodiments } from '../../shared/embodiment/registry.ts';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { goBack, goForward } from '@renderer/state/history';
-import { focusAsk } from '@renderer/state/loop-actions';
+import { fillComposer, focusAsk } from '@renderer/state/loop-actions';
 import { STATION_IDS, stationById } from '@renderer/design/shell';
 import { useAgentKeys } from '@renderer/state/agent-keys';
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
@@ -36,6 +36,7 @@ import { useDemoChannel } from './state/beats';
 import { useKeymap } from './state/keys';
 import { useAdoption } from './state/adoption';
 import { FirstLaunch } from './stations/adopt/FirstLaunch';
+import { Onboarding, type StackChoice } from './components/Onboarding';
 import { CredentialsPanel } from './components/CredentialsPanel';
 import { ConsentPanel } from './components/ConsentPanel';
 import { CrashNotice } from './components/CrashNotice';
@@ -43,7 +44,10 @@ import { SafeModeNotice } from './components/SafeModeNotice';
 import { CommandPalette } from './components/CommandPalette';
 import { RightDock } from './components/RightDock';
 import { paletteIndex, PALETTE_KIND_STATIONS } from './design/palette';
-import { useAppearance } from './state/appearance';
+import { paletteKeyFor } from './design/shortcuts';
+import { applyWorkspacePreset, restoreWorkspacePreset } from './design/workspace-presets';
+import { WORKSPACE_PRESETS } from '../../shared/workspace-presets.ts';
+import { useAppearance, writeSettingValue } from './state/appearance';
 import { installSpotlight } from './design/spotlight';
 import { installGlide } from './design/glide';
 import './design/motion.css';
@@ -148,6 +152,11 @@ export function App(): JSX.Element {
   useAppearance();
   // The cursor spotlight on cards, after Magic UI's Magic Card: one listener for the window.
   useEffect(() => installSpotlight(), []);
+  // A chosen workspace survives the window: its density and accent are restored, while the page a
+  // person left stays theirs rather than jumping to the preset's first page on every launch.
+  useEffect(() => {
+    restoreWorkspacePreset();
+  }, []);
   // The selection glides between tabs and segmented choices (Linear, Vercel, Cursor's mode switch).
   useEffect(() => installGlide(), []);
   // One hover label for every `title` and icon-only control, after T3 Code's tooltip.
@@ -252,6 +261,15 @@ export function App(): JSX.Element {
    * than dressing an empty index up as a feature.
    */
   const [paletteOpen, setPaletteOpen] = useState(false);
+  /** The setup wizard, reopened from the palette; it is a layer because a folder can be behind it. */
+  const [wizardOpen, setWizardOpen] = useState(false);
+  /**
+   * Skills and MCP tools are asked for when the palette opens, not when the window mounts: listing
+   * MCP tools starts each enabled server, and opening the application must not spawn processes a
+   * person did not ask for. A failure leaves the other rows working and adds none from that source.
+   */
+  const [paletteSkills, setPaletteSkills] = useState<readonly { readonly id: string; readonly title: string }[]>([]);
+  const [paletteMcp, setPaletteMcp] = useState<readonly { readonly id: string; readonly title: string; readonly serverName: string }[]>([]);
   const verdicts = useKeplerStore((state) => state.verdicts);
   const paletteTasks = useLoopRun((state) => state.tasks);
   const tree = useWorkbench((state) => state.tree);
@@ -267,6 +285,7 @@ export function App(): JSX.Element {
       { id: 'new-task', label: 'New task', detail: '⌘N', run: () => { useLoopRun.getState().newTask(); useKeplerStore.getState().setStation('loop'); } },
       { id: 'open-folder', label: 'Open folder', detail: '⌘O', run: () => void openFolderFlow() },
       { id: 'settings', label: 'Open settings', detail: 'Settings', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings')) },
+      { id: 'wizard', label: 'Run setup again', detail: 'Wizard', run: () => setWizardOpen(true) },
       { id: 'report', label: 'Report a problem…', detail: 'Saves a report to attach to an email', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-about' } })) },
       { id: 'shortcuts', label: 'Keyboard shortcuts', detail: '?', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-shortcuts' } })) },
       { id: 'sidebar', label: 'Show or hide the sidebar', detail: '⌘B', run: () => toggleSidebar() },
@@ -280,8 +299,33 @@ export function App(): JSX.Element {
       detail: 'Task',
       run: () => { useLoopRun.getState().open(task.id); useKeplerStore.getState().setStation('loop'); },
     }));
-    return [...acts, ...tasks, ...go];
-  }, [paletteTasks]);
+    const skills = paletteSkills.map((skill) => ({
+      id: `skill:${skill.id}`,
+      label: skill.title,
+      detail: 'Built-in skill',
+      run: () => {
+        fillComposer(`/${skill.id} `);
+        useKeplerStore.getState().setStation('loop');
+      },
+    }));
+    const mcp = paletteMcp.map((tool) => ({
+      id: `mcp:${tool.id}`,
+      label: tool.title,
+      detail: `MCP · ${tool.serverName}`,
+      run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-mcp' } })),
+    }));
+    const presets = WORKSPACE_PRESETS.map((preset) => ({
+      id: `preset:${preset.id}`,
+      label: `Workspace: ${preset.title}`,
+      detail: preset.sentence,
+      run: () => {
+        applyWorkspacePreset(preset);
+        const first = preset.stations[0];
+        if (first !== undefined) useKeplerStore.getState().setStation(first);
+      },
+    }));
+    return [...acts, ...presets, ...skills, ...mcp, ...tasks, ...go];
+  }, [paletteTasks, paletteSkills, paletteMcp]);
   const paletteItems = useMemo(
     () =>
       paletteIndex({
@@ -317,15 +361,49 @@ export function App(): JSX.Element {
     [paletteActions],
   );
   useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      // ⌘⇧P, as Cursor binds it: ⌘K is the actions over the open folder, and later inline edit.
-      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'p') {
-        event.preventDefault();
-        setPaletteOpen((open) => !open);
-      }
+    if (!paletteOpen) return undefined;
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge?.skillsList !== undefined) {
+      void bridge
+        .skillsList(projectRoot === null ? {} : { root: projectRoot })
+        .then((list) => setPaletteSkills(list.skills.filter((skill) => skill.source === 'builtin').map((skill) => ({ id: skill.id, title: skill.title }))))
+        .catch(() => setPaletteSkills([]));
+    }
+    if (bridge?.mcpTools !== undefined) {
+      void bridge
+        .mcpTools()
+        .then((answer) => {
+          const tools = 'tools' in answer ? answer.tools : answer.ok ? answer.value : [];
+          return setPaletteMcp(tools.map((tool) => ({ id: tool.id, title: tool.title ?? tool.name, serverName: tool.serverName })));
+        })
+        .catch(() => setPaletteMcp([]));
+    }
+    return undefined;
+  }, [paletteOpen, projectRoot]);
+  /**
+   * One owner for the command keys, in the capture phase so the old ⌘K handler in the action surface
+   * never sees the keystroke: ⌘K opens the palette, ⌘⇧K the action surface, and ⌘⇧P stays the palette.
+   * The action surface listens on the bubble phase for ⌘K, so opening it means sending it the key it
+   * already knows rather than adding a second way into the same component.
+   */
+  useEffect(() => {
+    let forwarding = false;
+    const openActions = (): void => {
+      forwarding = true;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
+      forwarding = false;
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onKey = (event: KeyboardEvent): void => {
+      if (forwarding) return;
+      const meaning = paletteKeyFor(event);
+      if (meaning === null) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (meaning === 'actions') openActions();
+      else setPaletteOpen((open) => !open);
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, []);
   // ⌘B shows and hides the sidebar, as in Cursor and VS Code. Caught before the station keys so the
   // bare B (bisect) is untouched and the accelerator never reaches it.
@@ -395,6 +473,30 @@ export function App(): JSX.Element {
       <SafeModeNotice sentence={safeModeSentence} />
       <CrashNotice sentence={crashNotice.sentence} report={crashNotice.report} />
       <CommandPalette open={paletteOpen} items={paletteItems} onChoose={chooseFromPalette} onClose={() => setPaletteOpen(false)} />
+      {wizardOpen ? (
+        <div className="wizard-layer" role="dialog" aria-modal="true" aria-label="Setup">
+          <Onboarding
+            capabilities={diagnostics.map((finding) => ({
+              label: finding.code,
+              state: 'measured' as const,
+              sentence: finding.message,
+            }))}
+            readiness={[
+              { id: 'local', label: 'This Mac', state: 'ready', sentence: 'Kepler is running here; a local run uses this machine.' },
+              { id: 'kaggle', label: 'Kaggle T4', state: 'not-configured', sentence: 'Add a Kaggle credential in Settings before a GPU test can be submitted.' },
+              { id: 'hugging-face', label: 'Hugging Face', state: 'not-configured', sentence: 'A gated model needs a token in Settings; public models need none.' },
+              { id: 'ssh', label: 'SSH', state: 'not-configured', sentence: 'A lab GPU is reached through the keys in ~/.ssh; no host is configured here yet.' },
+            ]}
+            onStack={(stack: StackChoice) => localStorage.setItem('kepler.wizard.stack', stack)}
+            onTheme={(theme) => writeSettingValue('appearance.theme', theme)}
+            onOpenFolder={() => {
+              setWizardOpen(false);
+              void openFolderFlow();
+            }}
+            onDone={() => setWizardOpen(false)}
+          />
+        </div>
+      ) : null}
       {adopting ? (
         <div className="shell-adopt">
           <FirstLaunch

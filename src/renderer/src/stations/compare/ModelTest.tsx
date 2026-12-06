@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'rea
 import { mediaUrl } from '../../../../shared/media.ts';
 import { refusalSentence } from '../../../../shared/refusal.ts';
 import { BENCHMARKS, benchmarkById, isLocalCheckpoint, isServedModel, modelLabel, ranWhere, type BenchmarkId, type Compatibility, type HubModelCard, type ModelTestRequest } from '../../../../shared/model-test.ts';
+import { supportSentence } from '../../../../shared/benchmark-support.ts';
 import type { ModelTestCheck, ModelTestRecord } from '../../../../main/model-test/kaggle-eval.ts';
 import type { ModelTestScoreView } from '../../../../main/ipc/model-test.ts';
 import type { Comparison, EpisodeRow } from '../../../../main/model-test/score.ts';
@@ -314,6 +315,11 @@ export function ModelTestSheet(props: {
               );
             })}
           </ul>
+          {benchmark === null || benchmark.startsWith('envhub:') || benchmark.startsWith('gym:') ? null : (
+            <p className="model-test-support" data-benchmark-support={benchmark}>
+              {supportSentence(benchmark, isLocalCheckpoint(model) ? 'mac-local' : 'kaggle-t4')}
+            </p>
+          )}
           {/* K31: your own simulator, packaged for LeRobot's EnvHub and pinned to a commit. */}
           <form
             className="model-test-sim"
@@ -683,7 +689,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
       const answer = await bridge.modelTestReport({ id: run.id, ...(against === null ? {} : { against }) });
       await navigator.clipboard.writeText(answer.markdown);
       setReported('Copied');
-      setNote(`Copied the report as Markdown; it is also saved at ${answer.file}.`);
+      setNote(`Copied the report as Markdown; it is saved at ${answer.file}${answer.htmlFile === undefined ? '' : `, with a standalone HTML copy at ${answer.htmlFile}`}.`);
     } catch (error) {
       setNote(refusalSentence(error));
     }
