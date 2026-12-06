@@ -145,11 +145,10 @@ export function histogram(feature: string, values: readonly number[], unit: stri
    * The range and the mean are computed here rather than imported from the statistics module: that
    * module reads files and hashes bytes, and a renderer bundle cannot carry it. The full record's
    * statistics are computed once, on the main side, and this is only how a distribution is drawn.
-   */
-  /**
-   * A loop, not `Math.min(...values)`: this now draws an episode's every recorded value, and a long
-   * take is tens of thousands of numbers — enough for a spread call to overflow the stack where the
-   * old fixture-sized inputs never could.
+   *
+   * They are found with a loop, not `Math.min(...values)`: this now draws an episode's every
+   * recorded value, and a long take is tens of thousands of numbers — enough for a spread call to
+   * overflow the stack where the old fixture-sized inputs never could.
    */
   let low = Number.POSITIVE_INFINITY;
   let high = Number.NEGATIVE_INFINITY;
@@ -160,30 +159,45 @@ export function histogram(feature: string, values: readonly number[], unit: stri
     total += value;
   }
   const mean = total / values.length;
-  const span = high - low;
-  const width = span === 0 ? 1 : span / binCount;
-  const bins = Array.from({ length: binCount }, (_, index) => ({
-    from: low + index * width,
-    to: index === binCount - 1 ? high : low + (index + 1) * width,
-    count: 0,
-  }));
-  for (const value of values) {
-    const at = span === 0 ? 0 : Math.min(binCount - 1, Math.floor((value - low) / width));
-    const bin = bins[at]!;
-    bins[at] = { ...bin, count: bin.count + 1 };
-  }
+  const count = `${values.length} ${values.length === 1 ? 'value' : 'values'}`;
   /**
    * The unit rides in the sentence as well as in the caption, so a reader who copies the sentence
    * keeps it. A dataset that declares no unit (a joint position in an export that records none)
    * prints no unit at all rather than an empty pair of commas claiming there is one.
    */
   const said = unit === '' ? '' : ` ${unit}`;
+  const span = high - low;
+  /**
+   * Every value the same is one bar, not twelve phantom ones: with no span, twelve bins built from a
+   * nominal width would run backwards, and a chart that labelled them would be showing arithmetic
+   * errors. A constant signal is a real shape and this is what it looks like.
+   */
+  if (span === 0) {
+    return {
+      feature,
+      unit,
+      bins: [{ from: low, to: low, count: values.length }],
+      largest: values.length,
+      sentence: `${feature}: ${count}, all ${low.toFixed(3)}${said}`,
+    };
+  }
+  const width = span / binCount;
+  const bins = Array.from({ length: binCount }, (_, index) => ({
+    from: low + index * width,
+    to: index === binCount - 1 ? high : low + (index + 1) * width,
+    count: 0,
+  }));
+  for (const value of values) {
+    const at = Math.min(binCount - 1, Math.floor((value - low) / width));
+    const bin = bins[at]!;
+    bins[at] = { ...bin, count: bin.count + 1 };
+  }
   return {
     feature,
     unit,
     bins,
     largest: Math.max(...bins.map((bin) => bin.count)),
-    sentence: `${feature}: ${values.length} values${said === '' ? '' : ` in${said}`}, ${low.toFixed(3)} to ${high.toFixed(3)}${said}, mean ${mean.toFixed(3)}${said}`,
+    sentence: `${feature}: ${count}${said === '' ? '' : ` in${said}`}, ${low.toFixed(3)} to ${high.toFixed(3)}${said}, mean ${mean.toFixed(3)}${said}`,
   };
 }
 

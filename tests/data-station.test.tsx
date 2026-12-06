@@ -197,6 +197,18 @@ describe('K11.17 a distribution names what it counts, and claims no unit it was 
     expect(undeclared.sentence).toBe('joint 1: 3 values, 0.000 to 2.000, mean 1.000');
     expect(undeclared.sentence).not.toContain('()');
   });
+
+  /** One value, and a constant one, were the two shapes the rewritten range did not survive. */
+  it('says one value in the singular, and draws a constant signal as one bar', () => {
+    const single = histogram('joint 1', [0.5], '');
+    expect(single.sentence).toBe('joint 1: 1 value, all 0.500');
+    expect(single.bins).toHaveLength(1);
+
+    const flat = histogram('joint 2', [0.5, 0.5, 0.5, 0.5], 'radians');
+    expect(flat.sentence).toBe('joint 2: 4 values, all 0.500 radians');
+    expect(flat.bins).toEqual([{ from: 0.5, to: 0.5, count: 4 }]);
+    expect(flat.largest).toBe(4);
+  });
 });
 
 describe('K11.18 the empty state reads two ways in, each one action (beta)', () => {
