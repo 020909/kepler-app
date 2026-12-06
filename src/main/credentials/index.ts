@@ -69,8 +69,17 @@ export async function keychainCredential(run?: KeychainRun): Promise<KaggleCrede
   return { username: owner.account, key };
 }
 
-/** Write or replace the item. The previous one is cleared first, so a replaced key is the one used. */
+/**
+ * Write or replace the item. The previous one is cleared first, so a replaced key is the one used.
+ *
+ * The clear is the whole service, not just the account, because this service holds exactly one item
+ * and the account is the Kaggle username: changing the username is a different (service, account)
+ * pair, so a write that deleted only its own account would leave the old username's item behind and
+ * `find-generic-password -s` would then answer with whichever it found first. A service that holds
+ * several accounts, such as the provider keys, keeps them by doing the opposite.
+ */
 export async function storeInKeychain(credential: KaggleCredential, run?: KeychainRun): Promise<void> {
+  await clearSecrets(KEYCHAIN_SERVICE, run);
   await writeSecret(KEYCHAIN_SERVICE, credential.username.trim(), credential.key.trim(), run);
 }
 

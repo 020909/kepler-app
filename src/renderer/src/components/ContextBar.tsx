@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { useWorkbench } from '@renderer/state/workbench';
+import { openRootAt } from '@renderer/state/open-folder';
 import { listEmbodiments } from '../../../shared/embodiment/registry.ts';
 import {
   contextFor,
@@ -148,10 +149,10 @@ export function ContextBar(props: {
                   onClick={() => {
                     if (row.disabled) return;
                     if (id === 'project') {
-                      // The folder is the window's to open, not the bar's: the bar asks, and the
-                      // shell's own open path is what reads it.
-                      window.dispatchEvent(new CustomEvent('kepler:open-project', { detail: { root: row.value } }));
+                      // The folder is the window's to open, and this is the same way in the
+                      // folder button uses. A custom event with no listener was a dead control.
                       setOpen(null);
+                      void openRootAt(row.value);
                       return;
                     }
                     choose(id, row.value);

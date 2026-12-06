@@ -17,7 +17,6 @@ import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   HUB_PARTS,
-  HUB_TOKEN_SERVICE,
   fetchLine,
   folderNameFor,
   repoRefusal,
@@ -28,7 +27,6 @@ import {
 } from '../../shared/hub.ts';
 import { readDatasetIndex, verifyDataset } from '../lerobot/index.ts';
 import type { DatasetIndex, DatasetVerifyResult } from '../../shared/lerobot.ts';
-import { describeSecret, readSecret } from '../keychain/index.ts';
 import { createHubClient, inspectDataset, listFiles, redact, resolveUrl, searchDatasets, type HubClient } from './client.ts';
 import { fetchFiles, readHubRecordFile, type RangeRead } from './download.ts';
 import { entriesFor, metadataEntries, narrowTo, selectEpisodes, type EpisodeSelection } from './plan.ts';
@@ -40,14 +38,12 @@ import { readHubRecord } from '../../shared/hub.ts';
  * It lives where the model key lives — the login keychain, through the one keychain module this build
  * has — so a person who has already been asked for a secret is not asked again for a different one in
  * a different place. Its absence is the normal case and is not an error: every public dataset on the
- * Hub is reachable without it.
+ * Hub is reachable without it. The item, its service name and the sentence a surface may show about
+ * it are `token.ts`; this is the name the client and its tests already call.
  */
-export async function readHubToken(): Promise<string | null> {
-  const owner = await describeSecret(HUB_TOKEN_SERVICE).catch(() => null);
-  if (owner === null) return null;
-  const token = await readSecret(HUB_TOKEN_SERVICE, { account: owner.account }).catch(() => null);
-  return token === null || token.trim() === '' ? null : token.trim();
-}
+import { readHubToken } from './token.ts';
+
+export { readHubToken };
 
 export interface HubOptions {
   /** A test's local server, or a person's own mirror. Defaults to the Hub. */

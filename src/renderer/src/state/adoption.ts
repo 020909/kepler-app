@@ -1,6 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AdoptionReport, SourceProgress } from '../../../shared/adoption';
 import { adoptionFromHash } from '../stations/adopt/adopt-fixtures';
+import { useStacks } from './stacks';
+
+/**
+ * The flag that says the welcome was answered.
+ *
+ * It is a timestamp rather than `true` so a later version can tell an answer from this release
+ * from one left by a beta, and so a support report can say when the person finished onboarding.
+ */
+const ONBOARDED = 'kepler:onboarded';
+
+function readOnboarded(storage: Pick<Storage, 'getItem'> | undefined): boolean {
+  try {
+    return (storage?.getItem(ONBOARDED) ?? null) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function markOnboarded(storage: Pick<Storage, 'setItem'> | undefined): void {
+  try {
+    storage?.setItem(ONBOARDED, new Date().toISOString());
+  } catch {
+    // A refused store means the welcome shows again next launch, which is the safe failure.
+  }
+}
 
 export interface AdoptionState {
   /** `reading` while the scan runs, `found` or `empty` once it answers, `dismissed` after. */
@@ -26,9 +51,11 @@ const STARTED: readonly SourceProgress[] = [
  * a fixture: what the window shows is what the main process read. A hash may name a state
  * for a capture, and only then is the report canned.
  *
- * The state is deliberately not persisted. A scan that already happened is the ledger's
- * business, and a window that remembered "already adopted" in this session would hide the
- * findings from the person who most needs to see them — the one whose shell history it read.
+ * The answer is persisted. A person who has seen the welcome once does not need the machine
+ * walked again on every boot, and a scan on every launch is both slow and the reason the
+ * overlay kept reappearing. The flag is written when the welcome is dismissed, which is also
+ * the moment the person has seen what was found. A capture that names a frame still bypasses
+ * it, because a screenshot must not depend on what this laptop has opened before.
  */
 export function useAdoption(): AdoptionState {
   const [phase, setPhase] = useState<AdoptionState['phase']>('idle');
@@ -48,6 +75,12 @@ export function useAdoption(): AdoptionState {
       setPhase(named.reading ? 'reading' : (named.report?.rows.length ?? 0) > 0 ? 'found' : 'empty');
       setReport(named.report);
       setProgress(named.reading ? STARTED : (named.report?.progress ?? STARTED));
+      return undefined;
+    }
+
+    // Answered once is answered: no scan, no overlay, and Home already knows the stacks.
+    if (readOnboarded(globalThis.localStorage)) {
+      setPhase('dismissed');
       return undefined;
     }
 
@@ -83,7 +116,13 @@ export function useAdoption(): AdoptionState {
     };
   }, []);
 
-  const dismiss = useCallback(() => setPhase('dismissed'), []);
+  const dismiss = useCallback(() => {
+    markOnboarded(globalThis.localStorage);
+    // Home mounted behind this overlay and read the stacks before the person answered. Refreshing
+    // the store here is what makes the picks appear without a restart.
+    useStacks.getState().refresh();
+    setPhase('dismissed');
+  }, []);
 
   return { phase, report, progress, dismiss };
 }

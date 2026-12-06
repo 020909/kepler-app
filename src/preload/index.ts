@@ -45,6 +45,7 @@ import type { Admission, PinAnswer, RegistryListing } from '../shared/registry.t
 import type { LadderView, ReleaseGate, SuiteView, TaskSuite } from '../shared/suite.ts';
 import type { EnvProgress, EnvStatus } from '../shared/environment.ts';
 import type { HubDatasetInfo, HubFetchReport, HubPart, HubSearch } from '../shared/hub.ts';
+import type { HubTokenStatus } from '../main/hub/token.ts';
 import type { IntakeDetection, IntakeProgress, IntakeReport, IntakeRequest } from '../shared/intake.ts';
 import type { FitSubmitRequest } from '../main/ipc.ts';
 import type { QueueRow } from '../main/queue/index.ts';
@@ -969,6 +970,21 @@ const bridge: KeplerBridge = {
   /** Open a fetched dataset, or the sentence saying why it cannot be opened. */
   hubOpen(request: { folder: string }): Promise<unknown> {
     return ipcRenderer.invoke('kepler:hub:open', request) as Promise<unknown>;
+  },
+
+  /** Whether a Hugging Face token is saved, and the sentence about it. Never the token. */
+  hubTokenStatus(): Promise<HubTokenStatus> {
+    return ipcRenderer.invoke('kepler:hub:token-status') as Promise<HubTokenStatus>;
+  },
+
+  /** Save or replace it. The answer is the status, so the value never comes back over the bridge. */
+  hubTokenSave(request: { token: string }): Promise<HubTokenStatus> {
+    return ipcRenderer.invoke('kepler:hub:token-save', request) as Promise<HubTokenStatus>;
+  },
+
+  /** Forget it. */
+  hubTokenForget(): Promise<HubTokenStatus> {
+    return ipcRenderer.invoke('kepler:hub:token-forget') as Promise<HubTokenStatus>;
   },
 
   /** Git: the bar's reads and acts, and the clone's start, cancel and phases. */

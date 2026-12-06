@@ -9,6 +9,7 @@
 import type { IpcMain } from 'electron';
 import type { HubDatasetInfo, HubFetchReport, HubPart, HubSearch } from '../../shared/hub.ts';
 import { fetchHub, inspectHub, openHubDataset, searchHub, type HubOpenReading } from '../hub/index.ts';
+import { forgetHubToken, hubTokenStatus, storeHubToken, type HubTokenStatus } from '../hub/token.ts';
 import { tool, type AgentTool } from '../operation/tools.ts';
 
 /** What a fetch asks for over the bridge: three scalars and two lists, so nothing is trusted as an object. */
@@ -27,7 +28,20 @@ export const HUB_FETCH = 'kepler:hub:fetch';
 
 export const HUB_OPEN = 'kepler:hub:open';
 
-/** The four calls, each answered by the same function the agent's tool calls. */
+/** The Hugging Face token's three: what is saved, save it, forget it. None of them answers with it. */
+export const HUB_TOKEN_STATUS = 'kepler:hub:token-status';
+
+export const HUB_TOKEN_SAVE = 'kepler:hub:token-save';
+
+export const HUB_TOKEN_FORGET = 'kepler:hub:token-forget';
+
+/**
+ * The seven calls, each answered by the same function the agent's tool calls.
+ *
+ * The token's three are here rather than in the Kaggle group because the token is the Hub's: the
+ * gated-dataset refusal says "it needs a Hub token", and a person reading that sentence in Settings
+ * should find the field that answers it in the same section, not in a different credential's.
+ */
 export function registerHubIpc(ipcMain: IpcMain): void {
   ipcMain.handle(HUB_SEARCH, (_event, request: { query?: string; limit?: number }): Promise<HubSearch> =>
     searchHub({ query: String(request?.query ?? ''), ...(typeof request?.limit === 'number' ? { limit: request.limit } : {}) }),
@@ -46,6 +60,11 @@ export function registerHubIpc(ipcMain: IpcMain): void {
   ipcMain.handle(HUB_OPEN, (_event, request: { folder?: string }): Promise<HubOpenReading> =>
     openHubDataset(String(request?.folder ?? '')),
   );
+  ipcMain.handle(HUB_TOKEN_STATUS, (): Promise<HubTokenStatus> => hubTokenStatus());
+  ipcMain.handle(HUB_TOKEN_SAVE, (_event, request: { token?: string }): Promise<HubTokenStatus> =>
+    storeHubToken(typeof request?.token === 'string' ? request.token : ''),
+  );
+  ipcMain.handle(HUB_TOKEN_FORGET, (): Promise<HubTokenStatus> => forgetHubToken());
 }
 
 /**

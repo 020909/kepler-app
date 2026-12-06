@@ -4,9 +4,11 @@
  *
  * The environment variables were how tonight's numbers were produced, and they are a developer's
  * path — a stranger who installs the dmg cannot set them. So the credential moved into the login
- * keychain, and these tests hold four rules in place: an item round-trips and is replaced rather than
- * duplicated, a surface learns presence and owner but never the key, a missing credential refuses
- * *before* anything is sent, and the secret never rides in an argv where `ps` can read it.
+ * keychain, and these tests hold five rules in place: an item round-trips and is replaced rather than
+ * duplicated, a second account does not delete the first, a read and a presence check name the
+ * account they mean rather than taking whichever item `security` finds first, a surface learns
+ * presence and owner but never the key, a missing credential refuses *before* anything is sent, and
+ * the secret never rides in an argv where `ps` can read it.
  *
  * The keychain is an in-memory `security` with the same argument shapes and the same item keying, so
  * the suite neither spawns a process nor writes over the credential the person using this machine
@@ -32,14 +34,25 @@ interface Call {
 /**
  * `security`, in memory: the three verbs this build uses, keyed the way the real one keys an item —
  * on service *and* account — and returning the real one's failure code for a missing item.
+ *
+ * The keying matters as much as the verbs. A fake that keyed on the service alone would pass a
+ * single-account build and a multi-account one alike, which is how the defect this suite now holds
+ * shut survived: `find-generic-password -s` answers with the first item it finds, so a service with
+ * two items cannot be read by naming the service and hoping.
  */
 function fakeKeychain(): { run: KeychainRun; calls: Call[]; items: Map<string, { account: string; secret: string }> } {
   const calls: Call[] = [];
   const items = new Map<string, { account: string; secret: string }>();
+  const keyOf = (service: string, account: string): string => `${service}\u0000${account}`;
   const answer = (code: number, stdout = '', stderr = ''): KeychainAnswer => ({ code, stdout, stderr });
   const flag = (args: readonly string[], name: string): string | undefined => {
     const at = args.indexOf(name);
     return at === -1 ? undefined : args[at + 1];
+  };
+  /** The first item under the service, in insertion order, which is what `-s` alone answers. */
+  const firstUnder = (service: string): { account: string; secret: string } | undefined => {
+    for (const [key, item] of items) if (key.startsWith(`${service}\u0000`)) return item;
+    return undefined;
   };
   const run: KeychainRun = async (args, input) => {
     calls.push({ args: [...args], input });
@@ -53,21 +66,23 @@ function fakeKeychain(): { run: KeychainRun; calls: Call[]; items: Map<string, {
         return at === -1 ? '' : (words[at + 1] ?? '').replace(/^"|"$/g, '').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
       };
       if (words[0] !== 'add-generic-password') return answer(1, '', `unexpected command ${String(words[0])}`);
-      items.set(word('-s'), { account: word('-a'), secret: word('-w') });
+      items.set(keyOf(word('-s'), word('-a')), { account: word('-a'), secret: word('-w') });
       return answer(0);
     }
     if (args[0] === 'find-generic-password') {
-      const item = items.get(service);
+      const item = account === '' ? firstUnder(service) : items.get(keyOf(service, account));
       if (item === undefined) return answer(44, '', 'could not be found in the keychain');
       if (args.includes('-w')) return answer(0, `${item.secret}\n`);
       return answer(0, `    "acct"<blob>="${item.account}"\n`);
     }
     if (args[0] === 'delete-generic-password') {
-      const item = items.get(service);
-      if (item === undefined || (account !== '' && item.account !== account)) {
-        return answer(44, '', 'could not be found in the keychain');
+      if (account === '') {
+        const item = firstUnder(service);
+        if (item === undefined) return answer(44, '', 'could not be found in the keychain');
+        items.delete(keyOf(service, item.account));
+        return answer(0);
       }
-      items.delete(service);
+      if (!items.delete(keyOf(service, account))) return answer(44, '', 'could not be found in the keychain');
       return answer(0);
     }
     return answer(1, '', `unexpected verb ${String(args[0])}`);
@@ -105,7 +120,13 @@ describe('the keychain item', () => {
     await storeInKeychain({ username: 'first', key: SECRET }, keychain.run);
     await storeInKeychain({ username: 'second', key: `${SECRET}-second` }, keychain.run);
 
-    /** One item, because the keychain keys on service *and* account and `-U` matches both. */
+    /**
+     * One item, because this service holds exactly one and `storeInKeychain` clears it before the
+     * write. A changed username is a different (service, account) pair, so without that clear the
+     * old username's item would survive and `find-generic-password -s` would answer with whichever
+     * it found first. A service that holds several accounts, such as the provider keys, keeps them
+     * by doing the opposite: a write deletes only its own account.
+     */
     expect([...keychain.items.values()]).toEqual([{ account: 'second', secret: `${SECRET}-second` }]);
     expect(await keychainCredential(keychain.run)).toEqual({ username: 'second', key: `${SECRET}-second` });
   });
@@ -150,6 +171,87 @@ describe('the keychain item', () => {
     /** Forgetting one credential is not forgetting the other. */
     expect(await clearSecrets(SERVICE, keychain.run)).toBe(true);
     expect(await readSecret('kepler-provider-key', { run: keychain.run })).toBe('provider-secret');
+  });
+});
+
+/**
+ * One service, two accounts, which is what the provider keys are: `kepler-provider-key` holds one
+ * item per provider, and the defect these tests hold shut was that saving the second one deleted the
+ * first and that reading the second one answered with the first.
+ */
+describe('the keychain with two accounts under one service', () => {
+  const PROVIDERS = 'kepler-provider-key';
+  const ANTHROPIC = 'sk-ant-not-a-real-key-1234';
+  const OPENAI = 'sk-openai-not-a-real-key-5678';
+
+  it('saving a second account leaves the first readable, and both are present', async () => {
+    const { writeSecret, readSecret, hasSecret } = await import('../src/main/keychain/index.ts');
+    keychain = fakeKeychain();
+
+    await writeSecret(PROVIDERS, 'anthropic', ANTHROPIC, keychain.run);
+    await writeSecret(PROVIDERS, 'openai', OPENAI, keychain.run);
+
+    /** Two items, because a write deletes its own account and no other. */
+    expect([...keychain.items.values()]).toEqual([
+      { account: 'anthropic', secret: ANTHROPIC },
+      { account: 'openai', secret: OPENAI },
+    ]);
+    expect(await readSecret(PROVIDERS, { account: 'anthropic', run: keychain.run })).toBe(ANTHROPIC);
+    expect(await readSecret(PROVIDERS, { account: 'openai', run: keychain.run })).toBe(OPENAI);
+    expect(await hasSecret(PROVIDERS, { account: 'anthropic', run: keychain.run })).toBe(true);
+    expect(await hasSecret(PROVIDERS, { account: 'openai', run: keychain.run })).toBe(true);
+    expect(await hasSecret(PROVIDERS, { account: 'nobody', run: keychain.run })).toBe(false);
+  });
+
+  it('names the account to security rather than taking whichever item it finds first', async () => {
+    const { writeSecret, readSecret, hasSecret } = await import('../src/main/keychain/index.ts');
+    keychain = fakeKeychain();
+    await writeSecret(PROVIDERS, 'anthropic', ANTHROPIC, keychain.run);
+    await writeSecret(PROVIDERS, 'openai', OPENAI, keychain.run);
+    keychain.calls.length = 0;
+
+    expect(await readSecret(PROVIDERS, { account: 'openai', run: keychain.run })).toBe(OPENAI);
+    expect(await hasSecret(PROVIDERS, { account: 'openai', run: keychain.run })).toBe(true);
+
+    /** `-a` is the whole fix: without it the answer is whichever item `security` reached first. */
+    const reads = keychain.calls.filter((call) => call.args[0] === 'find-generic-password');
+    expect(reads).toHaveLength(2);
+    for (const read of reads) {
+      expect(read.args).toContain('-a');
+      expect(read.args[read.args.indexOf('-a') + 1]).toBe('openai');
+      expect(read.args.join(' ')).not.toContain(OPENAI);
+    }
+    /** Presence is answered without reading the secret out at all. */
+    expect(reads[1]?.args).not.toContain('-w');
+  });
+
+  it('deletes one account and leaves the other, and clearSecrets removes them all', async () => {
+    const { writeSecret, readSecret, hasSecret, deleteSecret, clearSecrets } = await import(
+      '../src/main/keychain/index.ts'
+    );
+    keychain = fakeKeychain();
+    await writeSecret(PROVIDERS, 'anthropic', ANTHROPIC, keychain.run);
+    await writeSecret(PROVIDERS, 'openai', OPENAI, keychain.run);
+
+    expect(await deleteSecret(PROVIDERS, { account: 'anthropic', run: keychain.run })).toBe(true);
+    expect(await hasSecret(PROVIDERS, { account: 'anthropic', run: keychain.run })).toBe(false);
+    expect(await readSecret(PROVIDERS, { account: 'openai', run: keychain.run })).toBe(OPENAI);
+
+    expect(await clearSecrets(PROVIDERS, keychain.run)).toBe(true);
+    expect(keychain.items.size).toBe(0);
+    expect(await hasSecret(PROVIDERS, { run: keychain.run })).toBe(false);
+  });
+
+  it('re-saving an account replaces it rather than adding a third', async () => {
+    const { writeSecret, readSecret } = await import('../src/main/keychain/index.ts');
+    keychain = fakeKeychain();
+    await writeSecret(PROVIDERS, 'anthropic', ANTHROPIC, keychain.run);
+    await writeSecret(PROVIDERS, 'openai', OPENAI, keychain.run);
+    await writeSecret(PROVIDERS, 'openai', `${OPENAI}-rotated`, keychain.run);
+
+    expect(keychain.items.size).toBe(2);
+    expect(await readSecret(PROVIDERS, { account: 'openai', run: keychain.run })).toBe(`${OPENAI}-rotated`);
+    expect(await readSecret(PROVIDERS, { account: 'anthropic', run: keychain.run })).toBe(ANTHROPIC);
   });
 });
 

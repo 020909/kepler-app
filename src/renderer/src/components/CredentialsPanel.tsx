@@ -5,6 +5,7 @@ import { ReportProblem } from './ReportProblem';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
+import type { HubTokenStatus } from '../../../main/hub/token.ts';
 import { BookOpen, Code2, Cpu, Info, Keyboard, Palette, Plug, RefreshCw, Search, Server, Shield, UserRound, Microchip } from 'lucide-react';
 import { Kbd, KbdGroup } from './ui/kbd';
 import { STATION_IDS, stationById } from '@renderer/design/shell';
@@ -60,6 +61,33 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [sentence, setSentence] = useState<string | null>(null);
+
+  /**
+   * The Hugging Face token, which is a different credential from the Kaggle one and is kept in its
+   * own item. Only presence and a sentence come back over the bridge; the field is a password input
+   * and it clears on save, so the value is never held anywhere it could be read back out of the page.
+   */
+  const [hfStatus, setHfStatus] = useState<HubTokenStatus | null>(null);
+  const [hfToken, setHfToken] = useState('');
+  const [hfBusy, setHfBusy] = useState(false);
+  const [hfSentence, setHfSentence] = useState<string | null>(null);
+
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (bridge?.hubTokenStatus === undefined) return undefined;
+    let live = true;
+    void bridge
+      .hubTokenStatus()
+      .then((next) => {
+        if (live) setHfStatus(next);
+      })
+      .catch((reason: unknown) => {
+        if (live) setHfSentence(`no answer from the keychain: ${reason instanceof Error ? reason.message : String(reason)}`);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
@@ -157,6 +185,61 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
       : status.present
         ? `Connected as ${status.username ?? 'unknown'}`
         : 'Not connected';
+
+  /**
+   * Saving the Hub token, which answers with the status and never with the token.
+   *
+   * The field clears on success for the same reason the Kaggle field does: a password input that
+   * keeps its value keeps it in the DOM, and the sentence beside it is the only thing the surface is
+   * allowed to say about what was saved.
+   */
+  const saveHf = (): void => {
+    if (bridge?.hubTokenSave === undefined) return;
+    setHfBusy(true);
+    setHfSentence(null);
+    void bridge
+      .hubTokenSave({ token: hfToken })
+      .then((next) => {
+        setHfStatus(next);
+        setHfToken('');
+        setHfSentence(null);
+      })
+      .catch((reason: unknown) => {
+        setHfSentence(`the keychain kept nothing: ${reason instanceof Error ? reason.message : String(reason)}`);
+      })
+      .finally(() => {
+        setHfBusy(false);
+      });
+  };
+
+  const forgetHf = (): void => {
+    if (bridge?.hubTokenForget === undefined) return;
+    setHfBusy(true);
+    setHfSentence(null);
+    void bridge
+      .hubTokenForget()
+      .then((next) => {
+        setHfStatus(next);
+        setHfSentence(null);
+      })
+      .catch((reason: unknown) => {
+        setHfSentence(`the keychain refused: ${reason instanceof Error ? reason.message : String(reason)}`);
+      })
+      .finally(() => {
+        setHfBusy(false);
+      });
+  };
+
+  /**
+   * The Hub token's two lines: what is saved, and what will be true of it once it is.
+   *
+   * The status line is short on screen and carries the full sentence in its `title`, because the
+   * panel is a list of rows and a paragraph under every one of them is a wall. The sentence under
+   * the field is the one thing a person must read before typing a secret into it.
+   */
+  const hfState = hfStatus === null ? 'Checking' : hfStatus.present ? 'Saved' : 'Not saved';
+  const hfFull = hfStatus?.sentence ?? 'Stored in this Mac\u2019s login keychain and never shown again.';
+  const hfShort = 'Stored in this Mac\u2019s login keychain and never shown again.';
 
   /**
    * The update row, wired to the two channels the preload exposes and nothing else.
@@ -338,6 +421,63 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
                 </Button>
               </form>
               {sentence === null ? null : <p className="cred-sentence">{sentence}</p>}
+            </SettingsRow>
+          </SettingsSection>
+
+          {/*
+            The token a gated dataset asks for.
+
+            It sits beside the Kaggle card rather than in a section of its own invention, because the
+            refusal a person meets on a gated dataset says "it needs a Hub token" and this is the row
+            that answers it. The field is a password input that clears on save, and nothing on this
+            row can render the value: the status line says whether an item is there, never what it is.
+          */}
+          <SettingsSection id="settings-huggingface" title="Hugging Face">
+            <SettingsRow
+              title="Access token"
+              description="Gated and private datasets need one. Public datasets never do."
+              status={
+                <span
+                  className={`cred-state${hfStatus?.present === true ? ' cred-state-on' : ''}`}
+                  data-hub-token-state={hfStatus === null ? 'checking' : hfStatus.present ? 'saved' : 'absent'}
+                  title={hfFull}
+                >
+                  {hfState}
+                </span>
+              }
+              control={
+                hfStatus?.present === true ? (
+                  <Button variant="outline" size="sm" type="button" disabled={hfBusy} onClick={forgetHf}>
+                    Remove
+                  </Button>
+                ) : undefined
+              }
+            />
+            <SettingsRow title={hfStatus?.present === true ? 'Replace the token' : 'Add a token'}>
+              <form
+                className="cred-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  saveHf();
+                }}
+              >
+                <Input
+                  aria-label="Hugging Face token"
+                  type="password"
+                  value={hfToken}
+                  onChange={(event) => setHfToken(event.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="hf_..."
+                />
+                <Button type="submit" size="sm" disabled={hfBusy || hfToken.trim() === ''}>
+                  {hfStatus?.present === true ? 'Replace' : 'Save'}
+                </Button>
+              </form>
+              {hfSentence === null ? null : <p className="cred-sentence">{hfSentence}</p>}
+              <p className="cred-sentence" title={hfFull}>
+                {hfShort}
+              </p>
             </SettingsRow>
           </SettingsSection>
 

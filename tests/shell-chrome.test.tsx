@@ -19,7 +19,8 @@ describe('the shell chrome', () => {
     const button = container.querySelector('[data-dock-tab="jobs"]') as HTMLButtonElement;
     await act(async () => button.click());
     expect(container.querySelector('[data-bottom-dock]')?.getAttribute('data-bottom-dock')).toBe('open');
-    expect(container.querySelector('[data-dock-body]')?.textContent).toContain('No jobs in this project');
+    /** The dock reads the attempt book now, so its empty sentence names attempts rather than jobs. */
+    expect(container.querySelector('[data-dock-body]')?.textContent).toContain('No finished attempts in this project');
   });
 
   it('reads the attempt count and always shows the simulation label', async () => {

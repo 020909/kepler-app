@@ -1,6 +1,29 @@
 import { useKeplerStore } from './store';
 import { useWorkbench } from './workbench';
 
+/** The folders this window has opened, newest first. The context bar's project picker reads it. */
+const RECENT = 'kepler:recent-projects';
+
+/**
+ * Remember a folder, so the project picker has somewhere to go back to.
+ *
+ * Nothing wrote this key before, which is why the picker's menu was always empty. It is written
+ * here rather than by the picker because opening a folder has one way in, and a recent list that
+ * only remembers the folders opened from one surface is a list that lies.
+ */
+function rememberProject(root: string): void {
+  try {
+    const storage = globalThis.localStorage;
+    if (storage === undefined) return;
+    const raw = storage.getItem(RECENT);
+    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
+    const list = Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === 'string') : [];
+    storage.setItem(RECENT, JSON.stringify([root, ...list.filter((entry) => entry !== root)].slice(0, 6)));
+  } catch {
+    // A refused store costs a menu row, not the open.
+  }
+}
+
 /**
  * Read a folder through all three readers, and say what happened.
  *
@@ -10,6 +33,7 @@ import { useWorkbench } from './workbench';
  * open and then leaves them on a surface showing nothing reads as a failed open.
  */
 export async function readRoot(root: string): Promise<boolean> {
+  rememberProject(root);
   // A folder is a tree, so the workbench always has something to show.
   void useWorkbench.getState().openProject(root);
   // The fossil index is a run history; a policy folder simply has none, which the Replay station
@@ -27,11 +51,22 @@ export async function readRoot(root: string): Promise<boolean> {
  * which is the store's *selector* for the folder that is already open — so on a fresh launch every
  * one of those buttons returned a nullable string and changed nothing at all.
  */
+/**
+ * Open a folder the window already knows, and land where its contents belong.
+ *
+ * The picker and the context bar's recent projects both go through here, so a folder opened from
+ * the bar lands on the same station a folder opened from the button would.
+ */
+export async function openRootAt(root: string): Promise<boolean> {
+  const read = await readRoot(root);
+  useKeplerStore.getState().setStation(read ? 'visualise' : 'code');
+  return read;
+}
+
 export async function openFolderFlow(): Promise<void> {
   const root = await chooseFolder();
   if (root === null) return;
-  const read = await readRoot(root);
-  useKeplerStore.getState().setStation(read ? 'visualise' : 'code');
+  await openRootAt(root);
 }
 
 /**

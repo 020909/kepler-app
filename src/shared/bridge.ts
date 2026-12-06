@@ -79,6 +79,7 @@ import type { TakeChip, TakeChipRequest, TakeTable } from './takes.ts';
 import type { PreflightReport, PreflightRequest } from './preflight.ts';
 import type { ShelfReport } from './shelf.ts';
 import type { HubDatasetInfo, HubFetchReport, HubPart, HubSearch } from './hub.ts';
+import type { HubTokenStatus } from '../main/hub/token.ts';
 import type { GitBranches, GitCloneEvent, GitDiff, GitResult, GitStatus } from './git.ts';
 import type { GitCommitView } from '../main/git/index.ts';
 import type { McpCallView, McpResult, McpServerView, McpServerWrite, McpToolView } from './mcp.ts';
@@ -875,6 +876,16 @@ export interface KeplerBridge {
   }): Promise<{ readonly report: HubFetchReport; readonly sentence: string }>;
   /** Refuses a folder whose fetch record says `partial`, rather than opening part of a corpus. */
   hubOpen(request: { readonly folder: string }): Promise<unknown>;
+  /**
+   * The Hugging Face token a gated dataset needs: whether one is saved, saving it, forgetting it.
+   *
+   * None of the three answers with the token, which is what makes the settings field safe to render:
+   * a surface that could show four characters would put four characters in a screenshot. Absence is
+   * the normal case, because every public dataset on the Hub is reachable without one.
+   */
+  hubTokenStatus(): Promise<HubTokenStatus>;
+  hubTokenSave(request: { readonly token: string }): Promise<HubTokenStatus>;
+  hubTokenForget(): Promise<HubTokenStatus>;
 
   /**
    * Git: the bar's seven reads and acts, the clone's start and cancel, and the event a running

@@ -25,6 +25,7 @@ describe('the context bar', () => {
     act(() => root.unmount());
     container.remove();
     useWorkbench.setState({ root: null });
+    window.localStorage.removeItem('kepler:recent-projects');
   });
 
   it('renders a breadcrumb of the facts that are set, and none of the debug chips (K21.24)', async () => {
@@ -39,5 +40,25 @@ describe('the context bar', () => {
     expect(container.textContent).not.toMatch(/no world|no run pair|no iteration|no dataset/);
     // "Simulation only" is said once, by the status bar, not twice.
     expect(container.querySelector('[data-context-safety]')).toBeNull();
+  });
+
+  it('opens a recent project from the picker instead of dispatching into nothing', async () => {
+    window.localStorage.setItem('kepler:recent-projects', JSON.stringify(['/lab/other']));
+    await act(async () => root.render(<ContextBar />));
+
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('[data-context-picker="project"]')?.click();
+    });
+    const option = container.querySelector<HTMLButtonElement>('[data-context-option="/lab/other"]');
+    expect(option).not.toBeNull();
+
+    await act(async () => {
+      option?.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(useWorkbench.getState().root).toBe('/lab/other');
   });
 });

@@ -1,6 +1,8 @@
 import { toggleSidebar, useSidebarHidden } from '@renderer/state/sidebar';
 import { STATIONS, shellChrome } from '@renderer/design/shell';
-import { useWorkbench } from '@renderer/state/workbench';
+import { folderName, useWorkbench } from '@renderer/state/workbench';
+import { useWorkspaceDiagnostics } from '@renderer/state/workspace-diagnostics';
+import { listEmbodiments } from '../../shared/embodiment/registry.ts';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { goBack, goForward } from '@renderer/state/history';
 import { focusAsk } from '@renderer/state/loop-actions';
@@ -252,6 +254,9 @@ export function App(): JSX.Element {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const verdicts = useKeplerStore((state) => state.verdicts);
   const paletteTasks = useLoopRun((state) => state.tasks);
+  const tree = useWorkbench((state) => state.tree);
+  const diagnostics = useWorkspaceDiagnostics((state) => state.diagnostics);
+  const datasetRoot = useKeplerStore((state) => (state.dataset.status === 'ready' ? state.dataset.index.root : null));
   /**
    * The palette is the command centre, as Cursor's and Antigravity's are: every page, every action
    * this window can take, and every task asked, before any folder is open. Runs join when they exist.
@@ -280,14 +285,17 @@ export function App(): JSX.Element {
   const paletteItems = useMemo(
     () =>
       paletteIndex({
-        files: [],
+        files: tree === null ? [] : tree.files.filter((file) => file.kind === 'file').map((file) => file.path),
         runs: verdicts.map((verdict) => ({ id: verdict.id, detail: String(verdict.reason) })),
-        datasets: [],
-        embodiments: [],
-        signals: [],
+        datasets: datasetRoot === null ? [] : [{ id: folderName(datasetRoot), detail: datasetRoot }],
+        embodiments: listEmbodiments().map((embodiment) => ({
+          id: embodiment.id,
+          detail: `${String(embodiment.joints.length)} joints`,
+        })),
+        signals: diagnostics.map((finding) => ({ id: finding.code, detail: finding.severity })),
         actions: paletteActions.map(({ id, label, detail }) => ({ id, label, detail })),
       }),
-    [verdicts, paletteActions],
+    [tree, verdicts, datasetRoot, diagnostics, paletteActions],
   );
   const chooseFromPalette = useCallback(
     (item: { readonly kind: keyof typeof PALETTE_KIND_STATIONS; readonly id?: string }) => {
@@ -295,6 +303,13 @@ export function App(): JSX.Element {
       const action = item.kind === 'action' ? paletteActions.find((one) => one.id === item.id) : undefined;
       if (action !== undefined) {
         action.run();
+        return;
+      }
+      // A file result is a file, not a page: opening it is the move a person would make by hand,
+      // and landing on Code with the tab already open is what the row promised.
+      if (item.kind === 'file' && item.id !== undefined) {
+        void useWorkbench.getState().openFile(item.id);
+        useKeplerStore.getState().setStation('code');
         return;
       }
       useKeplerStore.getState().setStation(PALETTE_KIND_STATIONS[item.kind]);

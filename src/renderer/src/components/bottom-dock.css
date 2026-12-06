@@ -69,3 +69,33 @@
   color: var(--body);
   font-size: var(--type-micro);
 }
+
+/* One row per real thing: a step, an attempt, a finding. The state leads, the sentence is cut
+   rather than wrapped, and the full sentence is on the row's title. */
+.dock-rows {
+  padding-left: 0;
+  list-style: none;
+}
+
+.dock-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-height: var(--space-16);
+}
+
+.dock-row-state {
+  flex: none;
+  min-width: 64px;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+}
+
+.dock-row-text {
+  overflow: hidden;
+  color: var(--body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+

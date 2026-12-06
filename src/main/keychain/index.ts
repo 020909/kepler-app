@@ -11,11 +11,22 @@
  * blocked indefinitely inside the test runner, from the same code. So the command goes through
  * `security -i`, the tool's own interpreter, with the whole line on stdin: no argv, no prompt.
  *
- * **An item is keyed on its service *and* its account.** Saving the same service under a second
- * account with `-U` adds an item rather than replacing the first, and `find-generic-password -s` then
- * answers with whichever it finds first — a replaced credential that keeps being used and a person
- * who cannot see why. So a write clears the service first, and a clear deletes until the service
- * answers nothing.
+ * **An item is keyed on its service *and* its account, and the keychain holds one item per
+ * (service, account) pair.** Two consequences, both of them load-bearing.
+ *
+ * First, `find-generic-password -s` alone answers with whichever item it finds first, so a service
+ * that holds several accounts cannot be read by naming the service and hoping. Every read that cares
+ * which account it is reading passes `-a <account>` and lets `security` do the matching, and so does
+ * every presence check: `hasSecret(A)` answering "yes" because B exists is the same defect wearing a
+ * different hat.
+ *
+ * Second, a write must delete only the account it is about to write, never the service. `-U` matches
+ * on service *and* account, so writing B under a service that already holds A leaves A in place —
+ * which is correct for the provider keys, where one service holds one item per provider, and is the
+ * reason an OpenAI key saved today no longer wipes the Anthropic key saved yesterday. A caller whose
+ * service genuinely holds one item, such as the Kaggle credential, clears the service itself before
+ * the write so a changed account name cannot leave a stale item behind; `clearSecrets` is that path
+ * and remains the forget-everything one.
  *
  * Everything takes a runner so a test can drive the whole path without spawning `security` and
  * without touching the credential the person on this machine actually saved.
@@ -94,27 +105,36 @@ export async function describeSecret(service: string, run: KeychainRun = runSecu
   return account === null ? null : { account };
 }
 
-/** The secret, or null when it is not there. `account` narrows to one owner when there is more than one. */
+/**
+ * The secret, or null when it is not there. `account` narrows to one owner when there is more than one.
+ *
+ * The narrowing is `-a` on the lookup rather than a comparison after it: `find-generic-password -s`
+ * returns the first item it finds, so reading the service and then checking whose item it was makes a
+ * second account read as missing — which is a saved key that quietly does not work.
+ */
 export async function readSecret(
   service: string,
   options: { readonly account?: string | null; readonly run?: KeychainRun } = {},
 ): Promise<string | null> {
   const run = options.run ?? runSecurity;
-  if (options.account !== undefined && options.account !== null) {
-    const owner = await describeSecret(service, run);
-    if (owner === null || owner.account !== options.account) return null;
-  }
-  const answer = await run(['find-generic-password', '-s', service, '-w']).catch(() => null);
+  const account = options.account ?? null;
+  const args =
+    account === null
+      ? ['find-generic-password', '-s', service, '-w']
+      : ['find-generic-password', '-a', account, '-s', service, '-w'];
+  const answer = await run(args).catch(() => null);
   if (answer === null || answer.code !== 0) return null;
   const secret = answer.stdout.replace(/\n$/, '');
   return secret === '' ? null : secret;
 }
 
 /**
- * Write or replace the service's item.
+ * Write or replace one item, keyed on service and account.
  *
- * Clearing the service first is what keeps one item per service: `-U` updates an item it can match,
- * and it matches on service *and* account.
+ * Only the same account's previous item is deleted first: `-U` matches on service *and* account, so
+ * this is what makes a re-save replace rather than duplicate, and what keeps a write from taking the
+ * service's other accounts with it. A service that must hold exactly one item clears the service
+ * itself before calling this.
  */
 export async function writeSecret(
   service: string,
@@ -125,7 +145,7 @@ export async function writeSecret(
   if (account.trim() === '' || secret.trim() === '') {
     throw new Error('a keychain item needs an account and a secret, and one of them is empty');
   }
-  await clearSecrets(service, run);
+  await deleteSecret(service, { account, run });
   const command = `add-generic-password -U -a ${quoted(account)} -s ${quoted(service)} -w ${quoted(secret)}\n`;
   const answer = await run(['-i'], command);
   if (answer.code !== 0) {
@@ -138,7 +158,8 @@ export async function writeSecret(
  *
  * `security` deletes one per call, and a machine that has saved under two accounts holds two, so this
  * keeps going until the service answers nothing. Bounded, because an item that will not delete is a
- * finding rather than a reason to spin.
+ * finding rather than a reason to spin. This is the forget-everything path: a caller that wants one
+ * account gone asks `deleteSecret` instead.
  */
 export async function clearSecrets(service: string, run: KeychainRun = runSecurity): Promise<boolean> {
   let removed = false;
@@ -150,14 +171,23 @@ export async function clearSecrets(service: string, run: KeychainRun = runSecuri
   return removed;
 }
 
-/** Whether the service holds an item, without reading the secret at all. */
+/**
+ * Whether the service holds an item, without reading the secret at all.
+ *
+ * An account narrows the question the same way `readSecret` does, and for the same reason: a service
+ * with two items must answer about the one it was asked about, not about whichever `security` found
+ * first.
+ */
 export async function hasSecret(
   service: string,
   options: { readonly account?: string | null; readonly run?: KeychainRun } = {},
 ): Promise<boolean> {
-  const owner = await describeSecret(service, options.run);
-  if (owner === null) return false;
-  return options.account === undefined || options.account === null || owner.account === options.account;
+  const run = options.run ?? runSecurity;
+  const account = options.account ?? null;
+  if (account === null) return (await describeSecret(service, run)) !== null;
+  /** No `-w`: presence is the question, so the secret is never read out to answer it. */
+  const answer = await run(['find-generic-password', '-a', account, '-s', service]).catch(() => null);
+  return answer !== null && answer.code === 0;
 }
 
 /** Remove one account's item, leaving any other account's alone. */

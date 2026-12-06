@@ -1,76 +1,494 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kepler — the physical AI IDE</title>
-  <meta name="description" content="Kepler opens a robot project, finds the silent physical lie, and refuses a comparison that is not fair. Simulation only beta.">
-  <style>
-    :root { color-scheme: dark; --bg: #16130f; --ink: #f2ede4; --mute: #a49a8b; --line: #332c24; --accent: #e8783a; --card: #1e1a15; }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
-    main { max-width: 980px; margin: 0 auto; padding: 64px 24px 96px; }
-    h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 20px; }
-    h2 { font-size: 24px; margin: 56px 0 12px; letter-spacing: -0.01em; }
-    p { max-width: 68ch; color: var(--ink); }
-    .lede { font-size: 20px; color: var(--mute); max-width: 64ch; }
-    .badge { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 4px 12px; font-size: 13px; letter-spacing: 0.02em; }
-    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 20px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
-    .card h3 { margin: 0 0 8px; font-size: 16px; }
-    .card p { margin: 0; color: var(--mute); font-size: 14px; }
-    a { color: var(--accent); }
-    code { background: #262019; padding: 2px 6px; border-radius: 4px; font-size: 14px; }
-    footer { margin-top: 64px; border-top: 1px solid var(--line); padding-top: 20px; color: var(--mute); font-size: 14px; }
-    .rule { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
-    .stills { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 20px; }
-    figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-    figure img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
-    figcaption { padding: 10px 12px; color: var(--mute); font-size: 13px; }
-    .caption-note { color: var(--mute); font-size: 12px; }
-    .sim-only { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin-right: 8px; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--mute); }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070709">
+<title>Kepler: test a robot model fairly, catch the bad episodes, prove what changed</title>
+<meta name="description" content="Kepler is a Mac app for robot learning. Two checkpoints on the same starts with a paired interval, your dataset ranked worst first, and a signed result that verifies offline. Unsigned beta, simulation only.">
+<!--
+  One file. No build step, no remote font, no third party script, no tracking.
+  It opens from file:// and from any static host.
+
+  The two download links point at ../dist/. Publish this page from the repository root
+  (so the page is /site/index.html and the dmgs are /dist/*.dmg), or copy dist/ beside
+  site/ before publishing. Nothing else on the page depends on a path outside site/.
+-->
+<style>
+  :root {
+    color-scheme: dark;
+    --canvas: #070709;
+    --surface: #111114;
+    --elevated: #15151a;
+    --card: #1e1e24;
+    --hairline: #1c1c21;
+    --hairline-strong: rgba(255, 255, 255, 0.12);
+    --ink: #f5f5f7;
+    --body: #bcbdc6;
+    --mute: #87888f;
+    --accent: #f5f5f7;
+    --accent-hover: #e6e6ea;
+    --on-accent: #070709;
+    --focus: #3b82f6;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    --r-sm: 8px;
+    --r-lg: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--canvas); }
+
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--body);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  a { color: var(--ink); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  a:focus-visible,
+  .btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Top bar: wordmark, the beta label, two links. One hairline under it. */
+  .top {
+    border-bottom: 1px solid var(--hairline);
+  }
+  .top-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    flex-wrap: wrap;
+  }
+  .mark {
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .tag {
+    border: 1px solid var(--hairline-strong);
+    border-radius: 4px;
+    padding: 1px 7px;
+    color: var(--mute);
+    font-size: 12px;
+    line-height: 18px;
+  }
+  .top nav {
+    margin-left: auto;
+    display: flex;
+    gap: 20px;
+    font-size: 14px;
+  }
+  .top nav a { color: var(--mute); }
+  .top nav a:hover { color: var(--ink); }
+
+  /* Hero */
+  .hero { padding-top: 88px; }
+
+  h1 {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(36px, 5.2vw, 58px);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+    max-width: 24ch;
+    text-wrap: balance;
+  }
+
+  .lede {
+    margin: 24px 0 0;
+    max-width: 62ch;
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--body);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 18px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--r-sm);
+    background: var(--elevated);
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .btn:hover { background: #1c1c22; border-color: rgba(255, 255, 255, 0.18); text-decoration: none; }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+  .fact {
+    margin: 20px 0 0;
+    color: var(--mute);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  /* Sections */
+  .section {
+    margin-top: 88px;
+    padding-top: 56px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    max-width: 30ch;
+    text-wrap: balance;
+  }
+
+  h3 {
+    margin: 40px 0 0;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+
+  .section p {
+    margin: 20px 0 0;
+    max-width: 68ch;
+  }
+
+  .section p + p { margin-top: 14px; }
+
+  strong { color: var(--ink); font-weight: 500; }
+
+  /* A figure is the evidence: a hairline frame, the frame, the caption under it. */
+  figure {
+    margin: 40px 0 0;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  figcaption {
+    padding: 14px 18px 16px;
+    border-top: 1px solid var(--hairline);
+    color: var(--mute);
+    font-size: 13px;
+    line-height: 1.6;
+    max-width: none;
+  }
+  .sim {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 0 6px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 4px;
+    color: var(--mute);
+    font-size: 11px;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+
+  /* The verifier's one command. Mono, in a well, never a sentence. */
+  pre {
+    margin: 24px 0 0;
+    padding: 16px 18px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-sm);
+    background: #050507;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-x: auto;
+  }
+  code { font-family: var(--mono); font-size: 0.92em; }
+
+  /* Download: two cards, one per chip. */
+  .builds {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 28px;
+  }
+  @media (min-width: 760px) {
+    .builds { grid-template-columns: 1fr 1fr; }
+  }
+  .build {
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    padding: 20px;
+  }
+  .build h3 { margin: 0; font-size: 17px; }
+  .build .file {
+    margin: 4px 0 0;
+    color: var(--mute);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .build .size {
+    margin: 14px 0 0;
+    color: var(--ink);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .build .bytes {
+    margin: 2px 0 0;
+    color: var(--mute);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .build .btn { margin-top: 18px; width: 100%; justify-content: center; }
+
+  .checksum-label {
+    margin: 32px 0 0;
+    color: var(--mute);
+    font-size: 13px;
+  }
+  .checksums {
+    margin-top: 10px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-sm);
+    background: #050507;
+    padding: 6px 0;
+    overflow-x: auto;
+  }
+  .checksums p {
+    display: flex;
+    gap: 16px;
+    margin: 0;
+    padding: 7px 16px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .checksums span {
+    flex: 0 0 132px;
+    color: var(--mute);
+    font-family: var(--mono);
+  }
+  .checksums code {
+    color: var(--ink);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* Lists: install steps and limits. */
+  ol, ul {
+    margin: 20px 0 0;
+    padding-left: 22px;
+    max-width: 68ch;
+  }
+  li { margin: 10px 0 0; }
+  li::marker { color: var(--mute); }
+  ol li { padding-left: 4px; }
+
+  .note {
+    margin: 20px 0 0;
+    padding: 14px 16px;
+    border: 1px solid var(--hairline);
+    border-left: 2px solid var(--mute);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--mute);
+    font-size: 14px;
+    max-width: 68ch;
+  }
+  .note strong { color: var(--body); }
+
+  .limits li { margin-top: 14px; }
+  .limits li b { color: var(--ink); font-weight: 500; }
+
+  footer {
+    margin-top: 88px;
+    padding: 28px 0 72px;
+    border-top: 1px solid var(--hairline);
+    color: var(--mute);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  footer p { margin: 0 0 8px; max-width: 68ch; }
+  footer a { color: var(--body); }
+</style>
 </head>
 <body>
-<main>
-  <span class="badge">Simulation only beta</span>
-  <h1>Find the lie in the robot project.</h1>
-  <p class="lede">Kepler opens an unfamiliar repository, checks the model and the run for silent physical lies, and refuses a paired comparison that is not fair. Every number opens its receipt.</p>
 
-  <h2>What it does</h2>
-  <div class="grid">
-    <div class="card"><h3>Opens four domains</h3><p>Arm, humanoid, mobile base and drone from published MuJoCo models, with every unsupported feature named by line.</p></div>
-    <div class="card"><h3>Finds silent lies</h3><p>25 checks over the model and the run: inverted limits, degrees in a radian field, a body inside the floor, a dead camera, a non-reproducible reset.</p></div>
-    <div class="card"><h3>Refuses an unfair comparison</h3><p>Suite, seeds, engine, rig, predicate and policy must match before a paired result can be quoted. Nine impostors are refused by name.</p></div>
-    <div class="card"><h3>Names the cause</h3><p>First divergence, then single-factor ablations ranked by outcome flip rate, with a coupled verdict when no one factor explains it.</p></div>
+<header class="top">
+  <div class="wrap top-inner">
+    <span class="mark">Kepler</span>
+    <span class="tag">Simulation only beta</span>
+    <nav>
+      <a href="#download">Download</a>
+      <a href="#limits">Limits</a>
+    </nav>
   </div>
+</header>
 
-  <h2>What it does not do</h2>
-  <p><strong>It does not drive a robot in this beta.</strong> Deployment is simulated: a safety envelope, a latching watchdog and a mock target. No command reaches hardware. No signature here proves physical correctness.</p>
-  <p>The second simulator is a labelled MuJoCo solver variant, not a second engine. Training is Kaggle-only and blocked while the weekly quota is spent.</p>
+<main id="main" class="wrap">
 
-  <h2>See it</h2>
-  <p>The demo opens <code>fixtures/lies/degree-lie</code>, finds the degree lie at its file and line, opens the source, then shows a refused comparison and the four-domain matrix. The scripts are in the repository under <code>docs/demo-lies.md</code> and <code>docs/fairness.md</code>.</p>
-  <div class="stills">
-    <figure><img src="stills/loop-empty.png" alt="The Loop station before a run, with the sentence field and the empty plan"><figcaption><span class="sim-only" data-sim-only>Simulation only</span>Loop before a run: the sentence field and what the plan will do.</figcaption></figure>
-    <figure><img src="stills/train.png" alt="The Train station before a fit, with the preflight rows"><figcaption><span class="sim-only" data-sim-only>Simulation only</span>Train before a fit: the preflight, the recipe and the cost line.</figcaption></figure>
-    <figure><img src="stills/record.png" alt="The Record station's nine rig cells over the window"><figcaption><span class="sim-only" data-sim-only>Simulation only</span>Record: the nine rig cells over the window, with the record behind them.</figcaption></figure>
-  </div>
-  <p class="caption-note">Captured 30 November 2026 from the beta; the Project station and later chrome are not in these frames.</p>
+  <section class="hero">
+    <h1>Test a robot model fairly, catch the bad episodes, and prove what changed.</h1>
+    <p class="lede">Kepler is a Mac app for robot learning. Two checkpoints on the same starts, with an interval you can defend. Your dataset ranked worst first, with the second it goes wrong. A signed result a colleague can check without installing anything.</p>
 
-  <h2>Requirements</h2>
-  <p>macOS on Intel, 16 GB of memory, Node 20.19 or newer and pnpm 12.14.0 for the checkout. The pinned simulator is MuJoCo 3.4.0; nothing is paid and no key is needed to open a project.</p>
+    <div class="actions">
+      <a class="btn primary" href="../dist/Kepler-arm64.dmg" download>Download for Apple Silicon</a>
+      <a class="btn" href="../dist/Kepler-x64.dmg" download>Download for Intel</a>
+    </div>
+    <p class="fact">Version 0.9.0-beta.1 · 183.1 MB · unsigned · macOS 13 or newer · simulation only</p>
 
-  <h2>Download</h2>
-  <p>The beta is distributed as an unsigned dmg. The release page is <a href="https://github.com/020909/kepler-app/releases">github.com/020909/kepler-app/releases</a>. Read <a href="https://github.com/020909/kepler-app/blob/main/INSTALL.md">INSTALL.md</a> and the <a href="https://github.com/020909/kepler-app/blob/main/docs/release-notes-0.9.0-beta.1.md">beta release note</a> before the first launch: macOS will warn because the build is unsigned.</p>
-  <p class="checksum">SHA-256 <code>a92799fc2073aba6f6c239eeab3a7c65881fece989cd61e492b18fec4b7f62d5</code> · 420 MB</p>
+    <figure>
+      <img src="stills/home.png" width="1440" height="900" alt="Kepler's Home screen: the question What should the robot learn over a composer, four example cards, and a Getting started checklist in the sidebar.">
+      <figcaption><span class="sim" data-sim-only>Simulation only</span>Home. One question, one place to type, and four ways in: test a model, find bad episodes, watch a training run, test a model server. The Getting started checklist ticks from real state.</figcaption>
+    </figure>
+  </section>
 
-  <h2>Read</h2>
-  <p><a href="https://github.com/020909/kepler-app/blob/main/docs/index.md">Docs</a> · <a href="https://github.com/020909/kepler-app/blob/main/docs/limitations.md">Limitations</a> · <a href="https://github.com/020909/kepler-app/blob/main/docs/claims.md">What a signature proves</a> · <a href="https://github.com/020909/kepler-app/blob/main/docs/faq.md">FAQ</a></p>
+  <section class="section" id="compare">
+    <h2>Two checkpoints, the same starts</h2>
+    <p>A comparison replays one seed list, one engine, one rig and one predicate for both arms, and those are fixed before the run. If any of them differ, the comparison is <strong>refused by name</strong> rather than reported as a number.</p>
+    <p>What comes back is a difference in points, a paired interval, and the exact test behind it. The verdict is computed from the interval, not chosen: when the interval crosses zero, the app prints <strong>no clear difference yet</strong> and does not name a winner.</p>
+    <p>Where the two disagree, the wall puts the same starts side by side, frame by frame, so you can see which episodes differ instead of reading an average that hides them.</p>
+
+    <figure>
+      <img src="stills/comparison-card.png" width="1080" height="610" alt="A comparison of lerobot/diffusion_pusht against lerobot/vqbet_pusht on PushT: 60 percent with a 46 to 72 percent interval against 52 percent with a 39 to 65 percent interval, the verdict No clear difference yet, and six episode stills from the same 50 starts.">
+      <figcaption><span class="sim" data-sim-only>Simulation only</span>60 percent against 52 percent on the same 50 starts, and the verdict still says there is no clear difference yet. The setup is labelled unverified, because it is.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="stills/wall.png" width="1440" height="900" alt="The comparison wall in the Evaluate station: the verdict card, then the same starts shown side by side in two columns headed by which model solved them.">
+      <figcaption><span class="sim" data-sim-only>Simulation only</span>The wall: episodes only the first model solved on the left, only the second on the right, with the task and seed under every still. Episodes the simulator resolved on its own are pulled out and counted separately rather than scored.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" id="episodes">
+    <h2>Your dataset, worst first</h2>
+    <p>Open a folder and Kepler reads it where it is: LeRobot v2.1 and v3, ROS 2 MCAP, HDF5 for robomimic, ALOHA and DROID, RLDS, and Zarr for Diffusion Policy and UMI.</p>
+    <p>Episodes are ranked worst first. The table carries a quality column, a slice you can save, and the flag count for the recordings in view. Open one and you get the joint traces, the camera frame, and a scrubber, so the second it goes wrong is a position on a timeline rather than a paragraph in a log.</p>
+    <p>A flag is not a hunch. Six data quality checks run over the episodes in view, covering an idle stretch, a frozen joint, jerkiness, shakiness and clipping. Each flag names the check, what it found and how long it lasted, and the count sits under the table rather than in a log.</p>
+
+    <figure>
+      <img src="stills/data-flagged.png" width="1440" height="900" alt="The Data station on DROID-100 over RLDS: eleven episodes ranked with a Worst first control, a quality column where episode 7 carries a 3.8 second idle flag, and a slice panel reading one of eleven episodes flagged.">
+      <figcaption><span class="sim" data-sim-only>Simulation only</span>DROID-100 over RLDS. Eleven episodes, worst first, and one flagged: 3.8 s idle. The flag says what it found, the count says one of eleven, and the slice can be saved without it.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="stills/visualise.png" width="1280" height="800" alt="The Visualise station: five joint traces over a recorded episode with a playhead at 2.60 seconds, the camera frame at that moment, and an episode table listing two takes of 150 frames.">
+      <figcaption><span class="sim" data-sim-only>Simulation only</span>Visualise: five joint traces, a playhead at 2.60 s, the camera frame at that instant, and the episode list beside them. The spike is one joint, and it has a time.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" id="proof">
+    <h2>A result you can hand over</h2>
+    <p>A finished comparison writes a signed bundle: the claim, the pins it rests on, and a digest for every file it names. It verifies on a machine that has never had Kepler installed and has no network.</p>
+
+    <pre><code>kepler-verify &lt;bundle-directory&gt;</code></pre>
+
+    <p>Exit code 0 means the bytes are the bytes that were signed. Change one byte and it exits non-zero and names the file. A claim with fewer than seven pins writes no document at all, so a bundle that exists is a bundle that recorded its evidence.</p>
+    <p>What that proves: the file is intact, it was present when it was signed, its digest is its identity, and it is attributed to whoever held the key. What it does not prove: that the physics is right, that the number is significant, that the result may be redistributed, or that the run was fair. The interval answers the second question and your reading answers the last.</p>
+  </section>
+
+  <section class="section" id="download">
+    <h2>Download</h2>
+    <p>Two builds of the same version. Pick by chip: Apple menu, About This Mac. Both are unsigned, so macOS will ask once.</p>
+
+    <div class="builds">
+      <div class="build">
+        <h3>Apple Silicon</h3>
+        <p class="file">Kepler-arm64.dmg</p>
+        <p class="size">183.1 MB</p>
+        <p class="bytes">183,095,590 bytes</p>
+        <a class="btn primary" href="../dist/Kepler-arm64.dmg" download>Download for Apple Silicon</a>
+      </div>
+      <div class="build">
+        <h3>Intel</h3>
+        <p class="file">Kepler-x64.dmg</p>
+        <p class="size">191.5 MB</p>
+        <p class="bytes">191,475,583 bytes</p>
+        <a class="btn" href="../dist/Kepler-x64.dmg" download>Download for Intel</a>
+      </div>
+    </div>
+
+    <p class="checksum-label">SHA-256 of each dmg, so you can check what arrived:</p>
+    <div class="checksums">
+      <p><span>Kepler-arm64.dmg</span><code>09baf6f9a919d77ba8b3e8c115fe13240b3d3e4dcdedace021c9d46d937dc15f</code></p>
+      <p><span>Kepler-x64.dmg</span><code>0ba119ad21b3bf48deaf47ff7e203fcd2df434c601bfd2cfd9197e25814d550c</code></p>
+    </div>
+
+    <h3>Install</h3>
+    <ol>
+      <li>Open the dmg and drag <strong>Kepler</strong> into <strong>Applications</strong>.</li>
+      <li>Open it. macOS refuses the first time, because the build is not signed.</li>
+      <li>Open <strong>System Settings</strong>, then <strong>Privacy &amp; Security</strong>, and press <strong>Open Anyway</strong> next to Kepler. Or right click Kepler in Applications and choose Open.</li>
+      <li>It opens normally from then on.</li>
+    </ol>
+    <p class="note">macOS will say it <strong>cannot check Kepler for malicious software</strong>, or that <strong>the developer cannot be verified</strong>. Both are expected for an unsigned beta and neither is a fault in the download. If you would rather skip that dialog, the terminal equivalent is <code>xattr -dr com.apple.quarantine /Applications/Kepler.app</code>.</p>
+
+    <h3>What it needs</h3>
+    <ul>
+      <li><strong>macOS 13 or newer</strong>, on Apple Silicon or Intel. Both builds record a 13.0 minimum, and the Intel build is the one to take on an Intel Mac.</li>
+      <li><strong>No Node, no pnpm, nothing to compile.</strong> The dmg carries everything the app starts with.</li>
+      <li><strong>No account to open a project or a dataset.</strong> Model tests run on your own free Kaggle account, with your own quota, because Kepler has no servers of its own.</li>
+      <li><strong>Nothing is sent anywhere.</strong> There is no telemetry and no cloud model in this beta. Report a problem writes a zip into your home folder and waits for you to send it.</li>
+    </ul>
+  </section>
+
+  <section class="section" id="limits">
+    <h2>What it does not do</h2>
+    <p>These are limits, not bugs to find later. They are the same list the app shows, and the reason the page says simulation only on every frame.</p>
+
+    <ul class="limits">
+      <li><b>It does not drive a robot.</b> No command reaches hardware. Every deployment surface is simulated, with a safety envelope and a watchdog, and nothing here is a claim about a machine in a room.</li>
+      <li><b>It is not signed, and it does not update itself.</b> That is one extra step on first launch and a manual drag for every version after it.</li>
+      <li><b>macOS only.</b> No Linux build and no Windows build in this beta.</li>
+      <li><b>One engine.</b> The second simulator is a labelled MuJoCo solver variant, not a second engine. The real two engine comparison is coming soon.</li>
+      <li><b>No cloud models.</b> The agent pane runs as a script until a model on your machine answers.</li>
+      <li><b>Training needs your Kaggle quota.</b> Free tier, 30 GPU hours a week and a 12 hour session cap. No SSH or Slurm backend yet.</li>
+      <li><b>Nobody outside has run it.</b> You are among the first ten. Ten people will find things the builder could not, and that is the point of this week.</li>
+    </ul>
+  </section>
 
   <footer>
-    <p>Kepler is simulation-only in this beta. It makes no claim about hardware safety, any-robot support or production readiness. No tracking, no third-party scripts, and no font fetched remotely.</p>
+    <p>Kepler 0.9.0-beta.1, build 5a4fb7ac9. The dmgs above were built on 5 December 2026 and their sizes and hashes are read from those files. The release note for this version, release-notes-0.9.0-beta.1.md, describes an earlier build of the same version at 389 MiB; where the two disagree, the numbers above are the ones on disk.</p>
+    <p>Simulation only. No claim about hardware safety, about a robot in a room, or about this being finished.</p>
+    <p>No tracking, no third party script, no font fetched from anywhere. This page is one file. To report a problem, use Settings, About, Report a problem inside the app: it writes a zip and sends nothing, and the address to send it to is in your invite.</p>
   </footer>
+
 </main>
+
 </body>
 </html>

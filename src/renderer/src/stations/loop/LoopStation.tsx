@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge, Radio, ScanSearch, Server, FileInput, LineChart } from 'lucide-react';
-import { homeCards, readStacks, type HomeCard } from '@renderer/design/stacks';
+import { homeCards, type HomeCard } from '@renderer/design/stacks';
+import { useStacks } from '@renderer/state/stacks';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { stationById } from '@renderer/design/shell';
 import { SURFACE_STATES, loopStateOf, stateAttributes } from '@renderer/design/states';
@@ -144,7 +145,12 @@ export function LoopStation(): JSX.Element {
   const { iterations } = useSelection();
   const setStation = useKeplerStore((state) => state.setStation);
   /** Launch plan: what this person works with (asked on first launch); null keeps Home as it was. */
-  const stacks = useMemo(() => readStacks(globalThis.localStorage), []);
+  const stacks = useStacks((state) => state.stacks);
+  // The store is a module singleton, so a window that mounted after another surface wrote the
+  // answer still reads the file once on mount rather than trusting the value it was born with.
+  useEffect(() => {
+    useStacks.getState().refresh();
+  }, []);
   const tailored = stacks === null ? null : homeCards(stacks);
   /** Open a station, then the sheet or control on it a card names, once the station has drawn. */
   const openOn = (station: 'evaluate' | 'train' | 'data', selector: string | null): void => {
@@ -460,12 +466,12 @@ export function LoopStation(): JSX.Element {
             <span>{contextRoot == null ? "No project" : (contextRoot.split('/').filter(Boolean).pop() ?? contextRoot)}</span>
             <ChevronDown size={12} strokeWidth={1.75} aria-hidden="true" />
           </button>
-          {tailored !== null && !tailored.simDemos && contextRoot == null ? null : (
-            <span className="loop-context-pill is-quiet" title="The robot this task is planned for">
+          {contextRoot === null && tailored?.simDemos === true ? (
+            <span className="loop-context-pill is-quiet" title="The sample arm a sentence runs on until you open a project">
               <Bot size={13} strokeWidth={1.75} aria-hidden="true" />
               <span>{robotName ?? 'SO-101'}</span>
             </span>
-          )}
+          ) : null}
         </div>
         <div className="loop-command">
           <input
@@ -473,7 +479,7 @@ export function LoopStation(): JSX.Element {
             ref={field}
             className="loop-input"
             data-loop-sentence
-            aria-label="what should the arm do"
+            aria-label="what should the robot do"
             value={sentence}
             placeholder={
               intent === 'ask'
