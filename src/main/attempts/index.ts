@@ -207,10 +207,17 @@ export class AttemptBook {
     return this.read(id);
   }
 
-  /** How it ended, which is the only state a watched process can leave behind. */
+  /**
+   * How it ended, which is the only state a watched process can leave behind.
+   *
+   * The end time is written once and never moved: the week's GPU time is counted to that moment, so
+   * asking a finished job again must not charge the hours between. The code and the last take are
+   * still filled in, because a remote job is seen to end in one poll and given its exit code in the
+   * same one, and a second report that knows the code must not be dropped to protect the clock.
+   */
   exited(id: string, exitCode: number | null, take: TakeOutcome | null = null): AttemptRecord {
     this.db
-      .prepare("UPDATE attempt SET state = 'exited', exit_code = ?, ended_at = ?, take = ? WHERE id = ?")
+      .prepare("UPDATE attempt SET state = 'exited', exit_code = ?, ended_at = COALESCE(ended_at, ?), take = ? WHERE id = ?")
       .run(exitCode, this.clock().toISOString(), take === null ? null : JSON.stringify(take), id);
     return this.read(id);
   }

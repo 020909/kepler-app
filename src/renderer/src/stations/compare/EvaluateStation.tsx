@@ -69,7 +69,7 @@ export function EvaluateStation(): JSX.Element {
         type="button"
         className="model-test-pill"
         data-model-test-import
-        title={importNote ?? 'Score results any eval wrote (kepler_rows.jsonl), an Isaac Lab-Arena experiment folder or an Inspect Robots log, with honest intervals, and compare runs episode by episode'}
+        title={importNote ?? 'Open a finished Kepler run folder to read its sweep again, or score results any eval wrote (kepler_rows.jsonl), an Isaac Lab-Arena experiment folder or an Inspect Robots log, with honest intervals and comparison episode by episode'}
         onClick={() => {
           setImportNote(null);
           void bridge
@@ -120,6 +120,7 @@ export function EvaluateStation(): JSX.Element {
         <ModelTestResult
           run={shownTest}
           others={tests.runs}
+          onRetried={tests.refresh}
           onCompare={(modelId) => {
             setCompareWith(modelId);
             setSheetOpen(true);

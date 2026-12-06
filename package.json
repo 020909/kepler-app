@@ -47,6 +47,7 @@
     "demo:run": "node scripts/demo-run.mjs",
     "release:check": "node scripts/release-check.mjs",
     "smoke:packaged": "node scripts/smoke-packaged.mjs",
+    "probe:about": "node scripts/probe-about.mjs",
     "crash:kill": "node scripts/crash-kill-drill.mjs",
     "update:drill": "node scripts/update-drill.mjs",
     "package": "pnpm build && pnpm stats:build && node scripts/package.mjs",

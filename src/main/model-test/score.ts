@@ -41,7 +41,12 @@ interface Receipt {
     readonly episodesPerTask: number;
     readonly benchmark: { readonly id: BenchmarkId };
     readonly models: readonly { readonly label: string; readonly id: string; readonly revision: string | null; readonly name?: string }[];
+    /** Written by the job; absent from receipts older than this reader. */
+    readonly runId?: string;
+    readonly train?: { readonly dataset?: string } | null;
   };
+  /** The trainer's own record, when the job fine-tuned first. */
+  readonly training?: { readonly dataset?: string } | null;
   readonly stop: { readonly episodesPerTask: number; readonly budget: number; readonly side: string } | null;
   readonly episodesPerTask?: number;
 }

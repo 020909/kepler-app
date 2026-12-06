@@ -76,6 +76,8 @@ export const MODEL_TEST_EXAMPLES = 'kepler:model-test:examples';
 /** K31: the example datasets Kepler ships (ROS 2 recordings), by absolute path, for one-click opening. */
 export const EXAMPLE_DATASETS = 'kepler:examples:datasets';
 export const MODEL_TEST_CANCEL = 'kepler:model-test:cancel';
+/** Ask a failed remote run one more time: the job may have finished, or a file may arrive now. */
+export const MODEL_TEST_RETRY = 'kepler:model-test:retry';
 export const MODEL_TEST_SCORE = 'kepler:model-test:score';
 export const MODEL_TEST_COMPARE = 'kepler:model-test:compare';
 export const MODEL_TEST_SIGN = 'kepler:model-test:sign';
@@ -333,17 +335,22 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
       ...(projectFolder(raw?.['project']) === undefined ? {} : { outputRoot: projectFolder(raw?.['project'])! }),
     });
   });
-  ipcMain.handle(MODEL_TEST_IMPORT, async (event, raw: { project?: unknown } | undefined): Promise<ModelTestRecord | null> => {
-    const { dialog, BrowserWindow } = await import('electron');
-    const parent = BrowserWindow.fromWebContents(event.sender);
-    /** One picker for both: an Inspect Robots log (.json), or an Isaac Lab-Arena experiment folder or results file. */
-    const options = {
-      title: 'Import results: kepler_rows.jsonl from any eval, an Isaac Lab-Arena experiment folder, or an Inspect Robots log',
-      properties: ['openFile', 'openDirectory'] as ('openFile' | 'openDirectory')[],
-      filters: [{ name: 'Evaluation results', extensions: ['json', 'jsonl'] }],
-    };
-    const picked = await (parent === null ? dialog.showOpenDialog(options) : dialog.showOpenDialog(parent, options));
-    const file = picked.canceled ? undefined : picked.filePaths[0];
+  ipcMain.handle(MODEL_TEST_IMPORT, async (event, raw: { project?: unknown; folder?: unknown } | undefined): Promise<ModelTestRecord | null> => {
+    /** A folder named by a caller (the capture harness) is used as given; otherwise the person picks one. */
+    const named = typeof raw?.folder === 'string' && path.isAbsolute(raw.folder) ? raw.folder : undefined;
+    let file = named;
+    if (file === undefined) {
+      const { dialog, BrowserWindow } = await import('electron');
+      const parent = BrowserWindow.fromWebContents(event.sender);
+      /** One picker for all: a finished Kepler run, an Inspect Robots log, an Isaac Lab-Arena experiment, or rows. */
+      const options = {
+        title: 'Import results: a finished Kepler run folder, kepler_rows.jsonl from any eval, an Isaac Lab-Arena experiment, or an Inspect Robots log',
+        properties: ['openFile', 'openDirectory'] as ('openFile' | 'openDirectory')[],
+        filters: [{ name: 'Evaluation results', extensions: ['json', 'jsonl'] }],
+      };
+      const picked = await (parent === null ? dialog.showOpenDialog(options) : dialog.showOpenDialog(parent, options));
+      file = picked.canceled ? undefined : picked.filePaths[0];
+    }
     if (file === undefined) return null;
     return importAny(tests, file, { outputRoot: projectFolder(raw?.project) });
   });
@@ -354,6 +361,7 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     return names.filter((name) => !name.startsWith('.')).sort().map((name) => ({ name, path: path.join(base, name) }));
   });
   ipcMain.handle(MODEL_TEST_CANCEL, (_event, raw: { id?: unknown }): Promise<ModelTestRecord> => tests.cancel(String(raw?.id ?? '')));
+  ipcMain.handle(MODEL_TEST_RETRY, (_event, raw: { id?: unknown }): Promise<ModelTestRecord> => tests.retry(String(raw?.id ?? '')));
   ipcMain.handle(MODEL_TEST_SCORE, async (_event, raw: { id?: unknown; label?: unknown }): Promise<ModelTestScoreView> =>
     scoreView(await record(raw?.id), raw?.label === 'b' ? 'b' : 'a'),
   );

@@ -24,6 +24,7 @@ import path from 'node:path';
 import type { AttemptBook } from '../attempts/index.ts';
 import { readQuota } from '../quota/index.ts';
 import { collectArtefact } from '../remote/collect.ts';
+import { readModelTestFolder, scoreRun } from './score.ts';
 import { checkCompat } from './compat.ts';
 import { buildEvalKernel, type FineTuneSpec, type KernelModel, type KernelSources } from './kernel.ts';
 import { formatHours } from '../../shared/quota.ts';
@@ -380,6 +381,60 @@ export class KaggleModelTests {
   // Imported results (K31) -------------------------------------------------------------------------
 
   /** An Inspect Robots log, scored by Kepler: it lands as a finished test beside the person's own. */
+  /**
+   * A finished run's own folder, opened here as a record, so the sweep it already saved can be read
+   * on screen. This is the way back for a job whose results exist but whose record says failed:
+   * Kaggle may not have the files any more, while this folder does. Nothing is scored by hand — the
+   * same reader the score view uses validates it, and a partial run is refused by its own sentence.
+   */
+  async importKeplerRun(folder: string): Promise<ModelTestRecord> {
+    /** The score view's own reader: it refuses a partial folder, a missing run.json and bad rows. */
+    const run = await readModelTestFolder(folder);
+    const config = run.receipt.config;
+    if (benchmarkById(config.benchmark.id) === null) throw new Error(`That run used a benchmark Kepler does not know (${String(config.benchmark.id)}).`);
+    const base = config.models.find((model) => model.label === 'a') ?? config.models[0];
+    if (base === undefined) throw new Error('That folder names no models, so there is nothing to score.');
+    /**
+     * The honesty gate: the base is scored now, against LeRobot's own counts, with the same rules
+     * the result panel uses. A folder whose numbers cannot be checked is refused here rather than
+     * imported as done and drawn blank.
+     */
+    const scored = await scoreRun(folder, base.label);
+    const now = this.now();
+    const { day, time } = stamp(now);
+    const named = config.runId !== undefined && /^mt-[A-Za-z0-9._-]{1,60}$/.test(config.runId) ? config.runId : null;
+    const id = named ?? `op-${day.replaceAll('-', '')}-${time.replaceAll('-', '')}-${createHash('sha256').update(folder + now.toISOString()).digest('hex').slice(0, 6)}`;
+    const existing = await this.get(id);
+    if (existing !== null && !FINAL_STATES.includes(existing.state)) {
+      throw new Error('Kepler is still following this run, so open its folder once it stops.');
+    }
+    const dataset = config.train?.dataset ?? run.receipt.training?.dataset ?? null;
+    const baseName = base.id.split('/').filter(Boolean).pop() ?? 'the base model';
+    const compareWith = dataset !== null && config.models.length >= 3 ? `${baseName} fine-tuned on ${dataset}` : null;
+    return this.put({
+      id,
+      request: {
+        modelId: base.id,
+        revision: base.revision,
+        benchmark: config.benchmark.id,
+        episodes: scored.episodes,
+        seed: config.seed,
+        /** Nothing ran here; the `run:` revision makes the surfaces say "Imported" rather than guess. */
+        runner: 'local',
+      },
+      compareWith,
+      state: 'done',
+      folder,
+      startedAt: now.toISOString(),
+      finishedAt: now.toISOString(),
+      line: 'Imported from a folder',
+      sentence: `This run's own folder was opened and read again: ${String(config.models.length)} checkpoint${config.models.length === 1 ? '' : 's'} across ${String(run.rows.length)} episode${run.rows.length === 1 ? '' : 's'}, scored from the rows and LeRobot's own counts. Nothing was re-run.`,
+      verified: false,
+      kaggle: null,
+      revisions: [`run:${path.basename(folder)}`],
+    });
+  }
+
   async importInspect(file: string, outputRoot?: string): Promise<ModelTestRecord> {
     const now = this.now();
     const { day, time } = stamp(now);
@@ -668,6 +723,36 @@ export class KaggleModelTests {
     }
     const open = runs.filter((run) => !FINAL_STATES.includes(run.state) && run.kaggle?.foreignId != null);
     return Promise.all(open.map((run) => this.poll(run.id)));
+  }
+
+  /**
+   * Ask again about a run that ended in a failure. A job can finish after Kepler stopped watching,
+   * and a file that did not arrive can arrive later; collection skips whatever is already on disk,
+   * so a second pass costs only the difference. Only a run with a remote job can be retried, and
+   * only one that is not already complete: those two refusals are terminal, not bad timing.
+   */
+  async retry(id: string): Promise<ModelTestRecord> {
+    const run = await this.get(id);
+    if (run === null) throw new Error(`there is no model test ${id}`);
+    /** Still moving: the poll loop already has it, so asking again would only duplicate the ask. */
+    if (!FINAL_STATES.includes(run.state)) return run;
+    if (run.kaggle === null || run.kaggle.foreignId === null) {
+      throw new Error('This test did not run on a remote machine, so there is nothing to fetch again. Open the folder it saved instead.');
+    }
+    if (run.state === 'done') throw new Error('This test is already complete; there is nothing to fetch.');
+    if (run.folder === null) throw new Error('This test has no folder to collect into, so it cannot be fetched again.');
+    const where = run.kaggle.slug.startsWith('ssh:') ? run.kaggle.slug.slice('ssh:'.length) : 'Kaggle';
+    const asking = await this.update(run, {
+      state: 'collecting',
+      line: `Asking ${where} again`,
+      sentence: `Kepler is asking ${where} whether the job finished and will keep every file that is already here, so only what is missing is fetched.`,
+    });
+    try {
+      return await this.pollOnce(asking.id);
+    } catch (error) {
+      const said = error instanceof Error ? error.message : String(error);
+      return this.update(asking, { state: 'failed', line: "Couldn't ask again", sentence: `${said}.` });
+    }
   }
 
   async cancel(id: string): Promise<ModelTestRecord> {

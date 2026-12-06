@@ -270,7 +270,10 @@ export interface ModelTestRequest {
 
 export type ModelTestState = 'checking' | 'queued' | 'running' | 'collecting' | 'done' | 'refused' | 'failed' | 'cancelled';
 
-/** The states a run cannot leave. A retry is a new run. */
+/**
+ * The states a run cannot leave by being polled. A person may ask a failed one again, which reopens
+ * its collection; a refused run has nothing to fetch.
+ */
 export const FINAL_STATES: readonly ModelTestState[] = ['done', 'refused', 'failed', 'cancelled'];
 
 export interface ModelTestRun {
@@ -470,7 +473,7 @@ export type Compatibility =
 export function ranWhere(run: { readonly id: string; readonly request: { readonly runner: ModelTestRunner; readonly host?: string | null; readonly benchmark: string }; readonly revisions: readonly string[] }): string {
   if (run.request.benchmark.startsWith('real:')) return 'Real robot';
   const first = run.revisions[0] ?? '';
-  if (/^(?:rw|ar|ir|ci)-/.test(run.id) || /^(?:rows|results|log):/.test(first)) return 'Imported';
+  if (/^(?:rw|ar|ir|ci)-/.test(run.id) || /^(?:rows|results|log|run):/.test(first)) return 'Imported';
   if (run.request.benchmark.startsWith('arena:') || run.request.benchmark.startsWith('inspect:')) return 'Imported';
   if (run.request.runner === 'kaggle') return 'Kaggle T4';
   if (run.request.runner === 'ssh') return run.request.host ?? 'your machine';

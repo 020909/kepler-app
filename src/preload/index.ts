@@ -933,6 +933,9 @@ const bridge: KeplerBridge = {
   modelTestCancel(request) {
     return ipcRenderer.invoke('kepler:model-test:cancel', request);
   },
+  modelTestRetry(request) {
+    return ipcRenderer.invoke('kepler:model-test:retry', request);
+  },
   modelTestScore(request) {
     return ipcRenderer.invoke('kepler:model-test:score', request);
   },

@@ -195,6 +195,19 @@ const LAUNCH_SCENES = {
   'launch-flag-list-1280x800': { size: [1280, 800], station: 'data', dataset: path.resolve('examples/datasets/ros2-arm-takes'), clicks: ['wait:3300'], rows: '.rail-station[data-station]', settle: 2500 },
   'launch-wall-1440x900': { size: [1440, 900], station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', 'li:nth-of-type(2) > .model-test-row[data-model-test-run-row]', 'wait:500'], rows: '.rail-station[data-station]', settle: 6000 },
   'launch-watch-chart-1440x900': { size: [1440, 900], station: 'train', params: { watch: 'demo', project: path.resolve('fixtures/demo') }, rows: '.rail-station[data-station]', settle: 2500 },
+  /**
+   * The real thing, not the fixture: the finished Kaggle fine-tune is imported from its own folder
+   * through the same bridge the Import results button calls, and its sweep is drawn from the rows.
+   */
+  'launch-watch-real-1440x900': {
+    size: [1440, 900],
+    station: 'evaluate',
+    modelTests: 'none',
+    importRun: path.join(os.homedir(), 'Desktop/kepler-refs/model-tests/kepler-mt-20261205-191758-d7a171'),
+    waitFor: '[data-model-test-sweep]',
+    rows: '.rail-station[data-station]',
+    settle: 6000,
+  },
   'launch-card-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', '[data-model-test-card]', 'wait:6000'], rows: '.rail-station[data-station]', settle: 1500 },
   'launch-card-compare-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', 'li:nth-of-type(2) > .model-test-row[data-model-test-run-row]', 'wait:3000', '[data-model-test-card]', 'wait:6000'], rows: '.rail-station[data-station]', settle: 1500 },
   'launch-first-launch-1280x800': { size: [1280, 800], rows: '[data-adopt] li', heading: '.adopt-title', adopt: true, settle: 4000 },
@@ -255,6 +268,8 @@ const SCENES = {
   /** K31: Compare with… open on a finished result. */
   'compare-pick-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'result', clicks: ['[data-model-test-compare-pick] > summary'], rows: '.rail-station[data-station]', settle: 4000 },
   'model-test-refused-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'refused', rows: '.rail-station[data-station]', settle: 3000 },
+  /** A failed remote run: the row that used to be a dead end now carries "Try again". */
+  'model-test-retry-1280x800': { size: [1280, 800], station: 'evaluate', modelTests: 'failed', rows: '[data-model-test-retry]', settle: 4000 },
   /**
    * The shell at 200%, which is the width question the zoom asks. The shell at 1280 and 1440 is
    * `station-loop-1280x800` and `station-loop-1440x900`: Home is the station the window opens on, so
@@ -441,6 +456,32 @@ const SCENES = {
     rows: '[data-histogram]',
     scrollTo: '[data-histogram]',
     settle: 5000,
+  },
+  /**
+   * The distributions under the light theme, which the first visual pass left uncaptured. Taller
+   * than 900 because the section is the last thing on a station whose table fills a 900-pixel
+   * frame: at 900 the bars were cut by the window's edge, and a cut chart is not a picture of one.
+   */
+  'light-pusht-data-stats-1440x1200': {
+    size: [1440, 1200],
+    station: 'data',
+    theme: 'light',
+    dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'),
+    clicks: ['wait:2500'],
+    waitFor: '[data-histogram]',
+    rows: '[data-histogram]',
+    scrollTo: '[data-histogram]',
+    settle: 5000,
+  },
+  /** The recording transport (play, step, time) under the light theme, on a ROS 2 recording. */
+  'light-ros2-transport-1440x900': {
+    size: [1440, 900],
+    station: 'visualise',
+    theme: 'light',
+    dataset: path.resolve('examples/datasets/ros2-arm-takes'),
+    waitFor: '[data-recording-frame]',
+    rows: '[data-recording-frame]',
+    settle: 6000,
   },
   /** evaluate with the real PushT dataset (206 episodes) from the conformance cache. */
   'pusht-evaluate-1440x900': { size: [1440, 900], station: 'evaluate', dataset: path.join(os.homedir(), 'Desktop/kepler-refs/datasets/lerobot-pusht'), rows: '.rail-station[data-station]', settle: 4000 },
@@ -1068,6 +1109,8 @@ async function seedModelTests(kind) {
           ? [{ ...base, id: 'mt-standin-compare', compareWith: 'lerobot/pi05_libero_finetuned_v044', state: 'done', folder: path.resolve('fixtures/model-test/standin-compare'), finishedAt: '2026-12-04T19:52:00.000Z', revisions: [...base.revisions, '7152f13e34c6c115d808aea0e5d08aca74eac14b'], line: 'Stopped early at 10 of 30', sentence: 'The comparison was decided early.' }]
           : kind === 'running'
             ? [{ ...base, id: 'mt-standin-running', kaggle: { ...base.kaggle, foreignId: null }, state: 'running', folder: path.resolve('fixtures/model-test/standin-single'), line: 'Running on Kaggle · seen 19:14', sentence: 'The job is running on a free T4.' }]
+            : kind === 'failed'
+              ? [{ ...base, id: 'mt-standin-failed', state: 'failed', folder: path.resolve('fixtures/model-test/standin-single'), finishedAt: '2026-12-04T20:40:00.000Z', line: '87 files did not arrive intact', sentence: 'Kepler refused the results because eval_info.json never arrived; a partial run is never scored.' }]
             : [{ ...base, id: 'mt-standin-refused', request: { ...base.request, modelId: 'lerobot/act_aloha_sim_transfer_cube_human', benchmark: 'pusht' }, kaggle: null, revisions: [], state: 'refused', folder: null, finishedAt: '2026-12-04T19:05:02.000Z', line: 'Expects a 14-number state', sentence: 'lerobot/act_aloha_sim_transfer_cube_human expects a robot state of 14 numbers and PushT gives 2, so it was trained for a different robot.' }];
   await mkdir(USER_DATA, { recursive: true });
   /** Atomically, as Kepler writes it: the app may be reading the store while the scene is seeded. */
@@ -1129,6 +1172,18 @@ async function capture(name) {
       });
     }
     await webContents.executeJavaScript('document.fonts.ready.then(() => true)');
+    /**
+     * A scene that photographs an imported real run: it calls the same bridge the Import results
+     * button calls, with a folder named here instead of a picker. The record that comes back is the
+     * product's own, read from that folder — the scene writes no fixture for the shot.
+     */
+    if (scene.importRun !== undefined) {
+      const imported = await webContents.executeJavaScript(
+        `window.kepler.modelTestImport({ project: null, folder: ${JSON.stringify(scene.importRun)} }).then((run) => (run === null ? null : run.id))`,
+      );
+      if (imported === null) throw new Error(`scene ${name}: the folder import returned no record`);
+      log(`scene ${name}: imported ${String(imported)}`);
+    }
     /**
      * How long the page is given to mount before the scene drives it. It is separate from `settle`
      * because a scene that photographs work in progress wants a *short* settle after its predicate
@@ -1217,10 +1272,20 @@ async function capture(name) {
     }
     /** A station taller than the window: the scene says which part of it the frame is of. */
     if (scene.scrollTo !== undefined) {
-      const scrolled = await webContents.executeJavaScript(
-        `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); if (e === null) return false; e.scrollIntoView({ block: 'center' }); return true; })()`,
-      );
+      /**
+       * The station's own scroll window is not always the document, and a section that arrives over
+       * the bridge changes the height under it after the first scroll. So the element is centred in
+       * every scrollable ancestor, twice, a beat apart — the first pass finds the window, the second
+       * keeps the element in the middle once the content above it has settled.
+       */
+      const place = `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); if (e === null) return false; const go = () => { e.scrollIntoView({ block: 'center' }); for (let n = e.parentElement; n !== null; n = n.parentElement) { if (n.scrollHeight > n.clientHeight + 4) { const r = e.getBoundingClientRect(); const b = n.getBoundingClientRect(); n.scrollTop += r.top - b.top - (n.clientHeight - r.height) / 2; } } }; go(); return true; })()`;
+      const scrolled = await webContents.executeJavaScript(place);
       if (!scrolled) log(`no element to scroll to: ${scene.scrollTo}`);
+      await sleep(700);
+      if (scrolled) {
+        await webContents.executeJavaScript(place);
+        await sleep(500);
+      }
       await sleep(SETTLE_MS);
     }
     if (scene.settings === true) {

@@ -849,13 +849,15 @@ export interface KeplerBridge {
   modelTestShare?(request: { readonly id: string }): Promise<{ readonly line: string; readonly sentence: string; readonly folder: string } | null>;
   /** K31: the team's shared folder; `pick` asks for one, `clear` forgets it. */
   teamFolder?(request?: { readonly pick?: boolean; readonly clear?: boolean }): Promise<{ readonly folder: string | null }>;
-  /** K31: score an Inspect Robots log with Kepler's statistics; null when the picker is cancelled. */
-  modelTestImport?(request: { readonly project: string | null }): Promise<ModelTestRecord | null>;
+  /** K31: import results — a finished Kepler run folder, rows, an arena experiment or an Inspect log; null when cancelled. */
+  modelTestImport?(request: { readonly project: string | null; readonly folder?: string }): Promise<ModelTestRecord | null>;
   /** K31: example datasets Kepler ships (ROS 2 recordings), by absolute path. */
   exampleDatasets?(): Promise<{ readonly name: string; readonly path: string }[]>;
   /** K31 (DX-D3): the real results Kepler ships; ids start with `example-`. */
   modelTestExamples?(): Promise<ModelTestRecord[]>;
   modelTestCancel(request: { readonly id: string }): Promise<ModelTestRecord>;
+  /** K31: ask a failed remote run again, collecting only the files that are still missing. */
+  modelTestRetry?(request: { readonly id: string }): Promise<ModelTestRecord>;
   modelTestScore(request: { readonly id: string; readonly label?: 'a' | 'b' }): Promise<ModelTestScoreView>;
   modelTestCompare(request: { readonly first: string; readonly second?: string }): Promise<Comparison>;
   modelTestSign(request: { readonly id: string; readonly label?: 'a' | 'b' }): Promise<SignedModelTest>;

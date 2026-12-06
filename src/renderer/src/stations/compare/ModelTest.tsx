@@ -534,9 +534,12 @@ export function ModelTestRuns(props: {
   );
 }
 
-export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly onCompare: (modelId: string) => void; readonly others?: readonly ModelTestRecord[] }): JSX.Element {
+export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly onCompare: (modelId: string) => void; readonly others?: readonly ModelTestRecord[]; readonly onRetried?: () => void }): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const { run } = props;
+  /** A failed remote run can be asked again: the job may have finished after Kepler stopped. */
+  const [retrying, setRetrying] = useState(false);
+  const [retryNote, setRetryNote] = useState<string | null>(null);
   const [view, setView] = useState<ModelTestScoreView | null>(null);
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -837,6 +840,30 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
         <div className="model-test-stage" data-model-test-stage={run.state}>
           <p className="model-test-headline" title={run.sentence}>{run.line}</p>
           <p className="model-test-sentence" title={run.sentence}>{run.sentence}</p>
+          {/** Only a run that stopped, on a machine that still has the job, can be asked again. */}
+          {(run.state === 'failed' || run.state === 'cancelled') && run.kaggle !== null && run.kaggle.foreignId !== null && run.folder !== null && typeof bridge?.modelTestRetry === 'function' ? (
+            <button
+              type="button"
+              className="model-test-pill"
+              data-model-test-retry
+              disabled={retrying}
+              title="Ask the machine that ran it whether the job finished, and collect only the files that did not arrive the first time"
+              onClick={() => {
+                setRetrying(true);
+                setRetryNote(null);
+                void bridge!
+                  .modelTestRetry!({ id: run.id })
+                  .then(() => props.onRetried?.())
+                  .catch((error: unknown) => setRetryNote(refusalSentence(error)))
+                  .finally(() => setRetrying(false));
+              }}
+            >
+              {retrying ? 'Asking…' : 'Try again'}
+            </button>
+          ) : null}
+          {retryNote === null ? null : (
+            <p className="model-test-faults" data-model-test-retry-note title={retryNote}>{retryNote}</p>
+          )}
         </div>
       ) : null}
 
