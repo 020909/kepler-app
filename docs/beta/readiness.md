@@ -1,6 +1,6 @@
 # Is Kepler ready for the private beta? (5 Dec 2026, evening; updated at night)
 
-**Builds on disk (6 Dec):** both dmgs are rebuilt from `c2c2b7d7d` on a clean tree — Apple Silicon 183,112,542 bytes, Intel 191,493,180 bytes — and `site/index.html` quotes each one's SHA-256. The hashes are written on that page and nowhere else, so there is one place to correct them; the sizes above are those files' own. `docs/beta/README.md` names the build a tester should quote.
+**Builds on disk (6 Dec):** both dmgs are rebuilt from `7d1d17d56` on a clean tree — Apple Silicon 183,146,852 bytes, Intel 191,489,705 bytes — and `site/index.html` quotes each one's SHA-256. The hashes are written on that page and nowhere else, so there is one place to correct them; the sizes above are those files' own. `docs/beta/README.md` names the build a tester should quote.
 
 **Verdict:** ready for 2–3 friendly labs this week. It is not yet the S-tier, post-it-on-X product, and inviting 10 people now would spend first impressions on rough edges that are listed below. Plan: first wave of 2–3 → fix what they hit → second wave of 5–7 with the shareable pieces in place.
 
