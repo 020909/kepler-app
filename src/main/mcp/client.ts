@@ -168,7 +168,12 @@ export class McpConnection {
       if ((spec.url ?? '').trim() === '') {
         return mcpRefused('no-url', `${spec.name} has no URL; add the endpoint its author published, for example https://huggingface.co/mcp.`);
       }
-      transport = new StreamableHTTPClientTransport(new URL(spec.url!));
+      /** A parsed keychain value is in `spec.env`; a hosted server that needs a bearer token gets it here. */
+      const authorization = spec.env?.['Authorization']?.trim();
+      transport = new StreamableHTTPClientTransport(
+        new URL(spec.url!),
+        authorization === undefined || authorization === '' ? {} : { requestInit: { headers: { Authorization: authorization } } },
+      );
     }
 
     const client = new Client({ name: options.clientName ?? CLIENT_NAME, version: options.clientVersion ?? CLIENT_VERSION }, { capabilities: {} });

@@ -121,6 +121,8 @@ export interface McpPreset {
   readonly args?: readonly string[];
   /** A prerequisite the registry checks before it writes the server; a failed check adds nothing. */
   readonly preflight?: 'ros2' | 'kepler';
+  /** The hosted server needs a bearer token the person pastes; it goes to the keychain, never to the file. */
+  readonly needsKey?: boolean;
 }
 
 /**
@@ -175,7 +177,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     name: 'Weights & Biases',
     transport: 'http',
     url: 'https://mcp.withwandb.com/mcp',
-    description: 'Query W&B runs, sweeps, traces and reports. Needs a W&B API key; the hosted server is W&B’s own.',
+    description: 'Query W&B runs, sweeps, traces and reports. Paste a W&B API key when adding it; the key goes to the keychain, not the server file.',
+    needsKey: true,
   },
   {
     id: 'mlflow',

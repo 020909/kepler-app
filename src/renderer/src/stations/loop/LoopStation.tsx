@@ -571,7 +571,7 @@ export function LoopStation(): JSX.Element {
                   className="loop-model-pill loop-lanes"
                   data-loop-lanes={lanes ? 'on' : 'off'}
                   aria-pressed={lanes}
-                  title={lanes ? 'Four lanes: data curator, simulation auditor, evaluation judge, patch architect' : 'Ask one agent; press to ask four lanes instead'}
+                  title={lanes ? 'Four lanes, two at a time: data curator, simulation auditor, evaluation judge, patch architect' : 'Ask one agent; press to ask four lanes instead'}
                   onClick={() => setLanes((current) => !current)}
                 >
                   <span>{lanes ? '4 lanes' : '1 lane'}</span>

@@ -125,7 +125,12 @@ export function startCoordinatedRun(request: CoordinatedStartRequest, deps: Coor
     parallel,
   });
 
-  /** One pool for the whole investigation, split into a per-lane round allowance that fits inside it. */
+  /**
+   * One pool for the whole investigation. The rounds are not split per lane: a lane that needs the
+   * pool's last round may take it, and a lane that finds the pool empty ends with the pool's own
+   * sentence. Splitting the rounds as well would make the pool unable to bind first, so the pool is
+   * the only iteration ceiling and `tests/operation-coordinator.test.ts` fails if it is removed.
+   */
   const totalRounds = deps.limits?.iterations ?? OPERATION_LIMITS.iterations;
   const budget = new RunBudget({
     iterations: totalRounds,
@@ -133,15 +138,15 @@ export function startCoordinatedRun(request: CoordinatedStartRequest, deps: Coor
     ms: COORDINATED_LIMITS.ms,
     ...(deps.millis === undefined ? {} : { now: deps.millis }),
   });
-  const perLaneRounds = Math.max(1, Math.floor(totalRounds / roles.length));
   const results: (OperationLaneResult | null)[] = roles.map(() => null);
   const handles = new Map<number, ReturnType<typeof startOperationRun>>();
-  const started = new Set<number>();
+  /** Lanes stopped while they were still queued; a running lane is stopped through its handle. */
+  const stopped = new Set<number>();
 
   const runLane = async (index: number): Promise<void> => {
     const roleId = roles[index]!;
     const role = roleOf(roleId);
-    if (controller.signal.aborted) {
+    if (controller.signal.aborted || stopped.has(index)) {
       results[index] = {
         index,
         role: roleId,
@@ -173,7 +178,7 @@ export function startCoordinatedRun(request: CoordinatedStartRequest, deps: Coor
         signal: controller.signal,
         role,
         laneIndex: index,
-        limits: { ...(deps.limits ?? {}), iterations: perLaneRounds },
+        ...(deps.limits === undefined ? {} : { limits: deps.limits }),
         ...(deps.onEntry === undefined ? {} : { onEntry: deps.onEntry }),
         ...(deps.approve === undefined ? {} : { approve: deps.approve }),
         ...(deps.onDelta === undefined ? {} : { onDelta: deps.onDelta }),
@@ -181,7 +186,6 @@ export function startCoordinatedRun(request: CoordinatedStartRequest, deps: Coor
       },
     );
     handles.set(index, handle);
-    started.add(index);
     const lane = await handle.done;
     const last = lane.entries.filter((entry) => entry.kind === RUN_END_KIND).at(-1);
     results[index] = {
@@ -237,12 +241,17 @@ export function startCoordinatedRun(request: CoordinatedStartRequest, deps: Coor
       if (!controller.signal.aborted) controller.abort();
     },
     cancelLane: (index: number): boolean => {
+      if (!Number.isInteger(index) || index < 0 || index >= roles.length) return false;
+      if (results[index] !== null) return false;
       const handle = handles.get(index);
-      if (handle === undefined) return false;
-      handle.cancel();
+      if (handle !== undefined) {
+        handle.cancel();
+        return true;
+      }
+      /** A queued lane has no handle yet; it must not start after its Stop was pressed. */
+      stopped.add(index);
       return true;
     },
   };
 }
 
-export { laneResultsOf };

@@ -1,10 +1,11 @@
 /**
  * The skills channels and the agent's `run_skill` tool, from one library.
  *
- * The channels are two reads; the tool is the third door and it calls the same `read`, so a skill the
- * settings list cannot find is a skill the agent cannot run and the two say the same sentence. No
- * channel writes: a skill is a file a person edits in their editor, and a settings form that rewrote
- * one would be a second, quieter way to change a procedure.
+ * The reads and the tool call the same `read`, so a skill the settings list cannot find is a skill
+ * the agent cannot run and the two say the same sentence. The install/remove channels are the only
+ * writers: they write a pack's or a reviewed URL's text into `~/.kepler/skills` and record it in the
+ * manifest, and Remove deletes only what that manifest claims. A skill a person wrote is never
+ * rewritten; installing over an unclaimed folder is refused by name.
  */
 import type { IpcMain } from 'electron';
 import type {

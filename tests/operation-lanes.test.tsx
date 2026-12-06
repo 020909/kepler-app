@@ -128,6 +128,18 @@ describe('a coordinated investigation in the thread', () => {
     expect(lanes[0]?.textContent).toContain('Data curator');
   });
 
+  it('names every planned lane failed when the investigation cannot start at all', async () => {
+    (window as unknown as { kepler: { operationInvestigate: () => Promise<never> } }).kepler.operationInvestigate = async () => {
+      throw new Error('the coordinator is offline');
+    };
+    await mount();
+    await investigate();
+
+    const lanes = [...container.querySelectorAll('[data-operation-lane]')];
+    expect(lanes.map((lane) => lane.getAttribute('data-lane-state'))).toEqual(['failed', 'failed', 'failed', 'failed']);
+    expect(container.textContent).toContain('the coordinator is offline');
+  });
+
   it('follows one lane live, keeps its calls under it, and stops only that lane', async () => {
     await mount();
     await investigate();

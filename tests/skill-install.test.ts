@@ -165,6 +165,22 @@ describe('a SKILL.md from GitHub', () => {
     expect(view.installed).toEqual([expect.objectContaining({ id: 'github-pick', source: 'url' })]);
   });
 
+  it('refuses a redirect that leaves HTTPS, even when the host is still GitHub', async () => {
+    const user = await folder('kepler-url-user-');
+    const fetch = (async () => ({
+      ok: true,
+      status: 200,
+      url: 'http://github.com/lab/skills/raw/main/SKILL.md',
+      headers: new Headers(),
+      text: async () => SAMPLE,
+    })) as unknown as typeof fetch;
+    const review = await new SkillInstaller({ user, fetch }).reviewUrl('https://github.com/lab/skills/blob/main/skills/github-pick/SKILL.md');
+    expect(review.ok).toBe(false);
+    if (review.ok) return;
+    expect(review.sentence).toContain('HTTPS only');
+    expect(await readdir(user).catch(() => [] as string[])).toEqual([]);
+  });
+
   it('refuses to install a URL that was never reviewed', async () => {
     const user = await folder('kepler-url-user-');
     const { fetch, calls } = fetchOnce(SAMPLE);

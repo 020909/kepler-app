@@ -31,6 +31,9 @@ import { PACK_SOURCE, SKILL_PACKS, SKILL_URL_LIMIT, packById } from '../../share
 /** The manifest's file name, beside the installed folders rather than inside one. */
 export const SKILL_MANIFEST = 'manifest.json';
 
+/** A review that cannot answer in fifteen seconds is not a preview; it is a hung button. */
+const SKILL_URL_TIMEOUT_MS = 15_000;
+
 interface Manifest {
   readonly version: 1;
   readonly skills: readonly InstalledSkillView[];
@@ -95,18 +98,30 @@ export class SkillInstaller {
       }
       parsed.push({ id: one.id, text: one.text, skill: skill.value });
     }
-    for (const one of parsed) {
-      const target = this.#target(one.id);
-      if (!target.ok) return target;
-      await mkdir(target.path, { recursive: true });
-      await this.#writeAtomic(target.path, one.text);
+    const written: string[] = [];
+    let next: InstalledSkillView[];
+    try {
+      for (const one of parsed) {
+        const target = this.#target(one.id);
+        if (!target.ok) {
+          await this.#rollback(written);
+          return target;
+        }
+        await mkdir(target.path, { recursive: true });
+        await this.#writeAtomic(target.path, one.text);
+        written.push(target.path);
+      }
+      const installedAt = this.#now().toISOString();
+      next = [
+        ...manifest.skills.filter((one) => !pack.skills.some((skill) => skill.id === one.id)),
+        ...parsed.map((one) => ({ id: one.id, title: one.skill.title, source: PACK_SOURCE, pack: pack.id, installedAt })),
+      ];
+      await this.#writeManifest(next);
+    } catch (error) {
+      /** A half-installed pack is not installed: the folders this call wrote are removed, so a retry is clean. */
+      await this.#rollback(written);
+      throw error;
     }
-    const installedAt = this.#now().toISOString();
-    const next: InstalledSkillView[] = [
-      ...manifest.skills.filter((one) => !pack.skills.some((skill) => skill.id === one.id)),
-      ...parsed.map((one) => ({ id: one.id, title: one.skill.title, source: PACK_SOURCE, pack: pack.id, installedAt })),
-    ];
-    await this.#writeManifest(next);
     const first = parsed[0];
     return first === undefined
       ? { ok: false, sentence: `the pack \`${packId}\` has no skills, so nothing was written.` }
@@ -182,11 +197,22 @@ export class SkillInstaller {
     await mkdir(target.path, { recursive: true });
     await this.#writeAtomic(target.path, cached.text);
     const installedAt = this.#now().toISOString();
-    await this.#writeManifest([
-      ...manifest.skills.filter((one) => one.id !== cached.review.id),
-      { id: cached.review.id, title: cached.review.title, source: 'url', url: cached.review.url, installedAt },
-    ]);
+    try {
+      await this.#writeManifest([
+        ...manifest.skills.filter((one) => one.id !== cached.review.id),
+        { id: cached.review.id, title: cached.review.title, source: 'url', url: cached.review.url, installedAt },
+      ]);
+    } catch (error) {
+      /** The folder is removed if the manifest cannot name it, else Remove would refuse a file this app wrote. */
+      await this.#rollback([target.path]);
+      throw error;
+    }
     return { ok: true, id: cached.review.id, title: cached.review.title, path: target.path };
+  }
+
+  /** Remove the folders one failed install wrote; a failure here is not worth masking the original. */
+  async #rollback(paths: readonly string[]): Promise<void> {
+    for (const one of paths) await rm(one, { recursive: true, force: true }).catch(() => undefined);
   }
 
   /** A resolved folder for one id, or the sentence that stops a traversal before it starts. */
@@ -248,15 +274,18 @@ export class SkillInstaller {
   async #fetchSkill(url: string): Promise<{ readonly ok: true; readonly id: string; readonly text: string } | { readonly ok: false; readonly sentence: string }> {
     let response: Response;
     try {
-      response = await this.#fetch(url, { redirect: 'follow' });
+      response = await this.#fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(SKILL_URL_TIMEOUT_MS) });
     } catch (error) {
       return { ok: false, sentence: `the URL could not be fetched: ${error instanceof Error ? error.message : String(error)}` };
     }
     if (!response.ok) return { ok: false, sentence: `the URL answered ${String(response.status)}, so no skill was read.` };
     if (response.url !== '') {
-      const final = hostOf(response.url);
-      if (final !== 'raw.githubusercontent.com' && final !== 'github.com') {
-        return { ok: false, sentence: `the URL redirected to ${final ?? 'an unreadable host'}, which is not GitHub, so nothing was read.` };
+      const final = new URL(response.url);
+      if (final.protocol !== 'https:') {
+        return { ok: false, sentence: `the URL redirected to ${final.protocol} on ${final.host || 'an unreadable host'}; a skill is read over HTTPS only, so nothing was read.` };
+      }
+      if (hostOf(final.href) !== 'raw.githubusercontent.com' && hostOf(final.href) !== 'github.com') {
+        return { ok: false, sentence: `the URL redirected to ${hostOf(final.href) ?? 'an unreadable host'}, which is not GitHub, so nothing was read.` };
       }
     }
     const length = Number(response.headers.get('content-length') ?? '0');

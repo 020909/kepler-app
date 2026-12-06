@@ -27,6 +27,29 @@
   gap: var(--space-4);
 }
 
+/* A hosted preset's key sits beside its Add: one press cannot send a token the person did not type. */
+.tools-preset-add {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tools-preset-key {
+  width: 132px;
+  height: 28px;
+  padding: 0 var(--space-8);
+  border: var(--border) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-caption);
+}
+
+.tools-preset-key::placeholder {
+  color: var(--mute);
+}
+
 .tools-refusal {
   margin: var(--space-4) 0 0;
   color: var(--fail);

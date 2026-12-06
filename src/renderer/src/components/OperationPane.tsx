@@ -487,7 +487,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
         prompt,
         root,
         roles: OPERATION_ROLE_IDS,
-        parallel: false,
+        parallel: true,
         history: turns.map(({ prompt: asked, answer }) => ({ prompt: asked, answer })),
         approvals,
       })
@@ -497,8 +497,11 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
         setLanes((current) => current.map((lane) => (lane.runId === '' ? { ...lane, runId: `${started.id}:lane-${String(lane.index)}` } : lane)));
       })
       .catch((error: unknown) => {
+        const sentence = refusalSentence(error);
         setState('failed');
-        setNote(refusalSentence(error));
+        setNote(sentence);
+        /** A failed start has no parent end row to settle the plan, so every waiting lane is named failed here. */
+        setLanes((current) => current.map((lane) => (lane.state === 'waiting' ? { ...lane, state: 'failed' as const, answer: sentence } : lane)));
       });
   }, [draft, root, turns, approvals]);
 

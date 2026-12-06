@@ -3,7 +3,7 @@
  *
  * Reading is deliberately total: a folder that is not a skill, a `SKILL.md` that will not parse and a
  * file that is not readable each become a refusal beside the list rather than a throw that hides the
- * skills that are fine. A person with one broken skill should still see the other four.
+ * skills that are fine. A person with one broken skill should still see the other eleven.
  *
  * The built-ins are compiled in, so the list works on a first launch with no folders at all; the two
  * folder roots are read when a call asks for them, because a project opens and closes while the

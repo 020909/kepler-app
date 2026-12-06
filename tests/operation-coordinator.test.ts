@@ -123,8 +123,8 @@ const deps = (provider: AgentProvider, extra: Record<string, unknown> = {}) => (
 });
 
 describe('the coordinator', () => {
-  it('splits one round budget across the lanes and stops when it is spent', async () => {
-    /** Every lane keeps asking for one read, so only the pool can end the run. */
+  it('stops the whole investigation when the shared round pool is spent, not once per lane', async () => {
+    /** Every lane keeps asking for one read, so without one shared pool each lane would get two rounds. */
     const provider = new LaneProvider(() => ({
       text: '',
       toolCalls: [{ id: `c${String(calls)}`, name: 'inspect_dataset', arguments: { root: workspace } }],
@@ -135,11 +135,13 @@ describe('the coordinator', () => {
     );
     const run = await started.done;
 
-    // Two lanes, two shared rounds: no lane may draw more than its half, and the pool cannot overdraw.
+    // The first lane takes both rounds; the second finds the pool empty and starts no generation.
+    // Without the shared pool this would be four turns, two per lane, and still "capped".
     expect(provider.turns).toBe(2);
     expect(calls).toBe(2);
     expect(run.state).toBe('capped');
     expect(run.lanes.map((lane) => lane.role)).toEqual(['data-curator', 'sim-auditor']);
+    expect(run.lanes.map((lane) => lane.calls)).toEqual([2, 0]);
     expect(run.lanes.every((lane) => lane.state === 'capped')).toBe(true);
     // Each lane's own record exists, and the parent points at it.
     for (const lane of run.lanes) {
@@ -170,6 +172,24 @@ describe('the coordinator', () => {
     const own = readCoordinatedRun(transcript, lane.runId)!;
     const refusal = own.entries.find((entry) => entry.kind === 'operation' && entry.data['outcome'] === 'refused');
     expect(String(refusal?.data['refusal'])).toContain('Data curator lane has no tool called `test_model`');
+  });
+
+  it('stops a lane that is still queued, without waiting for the running lane', async () => {
+    const provider = new LaneProvider(() => ({ text: 'never reached', toolCalls: [] }), 5_000);
+    const started = startCoordinatedRun(
+      { prompt: 'Stop the second job', root: workspace, roles: ['data-curator', 'sim-auditor', 'eval-judge'] },
+      deps(provider),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(started.cancelLane(1)).toBe(true);
+    started.cancel();
+    const run = await started.done;
+
+    expect(run.lanes[1]?.state).toBe('cancelled');
+    expect(run.lanes[1]?.answer).toContain('stopped before this lane ran');
+    // A position that does not exist, or one that already ended, is not a stop.
+    expect(started.cancelLane(9)).toBe(false);
+    expect(started.cancelLane(0)).toBe(false);
   });
 
   it('cascades one stop to every lane, including the one waiting its turn', async () => {
@@ -236,7 +256,6 @@ describe('the coordinator', () => {
 
   it('merges in the order the lanes were planned, not the order they finished', async () => {
     const finished: string[] = [];
-    let second = 0;
     const provider = new LaneProvider(
       (turn, lane) => {
         // The second lane answers at once; the first one is held by a delay in its own call.
@@ -246,8 +265,6 @@ describe('the coordinator', () => {
             resolve({ text: 'Data curator found four episodes.', toolCalls: [] });
           }, 80));
         }
-        second += 1;
-        void second;
         finished.push(lane);
         return { text: 'Simulation auditor found one divergence.', toolCalls: [] };
       },

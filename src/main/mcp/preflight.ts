@@ -12,8 +12,10 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import type { McpPreset } from '../../shared/mcp.ts';
 
-export type McpPreflight = 'ros2' | 'kepler';
+/** The prerequisite names live on the preset shape, so a preset cannot declare one this module cannot check. */
+export type McpPreflight = NonNullable<McpPreset['preflight']>;
 
 /** Whether a command answers at all; a non-zero exit still means it exists. */
 function answers(command: string, args: readonly string[], ms = 5_000): Promise<boolean> {

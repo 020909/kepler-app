@@ -27,12 +27,15 @@ type McpList = {
     readonly description?: string;
     readonly command?: string;
     readonly args?: readonly string[];
+    readonly needsKey?: boolean;
   }[];
 };
 
 export function McpSection(): JSX.Element {
   const [list, setList] = useState<McpList | null>(null);
   const [refusal, setRefusal] = useState<{ id: string; sentence: string } | null>(null);
+  /** A hosted preset's token, held only until its Add is pressed; the main process puts it in the keychain. */
+  const [presetKey, setPresetKey] = useState('');
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   /** The open project: the filesystem connector is scoped to it and to nothing wider. */
   const projectRoot = useWorkbench((state) => state.root);
@@ -114,33 +117,62 @@ export function McpSection(): JSX.Element {
               }
               description={<span className="tools-meta clamp-1" title={preset.url}>{preset.description ?? preset.url}</span>}
               control={
-                <Button
-                  size="sm"
-                  variant="outline"
-                  type="button"
-                  data-mcp-add={preset.id}
-                  disabled={preset.command !== undefined && projectRoot === null}
-                  title={preset.command !== undefined && projectRoot === null ? 'Open a folder first: this server is scoped to it' : undefined}
-                  onClick={() =>
-                    act(
-                      preset.id,
-                      bridge!.mcpSave(
-                        preset.transport === 'stdio' && preset.command !== undefined
-                          ? {
-                              name: preset.name,
-                              transport: 'stdio',
-                              command: preset.command,
-                              args: (preset.args ?? []).map((arg) => (arg === '{root}' ? (projectRoot ?? '') : arg)),
-                              preset: preset.id,
-                              enabled: projectRoot !== null,
-                            }
-                          : { name: preset.name, transport: preset.transport, url: preset.url, preset: preset.id, enabled: true },
-                      ),
-                    )
-                  }
-                >
-                  Add
-                </Button>
+                <span className="tools-preset-add">
+                  {preset.needsKey === true ? (
+                    <input
+                      className="tools-preset-key"
+                      data-mcp-key={preset.id}
+                      type="password"
+                      autoComplete="off"
+                      aria-label={`${preset.name} API key`}
+                      placeholder="API key"
+                      value={presetKey}
+                      onChange={(event) => setPresetKey(event.target.value)}
+                    />
+                  ) : null}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    data-mcp-add={preset.id}
+                    disabled={(preset.command !== undefined && projectRoot === null) || (preset.needsKey === true && presetKey.trim() === '')}
+                    title={
+                      preset.command !== undefined && projectRoot === null
+                        ? 'Open a folder first: this server is scoped to it'
+                        : preset.needsKey === true && presetKey.trim() === ''
+                          ? 'Paste the key first: the hosted server rejects an unauthenticated call'
+                          : undefined
+                    }
+                    onClick={() => {
+                      const key = presetKey.trim();
+                      setPresetKey('');
+                      act(
+                        preset.id,
+                        bridge!.mcpSave(
+                          preset.transport === 'stdio' && preset.command !== undefined
+                            ? {
+                                name: preset.name,
+                                transport: 'stdio',
+                                command: preset.command,
+                                args: (preset.args ?? []).map((arg) => (arg === '{root}' ? (projectRoot ?? '') : arg)),
+                                preset: preset.id,
+                                enabled: projectRoot !== null,
+                              }
+                            : {
+                                name: preset.name,
+                                transport: preset.transport,
+                                url: preset.url,
+                                preset: preset.id,
+                                enabled: true,
+                                ...(preset.needsKey === true ? { secrets: { Authorization: `Bearer ${key}` } } : {}),
+                              },
+                        ),
+                      );
+                    }}
+                  >
+                    Add
+                  </Button>
+                </span>
               }
             >
               {refusal?.id === preset.id ? <p className="tools-refusal" role="alert">{refusal.sentence}</p> : null}
