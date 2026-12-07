@@ -1,9 +1,9 @@
 scene: stranger-replay-1280x800-light
 image: docs/captures/stranger-replay-1280x800-light.png
 pixels: 1280x800
-sha256: abab3d9fc416defdc61d0543b61b9da075b6f1ba457930b68aa4a33fc99c5027
-frame: 544 distinct colours, 45.1% dominant
-taken: 2026-12-07T01:20:54.857Z
+sha256: b4ef7b44f84af22d526bad7f868b021ae13e29ed2de2feeb740e31aa5515a85f
+frame: 552 distinct colours, 43.6% dominant
+taken: 2026-12-07T02:40:08.232Z
 
 title: Kepler
 station: data

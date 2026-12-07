@@ -628,6 +628,20 @@
   flex: 1;
 }
 
+/* SSH host and Slurm resources get their own rows; inside the switch row they were clipped. */
+.model-test-ssh-fields {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.model-test-ssh-fields .model-test-host {
+  width: 100%;
+}
+
+.model-test-ssh-note {
+  min-width: 0;
+}
+
 /* K31: Import results… beside Test a model. */
 .evaluate-pills {
   display: inline-flex;

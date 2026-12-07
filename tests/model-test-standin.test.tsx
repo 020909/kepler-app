@@ -47,6 +47,9 @@ describe('the model-test stand-ins', () => {
     const badge = container.querySelector('[data-standin-surface="ssh-slurm"] [data-standin="unverified"]');
     expect(badge?.textContent).toBe(STANDIN_TEXT);
     expect(badge?.getAttribute('title')).toContain('stand-in machine');
+    const fields = container.querySelector('[data-model-test-ssh-fields]');
+    expect(fields?.querySelector('[aria-label="SSH host"]')).not.toBeNull();
+    expect(fields?.querySelector('[data-model-test-slurm]')).not.toBeNull();
   });
 
   it('badges the GR00T protocol before the choice, not only after it', async () => {

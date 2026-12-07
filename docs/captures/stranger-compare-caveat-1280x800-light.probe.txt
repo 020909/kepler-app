@@ -1,0 +1,67 @@
+scene: stranger-compare-caveat-1280x800-light
+image: docs/captures/stranger-compare-caveat-1280x800-light.png
+pixels: 1280x800
+sha256: 7f74f2c4b735fdeef6414e954f0d9a2f89001ee6f3be38f7d7dc8c01440e897d
+frame: 710 distinct colours, 51.5% dominant
+taken: 2026-12-07T02:16:30.685Z
+
+title: Kepler
+station: evaluate
+surface-state: null
+heading: Evaluate
+subheading: null
+rows: 9
+dataset id: null
+error file: null
+error sentence: 
+text length: 1365
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Evaluate
+canvas: 896x756 at 308,44
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: null — word null
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: 1 × In 4 of 50 episodes the simulator moved the T on its own (4 spawned inside the T); those episodes are shown separately and the score is given both with and with
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
+horizontal overflow: 0px
+console errors: 0

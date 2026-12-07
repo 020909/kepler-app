@@ -52,7 +52,7 @@
 
 .deploy-item {
   display: grid;
-  grid-template-columns: 16px 112px 1fr;
+  grid-template-columns: 16px 112px minmax(0, 1fr);
   gap: var(--space-8);
   align-items: baseline;
   font-size: var(--type-micro);
@@ -72,7 +72,10 @@
 }
 
 .deploy-item-sentence {
+  min-width: 0;
   color: var(--mute);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .deploy-action,
@@ -183,9 +186,9 @@
 }
 
 .deploy-steps :is(.deploy-sentence, .deploy-meta, .deploy-item-sentence) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .deploy-steps .deploy-heading {

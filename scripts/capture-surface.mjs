@@ -264,12 +264,29 @@ const STRANGER_SCENES = Object.fromEntries(
     ['inspect', { station: 'data', dataset: path.resolve('examples/datasets/sample-pusht'), clicks: ['wait:5000', '[data-inspect-open-episode="5"]', 'wait:7000'], settle: 4000, subject: '[data-inspect-media]' }],
     ['replay', { station: 'data', dataset: path.resolve('examples/datasets/sample-pusht'), clicks: ['wait:5000', '[data-inspect-open-episode="5"]', 'wait:7000', '[data-nearest-run]', 'wait:9000'], settle: 4000, scrollTo: '[data-synced-replay]', scrollAlign: 'start', subject: '[data-synced-replay]' }],
     ['compare', { station: 'evaluate', modelTests: 'compare', clicks: ['wait:5000'], settle: 5000, subject: '[data-model-test-export-html]' }],
+    ['compare-caveat', { station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', 'li:nth-of-type(2) > .model-test-row[data-model-test-run-row]', 'wait:500'], waitFor: '[data-model-test-caveat]', settle: 5000, subject: '[data-model-test-caveat]' }],
+    ['audit', { station: 'data', dataset: path.resolve('examples/datasets/sample-pusht'), clicks: ['wait:5000'], waitFor: '.data-audit-table', settle: 3000, scrollTo: '.data-audit-table', scrollAlign: 'start', subject: '.data-audit-table' }],
+    ['lanes', { station: 'loop', clicks: ['wait:1800', '[data-loop-intent-option="ask"]', '[data-loop-lanes]'], typeInto: ['#loop-sentence', 'Compare the episode failures with the clean demonstrations', 'submit'], afterSubmit: 22000, waitFor: '[data-operation-lane="3"]', settle: 2500, subject: '[data-operation-lanes="4"]' }],
+    ['badge-deploy', { station: 'train', trainView: 'deploy', params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') }, clicks: ['wait:3000'], waitFor: '.standin-badge', settle: 2500, subject: '.standin-badge' }],
+    ['badge-record', { station: 'record', params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') }, clicks: ['[data-rig-connect]'], waitFor: '.standin-badge', settle: 1500, subject: '.standin-badge' }],
+    ['badge-ssh', { station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', '[data-model-test-open] > summary', 'wait:1600', '[data-model-test-model="lerobot/smolvla_libero"]', 'wait:3000', '[data-model-test-runner="ssh"]', 'wait:1200'], waitFor: '[data-standin-surface="ssh-slurm"]', settle: 2000, scrollTo: '.model-test-run', subject: '[data-standin-surface="ssh-slurm"]' }],
+    ['badge-gr00t', { station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', '[data-model-test-open] > summary', 'wait:1600'], waitFor: '[data-standin-surface="gr00t"]', settle: 1800, scrollTo: '[data-standin-surface="gr00t"]', subject: '[data-standin-surface="gr00t"]' }],
+    ['badge-ros2', { station: 'loop', storage: { 'kepler:stacks': '["ros2"]' }, clicks: ['wait:1800'], waitFor: '[data-loop-chip="ros2-bringup"] .standin-badge', settle: 1800, scrollTo: '[data-loop-chip="ros2-bringup"]', subject: '[data-loop-chip="ros2-bringup"]' }],
     ['data', { station: 'data', dataset: path.resolve('examples/datasets/sample-pusht'), clicks: ['wait:8000', '[data-surgery-preview]', 'wait:3000'], settle: 3000, scrollTo: '[data-surgery-preview-plan]', subject: '[data-surgery-preview-plan]' }],
     ['start', { station: 'loop', adopt: true, clicks: ['wait:4500'], settle: 3000, subject: '[data-adopt-sample]' }],
     ['isaac', { station: 'loop', storage: { 'kepler:stacks': '["isaac"]' }, clicks: ['wait:1800'], settle: 2000, subject: '[data-loop-chip="isaac-newton"]' }],
   ].flatMap(([key, scene]) =>
     BETA_SIZES.flatMap(([label, width, height]) =>
-      BETA_THEMES.map((theme) => [`stranger-${key}-${label}-${theme}`, { size: [width, height], theme, rows: '.rail-station[data-station]', ...scene }]),
+      BETA_THEMES.map((theme) => [
+        `stranger-${key}-${label}-${theme}`,
+        {
+          size: [width, height],
+          theme,
+          rows: '.rail-station[data-station]',
+          ...scene,
+          ...(key === 'replay' ? { scrollBottomSpace: 180, scrollTopPad: 0 } : {}),
+        },
+      ]),
     ),
   ),
 );
@@ -1300,6 +1317,16 @@ async function capture(name) {
       await click(webContents, selector);
       await sleep(SETTLE_MS / 3);
     }
+    /**
+     * Capture-only room under a dialog, so a section taller than the window can start at its own
+     * top edge instead of being capped by the end of the scroll range. Nothing is written to disk:
+     * this is the hidden capture window's DOM.
+     */
+    if (scene.scrollBottomSpace !== undefined && scene.scrollBottomSpace > 0) {
+      await webContents.executeJavaScript(
+        `(() => { const door = document.querySelector('.inspect-door'); if (door === null) return false; door.style.paddingBottom = ${JSON.stringify(`${String(scene.scrollBottomSpace)}px`)}; return true; })()`,
+      );
+    }
     /** Scroll a selector into view (a settings section below the fold), then settle. */
     if (scene.scrollTo !== undefined) {
       await webContents.executeJavaScript(`(() => { const el = document.querySelector(${JSON.stringify(scene.scrollTo)}); if (el === null) return false; el.scrollIntoView({ block: 'center' }); return true; })()`);
@@ -1314,6 +1341,14 @@ async function capture(name) {
         await webContents.executeJavaScript(`document.querySelector(${JSON.stringify(scene.typeInto[0])})?.form?.requestSubmit(); true`);
         await sleep(scene.afterSubmit ?? SETTLE_MS * 3);
       }
+    }
+    /** Scroll only the test-model popover vertically, so its full-width rows stay readable. */
+    if (scene.modalScroll !== undefined || scene.modalScrollTo !== undefined) {
+      const target = scene.modalScrollTo === undefined ? 'null' : `document.querySelector(${JSON.stringify(scene.modalScrollTo)})`;
+      await webContents.executeJavaScript(
+        `(() => { const sheet = document.querySelector('[data-model-test-sheet]'); const e = ${target}; if (sheet === null) return false; if (e === null) { sheet.scrollTop = ${JSON.stringify(scene.modalScroll ?? 0)}; return true; } const s = sheet.getBoundingClientRect(); const b = e.getBoundingClientRect(); sheet.scrollTop += b.top - s.top - s.height / 2 + b.height / 2; return true; })()`,
+      );
+      await sleep(500);
     }
     /** A scene may rest the pointer on one element, to photograph its hover state and hint. */
     if (scene.hover !== undefined) {
@@ -1357,7 +1392,7 @@ async function capture(name) {
       /** A section frame starts at the section, not in the middle of the row above it. */
       if (align === 'start') {
         await webContents.executeJavaScript(
-          `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); const door = document.querySelector('.inspect-door'); if (e === null || door === null) return; door.scrollTop += e.getBoundingClientRect().top - door.getBoundingClientRect().top - 16; })()`,
+          `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); const door = document.querySelector('.inspect-door'); if (e === null || door === null) return; door.scrollTop += e.getBoundingClientRect().top - door.getBoundingClientRect().top - ${JSON.stringify(scene.scrollTopPad ?? 16)}; })()`,
         );
         await sleep(300);
       }

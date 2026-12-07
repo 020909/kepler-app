@@ -357,7 +357,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
           {audit.length === 0 ? (
             <p className="data-none" title="No finding fired on this dataset. A clean audit is a hygiene result, not a sampling guarantee.">No findings</p>
           ) : (
-            <table className="data-audit-table">
+            <table className="data-audit-table" data-audit-table>
               <colgroup>
                 <col className="data-audit-col-code" />
                 <col className="data-audit-col-severity" />

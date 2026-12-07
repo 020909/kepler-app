@@ -60,6 +60,7 @@ describe('the data audit table', () => {
       expect(cell.textContent).not.toContain('…');
     }
     expect(container.querySelector('[data-audit-row="chunk-seam"] .data-audit-reason')?.textContent).toBe('the chunk boundary repeats one frame');
+    expect(container.querySelector('table.data-audit-table[data-audit-table]')).not.toBeNull();
   });
 
   it('is styled so labels never wrap or ellipsize and the reason does', () => {

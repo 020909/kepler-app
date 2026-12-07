@@ -458,7 +458,9 @@ export function ModelTestSheet(props: {
                 Your machine
               </button>
             </div>
-            {runner === 'ssh' ? (
+          </div>
+          {runner === 'ssh' ? (
+            <div className="model-test-ssh-fields" data-model-test-ssh-fields>
               <input
                 className="model-test-host"
                 aria-label="SSH host"
@@ -471,13 +473,6 @@ export function ModelTestSheet(props: {
                   try { localStorage.setItem('kepler:ssh-host', event.target.value.trim()); } catch { /* private mode */ }
                 }}
               />
-            ) : null}
-            {runner === 'ssh' ? (
-              <span className="model-test-ssh-note" data-standin-surface="ssh-slurm">
-                <StandInBadge detail="SSH and Slurm runs were exercised against a stand-in machine; no real lab GPU box or cluster has run one yet." />
-              </span>
-            ) : null}
-            {runner === 'ssh' ? (
               <input
                 className="model-test-host"
                 aria-label="Slurm resources"
@@ -492,9 +487,14 @@ export function ModelTestSheet(props: {
                   try { localStorage.setItem('kepler:slurm', event.target.value.trim()); } catch { /* private mode */ }
                 }}
               />
-            ) : null}
-          </div>
+            </div>
+          ) : null}
           <div className="model-test-run">
+            {runner === 'ssh' ? (
+              <span className="model-test-ssh-note" data-standin-surface="ssh-slurm">
+                <StandInBadge detail="SSH and Slurm runs were exercised against a stand-in machine; no real lab GPU box or cluster has run one yet." />
+              </span>
+            ) : null}
             <span className="model-test-budget" title={check.budgetLine}>
               {runner === 'kaggle' ? check.budgetLine : runner === 'ssh' ? `On ${host.trim() || 'your machine'}${slurm === null ? '' : ` · Slurm ${slurm.partition}, ${String(slurm.gpus)} GPU${slurm.gpus === 1 ? '' : 's'}, ${slurm.time}`} · no Kaggle time` : 'On this machine · no Kaggle time'}
             </span>
@@ -995,7 +995,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
             <p className="model-test-faults" data-model-test-failures title="Why trials failed, as the operator recorded them on the robot">{`Failures: ${failureLine(view.failures)}`}</p>
           )}
           {view.withoutFaults === null && !view.faults.checked ? null : (
-            <p className="model-test-faults" title={view.faults.sentence}>{view.faults.sentence}</p>
+            <p className="model-test-faults" data-model-test-caveat title={view.faults.sentence}>{view.faults.sentence}</p>
           )}
           {view.score.perTask.length > 1 && !(comparison !== null && comparison.ok) ? (
             <ul className="model-test-tasks" aria-label="Per task">

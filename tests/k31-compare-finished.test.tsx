@@ -113,6 +113,7 @@ describe('compare with a finished run', () => {
     expect(host.textContent).toContain('Exported a standalone HTML report');
     // The simulator caveat is a complete sentence in the DOM, and its stylesheet rule does not clamp it.
     expect(host.textContent).toContain('No simulator fault was found in these episodes.');
+    expect(host.querySelector('[data-model-test-caveat]')?.textContent).toBe('No simulator fault was found in these episodes.');
     const css = readFileSync(join(process.cwd(), 'src/renderer/src/stations/compare/modeltest.css'), 'utf8');
     const caveat = /\n\.model-test-sentence,[\s\S]*?\n\}/.exec(css)?.[0] ?? '';
     expect(caveat).toContain('white-space: normal');

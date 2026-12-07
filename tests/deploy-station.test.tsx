@@ -12,6 +12,8 @@
  * its state in a closure passes a two-key test in jsdom, because jsdom flushes React between
  * dispatches. Counting the listeners is the countable fact.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,6 +69,15 @@ const render = (state: DeployState, onAction?: (action: DeployAction) => void): 
 };
 
 describe('K13.13 the Deploy station shows a target, an envelope, a checklist, a dry run and HALT', () => {
+  it('lets every checklist sentence wrap instead of cutting it at the card edge', () => {
+    const css = readFileSync(join(process.cwd(), 'src/renderer/src/stations/deploy/deploy.css'), 'utf8');
+    const line = /\.deploy-steps :is\(\.deploy-sentence, \.deploy-meta, \.deploy-item-sentence\) \{[\s\S]*?\n\}/.exec(css)?.[0] ?? '';
+    expect(line).toContain('white-space: normal');
+    expect(line).toContain('overflow-wrap: anywhere');
+    expect(line).not.toContain('nowrap');
+    expect(line).not.toContain('text-overflow');
+  });
+
   it('says simulated deployment everywhere a person could think otherwise', () => {
     render(STATE);
     expect(container.querySelector('[data-simulated="simulated deployment"]')?.textContent).toContain('simulated deployment');

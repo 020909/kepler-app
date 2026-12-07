@@ -1,0 +1,67 @@
+scene: stranger-lanes-1280x800-dark
+image: docs/captures/stranger-lanes-1280x800-dark.png
+pixels: 1280x800
+sha256: 76a9533c6e7f5e2d3d710a569cfda7c9755e28d53adfac2e7341bc8cadb920f9
+frame: 604 distinct colours, 66.3% dominant
+taken: 2026-12-07T02:37:09.064Z
+
+title: Kepler
+station: loop
+surface-state: needs-you
+heading: Home
+subheading: null
+rows: 9
+dataset id: null
+error file: null
+error sentence: 
+text length: 1032
+adopt: null
+deploy-state: null
+deploy source: null
+deploy halt label: 
+deploy dry run: null
+deploy fixture note: 
+deploy halt in view: null
+arm refusal: null — null
+checklist ready: null
+settings dialog: closed
+updates section: 
+update check: absent
+update status: null
+update sentence: 
+panel in view: null
+cross-sim label: null
+cross-sim coming soon: null
+cross-sim refusal: null
+attribution state: null
+attribution marker: null
+attribution causes: 0
+attribution lead: null
+attribution verdict: null
+physical state: null
+physical rows: 0
+physical file: null
+physical assumption: null
+station title: Home
+canvas: 1048x756 at 232,44
+data state: null
+workbench: null
+agent pane: null
+model row: null — null — null
+adopt state: null
+loop phase: idle — word needs-you
+loop progress: null
+loop steps: 0 (0 running)
+loop result: null — null
+attempt: null — null — word null null
+subject: 1 × Four lanes4 of 4 answeredData curatoranswered1 call1 callread_take_table0 msnot gatedread_take_table needs `root`: the dataset folder to read, absolutearguments
+gallery theme: none
+gallery components: none
+gallery sections: none
+gallery specimens: none
+gallery missing: none
+gallery extra: none
+gallery islands: none
+gallery scrolled: none
+horizontal overflow: 0px
+console errors: 0

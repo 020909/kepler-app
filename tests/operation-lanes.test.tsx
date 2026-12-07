@@ -6,6 +6,8 @@
  * live state, its own calls folded underneath, a stop aimed at that lane alone, and the answer it
  * ended with. The bridge is a stub, because what a person sees is what the main process streamed.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -204,5 +206,12 @@ describe('a coordinated investigation in the thread', () => {
     // Lane 0's live call survives the merge: the parent's end row names outcomes, not a second record.
     expect(lanes[0]?.querySelectorAll('[data-operation-kind="call"]').length).toBe(1);
     expect(lanes[1]?.textContent).toContain('shared budget ran out');
+  });
+
+  it('drops the side-panel shadow when the conversation is inline, which painted a box over light mode', () => {
+    const css = readFileSync(join(process.cwd(), 'src/renderer/src/components/operation.css'), 'utf8');
+    const inline = /:root:root \.operation\.operation-in-thread \{[\s\S]*?\n\}/.exec(css)?.[0] ?? '';
+    expect(inline).toContain('background: transparent');
+    expect(inline).toContain('box-shadow: none');
   });
 });
