@@ -1,20 +1,20 @@
 scene: stranger-badge-record-1440x900-light
 image: docs/captures/stranger-badge-record-1440x900-light.png
 pixels: 1440x900
-sha256: db621f8c17413d975239d6c8235c40415c1eba3c8210b984ea06666aad65c6e6
-frame: 259 distinct colours, 76.8% dominant
-taken: 2026-12-07T03:44:03.207Z
+sha256: 58be5086db641f082cd34bd956f66baf53e536bd6386583ce1c8c411e791bfa5
+frame: 270 distinct colours, 76.8% dominant
+taken: 2026-12-07T03:52:56.275Z
 
 title: Kepler
 station: record
 surface-state: null
-heading: Code
+heading: Record
 subheading: null
 rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 8460
+text length: 8459
 adopt: null
 deploy-state: null
 deploy source: null
@@ -42,7 +42,7 @@ physical state: null
 physical rows: 0
 physical file: null
 physical assumption: null
-station title: Code
+station title: Record
 canvas: 1208x997 at 232,44
 data state: null
 workbench: open

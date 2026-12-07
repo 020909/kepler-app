@@ -268,7 +268,7 @@ const STRANGER_SCENES = Object.fromEntries(
     ['audit', { station: 'data', dataset: path.resolve('examples/datasets/sample-pusht'), clicks: ['wait:5000'], waitFor: '.data-audit-table', settle: 3000, scrollTo: '.data-audit-table', scrollAlign: 'start', subject: '.data-audit-table' }],
     ['lanes', { station: 'loop', clicks: ['wait:1800', '[data-loop-intent-option="ask"]', '[data-loop-lanes]'], typeInto: ['#loop-sentence', 'Compare the episode failures with the clean demonstrations', 'submit'], afterSubmit: 22000, waitFor: '[data-operation-lane="3"]', settle: 2500, subject: '[data-operation-lanes="4"]' }],
     ['badge-deploy', { station: 'train', trainView: 'deploy', params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') }, clicks: ['wait:3000'], waitFor: '.standin-badge', settle: 2500, subject: '.standin-badge' }],
-    ['badge-record', { station: 'record', params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') }, clicks: ['[data-rig-connect]'], waitFor: '.standin-badge', settle: 1500, scrollTo: '.standin-badge', scrollOffset: 30, subject: '.standin-badge' }],
+    ['badge-record', { station: 'record', params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') }, clicks: ['[data-rig-connect]', 'wait:2000', '[data-rig-connect]', 'wait:2000'], waitFor: '[data-rig-equivalence]', settle: 2000, scrollTo: '.standin-badge', scrollOffset: 30, heading: '.record-layer .station-title', subject: '.standin-badge' }],
     ['badge-ssh', { station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', '[data-model-test-open] > summary', 'wait:1600', '[data-model-test-model="lerobot/smolvla_libero"]', 'wait:3000', '[data-model-test-runner="ssh"]', 'wait:1200'], waitFor: '[data-standin-surface="ssh-slurm"]', settle: 2000, scrollTo: '.model-test-run', subject: '[data-standin-surface="ssh-slurm"]' }],
     ['badge-gr00t', { station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', '[data-model-test-open] > summary', 'wait:1600'], waitFor: '[data-standin-surface="gr00t"]', settle: 1800, scrollTo: '[data-standin-surface="gr00t"]', subject: '[data-standin-surface="gr00t"]' }],
     ['badge-ros2', { station: 'loop', storage: { 'kepler:stacks': '["ros2"]' }, clicks: ['wait:1800'], waitFor: '[data-loop-chip="ros2-bringup"] .standin-badge', settle: 1800, scrollTo: '[data-loop-chip="ros2-bringup"]', scrollOffset: -40, subject: '[data-loop-chip="ros2-bringup"]' }],
@@ -899,6 +899,7 @@ function readProbe(selector, headingSelector, panelSelector, subjectSelector, gl
     };
     const state = document.querySelector('[data-surface-state]');
     const active = document.querySelector('.rail-station[aria-current="true"]');
+    const recordLayer = document.querySelector('[data-layer="record"]');
     /**
      * The gallery's own account of itself. A picture of a gallery that skipped a state looks
      * complete, so the frame is checked against the inventory the page publishes: the pairs the
@@ -1004,7 +1005,7 @@ function readProbe(selector, headingSelector, panelSelector, subjectSelector, gl
       rowText: ${JSON.stringify(selector)} === null ? null : ((document.querySelector(${JSON.stringify(selector)})?.textContent ?? '').trim().replace(/\\s+/g, ' ')),
       subjectText: ${JSON.stringify(subjectSelector ?? null)} === null ? null : text(${JSON.stringify(subjectSelector ?? null)}),
       /** The station's own title, and the rectangle its canvas occupies: what a crop of this frame holds. */
-      stationTitle: text('.station-title'),
+      stationTitle: recordLayer === null ? text('.station-title') : text('.record-layer .station-title'),
       canvas: box('.station'),
       /** The stations' and the shell's own state attributes, one reading each. */
       dataState: attr('[data-data-state]', 'data-data-state'),

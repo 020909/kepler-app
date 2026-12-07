@@ -104,7 +104,7 @@ stranger-badge-ros2-1280x800-dark | 1280x800 | 693c | 37.4% | 83834dbe4289f657 |
 stranger-badge-ros2-1280x800-light | 1280x800 | 636c | 37.4% | 4582bb2e04a68b43 | loop | needs-you | 1064ch | 1×Bring up the armbring up the SO-101 over
 stranger-badge-ros2-1440x900-dark | 1440x900 | 621c | 39.5% | e5932a558f610776 | loop | needs-you | 1064ch | 1×Bring up the armbring up the SO-101 over
 stranger-badge-ros2-1440x900-light | 1440x900 | 630c | 39.5% | 78becd8a418ad380 | loop | needs-you | 1072ch | 1×Bring up the armbring up the SO-101 over
-stranger-badge-record-1280x800-dark | 1280x800 | 617c | 76% | ed01f59a98a762a0 | record | none | 6535ch | 1×Stand-in tested · Unverified on hardware
-stranger-badge-record-1280x800-light | 1280x800 | 236c | 75.6% | 1e59f1fa790c06d7 | record | none | 8459ch | 1×Stand-in tested · Unverified on hardware
-stranger-badge-record-1440x900-dark | 1440x900 | 537c | 76.8% | c91af2f6524d2b80 | record | none | 8458ch | 1×Stand-in tested · Unverified on hardware
-stranger-badge-record-1440x900-light | 1440x900 | 259c | 76.8% | db621f8c17413d97 | record | none | 8460ch | 1×Stand-in tested · Unverified on hardware
+stranger-badge-record-1280x800-dark | 1280x800 | 599c | 75.7% | 2cd5729a90c53d16 | record | none | 8460ch | 1×Stand-in tested · Unverified on hardware
+stranger-badge-record-1280x800-light | 1280x800 | 236c | 75.6% | 5e02658a08dcb5b2 | record | none | 8461ch | 1×Stand-in tested · Unverified on hardware
+stranger-badge-record-1440x900-dark | 1440x900 | 547c | 76.8% | 99b57084d3c3d53e | record | none | 8459ch | 1×Stand-in tested · Unverified on hardware
+stranger-badge-record-1440x900-light | 1440x900 | 270c | 76.8% | 58be5086db641f08 | record | none | 8459ch | 1×Stand-in tested · Unverified on hardware

@@ -12,6 +12,7 @@
  * because the two are written by the same script and a bug there would agree with itself.
  */
 import { readdir, readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -86,7 +87,30 @@ describe('every committed capture carries a probe of the same frame', () => {
         probe['pixels'],
       );
       // The probe carries the digest of the frame it describes, so a picture swapped afterwards is caught.
-      expect(probe['sha256']).toMatch(/^[0-9a-f]{64}$/);
+      const digest = createHash('sha256').update(buffer).digest('hex');
+      expect(probe['sha256'], `${stem}'s probe names a different file`).toBe(digest);
     }
+  });
+
+  it('photographs the Record surface after its comparison has settled, not mid-load', async () => {
+    /**
+     * The first Connect writes one record; the comparison only appears once a second record is
+     * written. A frame taken between those two states is a different page from its light-theme
+     * neighbour, which is how the dark frame once shipped without the path table and with the
+     * heading of the station underneath it.
+     */
+    const stems = ['1280x800-dark', '1280x800-light', '1440x900-dark', '1440x900-light'].map(
+      (one) => `stranger-badge-record-${one}`,
+    );
+    const lengths: number[] = [];
+    for (const stem of stems) {
+      const probe = parseProbe(await readFile(path.join(CAPTURES, `${stem}.probe.txt`), 'utf8'));
+      expect(probe['station'], `${stem} is not on Record`).toBe('record');
+      expect(probe['heading'], `${stem} read the hidden station's heading`).toBe('Record');
+      expect(probe['station title'], `${stem} read the hidden station's title`).toBe('Record');
+      expect(Number(probe['text length']), `${stem} was taken before the path table arrived`).toBeGreaterThan(8000);
+      lengths.push(Number(probe['text length']));
+    }
+    expect(Math.max(...lengths) - Math.min(...lengths), `Record frames disagree on content: ${lengths.join(', ')}`).toBeLessThan(100);
   });
 });
