@@ -5,6 +5,8 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ModelTestRecord } from '../src/main/model-test/kaggle-eval.ts';
 import { ModelTestResult } from '../src/renderer/src/stations/compare/ModelTest.tsx';
@@ -86,5 +88,35 @@ describe('compare with a finished run', () => {
     expect(compare).toHaveBeenCalledWith({ first: 'rt-1', second: 'rt-2' });
     expect(host.querySelector('[data-model-test-verdict]')?.textContent).toContain('step 20000 is better');
     expect(host.querySelector('[data-model-test-compare-pick] > summary')?.textContent).toBe('vs step 10000');
+  });
+
+  it('offers Save card and Export HTML on a finished result, and exports the standalone report', async () => {
+    const exportHtml = vi.fn(async () => ({ file: '/tmp/rt-2/kepler-report.html', sentence: 'Exported a standalone HTML report to /tmp/rt-2/kepler-report.html.' }));
+    (window as { kepler?: unknown }).kepler = {
+      modelTestScore: async () => ({
+        score: score('step 20000', 0.8),
+        commands: [],
+        faults: { checked: true, faults: [], line: 'no simulator faults', sentence: 'No simulator fault was found in these episodes.' },
+        withoutFaults: null,
+      }),
+      modelTestExportHtml: exportHtml,
+      modelTestReport: async () => ({ markdown: '# report', file: '/tmp/rt-2/kepler-report.md' }),
+    };
+    const host = document.createElement('div');
+    document.body.append(host);
+    await act(async () => createRoot(host).render(<ModelTestResult run={run('rt-2', 'step 20000')} onCompare={() => undefined} />));
+    await act(async () => undefined);
+    expect(host.querySelector('[data-model-test-card]')?.textContent).toBe('Save card');
+    expect(host.querySelector('[data-model-test-export-html]')?.textContent).toBe('Export HTML');
+    await act(async () => (host.querySelector('[data-model-test-export-html]') as HTMLButtonElement).click());
+    expect(exportHtml).toHaveBeenCalledWith({ id: 'rt-2' });
+    expect(host.textContent).toContain('Exported a standalone HTML report');
+    // The simulator caveat is a complete sentence in the DOM, and its stylesheet rule does not clamp it.
+    expect(host.textContent).toContain('No simulator fault was found in these episodes.');
+    const css = readFileSync(join(process.cwd(), 'src/renderer/src/stations/compare/modeltest.css'), 'utf8');
+    const caveat = /\n\.model-test-sentence,[\s\S]*?\n\}/.exec(css)?.[0] ?? '';
+    expect(caveat).toContain('white-space: normal');
+    expect(caveat).not.toContain('nowrap');
+    expect(caveat).not.toContain('line-clamp');
   });
 });

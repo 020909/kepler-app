@@ -220,7 +220,8 @@
 }
 
 .adopt-open,
-.adopt-done {
+.adopt-done,
+.adopt-sample {
   align-self: flex-start;
   padding: 6px var(--space-12);
   border: var(--border) solid var(--hairline-strong);
@@ -236,6 +237,12 @@
   color: var(--mute);
 }
 
+/* M6: the sample is a quiet secondary action beside the folder and Continue, never the only way in. */
+.adopt-sample {
+  color: var(--body);
+  border-color: var(--hairline);
+}
+
 .adopt-acts[data-primary='open'] .adopt-open {
   border-color: var(--ink);
   background: var(--ink);
@@ -247,7 +254,8 @@
 }
 
 .adopt-open:hover,
-.adopt-done:hover {
+.adopt-done:hover,
+.adopt-sample:hover {
   background: var(--elevated);
   color: var(--ink);
 }
@@ -457,7 +465,7 @@
   border-top: 0;
 }
 
-:root:root :is(.adopt-done, .adopt-open, .adopt-row-open, .adopt-row-remove) {
+:root:root :is(.adopt-done, .adopt-open, .adopt-sample, .adopt-row-open, .adopt-row-remove) {
   height: 32px;
   padding: 0 var(--space-16);
   border: var(--border) solid var(--hairline-soft);
@@ -465,6 +473,7 @@
   background: transparent;
   color: var(--body);
   font-size: var(--type-caption);
+  white-space: nowrap;
 }
 
 :root:root .adopt-acts[data-primary='row'] .adopt-done,

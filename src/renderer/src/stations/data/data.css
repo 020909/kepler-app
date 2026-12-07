@@ -118,6 +118,55 @@
   line-height: var(--leading-micro);
 }
 
+/*
+ * The audit table has five jobs and the reason is the only one that can wrap. Code labels such as
+ * `chunk-seam` and `action-lag` were clipped when the code column shared its width with the
+ * sentence; fixed columns give the four labels their own room at 1280 and 1440.
+ */
+.data-audit-table {
+  table-layout: fixed;
+}
+
+.data-audit-col-code {
+  width: 148px;
+}
+
+.data-audit-col-severity {
+  width: 84px;
+}
+
+.data-audit-col-episode {
+  width: 72px;
+}
+
+.data-audit-col-frame {
+  width: 64px;
+}
+
+.data-audit-code,
+.data-audit-severity,
+.data-audit-episode,
+.data-audit-frame {
+  white-space: nowrap;
+}
+
+.data-audit-code code {
+  padding: 1px var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  white-space: nowrap;
+}
+
+.data-audit-reason {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .data-audit-table th,
 .data-audit-table td,
 .data-mapping th,
@@ -693,15 +742,23 @@
 }
 
 /* K31 (M2): the quality cell, its worst flag in one line and Exclude on hover. */
+/*
+ * Score, reason and actions share one row. They wrap as a group rather than the score pushing a
+ * reason under a hover button: the exclude control sits at the right, so the row reserves its lane.
+ */
 .data-quality {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-4) var(--space-8);
   min-width: 0;
+  padding-right: var(--space-32);
   color: var(--warn);
 }
 
 .data-quality-line {
+  flex: 1 1 140px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -939,14 +996,20 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--space-4) var(--space-16);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-4) var(--space-12);
 }
 .data-why-parts li {
   display: flex;
   justify-content: space-between;
   gap: var(--space-8);
+  min-width: 0;
   font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+.data-why-parts li span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .data-why-reasons {
   margin: 0;

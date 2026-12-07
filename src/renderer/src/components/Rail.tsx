@@ -100,6 +100,8 @@ export function Rail(): JSX.Element {
   const folder = root === null ? null : (root.split('/').filter(Boolean).pop() ?? root);
 
   const workbenchRoot = useWorkbench((state) => state.root);
+  /** Once a project or dataset is open, the checklist folds to its summary so it cannot take the sidebar. */
+  const projectOpen = root !== null || workbenchRoot !== null || dataset.status !== 'idle';
   /** Getting started can be put away for good; the choice outlives the window. */
   const [startDismissed, setStartDismissed] = useState(() => {
     try {
@@ -303,8 +305,8 @@ export function Rail(): JSX.Element {
         once all three are done.
       */}
       {steps.every((step) => step.done) || startDismissed ? null : (
-        <details className="rail-start" data-rail-start={steps.filter((step) => step.done).length} open>
-          <summary className="rail-start-head">
+        <details className="rail-start" data-rail-start={steps.filter((step) => step.done).length} data-rail-start-open={projectOpen ? 'no' : 'yes'} open={!projectOpen}>
+          <summary className="rail-start-head" title={projectOpen ? 'Getting started folds away while a project is open; open it to see the remaining steps' : 'Four steps from a fresh install to a real result'}>
             <span>Getting started</span>
             <span className="rail-start-count">
               {steps.filter((step) => step.done).length} of {steps.length}

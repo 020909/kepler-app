@@ -1,6 +1,6 @@
 # Licences
 
-Last updated: 1 December 2026. This inventory tracks licences separately from provenance: a file's
+Last updated: 6 December 2026. This inventory tracks licences separately from provenance: a file's
 hash says where it came from, not what may be done with it. Running a tool in a subprocess is
 isolation, not compliance.
 
@@ -34,6 +34,7 @@ isolation, not compliance.
 | Simulator | MuJoCo 3.4.0 (the `darwin-x64` pin in `src/shared/environment.ts`; 4.x has no Intel macOS wheel, per `docs/probes.md`) | Apache-2.0 | Python dependency, not vendored in `src/` |
 | Training stack | LeRobot | Apache-2.0 | Python dependency, not vendored in `src/` |
 | Datasets | Any dataset opened from disk | the dataset's own terms | the dataset's `meta/info.json` and source page; not re-licensed by Kepler |
+| Bundled dataset | `examples/datasets/sample-pusht/` — 206 PushT episodes (parquet rows and camera mp4s) used by the first-launch sample | MIT | `examples/datasets/sample-pusht/README.md` (`license: mit`), copied from `lerobot/pusht`; the shipped `meta/info.json` is LeRobot v3 |
 | Research fixtures | `fixtures/published/` | the published evaluation's own terms | verify before redistribution; the fixture README names the source |
 
 ## Conformance sources
@@ -47,6 +48,7 @@ are inputs for the B10 assertions, not files the application redistributes.
 | MuJoCo Menagerie — Franka Panda, Unitree G1, Hello Robot Stretch, Bitcraze Crazyflie 2 | `79a68d43c43bf2a2b281495be4c0fe7759506db2` | Apache-2.0 | `.cache/conformance/mujoco-menagerie/LICENSE` |
 | Universal Robots ROS 2 Description — URDF/Xacro | `0eb1a861f7772fceb38510d90fa2f98ec668070c` | BSD-3-Clause | `.cache/conformance/ur-ros2-description/LICENSE` |
 | LeRobot `lerobot/pusht` — metadata and one episode | `7628202a2180972f291ba1bc6723834921e72c19` | MIT | dataset card, `license:mit` |
+| LeRobot `lerobot/pusht` — the bundled sample's 206 episodes | read from `kepler-refs/beta-data/lerobot-v3-pusht` on 6 December 2026 | MIT | dataset card, `license:mit`; `examples/datasets/sample-pusht/README.md` |
 
 ## Planned dependencies, pinned before they are installed
 
@@ -70,8 +72,10 @@ not install on Intel macOS, and K0 found that it does not.
 
 - **Code, weights, meshes and datasets are separate tracks.** A repository's MIT licence on its
   training code does not license the checkpoint it produced or the robot mesh it links.
-- **No dataset is redistributed by the application.** The generated demonstration set is produced
-  locally; a dataset opened from disk stays where it is and is read under its own terms.
+- **One dataset is redistributed: the MIT PushT sample.** `examples/datasets/sample-pusht/` ships
+  with the app so a first launch can open a populated dataset offline; its licence and source are in
+  its README and in this inventory. Every other dataset opened from disk stays where it is and is
+  read under its own terms.
 - **No vendor is approved by being executable.** A simulator or trainer licence is checked here
   before it is bundled, and the check is repeated when the pin moves.
 - **The claim verifier is not a licence check.** `kepler verify` proves integrity and presence; it

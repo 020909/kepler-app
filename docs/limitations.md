@@ -34,14 +34,19 @@ These are limits, not bugs to be discovered later.
   `physical-1280x800`). What they still cannot do is start themselves: the cross-simulator needs an
   interpreter that imports MuJoCo and says so when there is none, the attribution panel is handed the
   two step logs a window names rather than picking from a folder, and the physical diff fills from a
-  proposal against an `.xml` model. **The Inspect station (`stations/inspect`) now has a door**: a Data
-  row and an audit jump link both open it in a dialog, with the episode's own frame indices, arrival
-  timings and camera spans, and it does not play camera video (the picture lives in Visualise). What
-  it still cannot do is reach an episode from the rail on its own: it is a dialog over Data, not a
-  station body. **Nearest demonstrations rank, they do not replay.** The panel orders the folder's
-  other episodes by distance and reports a signed mean difference per action dimension as `d0`, `d1`
-  and so on; the files carry no joint names here, and there is no side-by-side scrubber of the two
-  trajectories. It answers "which demo is this closest to, and by how much", not "watch them together".
+  proposal against an `.xml` model. **The Inspect station (`stations/inspect`) now has a real door**: a
+  Data row opens it in a dialog that plays the episode's own camera, draws its joint plot, and puts a
+  frame/time cursor over both with gaps marked in the timeline. A LeRobot folder reads its index,
+  parquet rows and camera spans; a ROS 2 bag, HDF5, RLDS or Zarr folder opens through the
+  format-neutral signal reader and shows one recorded camera frame at the cursor. A folder whose
+  signals cannot be read still says why instead of drawing empty panes. It cannot reach an episode
+  from the rail on its own: it is a dialog over Data, not a station body. **Nearest demonstrations replay side by side.** The panel orders the folder's other
+  episodes by distance and reports signed mean differences across state and action dimensions as
+  `d0`, `d1` and so on; the files carry no joint names here. One shared scrubber runs the suspect and
+  the selected demo on the same fraction of their own episodes, with the resampled paths overlaid
+  (solid query, dashed demo, shaded most-different dimension). The paths are resampled to 64 points,
+  not frame-aligned, and the frame counts can differ; the panel says both. It cannot say which
+  demonstrations trained a policy, so every other episode is treated as training data.
   **The freeze check is sampled and lives where the video is.** "Check for frozen video" sits in the
   episode span player, not on the Cameras wall, because that is the only surface holding a decoded
   video; it reads about one frame a second (at most 60) with a 32×18 pixel hash and reports same-frame runs as a

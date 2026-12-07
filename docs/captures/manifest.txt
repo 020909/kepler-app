@@ -52,3 +52,27 @@ final-ollama-1280x800-dark | 1280x800 | 662c | 15.5% | 511a4912f6a1f9dd | loop |
 final-ollama-1280x800-light | 1280x800 | 369c | 19.7% | 9d1cb38aaedb4935 | loop | needs-you | 6411ch | 1×Ollama on this machineCheck againOllama 
 final-ollama-1440x900-dark | 1440x900 | 453c | 14.6% | ce780e764c0bda9f | loop | needs-you | 6411ch | 1×Ollama on this machineCheck againOllama 
 final-ollama-1440x900-light | 1440x900 | 298c | 22.6% | db02fa60dd7e2547 | loop | needs-you | 6411ch | 1×Ollama on this machineCheck againOllama
+stranger-inspect-1280x800-dark | 1280x800 | 603c | 52.5% | c4c13f50e937e4d7 | data | ready | 41801ch | 1×observation.imageobservation.imagePlayfr
+stranger-inspect-1280x800-light | 1280x800 | 311c | 56.7% | e1bd83301fc53d7d | data | ready | 41801ch | 1×observation.imageobservation.imagePlayfr
+stranger-inspect-1440x900-dark | 1440x900 | 541c | 50% | 07f575ce52a6f5ff | data | ready | 41801ch | 1×observation.imageobservation.imagePlayfr
+stranger-inspect-1440x900-light | 1440x900 | 270c | 56% | 4b08e1f1ad0bcf5d | data | ready | 41801ch | 1×observation.imageobservation.imagePlayfr
+stranger-compare-1280x800-dark | 1280x800 | 932c | 44.9% | 5650c07e9acdc044 | evaluate | none | 1119ch | 1×Export HTML
+stranger-compare-1280x800-light | 1280x800 | 530c | 44.9% | 8350e7508d391569 | evaluate | none | 1119ch | 1×Export HTML
+stranger-compare-1440x900-dark | 1440x900 | 650c | 42.7% | eb5c98a43810df0c | evaluate | none | 1119ch | 1×Export HTML
+stranger-compare-1440x900-light | 1440x900 | 388c | 42.7% | a666611c1a2f6cf9 | evaluate | none | 1119ch | 1×Export HTML
+stranger-start-1280x800-dark | 1280x800 | 622c | 76.9% | babde16cba7c1588 | loop | needs-you | 1887ch | 1×Open the sample
+stranger-start-1280x800-light | 1280x800 | 481c | 77% | 019ab2a8c0212b33 | loop | needs-you | 1887ch | 1×Open the sample
+stranger-start-1440x900-dark | 1440x900 | 475c | 80.4% | 8928667b081d8eba | loop | needs-you | 1887ch | 1×Open the sample
+stranger-start-1440x900-light | 1440x900 | 412c | 80.3% | 06abeccbb7962d1a | loop | needs-you | 1887ch | 1×Open the sample
+stranger-isaac-1280x800-dark | 1280x800 | 738c | 33.1% | 60ddf2f0a97306f1 | loop | needs-you | 1067ch | 1×Newton jobcompile the pick-and-place sce
+stranger-isaac-1280x800-light | 1280x800 | 716c | 34.7% | fd7c3b4056ab6507 | loop | needs-you | 1067ch | 1×Newton jobcompile the pick-and-place sce
+stranger-isaac-1440x900-dark | 1440x900 | 620c | 36.9% | f09b4416fb551e38 | loop | needs-you | 1067ch | 1×Newton jobcompile the pick-and-place sce
+stranger-isaac-1440x900-light | 1440x900 | 637c | 36.9% | 892b6b0fc7bec419 | loop | needs-you | 1067ch | 1×Newton jobcompile the pick-and-place sce
+stranger-data-1280x800-dark | 1280x800 | 786c | 42.4% | 907e8e640059a9e7 | data | ready | 42263ch | 1×Surgery previewCloseA preview only: LeRo
+stranger-data-1280x800-light | 1280x800 | 316c | 42.7% | e8fda42011c43a46 | data | ready | 42263ch | 1×Surgery previewCloseA preview only: LeRo
+stranger-data-1440x900-dark | 1440x900 | 659c | 48.8% | b47a1ce5608f3779 | data | ready | 42263ch | 1×Surgery previewCloseA preview only: LeRo
+stranger-data-1440x900-light | 1440x900 | 297c | 48.8% | 056af5086c636999 | data | ready | 42263ch | 1×Surgery previewCloseA preview only: LeRo
+stranger-replay-1280x800-dark | 1280x800 | 943c | 35.9% | 8a949f8799217955 | data | ready | 42833ch | 1×Side by sideThe suspect on the left, epi
+stranger-replay-1280x800-light | 1280x800 | 544c | 45.1% | abab3d9fc416defd | data | ready | 42833ch | 1×Side by sideThe suspect on the left, epi
+stranger-replay-1440x900-dark | 1440x900 | 846c | 37% | 402189dd3fb27e47 | data | ready | 42833ch | 1×Side by sideThe suspect on the left, epi
+stranger-replay-1440x900-light | 1440x900 | 492c | 46.9% | 8c02b071982de1cc | data | ready | 42833ch | 1×Side by sideThe suspect on the left, epi

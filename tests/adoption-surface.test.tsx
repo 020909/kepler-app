@@ -130,6 +130,18 @@ describe('the first launch', () => {
     expect(container.textContent).not.toContain('model-cache');
   });
 
+  it('offers the bundled sample beside the folder, including when the scan found nothing (M6)', () => {
+    const onOpenSample = vi.fn();
+    act(() => root.render(<FirstLaunch report={ADOPTION_FIXTURES.empty} progress={ADOPTION_FIXTURES.empty.progress} onOpenFolder={() => undefined} onOpenSample={onOpenSample} />));
+    const sample = container.querySelector('[data-adopt-sample]') as HTMLButtonElement;
+    expect(sample.textContent).toBe('Open the sample');
+    expect(sample.getAttribute('title')).toContain('206 episodes');
+    act(() => sample.click());
+    expect(onOpenSample).toHaveBeenCalledTimes(1);
+    act(() => root.render(<FirstLaunch report={ADOPTION_FIXTURES.empty} progress={ADOPTION_FIXTURES.empty.progress} onOpenFolder={() => undefined} />));
+    expect(container.querySelector('[data-adopt-sample]')).toBeNull();
+  });
+
   it('carries the findings on rather than dismissing them silently', () => {
     const onDone = vi.fn();
     act(() => root.render(<FirstLaunch report={ADOPTION_FIXTURES.found} progress={ADOPTION_FIXTURES.found.progress} onDone={onDone} />));

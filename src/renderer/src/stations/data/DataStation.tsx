@@ -358,6 +358,13 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
             <p className="data-none" title="No finding fired on this dataset. A clean audit is a hygiene result, not a sampling guarantee.">No findings</p>
           ) : (
             <table className="data-audit-table">
+              <colgroup>
+                <col className="data-audit-col-code" />
+                <col className="data-audit-col-severity" />
+                <col className="data-audit-col-episode" />
+                <col className="data-audit-col-frame" />
+                <col className="data-audit-col-reason" />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">code</th>
@@ -370,15 +377,15 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
               <tbody>
                 {audit.map((row, position) => (
                   <tr key={`${row.code}-${row.episode ?? 'dataset'}-${position}`} data-audit-row={row.code}>
-                    <td>{row.code}</td>
-                    <td data-severity={row.severity}>{row.severity}</td>
-                    <td>{row.episode === null ? 'dataset' : onInspect === undefined ? row.episode : (
+                    <td className="data-audit-code"><code>{row.code}</code></td>
+                    <td className="data-audit-severity" data-severity={row.severity}>{row.severity}</td>
+                    <td className="data-audit-episode">{row.episode === null ? 'dataset' : onInspect === undefined ? row.episode : (
                       <button type="button" className="data-audit-open" data-inspect-open-episode={row.episode} onClick={() => onInspect(row.episode as number)}>
                         {row.episode}
                       </button>
                     )}</td>
-                    <td>{row.frame === null ? '—' : row.frame}</td>
-                    <td>{row.reason}</td>
+                    <td className="data-audit-frame">{row.frame === null ? '—' : row.frame}</td>
+                    <td className="data-audit-reason">{row.reason}</td>
                   </tr>
                 ))}
               </tbody>
@@ -397,10 +404,10 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
               type="button"
               className="data-action"
               data-surgery-preview=""
-              title={`Plan a Surgery run over the worst ${String(worstTen(quality).length)} episodes: the command and its undo are shown, and nothing is written until you run it yourself`}
+              title={`${String(worstTen(quality).length)} episode${worstTen(quality).length === 1 ? '' : 's'} are in the worst 10% by quality score. This plans a Surgery run over them: the command and its undo are shown, and nothing is written until you run it yourself`}
               onClick={() => onAction?.({ kind: 'surgery-preview', episodes: worstTen(quality) })}
             >
-              {`Preview Surgery on the worst ${String(worstTen(quality).length)}`}
+              Select worst 10% for Surgery
             </button>
           )}
           {quality === null ? null : (
@@ -531,13 +538,20 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
 /** An exclusion is offered on an episode a finding names, and it never touches the file. */
 function ExcludeControl({ findings, onExclude }: { readonly findings: readonly DataFinding[]; readonly onExclude: (episode: number) => void }): JSX.Element {
   const episodes = [...new Set(findings.map((finding) => finding.episode).filter((episode): episode is number => episode !== null))];
+  /** A sample with 205 findings must not become 205 buttons: the first twelve are the offer. */
+  const shown = episodes.slice(0, 12);
   return (
     <div className="data-exclude" data-exclude-options={episodes.length}>
-      {episodes.map((episode) => (
+      {shown.map((episode) => (
         <button key={episode} type="button" className="data-filter" data-exclude-episode={episode} onClick={() => onExclude(episode)}>
           {`Exclude episode ${episode}`}
         </button>
       ))}
+      {episodes.length > shown.length ? (
+        <p className="data-none" data-exclude-more={episodes.length - shown.length}>
+          {`and ${String(episodes.length - shown.length)} more flagged episode${episodes.length - shown.length === 1 ? '' : 's'}; “Select worst 10% for Surgery” plans over the ranking.`}
+        </p>
+      ) : null}
     </div>
   );
 }

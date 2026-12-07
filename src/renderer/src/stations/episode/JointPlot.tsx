@@ -71,7 +71,13 @@ function placeLabels(ends: readonly number[]): readonly number[] {
   return out;
 }
 
-export function JointPlot(props: { readonly root: string | null; readonly episode: number | null; readonly seconds: number }): JSX.Element | null {
+export function JointPlot(props: {
+  readonly root: string | null;
+  readonly episode: number | null;
+  readonly seconds: number;
+  /** Told whether the episode has joint rows to draw, so a parent can say why there is no plot. */
+  readonly onLoaded?: (hasPlot: boolean) => void;
+}): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [signal, setSignal] = useState<EpisodeSignal | null>(null);
   /** The joint the pointer is on, or null; everything else steps back while it is set. */
@@ -90,8 +96,14 @@ export function JointPlot(props: { readonly root: string | null; readonly episod
     const timer = window.setTimeout(() => {
       void bridge
         .dataEpisode({ root, episode })
-        .then((answer) => !cancelled && setSignal(answer))
-        .catch(() => undefined);
+        .then((answer) => {
+          if (cancelled) return;
+          setSignal(answer);
+          props.onLoaded?.(answer !== null && answer.timestamps.length >= 2);
+        })
+        .catch(() => {
+          if (!cancelled) props.onLoaded?.(false);
+        });
     }, 250);
     return () => {
       cancelled = true;

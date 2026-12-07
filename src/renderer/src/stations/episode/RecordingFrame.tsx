@@ -22,6 +22,10 @@ export function RecordingFrame(props: {
   readonly onTime?: (seconds: number) => void;
   /** Launch: where to start, when a quality flag opened this episode at the second it names. */
   readonly startAt?: number;
+  /** A controlling cursor in episode seconds (Inspect's timeline); the frame follows it. */
+  readonly atSeconds?: number;
+  /** Told whether a decoded frame exists, so a parent can draw one sentence instead of a dead pane. */
+  readonly onFrame?: (frame: { readonly topic: string; readonly at: number } | null) => void;
 }): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [at, setAt] = useState(0);
@@ -37,6 +41,14 @@ export function RecordingFrame(props: {
     setPlaying(false);
     setFrame(null);
   }, [props.root, props.episode, props.startAt]);
+
+  /** The timeline is the one clock: an outside seek moves this player, an inside move reports back. */
+  useEffect(() => {
+    const wanted = props.atSeconds;
+    if (wanted === undefined || Math.abs(wanted - at) < 0.05) return;
+    setPlaying(false);
+    setAt(Math.max(0, wanted));
+  }, [props.atSeconds, at]);
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -60,9 +72,14 @@ export function RecordingFrame(props: {
         .then((answer) => {
           if (cancelled) return;
           setFrame(answer);
+          props.onFrame?.(answer === null ? null : { topic: answer.topic, at: answer.at });
           if (answer !== null) props.onTime?.(answer.at);
         })
-        .catch(() => !cancelled && setFrame(null));
+        .catch(() => {
+          if (cancelled) return;
+          setFrame(null);
+          props.onFrame?.(null);
+        });
     }, 60);
     return () => {
       cancelled = true;
@@ -153,6 +170,10 @@ export function EpisodeVideos(props: {
   /** The episode's frame rate and frame count, so the clock can name a clamped frame index. */
   readonly fps?: number;
   readonly frames?: number;
+  /** A controlling cursor in episode seconds; every camera seeks to it. */
+  readonly atSeconds?: number;
+  /** How many cameras this episode has, after the main process answers. */
+  readonly onCount?: (count: number) => void;
 }): JSX.Element | null {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [videos, setVideos] = useState<readonly { key: string; file: string; from?: number; to?: number }[]>([]);
@@ -162,8 +183,16 @@ export function EpisodeVideos(props: {
     let cancelled = false;
     void bridge
       .dataVideos({ root: props.root, episode: props.episode })
-      .then((found) => !cancelled && setVideos(found))
-      .catch(() => !cancelled && setVideos([]));
+      .then((found) => {
+        if (cancelled) return;
+        setVideos(found);
+        props.onCount?.(found.length);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setVideos([]);
+        props.onCount?.(0);
+      });
     return () => {
       cancelled = true;
     };
@@ -173,11 +202,13 @@ export function EpisodeVideos(props: {
     <div className="recording-videos" data-episode-videos={videos.length}>
       {videos.map((video) => (
         <SpanVideo
-          key={video.key}
+          key={`${video.key}:${video.file}`}
           video={video}
           startAt={props.startAt ?? 0}
           fps={props.fps ?? 0}
           frames={props.frames ?? 0}
+          controlled={props.atSeconds !== undefined && props.onTime === undefined}
+          {...(props.atSeconds === undefined ? {} : { atSeconds: props.atSeconds })}
           {...(props.onTime === undefined ? {} : { onTime: props.onTime })}
         />
       ))}
@@ -196,6 +227,9 @@ function SpanVideo(props: {
   readonly startAt?: number;
   readonly fps: number;
   readonly frames: number;
+  readonly atSeconds?: number;
+  /** True when the parent moves the video and the per-pane transport would be a second clock. */
+  readonly controlled?: boolean;
 }): JSX.Element {
   const { video } = props;
   const player = useRef<HTMLVideoElement>(null);
@@ -214,6 +248,19 @@ function SpanVideo(props: {
       .finally(() => setChecking(false));
   };
   const length = span === null ? 0 : Math.max(0, span.to - span.from);
+  /** An outside seek (Inspect's timeline) moves this player; an inside one reports back instead. */
+  useEffect(() => {
+    const wanted = props.atSeconds;
+    if (wanted === undefined || player.current === null) return;
+    const target = span === null ? Math.max(0, wanted) : Math.max(0, Math.min(length, wanted));
+    const element = player.current;
+    const fileAt = span === null ? target : span.from + target;
+    if (Math.abs(element.currentTime - fileAt) < 0.05) return;
+    element.pause();
+    setPlaying(false);
+    setAt(target);
+    element.currentTime = fileAt;
+  }, [props.atSeconds, span?.from, span?.to, length]);
   /** The episode's own clock: the span's length, the clamped position and the frame it names. */
   const clock = episodeClock(span?.from ?? null, span?.to ?? null, span === null ? 0 : span.from + at);
   const frame = episodeFrame(at, props.fps, props.frames);
@@ -229,20 +276,26 @@ function SpanVideo(props: {
       <video
         ref={player}
         src={mediaUrl(video.file)}
-        controls={span === null}
+        controls={span === null && props.controlled !== true}
         muted
         playsInline
         preload="metadata"
+        data-episode-start-at={(props.atSeconds ?? props.startAt ?? 0).toFixed(2)}
         onLoadedMetadata={(event) => {
           // Launch: a flag opens the episode at its second; otherwise the episode's first frame.
-          const wanted = (span?.from ?? 0) + (props.startAt ?? 0);
-          event.currentTarget.currentTime = episodeClock(span?.from ?? null, span?.to ?? null, wanted).at;
+          // A new candidate or episode mounts a new element, so the shared cursor is what it seeks.
+          const wanted = (span?.from ?? 0) + (props.atSeconds ?? props.startAt ?? 0);
+          event.currentTarget.currentTime = span === null ? Math.max(0, props.atSeconds ?? props.startAt ?? 0) : episodeClock(span.from, span.to, wanted).at;
         }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(event) => {
           const element = event.currentTarget;
-          if (span === null) return;
+          if (span === null) {
+            setAt(element.currentTime);
+            props.onTime?.(element.currentTime);
+            return;
+          }
           if (element.currentTime >= span.to) {
             element.pause();
             element.currentTime = span.to;
@@ -257,6 +310,8 @@ function SpanVideo(props: {
         <span title={video.file}>{video.key}</span>
         {span === null ? null : (
           <>
+            {props.controlled === true ? null : (
+              <>
             <button
               type="button"
               className="recording-play"
@@ -287,6 +342,8 @@ function SpanVideo(props: {
                 ? `${formatClock(at)} / ${clock.label}`
                 : `frame ${frame} · ${formatClock(at)} / ${clock.label}`}
             </span>
+              </>
+            )}
             <button type="button" className="recording-play" data-camera-freeze="" disabled={checking} title="Read one frame per second from a detached copy of this file and report runs of identical frames; a sample, not every frame" onClick={checkFreeze}>
               {checking ? 'Checking…' : 'Check for frozen video'}
             </button>

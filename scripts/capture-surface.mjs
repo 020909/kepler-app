@@ -253,12 +253,34 @@ const FINAL_SCENES = Object.fromEntries(
   ),
 );
 
+/**
+ * Stranger-ready pass: the surfaces this pass rebuilt or populated, at both sizes and both themes.
+ * Inspect is opened from a Data row on the shipped PushT sample, the nearest replay runs on the same
+ * folder, Data shows the audit and Surgery plan, Evaluate shows the paired export, first launch shows
+ * the sample, and Home shows the Isaac stand-in chips.
+ */
+const STRANGER_SCENES = Object.fromEntries(
+  [
+    ['inspect', { station: 'data', dataset: path.resolve('examples/datasets/sample-pusht'), clicks: ['wait:5000', '[data-inspect-open-episode="5"]', 'wait:7000'], settle: 4000, subject: '[data-inspect-media]' }],
+    ['replay', { station: 'data', dataset: path.resolve('examples/datasets/sample-pusht'), clicks: ['wait:5000', '[data-inspect-open-episode="5"]', 'wait:7000', '[data-nearest-run]', 'wait:9000'], settle: 4000, scrollTo: '[data-synced-replay]', scrollAlign: 'start', subject: '[data-synced-replay]' }],
+    ['compare', { station: 'evaluate', modelTests: 'compare', clicks: ['wait:5000'], settle: 5000, subject: '[data-model-test-export-html]' }],
+    ['data', { station: 'data', dataset: path.resolve('examples/datasets/sample-pusht'), clicks: ['wait:8000', '[data-surgery-preview]', 'wait:3000'], settle: 3000, scrollTo: '[data-surgery-preview-plan]', subject: '[data-surgery-preview-plan]' }],
+    ['start', { station: 'loop', adopt: true, clicks: ['wait:4500'], settle: 3000, subject: '[data-adopt-sample]' }],
+    ['isaac', { station: 'loop', storage: { 'kepler:stacks': '["isaac"]' }, clicks: ['wait:1800'], settle: 2000, subject: '[data-loop-chip="isaac-newton"]' }],
+  ].flatMap(([key, scene]) =>
+    BETA_SIZES.flatMap(([label, width, height]) =>
+      BETA_THEMES.map((theme) => [`stranger-${key}-${label}-${theme}`, { size: [width, height], theme, rows: '.rail-station[data-station]', ...scene }]),
+    ),
+  ),
+);
+
 const SCENES = {
   ...STATION_SCENES,
   ...GALLERY_SCENES,
   ...BETA_SCENES,
   ...LAUNCH_SCENES,
   ...FINAL_SCENES,
+  ...STRANGER_SCENES,
   /**
    * K31 Task 1.8: Test a model. The store is seeded per scene (`modelTests`) with stand-in run
    * folders (fixtures/model-test/standin-*, written by the job against the LeRobot stand-in with a
@@ -1323,13 +1345,21 @@ async function capture(name) {
        * every scrollable ancestor, twice, a beat apart — the first pass finds the window, the second
        * keeps the element in the middle once the content above it has settled.
        */
-      const place = `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); if (e === null) return false; const go = () => { e.scrollIntoView({ block: 'center' }); for (let n = e.parentElement; n !== null; n = n.parentElement) { if (n.scrollHeight > n.clientHeight + 4) { const r = e.getBoundingClientRect(); const b = n.getBoundingClientRect(); n.scrollTop += r.top - b.top - (n.clientHeight - r.height) / 2; } } }; go(); return true; })()`;
+      const align = scene.scrollAlign === 'start' ? 'start' : 'center';
+      const place = `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); if (e === null) return false; const go = () => { e.scrollIntoView({ block: ${JSON.stringify(align)} }); for (let n = e.parentElement; n !== null; n = n.parentElement) { if (n.scrollHeight > n.clientHeight + 4) { const r = e.getBoundingClientRect(); const b = n.getBoundingClientRect(); n.scrollTop += r.top - b.top - (${align === 'start' ? '0' : '(n.clientHeight - r.height) / 2'}); } } }; go(); return true; })()`;
       const scrolled = await webContents.executeJavaScript(place);
       if (!scrolled) log(`no element to scroll to: ${scene.scrollTo}`);
       await sleep(700);
       if (scrolled) {
         await webContents.executeJavaScript(place);
         await sleep(500);
+      }
+      /** A section frame starts at the section, not in the middle of the row above it. */
+      if (align === 'start') {
+        await webContents.executeJavaScript(
+          `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); const door = document.querySelector('.inspect-door'); if (e === null || door === null) return; door.scrollTop += e.getBoundingClientRect().top - door.getBoundingClientRect().top - 16; })()`,
+        );
+        await sleep(300);
       }
       await sleep(SETTLE_MS);
     }

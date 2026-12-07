@@ -110,6 +110,17 @@ describe('the rail', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
+  it('folds getting started to its summary once a dataset is open, keeping the count reachable', async () => {
+    useKeplerStore.setState({ dataset: { status: 'ready', index: { root: '/lab/pusht' } } as never, station: 'data' });
+    await act(async () => root.render(<Rail />));
+    const start = container.querySelector('[data-rail-start]') as HTMLDetailsElement;
+    expect(start.getAttribute('data-rail-start-open')).toBe('no');
+    expect(start.open).toBe(false);
+    expect(start.querySelector('.rail-start-count')?.textContent?.trim()).toBe('2 of 4');
+    // The list is still in the document behind the summary, so opening it restores the steps.
+    expect(start.querySelectorAll('[data-rail-start-item]')).toHaveLength(4);
+  });
+
   it('selects a station from the keyboard through the same button the mouse presses', async () => {
     await act(async () => root.render(<Rail />));
     const project = container.querySelector('[data-station="project"]') as HTMLButtonElement;

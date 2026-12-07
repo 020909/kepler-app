@@ -71,8 +71,8 @@ const NEAREST: AttributeAnswer = {
   compared: 3,
   query: 2,
   candidates: [
-    { episode: 1, distance: 0.42, deltas: [0.1, -0.2], points: 64, sameLength: true },
-    { episode: 3, distance: 0.71, deltas: [0.3, 0.4], points: 64, sameLength: false },
+    { episode: 1, distance: 0.42, deltas: [0.1, -0.2], points: 64, sameLength: true, queryPath: [[0, 0], [1, -1]], demoPath: [[0, 0], [0.8, -0.8]], queryFrames: 2, demoFrames: 2, querySeconds: 1, demoSeconds: 1 },
+    { episode: 3, distance: 0.71, deltas: [0.3, 0.4], points: 64, sameLength: false, queryPath: [[0, 0], [1, -1]], demoPath: [[0, 0], [0.5, -0.5]], queryFrames: 2, demoFrames: 3, querySeconds: 1, demoSeconds: 1.5 },
   ],
   ood: true,
   closest: 1,
@@ -125,6 +125,28 @@ describe('the Inspect door', () => {
     // The file's own hole and its late arrival are drawn: the door does not smooth them into a line.
     expect(container.querySelector('[data-inspect-gap="missing-frame"]')).not.toBeNull();
     expect(container.querySelector('[data-inspect-gap="clock-gap"]')).not.toBeNull();
+    // The door opens the episode's own media; it never tells a person to go somewhere else.
+    expect(container.textContent).not.toContain('picture is in Visualise');
+    expect(container.textContent).not.toContain('no 3D viewport');
+    expect(container.querySelector('[data-inspect-camera="wrist"]')?.textContent).toBe('wrist');
+  });
+
+  it('falls back to the format-neutral signals for a ROS 2 recording instead of refusing it', async () => {
+    (window as unknown as { kepler: unknown }).kepler = {
+      inspectEpisode: () => Promise.reject(new Error('not a LeRobot index')),
+      dataEpisode: () =>
+        Promise.resolve({ episode: 2, timestamps: [0, 0.1, 0.2, 0.3], states: [[0, 1], [1, 2], [2, 3], [3, 4]], actions: [[0, 1], [0.5, 1.5], [1, 2], [1.5, 2.5]] }),
+    };
+    act(() => root.render(<InspectDoor root="/lab/ros2-takes" episode={2} onClose={() => undefined} />));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(container.querySelector('[data-inspect-error]')).toBeNull();
+    expect(container.querySelector('[data-station="inspect"]')).not.toBeNull();
+    expect(container.querySelector('[data-inspect-sentence]')?.textContent).toContain('sampled rows');
+    expect(container.querySelector('[data-inspect-scrub]')).not.toBeNull();
   });
 
   it('shows the nearest demonstrations with their distance and the out-of-distribution sentence', async () => {

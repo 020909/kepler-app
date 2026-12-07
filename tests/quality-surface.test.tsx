@@ -120,7 +120,9 @@ describe('the quality score on the Data station', () => {
     const actions: DataAction[] = [];
     act(() => root.render(<DataStation source={SOURCE} quality={QUALITY} onAction={(action) => actions.push(action)} />));
     const button = container.querySelector('[data-surgery-preview]') as HTMLButtonElement;
-    expect(button.textContent).toBe('Preview Surgery on the worst 1');
+    expect(button.textContent).toBe('Select worst 10% for Surgery');
+    expect(button.getAttribute('title')).toContain('1 episode');
+    expect(button.getAttribute('title')).toContain('worst 10%');
     act(() => button.click());
     expect(actions).toEqual([{ kind: 'surgery-preview', episodes: [3] }]);
   });

@@ -37,6 +37,8 @@ export interface InspectEpisode {
   readonly frames: number;
   readonly seconds: number;
   readonly nominalFps: number;
+  /** Which reader this folder came from, so the door picks the media this format actually holds. */
+  readonly codebaseVersion: string;
   /** The dataset's own global row indices for the episode, when the files record them. */
   readonly index: { readonly from: number; readonly to: number } | null;
   /** The episode's frame_index column, first and last, when the files record it. */
@@ -142,6 +144,8 @@ export async function inspectEpisode(root: string, episode: number, budgetMs = 1
     episode,
     ...core,
     nominalFps: fps,
+    /** The station draws a LeRobot span from this reader; the raw meta version is v3.0. */
+    codebaseVersion: `lerobot-${layout.info.codebaseVersion.replace(/\.0$/, '')}`,
     cameras,
     sentence: `Episode ${String(episode)}: ${String(core.frames)} frames over ${core.seconds.toFixed(1)} s at ${fps === 0 ? 'an unstated frame rate' : `${String(fps)} fps`}; ${
       core.arrivals.late === 0 ? 'every frame arrived on time' : `${String(core.arrivals.late)} frame step${core.arrivals.late === 1 ? '' : 's'} ran late`

@@ -7,7 +7,10 @@
   border: 1px solid var(--hairline-strong);
   border-radius: 999px;
   color: var(--mute);
+  max-width: 100%;
   font-size: var(--type-micro);
   line-height: var(--leading-micro);
-  white-space: nowrap;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { X } from 'lucide-react';
+import type { EpisodeSignal } from '../../../main/data/quality.ts';
 import type { InspectEpisode } from '../../../main/inspect/episode.ts';
 import { refusalSentence } from '../../../shared/refusal.ts';
 import { InspectStation, type InspectEpisode as StationEpisode } from '@renderer/stations/inspect/InspectStation';
 import { NearestDemos } from '@renderer/stations/inspect/NearestDemos';
+import { resetTime } from '@renderer/stations/inspect/timeline';
 import './inspect-door.css';
 
 /**
@@ -24,9 +26,16 @@ import './inspect-door.css';
 export function InspectDoor({ root, episode, onClose }: { readonly root: string; readonly episode: number; readonly onClose: () => void }): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [answer, setAnswer] = useState<InspectEpisode | null>(null);
+  /** A ROS 2 / HDF5 / RLDS / Zarr episode read through the format-neutral signal reader. */
+  const [recorded, setRecorded] = useState<EpisodeSignal | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+
+  /** A door opens at frame zero, never at the frame a previous episode was left on. */
+  useEffect(() => {
+    resetTime();
+  }, [root, episode]);
 
   useEffect(() => {
     if (typeof bridge?.inspectEpisode !== 'function') {
@@ -35,14 +44,20 @@ export function InspectDoor({ root, episode, onClose }: { readonly root: string;
     }
     let live = true;
     setAnswer(null);
+    setRecorded(null);
     setNote(null);
     void bridge
       .inspectEpisode({ root, episode })
       .then((next) => {
         if (live) setAnswer(next);
       })
-      .catch((error: unknown) => {
-        if (live) setNote(refusalSentence(error));
+      .catch(async (error: unknown) => {
+        // Not a LeRobot index: ask the format-neutral reader the plot already uses, so a ROS 2
+        // recording opens on its own camera frame and joints rather than an unreadable dialog.
+        const signal = typeof bridge.dataEpisode === 'function' ? await bridge.dataEpisode({ root, episode }).catch(() => null) : null;
+        if (!live) return;
+        if (signal !== null && signal.timestamps.length > 0) setRecorded(signal);
+        else setNote(refusalSentence(error));
       });
     return () => {
       live = false;
@@ -80,15 +95,33 @@ export function InspectDoor({ root, episode, onClose }: { readonly root: string;
   }, [onClose]);
 
   const stationEpisode: StationEpisode | null =
-    answer === null
-      ? null
-      : {
+    answer !== null
+      ? {
           id: `episode-${String(answer.episode)}`,
           indices: answer.indices,
           ...(answer.arrivalsMs.length === 0 ? {} : { arrivalsMs: answer.arrivalsMs }),
           ...(answer.nominalFps > 0 ? { nominalMs: 1000 / answer.nominalFps } : {}),
           ...(answer.cameras.length === 0 ? {} : { cameras: answer.cameras.map((camera) => camera.key) }),
-        };
+        }
+      : recorded === null
+        ? null
+        : {
+            id: `episode-${String(episode)}`,
+            indices: recorded.timestamps.map((_unused, index) => index),
+            arrivalsMs: recorded.timestamps.map((at) => at * 1000),
+            ...(recorded.timestamps.length > 1
+              ? { nominalMs: ((recorded.timestamps[recorded.timestamps.length - 1]! - recorded.timestamps[0]!) / (recorded.timestamps.length - 1)) * 1000 }
+              : {}),
+          };
+  const recordedFps =
+    recorded === null || recorded.timestamps.length < 2
+      ? 0
+      : (recorded.timestamps.length - 1) / Math.max(1e-6, recorded.timestamps[recorded.timestamps.length - 1]! - recorded.timestamps[0]!);
+  const sentence = answer !== null
+    ? answer.sentence
+    : recorded === null
+      ? ''
+      : `Episode ${String(episode)}: ${String(recorded.timestamps.length)} sampled rows over ${(recorded.timestamps[recorded.timestamps.length - 1]! - recorded.timestamps[0]!).toFixed(1)} s; the camera frame and joint columns follow the cursor.`;
 
   return (
     <div className="inspect-door" data-inspect-door="" role="dialog" aria-modal="true" aria-label={`Inspect episode ${episode}`}>
@@ -104,15 +137,23 @@ export function InspectDoor({ root, episode, onClose }: { readonly root: string;
             {note}
           </p>
         )}
-        {answer === null ? (
+        {stationEpisode === null ? (
           note === null ? <p className="data-none">Reading episode {episode}…</p> : null
         ) : (
           <>
-            <p className="data-none" data-inspect-sentence="">{answer.sentence}</p>
-            <div data-inspect-episode={answer.episode} className="inspect-door-body">
-              <InspectStation episode={stationEpisode} onOpenDataset={onClose} />
+            <p className="data-none" data-inspect-sentence="">{sentence}</p>
+            <div data-inspect-episode={episode} className="inspect-door-body">
+              <InspectStation
+                episode={stationEpisode}
+                root={root}
+                episodeNumber={episode}
+                fps={answer?.nominalFps ?? recordedFps}
+                frames={answer?.frames ?? stationEpisode.indices.length}
+                {...(answer === null ? { codebaseVersion: 'recording' } : { codebaseVersion: answer.codebaseVersion })}
+                onOpenDataset={onClose}
+              />
             </div>
-            <NearestDemos root={root} episode={answer.episode} />
+            {answer === null ? null : <NearestDemos root={root} episode={answer.episode} codebaseVersion={answer.codebaseVersion} />}
           </>
         )}
       </div>

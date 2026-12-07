@@ -11,6 +11,7 @@ import { saveCard, signedPoints, type CardInput } from './result-card';
 import type { SweepView } from '../../../../main/model-test/sweep.ts';
 import { WatchChart } from '../train/WatchRun';
 import type { SignedModelTest } from '../../../../main/model-test/sign.ts';
+import { StandInBadge } from '../../components/StandInBadge';
 import './modeltest.css';
 
 /**
@@ -231,13 +232,17 @@ export function ModelTestSheet(props: {
         }}
       >
         <div className="model-test-switch" role="group" aria-label="Server protocol">
-          <button type="button" aria-pressed={serverProtocol === 'openpi'} onClick={() => setServerProtocol('openpi')} title="openpi's WebSocket server: pi0, pi05 and models wrapped with policy-websocket">
+          <button type="button" aria-pressed={serverProtocol === 'openpi'} data-model-test-protocol="openpi" onClick={() => setServerProtocol('openpi')} title="openpi's WebSocket server: pi0, pi05 and models wrapped with policy-websocket">
             openpi
           </button>
-          <button type="button" aria-pressed={serverProtocol === 'gr00t'} onClick={() => setServerProtocol('gr00t')} title="NVIDIA Isaac GR00T's ZeroMQ policy server. New in this beta: tested against a stand-in server, not yet a real GR00T; please report what happens.">
+          <button type="button" aria-pressed={serverProtocol === 'gr00t'} data-model-test-protocol="gr00t" onClick={() => setServerProtocol('gr00t')} title="NVIDIA Isaac GR00T's ZeroMQ policy server. New in this beta: tested against a stand-in server, not yet a real GR00T; please report what happens.">
             GR00T
           </button>
         </div>
+        {/* Before the choice, not after it: a person sees what the GR00T path has been tested against. */}
+        <span data-standin-surface="gr00t">
+          <StandInBadge detail="The GR00T protocol was exercised against a stand-in ZeroMQ server, not a real GR00T policy." />
+        </span>
         <input className="model-test-host" aria-label="Model server address" placeholder="Your model server: host:port" spellCheck={false} autoComplete="off" value={serverAddress} onChange={(event) => setServerAddress(event.target.value)} />
         <button type="submit" className="model-test-pill" disabled={serverAddress.trim() === ''}>
           Use
@@ -468,6 +473,11 @@ export function ModelTestSheet(props: {
               />
             ) : null}
             {runner === 'ssh' ? (
+              <span className="model-test-ssh-note" data-standin-surface="ssh-slurm">
+                <StandInBadge detail="SSH and Slurm runs were exercised against a stand-in machine; no real lab GPU box or cluster has run one yet." />
+              </span>
+            ) : null}
+            {runner === 'ssh' ? (
               <input
                 className="model-test-host"
                 aria-label="Slurm resources"
@@ -596,6 +606,8 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
   const [sides, setSides] = useState<{ first: { rows: readonly EpisodeRow[]; folder: string | null }; second: { rows: readonly EpisodeRow[]; folder: string | null } } | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [reported, setReported] = useState<string | null>(null);
+  /** M3: the standalone HTML report, opened in the Finder. */
+  const [exported, setExported] = useState<string | null>(null);
   /** Launch, moment 3: a fine-tune that tested each checkpoint, drawn as loss and success per checkpoint. */
   const [sweep, setSweep] = useState<SweepView | null>(null);
   useEffect(() => {
@@ -669,6 +681,7 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
     setSigned(null);
     setSharing(null);
     setReported(null);
+    setExported(null);
     setSides(null);
     if (run.state !== 'done' || typeof bridge?.modelTestScore !== 'function') return;
     let cancelled = false;
@@ -730,6 +743,17 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
       await navigator.clipboard.writeText(answer.markdown);
       setReported('Copied');
       setNote(`Copied the report as Markdown; it is saved at ${answer.file}${answer.htmlFile === undefined ? '' : `, with a standalone HTML copy at ${answer.htmlFile}`}.`);
+    } catch (error) {
+      setNote(refusalSentence(error));
+    }
+  };
+  /** M3: one file a teammate can open without Kepler, beside the Markdown on the clipboard. */
+  const exportHtml = async (): Promise<void> => {
+    if (typeof bridge?.modelTestExportHtml !== 'function') return;
+    try {
+      const answer = await bridge.modelTestExportHtml({ id: run.id, ...(against === null ? {} : { against }) });
+      setExported('Exported');
+      setNote(answer.sentence);
     } catch (error) {
       setNote(refusalSentence(error));
     }
@@ -845,11 +869,23 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
                 className="model-test-pill"
                 data-model-test-card
                 disabled={view === null}
-                title="Save this result as an image to post (2400 × 1350): the model, the success rate with its interval or the paired verdict, whether the setup is verified, and frames from its own episodes"
+                title="Save this result as a card to post (2400 × 1350): the model, the success rate with its interval or the paired verdict, whether the setup is verified, and frames from its own episodes"
                 onClick={() => void saveImage()}
               >
-                {carded ?? 'Save image'}
+                {carded ?? 'Save card'}
               </button>
+            {typeof bridge?.modelTestExportHtml !== 'function' ? null : (
+              <button
+                type="button"
+                className="model-test-pill"
+                data-model-test-export-html
+                disabled={run.state !== 'done'}
+                title="Export this result as one standalone HTML file beside the run, then show it in the Finder; it opens without Kepler and keeps the verdict, intervals and per-task counts"
+                onClick={() => void exportHtml()}
+              >
+                {exported ?? 'Export HTML'}
+              </button>
+            )}
             {typeof bridge?.modelTestReport !== 'function' ? null : (
               <button
                 type="button"

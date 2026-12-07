@@ -38,6 +38,15 @@ export interface NearestCandidate {
   readonly points: number;
   /** True when both episodes had the same frame count, so nothing was interpolated away. */
   readonly sameLength: boolean;
+  /** The suspect episode's resampled path (state dimensions then action dimensions) for the replay. */
+  readonly queryPath: readonly (readonly number[])[];
+  /** The closest demo's path, resampled to the same points in the same order. */
+  readonly demoPath: readonly (readonly number[])[];
+  readonly queryFrames: number;
+  readonly demoFrames: number;
+  /** Episode length in seconds, from the recording's own timestamps. */
+  readonly querySeconds: number;
+  readonly demoSeconds: number;
 }
 
 export interface NearestInput {
@@ -105,6 +114,12 @@ function pathOf(signal: EpisodeSignal, widths: { state: number; action: number }
 }
 
 /** Linear interpolation of a path to `points` samples over normalised time. */
+function secondsOf(signal: EpisodeSignal): number {
+  const first = signal.timestamps[0];
+  const last = signal.timestamps[signal.timestamps.length - 1];
+  return first === undefined || last === undefined ? 0 : Math.max(0, last - first);
+}
+
 function resample(path: readonly number[][], points: number): number[][] {
   if (path.length === 0) return [];
   if (path.length === 1) return Array.from({ length: points }, () => [...path[0]!]);
@@ -230,6 +245,12 @@ export function nearestDemonstrations(input: NearestInput): NearestAnswer {
       deltas: deltasBetween(queryPath, entry.path),
       points,
       sameLength: entry.frames === Math.max(input.query.states.length, input.query.actions.length),
+      queryPath,
+      demoPath: entry.path,
+      queryFrames: Math.max(input.query.states.length, input.query.actions.length),
+      demoFrames: entry.frames,
+      querySeconds: secondsOf(input.query),
+      demoSeconds: secondsOf(entry.signal),
     }))
     .sort((a, b) => a.distance - b.distance || a.episode - b.episode);
 

@@ -924,6 +924,9 @@ const bridge: KeplerBridge = {
   modelTestReport(request) {
     return ipcRenderer.invoke('kepler:model-test:report', request);
   },
+  modelTestExportHtml(request) {
+    return ipcRenderer.invoke('kepler:model-test:export-html', request);
+  },
   modelTestShare(request) {
     return ipcRenderer.invoke('kepler:model-test:share', request);
   },
@@ -935,6 +938,9 @@ const bridge: KeplerBridge = {
   },
   exampleDatasets() {
     return ipcRenderer.invoke('kepler:examples:datasets');
+  },
+  sampleDataset() {
+    return ipcRenderer.invoke('kepler:sample:dataset');
   },
   modelTestExamples() {
     return ipcRenderer.invoke('kepler:model-test:examples');

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 /**
- * Inspect: six tracks that toggle, one cursor every pane reads, and a dropped frame stretch drawn
- * as a gap instead of stretched across.
+ * Inspect: one cursor every pane reads, and a dropped frame stretch drawn as a gap instead of
+ * stretched across.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { InspectStation } from '../src/renderer/src/stations/inspect/InspectStation.tsx';
-import { clockGaps, frameAt, missingFrames, resetTime, setTime, tracksOf, TRACKS, useTime } from '../src/renderer/src/stations/inspect/timeline.ts';
+import { clockGaps, frameAt, missingFrames, resetTime, setTime, useTime } from '../src/renderer/src/stations/inspect/timeline.ts';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -31,13 +31,11 @@ describe('the timeline arithmetic', () => {
     expect(clockGaps([0, 100, 200, 300], 100)).toEqual([]);
   });
 
-  it('maps a fraction to a frame and knows six tracks', () => {
-    expect(TRACKS).toHaveLength(6);
+  it('maps a fraction to a frame', () => {
     expect(frameAt(0, 10)).toBe(0);
     expect(frameAt(1, 10)).toBe(9);
     expect(frameAt(0.5, 11)).toBe(5);
     expect(frameAt(-1, 10)).toBe(0);
-    expect(tracksOf(['qpos', 'nope'])).toEqual(['qpos']);
   });
 });
 
@@ -63,39 +61,51 @@ describe('the inspect station', () => {
     expect(container.querySelector('[data-empty-state]')?.textContent).toContain('No episode to inspect');
   });
 
-  it('toggles six tracks, each with its unit', async () => {
+  it('draws no dead track toggles; the plot and the gap legend are the record', async () => {
     await act(async () => root.render(<InspectStation episode={{ id: 'ep-1', indices: INDICES }} />));
-    const toggles = [...container.querySelectorAll('[data-inspect-track]')];
-    expect(toggles).toHaveLength(6);
-    const qpos = container.querySelector('[data-inspect-track="qpos"]') as HTMLButtonElement;
-    expect(qpos.getAttribute('aria-pressed')).toBe('true');
-    await act(async () => qpos.click());
-    expect(qpos.getAttribute('aria-pressed')).toBe('false');
-    const latency = container.querySelector('[data-inspect-track="latency"]') as HTMLButtonElement;
-    expect(latency.getAttribute('aria-pressed')).toBe('false');
-    await act(async () => latency.click());
-    expect(latency.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('[data-inspect-track]')).toBeNull();
+    expect(container.querySelector('[data-inspect-gap-legend]')).not.toBeNull();
   });
 
-  it('draws the drop as a gap and says how many frames are missing', async () => {
+  it('draws the drop as a gap, inside the bar, and says how many frames are missing', async () => {
     await act(async () => root.render(<InspectStation episode={{ id: 'ep-1', indices: INDICES }} />));
     const gaps = [...container.querySelectorAll('[data-inspect-gap]')];
     expect(gaps).toHaveLength(1);
     expect(gaps[0]?.getAttribute('data-gap-size')).toBe('4');
+    expect(gaps[0]?.getAttribute('data-gap-left')).toBe('40.0');
+    expect(gaps[0]?.getAttribute('data-gap-width')).toBe('40.0');
     expect(container.querySelector('.station-statement')?.textContent).toContain('4 frames missing');
   });
 
-  it('moves the viewport and every camera with one cursor', async () => {
+  it('keeps a huge dropped stretch inside the bar', async () => {
+    await act(async () => root.render(<InspectStation episode={{ id: 'ep-1', indices: [0, 1, 2, 100, 101] }} />));
+    const gap = container.querySelector('[data-inspect-gap]');
+    const left = Number(gap?.getAttribute('data-gap-left'));
+    const width = Number(gap?.getAttribute('data-gap-width'));
+    expect(left + width).toBeLessThanOrEqual(100);
+    expect(left).toBeCloseTo(3, 0);
+    expect(width).toBeGreaterThan(90);
+  });
+
+  it('moves the media and the cursor line with one cursor', async () => {
     function Probe(): JSX.Element {
       const frame = useTime();
       return <p data-probe>{frame}</p>;
     }
-    await act(async () => root.render(<><InspectStation episode={{ id: 'ep-1', indices: INDICES }} /><Probe /></>));
-    expect(container.querySelector('[data-inspect-viewport]')?.getAttribute('data-frame')).toBe('0');
+    await act(async () => root.render(<><InspectStation episode={{ id: 'ep-1', indices: INDICES }} fps={10} frames={11} /><Probe /></>));
+    expect(container.querySelector('[data-inspect-media]')?.getAttribute('data-frame')).toBe('0');
+    expect(container.querySelector('[data-inspect-cursor-line]')?.textContent).toContain('frame 0 of 10');
     await act(async () => setTime(4));
-    expect(container.querySelector('[data-inspect-viewport]')?.getAttribute('data-frame')).toBe('4');
-    expect(container.querySelector('[data-inspect-camera-frame="wrist"]')?.textContent).toBe('frame 8');
-    expect(container.querySelector('[data-inspect-camera-frame="front"]')?.textContent).toBe('frame 8');
+    expect(container.querySelector('[data-inspect-media]')?.getAttribute('data-frame')).toBe('4');
+    expect(container.querySelector('[data-inspect-cursor-line]')?.textContent).toContain('frame 8 of 10');
+    expect(container.querySelector('[data-inspect-cursor-line]')?.textContent).toContain('0.40 s of 1.10 s');
     expect(container.querySelector('[data-probe]')?.textContent).toBe('4');
+  });
+
+  it('has no dead viewport pane: the media is the episode, and a folder without one says so once', async () => {
+    await act(async () => root.render(<InspectStation episode={{ id: 'ep-1', indices: INDICES, cameras: ['observation.image'] }} />));
+    expect(container.querySelector('[data-inspect-no-viewport]')).toBeNull();
+    expect(container.textContent).not.toContain('picture is in Visualise');
+    expect(container.querySelector('[data-inspect-camera="observation.image"]')?.textContent).toBe('observation.image');
   });
 });

@@ -46,6 +46,8 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
   /** Beta: the frame audit reads LeRobot v3; other formats are judged by the quality ranking alone. */
   const audited = props.dataset.status === 'ready' && /^v3/.test(props.dataset.index.info.codebaseVersion);
   const [findings, setFindings] = useState<readonly DataFinding[]>([]);
+  /** True once the frame audit answered; an empty list before that is not a clean bill of health. */
+  const [auditDone, setAuditDone] = useState(false);
   const [quality, setQuality] = useState<DatasetQuality | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [diff, setDiff] = useState<DatasetDiff | null>(null);
@@ -56,6 +58,7 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
 
   useEffect(() => {
     setFindings([]);
+    setAuditDone(false);
     setQuality(null);
     setNotice(null);
     // The station owns the scan while it runs; the store owns the last report so the pinned flags
@@ -72,9 +75,10 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
           setFindings(
             report.flags.map((flag) => ({ code: flag.kind, severity: 'warning' as const, episode: flag.episode, frame: flag.frame, reason: flag.detail })),
           );
+          setAuditDone(true);
           useKeplerStore.getState().setAudit(report, 'live');
         })
-        .catch(() => undefined);
+        .catch(() => !cancelled && setAuditDone(true));
     }
     if (typeof bridge?.dataQuality === 'function') {
       void bridge
@@ -149,8 +153,17 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
 
   return (
     <>
-      <DataStation source={source} quality={quality} notice={notice} footer={footer} audited={audited} onInspect={(episode) => setInspecting(episode)} onAction={(action) => void act(action)} onCompare={root === null ? undefined : () => void compare()} />
-      {inspecting === null || root === null ? null : <InspectDoor root={root} episode={inspecting} onClose={() => setInspecting(null)} />}
+      <DataStation
+        source={source}
+        quality={quality}
+        notice={notice}
+        footer={footer}
+        audited={audited && auditDone}
+        onInspect={(episode: number) => setInspecting(episode)}
+        onAction={(action) => void act(action)}
+        onCompare={root === null ? undefined : () => void compare()}
+      />
+      {inspecting === null || root === null ? null : <InspectDoor key={`${root}:${String(inspecting)}`} root={root} episode={inspecting} onClose={() => setInspecting(null)} />}
     </>
   );
 }

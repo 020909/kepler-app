@@ -25,6 +25,8 @@ import {
   MODEL_TEST_AGREEMENT,
   MODEL_TEST_REAL_LIVE,
   MODEL_TEST_REPORT,
+  MODEL_TEST_EXPORT_HTML,
+  SAMPLE_DATASET,
   MODEL_TEST_SHARE,
   MODEL_TEST_SCORE,
   MODEL_TEST_SEARCH,
@@ -36,6 +38,8 @@ import {
   modelTestTools,
   parseRequest,
   registerModelTestIpc,
+  reportInto,
+  reportIsReadOnly,
 } from '../src/main/ipc/model-test.ts';
 import { guardedIpc } from '../src/main/ipc/trusted.ts';
 import { BUILTIN_SKILLS } from '../src/main/skills/builtin.ts';
@@ -44,17 +48,26 @@ const folder = mkdtempSync(path.join(tmpdir(), 'kepler-model-test-ipc-'));
 const deps = { userData: folder, simRoot: path.join(__dirname, '..'), attempts: new AttemptBook({ file: path.join(folder, 'attempts.db') }) };
 
 describe('the model-test channels', () => {
-  it('mounts all twenty-one, and each refuses a page that is not Kepler’s', async () => {
+  it('mounts all twenty-three, and each refuses a page that is not Kepler’s', async () => {
     const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>();
     const ipc = { handle: (channel: string, fn: (event: unknown, ...args: unknown[]) => unknown) => handlers.set(channel, fn), on: vi.fn() };
     registerModelTestIpc(guardedIpc(ipc as never, (url) => url === 'kepler'), deps);
     expect([...handlers.keys()].sort()).toEqual(
-      [EXAMPLE_DATASETS, MODEL_TEST_CANCEL, MODEL_TEST_CHECK, MODEL_TEST_COMPARE, MODEL_TEST_EXAMPLES, MODEL_TEST_FINETUNE, MODEL_TEST_IMPORT, MODEL_TEST_LIST, MODEL_TEST_REAL, MODEL_TEST_PPI, MODEL_TEST_AGREEMENT, MODEL_TEST_REAL_LIVE, MODEL_TEST_REPORT, MODEL_TEST_RETRY, MODEL_TEST_SCORE, MODEL_TEST_SEARCH, MODEL_TEST_SHARE, MODEL_TEST_SIGN, MODEL_TEST_START, MODEL_TEST_SWEEP, TEAM_FOLDER].sort(),
+      [EXAMPLE_DATASETS, MODEL_TEST_CANCEL, MODEL_TEST_CHECK, MODEL_TEST_COMPARE, MODEL_TEST_EXAMPLES, MODEL_TEST_FINETUNE, MODEL_TEST_IMPORT, MODEL_TEST_LIST, MODEL_TEST_REAL, MODEL_TEST_PPI, MODEL_TEST_AGREEMENT, MODEL_TEST_REAL_LIVE, MODEL_TEST_REPORT, MODEL_TEST_EXPORT_HTML, SAMPLE_DATASET, MODEL_TEST_RETRY, MODEL_TEST_SCORE, MODEL_TEST_SEARCH, MODEL_TEST_SHARE, MODEL_TEST_SIGN, MODEL_TEST_START, MODEL_TEST_SWEEP, TEAM_FOLDER].sort(),
     );
     for (const handler of handlers.values()) {
       expect(() => handler({ senderFrame: { url: 'https://example.com' } }, {})).toThrow(/refused/);
     }
     await expect(handlers.get(MODEL_TEST_LIST)!({ senderFrame: { url: 'kepler' } })).resolves.toEqual([]);
+  });
+
+  it('writes an example report beside user data, never inside the app bundle', () => {
+    const example = { id: 'example-pusht', folder: '/Applications/Kepler.app/Contents/Resources/app/examples/model-tests/pusht' } as never;
+    expect(reportIsReadOnly(example)).toBe(true);
+    expect(reportInto(example, '/tmp/kepler-user')).toBe('/tmp/kepler-user/reports');
+    const own = { id: 'rt-2', folder: '/tmp/kepler-own' } as never;
+    expect(reportIsReadOnly(own)).toBe(false);
+    expect(reportInto(own, '/tmp/kepler-user')).toBe('/tmp/kepler-own');
   });
 
   it('refuses a malformed start before reading the Hub or touching Kaggle', async () => {

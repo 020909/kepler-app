@@ -1,5 +1,5 @@
 /**
- * The inspect timeline: six tracks, one time cursor, and gaps drawn as gaps.
+ * The inspect timeline: one time cursor, and gaps drawn as gaps.
  *
  * A recording is a sequence of frames with a timestamp each. Two kinds of damage are common and
  * both are invisible if a viewer interpolates: a **missing frame** (the index jumps) and a **clock
@@ -7,36 +7,10 @@
  * the last frame across a gap turns a dropped camera frame into a video that looks continuous,
  * which is the same lie the product exists to catch in other people's data.
  *
- * So the timeline carries: the tracks a person can turn on, one cursor every view reads, and the
- * gaps computed from the frame indices and the timestamps rather than assumed to be absent.
+ * So the timeline carries one cursor every view reads, and the gaps computed from the frame indices
+ * and the timestamps rather than assumed to be absent.
  */
 import { useSyncExternalStore } from 'react';
-
-export type TrackId = 'qpos' | 'qvel' | 'action' | 'contact' | 'arrival' | 'latency';
-
-export interface Track {
-  readonly id: TrackId;
-  readonly label: string;
-  readonly unit: string;
-  /** Which pane draws it: the viewport, the plot row, or the transport strip. */
-  readonly where: 'viewport' | 'plot' | 'transport';
-}
-
-export const TRACKS: readonly Track[] = [
-  { id: 'qpos', label: 'qpos', unit: 'rad', where: 'plot' },
-  { id: 'qvel', label: 'qvel', unit: 'rad/s', where: 'plot' },
-  { id: 'action', label: 'action', unit: 'norm', where: 'plot' },
-  { id: 'contact', label: 'contact', unit: 'count', where: 'viewport' },
-  { id: 'arrival', label: 'frame arrival', unit: 'ms', where: 'transport' },
-  { id: 'latency', label: 'latency', unit: 'ms', where: 'transport' },
-];
-
-export const DEFAULT_TRACKS: readonly TrackId[] = ['qpos', 'action', 'contact'];
-
-/** The tracks a saved view has on, filtered to the ones this build knows. */
-export function tracksOf(ids: readonly string[]): readonly TrackId[] {
-  return TRACKS.map((track) => track.id).filter((id) => ids.includes(id));
-}
 
 export interface Span {
   /** First frame of the span, inclusive. */

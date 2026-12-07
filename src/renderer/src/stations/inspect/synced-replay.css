@@ -1,0 +1,157 @@
+/* A3: two episodes on one normalised clock, with the paths that produced the distance. */
+.synced-replay {
+  display: grid;
+  gap: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border);
+}
+
+.synced-head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.synced-sub {
+  margin: 0;
+  max-width: 76ch;
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
+.synced-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.synced-pane {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+}
+
+.synced-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.synced-frame {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  white-space: nowrap;
+}
+
+.synced-pane .recording-videos {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.synced-pane .recording-frame img,
+.synced-pane .recording-frame video {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  background: var(--canvas);
+}
+
+.synced-none {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.synced-transport {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.synced-scrub {
+  width: 100%;
+  accent-color: var(--focus);
+}
+
+.synced-time {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  white-space: nowrap;
+}
+
+.synced-plot {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.synced-plot svg {
+  width: 100%;
+  height: auto;
+  background: var(--well);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+}
+
+.synced-plot figcaption {
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.synced-band {
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.synced-query {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.synced-demo {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+
+.synced-dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.synced-dim-chip {
+  padding: 0 var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: var(--leading-micro);
+}
+
+.synced-scrub-head {
+  stroke: var(--focus);
+  stroke-width: 1;
+}
+
+.synced-sentence {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}

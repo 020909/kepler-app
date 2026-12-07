@@ -127,6 +127,16 @@ describe('first launch', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('calls back when the sample is chosen, and hides the sample when no caller can open one', async () => {
+    const onOpenSample = vi.fn();
+    await act(async () => root.render(<Onboarding capabilities={[]} modelStatus="absent" onOpenFolder={() => undefined} onOpenSample={onOpenSample} onDone={() => undefined} />));
+    await act(async () => (container.querySelector('[data-onboarding-sample]') as HTMLButtonElement).click());
+    expect(onOpenSample).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[data-onboarding-step]')?.getAttribute('data-onboarding-step')).toBe('2');
+    await act(async () => root.render(<Onboarding capabilities={[]} modelStatus="absent" onOpenFolder={() => undefined} onDone={() => undefined} />));
+    expect(container.querySelector('[data-onboarding-sample]')).toBeNull();
+  });
+
   it('is honest about an empty folder', async () => {
     await act(async () => root.render(<Onboarding capabilities={[]} modelStatus="absent" onOpenFolder={() => undefined} onOpenSample={() => undefined} onDone={() => undefined} />));
     await act(async () => (container.querySelector('[data-onboarding-sample]') as HTMLButtonElement).click());

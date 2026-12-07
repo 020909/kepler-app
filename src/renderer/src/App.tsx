@@ -336,6 +336,27 @@ export function App(): JSX.Element {
   /** The setup wizard, reopened from the palette; it is a layer because a folder can be behind it. */
   const [wizardOpen, setWizardOpen] = useState(false);
   /**
+   * M6: the bundled sample is the fifteen-second way in, wherever a first session can find it (the
+   * adoption screen and the setup wizard). It opens the same reader a folder does and lands on Data
+   * where its quality flags are already ranked; no download, account or GPU. A build without the
+   * bundled folder keeps the screen it was on rather than pretending it opened something.
+   */
+  const openSample = (): void => {
+    void (async () => {
+      const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+      if (typeof bridge?.sampleDataset !== 'function') return;
+      try {
+        const sample = await bridge.sampleDataset();
+        setWizardOpen(false);
+        adoption.dismiss();
+        useKeplerStore.getState().setStation('data');
+        await useKeplerStore.getState().openDataset(sample.path);
+      } catch {
+        // The store's own error state names what the reader could not open.
+      }
+    })();
+  };
+  /**
    * Skills and MCP tools are asked for when the palette opens, not when the window mounts: listing
    * MCP tools starts each enabled server, and opening the application must not spawn processes a
    * person did not ask for. A failure leaves the other rows working and adds none from that source.
@@ -580,6 +601,7 @@ export function App(): JSX.Element {
               // not the end of the setup. The native dialog sits above this layer.
               void openFolderFlow();
             }}
+            onOpenSample={openSample}
             onDone={() => setWizardOpen(false)}
           />
         </div>
@@ -594,6 +616,7 @@ export function App(): JSX.Element {
               adoption.dismiss();
               void openFolderFlow();
             }}
+            onOpenSample={openSample}
             onOpenDataset={(folder) => {
               // Opening what the scan found is the first useful screen, so it lands on the station
               // that shows the episodes: the same reader the picker uses, on a folder the product

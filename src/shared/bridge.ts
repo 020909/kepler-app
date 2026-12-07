@@ -877,6 +877,8 @@ export interface KeplerBridge {
   }): Promise<{ readonly line: string; readonly sentence: string; readonly decided: boolean }>;
   /** K31: a finished test, or it against another, as Markdown; also written as kepler-report.md. */
   modelTestReport?(request: { readonly id: string; readonly against?: string }): Promise<{ readonly markdown: string; readonly file: string; readonly htmlFile?: string }>;
+  /** M3: write a finished result as one standalone HTML file and reveal it in the Finder. */
+  modelTestExportHtml?(request: { readonly id: string; readonly against?: string }): Promise<{ readonly file: string; readonly sentence: string }>;
   /** K31: copy a finished test into the team's shared folder; null when the folder picker is cancelled. */
   modelTestShare?(request: { readonly id: string }): Promise<{ readonly line: string; readonly sentence: string; readonly folder: string } | null>;
   /** K31: the team's shared folder; `pick` asks for one, `clear` forgets it. */
@@ -885,6 +887,8 @@ export interface KeplerBridge {
   modelTestImport?(request: { readonly project: string | null; readonly folder?: string }): Promise<ModelTestRecord | null>;
   /** K31: example datasets Kepler ships (ROS 2 recordings), by absolute path. */
   exampleDatasets?(): Promise<{ readonly name: string; readonly path: string }[]>;
+  /** M6: the bundled PushT sample, opened by the first-launch wizard. */
+  sampleDataset?(): Promise<{ readonly path: string; readonly sentence: string }>;
   /** K31 (DX-D3): the real results Kepler ships; ids start with `example-`. */
   modelTestExamples?(): Promise<ModelTestRecord[]>;
   modelTestCancel(request: { readonly id: string }): Promise<ModelTestRecord>;

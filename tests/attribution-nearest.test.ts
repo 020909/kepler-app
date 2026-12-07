@@ -51,6 +51,14 @@ describe('nearestDemonstrations', () => {
     /** One delta per state dimension and one per action dimension. */
     expect(best.deltas).toHaveLength(4);
     expect(best.sameLength).toBe(true);
+    /** The replay gets both paths aligned to the same points, in the same dimension order. */
+    expect(best.queryPath).toHaveLength(64);
+    expect(best.demoPath).toHaveLength(64);
+    expect(best.queryPath[0]).toHaveLength(4);
+    expect(best.demoPath[0]).toHaveLength(4);
+    expect(best.queryFrames).toBe(60);
+    expect(best.demoFrames).toBe(60);
+    expect(best.querySeconds).toBeCloseTo(5.9, 5);
     /** Each recentres its own demos, so the near-copy is a long way from the other two. */
     expect(answer.candidates[1]!.distance).toBeGreaterThan(best.distance * 5);
   });
@@ -97,6 +105,7 @@ describe('nearestDemonstrations', () => {
     const first = nearestDemonstrations({ query, training, top: 2 });
     const second = nearestDemonstrations({ query, training, top: 2 });
     expect(second).toEqual(first);
+    expect(second.candidates[0]!.demoPath).toEqual(first.candidates[0]!.demoPath);
   });
 });
 

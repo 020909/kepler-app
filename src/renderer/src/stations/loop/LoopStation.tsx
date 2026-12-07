@@ -692,6 +692,8 @@ export function LoopStation(): JSX.Element {
                         <span className="loop-card-line">{example.sentence}</span>
                         {/* B8: a bring-up request names a physical arm, so the chip says it is unverified there. */}
                         {example.id === 'ros2-bringup' ? <StandInBadge detail="The request itself has not been run against a physical arm." /> : null}
+                        {example.id === 'isaac-newton' ? <StandInBadge detail="Newton was exercised as a request and a stack stand-in; no Newton job has run on a cluster from this build." /> : null}
+                        {example.id === 'isaac-cosmos' ? <StandInBadge detail="Cosmos was exercised as a request and a stack stand-in; no Cosmos render job has run on a cluster from this build." /> : null}
                       </button>
                     );
                   })}
@@ -758,6 +760,8 @@ export function LoopStation(): JSX.Element {
                     <span className="loop-card-title">{example.title}</span>
                     <span className="loop-card-line">{example.sentence}</span>
                     {example.id === 'ros2-bringup' ? <StandInBadge detail="The request itself has not been run against a physical arm." /> : null}
+                    {example.id === 'isaac-newton' ? <StandInBadge detail="Newton was exercised as a request and a stack stand-in; no Newton job has run on a cluster from this build." /> : null}
+                    {example.id === 'isaac-cosmos' ? <StandInBadge detail="Cosmos was exercised as a request and a stack stand-in; no Cosmos render job has run on a cluster from this build." /> : null}
                   </button>
                 );
               })}

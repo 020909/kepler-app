@@ -25,6 +25,8 @@ export interface FirstLaunchProps {
   readonly onOpenFolder?: () => void;
   /** Opens a folder the scan found and the product can read, which is the first useful screen. */
   readonly onOpenDataset?: (root: string) => void;
+  /** M6: the bundled PushT sample, one click from a fresh install to a populated Data station. */
+  readonly onOpenSample?: () => void;
 }
 
 /**
@@ -51,6 +53,7 @@ export function FirstLaunch({
   onDone,
   onOpenFolder,
   onOpenDataset,
+  onOpenSample,
 }: FirstLaunchProps): JSX.Element {
   const [removed, setRemoved] = useState<readonly string[]>(deleted);
   const rows = useMemo(() => (report === null ? [] : visibleRows(report, removed)), [report, removed]);
@@ -228,6 +231,17 @@ export function FirstLaunch({
               thing a first launch can offer, and offering nothing would leave the two minutes
               ending on a screen that says "found 2 things" and no way to use either.
             */}
+            {onOpenSample === undefined ? null : (
+              <button
+                type="button"
+                className="adopt-sample"
+                data-adopt-sample
+                title="Open the bundled PushT sample: 206 episodes with a camera, ranked for quality on Data; Inspect plays one. No download, account or GPU."
+                onClick={() => onOpenSample()}
+              >
+                Open the sample
+              </button>
+            )}
             {openable ? null : (
               <button type="button" className="adopt-open" onClick={() => onOpenFolder?.()}>
                 Open a folder

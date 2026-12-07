@@ -67,6 +67,27 @@ describe('Home with an answer (launch)', () => {
     host.remove();
     localStorage.removeItem('kepler:stacks');
   });
+
+  it('puts a stand-in badge on the Newton and Cosmos requests an Isaac team sees', async () => {
+    const { act } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const { LoopStation } = await import('../src/renderer/src/stations/loop/LoopStation');
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    localStorage.setItem('kepler:stacks', JSON.stringify(['isaac']));
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(<LoopStation />));
+    const chips = [...host.querySelectorAll('[data-loop-chip]')];
+    expect(chips.map((chip) => chip.getAttribute('data-loop-chip'))).toEqual(['isaac-task', 'isaac-newton', 'isaac-cosmos']);
+    for (const id of ['isaac-newton', 'isaac-cosmos']) {
+      const chip = host.querySelector(`[data-loop-chip="${id}"]`);
+      expect(chip?.querySelector('[data-standin="unverified"]')?.textContent).toBe('Stand-in tested · Unverified on hardware');
+    }
+    act(() => root.unmount());
+    host.remove();
+    localStorage.removeItem('kepler:stacks');
+  });
 });
 
 describe('Train for a team that does not use LeRobot (launch)', () => {

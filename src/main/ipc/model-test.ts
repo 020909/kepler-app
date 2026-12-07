@@ -51,6 +51,15 @@ import {
   type PolicyConfig,
 } from '../../shared/model-test.ts';
 
+/** A bundled example or a teammate's result is read-only: its report never goes into the bundle. */
+export function reportIsReadOnly(run: ModelTestRecord): boolean {
+  return 'shared' in run || isExample(run.id) || run.folder === null;
+}
+
+export function reportInto(run: ModelTestRecord, userData: string): string {
+  return reportIsReadOnly(run) ? path.join(userData, 'reports') : run.folder!;
+}
+
 export const MODEL_TEST_SEARCH = 'kepler:model-test:search';
 export const MODEL_TEST_CHECK = 'kepler:model-test:check';
 export const MODEL_TEST_START = 'kepler:model-test:start';
@@ -65,6 +74,8 @@ export const MODEL_TEST_AGREEMENT = 'kepler:model-test:agreement';
 export const MODEL_TEST_REAL_LIVE = 'kepler:model-test:real-live';
 /** K31: a finished test (or two, compared) as Markdown for a pull request or a chat thread. */
 export const MODEL_TEST_REPORT = 'kepler:model-test:report';
+/** M3: a finished test as one self-contained HTML file, shown in the Finder. */
+export const MODEL_TEST_EXPORT_HTML = 'kepler:model-test:export-html';
 /** K31: copy a finished test into the team's shared folder (picked the first time). */
 export const MODEL_TEST_SHARE = 'kepler:model-test:share';
 /** K31: the team folder: `{}` reads it, `{ pick: true }` asks for one, `{ clear: true }` forgets it. */
@@ -75,6 +86,8 @@ export const MODEL_TEST_IMPORT = 'kepler:model-test:import';
 export const MODEL_TEST_EXAMPLES = 'kepler:model-test:examples';
 /** K31: the example datasets Kepler ships (ROS 2 recordings), by absolute path, for one-click opening. */
 export const EXAMPLE_DATASETS = 'kepler:examples:datasets';
+/** M6: the bundled LeRobot v3 PushT sample, so a first session reaches a populated Data station in one click. */
+export const SAMPLE_DATASET = 'kepler:sample:dataset';
 export const MODEL_TEST_CANCEL = 'kepler:model-test:cancel';
 /** Ask a failed remote run one more time: the job may have finished, or a file may arrive now. */
 export const MODEL_TEST_RETRY = 'kepler:model-test:retry';
@@ -304,14 +317,27 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     const markdown = await reportMarkdown(run, against);
     const html = await reportStandaloneHtml(run, against);
     if (run.folder === null) throw new Error('Only a finished test has a report.');
-    /** A teammate's result is read-only here, so its report is written beside this machine's own tests. */
-    const into = 'shared' in run ? path.join(deps.userData, 'reports') : run.folder;
+    const into = reportInto(run, deps.userData);
+    const neutral = reportIsReadOnly(run);
     await mkdir(into, { recursive: true });
-    const file = path.join(into, 'shared' in run ? `${run.id}.md` : 'kepler-report.md');
-    const htmlFile = path.join(into, 'shared' in run ? `${run.id}.html` : 'kepler-report.html');
+    const file = path.join(into, neutral ? `${run.id}.md` : 'kepler-report.md');
+    const htmlFile = path.join(into, neutral ? `${run.id}.html` : 'kepler-report.html');
     await writeFile(file, markdown);
     await writeFile(htmlFile, html);
     return { markdown, file, htmlFile };
+  });
+  ipcMain.handle(MODEL_TEST_EXPORT_HTML, async (_event, raw: { id?: unknown; against?: unknown } | undefined): Promise<{ file: string; sentence: string }> => {
+    const run = await record(raw?.id);
+    const against = typeof raw?.against === 'string' && raw.against !== '' && raw.against !== raw?.id ? await record(raw.against) : null;
+    if (run.folder === null) throw new Error('Only a finished test has a report.');
+    const html = await reportStandaloneHtml(run, against);
+    const into = reportInto(run, deps.userData);
+    await mkdir(into, { recursive: true });
+    const file = path.join(into, reportIsReadOnly(run) ? `${run.id}.html` : 'kepler-report.html');
+    await writeFile(file, html);
+    const { shell } = await import('electron');
+    shell.showItemInFolder(file);
+    return { file, sentence: `Exported a standalone HTML report to ${file}; it opens on its own, without Kepler.` };
   });
   ipcMain.handle(MODEL_TEST_SHARE, async (event, raw: { id?: unknown } | undefined): Promise<{ line: string; sentence: string; folder: string } | null> => {
     const run = await record(raw?.id);
@@ -358,6 +384,16 @@ export function registerModelTestIpc(ipcMain: IpcMain, deps: ModelTestIpcDeps): 
     return importAny(tests, file, { outputRoot: projectFolder(raw?.project) });
   });
   ipcMain.handle(MODEL_TEST_EXAMPLES, (): Promise<ModelTestRecord[]> => readExamples(deps.simRoot));
+  ipcMain.handle(SAMPLE_DATASET, async (): Promise<{ path: string; sentence: string }> => {
+    const sample = path.join(deps.simRoot, 'examples', 'datasets', 'sample-pusht');
+    if (!statSync(sample, { throwIfNoEntry: false })?.isDirectory()) {
+      throw new Error('This build has no bundled sample; open a folder instead.');
+    }
+    return {
+      path: sample,
+      sentence: 'Opened the bundled PushT sample: 206 episodes with a camera, ranked for quality on the Data station; Inspect plays an episode. No download and no GPU.',
+    };
+  });
   ipcMain.handle(EXAMPLE_DATASETS, async (): Promise<{ name: string; path: string }[]> => {
     const base = path.join(deps.simRoot, 'examples', 'datasets');
     const names = await readdir(base).catch(() => [] as string[]);

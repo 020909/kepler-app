@@ -1,6 +1,7 @@
 import { useState, type JSX } from 'react';
 import type { AttributeAnswer } from '../../../../main/attribution/nearest.ts';
 import { refusalSentence } from '../../../../shared/refusal.ts';
+import { SyncedReplay } from './SyncedReplay';
 
 /**
  * Which demonstrations a rollout looks like (A3).
@@ -14,9 +15,11 @@ import { refusalSentence } from '../../../../shared/refusal.ts';
  * The comparison is over the dataset's own rows. There is no record of which episodes a policy was
  * trained on, so every other episode is treated as training data and the panel says so.
  */
-export function NearestDemos({ root, episode }: { readonly root: string; readonly episode: number }): JSX.Element {
+export function NearestDemos({ root, episode, codebaseVersion }: { readonly root: string; readonly episode: number; readonly codebaseVersion?: string }): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [answer, setAnswer] = useState<AttributeAnswer | null>(null);
+  /** Which candidate is on the right of the synced replay; the closest until a person picks another. */
+  const [selected, setSelected] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -29,7 +32,10 @@ export function NearestDemos({ root, episode }: { readonly root: string; readonl
     setNote(null);
     void bridge
       .attributeNearest({ root, episode })
-      .then((next) => setAnswer(next))
+      .then((next) => {
+        setAnswer(next);
+        setSelected(next.candidates[0]?.episode ?? null);
+      })
       .catch((error: unknown) => setNote(refusalSentence(error)))
       .finally(() => setBusy(false));
   };
@@ -53,15 +59,17 @@ export function NearestDemos({ root, episode }: { readonly root: string; readonl
           </p>
           <ol className="nearest-list">
             {answer.candidates.map((candidate) => (
-              <li key={candidate.episode} className="nearest-candidate" data-nearest-candidate={candidate.episode}>
-                <span className="nearest-episode">{`Episode ${candidate.episode}`}</span>
+              <li key={candidate.episode} className={selected === candidate.episode ? 'nearest-candidate is-selected' : 'nearest-candidate'} data-nearest-candidate={candidate.episode} data-nearest-selected={selected === candidate.episode ? 'yes' : 'no'}>
+                <button type="button" className="nearest-episode" data-nearest-open={candidate.episode} title={`Put episode ${candidate.episode} on the right of the side-by-side replay`} onClick={() => setSelected(candidate.episode)}>
+                  {`Episode ${candidate.episode}`}
+                </button>
                 <span className="nearest-distance" data-nearest-distance={candidate.distance.toFixed(3)}>
                   {`${candidate.distance.toFixed(3)} rmse`}
                 </span>
                 <span className="data-row-unit">
-                  {candidate.sameLength ? 'same length' : `resampled to ${candidate.points} points`}
+                  {candidate.sameLength ? 'same frame count' : `resampled to ${candidate.points} points`}
                 </span>
-                <span className="nearest-deltas" title="Signed mean difference per action dimension, query minus this demonstration; dimensions are unnamed in these files">
+                <span className="nearest-deltas" title="Signed mean difference per state and action dimension, query minus this demonstration; dimensions are unnamed in these files">
                   {candidate.deltas
                     .map((delta, dimension) => ({ delta, dimension }))
                     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
@@ -73,6 +81,14 @@ export function NearestDemos({ root, episode }: { readonly root: string; readonl
             ))}
           </ol>
           <p className="data-none">{`${answer.compared} other episode${answer.compared === 1 ? '' : 's'} were available as training data in ${root}.`}</p>
+          {answer.candidates.find((candidate) => candidate.episode === selected) === undefined ? null : (
+            <SyncedReplay
+              root={root}
+              queryEpisode={answer.query}
+              candidate={answer.candidates.find((candidate) => candidate.episode === selected)!}
+              {...(codebaseVersion === undefined ? {} : { codebaseVersion })}
+            />
+          )}
         </>
       )}
       {note === null ? null : (
