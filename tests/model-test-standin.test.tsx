@@ -6,6 +6,8 @@
  * ZeroMQ server. A person choosing either must see that in the same fixed words every other
  * stand-in surface uses, before they press Run.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -50,6 +52,13 @@ describe('the model-test stand-ins', () => {
     const fields = container.querySelector('[data-model-test-ssh-fields]');
     expect(fields?.querySelector('[aria-label="SSH host"]')).not.toBeNull();
     expect(fields?.querySelector('[data-model-test-slurm]')).not.toBeNull();
+    // The bug was layout: inside the switch row these inputs were squeezed out of view.
+    expect(fields?.closest('.model-test-switches')).toBeNull();
+    expect(fields?.previousElementSibling?.classList.contains('model-test-switches')).toBe(true);
+    const css = readFileSync(join(process.cwd(), 'src/renderer/src/stations/compare/modeltest.css'), 'utf8');
+    const ownRows = /\.model-test-ssh-fields \{[\s\S]*?\n\}/.exec(css)?.[0] ?? '';
+    expect(ownRows).toContain('display: grid');
+    expect(ownRows).toContain('gap: var(--space-8)');
   });
 
   it('badges the GR00T protocol before the choice, not only after it', async () => {

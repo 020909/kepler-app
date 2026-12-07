@@ -2,7 +2,7 @@
 
 Thank you for trying Kepler. It is free, it runs on your Mac, and nothing leaves your machine unless you send it. This is an early build: please tell us what breaks, what is slow and what confuses you.
 
-This build is 0.9.0-beta.1 at commit 9a4562ede, built on 6 December 2026 from a clean tree. Settings, About shows that version and that commit (with "uncommitted changes" beside the commit if the tree it came from was not clean), and the download page carries each dmg's SHA-256. Quote both when you report something: they are what makes it findable.
+This build is 0.9.0-beta.1 at commit 93c13a455, built on 6 December 2026 from a clean tree. Settings, About shows that version and that commit (with "uncommitted changes" beside the commit if the tree it came from was not clean), and the download page carries each dmg's SHA-256. Quote both when you report something: they are what makes it findable.
 
 ## Install (macOS, about 2 minutes)
 
@@ -30,11 +30,12 @@ pnpm dev
 The first `pnpm dev` downloads Electron (about 100 MB). Linux and Windows are not supported in this beta.
 </details>
 
-## Three things to try
+## Four things to try
 
-1. **Open your own data.** Data → Open a folder. Kepler reads LeRobot (v2.1 and v3), ROS 2 bags (MCAP), HDF5 (robomimic, ALOHA, DROID), RLDS / Open X-Embodiment and Zarr (Diffusion Policy, UMI) where they are, and ranks episodes worst first. No data at hand? Open an example.
-2. **See a real model test.** Evaluate opens on a real run: a LeRobot policy tested on a free Kaggle T4, with its success rate and an honest interval. Try Compare with… and Copy report.
-3. **Test your own model.** Evaluate → Test a model: a Hugging Face model, a checkpoint on your disk, or a model you serve (openpi or GR00T), on a simulator you choose; your own Kaggle account, an SSH machine or a Slurm cluster runs it.
+1. **Open the bundled sample first.** The first screen has **Open the sample**: 206 MIT PushT episodes, no download. It lands on Data with the ranking, the quality flags and the audit findings already read. Open an episode to play its camera, scrub its joints and see the gaps; choose Inspect → Find the closest demonstrations for the synced replay.
+2. **Open your own data.** Data → Open a folder. Kepler reads LeRobot (v2.1 and v3), ROS 2 bags (MCAP), HDF5 (robomimic, ALOHA, DROID), RLDS / Open X-Embodiment and Zarr (Diffusion Policy, UMI) where they are, and ranks episodes worst first.
+3. **See a real model test.** Evaluate opens on a real run: a LeRobot policy tested on a free Kaggle T4, with its success rate and an honest interval. Try Compare with…, **Save card**, **Export HTML** or Copy report.
+4. **Test your own model.** Evaluate → Test a model: a Hugging Face model, a checkpoint on your disk, or a model you serve (openpi or GR00T), on a simulator you choose; your own Kaggle account, an SSH machine or a Slurm cluster runs it.
 
 ## Report a problem
 

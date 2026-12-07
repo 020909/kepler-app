@@ -1342,14 +1342,6 @@ async function capture(name) {
         await sleep(scene.afterSubmit ?? SETTLE_MS * 3);
       }
     }
-    /** Scroll only the test-model popover vertically, so its full-width rows stay readable. */
-    if (scene.modalScroll !== undefined || scene.modalScrollTo !== undefined) {
-      const target = scene.modalScrollTo === undefined ? 'null' : `document.querySelector(${JSON.stringify(scene.modalScrollTo)})`;
-      await webContents.executeJavaScript(
-        `(() => { const sheet = document.querySelector('[data-model-test-sheet]'); const e = ${target}; if (sheet === null) return false; if (e === null) { sheet.scrollTop = ${JSON.stringify(scene.modalScroll ?? 0)}; return true; } const s = sheet.getBoundingClientRect(); const b = e.getBoundingClientRect(); sheet.scrollTop += b.top - s.top - s.height / 2 + b.height / 2; return true; })()`,
-      );
-      await sleep(500);
-    }
     /** A scene may rest the pointer on one element, to photograph its hover state and hint. */
     if (scene.hover !== undefined) {
       const at = await webContents.executeJavaScript(`(() => { const el = document.querySelector(${JSON.stringify(scene.hover)}); if (el === null) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; })()`);
