@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain, Menu, protocol, shell, type WebContents } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebContents } from 'electron';
+import { denyUnneededPermissions, guardNewWebContents } from './hardening.ts';
 import { guardedIpc } from './ipc/trusted.ts';
 import { isOwnPage, isSafeExternalUrl } from './external-links.ts';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -47,6 +48,7 @@ import { resolveOperationModel } from './operation/model.ts';
  * The scheme has to be declared before the application is ready, or the page's first request for
  * it is refused and a video stays an opaque origin for the rest of the session.
  */
+guardNewWebContents(app);
 protocol.registerSchemesAsPrivileged([
   { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
@@ -359,7 +361,8 @@ function createWindow(onReady?: (window: BrowserWindow) => void): BrowserWindow 
     ...windowIcon(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      /** The preload needs only `electron`, so the renderer runs in Chromium's sandbox (pre-packaging review, 7 Dec). */
+      sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
     },
@@ -748,6 +751,7 @@ app.whenReady().then(() => {
    * privileged at module scope, before the application is ready, because a declaration made after
    * the first window exists is a declaration Chromium has already finished not waiting for.
    */
+  denyUnneededPermissions(session.defaultSession);
   protocol.handle(MEDIA_SCHEME, async (request) => {
     const answer = await answerMedia({ url: request.url, headers: Object.fromEntries(request.headers) }).catch((error: unknown) => {
       if (FRAME_MODE) console.log(`kepler-media: failed ${String(error)}`);

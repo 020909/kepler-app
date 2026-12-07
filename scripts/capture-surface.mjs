@@ -1249,7 +1249,7 @@ async function capture(name) {
     useContentSize: true,
     show: false,
     backgroundColor: '#07080A',
-    webPreferences: { offscreen: true, backgroundThrottling: false, preload, sandbox: false, contextIsolation: true, nodeIntegration: false, zoomFactor: CAPTURE_SCALE },
+    webPreferences: { offscreen: true, backgroundThrottling: false, preload, sandbox: true, contextIsolation: true, nodeIntegration: false, zoomFactor: CAPTURE_SCALE },
   });
   const webContents = window.webContents;
   webContents.setFrameRate(30);
@@ -1957,7 +1957,7 @@ function freshWindow([width, height]) {
     useContentSize: true,
     show: false,
     backgroundColor: '#07080A',
-    webPreferences: { offscreen: true, backgroundThrottling: false, preload, sandbox: false, contextIsolation: true, nodeIntegration: false },
+    webPreferences: { offscreen: true, backgroundThrottling: false, preload, sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   const webContents = window.webContents;
   webContents.setFrameRate(30);
