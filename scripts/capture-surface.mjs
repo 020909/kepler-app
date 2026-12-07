@@ -271,7 +271,7 @@ const STRANGER_SCENES = Object.fromEntries(
     ['badge-record', { station: 'record', params: { project: path.resolve('fixtures/demo'), fossils: path.resolve('fixtures/demo') }, clicks: ['[data-rig-connect]'], waitFor: '.standin-badge', settle: 1500, subject: '.standin-badge' }],
     ['badge-ssh', { station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', '[data-model-test-open] > summary', 'wait:1600', '[data-model-test-model="lerobot/smolvla_libero"]', 'wait:3000', '[data-model-test-runner="ssh"]', 'wait:1200'], waitFor: '[data-standin-surface="ssh-slurm"]', settle: 2000, scrollTo: '.model-test-run', subject: '[data-standin-surface="ssh-slurm"]' }],
     ['badge-gr00t', { station: 'evaluate', modelTests: 'none', clicks: ['wait:2500', '[data-model-test-open] > summary', 'wait:1600'], waitFor: '[data-standin-surface="gr00t"]', settle: 1800, scrollTo: '[data-standin-surface="gr00t"]', subject: '[data-standin-surface="gr00t"]' }],
-    ['badge-ros2', { station: 'loop', storage: { 'kepler:stacks': '["ros2"]' }, clicks: ['wait:1800'], waitFor: '[data-loop-chip="ros2-bringup"] .standin-badge', settle: 1800, scrollTo: '[data-loop-chip="ros2-bringup"]', subject: '[data-loop-chip="ros2-bringup"]' }],
+    ['badge-ros2', { station: 'loop', storage: { 'kepler:stacks': '["ros2"]' }, clicks: ['wait:1800'], waitFor: '[data-loop-chip="ros2-bringup"] .standin-badge', settle: 1800, scrollTo: '[data-loop-chip="ros2-bringup"]', scrollOffset: -40, subject: '[data-loop-chip="ros2-bringup"]' }],
     ['data', { station: 'data', dataset: path.resolve('examples/datasets/sample-pusht'), clicks: ['wait:8000', '[data-surgery-preview]', 'wait:3000'], settle: 3000, scrollTo: '[data-surgery-preview-plan]', subject: '[data-surgery-preview-plan]' }],
     ['start', { station: 'loop', adopt: true, clicks: ['wait:4500'], settle: 3000, subject: '[data-adopt-sample]' }],
     ['isaac', { station: 'loop', storage: { 'kepler:stacks': '["isaac"]' }, clicks: ['wait:1800'], settle: 2000, subject: '[data-loop-chip="isaac-newton"]' }],
@@ -284,7 +284,7 @@ const STRANGER_SCENES = Object.fromEntries(
           theme,
           rows: '.rail-station[data-station]',
           ...scene,
-          ...(key === 'replay' ? { scrollBottomSpace: 180, scrollTopPad: 0 } : {}),
+          ...(key === 'replay' ? { scrollBottomSpace: 180, scrollTopPad: 0, spaceAfter: 260 } : {}),
         },
       ]),
     ),
@@ -1385,6 +1385,18 @@ async function capture(name) {
       if (align === 'start') {
         await webContents.executeJavaScript(
           `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); const door = document.querySelector('.inspect-door'); if (e === null || door === null) return; door.scrollTop += e.getBoundingClientRect().top - door.getBoundingClientRect().top - ${JSON.stringify(scene.scrollTopPad ?? 16)}; })()`,
+        );
+        await sleep(300);
+      }
+      /** Capture-only shift, for a centred target that leaves a heading sliced at the frame edge. */
+      if (scene.scrollOffset !== undefined) {
+        await webContents.executeJavaScript(`(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); if (e === null) return false; let moved = false; for (let n = e.parentElement; n !== null; n = n.parentElement) { if (n.scrollHeight > n.clientHeight + 4) { n.scrollTop += ${Number(scene.scrollOffset)}; moved = true; break; } } if (!moved) window.scrollBy(0, ${Number(scene.scrollOffset)}); return true; })()`);
+        await sleep(300);
+      }
+      /** Capture-only room below a card, so unrelated content under it cannot leave a cut row. */
+      if (scene.spaceAfter !== undefined && scene.spaceAfter > 0) {
+        await webContents.executeJavaScript(
+          `(() => { const e = document.querySelector(${JSON.stringify(scene.scrollTo)}); if (e === null) return false; const s = document.createElement('div'); s.style.height = ${JSON.stringify(`${String(scene.spaceAfter)}px`)}; s.style.flex = 'none'; s.setAttribute('data-capture-spacer', ''); e.insertAdjacentElement('afterend', s); return true; })()`,
         );
         await sleep(300);
       }

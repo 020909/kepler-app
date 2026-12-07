@@ -1,9 +1,9 @@
 scene: stranger-badge-ssh-1280x800-dark
 image: docs/captures/stranger-badge-ssh-1280x800-dark.png
 pixels: 1280x800
-sha256: 286f78d676a8b4a4a1011d5cdccfac31f268e1d0a937b8d86bab3d08ca874c70
-frame: 1175 distinct colours, 34.8% dominant
-taken: 2026-12-07T02:22:23.740Z
+sha256: 7c886d79dea0320036bb818b55dd237bb025ae0c770c918f53dbe9bd12f82c50
+frame: 1160 distinct colours, 34.8% dominant
+taken: 2026-12-07T03:09:56.685Z
 
 title: Kepler
 station: evaluate
@@ -14,7 +14,7 @@ rows: 9
 dataset id: null
 error file: null
 error sentence: 
-text length: 1433
+text length: 1401
 adopt: null
 deploy-state: null
 deploy source: null

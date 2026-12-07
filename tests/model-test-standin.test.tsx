@@ -68,5 +68,9 @@ describe('the model-test stand-ins', () => {
     expect(container.querySelector('[data-standin-surface="gr00t"] [data-standin="unverified"]')?.textContent).toBe(STANDIN_TEXT);
     await act(async () => (container.querySelector('[data-model-test-protocol="openpi"]') as HTMLButtonElement).click());
     expect(container.querySelector('[data-standin-surface="gr00t"] [data-standin="unverified"]')?.textContent).toBe(STANDIN_TEXT);
+    // The 1440 sheet squeezed the full sentence down to "host:po"; the field now shows the format.
+    const server = container.querySelector('[aria-label="Model server address"]');
+    expect(server?.getAttribute('placeholder')).toBe('host:port');
+    expect(server?.getAttribute('title')).toBe('Your model server: host:port');
   });
 });

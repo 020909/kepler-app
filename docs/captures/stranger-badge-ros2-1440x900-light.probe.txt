@@ -1,9 +1,9 @@
 scene: stranger-badge-ros2-1440x900-light
 image: docs/captures/stranger-badge-ros2-1440x900-light.png
 pixels: 1440x900
-sha256: f200333b931f4296c30f19d60524807218ebd535dbc3e409f70f2c48e9664aa0
-frame: 632 distinct colours, 40.6% dominant
-taken: 2026-12-07T02:24:47.019Z
+sha256: 78becd8a418ad380cba2bbb144566f5a8f131c7b92ab63eb127a0fecaf0d376f
+frame: 630 distinct colours, 39.5% dominant
+taken: 2026-12-07T03:17:44.834Z
 
 title: Kepler
 station: loop

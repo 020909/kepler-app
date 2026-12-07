@@ -1,9 +1,9 @@
 scene: stranger-badge-gr00t-1280x800-dark
 image: docs/captures/stranger-badge-gr00t-1280x800-dark.png
 pixels: 1280x800
-sha256: de519164d9a951a3ebe4cdb51686dfac7bc5df86bd58d3f4603e5fe9a3ba86c4
-frame: 1169 distinct colours, 35.8% dominant
-taken: 2026-12-07T02:23:27.298Z
+sha256: dd11b71dfada08d8025fa7aa9349081184e75936752d9a59cbff0070125362ba
+frame: 1157 distinct colours, 35.8% dominant
+taken: 2026-12-07T03:11:00.288Z
 
 title: Kepler
 station: evaluate

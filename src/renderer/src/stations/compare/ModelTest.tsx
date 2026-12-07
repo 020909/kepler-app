@@ -243,7 +243,7 @@ export function ModelTestSheet(props: {
         <span data-standin-surface="gr00t">
           <StandInBadge detail="The GR00T protocol was exercised against a stand-in ZeroMQ server, not a real GR00T policy." />
         </span>
-        <input className="model-test-host" aria-label="Model server address" placeholder="Your model server: host:port" spellCheck={false} autoComplete="off" value={serverAddress} onChange={(event) => setServerAddress(event.target.value)} />
+        <input className="model-test-host" aria-label="Model server address" title="Your model server: host:port" placeholder="host:port" spellCheck={false} autoComplete="off" value={serverAddress} onChange={(event) => setServerAddress(event.target.value)} />
         <button type="submit" className="model-test-pill" disabled={serverAddress.trim() === ''}>
           Use
         </button>
