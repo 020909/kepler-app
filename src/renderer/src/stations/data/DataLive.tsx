@@ -78,7 +78,11 @@ export function DataStationLive(props: { readonly dataset: DatasetState; readonl
           setAuditDone(true);
           useKeplerStore.getState().setAudit(report, 'live');
         })
-        .catch(() => !cancelled && setAuditDone(true));
+        .catch((error: unknown) => {
+          if (cancelled) return;
+          setAuditDone(true);
+          setNotice(`The frame audit did not finish: ${refusalSentence(error)}`);
+        });
     }
     if (typeof bridge?.dataQuality === 'function') {
       void bridge

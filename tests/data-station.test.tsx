@@ -247,6 +247,21 @@ describe('K11.19 a corrupt index names its file and offers Exclude', () => {
     expect(container.textContent).toContain('leave the file on disk');
   });
 
+  it('caps a large finding set at twelve buttons and names the remainder', () => {
+    render({
+      ...SOURCE,
+      findings: Array.from({ length: 30 }, (_unused, index) => ({
+        code: 'ACTION_OUTLIER' as const,
+        severity: 'warning' as const,
+        episode: index,
+        frame: 1,
+        reason: 'an action is far from its neighbours',
+      })),
+    });
+    expect(container.querySelectorAll('[data-exclude-episode]')).toHaveLength(12);
+    expect(container.querySelector('[data-exclude-more="18"]')?.textContent).toContain('18 more flagged episodes');
+  });
+
   it('excludes an episode from a finding and leaves the file alone', () => {
     render(SOURCE);
     const before = Number(container.querySelector('[data-rows]')?.getAttribute('data-rows'));

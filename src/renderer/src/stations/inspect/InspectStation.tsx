@@ -212,11 +212,17 @@ export function InspectStation(props: {
             ))}
           </div>
           <div className="inspect-ticks" aria-hidden="true">
-            {[0, 0.25, 0.5, 0.75, 1].map((at) => (
-              <span key={at} className="inspect-tick-label mono" style={{ left: `${at * 100}%` }}>
-                {fps > 0 ? `${String(Math.round(firstIndex + (lastIndex - firstIndex) * at))}f · ${((duration * at)).toFixed(1)}s` : `${String(Math.round(firstIndex + (lastIndex - firstIndex) * at))}f`}
-              </span>
-            ))}
+            {[0, 0.25, 0.5, 0.75, 1].map((at) => {
+              /** The tick's frame and seconds both come from the same delivered-frame position. */
+              const position = frameAt(at, total);
+              const index = episode.indices[position] ?? firstIndex;
+              const second = arrivalAt(position) ?? (fps > 0 ? position / fps : 0);
+              return (
+                <span key={at} className="inspect-tick-label mono" style={{ left: `${at * 100}%` }} data-inspect-tick-second={second.toFixed(2)}>
+                  {fps > 0 ? `${String(index)}f · ${second.toFixed(1)}s` : `${String(index)}f`}
+                </span>
+              );
+            })}
           </div>
           <input
             type="range"

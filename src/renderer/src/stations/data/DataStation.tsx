@@ -556,11 +556,10 @@ function ExcludeControl({ findings, onExclude }: { readonly findings: readonly D
   );
 }
 
-/** The worst tenth of the ranking, which is what the Surgery preview plans over. */
+/** The worst tenth by score, which is exactly what the Surgery preview plans over. */
 function worstTen(quality: DatasetQuality): readonly number[] {
   const count = Math.max(1, Math.ceil(quality.episodes.length * 0.1));
-  const flagged = quality.episodes.filter((entry) => entry.flags.length > 0);
-  return (flagged.length > 0 ? flagged : quality.episodes).slice(0, count).map((entry) => entry.episode);
+  return [...quality.episodes].sort((a, b) => a.score - b.score).slice(0, count).map((entry) => entry.episode);
 }
 
 const COMPONENT_LABELS: Readonly<Record<string, string>> = {

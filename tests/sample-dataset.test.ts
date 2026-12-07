@@ -21,6 +21,7 @@ describe('the bundled PushT sample', () => {
     expect(statSync(SAMPLE).isDirectory()).toBe(true);
     expect(statSync(path.join(SAMPLE, 'meta', 'info.json')).isFile()).toBe(true);
     expect(statSync(path.join(SAMPLE, 'README.md')).isFile()).toBe(true);
+    expect(statSync(path.join(SAMPLE, 'LICENSE')).isFile()).toBe(true);
     const index = await readDatasetIndex(SAMPLE);
     expect(index.info.codebaseVersion).toBe('v3.0');
     expect(index.info.totalEpisodes).toBe(206);

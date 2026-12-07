@@ -34,7 +34,7 @@ isolation, not compliance.
 | Simulator | MuJoCo 3.4.0 (the `darwin-x64` pin in `src/shared/environment.ts`; 4.x has no Intel macOS wheel, per `docs/probes.md`) | Apache-2.0 | Python dependency, not vendored in `src/` |
 | Training stack | LeRobot | Apache-2.0 | Python dependency, not vendored in `src/` |
 | Datasets | Any dataset opened from disk | the dataset's own terms | the dataset's `meta/info.json` and source page; not re-licensed by Kepler |
-| Bundled dataset | `examples/datasets/sample-pusht/` — 206 PushT episodes (parquet rows and camera mp4s) used by the first-launch sample | MIT | `examples/datasets/sample-pusht/README.md` (`license: mit`), copied from `lerobot/pusht`; the shipped `meta/info.json` is LeRobot v3 |
+| Bundled dataset | `examples/datasets/sample-pusht/` — 206 PushT episodes (parquet rows and camera mp4s) used by the first-launch sample | MIT | `examples/datasets/sample-pusht/LICENSE` (full notice), `README.md` (`license: mit`), copied from `lerobot/pusht`; the shipped `meta/info.json` is LeRobot v3 |
 | Research fixtures | `fixtures/published/` | the published evaluation's own terms | verify before redistribution; the fixture README names the source |
 
 ## Conformance sources

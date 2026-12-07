@@ -87,6 +87,24 @@ describe('the inspect station', () => {
     expect(width).toBeGreaterThan(90);
   });
 
+  it('reads tick seconds from the same arrivals as the cursor on a damaged episode', async () => {
+    await act(async () =>
+      root.render(
+        <InspectStation
+          episode={{ id: 'ep-gap', indices: [0, 1, 2, 100, 101], arrivalsMs: [0, 100, 200, 10_000, 10_100], nominalMs: 100 }}
+          fps={10}
+          frames={102}
+        />,
+      ),
+    );
+    const ticks = [...container.querySelectorAll('[data-inspect-tick-second]')];
+    expect(ticks).toHaveLength(5);
+    // The middle of the frame axis is delivered frame 2 at 0.2 s, not half of ten seconds.
+    expect(ticks[2]?.getAttribute('data-inspect-tick-second')).toBe('0.20');
+    expect(ticks[2]?.textContent).toContain('2f · 0.2s');
+    expect(ticks[4]?.getAttribute('data-inspect-tick-second')).toBe('10.10');
+  });
+
   it('moves the media and the cursor line with one cursor', async () => {
     function Probe(): JSX.Element {
       const frame = useTime();
